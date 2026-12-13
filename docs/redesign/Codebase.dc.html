@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Code project</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+/* The block itself (reader) is CodebaseBlock.dc.html; this board only lays it out and draws the authoring side. */
+.cbd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:28px}
+.cbd>section{display:grid;gap:14px;align-content:start;padding:22px;border:1px solid var(--line2);border-radius:16px;background:var(--bg);min-width:0}
+.cbd>section.w2{grid-column:span 2}.cbd>section.w3{grid-column:1/-1}
+.cbd h3{font-size:18px;font-weight:700;letter-spacing:-.01em}
+.cbd .why{font-size:13px;color:var(--dim);max-width:78ch}
+.cbd .why b{color:var(--mut);font-weight:600}
+.cb-post{padding:8px 0 4px}
+.cb-post .px{margin-inline:auto}
+.cb-post .cbw{max-width:1040px;margin:26px auto}
+.cb-phones{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+.cb-phone{display:grid;gap:10px;justify-items:center}
+.cb-phone .cap{max-width:370px;text-align:center}
+.cb-top{height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line2);background:color-mix(in oklab,var(--bg) 88%,transparent)}
+.cb-top .mk{display:grid;grid-template-columns:repeat(2,6px);gap:2px}.cb-top .mk span{width:6px;height:6px;border-radius:1px}
+.cb-top .crumb{font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb-pg{padding:18px 16px}.cb-pg .px{font-size:16px;line-height:1.7}.cb-pg .px p{margin:0}
+/* editor side */
+.ce-ws{display:grid;grid-template-columns:minmax(0,1fr) 330px;height:800px;border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--bg)}
+.ce-canvas{position:relative;min-width:0;overflow:hidden;padding:30px 36px 0 84px}
+.ce-canvas .ed-blk{margin-bottom:14px}
+.ce-canvas h2{margin:0;font-size:26px;line-height:1.25;font-weight:700;letter-spacing:-.02em}
+.ce-canvas p{margin:0;font-size:16px;line-height:1.7;color:var(--mut)}
+.ce-ins{border-left:1px solid var(--line2);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.ce-ins .tabs{padding:0 14px;gap:16px}
+.ce-ins .pbody{display:grid;gap:16px;align-content:start}
+.ce-ins .fld .inp,.ce-ins .selbtn{height:34px;font-size:13px;min-width:0}
+.ce-ins .selbtn{width:100%}
+.ce-card{display:grid;gap:10px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
+.ce-card .row{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px}
+.ce-card textarea{width:100%;min-height:76px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font:400 13px/1.55 var(--sans);color:var(--fg);resize:none;outline:0}
+.ce-card .acts{display:flex;gap:6px}
+.ce-list{display:grid;gap:2px}
+.ce-list div{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;height:30px;padding:0 6px;border-radius:6px;font:500 12px var(--mono);color:var(--mut)}
+.ce-list div:hover{background:var(--raise)}
+.ce-list i{font:600 9.5px var(--mono);font-style:normal;color:var(--dim)}
+.ce-list small{font:500 11px var(--mono);color:var(--dim)}
+.ce-bar{height:6px;border-radius:3px;background:var(--line2);overflow:hidden}.ce-bar u{display:block;height:100%;background:var(--vio);text-decoration:none}
+.ce-drop{display:grid;place-items:center;gap:2px;padding:14px;border:1px dashed var(--line);border-radius:12px;font-size:12.5px;color:var(--dim);text-align:center}
+.ce-drop b{color:var(--mut);font-weight:600}
+.ce-ck{display:grid;gap:7px;font-size:12.5px;color:var(--mut)}
+.ce-ck div{display:flex;gap:9px;align-items:flex-start;line-height:1.45}
+.ce-ck i{flex:none;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font:700 9px var(--mono);font-style:normal;color:var(--on-acc);background:var(--grn);margin-top:1px}
+.ce-ck i.w{background:var(--warn)}
+.cp-ed .cp-h .inp{height:30px;width:170px;padding:0 10px}
+.cp-ed .cp-tree .it{position:relative}
+.cp-ed .cp-tree .it .ce-acts{position:absolute;right:6px;display:flex;gap:2px;opacity:0;transition:opacity .15s}
+.cp-ed .cp-tree .it:hover .ce-acts,.cp-ed .cp-tree .it.on .ce-acts{opacity:1}
+.cp-ed .cp-tree .it:hover .b,.cp-ed .cp-tree .it.on .b{opacity:0}
+.cp-ed .ce-acts i{width:22px;height:22px;display:grid;place-items:center;border-radius:5px;font:600 11px var(--mono);font-style:normal;color:var(--dim)}
+.cp-ed .ce-acts i:hover{background:var(--bg);color:var(--fg)}
+.cp-ed .cp-tree .inp.mono{height:24px;width:100%;padding:0 6px;font-size:12px}
+.cp-ed .cp-tree .ed-add{margin:8px 4px 0;width:calc(100% - 8px);justify-content:center}
+.cp-ed .cp-tree .hint{margin:8px 6px 0;font-size:11.5px;line-height:1.5;color:var(--dim)}
+.cp-ed .cp-path .selbtn{height:22px;min-width:0;padding:0 8px;font:500 11px var(--mono);border-radius:6px}
+.cp-ed .cp-path .inp{height:22px;width:62px;padding:0 6px;font-size:11px}
+.cp-ed .cp-code{position:relative}
+.cp-ed .ln.step{background:linear-gradient(90deg,color-mix(in oklab,var(--c) 14%,transparent),transparent 88%);box-shadow:inset 3px 0 0 var(--c)}
+.cp-ed .ln.step .g{position:relative}
+.cp-ed .pin{position:absolute;left:-5px;top:3px;width:16px;height:16px;border-radius:8px;display:grid;place-items:center;background:var(--c);color:var(--on-acc);font:700 10px var(--mono)}
+.cp-ed .ed-bub{position:absolute;left:96px;top:30px;z-index:3;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 24px 60px -20px var(--shadow)}
+.cp-ed .ed-bub button{padding:0 9px;white-space:nowrap}
+.ce-steps{flex:none;display:flex;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid var(--line2);background:var(--panel);overflow-x:auto;scrollbar-width:none;overscroll-behavior:contain}
+.ce-steps::-webkit-scrollbar{display:none}
+.ce-steps .lab{margin-right:6px}
+.ce-steps .chip{flex:none;cursor:pointer}
+.ce-steps .chip em{font-style:normal;color:var(--c,var(--vio));font-weight:700}
+.ce-steps .ed-add{flex:none}
+.cb-con{border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--panel)}
+.cb-con .cp-con{border-top:0}
+.cb-con .meta{display:flex;align-items:center;gap:8px;padding:8px 14px 0;font:600 var(--fs-lab) var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.cb-src{border:1px solid var(--line2);border-radius:12px;background:var(--inset);overflow:hidden}
+.cb-src .mdsrc{padding:12px 0;font-size:12.5px;line-height:1.7}
+.cb-src .mdsrc .ln .g{width:38px}
+.cb-src .mdsrc .el{color:var(--dim)}
+.cb-notes{display:grid;gap:10px;font-size:13px;color:var(--mut);line-height:1.55}
+.cb-notes li{margin:0}
+.cb-notes ul{margin:0;padding-left:18px;display:grid;gap:6px}
+.cb-notes li::marker{color:var(--vio)}
+.cb-notes code{font:500 .9em var(--code);padding:1px 5px;border-radius:4px;background:var(--raise);color:var(--fg)}
+.cbd .tbl-x{margin:0}.cbd .tbl-x td,.cbd .tbl-x th{padding:8px 12px;font-size:12.5px}
+.cbd kbd{font:500 11px var(--mono);border:1px solid var(--line2);border-radius:4px;padding:1px 6px;background:var(--inset);color:var(--dim)}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="cbd">
+
+  <!-- 1. the reader's block, in a post -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Reader · in a post</div>
+    <h3>A code project: files, tabs, and a walkthrough</h3>
+    <p class="why">The author writes one <b>:::codebase</b> block with a fence per file and a few <b>:::step</b> lines. The reader gets the file list, tabs and a status line from the anneal workspace, and the same Back / Next / Play player the diagram sequences use. Press <b>Next</b> or <b>Play</b>: each step opens its file, scrolls to its lines and dims the rest. Press <b>Run</b> to run <b>src/main.rs</b> with every file in place. The block is wider than the reading column, like the player.</p>
+    <div class="cb-post">
+      <div class="px">
+        <p>Everything in the queue hangs off one idea, so it is worth reading the code in one piece rather than as snippets. Here is the whole crate. Step through it, or poke at the files yourself.</p>
+      </div>
+      <div class="cbw"><dc-import name="CodebaseBlock" theme="dark" height="440" hint-size="1040px,760px"></dc-import></div>
+      <div class="px">
+        <p>Notice that the walkthrough never touches <code>tests/two_threads.rs</code>. A file does not need a step to be on the page, and a file that is not the entry is shown but never run.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. light -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--fnc)"><span class="dot"></span>Light theme · run finished</div>
+    <p class="why">Same block on the light family; the last step is open and its output is showing. Every colour is a token, so the theme families and per-topic accents recolour it with no extra rules.</p>
+    <div class="fx t-light" style="padding: 26px; border-radius: 12px; min-height: 0"><div style="max-width: 1040px; margin: 0 auto"><dc-import name="CodebaseBlock" theme="light" height="400" step="4" run="ok" hint-size="1040px,720px"></dc-import></div></div>
+  </section>
+
+  <!-- 3. phone -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--acc)"><span class="dot"></span>Phone · 390 px</div>
+    <p class="why">The block answers to its own width: under 640 px the file list folds into a <b>Files</b> sheet opened from the button before the tabs, the tabs scroll sideways, and the narration card sits under the code with 40 px controls. Code never wraps; it scrolls sideways inside the panel and never chains to the page.</p>
+    <div class="cb-phones">
+      <div class="cb-phone">
+        <div class="phone"><div class="fx t-dark" style="height: 100%; position: relative; overflow: hidden">
+          <div class="cb-top"><span class="mk"><span style="background:var(--acc)"></span><span style="background:var(--vio)"></span><span style="background:var(--grn)"></span><span style="background:var(--fnc)"></span></span><span class="crumb">Writing · lock-free queue</span></div>
+          <div class="cb-pg"><div class="px"><p>Here is the whole crate. Step through it, or poke at the files yourself.</p></div><div style="margin-top: 16px"><dc-import name="CodebaseBlock" theme="dark" height="360" hint-size="350px,640px"></dc-import></div></div>
+        </div></div>
+        <span class="cap">Reading. Next steps the walkthrough.</span>
+      </div>
+      <div class="cb-phone">
+        <div class="phone"><div class="fx t-dark" style="height: 100%; position: relative; overflow: hidden">
+          <div class="cb-top"><span class="mk"><span style="background:var(--acc)"></span><span style="background:var(--vio)"></span><span style="background:var(--grn)"></span><span style="background:var(--fnc)"></span></span><span class="crumb">Writing · lock-free queue</span></div>
+          <div class="cb-pg"><div class="px"><p>Here is the whole crate. Step through it, or poke at the files yourself.</p></div><div style="margin-top: 16px"><dc-import name="CodebaseBlock" theme="dark" height="360" sheet="open" hint-size="350px,640px"></dc-import></div></div>
+        </div></div>
+        <span class="cap">The Files sheet: 44 px rows, closes on tap outside.</span>
+      </div>
+      <div class="cb-phone">
+        <div class="phone"><div class="fx t-dark" style="height: 100%; position: relative; overflow: hidden">
+          <div class="cb-top"><span class="mk"><span style="background:var(--acc)"></span><span style="background:var(--vio)"></span><span style="background:var(--grn)"></span><span style="background:var(--fnc)"></span></span><span class="crumb">Writing · lock-free queue</span></div>
+          <div class="cb-pg"><div class="px"><p>Here is the whole crate. Step through it, or poke at the files yourself.</p></div><div style="margin-top: 16px"><dc-import name="CodebaseBlock" theme="dark" height="300" step="4" run="ok" hint-size="350px,640px"></dc-import></div></div>
+        </div></div>
+        <span class="cap">Run output opens under the code.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. authoring -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--grn)"><span class="dot"></span>Authoring · the block in the editor</div>
+    <h3>One block, edited in place</h3>
+    <p class="why">In the block editor it is a block like the others (⌥-drag, slash menu "Code project", the kind tag on selection). The file list is editable: a path typed with slashes makes the folders, a file is dropped in from the library or a folder, and the entry is set from a row's menu. Select lines in a file and the bubble offers <b>Step from lines</b>; the step's narration is written in the inspector. Markdown stays as the view and the storage: nothing here needs a table.</p>
+    <div class="ce-ws">
+      <div class="ce-canvas">
+        <div class="ed-blk"><h2>The Michael–Scott queue</h2></div>
+        <div class="ed-blk"><p>The trick is a dummy node. Here is the whole crate, with a walkthrough of the three moves that matter.</p></div>
+        <div class="ed-blk selb" style="margin-top: 22px">
+          <div class="ed-kind">Code project</div>
+          <div class="ed-gut" style="opacity: 1"><button type="button" aria-label="Add a block below"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg></button><button type="button" aria-label="Drag or open block menu"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="6" cy="4" r="1.2"></circle><circle cx="10" cy="4" r="1.2"></circle><circle cx="6" cy="8" r="1.2"></circle><circle cx="10" cy="8" r="1.2"></circle><circle cx="6" cy="12" r="1.2"></circle><circle cx="10" cy="12" r="1.2"></circle></svg></button></div>
+          <figure class="cp cp-ed" style="--c: var(--vio); margin: 0; --h: 372px">
+            <div class="cp-h"><input class="inp mono" value="msqueue" aria-label="Project title"><span class="chip sm">4 files</span><span class="chip sm on" style="--c: var(--grn)">▶ src/main.rs</span><span class="sp"></span><span class="sw on"><span class="tr0"></span><span class="cap">Readers can run it</span></span></div>
+            <div class="cp-body" style="--tw: 214px">
+              <nav class="cp-tree tree" aria-label="Files">
+                <div class="dir">msqueue</div>
+                <button class="it" type="button"><span class="k">▾</span><span>src</span></button>
+                <button class="it ind1" type="button"><span class="k">rs</span><span>main.rs</span><span class="b"><em>▶ </em>1</span><span class="ce-acts"><i>✎</i><i>⠿</i></span></button>
+                <div class="it ind1 on"><span class="k">rs</span><input class="inp mono" value="queue.rs" aria-label="File name"><span class="ce-acts"></span></div>
+                <button class="it" type="button"><span class="k">▾</span><span>tests</span></button>
+                <button class="it ind1" type="button"><span class="k">rs</span><span>two_threads.rs</span><span class="ce-acts"><i>✎</i><i>⠿</i></span></button>
+                <button class="it" type="button"><span class="k">toml</span><span>Cargo.toml</span><span class="ce-acts"><i>✎</i><i>⠿</i></span></button>
+                <button class="ed-add" type="button">+ File</button>
+                <p class="hint">Type a path such as <span class="m">src/util/mod.rs</span> and the folders appear.</p>
+              </nav>
+              <div class="cp-main">
+                <div class="cp-tabs"><div class="cp-tab on"><button type="button">queue.rs</button><span class="x" style="opacity: 1"><svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8"></path></svg></span></div><div class="cp-tab"><button type="button">main.rs</button><span class="x"></span></div></div>
+                <div class="cp-path"><span>msqueue › src ›</span><b>queue.rs</b><span class="sp"></span><button class="selbtn" type="button">rust<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button><input class="inp mono" value="" placeholder="hl 3-6" aria-label="Highlighted lines"></div>
+                <div class="cp-code" tabindex="0" aria-label="queue.rs, editing"><div class="ln"><span class="g">20</span><span class="tx">    <span class="k-kw">pub</span> <span class="k-kw">fn</span> <span class="k-fn">enqueue</span>(&amp;<span class="k-kw">self</span>, value: <span class="k-ty">T</span>) {</span></div><div class="ln"><span class="g">21</span><span class="tx">        <span class="k-kw">let</span> node = <span class="k-ty">Node</span>::<span class="k-fn">boxed</span>(<span class="k-ty">Some</span>(value));</span></div><div class="ln"><span class="g">22</span><span class="tx">        <span class="k-kw">loop</span> {</span></div><div class="ln step"><span class="g"><span class="pin">3</span>23</span><span class="tx">            <span class="k-kw">let</span> tail = <span class="k-kw">self</span>.tail.<span class="k-fn">load</span>(<span class="k-ty">Acquire</span>);</span></div><div class="ln step"><span class="g">24</span><span class="tx">            <span class="k-kw">let</span> next = <span class="k-kw">unsafe</span> { (*tail).next.<span class="k-fn">load</span>(<span class="k-ty">Acquire</span>) };</span></div><div class="ln step"><span class="g">25</span><span class="tx">            <span class="k-kw">if</span> !next.<span class="k-fn">is_null</span>() {</span></div><div class="ln step"><span class="g">26</span><span class="tx">                <span class="k-kw">self</span>.<span class="k-fn">help</span>(tail, next);</span></div><div class="ln step"><span class="g">27</span><span class="tx">                <span class="k-kw">continue</span>;</span></div><div class="ln step"><span class="g">28</span><span class="tx">            }<span class="ed-caret"></span></span></div><div class="ln"><span class="g">29</span><span class="tx">            <span class="k-kw">if</span> <span class="k-kw">unsafe</span> { <span class="k-fn">cas</span>(&amp;(*tail).next, <span class="k-fn">null_mut</span>(), node) } {</span></div><div class="ln"><span class="g">30</span><span class="tx">                <span class="k-fn">cas</span>(&amp;<span class="k-kw">self</span>.tail, tail, node);</span></div><div class="ln"><span class="g">31</span><span class="tx">                <span class="k-kw">return</span>;</span></div>
+                  <div class="ed-bub" role="toolbar" aria-label="Selection"><button type="button">＋ Step from lines 23–28</button><i></i><button type="button">Highlight</button></div>
+                </div>
+                <div class="ce-steps"><span class="lab">Steps</span><span class="chip sm"><em>1</em>Node</span><span class="chip sm"><em>2</em>new()</span><span class="chip sm on" style="--c: var(--vio)"><em>3</em>Load tail</span><span class="chip sm"><em>4</em>CAS</span><span class="chip sm"><em>5</em>main</span><button class="ed-add" type="button">+ Step</button></div>
+              </div>
+            </div>
+            <div class="statusb"><span><b>Rust</b></span><span>62 lines</span><span>UTF-8</span><span class="sp"></span><span>Ln 28, Col 14</span><span class="ok">saved</span></div>
+          </figure>
+        </div>
+        <div class="ed-blk"><p style="color: var(--dim)">Type <span class="m" style="color: var(--fg)">/</span> for blocks<span class="ed-caret"></span></p></div>
+      </div>
+
+      <aside class="ce-ins" aria-label="Block settings">
+        <div class="tabs"><button type="button" class="on">Block</button><button type="button">Document</button><button type="button">AI</button></div>
+        <div class="pbody">
+          <div class="fld"><label>Title</label><input class="inp" value="msqueue" aria-label="Title"></div>
+          <div class="fld"><span class="lb">Run</span><span class="sw on"><span class="tr0"></span><span>Readers can run it</span></span><button class="selbtn" type="button">entry · src/main.rs<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button><span class="cap">Rust, nightly, std only. Cargo.toml is shown, never read.</span></div>
+          <div>
+            <div class="lab" style="margin-bottom: 8px">Step 3 of 5</div>
+            <div class="ce-card">
+              <div class="row"><button class="selbtn" type="button">src/queue.rs<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button><input class="inp mono" value="23-28" aria-label="Lines"></div>
+              <textarea aria-label="What the reader is told">Load tail, then tail.next. If next is not null, tail is lagging: help it forward and go round again.</textarea>
+              <div class="acts"><button class="btn xs" type="button">↑</button><button class="btn xs" type="button">↓</button><button class="btn xs bad" type="button" style="margin-left: auto">Remove step</button></div>
+            </div>
+          </div>
+          <div>
+            <div class="lab" style="margin-bottom: 8px">Files · 11.8 KB of 64 KB</div>
+            <div class="ce-bar" style="margin-bottom: 10px"><u style="width: 18%"></u></div>
+            <div class="ce-list"><div><i>toml</i><span>Cargo.toml</span><small>118 B</small></div><div><i>rs</i><span>src/main.rs</span><small>0.5 KB</small></div><div><i>rs</i><span>src/queue.rs</span><small>1.9 KB</small></div><div><i>rs</i><span>tests/two_threads.rs</span><small>0.4 KB</small></div></div>
+          </div>
+          <div class="ce-drop"><b>Drop a folder or .zip</b><span>up to 24 files; binaries are skipped</span></div>
+          <div>
+            <div class="lab" style="margin-bottom: 8px">Checks</div>
+            <div class="ce-ck">
+              <div><i>✓</i><span>Every path is unique and relative.</span></div>
+              <div><i>✓</i><span>Entry <span class="m">src/main.rs</span> exists and is Rust.</span></div>
+              <div><i>✓</i><span>All 5 steps point at lines that exist.</span></div>
+              <div><i class="w">!</i><span><span class="m">tests/two_threads.rs</span> has no step; it is shown, not run.</span></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 5. markdown source -->
+  <section class="w2">
+    <div class="eyebrow" style="--c: var(--fn)"><span class="dot"></span>How it is stored</div>
+    <h3>Markdown stays the source: a directive around ordinary fences</h3>
+    <div class="cb-src"><div class="mdsrc">
+      <div class="ln"><span class="g">1</span><span class="d">:::codebase</span> <span class="q">"msqueue"</span></div>
+      <div class="ln"><span class="g">2</span><span class="c">```</span><span class="h">toml</span> <span class="a">filename=</span><span class="q">"Cargo.toml"</span></div>
+      <div class="ln"><span class="g">3</span><span class="el">[package] … edition = "2024"</span></div>
+      <div class="ln"><span class="g">4</span><span class="c">```</span></div>
+      <div class="ln"><span class="g">5</span><span class="c">```</span><span class="h">rust</span> <span class="a">filename=</span><span class="q">"src/main.rs"</span> <span class="a">run=</span><span class="q">"true"</span></div>
+      <div class="ln"><span class="g">6</span><span class="el">mod queue; … fn main() { … }</span></div>
+      <div class="ln"><span class="g">7</span><span class="c">```</span></div>
+      <div class="ln"><span class="g">8</span><span class="c">```</span><span class="h">rust</span> <span class="a">filename=</span><span class="q">"src/queue.rs"</span></div>
+      <div class="ln"><span class="g">9</span><span class="el">use std::ptr::{self, null_mut}; … 62 lines</span></div>
+      <div class="ln"><span class="g">10</span><span class="c">```</span></div>
+      <div class="ln"><span class="g">11</span><span class="c">```</span><span class="h">rust</span> <span class="a">filename=</span><span class="q">"tests/two_threads.rs"</span> <span class="a">highlight=</span><span class="q">"11"</span></div>
+      <div class="ln"><span class="g">12</span><span class="el">use msqueue::Queue; …</span></div>
+      <div class="ln"><span class="g">13</span><span class="c">```</span></div>
+      <div class="ln"><span class="g">14</span><span class="d">:::step</span> <span class="a">src/queue.rs</span> <span class="q">4-7</span></div>
+      <div class="ln"><span class="g">15</span>A node is a value and an atomic next pointer. Nothing else is shared between threads.</div>
+      <div class="ln"><span class="g">16</span><span class="d">:::</span></div>
+      <div class="ln"><span class="g">17</span><span class="d">:::step</span> <span class="a">src/queue.rs</span> <span class="q">15-18</span></div>
+      <div class="ln"><span class="g">18</span>new() allocates the dummy node. Head and tail both point at it, …</div>
+      <div class="ln"><span class="g">19</span><span class="d">:::</span></div>
+      <div class="ln"><span class="g">20</span><span class="el">⋮ three more steps</span></div>
+      <div class="ln"><span class="g">21</span><span class="d">:::</span></div>
+    </div></div>
+    <p class="why"><b>Files are the fences the site already renders.</b> <span class="m">filename=</span>, <span class="m">highlight=</span> and <span class="m">run="true"</span> mean what they mean on a single block, so one fence with <span class="m">run="true"</span> is the entry. <b>Steps are positional</b>, like every other directive: <span class="m">:::step &lt;file&gt; &lt;lines&gt;</span>, narration in the body. The title is the first quoted argument. Folders and the file list are derived from the paths; nothing else is stored.</p>
+  </section>
+
+  <!-- 6. run states -->
+  <section>
+    <div class="eyebrow" style="--c: var(--grn)"><span class="dot"></span>Run states</div>
+    <h3>The output panel, five ways</h3>
+    <div class="cb-con"><div class="meta">Running</div><div class="cp-con open"><div class="cp-con-h"><span>Output</span><span class="cp-st run"><span class="dot"></span>running…</span><span class="sp"></span></div><div class="cp-con-b"><div class="dim">compiling src/main.rs…</div></div></div></div>
+    <div class="cb-con"><div class="meta">Finished</div><div class="cp-con open"><div class="cp-con-h"><span>Output</span><span class="cp-st ok"><span class="dot"></span>finished in 1.4 s · exit 0</span><span class="sp"></span></div><div class="cp-con-b"><div>0</div><div>1</div><div>2</div><div>10</div><div>11</div><div>12</div></div></div></div>
+    <div class="cb-con"><div class="meta">Compile error · paths are links</div><div class="cp-con open"><div class="cp-con-h"><span>Output</span><span class="cp-st err"><span class="dot"></span>failed to compile · 0.9 s</span><span class="sp"></span></div><div class="cp-con-b"><div class="err">error[E0308]: mismatched types</div><div class="dim">  --&gt; <a href="#">src/queue.rs:29:21</a></div><div class="dim">   |</div><div class="dim">29 |             if unsafe { cas(&amp;(*tail).next, null_mut(), node) } {</div><div class="err">   |                     ^^^ expected `bool`, found `()`</div></div></div></div>
+    <div class="cb-con"><div class="meta">Runner busy</div><div class="cp-con open"><div class="cp-con-h"><span>Output</span><span class="cp-st"><span class="dot"></span>the sandbox is busy; try again in a moment</span><span class="sp"></span></div><div class="cp-con-b"></div></div></div>
+    <p class="why">A path in a compiler message such as <b>src/queue.rs:29:21</b> becomes a link that opens that file and lights the line, so the output of a multi-file program is navigable.</p>
+  </section>
+
+  <!-- 7. a11y -->
+  <section class="w2">
+    <div class="eyebrow" style="--c: var(--acc)"><span class="dot"></span>Keyboard and screen reader</div>
+    <h3>Four tab stops, not four hundred</h3>
+    <div style="display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap: 20px; align-items: start">
+    <div class="tbl-x"><table>
+      <thead><tr><th>Where</th><th>Keys</th><th>Does</th></tr></thead>
+      <tbody>
+        <tr><td>Files</td><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Move; <kbd>→</kbd> opens a folder, <kbd>←</kbd> closes it</td></tr>
+        <tr><td>Files</td><td><kbd>↵</kbd> <kbd>Space</kbd></td><td>Open in a tab</td></tr>
+        <tr><td>Tabs</td><td><kbd>←</kbd> <kbd>→</kbd></td><td>Switch; <kbd>Delete</kbd> closes</td></tr>
+        <tr><td>Code</td><td><kbd>Tab</kbd></td><td>Leaves the panel; it is one stop and never traps</td></tr>
+        <tr><td>Walkthrough</td><td><kbd>←</kbd> <kbd>→</kbd></td><td>Step; <kbd>Space</kbd> plays, <kbd>Home</kbd> <kbd>End</kbd> jump</td></tr>
+      </tbody>
+    </table></div>
+    <div class="cb-notes"><ul>
+      <li>Roles: <code>tree</code>, <code>tablist</code>, <code>tabpanel</code> (labelled “queue.rs, Rust, 62 lines”), <code>log</code> for output.</li>
+      <li>A step announces itself in a polite live region: “Step 3 of 5. Load tail…, queue.rs 23–28”. Focus never moves on its own.</li>
+      <li>A lit line is lit by its bar and brightness, and a visually-hidden “Highlighted: lines 23 to 28” precedes the code.</li>
+    </ul></div>
+    </div>
+  </section>
+
+  <!-- 8. motion and fallbacks -->
+  <section>
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Motion and fallbacks</div>
+    <h3>Time-based, and readable without script</h3>
+    <div class="cb-notes"><ul>
+      <li>Focus fade <code>.3s</code>, tab and tree hover <code>.15s</code>, output panel <code>.35s var(--ease)</code>, sheet <code>.3s</code>; Play advances on a <code>2.4 s</code> wall-clock timer, and scroll-to-lines is the browser's own smooth scroll. Nothing counts frames, so 60, 120 and 144 Hz behave alike.</li>
+      <li>Reduced motion (OS or the reader's switch): transitions drop to instant, scrolling jumps, and Play is not offered.</li>
+      <li>The server renders the default view (first file open, step 1 lit), so there is no layout shift. Every file is in the HTML; print, no-script and feeds show the files one after another as ordinary code blocks.</li>
+      <li>Find in page: files not on screen are <code>hidden="until-found"</code> where the browser supports it, so ⌘F opens the right tab; the post's own find and ⌘K code search reach every file everywhere.</li>
+    </ul></div>
+  </section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4400}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

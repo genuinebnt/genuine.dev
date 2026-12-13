@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-13 — Design: multi-file code project block (proposal, nothing built)
+- **`redesign/CODEBASE.md`, `Codebase.dc.html` and `CodebaseBlock.dc.html`**: a VS Code-style block for larger code in posts, in anneal's workspace look (file list, tabs, path bar, lit lines, the Post board's step-through player, output panel, status line). The component board is interactive: Next, Play, Run, tabs and the phone Files sheet work. Boards cover the reader (dark, light, phone), the editor node view and inspector, run states, keyboard and screen-reader behaviour, motion and fallbacks.
+- **Storage is Markdown, no migration**: `:::codebase "title"` around ordinary fences, `:::step <file> <lines>`. Needs one parser change (fenced code as a `Node::Code` instead of a pre-pass that turns fences into HTML, and length-aware fence closers); ADR-110 (proposed). Run for a project needs a runner protocol change, listed as an open question.
+- Registered on the Index and canvas; `dc-files.js` rebuilt.
+
 ## 2026-11-02 — Settings → Featured preview shows the lead's cover
 - **The preview's lead card was blank where the cover belongs**: `FeaturedPreview` never rendered art. It now draws the post's `PostCover` (own cover, else the topic's), the same as Home's lead.
 - **Narrow rail**: the grid switches to one column by the preview's own width (container query), and the "Side n · picked" labels no longer wrap. `FeaturedPreview.test.tsx` checks the lead card carries cover art.
