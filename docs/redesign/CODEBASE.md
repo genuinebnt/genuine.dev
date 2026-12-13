@@ -2,7 +2,7 @@
 
 **Status:** design proposal (2026-12-13), nothing built. Board: [`Codebase.dc.html`](Codebase.dc.html)
 (layout of every state) and [`CodebaseBlock.dc.html`](CodebaseBlock.dc.html) (the working reader block: click
-Next, Play, Run, the file list and the tabs). Open `index.html`, pick **Code project**. Decision record: ADR-110
+Next, Play, Run, the file list and the tabs). Open `index.html`, pick **Code project**. Decision record: ADR-111
 in [ARCHITECTURE.md](../ARCHITECTURE.md), proposed. Open questions for the owner are at the end.
 
 ## What it is
