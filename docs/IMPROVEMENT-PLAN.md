@@ -13,7 +13,7 @@ Every schema change is additive, and every item that ships UI gets a board first
 0. Facts that shape the plan · 1. Recommended sequence and prioritised top 10 · 2. Discovery · 3. Author tools ·
 4. Reliability · 5. Reading · 6. Reach · 7. Polish · 8. What else (8b: the four picked groups) ·
  10. UI/UX (10 to 10c) · 10b. Performance, privacy, content, community,
-security · 11. Harper in the WYSIWYG editor · 12. ADR stubs · 13. Work packages
+security · 10d. Blogger features · 11. Harper in the WYSIWYG editor · 12. ADR stubs · 13. Work packages
 
 ## 0. Facts that shape the plan
 
@@ -580,6 +580,47 @@ Same rules as 10: a board first, anneal file read first, reduced-motion and keyb
   `dir` per document from its `lang` (needs the per-document `lang` field from 8 "i18n"), mirror icons that imply direction
   (arrows, chevrons, progress), and keep code blocks and graphs LTR. Convert in passes as files are touched; add a lint rule
   against physical `left/right` in new SCSS. Defer the full pass until there is a second language to write in.
+
+## 10d. Blogger features for the reader and editor (owner picked 2026-12-13; planned, none built)
+
+From the audit in the project files (`proposals/blogger-features-shortlist.md`). "Listen to your draft" was pulled out to be
+built now. Every item that adds a screen or control gets a board first. Sizes are estimates: S about a day, M 2 to 4 days.
+The multi-file code viewer and the external references section have their own threads and are not here.
+
+- **Reader corrections that land in the editor — M.** In the selection toolbar a reader chooses "Suggest a fix", types the
+  correction, no account. The owner gets a bell row and an anchored item in the editor's Checks tab with Apply (replaces the
+  passage, then offers a what-changed note), Dismiss and an optional thank-you. *Reuses:* the reviewer thread
+  (`/r/[token]`, `ReviewDraft`), `post/highlightDom.ts` anchoring, Notifications, the guestbook's rate limits and honeypot.
+  *New:* one additive table, one public rate-limited POST, fuzzy re-anchoring when the text has since changed. Reports are
+  never public. Board: small additions to ReaderPlus (the toolbar) and Editor (Checks). **Build first.**
+- **Markdown twin of every post — S.** `/writing/<slug>.md`, a "Copy as Markdown" row in the companion panel,
+  `rel="alternate" type="text/markdown"` and `/llms.txt`. Unpublished posts never appear. Board: one row in the companion
+  panel. Ships with the item above.
+- **Notes to self and TODO markers — M.** An inline "note to self" mark and a block-level TODO, shown only in the editor,
+  stripped by the renderer, counted in the Outline and Checks, and listed as "Must fix" in the publish dialog while any is
+  open. Changes the WASM codec and `DOCUMENT-GRAMMAR.md`; run the codec benchmark. Board: EditorParts.
+- **Code diff and annotation markers — M.** Inserted and deleted line markers (`ins=` / `del=` or a `// [!code ++]` form),
+  numbered callouts that point at a line, a wrap toggle, and "show all N lines" for long blocks. Today the fence only takes
+  `{3-6}`. Touches `crates/render` (`highlight.rs`, `html.rs`), the Block tab and the `cb-*` styles; coordinate with the
+  multi-file viewer thread, which uses the same markup. Board: Kit code-block slice.
+- **Where readers stop, in the outline — M.** Analytics keeps scroll depth in quarters per post. Record the deepest heading
+  reached (additive column, daily-salted visitors, no trails) and show it as bars beside each heading in the editor Outline and
+  a Checks line ("41% of readers reach Tagged pointers"). Demo rows stay excluded. Board: Outline bars on Editor.
+- **Snippet library — M.** "Save as snippet" on selected blocks; a "Yours" group in the Insert and slash menus; managed in
+  Library. One additive table. Board: Insert menu group.
+- **Site-wide find and replace with preview — M.** A Library action: find across all posts, preview each hit, apply the chosen
+  ones. Each changed post gets a revision first, so History can undo it. Pairs with content health ("tokio 1.38 in 2 posts").
+  Board: ContentTools.
+- **Link cards and click-to-load embeds — M.** The grammar reserves Bookmark, Embed and Video blocks; none is built. A link
+  card (title, description, image, fetched once and stored) and embeds for video and Bluesky posts that send nothing to a third
+  party until clicked. Reuse the link checker's SSRF guard. Confirm first that the references thread shares one fetch-and-store
+  path. Board: Kit "Reading blocks" slice.
+- **Pinned reference pane — M to L.** Open another post, a wiki page or the previous series part read-only beside the canvas,
+  with copy-block between them. Open tabs exist (`lib/editor/openTabs.ts`); the cost is a fourth column on the Editor board and
+  the layout state machine in `lib/editor/layout.ts`. Do last.
+
+Left out on purpose: Vim keys (the Markdown view is a plain textarea), real-time collaboration (one author), dictation,
+reader accounts.
 
 ## 11. Harper in the WYSIWYG editor: what exists, what is wrong, how to fix it
 
