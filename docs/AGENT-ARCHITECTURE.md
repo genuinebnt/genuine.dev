@@ -510,7 +510,7 @@ Propose-then-apply is slow if you want the agent to just do the work. So a run c
 
 ### Where "any edit a user can do" collides with the safety rules (owner decisions)
 
-1. **T3 actions.** Publish, schedule, unpublish, delete, send, deploy, backups, keys, moderation. Options:
+1. **T3 actions.** Publish, schedule, unpublish, delete, send, deploy, backups, keys, moderation. **Decided by the owner, 2026-12-13: (b) prepare only.** Options were:
    (a) no tool at all (strictest);
    (b) **prepare only**: the agent opens the publish dialog with the checks run and fields filled, and the owner presses the one button (recommended);
    (c) callable behind a confirmation card that restates the action, which is a human click, so in effect (b);

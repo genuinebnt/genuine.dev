@@ -676,7 +676,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Events, background triggers, inbox (§21)
 - [ ] Tool discovery and recipes (§27)
 - [ ] WebMCP shim behind a flag (AGENT-COMPANION.md §4.9)
-- [ ] T3 "prepare" actions if the owner chooses them (§31)
+- [ ] T3 "prepare" actions: the owner presses the final button (§31)
 
 **P6 Optional, each with an ADR**
 - [ ] Sandboxed iframe widgets (§12)
@@ -714,7 +714,7 @@ table are in AGENT-ARCHITECTURE.md §10, including the **owner decisions** where
 - [ ] P3 CI lint: interactive controls must dispatch an action; unit test: every action has schema, tier, `enabled`
 - [ ] P3 Add "register your actions" to the PR checklist and CLAUDE.md
 - [ ] P5 WebMCP shim registers the same registry
-- [ ] P5 T3 "prepare" actions if the owner picks option (b): open the publish dialog with checks run and fields filled; the final button stays the owner's
+- [ ] P5 T3 "prepare" actions (owner chose this 2026-12-13): open the publish, schedule, delete or send dialog with checks run and fields filled; the final button stays the owner's. The agent has no tool that executes them
 - [ ] P6 Run on a code project through the runner service with quotas
 
 ## 32. Agent-driven motion
