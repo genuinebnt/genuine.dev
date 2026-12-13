@@ -16,7 +16,8 @@ import { CompanionPanel } from "./companion/CompanionPanel";
 import { ListenPanel } from "./post/ListenPanel";
 import { useReadAloud } from "./post/useReadAloud";
 import { useArticleSelection } from "./companion/useArticleSelection";
-import { useDock } from "./companion/useDock";
+import { usePlacement } from "./companion/usePlacement";
+import { Slider } from "./ui/Slider";
 
 const WIDTHS: { id: ReadingPrefs["proseWidth"]; label: string }[] = [
   { id: "narrow", label: "Narrow" },
@@ -86,7 +87,7 @@ function Switch({ on, onToggle, children }: { on: boolean; onToggle: () => void;
  * The Aa panel. Zen swaps Font and Lines for the page colour and its own
  * switches (Zen board); the rest is shared.
  */
-function ReadingSettings({ prefs }: { prefs: ReadingPrefs }) {
+function ReadingSettings({ prefs, moved, onResetPosition }: { prefs: ReadingPrefs; moved: boolean; onResetPosition: () => void }) {
   const scale = FONT_SCALES.indexOf(prefs.fontScale);
   const zen = prefs.focusMode;
   // `site` shows as whichever mode the reader is already in.
@@ -94,19 +95,17 @@ function ReadingSettings({ prefs }: { prefs: ReadingPrefs }) {
   return (
     <div className="rdl-panel" role="group" aria-label="Reading settings">
       <div className="k-lab">Reading</div>
-      <label className="rdl-row">
+      <div className="rdl-row">
         <span className="k-lab">Size</span>
-        <input
-          className="rdl-rng"
-          type="range"
+        <Slider
+          label="Text size"
+          valueText={FONT_SCALES[scale]}
           min={0}
           max={FONT_SCALES.length - 1}
-          step={1}
           value={scale}
-          style={{ "--v": `${(scale / (FONT_SCALES.length - 1)) * 100}%` } as React.CSSProperties}
-          onChange={(e) => writeReadingPrefs({ fontScale: FONT_SCALES[Number(e.target.value)] })}
+          onChange={(next) => writeReadingPrefs({ fontScale: FONT_SCALES[next] })}
         />
-      </label>
+      </div>
       <div className="rdl-row">
         <span className="k-lab">Width</span>
         <Seg
@@ -149,7 +148,7 @@ function ReadingSettings({ prefs }: { prefs: ReadingPrefs }) {
       {!zen && (
         <Switch on={prefs.ambient} onToggle={() => writeReadingPrefs({ ambient: !prefs.ambient })}>
           Ambient
-          <span className="k-cap">dim the page while reading</span>
+          <span className="k-cap">dim the page</span>
         </Switch>
       )}
       <Switch on={prefs.ligatures} onToggle={() => writeReadingPrefs({ ligatures: !prefs.ligatures })}>
@@ -161,6 +160,12 @@ function ReadingSettings({ prefs }: { prefs: ReadingPrefs }) {
           Hide images
         </Switch>
       )}
+      <div className="rdl-row">
+        <span className="k-lab">Place</span>
+        <button type="button" className="k-btn xs rdl-reset" disabled={!moved} onClick={onResetPosition}>
+          Reset position
+        </button>
+      </div>
     </div>
   );
 }
@@ -239,8 +244,8 @@ function ContentsSheet({ headings, prefs, onClose }: { headings: Heading[]; pref
 /**
  * The reading pill (Post board): a button that opens a column of reading tools —
  * contents, copy link, print, zen, the reader's highlights — and the Aa
- * reading settings, and the companion panel. It can be dragged between the two bottom
- * corners (see `useDock`). `title` and `readingMin` feed zen's bar.
+ * reading settings, and the companion panel. It can be dragged anywhere in the window, moved with the
+ * arrow keys and put back with Home (see `usePlacement`). `title` and `readingMin` feed zen's bar.
  */
 export function ReadingTools({
   slug,
@@ -263,7 +268,7 @@ export function ReadingTools({
   const [outline, setOutline] = useState(false);
   const [copied, setCopied] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const dock = useDock(wrapRef);
+  const placement = usePlacement(wrapRef, `${open}:${panel}`);
   const selection = useArticleSelection();
   // Lives here, above the panel, so the voice keeps going when the panel is closed.
   const listen = useReadAloud();
@@ -320,7 +325,7 @@ export function ReadingTools({
     <>
       <ZenMode prefs={prefs} title={title} readingMin={readingMin} onExit={leaveZen} />
       {outline && <ContentsSheet headings={headings} prefs={prefs} onClose={() => setOutline(false)} />}
-      <div className={`rdl${dock.side === "right" ? " rdl-r" : ""}${dock.dragging ? " dragging" : ""}`} ref={wrapRef}>
+      <div className={`rdl${placement.dragging ? " dragging" : ""}`} ref={wrapRef}>
         {open && (
           <div className="rdl-bar">
             {headings.length > 0 && (
@@ -406,7 +411,7 @@ export function ReadingTools({
             </button>
           </div>
         )}
-        {open && panel === "settings" && <ReadingSettings prefs={prefs} />}
+        {open && panel === "settings" && <ReadingSettings prefs={prefs} moved={placement.moved} onResetPosition={placement.reset} />}
         {open && panel === "companion" && (
           <CompanionPanel
             slug={slug}
@@ -416,8 +421,8 @@ export function ReadingTools({
             seriesNext={seriesNext}
             picked={selection.picked}
             onForgetPicked={selection.forget}
-            side={dock.side}
-            onMove={dock.moveTo}
+            moved={placement.moved}
+            onResetPosition={placement.reset}
           />
         )}
         {open && panel === "listen" && <ListenPanel listen={listen} />}
@@ -425,11 +430,11 @@ export function ReadingTools({
         <button
           className={`rdl-fab${open ? " open" : ""}`}
           type="button"
-          aria-label="Reading tools. Drag, or use the arrow keys, to move it to the other corner."
+          aria-label="Reading tools. Drag, or use the arrow keys, to move it anywhere; Home puts it back."
           aria-expanded={open}
-          {...dock.handlers}
+          {...placement.handlers}
           onClick={() => {
-            if (dock.consumeDragClick()) return;
+            if (placement.consumeDragClick()) return;
             setOpen((o) => !o);
             setPanel(null);
           }}

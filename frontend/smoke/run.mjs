@@ -130,6 +130,36 @@ const checks = [
     }
     if (measured.fab && measured.bar) assert(measured.bar.left >= measured.fab.right, "next-part bar overlaps the contents pill");
   }],
+  ["the reading panel keeps every row inside itself, and the pill can be dragged anywhere and put back", async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(base + "/writing");
+    await page.goto(base + (await page.locator("main a[href^='/writing/']").first().getAttribute("href")));
+    await page.evaluate(() => localStorage.removeItem("genuine:companion.place"));
+    await page.reload();
+    const fab = page.locator(".rdl-fab");
+    await fab.click();
+    await page.locator(".rdl-bar [aria-label='Reading settings']").click();
+    const slider = page.locator(".rdl-panel [role='slider']");
+    const track = await slider.locator("i").boundingBox();
+    assert(track && track.height >= 3 && track.width > 100, `the size slider has no visible track (${JSON.stringify(track)})`);
+    const crossing = await page.evaluate(() => {
+      const panel = document.querySelector(".rdl-panel").getBoundingClientRect();
+      return [...document.querySelectorAll(".rdl-panel > *")].filter((row) => row.getBoundingClientRect().right > panel.right + 0.5).length;
+    });
+    assert(crossing === 0, `${crossing} row(s) of the reading panel run past its right edge`);
+    const home = await fab.boundingBox();
+    await page.mouse.move(home.x + 27, home.y + 27);
+    await page.mouse.down();
+    await page.mouse.move(640, 260, { steps: 6 });
+    await page.mouse.up();
+    const moved = await fab.boundingBox();
+    assert(Math.abs(moved.x + 27 - 640) < 3 && Math.abs(moved.y + 27 - 260) < 3, `the pill did not follow the pointer (${JSON.stringify(moved)})`);
+    const panel = await page.locator(".rdl-panel").boundingBox();
+    assert(panel.y >= 0 && panel.y + panel.height <= 800 && panel.x >= 0 && panel.x + panel.width <= 1280, "the panel opened outside the viewport after the move");
+    await fab.focus();
+    await page.keyboard.press("Home");
+    await page.waitForFunction(() => document.querySelector(".rdl-fab").getBoundingClientRect().top > 600, null, { timeout: 3000 });
+  }],
   ...PHONE_PAGES.map((path) => [
     `${path} does not scroll sideways at ${PHONE.width}px`,
     async (page) => {

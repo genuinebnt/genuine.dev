@@ -1,6 +1,6 @@
 # Reading companion
 
-The reading pill on a post (bottom corner, `components/ReadingTools.tsx`) is movable and opens a **Companion**
+The reading pill on a post (`components/ReadingTools.tsx`, bottom left by default) is movable and opens a **Companion**
 panel: progress, section jump, AI helpers, and reader tools. Built 2026-11-02 (ADR-086).
 
 ## What it does
@@ -20,11 +20,19 @@ panel: progress, section jump, AI helpers, and reader tools. Built 2026-11-02 (A
 
 ## Moving the pill
 
-Drag the round button, press ← or → while it has focus, or use the two dock buttons in the panel. Only the two
-bottom corners are offered: each is the strip under a rail that the rails already leave free (the right rail now
-stops short too), so the pill never covers the article or a rail. The choice is kept in `localStorage`
-(`genuine:companion.dock`). It slides into place with a 320 ms Web Animation (time-based; skipped under reduced
-motion). Free placement and top corners were rejected: they would sit over the header, the rails or the prose.
+The pill can go anywhere in the window (ADR-113). Drag the round button with a mouse, pen or finger, or press the
+arrow keys while it has focus (16 px a step, 64 px with Shift). Home, the Reset button in the Aa panel and the one
+in the Companion's header put it back in its default corner. The position is kept per browser in `localStorage`
+(`genuine:companion.place`) as a share of the free range, so a window of another size keeps it in the same relative
+place and never off screen; it is clamped below the header and 8 px from every edge. Resetting glides back over
+320 ms (a Web Animation, a duration rather than frames, so it is the same at 60, 120 and 144 Hz; skipped under
+reduced motion).
+
+The bar and the open panel are arranged on every move, resize and open (`arrange` in `lib/companion/placement.ts`,
+applied by `usePlacement` as `--bar-*` and `--pnl-*` on the wrapper): the bar opens beside the pill on the side
+with room, or stacked above or below it where neither side has (a phone, a pill mid-screen); the panel opens above
+or below, slides sideways to stay in view and scrolls inside the room that is left. Logic is pure and tested
+(`placement.test.ts`); the browser check is `smoke/run.mjs` ("the reading panel keeps every row inside itself…").
 
 ## AI backend
 
@@ -37,4 +45,4 @@ motion). Free placement and top corners were rejected: they would sit over the h
 
 ## Not built
 
-Per-post chat history, answers grounded in other posts or linked notes, server-side speech, and free placement of the pill.
+Per-post chat history, answers grounded in other posts or linked notes, and server-side speech.

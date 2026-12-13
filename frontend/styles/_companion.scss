@@ -1,6 +1,6 @@
 // ── the reading companion ────────────────────────────────────────────────────
-// The reading pill can sit in either bottom corner (the strip under a rail), and its Companion panel adds the
-// AI helpers and reader tools. Motion here is time-based (CSS durations, Web Animations), never per frame.
+// The reading pill can be dragged anywhere (`usePlacement`); its Companion panel adds the AI helpers and reader
+// tools. Motion here is time-based (CSS durations, Web Animations), never per frame.
 
 .rdl-fab { touch-action: none; cursor: grab; }
 .rdl.dragging {
@@ -8,21 +8,9 @@
   .rdl-bar, .rdl-panel { opacity: 0.6; pointer-events: none; }
   user-select: none;
 }
+.rdl-fab:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
 
-// Right corner: the same strip under the right rail, mirrored.
-.rdl.rdl-r {
-  left: auto; right: max(24px, calc((100vw - 1360px) / 2 + 24px)); flex-direction: row;
-  .rdl-panel { left: auto; right: 0; transform-origin: bottom right; }
-}
-@media (max-width: 900px) {
-  .rdl.rdl-r { left: auto; right: 16px; }
-}
-// The right rail stops short of the pill too, so the pill can sit under it.
-.post-rail.r { max-height: calc(100dvh - var(--nav-h) - 21px - 72px); overflow-y: auto; overscroll-behavior: contain; }
-
-.rdl-panel.cmp {
-  width: 296px; max-width: calc(100vw - 32px); max-height: min(72dvh, 600px); overflow-y: auto; overscroll-behavior: contain; gap: 10px;
-}
+.rdl-panel.cmp { width: 296px; gap: 10px; }
 
 .cmp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .cmp-prog { display: flex; align-items: baseline; gap: 8px; b { font: 700 20px var(--mono); color: var(--fg); } }
@@ -32,7 +20,7 @@
     width: 28px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 7px; background: none; color: var(--dim); cursor: pointer;
     transition: color 0.15s, background 0.15s;
     &:hover { color: var(--fg); background: var(--raise); }
-    &.on { color: var(--acc); background: var(--acc-bg); }
+    &:disabled { opacity: 0.35; cursor: default; background: none; color: var(--dim); }
     svg { width: 16px; height: 16px; }
   }
 }

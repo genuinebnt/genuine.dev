@@ -5,7 +5,6 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { Heading, PostNavItem } from "../../lib/api";
 import { answerParts, type AnswerState } from "../../lib/companion/answer";
 import { fetchCompanionState, type CompanionState } from "../../lib/companion/client";
-import type { DockSide } from "../../lib/companion/dock";
 import { canListen, listen, stopListening } from "../../lib/companion/listen";
 import { termsIn } from "../../lib/companion/terms";
 import { postPath } from "../../lib/cmsPages";
@@ -119,8 +118,8 @@ export function CompanionPanel({
   seriesNext,
   picked,
   onForgetPicked,
-  side,
-  onMove,
+  moved,
+  onResetPosition,
 }: {
   slug: string;
   title: string;
@@ -129,8 +128,8 @@ export function CompanionPanel({
   seriesNext?: PostNavItem | null;
   picked: PickedPassage | null;
   onForgetPicked: () => void;
-  side: DockSide;
-  onMove: (side: DockSide) => void;
+  moved: boolean;
+  onResetPosition: () => void;
 }) {
   const progress = useScrollProgress(slug);
   const current = useCurrentSection(headings);
@@ -199,23 +198,16 @@ export function CompanionPanel({
   const askDisabled = !aiReady || answer.phase === "waiting" || answer.phase === "streaming";
 
   return (
-    <div className={`rdl-panel cmp ${side}`} role="group" aria-label="Reading companion">
+    <div className="rdl-panel cmp" role="group" aria-label="Reading companion">
       <header className="cmp-head">
         <div className="cmp-prog">
           <b>{progress}%</b>
           <span className="k-cap">{progress >= 100 ? "finished" : left !== null ? `${left} min left` : "read"}</span>
         </div>
-        <div className="cmp-move" role="group" aria-label="Move the pill">
-          <button type="button" className={side === "left" ? "on" : ""} aria-pressed={side === "left"} aria-label="Dock bottom left" onClick={() => onMove("left")}>
+        <div className="cmp-move">
+          <button type="button" disabled={!moved} aria-label="Put the pill back in its corner" data-tip="Put the pill back in its corner" onClick={onResetPosition}>
             <Icon>
-              <rect x="2.5" y="3" width="11" height="10" rx="2" />
-              <path d="M4.5 10.5h3" />
-            </Icon>
-          </button>
-          <button type="button" className={side === "right" ? "on" : ""} aria-pressed={side === "right"} aria-label="Dock bottom right" onClick={() => onMove("right")}>
-            <Icon>
-              <rect x="2.5" y="3" width="11" height="10" rx="2" />
-              <path d="M8.5 10.5h3" />
+              <path d="M3.5 8a4.5 4.5 0 1 0 1.5-3.4M3 2.5v3h3" />
             </Icon>
           </button>
         </div>

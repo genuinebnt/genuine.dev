@@ -191,17 +191,19 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   u { display: block; height: 100%; background: var(--c, var(--acc)); border-radius: 2px; }
 }
 
-// A range slider drawn as the board's track, fill and thumb over a real <input type=range>.
+// A range slider drawn as the board's track, fill and thumb (components/ui/Slider.tsx).
 .k-rng {
-  position: relative; height: 28px; display: flex; align-items: center;
+  position: relative; height: 28px; display: flex; align-items: center; width: 100%; cursor: pointer; outline: none;
+  // Dragging sideways moves the thumb; a vertical swipe on the track still scrolls the panel it sits in.
+  touch-action: pan-y; user-select: none;
   i { position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--line2); }
   u { position: absolute; left: 0; height: 4px; border-radius: 2px; background: var(--acc); width: var(--v); }
   b {
     position: absolute; left: var(--v); width: 16px; height: 16px; margin-left: -8px; border-radius: 50%;
     background: var(--panel); border: 2px solid var(--acc); box-shadow: 0 2px 6px var(--shadow); pointer-events: none;
   }
-  input { position: absolute; inset: 0; width: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  &:has(input:focus-visible) b { outline: 2px solid var(--acc); outline-offset: 2px; }
+  &:focus-visible b { outline: 2px solid var(--acc); outline-offset: 2px; }
+  @media (pointer: coarse) { height: 44px; }
 }
 
 // One finding in a list of checks: a coloured square, what's wrong, an action.

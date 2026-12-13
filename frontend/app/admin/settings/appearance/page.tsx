@@ -22,6 +22,7 @@ import {
 } from "../../../../lib/theme";
 import { ThemePreview } from "../../../../components/appearance/ThemePreview";
 import { Select } from "@/components/ui/Select";
+import { Slider } from "@/components/ui/Slider";
 
 const GREEN = { "--c": "var(--grn)" } as CSSProperties;
 
@@ -251,29 +252,19 @@ function LayoutPanel() {
           const full = key === "index_pages";
           const max = full ? range.max + STEP : range.max;
           const value = layout[key] ?? max;
-          const percent = ((value - range.min) / (max - range.min)) * 100;
           const shown = full && layout.index_pages === null ? "full" : `${value} px`;
           return (
             <div key={key} className="set-width">
               <span>{label}</span>
-              <span className="k-rng" style={{ "--v": `${percent}%` } as CSSProperties}>
-                <i />
-                <u />
-                <b />
-                <input
-                  type="range"
-                  aria-label={label}
-                  aria-valuetext={shown}
-                  min={range.min}
-                  max={max}
-                  step={STEP}
-                  value={value}
-                  onChange={(e) => {
-                    const next = Number(e.target.value);
-                    setLayout((prev) => ({ ...prev, [key]: full && next > range.max ? null : next }));
-                  }}
-                />
-              </span>
+              <Slider
+                label={label}
+                valueText={shown}
+                min={range.min}
+                max={max}
+                step={STEP}
+                value={value}
+                onChange={(next) => setLayout((prev) => ({ ...prev, [key]: full && next > range.max ? null : next }))}
+              />
               <span className="num">{shown}</span>
             </div>
           );
