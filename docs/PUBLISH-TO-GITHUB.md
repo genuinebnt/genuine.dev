@@ -18,6 +18,8 @@ read the source, clone and run the code, and discuss each post on GitHub. Decisi
 | Code only | no | the same code folders; the root README links to the site |
 | Articles only | yes | no |
 
+A post's references (Editor → Document → References) end the article as a `## References` list.
+
 Also `README.md` (index) and `LICENSE` (MIT, CC BY 4.0 or none). Only these paths belong to the mirror; other
 files in the repository are never changed. Drafts, scheduled posts and seed content are never written.
 Fences with no language, or `text`, `txt`, `plain`, `console`, `output`, do not become files. A fence's

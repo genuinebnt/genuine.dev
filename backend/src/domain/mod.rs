@@ -27,6 +27,7 @@ mod projection;
 mod publishing;
 mod reading;
 mod redirects;
+mod references;
 mod related;
 mod retirement;
 mod review;
@@ -87,6 +88,10 @@ pub use projection::project_to_plane;
 pub use publishing::{BestSlot, HourlyViews, MIN_VIEWS_FOR_SLOTS, best_slots};
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
 pub use redirects::{RedirectKind, RedirectRule, find_loop};
+pub use references::{
+    MAX_REFERENCES, Reference, ReferenceKind, markdown_item as reference_markdown_item,
+    normalize_metadata as normalize_references, references_from_metadata,
+};
 pub use related::{Related, RelatedReason, merge_related};
 pub use retirement::{Retirement, RetirementLink};
 pub use review::{ReviewAccess, ReviewComment, ReviewExpiry, ReviewLinkState};

@@ -7,6 +7,7 @@
 import type { DocMetadata, EditDoc, SaveReq } from "../admin/types";
 import { parseCover, type CoverSpec } from "../cover/schema";
 import { docWiki, postCtf } from "../metadata";
+import { draftsFromMetadata, referencesFromDrafts, type ReferenceDraft } from "../references";
 import { localInputFromIso, type DocStatus } from "../lifecycle";
 
 export const BLANK_DOC: EditDoc = {
@@ -65,6 +66,8 @@ export type EditorFields = {
   noindex: boolean;
   /** The publish dialog's "Email subscribers": off stores `metadata.notify: false`. */
   emailSubscribers: boolean;
+  /** `metadata.references`: papers, blogs, articles and videos the post draws on, in the order shown. */
+  references: ReferenceDraft[];
 };
 
 type SeoMeta = { description?: string; image?: string; canonical?: string; noindex?: boolean };
@@ -104,6 +107,7 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     canonical: seo.canonical ?? "",
     noindex: Boolean(seo.noindex),
     emailSubscribers: md.notify !== false,
+    references: draftsFromMetadata(md as Record<string, unknown>),
   };
 }
 
@@ -134,7 +138,7 @@ export function buildDocMetadata(
     | "tags" | "kind"
     | "coverAlt" | "metaDescription" | "ogImage" | "canonical" | "noindex"
     | "ctfEvent" | "ctfCategory" | "ctfDifficulty" | "ctfPlatform" | "ctfPoints"
-    | "emailSubscribers"
+    | "emailSubscribers" | "references"
   >,
 ): DocMetadata {
   const next: DocMetadata = { ...base };
@@ -188,6 +192,9 @@ export function buildDocMetadata(
   if (fields.noindex) seo.noindex = true;
   if (Object.keys(seo).length) next.seo = seo;
   else delete next.seo;
+  const references = referencesFromDrafts(fields.references);
+  if (references.length) next.references = references;
+  else delete next.references;
   if (fields.emailSubscribers) delete next.notify;
   else next.notify = false;
   return next;

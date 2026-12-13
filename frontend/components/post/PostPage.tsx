@@ -3,6 +3,7 @@ import { PersonalReadingTime } from "./PersonalReadingTime";
 import type { Backlink, PostDetail, PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
 import { postCtf, postTags } from "../../lib/metadata";
+import { postReferences } from "../../lib/references";
 import type { SeriesRecord } from "../../lib/series";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { CtfBanner } from "../CtfBanner";
@@ -16,6 +17,7 @@ import { FindInPost } from "./FindInPost";
 import { PostBody } from "./PostBody";
 import { PostContents } from "./PostContents";
 import { PostEndbar } from "./PostEndbar";
+import { PostReferences } from "./PostReferences";
 import { PostSubscribe } from "./PostSubscribe";
 import { PostFrame } from "./PostFrame";
 import { PartStepper } from "../series/PartStepper";
@@ -210,6 +212,7 @@ export function PostPage({
   const topicClr = topicColor(topic);
   const tags = postTags(doc.metadata);
   const ctf = postCtf(doc.metadata);
+  const references = postReferences(doc.metadata);
   const position = series ? series.parts.findIndex((p) => p.slug === doc.slug) + 1 : 0;
   const bySlug = new Map(posts.map((p) => [p.slug, p]));
   const related: RelatedPost[] = (doc.related ?? []).flatMap((r) => {
@@ -279,6 +282,7 @@ export function PostPage({
             <PostBody lede={doc.summary} html={doc.body_html} page={{ slug: doc.slug, title: doc.title, href: `/writing/${doc.slug}` }} />
           </div>
 
+          <PostReferences references={references} />
           {doc.changes.length > 0 && <ChangesList slug={doc.slug} changes={doc.changes} published={doc.date} />}
           <ReadAhead
             hrefs={[doc.series_next ? postPath(doc.series_next.slug) : null, related[0] ? postPath(related[0].post.slug) : null].filter(
