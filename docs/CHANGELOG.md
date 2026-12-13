@@ -9,6 +9,9 @@ code changes both go here so the history is complete.
 - **Storage is Markdown, no migration**: `:::codebase "title"` around ordinary fences, `:::step <file> <lines>`. Needs one parser change (fenced code as a `Node::Code` instead of a pre-pass that turns fences into HTML, and length-aware fence closers); ADR-111 (proposed). Run for a project needs a runner protocol change, listed as an open question.
 - **File explorer and VS Code import** added to the proposal (Project panel in the editor's left panel with context menu, drag and Move to…, undoable delete; a review-first dialog that reads a folder, .zip or .code-workspace in the browser and says what it left out).
 - Registered on the Index and canvas; `dc-files.js` rebuilt.
+## 2026-12-13 — Agent docs: build in-house, crates as references
+- Owner decision: the agent harness is written in-house in Rust; ADK-Rust, Swiftide and AutoAgents are read for design only (AGENT-COMPANION.md §3.1, AGENT-PLAN P0, ADR-110). Library dependencies (rig, sqlx, pgvector, rmcp) are unchanged.
+
 ## 2026-12-13 — Agent docs: Rust-native agent crates considered
 - **AGENT-COMPANION.md §3.1** lists ADK-Rust, Swiftide, AutoAgents and others, with seven adoption criteria; the P0 spike now decides adopt, partial or skip per crate. Corrects the first draft, which understated what exists in Rust.
 

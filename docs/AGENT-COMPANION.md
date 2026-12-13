@@ -22,7 +22,7 @@ A second helper, beside the current AI, that works with the owner while they wri
 | Question | Decision |
 |---|---|
 | Language boundary | **Rust only, inside the existing API binary.** No Python service, no PyO3. |
-| Harness | A thin agent loop we own (P0 first evaluates ADK-Rust and Swiftide against the criteria in §3.1; adopt only what beats writing it), written as a state machine persisted in Postgres, on top of `rig-core`/`rig-agent` (already in `Cargo.toml`) for providers, streaming and tool schemas. |
+| Harness | A thin agent loop we own (written in-house; ADK-Rust, Swiftide and AutoAgents are design references, §3.1), written as a state machine persisted in Postgres, on top of `rig-core`/`rig-agent` (already in `Cargo.toml`) for providers, streaming and tool schemas. |
 | Memory | Postgres only: run log, existing `document_embeddings` (pgvector), a new owner-approved `agent_memories` table, and a short always-loaded style sheet. |
 | Tool layer | One typed tool registry. Tools run on the server or in the owner's editor. The same registry is later exposed as an MCP server (`rmcp`) and, behind a flag, as WebMCP tools. |
 | Safety | The agent **proposes**, the owner's editor **applies**, one click, undoable. Publish, delete, send, deploy and settings that hold secrets have no tool at all. Everything the model generates passes a schema or a sanitizer before it can reach a page. |
@@ -64,21 +64,27 @@ Facts below come from each project's README and two 2026 survey articles (stored
 One survey's own conclusion matches ours: expect to build the **durability layer** (checkpointing, crash recovery) yourself,
 since no framework makes it the default. ADK-Rust's `adk-graph` claims to; that is the claim the spike must test.
 
-**Decision.** The Rust-only runtime choice stands. Whether we write the harness or adopt part of one is **a P0 question, not
-settled**: the spike evaluates ADK-Rust and Swiftide against the criteria below, and each adopted piece must beat writing it.
-Default if nothing clearly passes: write the core ourselves (small, pure, ours) and adopt single drop-in pieces.
+**Decision (owner, 2026-12-13): build the harness in-house and use these crates as reference.** We read ADK-Rust, Swiftide and
+AutoAgents for design (graph checkpoints, pause and resume, guardrails, eval shape, WASM tool sandboxing) and write our own
+core. We still depend on **libraries** that are not agent frameworks: `rig-core`/`rig-agent` (providers), `sqlx`, pgvector,
+`comrak`, `moka`, `tokio`, and `rmcp` (the official MCP SDK, phase 5). We do not take a framework dependency.
 
-Criteria (all must hold for anything we adopt):
+Why this is sound here: our state, budget gate, opt-in, ledger and audit must be our own Postgres tables and run before every
+model call, and a framework's session store and server would sit beside them rather than replace them. The cost is writing the
+durability layer ourselves, which the survey says every Rust project has to do anyway.
+
+What the P0 spike does with these crates now: **read, not evaluate for adoption.** For each of the three, write down in
+ADR-110 what design we take and what we reject, using the criteria below as the lens. A single drop-in piece (for example a
+PII-redaction routine) may still be adopted if it passes all seven criteria and beats writing it; that is the exception, not the plan.
+
+Criteria for any exception (all must hold):
 1. State and logs live in **our Postgres tables**, not a parallel session store.
 2. `ai_usage::admit` and the opt-in gate run **before every model call**, with a hook we control.
 3. The loop can pause for a **browser tool call** and resume after a restart.
 4. Deterministic replay from recorded steps works without calling the provider.
 5. Dependency weight fits the 256 MB container and the build time; no feature we cannot turn off.
-6. Releases are regular and the issue tracker shows real use, not a large crate count alone (a 51-crate framework with one open issue is a signal to read, not to trust).
+6. Releases are regular and the issue tracker shows real use, not a large crate count alone.
 7. Licence is permissive.
-
-Pieces most likely to pass as drop-ins: guardrail and PII redaction, eval scoring, graph checkpoint types. Least likely: its
-session store and server.
 
 **Revisit** if (a) we need a long-running code-execution agent, in which case it goes to the existing sandboxed runner
 service (ADR-080, the only thing with the Docker socket), not into the API; or (b) a capability appears that has no Rust
