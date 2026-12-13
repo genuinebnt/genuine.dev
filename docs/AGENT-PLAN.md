@@ -43,6 +43,8 @@ keys) are not variants of the effect class, so they cannot be registered. The tw
 (`list_recent_posts`, `search_posts`) are adapted, not rewritten. Editor-site tools are described on the server and executed
 in the browser, which answers over the tool-result endpoint.
 
+**UI tools** (`ui.*`) are generated from the frontend action registry (§31); they are editor-side tools with a tier (view, draft edit, preference, publish-class) on top of the effect class.
+
 **Lives in.** `backend/crates/agent` (trait, effect classes, registry type); implementations in `backend/src/infra/agent/tools/`;
 editor executors in `frontend/lib/agent/tools/`.
 
@@ -351,7 +353,7 @@ range or query)` fetches pieces. Token counts come from provider usage when pres
 
 ## 13. Code-enforced permissions and stop rules
 
-**Approach.** Policy is code, evaluated by the driver before every tool call, never by the prompt.
+**Approach.** Policy is code, evaluated by the driver before every tool call, never by the prompt. It also enforces the **action tiers** of §31: publish-class and the agent's own settings have no tool, so there is nothing to authorize.
 `authorize(run, role, tool, args) -> Allow | Deny(reason) | NeedsOwner`. Default deny. Inputs: role's allowlist, effect
 class, whether untrusted content is in the run's context (§24), budget left, run state. A denial is returned to the model as
 data (and counted for stagnation). **Stop rules** are an enum, each with a limit and a reason shown to the owner: max steps,
@@ -600,7 +602,7 @@ omission is a decision and not an oversight.
 | Not planned | Why | What would bring it back |
 |---|---|---|
 | Tools for publish, unpublish, delete, schedule, send newsletter, deploy, keys, host access | Permanently out by design: the agent cannot be tricked into what it cannot call. | Nothing. The owner does these. |
-| Changing the running app's code or UI live | There is no undo for it. Presentation settings and agent-drafted PRs cover the need. | A rollback design and its own ADR (P6). |
+| Changing the running app's **code** live (driving the UI through actions is in scope, §31) | There is no undo for it. Presentation settings and agent-drafted PRs cover the need. | A rollback design and its own ADR (P6). |
 | Raster image generation for header images | A second provider and bill, and output that will not match the design language. Animated SVG and the 349-entry cover catalogue fit the brief. | The owner says yes: becomes a P6 item with its own cap. |
 | Per-reader server memory for the reader helper | Readers have no identity (ADR-081 is only proposed) and the privacy rule is that nothing else about the reader leaves. | ADR-081 accepted. |
 | A Python service, PyO3, or any listed framework as a dependency | Decided in AGENT-COMPANION.md §3 and §6. | A capability with no Rust equivalent that is worth a service. |
@@ -635,6 +637,8 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Proposal cards and undo in the editor (§15)
 - [ ] `voice` and `editor-review` skills (§3)
 - [ ] Parallel read-only tool calls (§19)
+- [ ] UI action layer core: registry, snapshot, editor core on actions, tier policy (§31)
+- [ ] Presence board approved; banner, ring, streamed edits, reduced-motion path (§32)
 - [ ] Performance: unbuffered stream, warm client, write-behind log, telemetry, B1 B2 B3 B5 B8 gates (§8)
 
 **P2 Context, memory, RAG**
@@ -642,6 +646,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Memories with approval; style sheet; recall; run search (§5)
 - [ ] Hybrid retrieval tool; reader helper retrieval; scope filter tests (§9)
 - [ ] Public helper global cap (§23)
+- [ ] Auto-apply mode with run snapshot and Undo run (§31)
 - [ ] Retrieval benchmark B4, query-embedding cache, early embed (§8)
 
 **P3 Design language and assets**
@@ -650,6 +655,8 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] SVG sanitizer, directive allowlist, new SVG directive (§25)
 - [ ] Cover, block, SVG and setting proposals with handles (§2, §12)
 - [ ] Deterministic verifier set (§16)
+- [ ] Explorer, code-project, references, reader and preset actions; action lint (§31)
+- [ ] Ghost cursor, FLIP moves, dwell queue, Fast setting, B7 agent-sequence case (§32)
 - [ ] B6 and B7 gates; streamed-argument proposal cards (§8)
 
 **P4 Many agents**
@@ -669,10 +676,11 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Events, background triggers, inbox (§21)
 - [ ] Tool discovery and recipes (§27)
 - [ ] WebMCP shim behind a flag (AGENT-COMPANION.md §4.9)
+- [ ] T3 "prepare" actions if the owner chooses them (§31)
 
 **P6 Optional, each with an ADR**
 - [ ] Sandboxed iframe widgets (§12)
-- [ ] Runner jobs: screenshots and code checks (§12, §16)
+- [ ] Runner jobs: screenshots, code checks, Run on a code project (§12, §16, §31)
 - [ ] Sandboxed code tools (§27)
 - [ ] Agent-opened PRs for new motifs and UI
 
@@ -683,3 +691,47 @@ Tick items here as threads finish them; the sections above are the detail.
 - **Evals cost too much live:** keep offline replay as the CI gate and run live evals only on request.
 - **Semantic cache false hits:** ship it off by default behind its own switch; remove it if the eval fails.
 - **The owner wants live app edits:** needs its own ADR and a rollback story that does not exist yet (see AGENT-COMPANION.md §4.8).
+
+## 31. UI action layer
+
+**Approach.** One **action registry** in `frontend/lib/actions/` that the UI itself uses (buttons, menus, shortcuts, ⌘K) and the agent
+uses through generated `ui.*` tools. Each action: id, JSON-schema input, **tier** (T0 view, T1 draft edit, T2 preference, T3
+publish-class), `enabled(state)`, `run`, `undo`, and a presence hint (target and effect). `ui.snapshot` gives the agent the
+structured state (panels, tabs, selection, block tree, explorer tree, enabled actions). Schemas export at build so the
+backend registers the tools; a CI lint and a unit test keep every control and action in the registry. Full diagrams and the tier
+table are in AGENT-ARCHITECTURE.md §10, including the **owner decisions** where "any edit a user can do" meets the safety rules
+(T3 actions, published posts, auto-apply, site-wide appearance, moderation, self-modification).
+
+**Lives in.** `frontend/lib/actions/` (registry, dispatch, snapshot), actions registered next to each surface
+(`components/editor/…`, the explorer, references, reader controls, presets), schema export script, backend `ui.*` tool shims in
+`infra/agent/tools/ui.rs`, policy tiers in `crates/agent`.
+
+- [ ] P1 Registry, `dispatchAction`, tier gate, `ui.snapshot`, schema export, backend `ui.*` tool shims
+- [ ] P1 Move the editor core onto actions: formatting, block insert, move and delete, panels, tabs, find, outline, metadata fields (about 25 actions); retire the `editor-command` and `editor-insert` window events in favour of dispatch
+- [ ] P1 Policy: tiers enforced in code; T3 and Never have no registered agent tool; test that enumerates them
+- [ ] P2 Auto-apply mode: snapshot revision at run start, grouped undo, **Undo run**, drafts only, off by default
+- [ ] P3 Explorer and code-project actions (new, rename, move with step paths rewritten, set entry, add step from selection, import), references editor, reader view actions, presets and comfort settings
+- [ ] P3 CI lint: interactive controls must dispatch an action; unit test: every action has schema, tier, `enabled`
+- [ ] P3 Add "register your actions" to the PR checklist and CLAUDE.md
+- [ ] P5 WebMCP shim registers the same registry
+- [ ] P5 T3 "prepare" actions if the owner picks option (b): open the publish dialog with checks run and fields filled; the final button stays the owner's
+- [ ] P6 Run on a code project through the runner service with quotas
+
+## 32. Agent-driven motion
+
+**Approach.** Make the agent's work visible and pleasant, with the repo's motion rules (time-based, only `transform` and `opacity`,
+`data-motion="reduce"` honoured, existing kit classes). Layers: free animations because the agent uses the same handlers as the
+owner, a **presence banner** with Pause, Stop and Undo run, a **target ring**, an optional **ghost cursor**, streamed `.ai-ins`
+and `.ai-del`, block insert and delete and FLIP moves, explorer row animations, preference bumps. One **action queue with
+dwell** paces it and batches when long; a **Fast** setting skips it. The owner can always pause, and typing in an area makes the
+agent yield. Details in AGENT-ARCHITECTURE.md §11.
+
+**Lives in.** `frontend/lib/agent/presence.ts` (queue, dwell, ring, cursor), `components/editor/agent/Presence*.tsx`,
+styles in `_motion.scss` and `_editor.scss` using existing tokens, announcements through the existing live-region helper.
+
+- [ ] P1 **Board**: presence banner (running, paused, stopped), target ring, cursor, text, block, explorer and preference states; light, dark, 390 px; approved before building
+- [ ] P1 Banner with Pause, Stop; target ring; streamed `.ai-ins` and `.ai-del`; reduced-motion path; live-region announcements
+- [ ] P2 Undo run animation; yield-on-owner-input
+- [ ] P3 Ghost cursor, block insert, delete and FLIP move, explorer row animations, preference bump, action queue with dwell and batching, **Fast** setting
+- [ ] P3 B7 case: recorded 30-action sequence at 60, 120 and 144 Hz with a dropped-frame limit
+- [ ] P3 Parity harness entries for the new states
