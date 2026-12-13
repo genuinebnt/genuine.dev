@@ -585,7 +585,7 @@ Same rules as 10: a board first, anneal file read first, reduced-motion and keyb
 
 From the audit in the project files (`proposals/blogger-features-shortlist.md`). The owner left "Listen to your draft"
 out on purpose; do not add it. Every item that adds a screen or control gets a board first. Sizes are estimates: S about a day, M 2 to 4 days.
-The multi-file code viewer and the external references section have their own threads and are not here.
+The multi-file code viewer is planned in 10e and the external references section has its own thread; neither is repeated here.
 
 - **Reader corrections that land in the editor — M.** In the selection toolbar a reader chooses "Suggest a fix", types the
   correction, no account. The owner gets a bell row and an anchored item in the editor's Checks tab with Apply (replaces the
@@ -601,8 +601,8 @@ The multi-file code viewer and the external references section have their own th
   open. Changes the WASM codec and `DOCUMENT-GRAMMAR.md`; run the codec benchmark. Board: EditorParts.
 - **Code diff and annotation markers — M.** Inserted and deleted line markers (`ins=` / `del=` or a `// [!code ++]` form),
   numbered callouts that point at a line, a wrap toggle, and "show all N lines" for long blocks. Today the fence only takes
-  `{3-6}`. Touches `crates/render` (`highlight.rs`, `html.rs`), the Block tab and the `cb-*` styles; coordinate with the
-  multi-file viewer thread, which uses the same markup. Board: Kit code-block slice.
+  `{3-6}`. Touches `crates/render` (`highlight.rs`, `html.rs`), the Block tab and the `cb-*` styles; built as CP0 in 10e, because the
+  multi-file viewer uses the same markup. Board: Kit code-block slice.
 - **Where readers stop, in the outline — M.** Analytics keeps scroll depth in quarters per post. Record the deepest heading
   reached (additive column, daily-salted visitors, no trails) and show it as bars beside each heading in the editor Outline and
   a Checks line ("41% of readers reach Tagged pointers"). Demo rows stay excluded. Board: Outline bars on Editor.
@@ -621,6 +621,42 @@ The multi-file code viewer and the external references section have their own th
 
 Left out on purpose: Vim keys (the Markdown view is a plain textarea), real-time collaboration (one author), dictation,
 reader accounts.
+
+## 10e. Code projects: a multi-file code block for posts (owner approved 2026-12-14; planned, none built)
+
+Design, boards and decisions: `docs/redesign/CODEBASE.md`, boards `Codebase.dc.html` and `CodebaseBlock.dc.html`, ADR-111
+(proposed). The owner approved the look and said to add all of it: reader, file explorer in the editor, VS Code project
+reading, Run for projects, Copy all and Download zip, and a typed command set. This section only slots it into the plan; the
+design doc is the spec. Markdown stays the single source: `:::codebase "title"` around ordinary fences, plus positional
+`:::step <file> <lines>`. No new table, no migration. Limits 24 files and 64 KB per project (owner has not objected; revisit
+after the first real project).
+
+Build order, one package per step, each merged before the next starts:
+1. **CP0 Fence change markers — M.** `ins="11"` and `del="9-10"` on a fence, with `+` and `−` in the gutter and screen-reader
+   text. This is the "code diff and annotation markers" item in 10d, built once for both. Touches `crates/render`
+   (`highlight.rs`, `html.rs`), the Block tab and the `cb-*` styles.
+2. **CP1 Fenced code as a parser node — M.** Add `Node::Code` to `directive/mod.rs`, move fence rendering into
+   `render_nodes`, delete `preprocess_code_blocks` and the `source_line_of_output_line` map, and make a fence closer at least
+   as long as its opener. Bodies of leaf directives (callout, details) must still highlight fences inside them. No visible
+   change to existing posts: the render snapshot tests and the codec benchmark must stay green. This is the prerequisite for
+   everything below.
+3. **CP2 `:::codebase` rendering and the reader — L.** Directive, diagnostics (missing step file, lines out of range, more
+   than one entry, limits), server-rendered default view, `lib/codeProject/` state machine with Vitest tests wired by
+   `DocInteractive`, the `cp-*` styles, phone Files sheet, keyboard and screen-reader behaviour, Copy all and Download zip.
+   Check that feeds, EPUB and print show the files stacked.
+4. **CP3 Editor node and Project panel — L.** TipTap `codebase`, `codeFile` and `codeStep` nodes, codec change
+   (`editor/read.rs`, `write.rs`, `wire.rs`) and `DOCUMENT-GRAMMAR.md`, the explorer with context menu, drag, Move to…,
+   rename and move rewriting step paths, undoable delete. All actions are the typed command set in
+   `lib/codeProject/commands` so the agent's tools (`docs/AGENT-PLAN.md`) share the same rules. Run the codec benchmark.
+5. **CP4 Import — M.** Folder, `.zip` and `.code-workspace` read in the browser with the skip rules and counts; suggested
+   language and entry from manifests; never `.vscode/` or `.env*`. Optional public GitHub address through the server's GitHub
+   client, with the same skip rules.
+6. **CP5 Run for projects — M.** Runner request `{language, files, entry}` on a stdin payload, same container flags and
+   limits; Rust `rustc --edition 2024`, Python, Node, Go; std only. The client still sends only `{slug, block}`. Depends on
+   the owner enabling the runner profile (N1).
+
+Left out on purpose: crates and package installs in the runner, editing code in the reader, a diff step type (change markers
+cover it).
 
 ## 11. Harper in the WYSIWYG editor: what exists, what is wrong, how to fix it
 
@@ -815,6 +851,7 @@ numbers stay gaps. ADR numbers start at 085 (081-084 are the proposed ones above
 | Q1 | Accessibility mode: high contrast, dyslexia-friendly font, axe fixes, RTL groundwork, print stylesheet, microcopy audit | 10c, 10.6 | `styles/_a11y.scss`, `_print.scss`, `lib/comfort.ts` | none | U1 | M |
 | K1 | Community: reactions, guestbook | 10b | `post/Like.tsx`, new reactions module, new `app/guestbook` | 0074-0076 | none | S-M |
 | N1 | Runner follow-ups | 7 | `backend/crates/runner`, `docs/RUNNABLE-CODE.md` | none | owner enables the runner profile | S |
+| CP | Code projects: CP0 fence markers, CP1 parser node, CP2 reader, CP3 editor and explorer, CP4 import, CP5 run | 10e, 10d | `crates/render` (`html.rs`, `directive/*`, `highlight.rs`), `editor/{read,write,wire}.rs`, `components/post/CodeProject*`, `components/editor/*` (Project panel), new `lib/codeProject/*`, `crates/runner`, `docs/DOCUMENT-GRAMMAR.md` | none · ADR 111 | CP5 needs N1 enabled | L (6 steps, in order) |
 | G1 | GATED on ADR-081: reader accounts, synced highlights, notes, saved posts, position sync, reading lists | 5.4, 10c, 8b | new `api/me.rs`, `infra/readers.rs`, `lib/highlights.ts` | 0077-0084 · ADR 081 | owner decision | L |
 | M1 | GATED on ADR-083: webmentions and Bluesky replies | 6.3 | new `api/mentions.rs`, `infra/mentions.rs`, `PostComments.tsx` | 0085-0087 · ADR 083 | owner decision | M |
 | B1 | GATED on ADR-082: backup offsite copy and encryption | 4.1 | `scripts/backup.sh` (offsite step) | within R1's range | owner decision | S |
@@ -828,5 +865,6 @@ R1 → R2, S1. R3 → P1, X1. D1, D2 → U3. D2 → U4 (compare view). U1 → U2
 - [ ] R1 · [ ] R2 · [ ] R3 · [ ] D1 · [ ] D2 · [x] A1 · [x] A2
 - [ ] U1 · [x] U2 · [x] U3 · [ ] U4 · [ ] U5 · [~] H1 (placeholders, dictionary, rule switches, ignore done; WASM move and Checks list UI open)
 - [x] V1 · [x] V2 · [x] P1 (view transitions skipped: no board; baselines come from the first CI run) · [x] C1 · [x] S1 · [x] X1 · [x] E1 · [x] Q1 (RTL: groundwork and lint only; full conversion waits for a second language, as planned) · [x] K1 · [x] N1 (gist/playground link waits on a board)
+- [ ] CP0 · [ ] CP1 · [ ] CP2 · [ ] CP3 · [ ] CP4 · [ ] CP5 (code projects, 10e; design merged in #163 and #170)
 
 Acceptance for each package is the **Accept** line of its plan section (2.1-2.3, 3.1-3.3, 4.1-4.4, 5.x, 6.x, 11.8).

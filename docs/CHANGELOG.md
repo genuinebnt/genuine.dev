@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-14 — Code projects added to the improvement plan
+- **`docs/IMPROVEMENT-PLAN.md` §10e and work package CP**: the multi-file code block (ADR-111) is planned as six ordered steps: fence change markers, fenced code as a parser node, the reader, the editor with its file explorer, VS Code project import, and Run for projects. It shares its change markers with the 10d diff-markers item, so they are built once. Design stays in `docs/redesign/CODEBASE.md`.
+
 ## 2026-12-13 — External references on posts
 - **Posts list their references after the body** (papers, blogs, articles, videos), like anneal's "Sources and further reading". Each has a type, title, address, optional author or site, and an optional note; each opens in a new tab and shows the site it is on.
 - **Editor → Document → References**: add, edit, reorder with the arrows, remove. Author typeahead offers authors already used on other posts. A YouTube link switches the row to Video. A half-filled row shows what it lacks and is not saved yet.
