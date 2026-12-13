@@ -30,7 +30,8 @@ a failed scheduled run raises a notification and an audit event.
 Layout (deterministic, so no change means no commit):
 
 ```
-content/posts/<slug>.md       front matter (JSON between --- fences) + Markdown body
+content/posts/<slug>.md       front matter (JSON between --- fences) + Markdown body; a post's
+                              references are in the front matter's `metadata.references`
 content/wiki/<slug>.md  content/til/<slug>.md  content/pages/<slug>.md
 content/series.json  topics.json  tags.json  tag-aliases.json  glossary.json  redirects.json  ideas.json
 content/settings.json         site profile, theme, navigation, featured, writing goal (no secrets)

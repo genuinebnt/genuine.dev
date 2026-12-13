@@ -10,6 +10,7 @@ import { SITE_URL } from "../../lib/site";
 import { CoverSelector } from "../cover/CoverSelector";
 import { Fold } from "./Fold";
 import { MoreLikeThis } from "./MoreLikeThis";
+import { ReferencesFold } from "./ReferencesFold";
 import { Popover } from "./Popover";
 import { TagInput } from "./TagInput";
 import { draftSummary, fieldId } from "./aiTasks";
@@ -362,6 +363,8 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         </div>
         </Fold>
       )}
+
+      {fields.kind === "post" && <ReferencesFold session={session} />}
 
       <Fold id="seo" title="Search engines" hint={fields.noindex ? "hidden" : undefined} startsOpen={false}>
       <div className="k-fld">

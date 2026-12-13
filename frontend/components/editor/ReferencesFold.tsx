@@ -1,0 +1,105 @@
+"use client";
+
+import { useMemo } from "react";
+import { Select } from "@/components/ui/Select";
+import { Typeahead } from "@/components/ui/Typeahead";
+import { adminMetadata } from "../../lib/metadata";
+import {
+  KIND_LABEL,
+  REFERENCE_KINDS,
+  REFERENCE_LIMITS,
+  blankReference,
+  draftProblem,
+  kindForUrl,
+  moveDraft,
+  postReferences,
+  referencesFromDrafts,
+  type ReferenceDraft,
+} from "../../lib/references";
+import { Fold } from "./Fold";
+import type { EditorSession } from "./useEditorSession";
+
+const KIND_OPTIONS = REFERENCE_KINDS.map((kind) => ({ value: kind, label: KIND_LABEL[kind] }));
+
+const Arrow = ({ down }: { down?: boolean }) => (
+  <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <path d={down ? "m3 4.5 3 3 3-3" : "m3 7.5 3-3 3 3"} />
+  </svg>
+);
+
+/**
+ * The inspector's References fold: the papers, blogs, articles and videos a post draws on, shown after
+ * its body. Rows reorder with the arrows; authors already used on other posts are offered as you type.
+ */
+export function ReferencesFold({ session }: { session: EditorSession }) {
+  const { fields, setField, docs } = session;
+  const rows = fields.references;
+
+  const knownAuthors = useMemo(() => {
+    const authors = new Set<string>();
+    docs.forEach((doc) => postReferences(adminMetadata(doc)).forEach((reference) => reference.author && authors.add(reference.author)));
+    return [...authors].sort().map((author) => ({ value: author }));
+  }, [docs]);
+
+  const change = (key: string, patch: Partial<ReferenceDraft>) =>
+    setField("references", rows.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+  const saved = referencesFromDrafts(rows).length;
+
+  return (
+    <Fold id="references" title="References" hint={saved ? String(saved) : undefined} startsOpen={saved > 0}>
+      <div className="k-fld">
+        {rows.map((row, index) => {
+          const problem = draftProblem(row);
+          return (
+            <div key={row.key} className="ed-ref" role="group" aria-label={`Reference ${index + 1}`}>
+              <div className="ed-ref-bar">
+                <Select
+                  ariaLabel={`Reference ${index + 1} type`}
+                  value={row.kind}
+                  onChange={(kind) => change(row.key, { kind: kind as ReferenceDraft["kind"] })}
+                  options={KIND_OPTIONS}
+                />
+                <button type="button" className="k-btn xs" aria-label={`Move reference ${index + 1} up`} disabled={index === 0} onClick={() => setField("references", moveDraft(rows, index, index - 1))}>
+                  <Arrow />
+                </button>
+                <button type="button" className="k-btn xs" aria-label={`Move reference ${index + 1} down`} disabled={index === rows.length - 1} onClick={() => setField("references", moveDraft(rows, index, index + 1))}>
+                  <Arrow down />
+                </button>
+                <button type="button" className="k-btn xs" aria-label={`Remove reference ${index + 1}`} onClick={() => setField("references", rows.filter((other) => other.key !== row.key))}>
+                  ×
+                </button>
+              </div>
+              <input className="k-inp" placeholder="Title" aria-label={`Reference ${index + 1} title`} maxLength={REFERENCE_LIMITS.title} value={row.title} onChange={(event) => change(row.key, { title: event.target.value })} />
+              <input
+                className="k-inp mono"
+                placeholder="https://"
+                aria-label={`Reference ${index + 1} address`}
+                maxLength={REFERENCE_LIMITS.url}
+                value={row.url}
+                onChange={(event) => change(row.key, { url: event.target.value, kind: kindForUrl(event.target.value, row.kind) })}
+              />
+              <Typeahead
+                type="text"
+                className="k-inp"
+                placeholder="Author, channel or site"
+                aria-label={`Reference ${index + 1} author`}
+                maxLength={REFERENCE_LIMITS.author}
+                value={row.author}
+                onChange={(author) => change(row.key, { author })}
+                items={knownAuthors}
+              />
+              <input className="k-inp" placeholder="Why it is listed (optional)" aria-label={`Reference ${index + 1} note`} maxLength={REFERENCE_LIMITS.note} value={row.note} onChange={(event) => change(row.key, { note: event.target.value })} />
+              {problem && <span className="k-help err">{problem}: this one is not saved yet.</span>}
+            </div>
+          );
+        })}
+        {rows.length < REFERENCE_LIMITS.count && (
+          <button type="button" className="k-btn" onClick={() => setField("references", [...rows, blankReference()])}>
+            Add a reference
+          </button>
+        )}
+        <span className="k-help">Shown after the post. Paste a YouTube link and it becomes a video.</span>
+      </div>
+    </Fold>
+  );
+}
