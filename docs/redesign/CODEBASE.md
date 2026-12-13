@@ -189,6 +189,25 @@ receive tabs and players with every panel in the DOM, so they behave the same; v
 - **Checks.** The same diagnostics as the preview, listed under the inspector's Checks (green ticks, amber warnings), reusing the existing Checks list.
 - The reader and editor views are one component with an `editable` mode, so they cannot drift.
 
+## Actions are a command set, separate from the UI
+
+Everything the explorer and the block can do is a typed command on one pure project model, not logic in event handlers. The UI, the keyboard, the context menu
+and any other caller (the planned agent's tools, tests) send the same commands:
+
+| Group | Commands |
+|---|---|
+| Files | `createFile(path, text?)`, `createFolder(path)`, `renameEntry(path, to)`, `moveEntries(paths, toFolder)`, `duplicateFile(path)`, `deleteEntries(paths)`, `setFileText(path, text)`, `setFileLanguage(path, language)`, `setFileMarkers(path, {highlight, ins, del})` |
+| Project | `setTitle`, `setEntry(path \| none)`, `importFiles(files, {conflicts})` (the import dialog's review step builds this) |
+| Steps | `addStep({file, lines, text})`, `editStep(id, patch)`, `moveStep(id, index)`, `removeStep(id)`; rename, move and delete rewrite or remove the steps that name the file, inside the same command |
+| View (reader and editor, not saved) | `openFile`, `closeTab`, `toggleFolder`, `goToStep(n)`, `play`, `pause`, `run` |
+
+Rules that make this safe to hand to something other than a click:
+
+- A command validates against the same limits and path rules as the diagnostics, returns the new model plus a list of what changed, or a typed error (`PathTaken`, `OverLimit`, `UnknownFile`, `StepLinesOutOfRange`); it never half-applies.
+- Every file and step command is one undo entry, so an agent's batch is undone like a person's edit (the 30-second delete undo is this history, not a second mechanism).
+- The model is plain data (files, steps, entry, title) that maps one to one to the `:::codebase` Markdown and the editor node; the codec is the only thing that knows about syntax.
+- Pure TypeScript with Vitest tests, no DOM, in `lib/codeProject/`; the React explorer and the reader only call it. Whether a caller may use it (the signed-in editor, the reader's view commands only) is decided at the edge, as with API handlers.
+
 ## Build order
 
 0. Fence change markers (`ins=`, `del=`, numbered callouts, wrap) in the single-block renderer, from IMPROVEMENT-PLAN §10d, because projects reuse them.
