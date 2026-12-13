@@ -1,6 +1,6 @@
 # Agent architecture plan and checklist
 
-Companion to [AGENT-COMPANION.md](AGENT-COMPANION.md) (the decision: Rust only, proposals not writes, project verdicts) and
+Use cases: [AGENT-USE-CASES.md](AGENT-USE-CASES.md). Companion to [AGENT-COMPANION.md](AGENT-COMPANION.md) (the decision: Rust only, proposals not writes, project verdicts) and
 ADR-110. This file is the build plan: one section per capability the owner listed, each with the chosen approach, where it
 lives in our stack, and checklist items tagged by phase. Nothing here is built yet.
 
@@ -667,6 +667,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Exact and semantic caches (§20)
 - [ ] Fork and Branch from here; live evals; "save as test" (§14, §15)
 - [ ] Tuned stagnation thresholds (§17)
+- [ ] Run programs on drafts, create and fix code and tests, indicative benchmarks (§31, AGENT-USE-CASES.md)
 - [ ] B9 and B10; ghost-text latency class; re-measure and record (§8)
 
 **P5 Outside world**
@@ -715,7 +716,8 @@ table are in AGENT-ARCHITECTURE.md §10, including the **owner decisions** where
 - [ ] P3 Add "register your actions" to the PR checklist and CLAUDE.md
 - [ ] P5 WebMCP shim registers the same registry
 - [ ] P5 T3 "prepare" actions (owner chose this 2026-12-13): open the publish, schedule, delete or send dialog with checks run and fields filled; the final button stays the owner's. The agent has no tool that executes them
-- [ ] P6 Run on a code project through the runner service with quotas
+- [ ] P4 `run_code` for a code block in a draft (single file) through an admin-only runner path with quotas; runner test modes (Rust `--test`, `unittest`, `node:test`); fix-and-rerun loop with the runner as verifier
+- [ ] P6 Run on a multi-file code project through the runner service with quotas
 
 ## 32. Agent-driven motion
 

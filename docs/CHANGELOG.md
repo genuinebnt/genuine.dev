@@ -19,6 +19,9 @@ code changes both go here so the history is complete.
 - **Actions are a typed command set** on a pure project model (files, project, steps, view), so the explorer, keyboard, context menu and any future agent tools share one set of rules and one undo history.
 - **File explorer and VS Code import** added to the proposal (Project panel in the editor's left panel with context menu, drag and Move to…, undoable delete; a review-first dialog that reads a folder, .zip or .code-workspace in the browser and says what it left out).
 - Registered on the Index and canvas; `dc-files.js` rebuilt.
+## 2026-12-13 — Agent use cases mapped to tools, tiers and phases
+- **`docs/AGENT-USE-CASES.md`**: the owner's 20 writing requests (titles, grammar, structure, references, SVG and Mermaid, review, rewrite, delete, schedule, memory, history, undo, blocks, links, run programs, code and tests, benchmarks) mapped to tools, tier and phase, with the gaps named: no live web before P5, drafts are not runnable today, sandbox benchmarks are indicative only.
+
 ## 2026-12-13 — Agent: publish-class actions are prepare-only (owner decision)
 - Owner chose "prepare only": the agent opens the publish, schedule, delete or send dialog with checks run and fields filled; the final button is the owner's. No agent tool executes publish-class actions (AGENT-ARCHITECTURE.md §10, AGENT-PLAN.md §31).
 
