@@ -350,7 +350,7 @@ What is deliberately not planned, and why, is in [AGENT-PLAN.md §28](AGENT-PLAN
 7. **Writer helper default:** on for you as soon as it ships, with its own monthly share of the cap? Which model tier should be the main one?
 8. **Runner for screenshots (phase 5):** may the sandboxed runner service also host a headless browser?
 
-9. **Publish-class actions** (publish, schedule, unpublish, delete, send, deploy, backups, moderation): none, **prepare only** with the owner pressing the final button (recommended), or a confirmation card? (AGENT-ARCHITECTURE.md §10)
+9. **Publish-class actions** (publish, schedule, unpublish, delete, send, deploy, backups, moderation): **decided 2026-12-13: prepare only**, the owner presses the final button. (AGENT-ARCHITECTURE.md §10)
 10. **Auto-apply mode** for drafts, with a snapshot and Undo run, off by default: yes?
 11. **Published posts:** agent edits staged as proposals and published only by your own Save (recommended)?
 12. **Site-wide appearance and Home or Featured order:** proposal only (recommended)?
