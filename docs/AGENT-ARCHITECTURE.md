@@ -1,0 +1,593 @@
+# Agent architecture: how it fits together
+
+Design only, nothing built. Read with [AGENT-COMPANION.md](AGENT-COMPANION.md) (decision) and
+[AGENT-PLAN.md](AGENT-PLAN.md) (build plan and checklists). This file shows where each part sits and how a request moves
+through them. Decisions behind it: ADR-110. Owner decision 2026-12-13: the harness is written in-house in Rust.
+
+"Graph" appears twice in this design, and both are used:
+
+1. **The site's own corpus graph** that already exists (`domain/graph.rs`, `infra/graph.rs`, the `/graph` page): documents as nodes,
+   `[[wikilinks]]` (`document_links`), shared tags and series as edges. The agent uses it to expand retrieval and suggest links.
+2. **The run graph**: the agent's own states and transitions (§4), which is what makes checkpoints, branching and replay work.
+
+## 1. The whole thing in one picture
+
+```mermaid
+flowchart TB
+  subgraph Browser["Browser (owner or reader)"]
+    direction TB
+    EDITOR["Editor workspace<br/>TipTap + WASM codec"]
+    CARDS["Proposal cards, run list,<br/>trace view, memory approvals"]
+    READER["Reader Companion panel"]
+    TOOLX["Editor tool executors<br/>get_draft, get_selection, apply"]
+    WMCP["WebMCP shim<br/>behind a flag, later"]
+  end
+
+  subgraph API["Rust API, one binary"]
+    direction TB
+    HTTP["api/agent<br/>runs stream, tool_result,<br/>proposals, memories, traces"]
+    subgraph CORE["crates/agent: pure core, no IO"]
+      REDUCER["Run reducer<br/>state machine"]
+      POLICY["Policy and stop rules"]
+      DETECT["Loop and stagnation<br/>detectors"]
+      CTX["Context assembler<br/>and compaction"]
+      HANDLES["Typed handles"]
+    end
+    subgraph DRIVER["infra/agent: the shell that does IO"]
+      DRV["Driver<br/>executes effects"]
+      HOOKS["Hooks: scrub, validate,<br/>truncate, audit"]
+      REG["Tool registry"]
+      VERIF["Verifiers<br/>deterministic, then LLM"]
+      MEM["Memory service"]
+      CACHE["Exact and semantic cache"]
+      BROKER["Credential broker"]
+    end
+    MODELPORT["ModelPort<br/>over rig-core and rig-agent"]
+    MCPS["MCP server, rmcp<br/>phase 5"]
+    MCPC["MCP client, allowlisted<br/>phase 5"]
+    WORKERS["Workers<br/>events, retention, curator"]
+    GATE["ai_usage::admit<br/>opt-in and budget"]
+  end
+
+  subgraph DATA["Postgres + pgvector"]
+    RUNS[("agent_runs, agent_steps,<br/>agent_artifacts, agent_ledger")]
+    PROPS[("agent_proposals,<br/>agent_memories, agent_cache")]
+    SITE[("documents, revisions,<br/>document_links, document_embeddings,<br/>ai_usage, audit_events")]
+  end
+
+  subgraph OUT["Outside"]
+    LLM["Model providers<br/>Anthropic, OpenAI, compatible"]
+    EMB["Embedding provider<br/>Voyage or OpenAI"]
+    WEB["Web via hardened fetcher"]
+    EXTMCP["External MCP servers"]
+    RUNNER["Runner service<br/>owns the Docker socket"]
+  end
+
+  EDITOR --> HTTP
+  READER --> HTTP
+  HTTP --> DRV
+  DRV <--> REDUCER
+  REDUCER --> POLICY
+  REDUCER --> DETECT
+  DRV --> CTX
+  CTX --> HANDLES
+  DRV --> GATE
+  GATE --> MODELPORT
+  MODELPORT --> LLM
+  DRV --> HOOKS
+  HOOKS --> REG
+  REG --> VERIF
+  REG --> MEM
+  REG --> CACHE
+  REG --> BROKER
+  REG --> EMB
+  REG --> WEB
+  MCPC --> EXTMCP
+  REG --> MCPC
+  MCPS --> REG
+  WMCP -.-> TOOLX
+  DRV --> RUNS
+  MEM --> PROPS
+  REG --> SITE
+  WORKERS --> DRV
+  WORKERS --> RUNS
+  HTTP -- "NDJSON stream" --> CARDS
+  HTTP -- "client tool call" --> TOOLX
+  TOOLX -- "tool result" --> HTTP
+  CARDS -- "accept or discard" --> HTTP
+  REG -. "later, P6" .-> RUNNER
+```
+
+**Reading it.** Everything inside the API is one binary. The **pure core** (`crates/agent`) decides what happens next and
+never does IO; the **driver** does the IO it asks for. The only things that leave the API are the model, embeddings, the
+hardened fetcher, allowlisted MCP servers, and (phase 6) the runner service. The API never gets the Docker socket.
+
+## 2. Where each part lives
+
+| Concern | Where | Built on |
+|---|---|---|
+| Run state machine, policy, stop rules, stagnation, context budgeting, handle types | `backend/crates/agent` (workspace crate, no `sqlx`, `axum` or `rig`) | std and `serde` only |
+| Driver, hooks, registry, verifiers, memory, caches, broker, workers | `backend/src/infra/agent/` | `sqlx`, `moka`, `tokio` |
+| Model access | `ModelPort` adapter in `infra/agent/model.rs` | `rig-core`, `rig-agent` (already in the tree) |
+| HTTP: stream, tool results, proposals, memories, traces | `backend/src/api/agent/` | `axum`, existing `AuthUser` |
+| RAG | `infra/embeddings_repo.rs`, `infra/ai/embeddings.rs`, new `infra/agent/tools/retrieval.rs` | pgvector, `rig-postgres`, existing chunker |
+| Corpus graph | `domain/graph.rs`, `infra/graph.rs` (exist), new `graph_neighbours` tool | `document_links` table |
+| Web MCP | `infra/agent/mcp/` (server and client) | `rmcp`, phase 5 |
+| Memory | `infra/agent/memory.rs`, table `agent_memories` | pgvector, Postgres full-text |
+| Workers | `infra/agent/workers.rs`, started beside the existing ones in `server.rs` | `tokio`, `CancellationToken` |
+| Editor side | `frontend/lib/agent/` (stream decoder, run reducer, tool executors, proposal state) and `frontend/components/editor/agent/` | existing editor session |
+| Skills and UI manifest | `backend/agent/skills/*.md`, generated `ui-manifest.json`, embedded in the binary | `include_str!` |
+
+The dependency rule from CLAUDE.md holds: `crates/agent` imports nothing from infra, and the workspace graph forbids it.
+
+## 3. One request, end to end
+
+The owner selects a paragraph in the editor and asks: "tighten this and suggest a cover".
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant Ed as Editor (browser)
+  participant Api as api/agent
+  participant Drv as Driver
+  participant Core as Core reducer
+  participant Gate as admit (budget, opt-in)
+  participant Llm as Model via rig
+  participant Reg as Tool registry
+  participant Pg as Postgres + pgvector
+
+  Ed->>Api: POST run (task, selection, draft snapshot)
+  Api->>Drv: start run
+  Drv->>Pg: insert run, store draft snapshot as artifact
+  Drv->>Core: event: owner message
+  Core-->>Drv: effect: call model
+  Drv->>Drv: assemble context (prefix, pinned, memories, history)
+  Drv->>Gate: admit(Agent)
+  Gate-->>Drv: ok or BudgetStopped
+  Drv->>Llm: request (cached prefix first)
+  Llm-->>Drv: stream chunks
+  Drv-->>Ed: NDJSON text and tool-call chunks (no buffering)
+  Note over Ed: partial propose_edit arguments<br/>already render as ai-ins and ai-del
+  Llm-->>Drv: tool call: search_posts
+  Drv->>Core: event: tool call
+  Core-->>Drv: effect: run tool (policy allowed)
+  Drv->>Reg: search_posts (ledger key, deadline)
+  Reg->>Pg: embed query (cached), vector + text + graph neighbours, fuse
+  Pg-->>Reg: passages with heading anchors
+  Reg-->>Drv: result (over cap becomes artifact handle)
+  Drv->>Llm: next turn with tool result
+  Llm-->>Drv: tool call: get_selection (runs in the editor)
+  Drv-->>Ed: client tool call
+  Ed->>Api: POST tool_result
+  Api->>Drv: event: tool result
+  Llm-->>Drv: tool calls: propose_edit, propose_cover
+  Drv->>Reg: validate (codec parse, cover schema, edit base hash)
+  Reg->>Pg: ledger intent, insert proposals, ledger done
+  Drv->>Reg: verifier run in a fresh context
+  Reg-->>Drv: findings (none, or repair round)
+  Drv-->>Ed: proposal cards (verified)
+  Ed->>Api: accept proposal 1
+  Api->>Pg: mark accepted, record revision
+  Ed->>Ed: apply as one editor transaction (undoable)
+  Core-->>Drv: effect: finish, write summary, propose memory
+  Drv->>Pg: step log, usage, audit event
+```
+
+Points that carry the design:
+- **Budget is checked at step 7 before every model call**, not once per run.
+- **Chunks reach the browser at steps 10 and 11 as they arrive**; persistence is write-behind and never blocks the stream.
+- **A client tool** (steps 20 to 23) pauses the run in `AwaitingClientTool`; a refresh or restart resumes from the log.
+- **Nothing changes the draft** until the owner's click (step 30) is applied in the editor (step 32). Steps 25 and 26 only create rows.
+- **Retry safety**: step 26 goes through the ledger, so a retried step cannot create two proposals.
+
+## 4. The run as a graph (state machine)
+
+```mermaid
+stateDiagram-v2
+  [*] --> Queued
+  Queued --> Running: start
+  Running --> AwaitingClientTool: editor tool call
+  AwaitingClientTool --> Running: tool result
+  Running --> AwaitingOwner: proposal needs a decision
+  AwaitingOwner --> Running: accept or discard
+  Running --> BudgetStopped: cap reached
+  BudgetStopped --> Running: cap raised, resume
+  Running --> Stagnated: loop detector, second hit
+  Running --> Failed: fatal error
+  Running --> Done: model finished, verified
+  Running --> Cancelled: owner cancel
+  AwaitingClientTool --> Cancelled: owner cancel
+  AwaitingOwner --> Cancelled: owner cancel
+  Done --> [*]
+  Failed --> [*]
+  Cancelled --> [*]
+  Stagnated --> [*]
+```
+
+State is a fold of the append-only `agent_steps`. Every step number is a checkpoint, so **branch from here** copies the log up
+to that step and continues as a new run. Replay swaps `ModelPort` for a recorded one and re-uses recorded tool results
+without repeating effects.
+
+## 5. Retrieval: RAG plus the corpus graph
+
+```mermaid
+flowchart LR
+  Q["Question or draft passage"] --> EMBQ["Query embedding<br/>LRU cache, started early"]
+  Q --> FTS["Full-text and trigram search<br/>existing, ADR-105"]
+  EMBQ --> VEC["pgvector search<br/>scope filter in the query"]
+  VEC --> FUSE["Reciprocal-rank fusion"]
+  FTS --> FUSE
+  FUSE --> TOP["Top passages"]
+  TOP --> EXPAND["Corpus graph expansion<br/>wikilinks, series, shared tags"]
+  EXPAND --> SCOPE["Scope check<br/>readers: published only"]
+  SCOPE --> CITE["Passages with heading anchors<br/>and why-included label"]
+  MEMQ["Approved memories"] --> VEC
+  CATQ["Cover catalogue and UI manifest<br/>embedded the same way"] --> VEC
+  CITE --> MODEL["Model sees passages, not documents"]
+```
+
+- Retrieval is a **tool the agent chooses to call**, so a run only pays for it when needed.
+- The graph step is cheap and uses data we already store: from the top passages it adds linked and series neighbours, which
+  helps "what should this post link to" and "what did I already say about X".
+- The same store and the same query path serve memories, the cover catalogue and UI facts, so there is one retrieval
+  implementation to test and benchmark.
+
+## 6. Workers
+
+The API already starts background tasks beside the server in `server.rs` (re-render, scheduled publish, GitHub publisher,
+content backup, restore drill, outbox, health). The agent adds a few in the same style: a `tokio` task with a
+`CancellationToken`, claiming rows with `FOR UPDATE SKIP LOCKED`, at-least-once delivery made safe by the ledger.
+
+```mermaid
+flowchart LR
+  subgraph Triggers
+    T1["Owner accept or reject"]
+    T2["Editor tool result"]
+    T3["Timer"]
+    T4["Content event:<br/>post published, comment arrived,<br/>draft idle a day"]
+  end
+  T1 --> EV[("agent_events")]
+  T2 --> EV
+  T3 --> EV
+  T4 --> EV
+  EV --> W1["Run worker<br/>claims event, resumes run"]
+  W1 --> DRV["Driver"]
+  DRV --> INBOX[("agent_proposals<br/>inbox, never auto-applied")]
+  W2["Retention worker<br/>prunes old steps and artifacts"] --> RUNS[("agent_runs, agent_steps")]
+  W3["Memory curator<br/>small model proposes memories<br/>from finished runs"] --> MEMS[("agent_memories: proposed")]
+  W4["Re-embed worker<br/>exists, ADR-026"] --> EMBS[("document_embeddings")]
+  GATE["Background cap, separate<br/>from interactive cap"] -.-> W1
+  GATE -.-> W3
+```
+
+Background runs need their own switch per trigger and a smaller budget, and they only ever produce **proposals in an inbox**.
+Interactive runs do not need workers except to resume after a restart.
+
+## 7. Web MCP: three directions
+
+```mermaid
+flowchart LR
+  subgraph In["Our tools exposed"]
+    CD["Owner's Claude Desktop or Claude Code"]
+    BA["Browser agent via WebMCP, later"]
+  end
+  subgraph Us["genuine.dev API"]
+    MS["MCP server, rmcp<br/>scoped token: read and propose only"]
+    REG["Tool registry"]
+    MC["MCP client<br/>allowlist in Settings"]
+    FETCH["Hardened fetcher"]
+  end
+  subgraph Out["Tools consumed"]
+    FC["Research MCP, for example Firecrawl, optional"]
+    OTHER["Other allowlisted servers"]
+    WEBP["Web pages"]
+  end
+  CD -->|"Streamable HTTP, bearer"| MS
+  BA -.->|"navigator.modelContext"| Ed["Editor tools"]
+  MS --> REG
+  REG --> MC
+  MC --> FC
+  MC --> OTHER
+  REG --> FETCH
+  FETCH --> WEBP
+  MS -->|"proposals land in the editor inbox"| INBOX[("agent_proposals")]
+```
+
+- Whatever comes in or goes out passes the **same registry, policy and ledger**; MCP is just another door.
+- Tokens for our server are hashed, scoped, expiring and revocable. Outbound server credentials sit behind the broker.
+- Text coming back from the web or from external MCP servers is **untrusted data**: it cannot cause an effect, because effects
+  need an owner click, and any proposal made after reading it is labelled with that provenance.
+
+## 8. Data model
+
+New tables (all additive migrations) beside the ones that exist:
+
+```mermaid
+erDiagram
+  documents ||--o{ document_embeddings : "chunks"
+  documents ||--o{ document_links : "wikilinks"
+  documents ||--o{ revisions : "history"
+  documents ||--o{ agent_runs : "context"
+  agent_runs ||--o{ agent_steps : "append-only log"
+  agent_runs ||--o{ agent_artifacts : "offloaded values"
+  agent_runs ||--o{ agent_proposals : "creates"
+  agent_runs ||--o{ agent_ledger : "effects"
+  agent_runs ||--o| agent_runs : "parent or branched from"
+  agent_proposals }o--o| revisions : "applied as"
+  agent_memories }o--o| agent_runs : "proposed by"
+  agent_cache }o--|| documents : "keyed by revision"
+  agent_runs ||--o{ ai_usage : "spend per call"
+  agent_runs ||--o{ audit_events : "start, stop, accept"
+
+  agent_runs {
+    uuid id
+    text role
+    text state
+    text stop_reason
+    int budget_cents
+    int spent_cents
+    uuid parent_run
+    uuid branched_from_run
+    int branched_from_seq
+  }
+  agent_steps {
+    uuid run_id
+    int seq
+    text kind
+    jsonb payload
+    int tokens_in
+    int tokens_out
+    int cache_read_tokens
+    int latency_ms
+  }
+  agent_artifacts {
+    uuid handle
+    uuid run_id
+    text kind
+    bytea content
+    text content_hash
+  }
+  agent_proposals {
+    uuid id
+    uuid run_id
+    text kind
+    jsonb payload
+    text base_hash
+    text state
+    uuid applied_revision
+  }
+  agent_memories {
+    uuid id
+    text scope
+    text body
+    vector embedding
+    text state
+    bool always
+  }
+  agent_ledger {
+    text idempotency_key
+    text effect_kind
+    text state
+    text result_ref
+  }
+  agent_cache {
+    text key_hash
+    uuid document_id
+    text revision
+    text prompt_version
+    timestamptz expires_at
+  }
+  agent_events {
+    uuid id
+    uuid run_id
+    text kind
+    timestamptz wake_at
+    text claimed_by
+  }
+```
+
+`agent_events` links to a run by `run_id` and is drawn separately in §6. Field lists are indicative; exact columns are fixed in the P1 migration.
+
+## 9. Trust boundaries and secrets
+
+```mermaid
+flowchart LR
+  subgraph Untrusted["Untrusted: treat as data"]
+    MODEL["Model output"]
+    WEBTXT["Fetched pages and MCP results"]
+    READERTXT["Comments, guestbook, reader questions"]
+  end
+  subgraph Gate["Checks that always run, in code"]
+    V1["Argument types, deny unknown fields"]
+    V2["Policy: default deny, per-role allowlist"]
+    V3["Sanitizers and codec parse"]
+    V4["Scrubber: secrets out of prompts, traces, logs"]
+  end
+  subgraph Trusted["Trusted"]
+    TOOLS["Registered tools"]
+    BROKER["Credential broker<br/>secrets never leave it"]
+    OWNER["Owner's click in the editor"]
+    DB[("Postgres")]
+  end
+  MODEL --> V1 --> V2 --> TOOLS
+  WEBTXT --> V3
+  READERTXT --> V3
+  V3 --> TOOLS
+  TOOLS --> BROKER
+  TOOLS --> V4 --> DB
+  TOOLS -->|"proposal, never a write"| OWNER
+  OWNER -->|"undoable transaction, new revision"| DB
+```
+
+The model, the web and readers are on the left, and there is no arrow from them to the database or to a secret. Every path to a
+change goes through a registered tool, the checks, and finally the owner.
+
+## 10. The UI action layer: the agent drives the UI
+
+**What is there today.** The editor's actions are spread over a 600-line session hook (`useEditorSession.ts`), window events
+(`editor-command`, `editor-insert`), the ⌘K palette, keyboard shortcuts and click handlers in each component. There is no single
+list of "what a user can do", so an agent would have to click through the page (fragile, slow, and unsafe) or each feature would
+need its own hand-made tool. The root fix, not a workaround, is an **action registry** that the UI itself uses.
+
+```mermaid
+flowchart LR
+  subgraph Callers["Everything that can trigger an action"]
+    BTN["Buttons and menus"]
+    KEY["Keyboard shortcuts"]
+    PAL["⌘K palette"]
+    AGT["Agent: ui tools"]
+    WM["WebMCP shim, later"]
+  end
+  subgraph Layer["frontend/lib/actions"]
+    DISP["dispatchAction(id, input)"]
+    REGA["Action registry<br/>id, schema, tier, enabled, run, undo"]
+    GATE["Tier gate<br/>view, draft, preference, publish-class"]
+    SNAP["ui.snapshot<br/>panels, tabs, selection,<br/>block tree, explorer, enabled actions"]
+  end
+  subgraph Targets["What actions act on"]
+    SESS["EditorSession and ProseMirror"]
+    EXPL["Explorer and code project"]
+    REFS["References editor"]
+    READ["Reader controls"]
+    SETT["Presets and comfort settings"]
+  end
+  PRES["Presence layer<br/>banner, target ring, cursor, motion"]
+  BTN --> DISP
+  KEY --> DISP
+  PAL --> DISP
+  AGT --> DISP
+  WM -.-> DISP
+  DISP --> GATE
+  GATE --> REGA
+  REGA --> SESS
+  REGA --> EXPL
+  REGA --> REFS
+  REGA --> READ
+  REGA --> SETT
+  REGA -. "agent-driven only" .-> PRES
+  SESS --> SNAP
+  EXPL --> SNAP
+  READ --> SNAP
+  SNAP -- "state the model sees" --> AGT
+  REGA -- "JSON Schema export at build" --> BE["Backend registers ui.* tools<br/>as editor-side tools"]
+```
+
+- **One path for owner and agent.** A button calls `dispatchAction("editor.insertBlock", {...})`, and so does the agent. The
+  handler, its checks and its animation are the same, so the agent cannot do anything the UI cannot, and the UI cannot drift
+  from the agent's tools.
+- **The agent's UI tools are generated from the registry** (schema exported at build, like the wire types), so a new feature is
+  agent-drivable the day it registers its actions. That includes the file explorer and code-project actions from
+  `docs/redesign/CODEBASE.md` (new file or folder, rename and move with step paths rewritten, set entry, add step from
+  selection, import), and the references editor.
+- **The agent sees structure, not pixels.** `ui.snapshot` returns open panels, active tab and file, the selection, the block tree
+  with ids, the explorer tree, form values and which actions are enabled right now. It is compact, cheap and exact. Screenshots
+  are an optional later check (plan §16, phase 6).
+- **A CI check keeps it complete**: a lint fails when an interactive control in the editor or reader has a handler that is not an
+  action, and a unit test checks every action has a schema, a tier and an `enabled` rule. New features register their actions as
+  part of being done (to be added to the PR checklist).
+- Migration is per surface: the editor core first, then explorer and code project, references, reader controls, presets.
+
+### Action tiers
+
+Every action has one tier. The tier decides what the agent may do with it, and the policy in `crates/agent` enforces it.
+
+| Tier | What | Examples | Agent may |
+|---|---|---|---|
+| **T0 View** | Reversible, nothing saved | Open a panel, tab or file; scroll to a heading; select; switch preview width; expand a folder; in the reader, jump to a section or highlight | Do it live, with the presence layer showing |
+| **T1 Draft edit** | Changes a draft's content, undoable | Type or replace text, insert, move or delete blocks, format, project file operations, add a reference, set a cover, fill metadata, add an image | Propose; or do it live in **auto-apply mode** (owner switch per run, drafts only, see below) |
+| **T2 Preference** | How things look or lay out | This device: theme, accent, comfort settings, panel layout. Site-wide: theme family, per-page overrides, Home and Featured order | Device-local: do it with an undo toast. Site-wide: propose only |
+| **T3 Publish-class** | Readers see it, something is sent or deleted, or it cannot be undone | Publish, schedule, unpublish, **Save on a published post**, delete a post, series or upload, rename a slug, send the newsletter or digest, approve or delete comments and guestbook notes, subscriber changes, deploy, backups, keys, GitHub mirror | **No tool by default.** See the owner decisions below |
+| **Never** | The agent's own limits and secrets | Its switches, caps, role permissions, model keys, tokens | Not representable |
+
+### Auto-apply mode (to let it "make any edit a user can do")
+
+Propose-then-apply is slow if you want the agent to just do the work. So a run can be started in **auto-apply**:
+- Only for documents in `draft` status (the editor autosaves drafts only, so a draft is not live).
+- A **revision is saved before the run starts**, and every applied action is one undo step, grouped per run.
+- The banner shows **Undo run** as well as Pause and Stop.
+- It never applies T2 site-wide or T3. It never touches a block the owner is typing in (base-hash check).
+- Off by default; the owner turns it on per run, or sets a default in Settings → AI.
+
+### Where "any edit a user can do" collides with the safety rules (owner decisions)
+
+1. **T3 actions.** Publish, schedule, unpublish, delete, send, deploy, backups, keys, moderation. Options:
+   (a) no tool at all (strictest);
+   (b) **prepare only**: the agent opens the publish dialog with the checks run and fields filled, and the owner presses the one button (recommended);
+   (c) callable behind a confirmation card that restates the action, which is a human click, so in effect (b);
+   (d) fully autonomous. Not recommended; if ever wanted it needs a per-action allowlist, dry run, rate limit and audit, and its own ADR.
+2. **Published posts.** The editor autosaves only drafts, so on a published post **Save goes live**. Edits there are T3-adjacent:
+   the agent stages them in the editor as proposals, and the owner's own Save publishes them, even in auto-apply mode.
+3. **Auto-apply itself** departs from "propose then apply" for drafts. It is safe only because of the snapshot, undo and draft-only limit. Needs the owner's yes.
+4. **Site-wide appearance and Home or Featured order** change what every reader sees, so they stay proposal-only.
+5. **Moderation** (approve or delete comments and guestbook notes) is reader-visible, so T3.
+6. **Self-modification** (agent changing its own switches, cap or permissions) is never allowed, even if asked.
+7. **Running code** (the Run button on a code project) is not an edit; it is a sandbox job with quotas through the runner service, phase 6.
+8. **Uploads**: adding an image to a draft is T1 with size caps; deleting an upload is T3.
+
+## 11. Agent-driven motion
+
+When the agent drives the UI the owner should see what it does, and it should feel like the product, not like things jumping.
+Everything is time-based (the repo rule, so 60, 120 and 144 Hz agree), uses the existing motion kit (`--ease`, `--spring`,
+`.k-halo`, `.k-bump`, `.k-rv`, `.k-ping`), animates only `transform` and `opacity`, and obeys `html[data-motion="reduce"]`.
+
+| Layer | What the owner sees | Built from |
+|---|---|---|
+| **Free, from the same handlers** | A panel slides, a tab switches, a toast appears, a changed value bumps, exactly as when the owner clicks | The agent calls the same action as a button, so the existing animations run |
+| **Presence banner** | In the editor chrome: "Assistant is editing, step label, Pause, Stop, Undo run"; a pinging dot while it runs. In the reader: "Showing you …" | `.k-ping`, `.k-halo`, a board to be drawn |
+| **Target ring** | Before each action, the target gets an accent ring for about 300 ms and scrolls into view if off screen | `.k-halo` on `--acc`, the browser's smooth scroll |
+| **Ghost cursor** | A small accent pointer glides between targets in about 320 ms (same timing as the Companion dock slide). Setting, default on; off under reduced motion | Web Animations API, `--ease` |
+| **Text edits** | The Editor board's `.ai-ins` grows as the model streams, `.ai-del` shows struck text; on Accept the marks resolve with a short fade | Existing board classes, streamed arguments |
+| **Block edits** | Insert rises (`.k-rv`); delete collapses its height; move is a FLIP animation so the reorder is legible | `.k-rv`, FLIP |
+| **Explorer and project** | A new file's row appears and flashes in the accent; rename and move animate the row to its place | Same row animations as the user's |
+| **Preferences** | The old and new values show, the changed value bumps; theme changes use the existing cross-fade | `.k-bump`, existing view transition |
+| **Undo run** | Changes flash the reverse way, then settle; a toast confirms | `.k-halo` |
+
+**Pacing.** Agent actions go through one queue with a short dwell per kind (time-based, longer for moves than for a panel
+toggle). If many actions are queued they are batched into one highlight, so the animation never makes the agent slower than the
+work. An owner setting, **Fast**, skips dwell and the cursor.
+
+**Control.** Esc pauses. Typing or clicking in the area the agent is driving makes it yield (it never edits the block you are in).
+Pause, Stop and Undo run are always on screen while it drives.
+
+**Accessibility.** A polite live region announces what changed ("Assistant inserted a callout after section 2"). Keyboard focus
+is not moved unless the owner asked. Under reduced motion there is no cursor and no animated scroll, and the ring becomes a
+2 px outline for about 600 ms. Nothing flashes more than three times a second.
+
+**Performance gate.** Benchmark B7 gains a case: a recorded 30-action agent sequence in a real browser at 60, 120 and 144 Hz,
+with a limit on dropped frames and on layout work. Animations must not slow the owner's own Accept click, which keeps its
+one-frame target.
+
+**Needs a board first.** None of the presence states exist on a board today. P1 starts by drawing them (banner running, paused,
+stopped; target ring; cursor; the text, block, explorer and preference states; light and dark; 390 px) and gets approval, then
+ports them 1-1 with the parity harness.
+
+## 12. How the listed features map to this design
+
+| Owner's list | Where it shows up here | Plan section |
+|---|---|---|
+| Tools, skills, harness | §1 registry, embedded skills, core and driver | 2, 3, 4 |
+| Memory | §1 memory service, §8 `agent_memories` | 5 |
+| SDK | `crates/agent`, `frontend/lib/agent`, MCP server as the outward SDK | 6 |
+| Persistence | §8, §4 fold of the log | 7 |
+| Performance | §3 notes (no buffering, cached prefix), write-behind log | 8 |
+| RAG | §5, with the corpus graph | 9 |
+| Multi-type LLM agents | roles in the registry; `ModelPort` per role | 10 |
+| Compaction, offloading, handles | context assembler, `agent_artifacts` | 11, 12 |
+| Sandboxes | browser iframe and runner service only (phase 6) | 12 |
+| Permissions, stop rules | policy and the state machine (§4) | 13 |
+| Hooks, error recovery | driver hooks and the error classes | 26 |
+| Sub-agents, routing | child runs, routing table | 18 |
+| Tracing, evals | `agent_steps`, replay model | 14, 20 |
+| Checkpoints, time travel | any step is a checkpoint, branch | 15 |
+| Verifier | verifier in a fresh context before cards | 16 |
+| Loop detection | detectors in the core | 17 |
+| Parallel and speculative | parallel reads, candidates, prefetch | 19 |
+| Semantic cache, replay | `agent_cache`, recorded model | 20 |
+| Async wakeups | §6 | 21 |
+| Idempotency, ledger | `agent_ledger` in §3 and §8 | 22 |
+| Backpressure, quotas | semaphores, bounded stream, pool share | 23 |
+| UI action layer, driving the UI | §10 | 31 |
+| Agent-driven motion | §11 | 32 |
+| Tool discovery and synthesis | `search_tools` and recipes in the registry | 27 |
+| Credential broker, scrubbing | §9 | 24 |
+| AST and schema validation | §9 checks | 25 |

@@ -19,6 +19,10 @@ code changes both go here so the history is complete.
 - **Actions are a typed command set** on a pure project model (files, project, steps, view), so the explorer, keyboard, context menu and any future agent tools share one set of rules and one undo history.
 - **File explorer and VS Code import** added to the proposal (Project panel in the editor's left panel with context menu, drag and Move to…, undoable delete; a review-first dialog that reads a folder, .zip or .code-workspace in the browser and says what it left out).
 - Registered on the Index and canvas; `dc-files.js` rebuilt.
+## 2026-12-13 — Agent design: integrated diagrams, UI action layer, agent-driven motion
+- **`docs/AGENT-ARCHITECTURE.md`**: eight Mermaid diagrams (components, one run end to end, run state machine, retrieval with the corpus graph, workers, web MCP, data model, trust boundaries) plus the **UI action layer** (one registry for buttons, shortcuts, ⌘K and the agent; tiers; auto-apply with Undo run; owner decisions where it meets the safety rules) and **agent-driven motion**.
+- AGENT-PLAN.md §31 and §32 with phased checklists; COMPANION §4.8 and open questions 9 to 12 updated.
+
 ## 2026-12-13 — Agent docs: build in-house, crates as references
 - Owner decision: the agent harness is written in-house in Rust; ADK-Rust, Swiftide and AutoAgents are read for design only (AGENT-COMPANION.md §3.1, AGENT-PLAN P0, ADR-110). Library dependencies (rig, sqlx, pgvector, rmcp) are unchanged.
 
