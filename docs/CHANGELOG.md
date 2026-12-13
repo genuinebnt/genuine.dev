@@ -9,6 +9,9 @@ code changes both go here so the history is complete.
 - **`docs/AGENT-PLAN.md`**: the build plan, 30 sections: harness, tools, skills, memory, RAG, persistence, sandboxes and handles, permissions and stop rules, hooks and error recovery, sub-agents and routing, recorder and evals, checkpoints and rollback, verifier, stagnation detection, parallel branches, caching and replay, wakeups, idempotency ledger, quotas, credential broker, validation, tool discovery; performance budgets and benchmark gates (§8); scoped-out list; checklist by phase P0 to P6.
 - ADR-110 added as proposed.
 
+## 2026-12-13 — Plan: blogger features for the reader and editor
+- **`IMPROVEMENT-PLAN.md` §10d** lists nine picked features (reader corrections, Markdown twin, notes to self, code diff markers, reader reach in the outline, snippet library, site-wide find and replace, link cards and embeds, pinned reference pane), each with what it reuses and which board it needs. Planning only; nothing built. "Listen to your draft" is being built separately.
+
 ## 2026-11-02 — Settings → Featured preview shows the lead's cover
 - **The preview's lead card was blank where the cover belongs**: `FeaturedPreview` never rendered art. It now draws the post's `PostCover` (own cover, else the topic's), the same as Home's lead.
 - **Narrow rail**: the grid switches to one column by the preview's own width (container query), and the "Side n · picked" labels no longer wrap. `FeaturedPreview.test.tsx` checks the lead card carries cover art.
