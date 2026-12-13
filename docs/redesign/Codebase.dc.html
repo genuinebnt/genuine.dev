@@ -91,6 +91,77 @@
 .cb-notes ul{margin:0;padding-left:18px;display:grid;gap:6px}
 .cb-notes li::marker{color:var(--vio)}
 .cb-notes code{font:500 .9em var(--code);padding:1px 5px;border-radius:4px;background:var(--raise);color:var(--fg)}
+/* explorer (editor left panel) */
+.cx-ex{display:grid;grid-template-columns:316px minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.cx-panel{display:flex;flex-direction:column;gap:10px;height:640px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
+.cx-ph{display:flex;align-items:center;gap:2px}
+.cx-ph .lab{margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cx-ib{position:relative;width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:7px;color:var(--dim);transition:background .15s,color .15s}
+.cx-ib:hover{background:var(--raise);color:var(--fg)}
+.cx-ib svg{width:15px;height:15px}
+.cx-panel .inp{height:32px;font-size:13px}
+.cx-tree{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.cx-tree::-webkit-scrollbar{display:none}
+.cx-tree .it{position:relative}
+.cx-tree .it .k{width:26px}
+.cx-tree .it .b{display:flex;align-items:center;gap:6px;font:500 10.5px var(--mono);color:var(--dim)}
+.cx-tree .it .b em{font-style:normal;color:var(--grn)}
+.cx-tree .it .wn{width:6px;height:6px;border-radius:50%;background:var(--warn)}
+.cx-tree .it.sel{background:color-mix(in oklab,var(--acc) 10%,var(--raise));color:var(--fg)}
+.cx-tree .it.multi{background:var(--acc-bg);color:var(--fg)}
+.cx-tree .it.drop{background:var(--acc-bg);box-shadow:inset 0 0 0 1.5px var(--acc);color:var(--fg)}
+.cx-tree .it.ghost{opacity:.4}
+.cx-tree .it .inp.mono{height:24px;padding:0 6px;font-size:12px;width:100%}
+.cx-tree .it .inp.err{box-shadow:0 0 0 3px var(--bad-bg)}
+.cx-tree .err{margin:2px 8px 6px 58px;font:500 11.5px/1.4 var(--sans);color:var(--bad)}
+.cx-tree .guide{position:absolute;left:19px;top:0;bottom:0;width:1px;background:var(--line2)}
+.cx-drag{position:absolute;left:74px;top:312px;z-index:3;display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border:1px solid var(--acc);border-radius:8px;background:var(--panel);box-shadow:0 14px 30px -14px var(--shadow);font:500 12px var(--mono);color:var(--fg)}
+.cx-drag small{color:var(--dim);font-size:11px}
+.cx-pf{display:grid;gap:6px;padding-top:4px;border-top:1px solid var(--line2);font:500 11.5px var(--mono);color:var(--dim)}
+.cx-pf .t{display:flex;justify-content:space-between}
+.cx-side{display:grid;gap:16px;align-content:start}
+.cx-menu{position:static;width:100%;max-width:300px;padding:6px;display:grid;gap:1px}
+.cx-menu button{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:7px;font-size:13px;color:var(--mut);text-align:left;width:100%}
+.cx-menu button:hover,.cx-menu button.on{background:var(--raise);color:var(--fg)}
+.cx-menu button kbd{margin-left:auto}
+.cx-menu button.bad{color:var(--bad)}
+.cx-menu hr{border:0;height:1px;margin:5px 4px;background:var(--line2)}
+.cx-confirm{display:grid;gap:12px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 24px 60px -24px var(--shadow)}
+.cx-confirm h5{font-size:14.5px;font-weight:700}
+.cx-confirm p{font-size:13px;line-height:1.55;color:var(--mut)}
+.cx-confirm .acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+/* import dialog */
+.cx-imp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
+.cx-dlg{border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 30px 70px -30px var(--shadow);overflow:hidden}
+.cx-dlg .dh{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line2)}
+.cx-dlg .dh b{font-size:16px}
+.cx-dlg .dh .sp{flex:1}
+.cx-dlg .db{display:grid;gap:14px;padding:16px 18px}
+.cx-dlg .df{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line2);background:var(--inset)}
+.cx-dlg .df .cap{margin-right:auto}
+.cx-zone{display:grid;place-items:center;gap:6px;padding:34px 18px;border:1.5px dashed var(--line);border-radius:14px;text-align:center;color:var(--dim);font-size:13px;transition:border-color .2s,background .2s}
+.cx-zone.over{border-color:var(--acc);background:var(--acc-bg);color:var(--fg)}
+.cx-zone b{font-size:15px;color:var(--fg)}
+.cx-zone .btns{margin:6px 0 0;gap:8px}
+.cx-from{display:grid;gap:8px}
+.cx-from .row{display:flex;gap:8px}
+.cx-from .row .inp{flex:1}
+.cx-detect{display:grid;gap:8px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
+.cx-detect .r{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:start;font-size:12.5px;line-height:1.45;color:var(--mut)}
+.cx-detect .r i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:700 9px var(--mono);font-style:normal;color:var(--on-acc);background:var(--grn);margin-top:1px}
+.cx-detect .r i.w{background:var(--warn)}.cx-detect .r i.n{background:var(--line);color:var(--mut)}
+.cx-detect .r b{color:var(--fg);font-weight:600}
+.cx-files{display:grid;gap:1px;max-height:210px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.cx-files::-webkit-scrollbar{display:none}
+.cx-files .f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;min-height:30px;padding:0 6px;border-radius:6px;font:500 12px var(--mono);color:var(--mut)}
+.cx-files .f:hover{background:var(--raise)}
+.cx-files .f small{font-size:11px;color:var(--dim)}
+.cx-files .f.off{opacity:.55}
+.cx-skip{display:flex;flex-wrap:wrap;gap:6px}
+.cx-skip .chip{cursor:default}
+.cx-skip .chip em{font-style:normal;color:var(--dim)}
+.cx-meter{display:grid;gap:6px;font:500 11.5px var(--mono);color:var(--dim)}
+.cx-meter .t{display:flex;justify-content:space-between}
 .cbd .tbl-x{margin:0}.cbd .tbl-x td,.cbd .tbl-x th{padding:8px 12px;font-size:12.5px}
 .cbd kbd{font:500 11px var(--mono);border:1px solid var(--line2);border-radius:4px;padding:1px 6px;background:var(--inset);color:var(--dim)}
 </style>
@@ -222,6 +293,143 @@
         </div>
       </aside>
     </div>
+  </section>
+
+  <!-- 4b. the file explorer -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--grn)"><span class="dot"></span>Authoring · the file explorer</div>
+    <h3>A proper explorer in the editor's left panel</h3>
+    <p class="why">Selecting a code project adds a <b>Project</b> entry to the editor's activity bar (beside Files, Outline, Find, History) and its left panel becomes a full explorer: a toolbar, a filter, the tree, drag to move, a context menu, inline new and rename, and a size meter. The compact tree inside the block is the same component with the same menu, so there is one set of rules. <b>Rename and move rewrite the paths in the project's steps</b>, so a step never points at a file that moved. On a phone it is the Files sheet with the same menu.</p>
+    <div class="cx-ex">
+      <div class="cx-panel" style="position: relative">
+        <div class="cx-ph"><span class="lab">Project · msqueue</span>
+          <button class="cx-ib hinted" type="button" data-tip="New file" aria-label="New file"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.75h5l3 3v9.5H4z"/><path d="M9 1.75v3h3M8 8v4M6 10h4"/></svg></button>
+          <button class="cx-ib hinted" type="button" data-tip="New folder" aria-label="New folder"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.75 4.25a1 1 0 0 1 1-1h3.2l1.4 1.5h6.9a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1z"/><path d="M8 7.5v3.5M6.25 9.25h3.5"/></svg></button>
+          <button class="cx-ib hinted" type="button" data-tip="Import a folder or .zip" aria-label="Import a folder or .zip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M5 7.25 8 10.25l3-3M2.5 11v2.5h11V11"/></svg></button>
+          <button class="cx-ib hinted" type="button" data-tip="Collapse all" aria-label="Collapse all"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4-3.5L12 6M4 10l4 3.5L12 10"/></svg></button>
+          <button class="cx-ib hinted" type="button" data-tip="More" aria-label="More"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="3.5" cy="8" r=".6" fill="currentColor"/><circle cx="8" cy="8" r=".6" fill="currentColor"/><circle cx="12.5" cy="8" r=".6" fill="currentColor"/></svg></button>
+        </div>
+        <input class="inp" placeholder="Filter files…" aria-label="Filter files">
+        <div class="tree cx-tree" role="tree" aria-label="Project files">
+          <div class="dir">msqueue</div>
+          <button class="it" type="button" role="treeitem" aria-expanded="true"><span class="k">▾</span><span>src</span></button>
+          <button class="it ind1" type="button" role="treeitem"><span class="k">rs</span><span>main.rs</span><span class="b"><em>▶</em>1</span></button>
+          <button class="it ind1 sel" type="button" role="treeitem" aria-selected="true"><span class="k">rs</span><span>queue.rs</span><span class="b">4</span></button>
+          <div class="it ind1"><span class="k">rs</span><input class="inp mono err" value="queue.rs" aria-label="New file name" aria-invalid="true"></div>
+          <div class="err" role="alert">queue.rs already exists in src.</div>
+          <button class="it drop" type="button" role="treeitem" aria-expanded="true"><span class="k">▾</span><span>tests</span></button>
+          <button class="it ind1 ghost" type="button" role="treeitem"><span class="k">rs</span><span>two_threads.rs</span></button>
+          <button class="it" type="button" role="treeitem"><span class="k">toml</span><span>Cargo.toml</span><span class="b"><span class="wn"></span></span></button>
+          <button class="it multi" type="button" role="treeitem" aria-selected="true"><span class="k">md</span><span>NOTES.md</span></button>
+        </div>
+        <div class="cx-drag"><span>two_threads.rs</span><small>move into tests/</small></div>
+        <div class="cx-pf"><div class="ce-bar"><u style="width: 18%"></u></div><div class="t"><span>5 of 24 files</span><span>11.9 KB of 64 KB</span></div></div>
+      </div>
+
+      <div class="cx-side">
+        <div class="lab">Context menu · right-click, long-press or the row's ⋯</div>
+        <div class="ed-pop cx-menu" role="menu" aria-label="queue.rs">
+          <button type="button" role="menuitem">New file here<kbd>⌘N</kbd></button>
+          <button type="button" role="menuitem">New folder here<kbd>⇧⌘N</kbd></button>
+          <hr>
+          <button type="button" role="menuitem" class="on">Rename<kbd>F2</kbd></button>
+          <button type="button" role="menuitem">Duplicate<kbd>⌘D</kbd></button>
+          <button type="button" role="menuitem">Move to…<kbd>⌘M</kbd></button>
+          <hr>
+          <button type="button" role="menuitem">Run this file (set as entry)</button>
+          <button type="button" role="menuitem">Add a step from this file</button>
+          <button type="button" role="menuitem">Copy path<kbd>⌥⌘C</kbd></button>
+          <hr>
+          <button type="button" role="menuitem" class="bad">Delete<kbd>⌫</kbd></button>
+        </div>
+        <div class="lab">Delete a file that steps use</div>
+        <div class="cx-confirm" role="alertdialog" aria-label="Delete queue.rs">
+          <h5>Delete queue.rs?</h5>
+          <p>4 steps point at it (steps 1 to 4). Deleting the file removes those steps too. You can undo for 30 seconds.</p>
+          <div class="acts"><button class="btn xs" type="button">Cancel</button><button class="btn xs bad" type="button">Delete file and 4 steps</button></div>
+        </div>
+        <div class="lab">A file with no steps deletes at once</div>
+        <div class="toast" role="status"><span class="ic" style="--c: var(--bad)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8h5.8l.6-8"/></svg></span><span>Deleted tests/two_threads.rs<small>Steps unchanged</small></span><button class="act" type="button" style="--c: var(--acc)">Undo</button><button class="x" type="button" aria-label="Dismiss"><svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8"/></svg></button></div>
+      </div>
+
+      <div class="cx-side">
+        <div class="lab">Keyboard</div>
+        <div class="tbl-x"><table>
+          <thead><tr><th>Keys</th><th>Does</th></tr></thead>
+          <tbody>
+            <tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></td><td>Move, open and close folders</td></tr>
+            <tr><td><kbd>↵</kbd></td><td>Open in a tab</td></tr>
+            <tr><td><kbd>F2</kbd></td><td>Rename in place; <kbd>↵</kbd> keeps, <kbd>Esc</kbd> cancels</td></tr>
+            <tr><td><kbd>⇧</kbd> / <kbd>⌘</kbd> click</td><td>Select a range or several</td></tr>
+            <tr><td><kbd>⌘M</kbd></td><td>Move to…, the keyboard way to drag</td></tr>
+            <tr><td><kbd>⌫</kbd></td><td>Delete the selection</td></tr>
+            <tr><td>Type letters</td><td>Jump to a name</td></tr>
+          </tbody>
+        </table></div>
+        <div class="cb-notes"><ul>
+          <li><b>Names are validated as you type</b>: relative, unique, no <code>..</code>, only <code>A-Z a-z 0-9 . _ - /</code>. A slash in a new name makes the folders; a clash or a bad character shows the message under the row and blocks <kbd>↵</kbd>.</li>
+          <li><b>Drag</b> moves a file or folder onto a folder (the target outlines in the accent); dropping files from the computer imports them. Every drag has the <b>Move to…</b> menu twin, so nothing needs a pointer.</li>
+          <li><b>Nothing is lost silently</b>: delete is undoable, and a file that steps use asks first and says how many.</li>
+          <li><b>Markers</b>: <span class="m" style="color: var(--grn)">▶</span> entry, a number for the steps that use the file, an amber dot when Checks has a warning about it.</li>
+          <li>Collapsed folders and the filter are the editor's own view state and are not saved in the post.</li>
+        </ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4c. importing a VS Code project -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--fnc)"><span class="dot"></span>Authoring · bring a VS Code project in</div>
+    <h3>Drop the folder; the editor reads it the way VS Code would</h3>
+    <p class="why">The Project panel's import button (and dropping a folder or .zip on the explorer) opens this dialog. <b>The files are read in the browser</b>; nothing is uploaded until the post is saved, and only the files you keep end up in the post's Markdown. The review step explains what was left out and why, so a 300 MB project never becomes 300 MB of text by accident.</p>
+    <div class="cx-imp">
+
+      <div class="cx-dlg" role="dialog" aria-label="Import a project">
+        <div class="dh"><b>Import a project</b><span class="chip sm">step 1 of 2</span><span class="sp"></span><button class="cx-ib" type="button" aria-label="Close"><svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8"/></svg></button></div>
+        <div class="db">
+          <div class="cx-zone over"><b>Drop a folder or .zip here</b><span>Works with any VS Code folder, a <span class="m">.code-workspace</span> file, or a zip of either</span>
+            <div class="btns"><button class="btn sm" type="button">Choose folder…</button><button class="btn sm" type="button">Choose .zip…</button></div></div>
+          <div class="cx-from"><span class="lab">Or from a public GitHub repository</span><div class="row"><input class="inp" placeholder="github.com/owner/repo, optionally with /tree/branch/folder" aria-label="Repository address"><button class="btn sm" type="button">Read</button></div><span class="cap">Fetched through the server from GitHub's API; public repositories only.</span></div>
+        </div>
+        <div class="df"><span class="cap">Up to 24 files and 64 KB are kept.</span><button class="btn sm" type="button">Cancel</button></div>
+      </div>
+
+      <div class="cx-dlg" role="dialog" aria-label="Review the import">
+        <div class="dh"><b>msqueue</b><span class="chip sm">step 2 of 2</span><span class="sp"></span><button class="cx-ib" type="button" aria-label="Close"><svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8"/></svg></button></div>
+        <div class="db">
+          <div class="cx-detect" aria-label="What was found">
+            <div class="r"><i>✓</i><span><b>msqueue.code-workspace</b> has 2 folders. Importing <b>msqueue</b>.</span><button class="selbtn" type="button" style="height: 26px; min-width: 0; padding: 0 8px; font: 500 11px var(--mono)">msqueue<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button></div>
+            <div class="r"><i>✓</i><span><b>Rust</b> from <span class="m">Cargo.toml</span>. Entry guessed as <b>src/main.rs</b>, confirmed by <span class="m">.vscode/launch.json</span>.</span><span class="sw on"><span class="tr0"></span><span class="cap">Readers can run it</span></span></div>
+            <div class="r"><i class="n">–</i><span><span class="m">.vscode/settings.json</span> and <span class="m">tasks.json</span> are not imported: they hold your editor setup and machine paths.</span><span></span></div>
+            <div class="r"><i class="w">!</i><span><span class="m">.env</span> was skipped: it may hold secrets. Nothing is read from it.</span><span></span></div>
+          </div>
+          <div>
+            <div class="lab" style="margin-bottom: 6px">Found · 5 files, 4 ticked</div>
+            <div class="cx-files">
+              <div class="f"><span class="cbx on"><i>✓</i><b>Cargo.toml</b></span><small>118 B</small></div>
+              <div class="f"><span class="cbx on"><i>✓</i><b>src/main.rs</b></span><small>0.5 KB</small></div>
+              <div class="f"><span class="cbx on"><i>✓</i><b>src/queue.rs</b></span><small>1.9 KB</small></div>
+              <div class="f"><span class="cbx on"><i>✓</i><b>tests/two_threads.rs</b></span><small>0.4 KB</small></div>
+              <div class="f off"><span class="cbx"><i></i><b>README.md</b></span><small>6.2 KB</small></div>
+            </div>
+          </div>
+          <div>
+            <div class="lab" style="margin-bottom: 6px">Left out · 233 items</div>
+            <div class="cx-skip"><span class="chip sm">.git <em>1 folder</em></span><span class="chip sm">target <em>9</em></span><span class="chip sm">node_modules <em>198</em></span><span class="chip sm">in .gitignore <em>4</em></span><span class="chip sm">lockfiles <em>1</em></span><span class="chip sm">images and binaries <em>16</em></span><span class="chip sm">.vscode <em>3</em></span><span class="chip sm">.env <em>1</em></span></div>
+          </div>
+          <div class="cx-meter"><div class="ce-bar"><u style="width: 5%"></u></div><div class="t"><span>4 of 24 files</span><span>2.9 KB of 64 KB</span></div></div>
+        </div>
+        <div class="df"><span class="cap">Adds to the project; names that clash are asked about.</span><button class="btn sm" type="button">Back</button><button class="btn sm go" type="button">Import 4 files</button></div>
+      </div>
+
+    </div>
+    <div class="cb-notes"><ul>
+      <li><b>What is read.</b> A folder (the browser's directory picker or a dropped folder), a <span class="m">.zip</span>, or a <span class="m">.code-workspace</span> file, in which case you choose which of its folders to take. Everything is processed on the device.</li>
+      <li><b>What is left out, always shown.</b> The paths a developer would also not commit: <span class="m">.git</span>, build and dependency folders (<span class="m">node_modules</span>, <span class="m">target</span>, <span class="m">dist</span>, <span class="m">.venv</span>), anything the project's own <span class="m">.gitignore</span> names, lockfiles, images and other binaries, and any file over 32 KB. Each group is a chip with its count, and any file can still be ticked in by hand, up to the limits.</li>
+      <li><b>VS Code files are read, not copied.</b> <span class="m">.vscode/launch.json</span> and the manifest (<span class="m">Cargo.toml</span>, <span class="m">package.json</span> <span class="m">main</span>, <span class="m">pyproject.toml</span>, <span class="m">go.mod</span>) only suggest the language and the entry. <span class="m">.vscode/</span> itself and <span class="m">.env*</span> are never imported, because they carry machine paths and secrets; the dialog says so rather than silently dropping them.</li>
+      <li><b>Over the limit</b> shows the meter in red and the Import button reads "Choose which to keep"; nothing is trimmed for you. Duplicate paths are asked about, never overwritten.</li>
+      <li><b>From GitHub</b> is optional (an open question): the server reads a public repository's tree through GitHub's API with the same filters; it never takes a private repository or a token from the dialog.</li>
+    </ul></div>
   </section>
 
   <!-- 5. markdown source -->

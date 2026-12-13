@@ -173,6 +173,19 @@ receive tabs and players with every panel in the DOM, so they behave the same; v
 - **Authoring.** The tree is editable: `+ File` takes a typed path (slashes make folders), rows rename and reorder inline, a row's menu sets the
   entry. Select lines and the bubble offers **Step from lines**. A folder or `.zip` can be dropped to import (text files only, over the limits
   reported, binaries skipped). Steps are written in the inspector with the file, the lines and the sentence the reader sees.
+- **File explorer.** Selecting a project adds a **Project** entry to the editor's activity bar (beside Files, Outline, Find, History) and its left
+  panel becomes a full explorer: toolbar (new file, new folder, import, collapse all, more), a typeahead filter, the tree, drag to move (the target
+  outlines in the accent), inline new and rename with live validation, a context menu (new, rename F2, duplicate, move to…, set as entry, add a
+  step from this file, copy path, delete), multi-select with ⇧ and ⌘ click, and a size meter. Every drag has a keyboard twin (**Move to…**). Rename and move rewrite the
+  paths in the steps; deleting a file that steps use asks first and says how many, and every delete can be undone for 30 seconds. The tree inside the
+  block is the same component with the same menu. On a phone the explorer is the Files sheet. Board: "Authoring · the file explorer".
+- **Reading a VS Code project.** The import button (or dropping a folder or `.zip` on the explorer) opens a two-step dialog: choose, then review. A
+  folder, a `.zip` or a `.code-workspace` file (which folder?) is read **in the browser**; nothing is uploaded until the post is saved.
+  Left out, always listed with counts so nothing vanishes silently: `.git`, build and dependency folders (`node_modules`, `target`, `dist`, `.venv`), anything the
+  project's `.gitignore` names, lockfiles, images and binaries, files over 32 KB. `.vscode/` and `.env*` are never imported (machine paths and secrets); the
+  dialog says so. Manifests and `.vscode/launch.json` are only *read* to suggest the language and the entry (`Cargo.toml`, `package.json` `main`, `pyproject.toml`, `go.mod`).
+  Over the 24-file or 64 KB limit the meter turns red and the user picks what to keep; nothing is trimmed for them, and clashing names are asked about. Optional:
+  a public GitHub repository address, read by the server through GitHub's API with the same filters (public repositories only, no token).
 - **Checks.** The same diagnostics as the preview, listed under the inspector's Checks (green ticks, amber warnings), reusing the existing Checks list.
 - The reader and editor views are one component with an `editable` mode, so they cannot drift.
 
@@ -181,7 +194,7 @@ receive tabs and players with every panel in the DOM, so they behave the same; v
 1. Parser: `Node::Code`, fence length, move rendering into `render_nodes`, delete the pre-pass (unit and proptest; no visible change; ships alone).
 2. `:::codebase` / `:::step` rendering, limits, diagnostics, code search over files, `RENDERER_VERSION` bump so stored posts re-render.
 3. Reader: `lib/codeProject.ts` state machine plus wiring, `cp-*` styles in `_reading-kit.scss`, parity screen for the board.
-4. Editor: schema, codec, node view, inspector, import.
+4. Editor: schema, codec, node view, inspector, file explorer, then import.
 5. Runner: multi-file protocol, API unit numbering, Docker tests (`#[ignore]` locally, run in CI as today).
 6. Docs: DOCUMENT-GRAMMAR, ARCHITECTURE ADR, RUNNABLE-CODE, COVERAGE rows, CHANGELOG.
 
@@ -194,5 +207,5 @@ Steps 1 to 3 are a complete reading feature (view and walkthrough) and can ship 
 3. **Download.** Add **Copy all** or **Download .zip** to the header? The board has neither, so it needs your yes and a mockup first. Recommended: a zip (it makes a real project easy to try locally).
 4. **Limits.** 24 files and 64 KB per project: too tight, too loose?
 5. **Walkthrough optional.** Recommended yes (no steps, no strip). Autoplay stays off.
-6. **Editor import** of a folder or zip in the first editor version, or just typed and pasted files first? Recommended: typed and pasted first.
+6. **Importing a VS Code folder or zip** is designed (above). In the first editor version, or typed and pasted files first? Recommended: explorer and typed files first, import right after. The GitHub-address option is the part I would hold back until you want it.
 7. **Diff steps** (added and removed lines, using the board's existing `.add` / `.del`): leave out of v1, add later as `:::step <file> <lines> diff`?
