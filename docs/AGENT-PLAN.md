@@ -81,7 +81,7 @@ Run state is an enum (`Queued`, `Running`, `AwaitingClientTool`, `AwaitingOwner`
 driver in `backend/src/infra/agent/driver.rs`; HTTP in `backend/src/api/agent/`. Port traits: `ModelPort`, `ToolPort`,
 `RunStore`, `Clock`.
 
-- [ ] P0 Evaluate ADK-Rust and Swiftide (and read AutoAgents' WASM tool sandbox) against the seven criteria in AGENT-COMPANION.md §3.1; record adopt, partial or skip per crate in ADR-110
+- [ ] P0 Read ADK-Rust, Swiftide and AutoAgents as design references (checkpoints, pause and resume, guardrails, evals, WASM tool sandbox); record in ADR-110 what we take and what we reject. The harness is built in-house (AGENT-COMPANION.md §3.1)
 - [ ] P0 Spike: can `rig-agent` 0.46 pause between tool calls, stream tool events, take cache markers? If not, driver calls `rig` completion directly (planned fallback)
 - [ ] P1 `crates/agent` with reducer, states, effects; workspace member; no infra dependencies
 - [ ] P1 Driver, NDJSON stream (same pattern as `companion.rs`), `POST …/tool_result`, `POST …/cancel`
@@ -616,7 +616,7 @@ omission is a decision and not an oversight.
 Tick items here as threads finish them; the sections above are the detail.
 
 **P0 Spike**
-- [ ] Rust agent crates evaluated against the §3.1 criteria; decision recorded (§4)
+- [ ] Rust agent crates read as references; what we take and reject recorded in ADR-110 (§4)
 - [ ] Performance baselines, provider client, pgvector and cache questions (§8)
 - [ ] `rig-agent` pause, stream and cache-marker questions answered (§4)
 - [ ] Cost, latency and overhead measured (§8)
