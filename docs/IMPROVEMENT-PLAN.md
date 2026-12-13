@@ -583,8 +583,8 @@ Same rules as 10: a board first, anneal file read first, reduced-motion and keyb
 
 ## 10d. Blogger features for the reader and editor (owner picked 2026-12-13; planned, none built)
 
-From the audit in the project files (`proposals/blogger-features-shortlist.md`). "Listen to your draft" was pulled out to be
-built now. Every item that adds a screen or control gets a board first. Sizes are estimates: S about a day, M 2 to 4 days.
+From the audit in the project files (`proposals/blogger-features-shortlist.md`). The owner left "Listen to your draft"
+out on purpose; do not add it. Every item that adds a screen or control gets a board first. Sizes are estimates: S about a day, M 2 to 4 days.
 The multi-file code viewer and the external references section have their own threads and are not here.
 
 - **Reader corrections that land in the editor — M.** In the selection toolbar a reader chooses "Suggest a fix", types the

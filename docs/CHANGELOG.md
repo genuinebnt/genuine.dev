@@ -17,6 +17,9 @@ code changes both go here so the history is complete.
 - **Storage is Markdown, no migration**: `:::codebase "title"` around ordinary fences, `:::step <file> <lines>`. Needs one parser change (fenced code as a `Node::Code` instead of a pre-pass that turns fences into HTML, and length-aware fence closers); ADR-111 (proposed). Run for a project needs a runner protocol change, listed as an open question.
 - **File explorer and VS Code import** added to the proposal (Project panel in the editor's left panel with context menu, drag and Move to…, undoable delete; a review-first dialog that reads a folder, .zip or .code-workspace in the browser and says what it left out).
 - Registered on the Index and canvas; `dc-files.js` rebuilt.
+## 2026-12-13 — Agent docs: Rust-native agent crates considered
+- **AGENT-COMPANION.md §3.1** lists ADK-Rust, Swiftide, AutoAgents and others, with seven adoption criteria; the P0 spike now decides adopt, partial or skip per crate. Corrects the first draft, which understated what exists in Rust.
+
 
 ## 2026-12-13 — Decision doc: agentic writing and reading companion (ADR-110, proposed)
 - **`docs/AGENT-COMPANION.md`**: recommended architecture (Rust only inside the API, run state machine, tool registry, Postgres memory, proposals the owner accepts), safety and cost model, verdicts on the 13 projects the owner listed, phased plan and open questions. Research only; nothing built.
@@ -24,7 +27,7 @@ code changes both go here so the history is complete.
 - ADR-110 added as proposed.
 
 ## 2026-12-13 — Plan: blogger features for the reader and editor
-- **`IMPROVEMENT-PLAN.md` §10d** lists nine picked features (reader corrections, Markdown twin, notes to self, code diff markers, reader reach in the outline, snippet library, site-wide find and replace, link cards and embeds, pinned reference pane), each with what it reuses and which board it needs. Planning only; nothing built. "Listen to your draft" is being built separately.
+- **`IMPROVEMENT-PLAN.md` §10d** lists nine picked features (reader corrections, Markdown twin, notes to self, code diff markers, reader reach in the outline, snippet library, site-wide find and replace, link cards and embeds, pinned reference pane), each with what it reuses and which board it needs. Planning only; nothing built. "Listen to your draft" was deliberately left out by the owner.
 
 ## 2026-11-02 — Settings → Featured preview shows the lead's cover
 - **The preview's lead card was blank where the cover belongs**: `FeaturedPreview` never rendered art. It now draws the post's `PostCover` (own cover, else the topic's), the same as Home's lead.
