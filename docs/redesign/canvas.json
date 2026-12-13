@@ -448,6 +448,24 @@
       "title": "Admin \u00b7 Writing flow (preview, publish checks, share)",
       "page": "author",
       "expand": "fill"
+    },
+    "Codebase.dc.html": {
+      "x": 3400,
+      "y": 12100,
+      "w": 1440,
+      "h": 5600,
+      "title": "Code project \u00b7 files, tabs, walkthrough, authoring",
+      "page": "public",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CodebaseBlock.dc.html": {
+      "x": 4920,
+      "y": 12100,
+      "w": 1040,
+      "h": 800,
+      "title": "Code project block (component)",
+      "page": "public"
     }
   },
   "order": [
@@ -467,6 +485,7 @@
     "Projects.dc.html",
     "WikiIndex.dc.html",
     "Extras.dc.html",
+    "Codebase.dc.html",
     "Login.dc.html",
     "Library.dc.html",
     "Editor.dc.html",

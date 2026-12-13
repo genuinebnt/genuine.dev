@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-13 — Design: multi-file code project block (proposal, nothing built)
+- **`redesign/CODEBASE.md`, `Codebase.dc.html` and `CodebaseBlock.dc.html`**: a VS Code-style block for larger code in posts, in anneal's workspace look (file list, tabs, path bar, lit lines, the Post board's step-through player, output panel, status line). The component board is interactive: Next, Play, Run, tabs and the phone Files sheet work. Boards cover the reader (dark, light, phone), the editor node view and inspector, run states, keyboard and screen-reader behaviour, motion and fallbacks.
+- **Storage is Markdown, no migration**: `:::codebase "title"` around ordinary fences, `:::step <file> <lines>`. Needs one parser change (fenced code as a `Node::Code` instead of a pre-pass that turns fences into HTML, and length-aware fence closers); ADR-111 (proposed). Run for a project needs a runner protocol change, listed as an open question.
+- **File explorer and VS Code import** added to the proposal (Project panel in the editor's left panel with context menu, drag and Move to…, undoable delete; a review-first dialog that reads a folder, .zip or .code-workspace in the browser and says what it left out).
+- Registered on the Index and canvas; `dc-files.js` rebuilt.
 ## 2026-12-13 — Decision doc: agentic writing and reading companion (ADR-110, proposed)
 - **`docs/AGENT-COMPANION.md`**: recommended architecture (Rust only inside the API, run state machine, tool registry, Postgres memory, proposals the owner accepts), safety and cost model, verdicts on the 13 projects the owner listed, phased plan and open questions. Research only; nothing built.
 - **`docs/AGENT-PLAN.md`**: the build plan, 30 sections: harness, tools, skills, memory, RAG, persistence, sandboxes and handles, permissions and stop rules, hooks and error recovery, sub-agents and routing, recorder and evals, checkpoints and rollback, verifier, stagnation detection, parallel branches, caching and replay, wakeups, idempotency ledger, quotas, credential broker, validation, tool discovery; performance budgets and benchmark gates (§8); scoped-out list; checklist by phase P0 to P6.

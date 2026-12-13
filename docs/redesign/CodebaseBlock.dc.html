@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Code project block</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+/* The code project block (`:::codebase`). Every colour, radius, type size and curve is a folio.css token; the player
+   controls are the Post board's own (.pl-say, .pl-ctl, .pl-ticks), the tree is the workspace tree (.tree .it), the
+   status line is the workspace status bar (.statusb). Only the frame is new, so these rules are the whole of the block's CSS
+   and move to _reading-kit.scss as cp-* when it is built. */
+.cp{--c:var(--vio);position:relative;container:cp/inline-size;margin:0;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.cp-h{display:flex;align-items:center;gap:12px;min-height:46px;padding:7px 10px 7px 16px;border-bottom:1px solid var(--line2)}
+.cp-h b{font-size:14px;font-weight:700;letter-spacing:-.01em;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-h .lab{white-space:nowrap}
+.cp-h .sp{flex:1}
+.cp-body{display:grid;grid-template-columns:var(--tw,224px) minmax(0,1fr);height:var(--h,440px);transition:grid-template-columns .35s var(--ease)}
+.cp-tree{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:8px;border-right:1px solid var(--line2);background:var(--panel)}
+.cp-tree::-webkit-scrollbar{display:none}
+.cp-tree .it .k{width:26px}
+.cp-tree .it .b{font-size:10.5px}
+.cp-tree .it .b em{font-style:normal;color:var(--grn)}
+.cp-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--inset)}
+.cp-tabs{flex:none;height:38px;display:flex;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;border-bottom:1px solid var(--line2);background:var(--panel)}
+.cp-tabs::-webkit-scrollbar{display:none}
+.cp-tab{position:relative;flex:none;display:flex;align-items:center;border-right:1px solid var(--line2);font:500 12px var(--mono);color:var(--dim);transition:color .15s,background .15s}
+.cp-tab>button:first-child{height:100%;padding:0 4px 0 14px}
+.cp-tab:hover{color:var(--mut)}
+.cp-tab.on{color:var(--fg);background:var(--inset);box-shadow:0 1px 0 var(--inset)}
+.cp-tab.on::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--c)}
+.cp-tab .x{width:22px;height:22px;margin:0 6px 0 2px;border-radius:5px;display:grid;place-items:center;color:var(--dim);opacity:0;transition:opacity .15s,background .15s,color .15s}
+.cp-tab:hover .x,.cp-tab.on .x,.cp-tab .x:focus-visible{opacity:1}
+.cp-tab .x:hover{background:var(--raise);color:var(--fg)}
+.cp-fb{display:none;flex:none;width:44px;place-items:center;border-right:1px solid var(--line2);color:var(--mut)}
+.cp-fb svg{width:16px;height:16px}
+.cp-path{flex:none;height:30px;display:flex;align-items:center;gap:6px;padding:0 10px 0 16px;font:500 11px var(--mono);color:var(--dim);white-space:nowrap;overflow:hidden}
+.cp-path b{font-weight:500;color:var(--mut)}
+.cp-path .sp{flex:1}
+.cp-code{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;padding:2px 0 14px;font:400 13px/1.72 var(--code);color:var(--fg);outline-offset:-2px}
+.cp-code::-webkit-scrollbar{display:none}
+.cp-code .ln{display:flex;min-width:max-content;padding-right:20px;white-space:pre;transition:opacity .3s,background .3s,box-shadow .3s}
+.cp-code .g{width:46px;flex:none;text-align:right;padding-right:16px;color:var(--dim);opacity:.7;user-select:none}
+.cp-code .ln.hl{background:var(--sel);box-shadow:inset 3px 0 0 var(--acc)}
+.cp-code.lit .ln{opacity:.5}
+.cp-code.lit .ln.foc{opacity:1;background:linear-gradient(90deg,color-mix(in oklab,var(--c) 18%,transparent),transparent 88%);box-shadow:inset 3px 0 0 var(--c)}
+.cp-empty{flex:1;display:grid;place-content:center;gap:6px;padding:24px;text-align:center;color:var(--dim);font-size:13px}
+.cp-empty b{color:var(--mut);font-size:14px}
+.cp-con{flex:none;border-top:1px solid var(--line2);background:var(--panel)}
+.cp-con-h{height:34px;display:flex;align-items:center;gap:12px;padding:0 6px 0 14px;font:600 var(--fs-lab) var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.cp-con-h .sp{flex:1}
+.cp-st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 12px var(--mono);letter-spacing:0;text-transform:none;color:var(--dim)}
+.cp-st.ok{color:var(--grn)}.cp-st.err{color:var(--bad)}.cp-st.run{color:var(--warn)}
+.cp-st .dot{display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:currentColor;vertical-align:1px}
+.cp-st.run .dot{animation:s-ping 2s var(--ease) infinite;box-shadow:0 0 0 0 color-mix(in oklab,var(--warn) 60%,transparent)}
+.cp-con-b{max-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;padding:0 14px;font:400 12px/1.7 var(--code);color:var(--mut);transition:max-height .35s var(--ease),padding .35s var(--ease)}
+.cp-con-b::-webkit-scrollbar{display:none}
+.cp-con.open .cp-con-b{max-height:132px;padding:2px 14px 12px}
+.cp-con-b .err{color:var(--bad)}.cp-con-b .dim{color:var(--dim)}
+.cp-con-b a{color:var(--acc);text-decoration:underline;text-decoration-color:color-mix(in oklab,var(--acc) 40%,transparent);text-underline-offset:3px}
+.cp-x{width:26px;height:26px;display:grid;place-items:center;border-radius:6px;color:var(--dim);transition:background .15s,color .15s}
+.cp-x:hover{background:var(--raise);color:var(--fg)}
+.cp-narr{border-top:1px solid var(--line2);background:var(--panel);outline-offset:-2px}
+.cp-narr .pl-say{margin:12px 16px 0}
+.cp-narr .where{margin-left:auto;flex:none;font:500 11px var(--mono);color:var(--dim);white-space:nowrap}
+.cp-narr button.where{color:var(--acc)}
+.cp-narr .pl-ctl{padding:10px 16px 6px}
+.cp-narr .pl-ticks{padding:2px 16px 12px}
+.cp .statusb{border-top:1px solid var(--line2)}
+.cp-sheet{display:none}
+.cp-sheet .sheet{max-height:72%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:10px 12px 22px}
+.cp-sheet .sheet::-webkit-scrollbar{display:none}
+.cp-sheet .tree .it{height:44px;font-size:14px}
+.cp.sheet-open .sheet{animation:cp-up .3s var(--ease)}
+.cp.sheet-open .scrim{animation:cp-fade .3s}
+@keyframes cp-up{from{transform:translateY(100%)}}
+@keyframes cp-fade{from{opacity:0}}
+/* The block answers to its own width, not the window's, so it also folds up inside a narrow column or a side panel. */
+@container cp (max-width:640px){
+  .cp-body{grid-template-columns:minmax(0,1fr);height:var(--hn,360px)}
+  .cp-tree{display:none}
+  .cp-fb{display:grid}
+  .cp-h{padding-left:14px}
+  .cp-h .lab{display:none}
+  .cp-code .g{width:34px;padding-right:10px}
+  .cp-tab>button:first-child{padding-left:12px}
+  .cp-path{padding-left:12px}
+  .cp-narr .pl-say{flex-wrap:wrap;margin:10px 12px 0}
+  .cp-narr .where{flex-basis:100%;margin-left:0;text-align:left}
+  .cp-narr .pl-ctl{padding:10px 12px 4px;gap:6px}
+  .cp-narr .pl-ctl button{height:40px;padding:0 12px}
+  .cp-narr .pl-keys,.cp-narr .spd,.cp .statusb .wide{display:none}
+  .cp-narr .pl-ticks{padding:2px 12px 12px}
+  .cp.sheet-open .cp-sheet{display:block}
+  .cp-h .btn.go{height:36px}
+}
+@media (prefers-reduced-motion:reduce){.cp *,.cp *::before,.cp *::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+[data-motion="reduce"] .cp *,[data-motion="reduce"] .cp *::before,[data-motion="reduce"] .cp *::after{transition-duration:.01ms!important;animation-duration:.01ms!important}
+</style>
+</helmet>
+<div class="{{rootCls}}" style="min-height: 0; background: transparent">
+<figure class="{{cpCls}}" id="{{uid}}" style="--h: {{height}}px; margin: 0" aria-label="Code project msqueue, 4 files, 5 steps">
+
+  <div class="cp-h">
+    <b>msqueue</b><span class="lab">code project · 4 files · rust</span><span class="sp"></span>
+    <button class="{{runCls}}" type="button" onClick="{{run}}" data-tip="Runs src/main.rs in the sandbox">{{runLabel}}</button>
+  </div>
+
+  <div class="cp-body">
+    <nav class="cp-tree tree" role="tree" aria-label="Files">
+      <div class="dir">msqueue</div>
+      <sc-for list="{{rows}}" as="r"><button type="button" class="{{r.cls}}" role="treeitem" aria-level="{{r.level}}" aria-expanded="{{r.expanded}}" aria-selected="{{r.sel}}" onClick="{{r.go}}"><span class="k">{{r.k}}</span><span>{{r.name}}</span><span class="b"><em>{{r.entry}}</em>{{r.steps}}</span></button></sc-for>
+    </nav>
+
+    <div class="cp-main">
+      <div class="cp-tabs" role="tablist" aria-label="Open files">
+        <button class="cp-fb" type="button" aria-label="Show files" onClick="{{openSheet}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M1.75 4.25a1 1 0 0 1 1-1h3.2l1.4 1.5h6.9a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1z"/></svg></button>
+        <sc-for list="{{tabs}}" as="t"><div class="{{t.cls}}"><button type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.go}}">{{t.label}}</button><button type="button" class="x" aria-label="{{t.closeLabel}}" onClick="{{t.close}}"><svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8"/></svg></button></div></sc-for>
+      </div>
+      <sc-if value="{{hasFile}}">
+        <div class="cp-path"><span>{{pathHead}}</span><b>{{pathLeaf}}</b><span class="sp"></span><span>{{langName}}</span><button class="{{copyCls}}" type="button" onClick="{{copy}}">{{copyLabel}}</button></div>
+        <div class="{{codeCls}}" id="{{uid}}-code" tabindex="0" role="tabpanel" aria-label="{{codeLabel}}"><sc-for list="{{lines}}" as="l"><div class="{{l.cls}}"><span class="g">{{l.n}}</span><span class="tx"><sc-for list="{{l.toks}}" as="t"><span class="{{t.c}}">{{t.t}}</span></sc-for></span></div></sc-for></div>
+      </sc-if>
+      <sc-if value="{{noFile}}"><div class="cp-empty"><b>No file open</b><span>Pick one from the file list.</span></div></sc-if>
+    </div>
+  </div>
+
+  <div class="{{conCls}}">
+        <div class="cp-con-h"><span>Output</span><span class="{{stCls}}"><span class="dot"></span>{{stText}}</span><span class="sp"></span><button class="cp-x" type="button" aria-label="Close output" onClick="{{closeCon}}"><svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8"/></svg></button></div>
+        <div class="cp-con-b" role="log" aria-live="polite"><sc-for list="{{out}}" as="o"><div class="{{o.cls}}">{{o.t}}</div></sc-for></div>
+  </div>
+
+  <div class="cp-narr" tabindex="0" role="group" aria-label="Walkthrough, step {{stepN}} of 5" onKeyDown="{{key}}">
+    <div class="pl-say" aria-live="polite"><b>STEP {{stepN}}</b><span>{{say}}</span><sc-if value="{{here}}"><span class="where">{{where}}</span></sc-if><sc-if value="{{away}}"><button class="where" type="button" onClick="{{showStep}}">↩ {{where}}</button></sc-if></div>
+    <div class="pl-ctl">
+      <button type="button" onClick="{{back}}" disabled="{{atStart}}"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>Back</button>
+      <button type="button" onClick="{{next}}" disabled="{{atEnd}}">Next<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5"/></svg></button>
+      <button type="button" class="{{playCls}}" onClick="{{toggle}}">{{playLabel}}</button>
+      <button type="button" onClick="{{restart}}">Restart</button>
+      <span class="spd">2.4 s</span>
+      <span class="n">step {{stepN}} of 5</span>
+    </div>
+    <div class="pl-ticks" role="group" aria-label="Steps">
+      <sc-for list="{{ticks}}" as="t"><button type="button" class="{{t.cls}}" aria-label="Step {{t.n}}" onClick="{{t.go}}"></button></sc-for>
+      <span class="pl-keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play</span>
+    </div>
+  </div>
+
+  <div class="statusb"><span><b>{{langName}}</b></span><span class="wide">{{lineCount}} lines</span><span class="wide">UTF-8</span><span class="sp"></span><span>entry <b>src/main.rs</b></span></div>
+
+  <div class="cp-sheet">
+    <div class="scrim" onClick="{{closeSheet}}"></div>
+    <div class="sheet" role="dialog" aria-label="Files">
+      <div class="grab"></div>
+      <nav class="tree" role="tree" aria-label="Files">
+        <div class="dir">msqueue</div>
+        <sc-for list="{{rows}}" as="r"><button type="button" class="{{r.cls}}" role="treeitem" aria-level="{{r.level}}" aria-expanded="{{r.expanded}}" aria-selected="{{r.sel}}" onClick="{{r.go}}"><span class="k">{{r.k}}</span><span>{{r.name}}</span><span class="b"><em>{{r.entry}}</em>{{r.steps}}</span></button></sc-for>
+      </nav>
+    </div>
+  </div>
+</figure>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"height":{"editor":"text","default":"440"},"run":{"editor":"enum","options":["idle","ok"],"default":"idle"},"step":{"editor":"text","default":"0"},"sheet":{"editor":"enum","options":["closed","open"],"default":"closed"},"$preview":{"width":1040,"height":760}}'>
+const FILES = {
+  'Cargo.toml': [
+    '[package]', 'name = "msqueue"', 'version = "0.1.0"', 'edition = "2024"', '', '[dependencies]', '# std only: the sandbox has no network'
+  ],
+  'src/main.rs': [
+    'mod queue;', '', 'use queue::Queue;', 'use std::{sync::Arc, thread};', '', 'fn main() {',
+    '    let queue = Arc::new(Queue::new());', '    let producers: Vec<_> = (0..2)', '        .map(|id| {',
+    '            let queue = Arc::clone(&queue);', '            thread::spawn(move || (0..3).for_each(|n| queue.enqueue(id * 10 + n)))',
+    '        })', '        .collect();', '    producers.into_iter().for_each(|p| p.join().unwrap());',
+    '    while let Some(value) = queue.dequeue() {', '        println!("{value}");', '    }', '}'
+  ],
+  'src/queue.rs': [
+    'use std::ptr::{self, null_mut};', 'use std::sync::atomic::{AtomicPtr, Ordering::*};', '', 'struct Node<T> {', '    value: Option<T>,',
+    '    next: AtomicPtr<Node<T>>,', '}', '', 'pub struct Queue<T> {', '    head: AtomicPtr<Node<T>>,', '    tail: AtomicPtr<Node<T>>,', '}', '',
+    'impl<T> Queue<T> {', '    pub fn new() -> Self {', '        let dummy = Node::boxed(None);',
+    '        Queue { head: AtomicPtr::new(dummy), tail: AtomicPtr::new(dummy) }', '    }', '',
+    '    pub fn enqueue(&self, value: T) {', '        let node = Node::boxed(Some(value));', '        loop {',
+    '            let tail = self.tail.load(Acquire);', '            let next = unsafe { (*tail).next.load(Acquire) };',
+    '            if !next.is_null() {', '                self.help(tail, next);', '                continue;', '            }',
+    '            if unsafe { cas(&(*tail).next, null_mut(), node) } {', '                cas(&self.tail, tail, node);',
+    '                return;', '            }', '        }', '    }', '',
+    '    fn help(&self, tail: *mut Node<T>, next: *mut Node<T>) {', '        cas(&self.tail, tail, next);', '    }', '',
+    '    pub fn dequeue(&self) -> Option<T> {', '        loop {', '            let head = self.head.load(Acquire);',
+    '            let next = unsafe { (*head).next.load(Acquire) };', '            if next.is_null() {', '                return None;', '            }',
+    '            if cas(&self.head, head, next) {', '                return unsafe { (*next).value.take() };', '            }', '        }', '    }', '}', '',
+    'impl<T> Node<T> {', '    fn boxed(value: Option<T>) -> *mut Self {',
+    '        Box::into_raw(Box::new(Node { value, next: AtomicPtr::new(null_mut()) }))', '    }', '}', '',
+    'fn cas<T>(slot: &AtomicPtr<T>, old: *mut T, new: *mut T) -> bool {', '    slot.compare_exchange(old, new, AcqRel, Acquire).is_ok()', '}'
+  ],
+  'tests/two_threads.rs': [
+    'use msqueue::Queue;', '', '#[test]', 'fn every_value_comes_out_once() {', '    let queue = Queue::new();', '    for n in 0..100 {',
+    '        queue.enqueue(n);', '    }', '    let mut seen: Vec<_> = std::iter::from_fn(|| queue.dequeue()).collect();', '    seen.sort();',
+    '    assert_eq!(seen, (0..100).collect::<Vec<_>>());', '}'
+  ]
+};
+// Lines the author marked with highlight="…" on the fence: static, always on, unlike a step's focus.
+const HL = { 'tests/two_threads.rs': [11] };
+const STEPS = [
+  { file: 'src/queue.rs', lines: [[4, 7]], say: 'A node is a value and an atomic next pointer. Nothing else is shared between threads.' },
+  { file: 'src/queue.rs', lines: [[15, 18]], say: 'new() allocates the dummy node. Head and tail both point at it, so an empty queue still has one node.' },
+  { file: 'src/queue.rs', lines: [[23, 28]], say: 'Load tail, then tail.next. If next is not null, tail is lagging: help it forward and go round again.' },
+  { file: 'src/queue.rs', lines: [[29, 32]], say: 'CAS tail.next from null to our node. Winning means we are in the queue; swinging tail afterwards is a courtesy.' },
+  { file: 'src/main.rs', lines: [[7, 14]], say: 'Two producers push three values each, then the main thread drains the queue. Press Run to see the order.' }
+];
+const ENTRY = 'src/main.rs';
+const TREE = [
+  { dir: 'src', files: ['src/main.rs', 'src/queue.rs'] },
+  { dir: 'tests', files: ['tests/two_threads.rs'] }
+];
+const ROOT_FILES = ['Cargo.toml'];
+const RS_KEYWORDS = new Set(['use', 'struct', 'pub', 'impl', 'fn', 'let', 'loop', 'if', 'else', 'return', 'unsafe', 'mod', 'mut', 'for', 'in', 'while', 'move', 'continue', 'self', 'Self', 'const']);
+const ext = (path) => path.slice(path.lastIndexOf('.') + 1);
+const base = (path) => path.slice(path.lastIndexOf('/') + 1);
+const LANG = { rs: 'Rust', toml: 'TOML' };
+
+// A stand-in for the server's syntect pass: it only has to hand back the same k-* classes the renderer emits.
+function tokens(line, kind) {
+  if (kind === 'toml') {
+    if (/^\s*#/.test(line)) return [{ c: 'k-com', t: line }];
+    if (/^\s*\[.*\]\s*$/.test(line)) return [{ c: 'k-ty', t: line }];
+    const m = /^(\s*)([\w-]+)(\s*=\s*)(.*)$/.exec(line);
+    if (m) return [{ c: '', t: m[1] }, { c: 'k-fn', t: m[2] }, { c: '', t: m[3] }, { c: m[4].startsWith('"') ? 'k-str' : 'k-num', t: m[4] }];
+    return [{ c: '', t: line }];
+  }
+  const out = [];
+  const re = /(\/\/.*$)|("(?:[^"\\]|\\.)*")|(\b\d[\d_]*\b)|([A-Za-z_]\w*!)|([A-Za-z_]\w*)|(\s+)|(.)/g;
+  let m;
+  while ((m = re.exec(line))) {
+    const text = m[0];
+    let cls = '';
+    if (m[1]) cls = 'k-com';
+    else if (m[2]) cls = 'k-str';
+    else if (m[3]) cls = 'k-num';
+    else if (m[4]) cls = 'k-mac';
+    else if (m[5]) cls = RS_KEYWORDS.has(text) ? 'k-kw' : /^[A-Z]/.test(text) ? 'k-ty' : line[re.lastIndex] === '(' ? 'k-fn' : '';
+    out.push({ c: cls, t: text });
+  }
+  return out.length ? out : [{ c: '', t: '' }];
+}
+const rangeLabel = ([a, b]) => (a === b ? `${a}` : `${a}–${b}`);
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.uid = 'cp' + Math.random().toString(36).slice(2, 7);
+    const step = Number(props.step) || 0;
+    this.state = { file: STEPS[step].file, open: ['src/queue.rs', 'src/main.rs'], step, playing: false, closed: {}, sheet: props.sheet === 'open', run: props.run || 'idle', copied: false, conOpen: (props.run || 'idle') !== 'idle' };
+    this.timer = null; this.runTimer = null;
+  }
+  componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.runTimer); }
+  reduced() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  // Brings the lit lines into view with the browser's own time-based smooth scroll; skips it when they are already visible.
+  reveal(first, last) {
+    setTimeout(() => {
+      const el = document.getElementById(this.uid + '-code');
+      if (!el) return;
+      const lh = 22.36;
+      const top = (first - 1) * lh, bottom = last * lh;
+      if (top >= el.scrollTop && bottom <= el.scrollTop + el.clientHeight - 16) return;
+      el.scrollTo({ top: Math.max(0, top - lh * 2), behavior: this.reduced() ? 'auto' : 'smooth' });
+    }, 40);
+  }
+  goStep(n) {
+    const step = Math.max(0, Math.min(STEPS.length - 1, n));
+    const { file, lines } = STEPS[step];
+    const open = this.state.open.includes(file) ? this.state.open : [...this.state.open, file];
+    this.setState({ step, file, open });
+    this.reveal(lines[0][0], lines[lines.length - 1][1]);
+  }
+  stop() { clearInterval(this.timer); this.timer = null; this.setState({ playing: false }); }
+  play() {
+    if (this.state.step >= STEPS.length - 1) this.goStep(0);
+    this.setState({ playing: true });
+    this.timer = setInterval(() => (this.state.step >= STEPS.length - 1 ? this.stop() : this.goStep(this.state.step + 1)), 2400);
+  }
+  openFile(path) { this.setState({ file: path, open: this.state.open.includes(path) ? this.state.open : [...this.state.open, path], sheet: false }); }
+  closeTab(path) {
+    const open = this.state.open.filter((p) => p !== path);
+    const at = this.state.open.indexOf(path);
+    this.setState({ open, file: this.state.file === path ? (open[Math.min(at, open.length - 1)] ?? null) : this.state.file });
+  }
+  run() {
+    clearTimeout(this.runTimer);
+    if (this.state.run === 'running') return this.setState({ run: 'stopped' });
+    this.setState({ run: 'running', conOpen: true });
+    this.runTimer = setTimeout(() => this.setState({ run: 'ok' }), 1100);
+  }
+  renderVals() {
+    const s = this.state;
+    const theme = this.props.theme ?? 'dark';
+    const step = STEPS[s.step];
+    const file = s.file;
+    const kind = file ? ext(file) : '';
+    const lit = file === step.file;
+    const focus = (n) => lit && step.lines.some(([a, b]) => n >= a && n <= b);
+    const lines = file ? FILES[file].map((text, i) => ({
+      n: i + 1,
+      cls: 'ln' + (focus(i + 1) ? ' foc' : '') + ((HL[file] || []).includes(i + 1) ? ' hl' : ''),
+      toks: tokens(text, kind)
+    })) : [];
+    const stepCount = (path) => STEPS.filter((x) => x.file === path).length;
+    const fileRow = (path, level) => ({
+      cls: 'it' + (level === 1 ? ' ind1' : '') + (path === file ? ' on' : ''), level: level + 1, expanded: null, sel: path === file,
+      k: ext(path), name: base(path), entry: path === ENTRY ? '▶ ' : '', steps: stepCount(path) ? String(stepCount(path)) : '', go: () => this.openFile(path)
+    });
+    const rows = [];
+    TREE.forEach(({ dir, files }) => {
+      const closed = !!s.closed[dir];
+      rows.push({ cls: 'it', level: 1, expanded: !closed, sel: false, k: closed ? '▸' : '▾', name: dir, entry: '', steps: '', go: () => this.setState({ closed: { ...s.closed, [dir]: !closed } }) });
+      if (!closed) files.forEach((p) => rows.push(fileRow(p, 1)));
+    });
+    ROOT_FILES.forEach((p) => rows.push(fileRow(p, 0)));
+    const tabs = s.open.map((p) => ({
+      cls: 'cp-tab' + (p === file ? ' on' : ''), label: base(p), sel: p === file, closeLabel: 'Close ' + base(p),
+      go: () => this.openFile(p), close: () => this.closeTab(p)
+    }));
+    const running = s.run === 'running';
+    const out = s.run === 'ok'
+      ? ['0', '1', '2', '10', '11', '12'].map((t) => ({ cls: '', t }))
+      : running ? [{ cls: 'dim', t: 'compiling src/main.rs…' }] : s.run === 'stopped' ? [{ cls: 'dim', t: 'stopped' }] : [];
+    const where = base(step.file) + ' · ' + step.lines.map(rangeLabel).join(', ');
+    const [pathHead, pathLeaf] = file ? [file.includes('/') ? file.slice(0, file.lastIndexOf('/') + 1).replace(/\//g, ' › ') : '', base(file)] : ['', ''];
+    return {
+      rootCls: 'fx t-' + theme, uid: this.uid, height: this.props.height || '440',
+      cpCls: 'cp' + (s.sheet ? ' sheet-open' : ''),
+      runCls: 'btn go xs', runLabel: running ? '■ Stop' : '▶ Run main.rs',
+      run: () => this.run(),
+      rows, tabs, lines, hasFile: !!file, noFile: !file,
+      pathHead: pathHead ? 'msqueue › ' + pathHead : 'msqueue › ', pathLeaf,
+      langName: LANG[kind] || '', lineCount: file ? FILES[file].length : 0,
+      codeCls: 'cp-code' + (lit ? ' lit' : ''), codeLabel: file ? `${base(file)}, ${LANG[kind]}, ${FILES[file].length} lines` : '',
+      copyCls: s.copied ? 'cb-cp ok' : 'cb-cp', copyLabel: s.copied ? '✓ Copied' : 'Copy file',
+      copy: () => { this.setState({ copied: true }); setTimeout(() => this.setState({ copied: false }), 1600); },
+      conCls: 'cp-con' + (s.conOpen ? ' open' : ''),
+      stCls: 'cp-st ' + (running ? 'run' : s.run === 'ok' ? 'ok' : ''),
+      stText: running ? 'running…' : s.run === 'ok' ? 'finished in 1.4 s · exit 0' : s.run === 'stopped' ? 'stopped' : 'press Run',
+      out, closeCon: () => this.setState({ conOpen: false }),
+      stepN: s.step + 1, say: step.say, where, here: lit, away: !lit,
+      showStep: () => this.goStep(s.step),
+      atStart: s.step === 0, atEnd: s.step === STEPS.length - 1,
+      back: () => { this.stop(); this.goStep(s.step - 1); },
+      next: () => { this.stop(); this.goStep(s.step + 1); },
+      restart: () => { this.stop(); this.goStep(0); },
+      toggle: () => (s.playing ? this.stop() : this.play()),
+      playCls: s.playing ? 'on' : '', playLabel: s.playing ? 'Pause' : 'Play',
+      ticks: STEPS.map((_, n) => ({ n: n + 1, cls: n < s.step ? 'past' : n === s.step ? 'now' : '', go: () => { this.stop(); this.goStep(n); } })),
+      key: (e) => {
+        if (e.key === 'ArrowRight') { e.preventDefault(); this.stop(); this.goStep(s.step + 1); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); this.stop(); this.goStep(s.step - 1); }
+        else if (e.key === ' ') { e.preventDefault(); s.playing ? this.stop() : this.play(); }
+      },
+      openSheet: () => this.setState({ sheet: true }), closeSheet: () => this.setState({ sheet: false })
+    };
+  }
+}
+</script>
+</body>
+</html>
