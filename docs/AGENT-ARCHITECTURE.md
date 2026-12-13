@@ -26,14 +26,14 @@ flowchart TB
   subgraph API["Rust API, one binary"]
     direction TB
     HTTP["api/agent<br/>runs stream, tool_result,<br/>proposals, memories, traces"]
-    subgraph CORE["crates/agent: pure core, no IO"]
+    subgraph CORE["agent-core, agent-spec: pure domain, no IO"]
       REDUCER["Run reducer<br/>state machine"]
       POLICY["Policy and stop rules"]
       DETECT["Loop and stagnation<br/>detectors"]
       CTX["Context assembler<br/>and compaction"]
       HANDLES["Typed handles"]
     end
-    subgraph DRIVER["infra/agent: the shell that does IO"]
+    subgraph DRIVER["agent-runtime and adapters: the shell that does IO"]
       DRV["Driver<br/>executes effects"]
       HOOKS["Hooks: scrub, validate,<br/>truncate, audit"]
       REG["Tool registry"]
@@ -98,7 +98,7 @@ flowchart TB
   REG -. "later, P6" .-> RUNNER
 ```
 
-**Reading it.** Everything inside the API is one binary. The **pure core** (`crates/agent`) decides what happens next and
+**Reading it.** Everything inside the API is one binary. The **pure domain** (`agent-core`, `agent-spec`; crate map in §13) decides what happens next and
 never does IO; the **driver** does the IO it asks for. The only things that leave the API are the model, embeddings, the
 hardened fetcher, allowlisted MCP servers, and (phase 6) the runner service. The API never gets the Docker socket.
 
@@ -106,19 +106,19 @@ hardened fetcher, allowlisted MCP servers, and (phase 6) the runner service. The
 
 | Concern | Where | Built on |
 |---|---|---|
-| Run state machine, policy, stop rules, stagnation, context budgeting, handle types | `backend/crates/agent` (workspace crate, no `sqlx`, `axum` or `rig`) | std and `serde` only |
-| Driver, hooks, registry, verifiers, memory, caches, broker, workers | `backend/src/infra/agent/` | `sqlx`, `moka`, `tokio` |
-| Model access | `ModelPort` adapter in `infra/agent/model.rs` | `rig-core`, `rig-agent` (already in the tree) |
+| Run state machine, policy, stop rules, stagnation, context budgeting, handle types | `backend/crates/agent-core` (reusable crate, no `sqlx`, `axum`, `rig` or `tokio`) | `serde`, `thiserror`, `blake3` |
+| Driver, hooks, registry, verifiers, caches, broker, workers, scheduler | `backend/crates/agent-runtime`; genuine.dev wiring and domain packs in `backend/src/infra/agent/` | `tokio`, `rayon`, `moka`, `arc-swap` |
+| Model access | `ModelPort` adapter, crate `agent-model-rig` | `rig-core`, `rig-agent` (already in the tree) |
 | HTTP: stream, tool results, proposals, memories, traces | `backend/src/api/agent/` | `axum`, existing `AuthUser` |
 | RAG | `infra/embeddings_repo.rs`, `infra/ai/embeddings.rs`, new `infra/agent/tools/retrieval.rs` | pgvector, `rig-postgres`, existing chunker |
 | Corpus graph | `domain/graph.rs`, `infra/graph.rs` (exist), new `graph_neighbours` tool | `document_links` table |
-| Web MCP | `infra/agent/mcp/` (server and client) | `rmcp`, phase 5 |
-| Memory | `infra/agent/memory.rs`, table `agent_memories` | pgvector, Postgres full-text |
-| Workers | `infra/agent/workers.rs`, started beside the existing ones in `server.rs` | `tokio`, `CancellationToken` |
+| Web MCP | crate `agent-mcp` (server and client; MCP servers mount as packs) | `rmcp`, phase 5 |
+| Memory | crate `agent-memory-pgvector`, table `agent_memories` | pgvector, Postgres full-text |
+| Workers | `agent-runtime` workers, started beside the existing ones in `server.rs` | `tokio`, `CancellationToken` |
 | Editor side | `frontend/lib/agent/` (stream decoder, run reducer, tool executors, proposal state) and `frontend/components/editor/agent/` | existing editor session |
 | Skills and UI manifest | `backend/agent/skills/*.md`, generated `ui-manifest.json`, embedded in the binary | `include_str!` |
 
-The dependency rule from CLAUDE.md holds: `crates/agent` imports nothing from infra, and the workspace graph forbids it.
+The dependency rule from CLAUDE.md holds at crate level: domain crates import nothing from infrastructure or from the host, and a CI script reads `cargo metadata` to forbid it (§13).
 
 ## 3. One request, end to end
 
@@ -489,7 +489,7 @@ flowchart LR
 
 ### Action tiers
 
-Every action has one tier. The tier decides what the agent may do with it, and the policy in `crates/agent` enforces it.
+Every action has one tier. The tier decides what the agent may do with it, and the policy in `agent-core` enforces it.
 
 | Tier | What | Examples | Agent may |
 |---|---|---|---|
@@ -567,7 +567,7 @@ ports them 1-1 with the parity harness.
 |---|---|---|
 | Tools, skills, harness | §1 registry, embedded skills, core and driver | 2, 3, 4 |
 | Memory | §1 memory service, §8 `agent_memories` | 5 |
-| SDK | `crates/agent`, `frontend/lib/agent`, MCP server as the outward SDK | 6 |
+| SDK | `agent-*` crates, `frontend/lib/agent`, MCP server as the outward SDK | 6 |
 | Persistence | §8, §4 fold of the log | 7 |
 | Performance | §3 notes (no buffering, cached prefix), write-behind log | 8 |
 | RAG | §5, with the corpus graph | 9 |
@@ -591,3 +591,175 @@ ports them 1-1 with the parity harness.
 | Tool discovery and synthesis | `search_tools` and recipes in the registry | 27 |
 | Credential broker, scrubbing | §9 | 24 |
 | AST and schema validation | §9 checks | 25 |
+
+## 13. Reusable crates: domain, ports, adapters
+
+The harness is a family of crates that know nothing about posts or the editor (plan §33). genuine.dev is the first **host**. Arrows
+are "depends on" and point inward; a CI script reads `cargo metadata` and fails on any arrow that is not drawn here.
+
+```mermaid
+flowchart TB
+  subgraph HOST["Host: genuine.dev (not reusable)"]
+    direction LR
+    WIRE["infra/agent wiring<br/>config, tables, models"]
+    DPACKS["Domain packs<br/>writing, reading, design,<br/>code, seo, repurpose"]
+    HSPECS["AgentSpecs, skills,<br/>evals, UI manifest"]
+  end
+  subgraph INFRA["Infrastructure adapters, each optional"]
+    direction LR
+    MODEL["agent-model-rig"]
+    STORE["agent-store-postgres"]
+    MEM["agent-memory-pgvector"]
+    SBX["agent-sandbox-http"]
+    MCP["agent-mcp"]
+    AXUM["agent-http-axum"]
+    PACKS["agent-pack-web, sandbox,<br/>memory, ui, review"]
+  end
+  subgraph APP["Application"]
+    direction LR
+    RUNTIME["agent-runtime<br/>driver, scheduler, hooks,<br/>CPU pool, verifiers"]
+    PORTS["agent-ports<br/>ModelPort, Tool, RunStore,<br/>Sandbox, Clock, ..."]
+  end
+  subgraph DOMAIN["Domain: pure, no IO"]
+    direction LR
+    CORE["agent-core<br/>reducer, policy, stop rules,<br/>handles, proposals"]
+    SPEC["agent-spec<br/>AgentSpec"]
+    PACK["agent-pack<br/>manifest, capabilities"]
+  end
+  TEST["agent-testkit<br/>fakes, fault injection, golden traces"]
+  HOST --> INFRA
+  HOST --> RUNTIME
+  INFRA --> PORTS
+  RUNTIME --> PORTS
+  RUNTIME --> SPEC
+  RUNTIME --> PACK
+  PORTS --> CORE
+  SPEC --> CORE
+  PACK --> SPEC
+  TEST -.-> PORTS
+  TEST -.-> RUNTIME
+```
+
+**Reading it.** `agent-core` can be compiled and tested with no async runtime, no database and no network. Adapters implement ports
+and never see each other. The host decides which adapters, packs and specs to plug in. A second host (`agent-example-host`, a toy
+notes app) lives in the repo and is built in CI to prove the crates stay reusable.
+
+## 14. Writing-assistant pipelines
+
+Three pipelines carry most of the second feature batch (plan §34). The first is the shared safety loop: **nothing the agent
+proposes reaches a card without passing it**.
+
+```mermaid
+flowchart LR
+  A["Proposal from model<br/>(edit, block, SVG, choreography)"] --> B["Parse with codec<br/>and directive registry"]
+  B -->|diagnostics| C{"Deterministic<br/>repair possible?"}
+  C -->|yes| D["Apply fix<br/>(close fence, fix name)"]
+  C -->|no| E["Model repair with<br/>diagnostic and spec<br/>max 3 rounds"]
+  D --> B
+  E --> B
+  B -->|clean| F["Design verifiers<br/>tokens, stroke, contrast,<br/>sanitizer"]
+  F --> G["A11y and motion audit<br/>alt, desc, reduced motion"]
+  G --> H["Per-block diff card<br/>Accept, Reject, Tweak"]
+  H -->|Tweak| I["Child run on one block<br/>cheap model"]
+  I --> A
+  E -->|3 rounds failed| X["Card not shown;<br/>reason in trace"]
+```
+
+The second is **code into a draft** (W13): every snippet must come from the source, so the draft cannot contain invented code.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant O as Owner
+  participant A as Agent run
+  participant R as Reader tool<br/>(GitHub read-only or code project)
+  participant S as Secret scrubber
+  participant V as Snippet verifier
+  participant E as Editor
+  O->>A: "Write this up from commit abc"
+  A->>R: read_github_diff (repo on allowlist)
+  R->>S: diff text
+  S-->>A: scrubbed diff as handle
+  loop per file, in parallel, capped
+    A->>A: summarise_file (cheap model)
+  end
+  A->>A: outline then draft with steps, callout, diff fences
+  A->>V: every code snippet
+  V->>V: must appear verbatim in the source handle
+  V-->>A: pass, or list of invented lines
+  A->>E: proposal parts (block diff cards)
+  E-->>O: accept, reject or tweak per block
+```
+
+The third is the **screenshot loop** (W20, phase 6): deterministic checks decide; the vision model only advises.
+
+```mermaid
+flowchart TB
+  P["Draft revision"] --> L["Signed preview link<br/>expires in minutes"]
+  L --> B["Preview service<br/>headless browser, beside the runner"]
+  B --> M["Matrix: 390, 768, 1280 px<br/>light, dark, motion on, reduced"]
+  M --> D["Deterministic checks<br/>overflow, clipped text,<br/>contrast, axe"]
+  M --> I["Screenshots stored as handles<br/>cached by content hash"]
+  I --> VM["Vision model critique<br/>advice only"]
+  D --> J{"Issues?"}
+  VM --> J
+  J -->|yes, round under 3| R["Agent revises<br/>proposal"]
+  R --> P
+  J -->|no, or 3 rounds| Z["Report on the card<br/>with images"]
+```
+
+## 15. AgentSpec, packs and MCP composition
+
+Agents are data, tools come in packs, packs come in domains (plan §36). The composer runs once at startup and again on reload.
+
+```mermaid
+flowchart LR
+  subgraph FILES["Files (versioned, hashed)"]
+    PT["pack.toml<br/>tools, needs, tier defaults"]
+    SP["specs/*.toml<br/>AgentSpec"]
+    SK["skills/*.md"]
+    EV["evals and golden traces"]
+  end
+  subgraph MCPIN["MCP servers (HTTP only)"]
+    M1["Server A<br/>allowlisted tools,<br/>pinned schema hash"]
+  end
+  FILES --> COMP["Composer<br/>agent-pack"]
+  MCPIN -->|mounted as a pack| COMP
+  PORTSIN["Host ports available<br/>Sandbox, Fetch, Embedder, ..."] --> COMP
+  POLICY["Host policy table<br/>tier ceilings, kill switches"] --> COMP
+  COMP -->|missing capability,<br/>name clash, ceiling breach| ERR["Startup refuses,<br/>names the cause"]
+  COMP --> CS["CompiledSpec per agent<br/>schemas parsed, prompt segments hashed"]
+  CS --> SWAP["arc-swap pointer<br/>lock-free reads, hot reload"]
+  SWAP --> RUN["Run actors"]
+  COMP --> OUT["MCP server out<br/>chosen packs only"]
+```
+
+**Reading it.** An agent can use only what its spec lists and what the composer accepted. A changed MCP tool schema changes its hash,
+which disables that tool until the owner approves. The same composed registry serves the editor agent and the outward MCP server, so
+the policy is applied once.
+
+## 16. Concurrency model
+
+Runs are actors; I/O runs on tokio's work-stealing scheduler; CPU work goes to a bounded work-stealing pool; the log is written in
+groups (plan §37).
+
+```mermaid
+flowchart TB
+  REQ["HTTP request<br/>deadline attached"] --> ADM["Admission<br/>memory governor,<br/>adaptive provider limit,<br/>per-owner and per-IP tokens"]
+  ADM -->|refuse with retry-after| SHED["Load shedding<br/>background first"]
+  ADM --> Q["Priority queues<br/>interactive, edit, check, background<br/>weighted fair, aging"]
+  Q --> ACT["Run actors<br/>one task per run, bounded mailbox,<br/>reducer is single-threaded per run"]
+  ACT --> IO["Async I/O on tokio workers<br/>model stream, HTTP, Postgres, runner"]
+  ACT --> CPU["CpuPool (rayon, bounded)<br/>chunk, diff, lint, layout,<br/>claims, re-rank, hash"]
+  ACT --> BLK["Blocking pool, capped"]
+  ACT -->|events| GC["Group-commit writer<br/>one INSERT per few ms"]
+  GC --> PG[("Postgres<br/>agent_steps")]
+  Q -.->|interactive waits:<br/>cancel at step boundary| ACT
+  TOK["Cancellation token tree<br/>client, run, effect, child run, CPU job"] -.-> ACT
+  TOK -.-> CPU
+  TOK -.-> IO
+```
+
+**Reading it.** Because each run owns its state, there is no lock around run state to contend on. CPU-bound work never runs on async
+workers, so the event loop stays responsive (B14). When an interactive request waits, background runs are cancelled at their next
+step boundary and resume later from the log. A dropped browser connection cancels everything the run started.

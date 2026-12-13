@@ -34,7 +34,7 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | [AI-PROD-CHECKLIST.md](AI-PROD-CHECKLIST.md) | Manual AI checks to run on production after a deploy. |
 | [COMPANION.md](COMPANION.md) | The movable reading pill and its Companion panel: AI helpers, reader tools, privacy, the public AI endpoint. |
 | [AGENT-COMPANION.md](AGENT-COMPANION.md) | Proposed agentic writing and reading companion: architecture, safety, memory, project verdicts, phases, open questions (ADR-110). |
-| [AGENT-PLAN.md](AGENT-PLAN.md) | Agent build plan: every capability as a section with approach, place in the stack and phased checklist; performance budgets and benchmark gates; what is scoped out. |
+| [AGENT-PLAN.md](AGENT-PLAN.md) | Agent build plan: every capability as a section with approach, place in the stack and phased checklist; performance budgets and benchmark gates; what is scoped out; reusable crates, 21 more writing features, AgentSpec and packs, concurrency engineering (§33 to §37). The screens are on the `Agent` board in `docs/redesign`. |
 | [AGENT-ARCHITECTURE.md](AGENT-ARCHITECTURE.md) | Agent design in diagrams: components, one run end to end, state machine, retrieval and corpus graph, workers, web MCP, data model, trust boundaries, UI action layer and motion. |
 | [AGENT-USE-CASES.md](AGENT-USE-CASES.md) | What the owner can ask the writing agent, request by request: tools, tier, phase, gaps. |
 | [PUBLISH-TO-GITHUB.md](PUBLISH-TO-GITHUB.md) | Setup and behaviour of the public GitHub mirror (Settings → Publish). |

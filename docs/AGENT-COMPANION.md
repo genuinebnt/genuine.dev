@@ -48,6 +48,12 @@ LangChain/LangGraph sidecar for the same reasons below, and nothing in the owner
 | **PyO3** (Python embedded in the axum binary) | Interpreter inside the API process: GIL against tokio, a native build and wheel matrix in CI, bigger image, Python crashes and memory inside the process that serves readers. | Python libraries without a second service. | Worst of both. The libraries it would unlock are the ones we are skipping. |
 | **Claude Agent SDK** | Python and TypeScript only; it drives the Claude Code binary as a subprocess with built-in Bash and file tools, local filesystem and sessions. | Best-in-class loop, hooks, subagents, MCP, skills. | Wrong shape for a server: we would have to strip its tools, run a Node subprocess next to the API, and lock to one vendor while Settings → AI lets the owner pick the provider. Its design is worth copying (hooks, permission modes, subagents, skills as files). Use the Claude API's tool use through `rig` instead. |
 
+### 3.0 Built to be reused (owner, 2026-12-13)
+
+The harness is not "code inside the API". It is app-agnostic crates (domain, ports, runtime, adapters, testkit) that another app can
+depend on, with genuine.dev as the first host that supplies tools, specs and policy. The crate map, the rules that keep domain and
+infrastructure apart, and the three-stage distribution plan are in AGENT-PLAN.md §33 and AGENT-ARCHITECTURE.md §13.
+
 ### 3.1 Rust-native agent crates (checked after the first draft)
 
 The first draft said little in Rust covers the harness. That was too strong: there are Rust agent frameworks, mostly young.
