@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-13 — Decision doc: agentic writing and reading companion (ADR-110, proposed)
+- **`docs/AGENT-COMPANION.md`**: recommended architecture (Rust only inside the API, run state machine, tool registry, Postgres memory, proposals the owner accepts), safety and cost model, verdicts on the 13 projects the owner listed, phased plan and open questions. Research only; nothing built.
+- ADR-110 added as proposed.
+
 ## 2026-11-02 — Settings → Featured preview shows the lead's cover
 - **The preview's lead card was blank where the cover belongs**: `FeaturedPreview` never rendered art. It now draws the post's `PostCover` (own cover, else the topic's), the same as Home's lead.
 - **Narrow rail**: the grid switches to one column by the preview's own width (container query), and the "Side n · picked" labels no longer wrap. `FeaturedPreview.test.tsx` checks the lead card carries cover art.
