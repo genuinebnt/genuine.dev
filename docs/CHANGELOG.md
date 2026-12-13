@@ -18,7 +18,7 @@ code changes both go here so the history is complete.
 - ADR-110 added as proposed.
 
 ## 2026-12-13 — Plan: blogger features for the reader and editor
-- **`IMPROVEMENT-PLAN.md` §10d** lists nine picked features (reader corrections, Markdown twin, notes to self, code diff markers, reader reach in the outline, snippet library, site-wide find and replace, link cards and embeds, pinned reference pane), each with what it reuses and which board it needs. Planning only; nothing built. "Listen to your draft" is being built separately.
+- **`IMPROVEMENT-PLAN.md` §10d** lists nine picked features (reader corrections, Markdown twin, notes to self, code diff markers, reader reach in the outline, snippet library, site-wide find and replace, link cards and embeds, pinned reference pane), each with what it reuses and which board it needs. Planning only; nothing built. "Listen to your draft" was deliberately left out by the owner.
 
 ## 2026-11-02 — Settings → Featured preview shows the lead's cover
 - **The preview's lead card was blank where the cover belongs**: `FeaturedPreview` never rendered art. It now draws the post's `PostCover` (own cover, else the topic's), the same as Home's lead.
