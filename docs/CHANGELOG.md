@@ -6,6 +6,7 @@ code changes both go here so the history is complete.
 
 ## 2026-12-13 — Decision doc: agentic writing and reading companion (ADR-110, proposed)
 - **`docs/AGENT-COMPANION.md`**: recommended architecture (Rust only inside the API, run state machine, tool registry, Postgres memory, proposals the owner accepts), safety and cost model, verdicts on the 13 projects the owner listed, phased plan and open questions. Research only; nothing built.
+- **`docs/AGENT-PLAN.md`**: the build plan, 30 sections: harness, tools, skills, memory, RAG, persistence, sandboxes and handles, permissions and stop rules, hooks and error recovery, sub-agents and routing, recorder and evals, checkpoints and rollback, verifier, stagnation detection, parallel branches, caching and replay, wakeups, idempotency ledger, quotas, credential broker, validation, tool discovery; performance budgets and benchmark gates (§8); scoped-out list; checklist by phase P0 to P6.
 - ADR-110 added as proposed.
 
 ## 2026-11-02 — Settings → Featured preview shows the lead's cover

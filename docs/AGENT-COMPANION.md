@@ -1,6 +1,7 @@
 # Agentic writing and reading companion — decision doc
 
 Status: **proposed** (ADR-110), 2026-12-13. Research and design only; nothing here is built.
+The full build plan, one section per capability with phased checklists, is [AGENT-PLAN.md](AGENT-PLAN.md); this file is the decision and the reasoning.
 Extends the AI that exists today: the reader Companion ([COMPANION.md](COMPANION.md), ADR-086), the editor AI tab,
 ⌘K Ask (ADR-026), cover suggestion (ADR-093), and the budget and opt-in rules in `backend/src/api/ai/`.
 
@@ -25,6 +26,7 @@ A second helper, beside the current AI, that works with the owner while they wri
 | Memory | Postgres only: run log, existing `document_embeddings` (pgvector), a new owner-approved `agent_memories` table, and a short always-loaded style sheet. |
 | Tool layer | One typed tool registry. Tools run on the server or in the owner's editor. The same registry is later exposed as an MCP server (`rmcp`) and, behind a flag, as WebMCP tools. |
 | Safety | The agent **proposes**, the owner's editor **applies**, one click, undoable. Publish, delete, send, deploy and settings that hold secrets have no tool at all. Everything the model generates passes a schema or a sanitizer before it can reach a page. |
+| Speed | Latency budgets, streaming end to end (including tool-call arguments), warm connections, prompt caching, small-model routing, parallel and speculative work, and **benchmark gates in CI** (WASM never slower than JS). Model time is the provider's; everything else is ours to remove. [AGENT-PLAN.md §8](AGENT-PLAN.md) |
 | Cost | Every model call goes through the existing `ai_usage::admit`; each run has step, token and cents caps; prompt caching on the big static prompt; a cheap model tier for small steps. |
 | Listed projects | **Adopt nothing as a runtime dependency.** Take ideas from six, use `agent-skills` for our own dev workflow, skip the rest. Detail in §6. |
 | New dependencies | `rmcp` (official Rust MCP SDK) in phase 4. Everything before that uses crates already in the tree. |
@@ -283,17 +285,19 @@ I could not confirm its licence from the page I read; check it before adding. No
 
 ## 7. Phased plan
 
-Sizes are relative: S is a few days, M is one to two weeks, L is longer. Each phase ships behind `AiFeature::Agent`
-and is useful on its own.
+The detailed plan and checklists are in [AGENT-PLAN.md](AGENT-PLAN.md). Phases, each behind `AiFeature::Agent` and useful alone:
 
-| Phase | Delivers | Size |
-|---|---|---|
-| **0. Spike** | Answer three questions with a throwaway prototype: can `rig-agent` pause for a client tool call; can it send prompt-cache markers; what does a typical run cost with a realistic tool set. Confirm `rmcp` licence. Outcome recorded in this ADR. | S |
-| **1. Harness and first tools** | Migration for `agent_runs`, `agent_steps`, `agent_proposals`; state machine; registry; read tools; `propose_edit` and `propose_metadata`; proposal cards from the Editor board; budget per call; audit; evaluation set. | L |
-| **2. Design-language skills and assets** | `ui-manifest.json` generator and CI check; skills 1–7; SVG sanitizer and its directive; `propose_cover`, `propose_block`, `propose_svg`; `propose_setting` for presentation settings; check-render of proposals. | L |
-| **3. Memory and a better reader helper** | `agent_memories` with approval flow and style sheet; session recall; reader helper gets retrieval over published posts, glossary and series. | M |
-| **4. MCP and web** | `rmcp` server for our registry with a scoped token and the editor inbox; allowlisted MCP client; research tool; WebMCP shim behind a flag. | M |
-| **5. Optional** | Sandboxed free-form widgets; screenshot critique through the runner service; agent-opened PRs for new motifs and UI. Each needs its own ADR. | L each |
+| Phase | Delivers |
+|---|---|
+| **P0 Spike** | Measure latency and cost; answer the `rig-agent`, pgvector and cache questions; confirm `rmcp` licence. |
+| **P1 Harness core** | Run state machine, tools, policy and stop rules, persistence, recorder, replay and first evals, stream, proposals and undo in the editor, performance gates. |
+| **P2 Context, memory, RAG** | Compaction and offloading, owner-approved memory, hybrid retrieval, better reader helper. |
+| **P3 Design language and assets** | UI manifest, skills, SVG sanitizer, cover, block, SVG and settings proposals, deterministic verifier. |
+| **P4 Many agents** | Roles and routing, sub-agents, LLM verifier, parallel candidates, caches, fork and live evals. |
+| **P5 Outside world** | MCP server and client, web research, wakeups and inbox, credential broker, tool discovery. |
+| **P6 Optional, own ADR each** | Sandboxed widgets, runner jobs, sandboxed code tools, agent-opened PRs. |
+
+What is deliberately not planned, and why, is in [AGENT-PLAN.md §28](AGENT-PLAN.md).
 
 ## 8. Open questions for the owner
 
