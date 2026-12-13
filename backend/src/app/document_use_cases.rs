@@ -16,7 +16,7 @@ use crate::app::ports::{
 };
 use crate::domain::{
     Document, ImportCounts, ImportedDraft, Kind, Lifecycle, NotebookFigure, SeriesPlacement, Slug,
-    SocialCard, Status, count_blocks, public_path,
+    SocialCard, Status, count_blocks, normalize_references, public_path,
 };
 use crate::error::AppError;
 
@@ -106,10 +106,11 @@ where
         let kind = Kind::parse(&input.kind).unwrap_or(Kind::Post);
         // A missing/`null` metadata payload normalizes to an empty object so the
         // column is always a JSON object rather than SQL null.
-        let metadata = match input.metadata {
+        let mut metadata = match input.metadata {
             serde_json::Value::Null => serde_json::Value::Object(Default::default()),
             other => other,
         };
+        normalize_references(&mut metadata)?;
 
         let series = input
             .series
@@ -883,6 +884,50 @@ mod tests {
         .unwrap()
         .doc;
         assert_eq!(doc.metadata, serde_json::json!({}));
+    }
+
+    #[tokio::test]
+    async fn save_stores_references_in_canonical_form_and_rejects_a_bad_address() {
+        let repo = FakeContentRepo::new(vec![]);
+        let save = |metadata: serde_json::Value| {
+            let repo = &repo;
+            async move {
+                SaveDocument::new(
+                    repo,
+                    &FakeRenderer,
+                    &FakeRevisionRepo,
+                    &FakeLinkRepo::default(),
+                )
+                .execute(
+                    SaveDocumentInput {
+                        metadata,
+                        ..base_input()
+                    },
+                    &NoLinkTargets,
+                )
+                .await
+            }
+        };
+        let saved = save(serde_json::json!({ "references": [
+            { "kind": "article", "title": "Talk", "url": "https://youtu.be/dQw4w9WgXcQ?t=9" }
+        ]}))
+        .await
+        .unwrap()
+        .doc;
+        assert_eq!(
+            saved.metadata["references"][0],
+            serde_json::json!({
+                "kind": "video",
+                "title": "Talk",
+                "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+            })
+        );
+
+        let rejected = save(serde_json::json!({ "references": [
+            { "kind": "blog", "title": "Oops", "url": "javascript:alert(1)" }
+        ]}))
+        .await;
+        assert!(matches!(rejected, Err(AppError::Validation(_))));
     }
 
     #[tokio::test]

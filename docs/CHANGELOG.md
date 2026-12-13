@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-13 — External references on posts
+- **Posts list their references after the body** (papers, blogs, articles, videos), like anneal's "Sources and further reading". Each has a type, title, address, optional author or site, and an optional note; each opens in a new tab and shows the site it is on.
+- **Editor → Document → References**: add, edit, reorder with the arrows, remove. Author typeahead offers authors already used on other posts. A YouTube link switches the row to Video. A half-filled row shows what it lacks and is not saved yet.
+- **Stored in `metadata.references`** (ADR-112), validated on save by `domain::references`: http(s) only, at most 50, YouTube links canonicalised to one watch address. No migration; content backup and revisions carry it already, and the GitHub mirror appends a `## References` list to the article.
+- No YouTube thumbnail or embed is loaded, so a visit is not shared with Google before the reader follows a link.
+- **Master build fixed**: the chacha20poly1305 0.11 bump (#159) broke `infra/secret_box.rs` (`OsRng`, `generate_nonce`, deprecated `from_slice`), so nothing compiled or passed clippy.
+- No board draws references; listed in `docs/redesign/COVERAGE.md` §A.
+
 ## 2026-12-13 — Design: multi-file code project block (proposal, nothing built)
 - **`redesign/CODEBASE.md`, `Codebase.dc.html` and `CodebaseBlock.dc.html`**: a VS Code-style block for larger code in posts, in anneal's workspace look (file list, tabs, path bar, lit lines, the Post board's step-through player, output panel, status line). The component board is interactive: Next, Play, Run, tabs and the phone Files sheet work. Boards cover the reader (dark, light, phone), the editor node view and inspector, run states, keyboard and screen-reader behaviour, motion and fallbacks.
 - **Storage is Markdown, no migration**: `:::codebase "title"` around ordinary fences, `:::step <file> <lines>`. Needs one parser change (fenced code as a `Node::Code` instead of a pre-pass that turns fences into HTML, and length-aware fence closers); ADR-111 (proposed). Run for a project needs a runner protocol change, listed as an open question.
@@ -11,11 +19,22 @@ code changes both go here so the history is complete.
 - **Actions are a typed command set** on a pure project model (files, project, steps, view), so the explorer, keyboard, context menu and any future agent tools share one set of rules and one undo history.
 - **File explorer and VS Code import** added to the proposal (Project panel in the editor's left panel with context menu, drag and Move to…, undoable delete; a review-first dialog that reads a folder, .zip or .code-workspace in the browser and says what it left out).
 - Registered on the Index and canvas; `dc-files.js` rebuilt.
+## 2026-12-13 — Agent use cases mapped to tools, tiers and phases
+- **`docs/AGENT-USE-CASES.md`**: the owner's 20 writing requests (titles, grammar, structure, references, SVG and Mermaid, review, rewrite, delete, schedule, memory, history, undo, blocks, links, run programs, code and tests, benchmarks) mapped to tools, tier and phase, with the gaps named: no live web before P5, drafts are not runnable today, sandbox benchmarks are indicative only.
+
+## 2026-12-13 — Agent: publish-class actions are prepare-only (owner decision)
+- Owner chose "prepare only": the agent opens the publish, schedule, delete or send dialog with checks run and fields filled; the final button is the owner's. No agent tool executes publish-class actions (AGENT-ARCHITECTURE.md §10, AGENT-PLAN.md §31).
+
+## 2026-12-13 — Agent design: integrated diagrams, UI action layer, agent-driven motion
+- **`docs/AGENT-ARCHITECTURE.md`**: eight Mermaid diagrams (components, one run end to end, run state machine, retrieval with the corpus graph, workers, web MCP, data model, trust boundaries) plus the **UI action layer** (one registry for buttons, shortcuts, ⌘K and the agent; tiers; auto-apply with Undo run; owner decisions where it meets the safety rules) and **agent-driven motion**.
+- AGENT-PLAN.md §31 and §32 with phased checklists; COMPANION §4.8 and open questions 9 to 12 updated.
+
 ## 2026-12-13 — Agent docs: build in-house, crates as references
 - Owner decision: the agent harness is written in-house in Rust; ADK-Rust, Swiftide and AutoAgents are read for design only (AGENT-COMPANION.md §3.1, AGENT-PLAN P0, ADR-110). Library dependencies (rig, sqlx, pgvector, rmcp) are unchanged.
 
 ## 2026-12-13 — Agent docs: Rust-native agent crates considered
 - **AGENT-COMPANION.md §3.1** lists ADK-Rust, Swiftide, AutoAgents and others, with seven adoption criteria; the P0 spike now decides adopt, partial or skip per crate. Corrects the first draft, which understated what exists in Rust.
+
 
 ## 2026-12-13 — Decision doc: agentic writing and reading companion (ADR-110, proposed)
 - **`docs/AGENT-COMPANION.md`**: recommended architecture (Rust only inside the API, run state machine, tool registry, Postgres memory, proposals the owner accepts), safety and cost model, verdicts on the 13 projects the owner listed, phased plan and open questions. Research only; nothing built.

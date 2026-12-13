@@ -72,6 +72,7 @@ describe("buildDocMetadata", () => {
       canonical: "",
       noindex: false,
       emailSubscribers: true,
+      references: [],
     });
     expect(md.topic).toBeUndefined();
     expect(md.tags).toBeUndefined();
@@ -89,6 +90,21 @@ describe("email subscribers", () => {
   });
 });
 
+describe("references", () => {
+  const stored = [{ kind: "paper", title: "Hazard Pointers", url: "https://example.com/hp", author: "Michael" }];
+
+  it("reads the stored list into editable rows and writes the same list back", () => {
+    const fields = fieldsFromDoc({ ...BASE, metadata: { references: stored } });
+    expect(fields.references).toMatchObject([{ kind: "paper", title: "Hazard Pointers", author: "Michael", note: "" }]);
+    expect(buildDocMetadata({ references: stored }, fields).references).toEqual(stored);
+  });
+
+  it("removes the key when no complete row is left", () => {
+    const fields = { ...fieldsFromDoc({ ...BASE, metadata: { references: stored } }), references: [] };
+    expect("references" in buildDocMetadata({ references: stored }, fields)).toBe(false);
+  });
+});
+
 describe("BLANK_DOC", () => {
   it("starts new editor sessions from a consistent empty shape", () => {
     expect(fieldsFromDoc(BLANK_DOC)).toMatchObject({
@@ -101,7 +117,7 @@ describe("BLANK_DOC", () => {
 });
 
 describe("cover metadata", () => {
-  const fields = { ...{ topic: "", glyph: "", cover: null, wordGoal: "", wikiBook: "", wikiParent: "", ctfEvent: "", ctfCategory: "", ctfDifficulty: "", ctfPlatform: "", ctfPoints: "", tags: "", kind: "post", coverAlt: "", metaDescription: "", ogImage: "", canonical: "", noindex: false, emailSubscribers: true } };
+  const fields = { ...{ topic: "", glyph: "", cover: null, wordGoal: "", wikiBook: "", wikiParent: "", ctfEvent: "", ctfCategory: "", ctfDifficulty: "", ctfPlatform: "", ctfPoints: "", tags: "", kind: "post", coverAlt: "", metaDescription: "", ogImage: "", canonical: "", noindex: false, emailSubscribers: true, references: [] } };
 
   it("stores only the motif and seed of a chosen cover", () => {
     const md = buildDocMetadata({}, { ...fields, cover: { motif: "sec-rop", seed: 7 } });
@@ -136,6 +152,7 @@ describe("ctf metadata", () => {
       canonical: "",
       noindex: false,
       emailSubscribers: true,
+      references: [],
   };
 
   it("stores a ctf block only when event and category are both present", () => {

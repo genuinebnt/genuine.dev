@@ -464,6 +464,15 @@
   .k-chip { max-width: 100%; min-width: 0; display: inline-flex; align-items: center; gap: 4px; > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } button { color: var(--dim); &:hover { color: var(--bad); } } }
   input { flex: 1; min-width: 80px; border: 0; outline: 0; background: none; color: var(--fg); font: 400 13px var(--sans); padding: 2px 0; }
 }
+.ed-ws .ed-ref {
+  display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg);
+  > * { min-width: 0; }
+}
+.ed-ws .ed-ref-bar {
+  display: flex; align-items: center; gap: 6px;
+  > :first-child { flex: 1; min-width: 0; }
+  .k-btn { width: 28px; padding: 0; svg { width: 12px; height: 12px; } &:disabled { opacity: 0.35; pointer-events: none; } }
+}
 .ed-ws .ed-ins-head {
   display: flex; align-items: center; gap: 10px;
   > span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg); font: 700 12px var(--mono); color: var(--c, var(--mut)); }

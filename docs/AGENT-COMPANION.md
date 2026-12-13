@@ -243,14 +243,16 @@ seed.* The plan is to extend that rule, not to relax it, because `:::svg` today 
 
 ### 4.8 UI/UX edits in the reader and editor
 
-I read this ask two ways and the design covers both differently, since they have different risks:
+Updated 2026-12-13 after the owner asked that the agent **drive the UI and make any edit a user can**, with animations.
+That is now a first-class part of the design: a **UI action layer** (one registry the buttons, shortcuts, ⌘K and the agent all
+use), action **tiers** (view, draft edit, preference, publish-class), an optional **auto-apply** mode for drafts with a
+snapshot and Undo run, and an **agent-driven motion** layer. See [AGENT-ARCHITECTURE.md §10 and §11](AGENT-ARCHITECTURE.md) and
+[AGENT-PLAN.md §31 and §32](AGENT-PLAN.md). The explorer and code-project actions from the multi-file design and the
+references editor are included.
 
-- **Presentation the product already lets the owner change** (theme family, accent, density, comfort settings,
-  panel layout, per-post cover, whether the contents rail shows): `propose_setting` maps to the existing settings APIs,
-  validated by the same code that validates the Settings pages, shown as a card with a live preview. This is cheap and safe.
-- **New or changed UI** (a different editor panel, a new reader control): that is code. The agent drafts a spec and, in a
-  later phase, opens a PR (the repo already has GitHub publishing, ADR-100, and a parity harness). It does **not** rewrite
-  the running app. This split needs the owner's confirmation (open question 2).
+What remains out: changing the app's **code** live. New UI is a spec plus an agent-drafted pull request, as before.
+Where "any edit a user can do" meets the safety rules (publish-class actions, published posts, auto-apply, site-wide
+appearance, moderation, self-modification) the owner must decide; the list is in AGENT-ARCHITECTURE.md §10.
 
 ### 4.9 Web MCP
 
@@ -340,13 +342,18 @@ What is deliberately not planned, and why, is in [AGENT-PLAN.md §28](AGENT-PLAN
 ## 8. Open questions for the owner
 
 1. **Runtime:** Rust only (recommended), a Python sidecar, or PyO3? (§3)
-2. **"UI/UX edits":** settings-level edits plus agent-drafted PRs for real UI changes (recommended), or something that changes the running app directly? I advise against the second: it is the only item here that cannot be made undoable in the editor.
+2. **"UI/UX edits":** answered in part: the agent drives the UI through actions (§4.8). Still open: changing the app's own code live. I advise against it (no undo); agent-drafted PRs instead.
 3. **Interactive elements:** start with the existing interactive blocks only (recommended), or also free-form widgets in a sandboxed frame in phase 5?
 4. **Header images:** are animated SVG and catalogue covers in the anneal style enough, or do you want raster images from an image model (a second provider, a second bill, and a look that will not match the design language)?
 5. **Research on the web:** hardened fetch plus provider search (recommended), or hosted Firecrawl through MCP?
 6. **Reader helper memory:** none on the server (recommended until reader identity, ADR-081, is decided), or per-reader memory later?
 7. **Writer helper default:** on for you as soon as it ships, with its own monthly share of the cap? Which model tier should be the main one?
 8. **Runner for screenshots (phase 5):** may the sandboxed runner service also host a headless browser?
+
+9. **Publish-class actions** (publish, schedule, unpublish, delete, send, deploy, backups, moderation): **decided 2026-12-13: prepare only**, the owner presses the final button. (AGENT-ARCHITECTURE.md §10)
+10. **Auto-apply mode** for drafts, with a snapshot and Undo run, off by default: yes?
+11. **Published posts:** agent edits staged as proposals and published only by your own Save (recommended)?
+12. **Site-wide appearance and Home or Featured order:** proposal only (recommended)?
 
 ## 9. Sources read for this document
 

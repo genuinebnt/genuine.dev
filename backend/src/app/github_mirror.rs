@@ -217,7 +217,21 @@ fn article_file(post: &Document, input: &MirrorInput) -> String {
     front.push_str("---\n\n");
     front.push_str(post.body_markdown.trim_end());
     front.push('\n');
+    front.push_str(&references_section(post));
     front
+}
+
+/// The post's references as the closing section the site shows, so the mirrored article reads whole.
+fn references_section(post: &Document) -> String {
+    let references = crate::domain::references_from_metadata(&post.metadata);
+    if references.is_empty() {
+        return String::new();
+    }
+    let items: Vec<String> = references
+        .iter()
+        .map(crate::domain::reference_markdown_item)
+        .collect();
+    format!("\n## References\n\n{}\n", items.join("\n"))
 }
 
 /// JSON strings are valid YAML scalars, which saves a YAML dependency and its quoting rules.
@@ -383,6 +397,21 @@ mod tests {
     }
 
     const BODY: &str = "Intro\n\n```rust filename=\"queue.rs\" run=\"true\"\nfn main() {}\n```\n\n```text\nignored\n```\n";
+
+    #[test]
+    fn an_article_ends_with_its_references() {
+        let mut queue = post("queue", "Body\n");
+        queue.metadata = serde_json::json!({ "references": [
+            { "kind": "paper", "title": "Hazard Pointers", "url": "https://e.com/hp", "author": "Maged Michael" }
+        ]});
+        let files = files_for(&[queue, post("plain", "Body\n")], MirrorMode::ArticlesOnly);
+        let article = String::from_utf8(files["posts/queue.md"].clone()).unwrap();
+        assert!(article.ends_with(
+            "Body\n\n## References\n\n- [Hazard Pointers](https://e.com/hp) — Maged Michael\n"
+        ));
+        let plain = String::from_utf8(files["posts/plain.md"].clone()).unwrap();
+        assert!(!plain.contains("References"));
+    }
 
     #[test]
     fn articles_and_code_writes_markdown_and_each_code_block_as_a_file() {
