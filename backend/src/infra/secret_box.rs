@@ -7,7 +7,7 @@
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use chacha20poly1305::aead::{Aead, AeadCore, KeyInit, OsRng};
+use chacha20poly1305::aead::{Aead, Generate, KeyInit};
 use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
 use sha2::{Digest, Sha256};
 
@@ -37,12 +37,12 @@ fn server_key() -> Key {
         .filter(|value| !value.trim().is_empty())
         .unwrap_or_else(crate::config::jwt_secret);
     let digest = Sha256::digest(format!("genuine.dev settings secret box v1:{secret}"));
-    Key::clone_from_slice(&digest)
+    Key::from(digest)
 }
 
 fn seal_with(key: &Key, plaintext: &str) -> Result<String, AppError> {
     let cipher = ChaCha20Poly1305::new(key);
-    let nonce = ChaCha20Poly1305::generate_nonce(&mut OsRng);
+    let nonce = Nonce::generate();
     let ciphertext = cipher
         .encrypt(&nonce, plaintext.as_bytes())
         .map_err(|_| AppError::Config("could not encrypt the credential".to_owned()))?;
@@ -63,8 +63,9 @@ fn open_with(key: &Key, sealed: &str) -> Result<String, AppError> {
         return Err(unreadable());
     }
     let (nonce, ciphertext) = bytes.split_at(NONCE_BYTES);
+    let nonce = Nonce::try_from(nonce).map_err(|_| unreadable())?;
     let plaintext = ChaCha20Poly1305::new(key)
-        .decrypt(Nonce::from_slice(nonce), ciphertext)
+        .decrypt(&nonce, ciphertext)
         .map_err(|_| unreadable())?;
     String::from_utf8(plaintext).map_err(|_| unreadable())
 }
@@ -74,7 +75,7 @@ mod tests {
     use super::*;
 
     fn key(seed: u8) -> Key {
-        Key::clone_from_slice(&[seed; 32])
+        Key::from([seed; 32])
     }
 
     #[test]
