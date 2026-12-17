@@ -229,7 +229,7 @@ export default function AnalyticsServer() {
                   {now?.host_uptime_secs != null && (
                     <div>
                       <span>Host up</span>
-                      <b>{shortDuration(new Date(Date.now() - now.host_uptime_secs * 1000), new Date())}</b>
+                      <b>{shortDuration(new Date(0), new Date(now.host_uptime_secs * 1000))}</b>
                     </div>
                   )}
                   <div>
