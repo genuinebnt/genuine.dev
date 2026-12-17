@@ -18,6 +18,7 @@ lives in our stack, and checklist items tagged by phase. Nothing here is built y
   getting approval, then ports them 1-1 with the parity harness. Only the AI card (`.ai-card .ai-ins .ai-del .ai-acts`) exists.
 - **No old styles.** UI uses the `k-*` kit and anneal patterns only.
 - **Quality over quantity in tests** (CLAUDE.md): state machine, budget, policy, sanitizer, idempotency, replay. Not getters.
+- **Build protocol (owner, 2026-12-18).** When building, keep referring to this plan, the architecture doc and the board; use the project skills and the repo instructions; never build or assume from memory (read the section, check the code as it is today, stop and say so where the plan and the code disagree); and **fill the checklists as you go**, in the same change, ticking only what was verified. The steps are in `.claude/skills/agent-build/SKILL.md`; every building thread loads that skill first.
 
 ## 1. Phases at a glance
 
@@ -2116,3 +2117,58 @@ Asked on 2026-12-18: an agent that reviews screenshots and fixes coding and layo
 - [ ] P5 Bug brief generator and "Create fix PR" (prepare only); re-render and compare loop with a three-round limit
 - [ ] P5 Nightly workflow and inbox report; Screens page in the Library
 - [ ] P6 Run against the preview service so live routes are covered, not only the board
+
+## 56. Durable undo and redo, resume, retry, messages, and the assistant throughout the app
+
+Asked on 2026-12-18: durable undo and redo, resume and retry, good messages, notifications and errors, and full integration throughout the application. Board: `Agent.dc.html`, section "Undo, resume, retry, messages". Builds on §15 (checkpoints), §22 (ledger), §31 (UI actions), §39 (revision provenance), §53 (heartbeats) and §52 (context providers).
+
+**Durable undo and redo.** Today's design restores a prior revision for a document. This generalises it to an **action journal**: `action_journal` rows `(id, session, run, step, actor, target_kind, target_id, before, after, applied_version, state, parent_id, created)`. Every change made through the action layer (document blocks, metadata, a setting, a calendar slot you confirmed) writes an entry with enough `before` and `after` to invert it. Undo writes a new entry that inverts the old one (so **Redo is undoing the undo**), applied with the same compare-and-set and idempotency key as any edit (§22, `documents.version`).
+- **Grouping.** A run's changes group; "Undo run" undoes them in reverse; "Undo to here" undoes everything after a point.
+- **Conflicts.** Undo checks that the target is unchanged since the entry (block hash, version). If you edited it since, it **undoes what still applies**, leaves the rest, and says which blocks it skipped and why. It never overwrites your newer text.
+- **The stack.** The journal is per document and per session, kept in Postgres, so it survives reload, restart and a closed tab. **⌘Z** still undoes your own typing through the editor's own history; an accepted assistant change joins that history too and is also journaled, so after a reload "Undo run" still works from the journal.
+- **Redo is cleared** for a target when a new edit lands on it; redo of unrelated targets stays.
+- **Not undoable, by design:** anything with an outside effect. The assistant has none (prepare only).
+- **Retention.** 30 days by default (setting), then compacted to a summary line; the document's own revision history is unchanged (ADR-087).
+
+**Resume.** A run is resumable because state is a fold of the log (§15) and effects are ledgered (§22). A worker holds a **lease** renewed by the heartbeat (§53); if it lapses (crash, deploy), another worker takes over, replays the ledger and continues from the last completed step. On deploy the API drains: it finishes the current step or checkpoints it, marks the run `interrupted`, and the restarted server resumes it (at most 3 automatic resumes, then it asks). The UI says "Picked up where it stopped" and never repeats a paid or effectful step. If the draft changed while the run was stopped, it names the blocks and asks whether to re-check them. A composer draft and a queued message are kept locally and on the server.
+
+**Retry.** Four layers, each with its own rule:
+
+| Layer | Rule |
+|---|---|
+| Tool call | Retries on its own only for transient failures (network, 429, 5xx, timeouts) and only for reads or ledgered effects; backoff with jitter, at most 3 tries, honours "retry after" |
+| Model call | One retry, then the fallback model, then it says so and offers the small model. A provider failing 5 times in a minute opens a **circuit**: runs wait, the panel shows one banner, they resume when it closes |
+| Step | A "Retry this step" button reruns only the failed step with the same inputs |
+| Run | "Resume from step N" keeps earlier steps; "Run again" starts fresh with today's draft |
+
+Never retried on its own: a refusal (tier, cap, permission), a validation failure, a stale proposal, a policy stop. The same failure three times stops the run with the reason. Retries count toward limits and cost and appear in the trace.
+
+**Messages.** Every user-visible message is an entry in a **message catalogue** (id, kind, severity, cause code, three parts, actions, details line). The three parts are what happened, what it means for the owner's work (including "nothing was lost" when true), and one next step as a verb button. Plain words, no blame, no error codes on screen (the code sits in a Details line and the trace), sentence case, past tense for facts, no exclamation marks, no "Oops" or "Something went wrong". Size follows place: toast for something finished or failed in front of you, inline where the problem is, banner for a state of the whole panel (provider down, cap reached), inbox item for what needs you later. A test fails the build if a catalogue entry lacks a part. Starter entries: model unreachable, rate limited, cap reached, key missing, context too large, tool failed, stale proposal, draft changed, conflict on undo, offline, timeout, stalled, run interrupted and resumed, server busy (queued), MCP or site unreachable, memory recalled but stale.
+
+**Notifications.** In-app only by design.
+
+| Event | Where | Rule |
+|---|---|---|
+| Needs you (proposal ready, approval, stalled) | Launcher badge, tab title, inbox | One item per run, updated in place, actions on the item |
+| Finished in the background | Launcher ring closes, quiet inbox item | No sound; a popup only if you are on that page |
+| Failed or stalled | Toast if you are there, else inbox with a warm marker | Says what failed, offers Retry; grouped when several fail together |
+| Insights and suggestions | Inbox digest, page badges | Quiet hours and the digest rule (§38) |
+| Cap and provider state | Banner in the panel, one inbox item | At 80 and 100 percent; clears itself when fixed |
+| Outside the app (email, push) | Not sent | A weekly email to yourself is an optional setting, off by default |
+
+Live regions are polite for status and assertive only for failures that need you; a message never disappears before it can be read (toasts that carry an action stay until dismissed or acted on).
+
+**The assistant throughout the application.** Three mechanisms, not one per page: each page registers a **context provider** (§52), the **action registry** (§31) lets proposals appear on that page's own controls, and the **domain event stream** (§39) feeds insights and notifications. One way to ask: a row menu, a chart, a block and a field all carry the same "Ask the assistant" entry that opens the panel with a drafted question; ⌘K and the header indicator reach the same place. One way to be told: the header indicator, the launcher and the inbox, in the same words. Coverage: editor, posts list, calendar, ideas and series, insights and analytics, comments and review links, media and covers, newsletter (prepare only, never subscriber data), settings (explains and previews, never changes a value). A new page joins by registering the three things. The prepare-only rule holds on every page.
+
+**Budgets.** Undo of a typical run applies in under 300 ms and is one transaction; resume after a restart begins within 10 s of the API being healthy; the journal adds under 1 ms to an accepted edit; a notification appears within 1 s of its event.
+
+**Checklist**
+- [ ] P1 `action_journal` migration and write path inside the accept transaction; undo as an inverse entry with compare-and-set and idempotency key; tests: undo then redo restores bytes, a later edit blocks the overwrite, a crash mid-undo is safe
+- [ ] P1 Message catalogue type, the first entries and the three-part test; toast, inline, banner components on the `k-*` kit
+- [ ] P1 Worker lease, drain on deploy, `interrupted` state and auto-resume (max 3); test: kill the API mid-step, restart, the step is not repeated
+- [ ] P1 Retry policy per layer, circuit breaker, "same failure three times" stop; tests for what is never retried
+- [ ] P2 What-changed panel (journal UI), Undo to here, Undo what applies, retention setting and compaction
+- [ ] P2 Notification routing, inbox item per run updated in place, quiet hours, live-region rules
+- [ ] P2 Context provider and "Ask the assistant" entry on posts list, calendar, ideas and series, comments, media
+- [ ] P3 Journal for non-document targets (metadata, settings previews are never changed by the assistant, calendar slots you confirmed)
+- [ ] P3 Catalogue reviewed for voice; every error path in the agent code maps to an entry (lint)

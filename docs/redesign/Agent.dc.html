@@ -467,6 +467,29 @@
 .ag-dfx .del{background:color-mix(in oklab,var(--bad) 10%,transparent);color:var(--dim);text-decoration:line-through}
 .ag-dfx .ctx{color:var(--dim)}
 @media (max-width:1100px){.ag-lbf{grid-template-columns:minmax(0,1fr);height:auto}.ag-lbn{border-right:0;border-bottom:1px solid var(--line2)}}
+/* undo, resume, retry, messages */
+.ag-ts{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 14px 30px -18px var(--shadow);font-size:13px;line-height:1.5;color:var(--mut);position:relative;overflow:hidden}
+.ag-ts::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--grn)}
+.ag-ts.w::before{background:var(--warn)}.ag-ts.e::before{background:var(--bad)}.ag-ts.i::before{background:var(--vio)}
+.ag-ts b{display:block;color:var(--fg);font-weight:600}
+.ag-ts i{width:16px;height:16px;border-radius:50%;margin-top:2px;display:grid;place-items:center;font:700 9px var(--mono);font-style:normal;background:var(--grn);color:var(--on-acc)}
+.ag-ts.w i{background:var(--warn)}.ag-ts.e i{background:var(--bad)}.ag-ts.i i{background:var(--vio)}
+.ag-ts .a{display:flex;gap:6px;align-items:center}
+.ag-hs{display:grid;gap:0;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--bg)}
+.ag-hs .g{padding:8px 12px;background:var(--inset);font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:8px}
+.ag-hs .g .sp{flex:1}
+.ag-hs .e{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:38px;padding:4px 12px;border-top:1px solid var(--line2);font-size:13px;color:var(--mut)}
+.ag-hs .e b{color:var(--fg);font-weight:600}
+.ag-hs .e small{display:block;font:500 11px var(--mono);color:var(--dim)}
+.ag-hs .e.undone{opacity:.55}
+.ag-hs .e.undone b{text-decoration:line-through}
+.ag-hs .e.now{box-shadow:inset 3px 0 0 var(--vio);background:color-mix(in oklab,var(--vio) 7%,transparent)}
+.ag-hs .e.cf{background:color-mix(in oklab,var(--warn) 7%,transparent)}
+.ag-mx{display:grid;grid-template-columns:150px minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start;padding:9px 14px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--mut);line-height:1.5}
+.ag-mx:first-child{border-top:0}
+.ag-mx b{color:var(--fg);font:600 12.5px var(--sans);text-transform:none;letter-spacing:0}
+.ag-mx.th{min-height:32px;align-items:center;background:var(--inset);font:600 var(--fs-lab) var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+@media (max-width:1100px){.ag-mx{grid-template-columns:minmax(0,1fr)}}
 </style>
 </helmet>
 <div class="fx t-dark">
@@ -1464,6 +1487,58 @@ let next = pack(ptr, tag.wrapping_add(1));</pre></div>
       <li><b>Test before trust.</b> Every skill, prompt, toolset and agent has a Test button (sample tasks, recorded responses, eval cases), and shows which runs used which version, so a bad change can be rolled back by choosing the previous version.</li>
       <li><b>Import and export.</b> Skills are <code>SKILL.md</code> text and agents are TOML, so you can copy them out, keep them in your own repository, or bring them in; imports go through the same checks and the same Turn on step.</li>
       <li><b>Runs are a feature of their own.</b> From Agents you can start a run (choose the agent, input, scope, budget, dry run or real), watch it, fork it from any step, save it as a workflow, or mark it as an eval case.</li>
+    </ul>
+  </section>
+
+  <!-- 34. undo, resume, retry, messages, everywhere -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assistant · undo, resume, retry, messages</div>
+    <h3>Nothing is lost, nothing repeats, and every message tells you what to do</h3>
+    <p class="why"><b>Undo and redo survive a reload, a restart and a closed tab.</b> A run that was interrupted picks up where it stopped without repeating steps. Failures retry themselves only where that is safe, and every error, toast and notification says what happened, what it means and the next step, in one plain voice.</p>
+    <div class="ag-fl2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="ag-det"><b style="color:var(--fg)">Durable undo and redo</b>
+        <span class="ag-cnt">A journal of every change the assistant made, kept in the database, not in the browser.</span>
+        <div class="ag-hs"><div class="g"><span>What changed · Lock-free queue</span><span class="sp"></span><span>durable · kept 30 days</span></div>
+<div class="g" style="background:transparent;text-transform:none;letter-spacing:0;font:600 12px var(--sans);color:var(--fg)"><span>Run: Plan and tighten (4 changes)</span><span class="sp"></span><button class="btn xs ghost" type="button">Undo run</button></div>
+<div class="e now"><span class="ag-sv"></span><span><b>Tightened ¶ 3</b><small>assistant · 10:52 · −18 words</small></span><button class="btn xs" type="button">Undo</button></div>
+<div class="e"><span class="ag-sv"></span><span><b>Added “Benchmark” section after ¶ 7</b><small>assistant · 10:51</small></span><button class="btn xs ghost" type="button">Undo to here</button></div>
+<div class="e cf"><span class="ag-sv w"></span><span><b>Fixed callout in ¶ 5</b><small>assistant · 10:49 · you edited this block since</small></span><button class="btn xs ghost" type="button">Undo what applies</button></div>
+<div class="e undone"><span class="ag-sv i"></span><span><b>Set excerpt</b><small>assistant · 10:47 · undone 10:55</small></span><button class="btn xs ghost" type="button">Redo</button></div>
+<div class="g"><span>Earlier today</span><span class="sp"></span><span>12 entries</span></div></div>
+        <span class="ag-cnt">⌘Z still undoes your own typing as usual. An assistant change you accepted is on that stack too, and the journal brings it back after a reload. Undo is itself an entry, so Redo is just undoing the undo.</span></div>
+      <div class="ag-det"><b style="color:var(--fg)">Resume and retry on a run</b>
+        <div class="ag-run" style="margin:0"><div class="rh"><b>Check the whole site</b><span class="tp" style="--c: var(--warn)">interrupted</span><span class="sp"></span><span>step 4 of 6</span></div>
+          <div class="st"><i>✓</i><span>Rendered 42 posts</span><small>9 s</small></div>
+          <div class="st"><i>✓</i><span>Ran 6 code blocks</span><small>31 s</small></div>
+          <div class="st"><i style="background:var(--warn)">!</i><span>Checking links · the fetch service did not answer (3 tries)</span><small>stopped</small></div>
+          <div class="st"><i style="background:var(--line)"> </i><span>Reading against your style sheet</span><small>waiting</small></div></div>
+        <div class="ag-tw"><button class="btn xs go" type="button">Retry this step</button><button class="btn xs" type="button">Resume from step 4</button><button class="btn xs ghost" type="button">Run again</button><button class="btn xs ghost" type="button">Stop</button></div>
+        <ul class="nt"><li><b>Resume</b> reuses steps 1 to 3 from the log; nothing is paid for or done twice.</li><li><b>Retry this step</b> tries only the failed step again, with the same inputs.</li><li><b>Run again</b> starts a fresh run with the same request, using today’s draft.</li><li>If the draft changed while it was stopped, it says which blocks and asks whether to re-check them.</li></ul></div>
+    </div>
+    <h3 style="margin-top:8px;font-size:17px">Messages, in one voice</h3>
+    <div class="ag-fl2" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div class="ag-ts "><i>✓</i><span><b>Change undone</b>“Tighten ¶ 3” is back to how it was.</span><span class="a"><button class="btn xs ghost" type="button">Redo</button></span></div><div class="ag-ts w"><i>!</i><span><b>The draft changed since</b>2 of the 3 blocks were undone. “¶ 5” has new edits, so it was left alone.</span><span class="a"><button class="btn xs ghost" type="button">See why</button></span></div><div class="ag-ts e"><i>×</i><span><b>The model could not be reached</b>Your message is kept. We will try again in 20 s, or you can use the small model.</span><span class="a"><button class="btn xs go" type="button">Retry now</button><button class="btn xs " type="button">Use small model</button></span></div><div class="ag-ts i"><i>↻</i><span><b>Picked up where it stopped</b>The server restarted during step 4 of 6. Steps 1 to 3 were not repeated.</span><span class="a"><button class="btn xs ghost" type="button">Open run</button></span></div><div class="ag-ts w"><i>!</i><span><b>This month’s cap is used</b>You can keep asking on the small model without tools. It resets on 1 January.</span><span class="a"><button class="btn xs go" type="button">Raise cap</button><button class="btn xs ghost" type="button">Dismiss</button></span></div><div class="ag-ts e"><i>×</i><span><b>The proposal is out of date</b>Block ¶ 3 changed after it was made. Ask again and it will use your latest text.</span><span class="a"><button class="btn xs go" type="button">Ask again</button></span></div></div>
+    <div class="ag-split">
+      <div class="ag-det"><b style="color:var(--fg)">How every message is written</b>
+        <ul class="nt"><li><b>Three parts:</b> what happened, what it means for your work (including “nothing was lost”), and one next step as a button with a verb.</li><li><b>Plain words, no blame, no codes on screen.</b> The code is in a “Details” line for support and the trace.</li><li><b>One voice:</b> sentence case, past tense for facts, no exclamation marks, no “Oops”, no “Something went wrong”.</li><li><b>Right size:</b> a toast for something that finished or failed in front of you; an inline message where the problem is; a banner for a state of the whole panel (provider down, cap reached); an inbox item for what needs you later.</li><li><b>Every error is in a catalogue</b> with an id, so a message is written once, reviewed once, translated later, and tested for the three parts.</li></ul></div>
+      <div class="ag-det"><b style="color:var(--fg)">Retry rules (so retrying never does harm)</b>
+        <ul class="nt"><li><b>Retry on its own</b> only for transient failures (network, 429, 5xx, timeouts) and only on steps that are reads or are protected by the ledger (§22). Backoff with jitter, at most 3 tries, honours “retry after”.</li><li><b>Never retry on its own</b> a refusal (tier, cap), a validation failure, a stale proposal or a policy stop. Those need you.</li><li><b>Model failure:</b> retry once, then the fallback model, then say so and offer the small model. A provider that fails 5 times in a minute opens a circuit: the panel shows one banner, runs wait, and they resume when it closes.</li><li><b>Same failure 3 times</b> stops the run with the reason, not a fourth try.</li><li>Retries count toward the run’s limits and cost, and show in the trace.</li></ul></div>
+    </div>
+    <div class="ag-det" style="padding:0;gap:0"><b style="color:var(--fg);padding:14px 14px 8px">Notifications: where each kind goes</b>
+      <div class="ag-lad" style="background:var(--inset);min-height:32px;font:600 var(--fs-lab) var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.3fr)"><span>Event</span><span>Where it shows</span><span>Rule</span></div>
+      <div class="ag-lad" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.3fr)"><b>Needs you (proposal ready, approval, stalled)</b><span>Launcher badge, tab title, inbox item</span><span>One item per run, updated in place; actions on the item</span></div>
+      <div class="ag-lad" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.3fr)"><b>Finished in the background</b><span>Launcher ring closes, quiet inbox item</span><span>No sound, no popup unless you are on that page</span></div>
+      <div class="ag-lad" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.3fr)"><b>Failed or stalled</b><span>Toast if you are there, else inbox with a warm marker</span><span>Says what failed and offers Retry; grouped when several fail together</span></div>
+      <div class="ag-lad" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.3fr)"><b>Insights and suggestions</b><span>Inbox digest, page badges</span><span>Quiet hours and the digest rule (§38); weekly summary is off by default</span></div>
+      <div class="ag-lad" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.3fr)"><b>Cap and provider state</b><span>Banner in the panel, one inbox item</span><span>Shown at 80 and 100 percent; clears itself when fixed</span></div>
+      <div class="ag-lad" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.3fr)"><b>Anything outside the app (email, push)</b><span>Not sent</span><span>Off by design; a weekly email to yourself is an optional setting</span></div>
+    </div>
+    <h3 style="margin-top:8px;font-size:17px">The assistant, throughout the application</h3>
+    <div class="ag-det" style="padding:0;gap:0"><div class="ag-mx th"><span>Where</span><span>Ask the assistant from</span><span>It hands over</span><span>It can show or change (as proposals)</span></div><div class="ag-mx"><b>Editor</b><span>Selection toolbar, ⌘K, a block’s menu, <code>/ai</code></span><span>Selection, block, draft, metadata</span><span>Block diffs, new blocks, title, excerpt, tags, alt text, links</span></div><div class="ag-mx"><b>Posts list</b><span>A row’s menu, bulk select</span><span>The post, its status, stats, last edit</span><span>Stale flags, series suggestions, metadata fixes, draft summaries</span></div><div class="ag-mx"><b>Calendar</b><span>A slot, a gap in cadence</span><span>The slot, drafts that fit, past performance</span><span>A suggested date, a scheduled slot you confirm</span></div><div class="ag-mx"><b>Ideas and series</b><span>An idea card, a series header</span><span>The idea, related posts, the series plan</span><span>Outline, three draft shells, reordered parts</span></div><div class="ag-mx"><b>Insights and Analytics</b><span>“Ask about this” on a card or chart</span><span>The insight, its facts, the chart’s rows</span><span>Explanations, follow-up drafts, threshold changes</span></div><div class="ag-mx"><b>Comments and review links</b><span>A comment’s menu</span><span>The comment, its passage, the thread</span><span>Reply drafts, grouped notes, fix proposals</span></div><div class="ag-mx"><b>Media and covers</b><span>An image, the cover picker</span><span>The image, where it is used</span><span>Alt text, a catalogue cover, a crop</span></div><div class="ag-mx"><b>Newsletter and subscribers</b><span>The digest, a send dialog</span><span>The period’s posts (never subscriber data)</span><span>A draft intro and subject; you press send</span></div><div class="ag-mx"><b>Settings</b><span>A section’s help link</span><span>The section, current values</span><span>“What would change” previews; never changes a value</span></div><div class="ag-mx"><b>Everywhere</b><span>⌘K, the floating panel, the header indicator</span><span>The page’s context provider</span><span>Status, notifications and the undo history for that page</span></div></div>
+    <ul class="nt">
+      <li><b>Three mechanisms, not one per page.</b> Each page registers a <b>context provider</b> (what you are looking at), the <b>action registry</b> lets proposals appear on that page’s own controls (§31), and the <b>event stream</b> from the database feeds insights and notifications. A new page joins by registering these three things, not by building its own assistant.</li>
+      <li><b>One way to ask.</b> A row menu, a chart, a block and a field all carry the same “Ask the assistant” entry, which opens the panel with a drafted question; ⌘K and the header indicator reach the same place.</li>
+      <li><b>One way to be told.</b> Status shows in the header indicator, the launcher ring and the inbox, with the same words everywhere.</li>
+      <li><b>Prepare only still holds.</b> Publishing, scheduling, deleting, sending and deploying have no assistant tool on any page; it opens the dialog and you press the last button.</li>
     </ul>
   </section>
 

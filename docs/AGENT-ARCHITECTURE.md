@@ -1148,3 +1148,45 @@ flowchart LR
   DEV --> CI["CI and parity are the gate"]
   CI --> RENDER
 ```
+
+## 27. Undo journal, resume and retry
+
+```mermaid
+sequenceDiagram
+  participant You
+  participant UI as Editor and panel
+  participant API
+  participant DB as Postgres
+  You->>UI: Accept a proposal
+  UI->>API: accept (idempotency key, expected version)
+  API->>DB: one transaction: apply edit, bump version, write action_journal (before, after)
+  API-->>UI: applied
+  You->>UI: Undo
+  UI->>API: undo entry N (key)
+  API->>DB: check target unchanged since N
+  alt unchanged
+    API->>DB: apply inverse, write inverse entry (Redo = undo of this)
+  else you edited it since
+    API->>DB: undo what still applies, record skipped blocks
+  end
+  API-->>UI: result with what was skipped and why
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> Running
+  Running --> Running: step done, lease renewed by heartbeat
+  Running --> Interrupted: crash, deploy drain, lease lapsed
+  Interrupted --> Running: another worker takes the lease, replays the ledger (max 3 automatic)
+  Interrupted --> NeedsYou: resumed 3 times, or draft changed
+  Running --> Retrying: transient failure on a safe step
+  Retrying --> Running: backoff with jitter, max 3
+  Retrying --> NeedsYou: tries used, same failure 3 times, or a refusal
+  Running --> Waiting: circuit open (provider down)
+  Waiting --> Running: circuit closes
+  NeedsYou --> Running: Retry this step, Resume from step N
+  NeedsYou --> [*]: Stop
+  Running --> [*]: done
+```
+
+See plan §56 for the rules and budgets.
