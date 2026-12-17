@@ -20,6 +20,10 @@ code changes both go here so the history is complete.
 ## 2026-12-14 — Code projects added to the improvement plan
 - **`docs/IMPROVEMENT-PLAN.md` §10e and work package CP**: the multi-file code block (ADR-111) is planned as six ordered steps: fence change markers, fenced code as a parser node, the reader, the editor with its file explorer, VS Code project import, and Run for projects. It shares its change markers with the 10d diff-markers item, so they are built once. Design stays in `docs/redesign/CODEBASE.md`.
 
+## 2026-12-17 — Agent plan: threat model, rollout, first run, data lifecycle, guide, more features (nothing built)
+- **AGENT-PLAN §46 to §51**: a 16-row threat model with a control and a test per row; rollout order with flags, shadow stage, rollback and kill criteria; first-run flow with demo rows (`is_demo`); backup, restore, export and retention for agent data; documentation deliverables; ten more features (review-link triage, error explainer, reader feedback insights, performance insights, newsletter co-pilot, text capture, quality trends, version watch, link rot guard, anneal reuse).
+- **Excluded by the owner:** anything voice, dictation or listening; the audio-edition idea was removed from the ideas bank.
+
 ## 2026-12-17 — Agent plan: workflows and scheduling (nothing built)
 - **AGENT-PLAN §45, ARCHITECTURE §23**: workflows as versioned data (bounded DAG, typed steps, no code), triggers (manual, schedule with IANA zone, event, state, idle, chained), unique schedule slots claimed with `SKIP LOCKED`, missed-slot, overlap and DST rules, durable timers, failure auto-disable, dry run on recorded responses, a starter library, and the rule that a workflow can only prepare, never publish. Separate from the existing scheduled-publish worker.
 
