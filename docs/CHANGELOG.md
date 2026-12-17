@@ -20,6 +20,9 @@ code changes both go here so the history is complete.
 ## 2026-12-14 — Code projects added to the improvement plan
 - **`docs/IMPROVEMENT-PLAN.md` §10e and work package CP**: the multi-file code block (ADR-111) is planned as six ordered steps: fence change markers, fenced code as a parser node, the reader, the editor with its file explorer, VS Code project import, and Run for projects. It shares its change markers with the 10d diff-markers item, so they are built once. Design stays in `docs/redesign/CODEBASE.md`.
 
+## 2026-12-17 — Agent plan: workflows and scheduling (nothing built)
+- **AGENT-PLAN §45, ARCHITECTURE §23**: workflows as versioned data (bounded DAG, typed steps, no code), triggers (manual, schedule with IANA zone, event, state, idle, chained), unique schedule slots claimed with `SKIP LOCKED`, missed-slot, overlap and DST rules, durable timers, failure auto-disable, dry run on recorded responses, a starter library, and the rule that a workflow can only prepare, never publish. Separate from the existing scheduled-publish worker.
+
 ## 2026-12-13 — Agent plan: reusable crates, packs, 21 writing features, concurrency (nothing built)
 - **Reusable crates** (AGENT-PLAN §33, ARCHITECTURE §13): the harness is app-agnostic crates with domain, ports and adapters apart; a CI check on `cargo metadata`; a toy example host proves reuse; genuine.dev is one host.
 - **AgentSpec, toolpacks, domain packs, MCP** (§36, §15): agents are TOML data with allowlists and tier ceilings; packs declare the capabilities they need; MCP servers mount as packs with pinned schemas, and chosen packs are exposed as an MCP server.

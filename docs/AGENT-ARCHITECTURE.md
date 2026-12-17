@@ -978,3 +978,60 @@ flowchart TB
   Q -->|interactive: Lane C| W["Sandboxed widget<br/>tests pass first, no network"]
   W --> P
 ```
+
+## 23. Workflows and scheduling
+
+A workflow is data with a trigger; a slot is a unique fact; results are proposals (plan §45).
+
+```mermaid
+flowchart TB
+  subgraph TRIG["Triggers"]
+    T1["Manual, /run, ⌘K"]
+    T2["Schedule<br/>cron + IANA zone"]
+    T3["Event<br/>domain_events, ops"]
+    T4["State / idle<br/>insights, draft age"]
+    T5["Chained"]
+  end
+  T2 --> CALC["Schedule maths (pure)<br/>DST, missed and overlap policy"]
+  CALC --> SLOT[("workflow_slots<br/>unique key = workflow + due time")]
+  T3 --> EVK["Run key = event id"]
+  T4 --> EVK
+  T1 --> RUNQ
+  T5 --> RUNQ
+  SLOT -->|claim, SKIP LOCKED| RUNQ["Admission<br/>background class, caps,<br/>quiet hours, pause all"]
+  EVK --> RUNQ
+  RUNQ -->|refused / overlap skip| LOG["Recorded as skipped"]
+  RUNQ --> RUN["Workflow run<br/>version hash recorded"]
+  RUN --> STEPS
+  subgraph STEPS["Steps (bounded DAG)"]
+    direction LR
+    S1["check<br/>no model spend"] --> S2["agent<br/>AgentSpec"] --> S3{"branch<br/>on facts"}
+    S3 -->|map, capped| S4["per item"]
+    S3 --> S5["wait<br/>timer, event, owner"]
+    S4 --> S6["prepare (T3)<br/>or notify"]
+    S5 --> S6
+  end
+  TIM[("workflow_timers<br/>durable")] -.-> S5
+  STEPS --> OUT["Proposals, insights, drafts,<br/>digest, prepared dialog"]
+  OUT --> INBOX["Inbox, notifications"]
+  INBOX --> YOU["You accept, or press the final button"]
+  STEPS -->|3 failures in a row| OFF["Auto-disabled,<br/>inbox says why"]
+  NEVER["No apply, publish, delete,<br/>send or deploy tool exists<br/>for a workflow"] -.-> STEPS
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> Draft: written or drafted from chat
+  Draft --> Validated: schema, DAG, caps, tier ceiling, cycle check
+  Validated --> DryRun: recorded responses, cost estimate
+  DryRun --> Validated: edit
+  DryRun --> Enabled: you enable
+  Enabled --> Running: trigger and admission
+  Running --> Waiting: wait step (timer, event, owner)
+  Waiting --> Running: woken
+  Running --> Enabled: finished
+  Running --> Enabled: failed, backoff
+  Enabled --> Disabled: 3 failures, or you pause
+  Disabled --> Enabled: you re-enable
+  Enabled --> Draft: new version
+```

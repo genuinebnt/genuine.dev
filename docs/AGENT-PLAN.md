@@ -660,6 +660,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Data model: `documents.version` with conflict on save, revision `source` and `run_id`, `domain_events` and cursors, text-quote anchors (§39)
 - [ ] Chat as threads of runs: new columns, send, resumable stream, queue and stop, editor tab view; old chat replaced (§41)
 - [ ] Registry entry validator usable on its own (§43)
+- [ ] Workflows: `agent-workflow` crate (definition, validation, schedule maths with DST tests), schedule board approved (§45)
 - [ ] Capability types, typed prompts, record and replay, coaching mode (§44)
 - [ ] Settings → AI in sections: Overview, Features, Limits and budgets, Permissions, Data and privacy; typed `AgentSettings`, live swap, audit (§42)
 
@@ -706,7 +707,9 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Adaptive concurrency, load shedding, hedged reads, map-reduce, candidate race, chaos in CI (§37)
 - [ ] Insights learning from dismissals; contradiction, outdated and dead-link detectors (§38)
 - [ ] Evals page, policy dry-run preview, Capacity page, thread-to-draft (§41, §42)
+- [ ] Workflows: event, state and idle triggers, branch, map, retry, failure policy, page, runs calendar, starter library, prepare step (§45)
 - [ ] Custom blocks from data (`custom_directives`, pre-expansion, limits, "Create a block" recipe), custom skills, recipes and specs as data (§43)
+- [ ] Workflow tables, slots and durable timers, manual and schedule triggers, dry run, versions (§45)
 
 **P5 Outside world**
 - [ ] Credential broker; MCP token model (§24)
@@ -721,6 +724,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Extraction decision, licence, `cargo-semver-checks`, `docs/AGENT-CRATES.md` (§33)
 - [ ] Insights MCP resource; optional weekly owner email (§38)
 - [ ] Tools and MCP settings with access tokens; GitHub and fetch allowlists (§42)
+- [ ] Inbound workflow trigger and MCP workflow tools (§45)
 - [ ] Prepare directive pull request (brief, copy, prefilled dialog) (§43)
 
 **P6 Optional, each with an ADR**
@@ -1684,3 +1688,118 @@ pick. Effort is S (days), M (weeks), L (a quarter of evenings). **Star = I would
 - [ ] P4 Verified-fresh nightly job and reader badge (board first); follow-the-tutorial test; common objections reviewer; shadow mode and arena; adversarial suite; formal model; game days; Check yourself
 - [ ] P5 Taint tracking; reference snapshots; cross-app reuse rehearsal with anneal (owner decision)
 - [ ] P6 Trace-to-diagram through the runner
+
+## 45. Workflows and scheduling
+
+The owner asked (2026-12-17) about workflows, scheduling and related things. The plan so far has the parts (persisted waiting states §21, recipes
+§27, "Create a block" §43, the Workflows canvas on the Agent board) but no single design for **saved routines that run on a trigger**. This
+section is that design. Two things stay apart on purpose: the existing **scheduled publishing** worker (`infra/scheduler.rs`, ticks every 30 s and
+publishes documents whose time has come, unchanged) and **assistant workflows**, which can never publish. A workflow can end by *preparing* a
+schedule or publish dialog for you (T3, prepare only), nothing more.
+
+**What a workflow is.** A saved, versioned, declarative routine: `trigger + steps + limits`. It is data (TOML or JSON like an AgentSpec, §36), validated
+on save, content-hashed, and the version is recorded on every run. It is **not a programming language**: a bounded DAG with typed steps, no
+arbitrary code, no unbounded loops.
+
+| Step kind | What it does | Notes |
+|---|---|---|
+| **agent** | Runs an AgentSpec with a prompt template and inputs | Tier ceiling from the spec; output is proposals and handles |
+| **tool** | Calls one registered tool directly | Same policy, ledger and idempotency as any call |
+| **check** | Runs verifiers or detectors (§16, §38) | Deterministic, no model spend |
+| **branch** | `if` over **facts** with a small typed predicate (counts, comparisons, state), never free text | Both arms are explicit; no hidden state |
+| **map** | Runs a step for each item of a list (each stale draft, each runnable block), concurrency capped | Result is a list of handles |
+| **wait** | A durable timer, an event, or an owner decision | The run is persisted and holds no task, no connection |
+| **retry** | Bounded retry with backoff around a step | At most 3, errors classified (§26) |
+| **prepare** | Fills a publish, schedule, delete or send dialog and stops (T3) | The final button is yours |
+| **notify** | Puts an item in the inbox, a notification or a digest | Never an outside message by itself |
+
+Loops exist only as **bounded rounds** (the fix-and-rerun loop of §31: at most 3). Every workflow has hard limits: steps, tokens, cents, wall time,
+and parallelism, and they count against the monthly cap (§23) and the background budget.
+
+**Triggers**
+
+| Trigger | Example | Notes |
+|---|---|---|
+| **Manual** | A "Run" button, or `/run weekly-review` in chat | Always available |
+| **Schedule** | "Mondays 08:00" | Cron-style rule plus an **IANA time zone** (yours is Asia/Kolkata); next five run times shown before saving |
+| **Event** | Post published, comment arrived, backup finished, deploy failed | From `domain_events` (§39) and ops events; at-least-once, so runs are keyed by event id |
+| **State** | An insight appears or crosses a threshold (§38) | e.g. "draft stale 14 days" |
+| **Idle** | A draft untouched for N days | Evaluated by the event worker, not polled by the model |
+| **Chained** | When another workflow finishes with a result | Depth limit 2, cycle check on save |
+| **Inbound** (later) | A signed call from your own tool, or MCP (§36) | Token scoped to one workflow; P5 |
+
+**Scheduling semantics (the part that usually goes wrong)**
+
+1. **A slot is a fact.** Each due time becomes a row `workflow_slots (workflow_id, due_at, key unique)`; a runner claims it with
+   `FOR UPDATE SKIP LOCKED`, the same shape as the outbox and scheduler. The unique key (workflow plus due time) means a restart, a second
+   instance or a retried tick can never start the same slot twice (the §22 ledger backs it).
+2. **Missed slots** (the app was down): per-workflow policy **skip**, **run once** (catch up with the latest only; the default), or **run all**
+   (rare, capped). A missed run is always shown as missed, not hidden.
+3. **Overlap** (the last run is still going): **skip**, **queue one**, or **cancel the old one**. Default skip.
+4. **Time zones and DST.** Rules are evaluated in the stated zone; a time that does not exist (spring forward) runs at the next valid minute; a time
+   that happens twice runs once. Tests cover both.
+5. **Jitter and quiet hours.** A small random offset spreads load; quiet hours (a setting) delay background workflows, never interactive work.
+6. **Durable timers.** `wait` steps write a timer row; a worker wakes them. Nothing sleeps in memory, so a restart loses nothing.
+7. **Failure policy.** Backoff between failed runs, **auto-disable after 3 consecutive failures** with an inbox note saying why, never a silent loop.
+8. **Priority.** Scheduled and event runs are **background class** (§37): they yield to interactive work and are cancelled at a step boundary when you
+   start typing, then resume from the log.
+9. **Budget.** Each workflow has its own cap; the sum is capped by "background share" in Settings (§42); at the monthly cap background workflows
+   stop first.
+10. **Pause everything** is one switch (Overview) and one chat command.
+
+**Results go to you, never around you.** A workflow's outputs are proposals, insights, drafts in the inbox, notifications, a digest, or a prepared dialog.
+It cannot apply a proposal, publish, delete, send or deploy, whatever steps it has: those tools do not exist for a workflow, exactly as for chat. A
+workflow cannot raise its own tier ceiling, and saving one that uses a tool its spec may not use is refused.
+
+**Testing and safety of a workflow itself**
+
+- **Dry run:** run against the **recorded** provider responses (cassettes, §44) or with the model stubbed: shows which steps would run, with what
+  inputs, the estimated cost, and the branch taken. Costs nothing and changes nothing.
+- **Version history and diff**; rollback to a version; every run records its version hash.
+- **Draft from chat:** you describe it in words; the assistant proposes a workflow (§43 lane A idea: data, preview, you accept).
+- **Run history** with the same trace view as a run (§14), per-step cost, and a "run again with these inputs".
+- **Concurrency limits** per workflow and global; a workflow that fans out over 200 items is refused at save unless `map` has a cap.
+
+**Starter library** (all off until you enable them; each is a recipe in the repo, not a promise to run by itself)
+
+| Recipe | Trigger | Does |
+|---|---|---|
+| Weekly review | Mondays 08:00 | Insights summary, drafts to finish, calendar gaps, spend; one inbox digest |
+| After you publish | Event: post published | Link suggestions both ways, claim index update, social and newsletter drafts for you to copy, alt text check |
+| Stale draft nudge | Idle 14 days | An outline of the rest and a one-line question; no text written for you |
+| Pre-publish gate | Manual or before a schedule | Editorial review (§34 W7) then prepares the schedule dialog |
+| Nightly freshness | Nightly | Re-run runnable blocks, link check, reference checks (verified-fresh, §44) |
+| Comments triage | Event: comment arrived | Draft reply, flag unusual ones (exists in `ai/reply.rs`) |
+| Series planner | Manual | Parts, order, gaps, cadence suggestions |
+| Ops digest | Event: backup, deploy, error spike | One line per problem with the Settings link |
+| Monthly spend report | 1st of month | Cost per feature, accepted share, advice to tighten a cap |
+
+**Where it shows.** Workflows page (list, canvas editor, version history), a **Runs calendar** (upcoming runs as ghost items on the existing
+Calendar, with the next five times), run history with trace, a failure inbox item, Settings → AI → Workflows (global switches, background share,
+quiet hours, per-workflow switch and cap), the editor chat (`/run`), and ⌘K ("Run a workflow"). The canvas and recipe list exist on the Agent board
+(§7 section); the schedule picker, runs calendar, dry-run result and failure states are added in P1's board work.
+
+**Reusable shape.** Definition, validation, the next-step reducer and the schedule maths (cron, time zones, missed and overlap policies) are a pure
+crate, `agent-workflow` (domain, no IO, table-tested including DST); the runner, timers and slots live in `agent-runtime` and the Postgres adapter;
+genuine.dev supplies the recipes and triggers (§33). Diagram: AGENT-ARCHITECTURE.md §23.
+
+**Data (additive).** `workflows` (definition, version, enabled, caps), `workflow_versions`, `workflow_slots` (unique key), `workflow_timers`,
+`workflow_runs` (a join to `agent_runs`, the trigger, the slot, version hash, status). Nothing existing changes.
+
+**Limits stated plainly.** Cron resolution is one minute and the worker ticks every 30 s, so start times are approximate. Exactly-once is not
+possible; the design is at-least-once starts with idempotent slots and a ledger, which is the safe failure. A workflow cannot be smarter than its
+steps: an agent step can still be wrong, which is why its output is a proposal.
+
+- [ ] P0 Read `infra/scheduler.rs`, `outbox.rs` and `api/calendar` to reuse the claim pattern and list what the Calendar shows today
+- [ ] P1 Board: schedule picker with next five run times, runs calendar, dry-run result, run history, failure and auto-disabled states (light, dark, 390 px)
+- [ ] P1 `agent-workflow` crate: definition types, validation (DAG, caps, tier ceilings, cycle check), predicate language, next-step reducer, table tests
+- [ ] P1 Schedule maths: cron plus IANA zone, DST spring and autumn cases, missed-slot, overlap and jitter policies, property tests against a fake clock
+- [ ] P2 Migration: `workflows`, `workflow_versions`, `workflow_slots`, `workflow_timers`, `workflow_runs`; slot claim with `SKIP LOCKED` and a unique key; durable timers; restart and duplicate-claim tests
+- [ ] P2 Manual and schedule triggers, `agent`, `tool`, `check`, `notify` and `wait` steps, results to the inbox; pause all; background class with yield-on-typing
+- [ ] P2 Dry run on recorded responses with a cost estimate; version history, diff and rollback
+- [ ] P3 Event, state and idle triggers from `domain_events` and insights; `branch`, `map` and `retry`; failure policy with auto-disable; per-workflow caps
+- [ ] P3 Workflows page and canvas, runs calendar on the Calendar, Settings → AI → Workflows, `/run` and ⌘K
+- [ ] P3 `prepare` step for the schedule and publish dialogs (T3, prepare only); test that no workflow can hold an apply, publish, delete or send tool
+- [ ] P3 Starter library: weekly review, after you publish, stale draft nudge, pre-publish gate, comments triage, ops digest
+- [ ] P4 Nightly freshness, series planner, monthly spend report; chained workflows with a depth limit; "draft a workflow from chat"
+- [ ] P5 Inbound trigger (scoped token) and MCP: run and list workflows as tools; docs for writing a workflow in another host
