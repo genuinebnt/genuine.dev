@@ -1190,14 +1190,14 @@ impl MarkdownRenderer {
         let CodeFence {
             language,
             filename,
-            highlight,
+            marks,
             wrap,
             line_numbers,
             runnable: _,
         } = fence;
 
         if language.eq_ignore_ascii_case("ansi") || language.eq_ignore_ascii_case("terminal") {
-            return render_ansi_block(code, filename, highlight, wrap, line_numbers);
+            return render_ansi_block(code, filename, &marks, wrap, line_numbers);
         }
 
         let code = code.trim_end_matches('\n');
@@ -1211,15 +1211,7 @@ impl MarkdownRenderer {
             .into_iter()
             .enumerate()
         {
-            let line_no = i + 1;
-            let hl = if highlight.contains(&line_no) {
-                " hl"
-            } else {
-                ""
-            };
-            pre.push_str(&format!(
-                r#"<span class="ln{hl}" data-line="{line_no}"><span class="g">{line_no}</span><span class="tx">{classed}</span></span>"#
-            ));
+            pre.push_str(&marks.line(i + 1, &classed));
         }
         let pre = pre.trim_end_matches('\n');
 
@@ -1263,7 +1255,7 @@ impl MarkdownRenderer {
 fn render_ansi_block(
     code: &str,
     filename: Option<String>,
-    highlight: HashSet<usize>,
+    marks: &LineMarks,
     wrap: bool,
     line_numbers: bool,
 ) -> String {
@@ -1273,12 +1265,6 @@ fn render_ansi_block(
 
     let mut pre = String::new();
     for (i, raw_line) in code.lines().enumerate() {
-        let line_no = i + 1;
-        let hl = if highlight.contains(&line_no) {
-            " hl"
-        } else {
-            ""
-        };
         // A malformed/unsupported escape sequence degrades to plain escaped
         // text for that line rather than failing the whole block — consistent
         // with every other directive here: a rendering hiccup is never fatal.
@@ -1288,9 +1274,7 @@ fn render_ansi_block(
         } else {
             converted
         };
-        pre.push_str(&format!(
-            r#"<span class="ln{hl}" data-line="{line_no}"><span class="g">{line_no}</span><span class="tx">{body}</span></span>"#
-        ));
+        pre.push_str(&marks.line(i + 1, &body));
     }
 
     // Copy button grabs the plain text a reader would actually want to paste
@@ -1364,10 +1348,44 @@ fn code_block_shell(shell: CodeShell<'_>, copy_text: &str, pre: &str) -> String 
     )
 }
 
+/// Which lines of a fence the author marked: lit (`highlight=`), added (`ins=`), removed (`del=`).
+#[derive(Default)]
+struct LineMarks {
+    highlighted: HashSet<usize>,
+    inserted: HashSet<usize>,
+    deleted: HashSet<usize>,
+}
+
+impl LineMarks {
+    /// One source line as the page draws it. Added and removed lines carry a `+` or `−` in the
+    /// gutter and hidden text for screen readers, so colour is never the only cue.
+    fn line(&self, line_no: usize, text_html: &str) -> String {
+        let (class, sign, spoken) = if self.inserted.contains(&line_no) {
+            (" add", "+", "added, ")
+        } else if self.deleted.contains(&line_no) {
+            (" del", "\u{2212}", "removed, ")
+        } else if self.highlighted.contains(&line_no) {
+            (" hl", "", "")
+        } else {
+            ("", "", "")
+        };
+        let gutter = if spoken.is_empty() {
+            line_no.to_string()
+        } else {
+            format!(
+                r#"<span class="sr">{spoken}</span>{line_no}<span class="sg" aria-hidden="true">{sign}</span>"#
+            )
+        };
+        format!(
+            r#"<span class="ln{class}" data-line="{line_no}"><span class="g">{gutter}</span><span class="tx">{text_html}</span></span>"#
+        )
+    }
+}
+
 struct CodeFence {
     language: String,
     filename: Option<String>,
-    highlight: HashSet<usize>,
+    marks: LineMarks,
     wrap: bool,
     line_numbers: bool,
     runnable: bool,
@@ -1385,9 +1403,11 @@ fn parse_code_fence(info: &str) -> CodeFence {
     CodeFence {
         language,
         filename: fence_attr(info, "filename"),
-        highlight: fence_attr(info, "highlight")
-            .map(|h| parse_line_ranges(&h))
-            .unwrap_or_default(),
+        marks: LineMarks {
+            highlighted: line_range_attr(info, "highlight"),
+            inserted: line_range_attr(info, "ins"),
+            deleted: line_range_attr(info, "del"),
+        },
         wrap: fence_attr(info, "wrap").as_deref() == Some("true"),
         // Line numbers are on by default; only an explicit `linenos="false"` hides them.
         line_numbers: fence_attr(info, "linenos").as_deref() != Some("false"),
@@ -1412,9 +1432,21 @@ pub fn runnable_code_blocks(markdown: &str) -> Vec<CodeBlock> {
     blocks
 }
 
-/// Pull a `key="value"` attribute out of a fence info string.
+fn line_range_attr(info: &str, key: &str) -> HashSet<usize> {
+    fence_attr(info, key)
+        .map(|spec| parse_line_ranges(&spec))
+        .unwrap_or_default()
+}
+
+/// Pull a `key="value"` attribute out of a fence info string. The key must start a word, so
+/// `del` does not match inside `model="…"`.
 pub(crate) fn fence_attr(info: &str, key: &str) -> Option<String> {
-    let start = info.find(&format!("{key}=\""))? + key.len() + 2;
+    let needle = format!("{key}=\"");
+    let at = info
+        .match_indices(&needle)
+        .map(|(at, _)| at)
+        .find(|&at| at == 0 || info[..at].ends_with(char::is_whitespace))?;
+    let start = at + needle.len();
     let len = info[start..].find('"')?;
     Some(info[start..start + len].to_owned())
 }
@@ -1706,6 +1738,51 @@ mod tests {
         let runnable = runnable_code_blocks(md);
         assert_eq!(runnable.len(), 2);
         assert_eq!(runnable[1].code, "C");
+    }
+
+    #[test]
+    fn inserted_and_deleted_lines_are_marked_with_a_sign_and_spoken_text() {
+        let md = "```rust ins=\"2\" del=\"3-4\" highlight=\"1\"\na\nb\nc\nd\ne\n```";
+        let html = MarkdownRenderer::new()
+            .render(md, &crate::types::NoLinkTargets)
+            .html;
+        assert!(
+            html.contains(r#"<span class="ln hl" data-line="1">"#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"<span class="ln add" data-line="2">"#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"<span class="ln del" data-line="3">"#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"<span class="ln del" data-line="4">"#),
+            "{html}"
+        );
+        assert!(
+            html.contains(
+                r#"<span class="sr">added, </span>2<span class="sg" aria-hidden="true">+</span>"#
+            ),
+            "{html}"
+        );
+        assert!(html.contains("removed, </span>3"), "{html}");
+        assert!(
+            html.contains(r#"<span class="ln" data-line="5">"#),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn a_fence_attribute_name_must_start_a_word() {
+        assert_eq!(
+            fence_attr(r#"rust model="x" del="2""#, "del").as_deref(),
+            Some("2")
+        );
+        assert_eq!(fence_attr(r#"rust model="x""#, "del"), None);
+        assert_eq!(fence_attr(r#"del="1""#, "del").as_deref(), Some("1"));
     }
 
     #[test]
