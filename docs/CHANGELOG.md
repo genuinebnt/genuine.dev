@@ -10,7 +10,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - **Topic page's "Start with …" button** ends a long title in an ellipsis; it was clipped on both sides (`.k-btn-label`).
 - **Phone tier two** scrolls the current tab into view again once the counts and the mono font have widened the tabs; it only ran once, before they landed.
 - **Notifications tiles** no longer clip "SCHEDULED" and "AI BUDGET" on phones; **Settings > Appearance accent swatches** wrap instead of pushing the page sideways at 360 px.
-- **Post tables** use `overscroll-behavior-x: contain`: with `contain` on both axes a table swallowed the vertical wheel (`scrollChaining` test was red).
+- **Post tables and the code-project tab strip** use `overscroll-behavior-x: contain`: with `contain` on both axes a sideways-only scroller swallowed the vertical wheel (`scrollChaining` test was red).
 - **Analytics > Server** reads the host uptime from seconds (`shortSpan`) instead of calling `Date.now()` in render (lint was red); the editor's command listener lists `setTypewriter`.
 
 ## 2026-12-18 — Code projects: the typed project model and command set (step CP3a)
