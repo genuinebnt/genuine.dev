@@ -76,32 +76,39 @@ html.focus-mode .hd-prog { opacity: 0; }
 .k-logo:hover .k-mk { transform: rotate(90deg); }
 .k-logo:hover .k-mk span { border-radius: 50%; }
 
+// Area tabs (Header board): reading areas in one capsule, the canvas (Explore) in another, and one
+// tinted thumb that slides to the current tab. The ring only leads the current area; the rest are icons.
+.hd-areas { position: relative; display: flex; align-items: center; gap: 8px; flex: none; }
+.hd-ag { display: flex; padding: 3px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); }
+.hd-thumb {
+  position: absolute; top: 4px; left: 0; /* physical: placed by measured pixel offsets from the capsule's left edge */
+  height: 34px; border-radius: 8px; pointer-events: none;
+  background: color-mix(in oklab, var(--tc, var(--acc)) 16%, var(--panel));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tc, var(--acc)) 34%, transparent);
+  transition: transform 0.42s var(--ease), width 0.42s var(--ease), background 0.3s, box-shadow 0.3s;
+}
 .hd-areas {
-  position: relative; display: flex; padding: 3px; border: 1px solid var(--line2); border-radius: 12px;
-  background: var(--panel); flex: none;
   a {
-    position: relative; display: inline-flex; align-items: center; gap: 9px; height: 34px; padding: 0 14px 2px;
+    position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 13px 0 11px;
     border-radius: 8px; font: 600 12px var(--mono); color: var(--mut); transition: color 0.25s, background 0.25s;
     &:hover { color: var(--fg); }
-    &.on { color: var(--bg); background: var(--fg); }
-    &.on::after {
-      content: ""; position: absolute; left: 24%; right: 24%; bottom: 3px; height: 2px; border-radius: 2px;
-      background: var(--c);
-    }
+    &:not(.on):hover { background: color-mix(in oklab, var(--c) 9%, transparent); }
+    &.on { color: var(--fg); }
   }
-  small { font: 500 11px var(--mono); opacity: 0.85; }
+  small { font: 500 11px var(--mono); font-variant-numeric: tabular-nums; opacity: 0.7; }
+  a.on small { opacity: 0.85; }
 }
-.hd-asep { width: 1px; margin: 7px 4px; background: var(--line2); flex: none; }
+.hd-aicon { width: 16px; height: 16px; flex: none; color: var(--c); }
 
+// The ring fills over time when the count changes: --ring follows --p through a registered property.
+@property --ring { syntax: "<number>"; inherits: false; initial-value: 0; }
 .hd-ring {
-  --p: 0; width: 18px; height: 18px; flex: none; border-radius: 50%; display: grid; place-items: center;
-  background: conic-gradient(var(--c) calc(var(--p) * 1%), color-mix(in oklab, currentColor 22%, transparent) 0);
+  --p: 0; --ring: var(--p); width: 18px; height: 18px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--c) calc(var(--ring) * 1%), color-mix(in oklab, currentColor 22%, transparent) 0);
+  transition: --ring 0.7s var(--ease);
   &::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--panel); }
 }
-.hd-areas a.on .hd-ring {
-  background: conic-gradient(var(--bg) calc(var(--p) * 1%), color-mix(in oklab, var(--bg) 30%, transparent) 0);
-  &::after { background: var(--fg); }
-}
+.hd-areas a.on .hd-ring::after { background: color-mix(in oklab, var(--c) 16%, var(--panel)); }
 
 .hd-srch {
   flex: 1; min-width: 0; max-width: 440px; margin: 0 auto; height: 36px; display: flex; align-items: center; gap: 10px;
@@ -307,32 +314,34 @@ html.focus-mode .hd-prog { opacity: 0; }
   }
 
   .dock {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: space-around;
-    padding: 6px 10px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line2);
+    position: fixed; inset-inline: 0; bottom: 0; z-index: 30; display: flex; align-items: center; justify-content: space-around; gap: 4px;
+    padding: 8px 10px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line2);
     background: color-mix(in oklab, var(--panel) 78%, transparent);
     -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
     font-family: var(--sans);
     a {
-      position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 74px;
-      padding: 6px 10px; border-radius: 12px; font: 600 11px var(--mono); color: var(--dim); text-decoration: none;
-      transition: color 0.25s, background 0.25s;
-      &.on { color: var(--bg); background: var(--fg); }
-      &.on::after {
-        content: ""; position: absolute; left: 30%; right: 30%; bottom: 3px; height: 2px; border-radius: 2px;
-        background: var(--c);
+      position: relative; display: flex; align-items: center; justify-content: center; flex: none; height: 44px; min-width: 44px;
+      padding: 0 12px; border-radius: 14px; font: 600 12px var(--mono); color: var(--dim); text-decoration: none;
+      transition: color 0.25s, background 0.3s, box-shadow 0.3s;
+      &.on {
+        color: var(--fg); background: color-mix(in oklab, var(--c) 16%, var(--panel));
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 34%, transparent);
       }
     }
-    svg { width: 18px; height: 18px; }
-    i { font-style: normal; font-size: 16px; line-height: 18px; }
-    a.on .hd-ring {
-      background: conic-gradient(var(--bg) calc(var(--p) * 1%), color-mix(in oklab, var(--bg) 30%, transparent) 0);
-      &::after { background: var(--fg); }
-    }
+    svg { width: 20px; height: 20px; flex: none; color: var(--c); }
+    .hd-ring { width: 20px; height: 20px; }
+    a.on .hd-ring::after { background: color-mix(in oklab, var(--c) 16%, var(--panel)); }
+    // Inactive tabs are icons; the current one opens to its name and count.
+    .lbl { display: grid; grid-template-columns: 0fr; transition: grid-template-columns 0.38s var(--ease); }
+    a.on .lbl { grid-template-columns: 1fr; }
+    .lbl > span { min-width: 0; overflow: hidden; white-space: nowrap; }
+    .lbl b { padding-inline-start: 8px; font-weight: 600; }
+    small { margin-inline-start: 6px; font: 500 11px var(--mono); font-variant-numeric: tabular-nums; opacity: 0.75; }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hd-prog-fill, .hd-prog-tip, .k-mk, .hd-dot.ping, .thp-pop, .hd-bell .hd-n-badge { animation: none !important; transition: none !important; }
+  .hd-prog-fill, .hd-prog-tip, .k-mk, .hd-thumb, .hd-ring, .dock a, .dock .lbl, .hd-dot.ping, .thp-pop, .hd-bell .hd-n-badge { animation: none !important; transition: none !important; }
 }
 
 // ── optional widgets (Settings → Navigation) and notifications ──────────────

@@ -123,13 +123,14 @@ export function areaForPath(pathname: string): HeaderArea {
   return best ? best[0] : "home";
 }
 
-export type Progress = { ring: number; small: string };
+/** What an area's tab shows: ring fill (0-100), the small count, and what the tab's tooltip says after its name. */
+export type Progress = { ring: number; small: string; tip: string };
 
 function percent(part: number, whole: number): number {
   return whole === 0 ? 0 : Math.round((part / whole) * 100);
 }
 
-/** Per-area ring fill (0–100) and the small count beside the label. */
+/** Per-area ring fill (0–100), the small count beside the label, and the tooltip's second half. */
 export function areaProgress(summary: NavSummary, read: Set<string>): Record<PublicArea, Progress> {
   const readOf = (slugs: string[]) => slugs.filter((s) => read.has(s)).length;
   const writingRead = readOf(summary.writing);
@@ -138,10 +139,22 @@ export function areaProgress(summary: NavSummary, read: Set<string>): Record<Pub
   const wikiPages = summary.wiki.flatMap((book) => book.pages);
   const wikiRead = readOf(wikiPages);
   return {
-    writing: { ring: percent(writingRead, summary.writing.length), small: `${writingRead}/${summary.writing.length}` },
-    series: { ring: percent(readOf(seriesParts), seriesParts.length), small: `${finishedSeries}/${summary.series.length}` },
-    wiki: { ring: percent(wikiRead, wikiPages.length), small: wikiRead > 0 ? String(wikiRead) : "" },
-    explore: { ring: 0, small: "" },
+    writing: {
+      ring: percent(writingRead, summary.writing.length),
+      small: `${writingRead}/${summary.writing.length}`,
+      tip: `${writingRead} of ${summary.writing.length} read`,
+    },
+    series: {
+      ring: percent(readOf(seriesParts), seriesParts.length),
+      small: `${finishedSeries}/${summary.series.length}`,
+      tip: `${finishedSeries} of ${summary.series.length} finished`,
+    },
+    wiki: {
+      ring: percent(wikiRead, wikiPages.length),
+      small: wikiRead > 0 ? String(wikiRead) : "",
+      tip: `${wikiRead} of ${wikiPages.length} pages read`,
+    },
+    explore: { ring: 0, small: "", tip: "the knowledge graph" },
   };
 }
 

@@ -25,10 +25,19 @@
         <b>{{brand}}</b>
       </a>
       <nav class="hd-areas" aria-label="Areas">
-        <sc-for list="{{areas}}" as="a" hint-placeholder-count="4">
-          <sc-if value="{{a.sep}}" hint-placeholder-val="{{ false }}"><span class="hd-asep"></span></sc-if>
-          <a class="{{a.cls}}" href="{{a.href}}" style="{{a.style}}"><span class="hd-ring" style="{{a.ring}}"></span>{{a.label}}<small>{{a.small}}</small></a>
-        </sc-for>
+        <span class="hd-thumb" style="{{thumbStyle}}"></span>
+        <span class="hd-ag">
+          <sc-for list="{{listAreas}}" as="a" hint-placeholder-count="3">
+            <a class="{{a.cls}}" href="{{a.href}}" title="{{a.tip}}" aria-label="{{a.tip}}" style="{{a.style}}"><sc-if value="{{a.ringOn}}" hint-placeholder-val="{{ false }}"><span class="hd-ring" style="{{a.ring}}"></span></sc-if><sc-if value="{{a.iconOn}}" hint-placeholder-val="{{ true }}"><svg class="hd-aicon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{a.icon}}"></path></svg></sc-if>{{a.label}}<small>{{a.small}}</small></a>
+          </sc-for>
+        </span>
+        <sc-if value="{{hasPlaces}}" hint-placeholder-val="{{ true }}">
+          <span class="hd-ag">
+            <sc-for list="{{placeAreas}}" as="a" hint-placeholder-count="1">
+              <a class="{{a.cls}}" href="{{a.href}}" title="{{a.tip}}" aria-label="{{a.tip}}" style="{{a.style}}"><svg class="hd-aicon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{a.icon}}"></path></svg>{{a.label}}<small>{{a.small}}</small></a>
+            </sc-for>
+          </span>
+        </sc-if>
       </nav>
     </div>
     <a class="hd-srch" href="Search.dc.html" aria-label="Search" aria-keyshortcuts="Meta+K Control+K">
@@ -121,6 +130,11 @@ class Component extends DCLogic {
       this.applyLook(fam, acc);
       document.addEventListener('folio-mode', this.onMode);
     }
+    // the label widths change when the web font arrives, so measure again then
+    this.onPlace = () => this.placeThumb();
+    this.placeThumb();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(this.onPlace);
+    addEventListener('resize', this.onPlace);
     if (this.props.embed) return;
     // one rAF per frame at most; only re-render when the bar visibly moves
     this.onScroll = () => {
@@ -137,7 +151,18 @@ class Component extends DCLogic {
     addEventListener('resize', this.onScroll);
     this.onScroll();
   }
+  placeThumb() {
+    const nav = document.querySelector('.hd-areas');
+    const on = nav && nav.querySelector('a.on');
+    if (!on) { if (this.state.thumb) this.setState({ thumb: null }); return; }
+    const box = nav.getBoundingClientRect();
+    const at = on.getBoundingClientRect();
+    const thumb = { x: Math.round(at.left - box.left), w: Math.round(at.width) };
+    const was = this.state.thumb;
+    if (!was || was.x !== thumb.x || was.w !== thumb.w) this.setState({ thumb });
+  }
   componentWillUnmount() {
+    removeEventListener('resize', this.onPlace);
     if (this.onMode) document.removeEventListener('folio-mode', this.onMode);
     removeEventListener('scroll', this.onScroll);
     removeEventListener('resize', this.onScroll);
@@ -149,24 +174,41 @@ class Component extends DCLogic {
     const theme = this.props.theme ?? 'dark';
     const progress = this.props.progress ?? 0;
     const admin = ['library', 'analytics', 'settings', 'editor'].includes(area);
+    // One 16-grid line drawing per area (anneal's icon language: 1.4 stroke, round caps), in the area's colour.
+    const ICON = {
+      writing: 'M4 1.5h5.5L13 5v9.5H4zM9.5 1.5V5H13M6.2 8.2h4.6M6.2 10.8h4.6',
+      series: 'M8 2 1.5 5.2 8 8.4l6.5-3.2zM1.5 8.2 8 11.4l6.5-3.2M1.5 11.2 8 14.4l6.5-3.2',
+      wiki: 'M8 4.2C6.6 3.2 4.8 2.8 2 2.8v9.6c2.8 0 4.6.4 6 1.4 1.4-1 3.2-1.4 6-1.4V2.8c-2.8 0-4.6.4-6 1.4zM8 4.2v9.6',
+      explore: 'M5.8 4.6 10 5.5M11 7.7 8.2 10.4M4.6 5.9 6.3 10M4 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+      library: 'M2.5 2.5h11v4h-11zM2.5 9.5h11v4h-11z',
+      analytics: 'M2.5 13.5h11M4.5 11V7M8 11V3.5M11.5 11V8.5',
+      settings: 'M6.9 1.5h2.2l.4 1.8 1.2.5 1.6-1 1.5 1.5-1 1.6.5 1.2 1.8.4v2.2l-1.8.4-.5 1.2 1 1.6-1.5 1.5-1.6-1-1.2.5-.4 1.8H6.9l-.4-1.8-1.2-.5-1.6 1-1.5-1.5 1-1.6-.5-1.2-1.8-.4V6.9l1.8-.4.5-1.2-1-1.6 1.5-1.5 1.6 1 1.2-.5zM8 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z'
+    };
     const PUB = [
-      { id: 'writing', label: 'Articles', small: '5/14', p: 36, c: 'var(--acc)', href: 'Writing.dc.html' },
-      { id: 'series', label: 'Series', small: '1/4', p: 40, c: 'var(--vio)', href: 'Series.dc.html' },
-      { id: 'wiki', label: 'Wiki', small: '3', p: 18, c: 'var(--grn)', href: 'Wiki.dc.html' },
-      { id: 'explore', label: 'Explore', small: '', p: 0, c: 'var(--fnc)', href: 'Graph.dc.html', sep: true }
+      { id: 'writing', label: 'Articles', small: '5/14', p: 36, c: 'var(--acc)', href: 'Writing.dc.html', tip: 'Articles · 5 of 14 read' },
+      { id: 'series', label: 'Series', small: '1/4', p: 40, c: 'var(--vio)', href: 'Series.dc.html', tip: 'Series · 1 of 4 finished' },
+      { id: 'wiki', label: 'Wiki', small: '3', p: 18, c: 'var(--grn)', href: 'Wiki.dc.html', tip: 'Wiki · 3 pages read' },
+      { id: 'explore', label: 'Explore', small: '', p: 0, c: 'var(--fnc)', href: 'Graph.dc.html', place: true, tip: 'Explore · the knowledge graph' }
     ];
     const ADM = [
-      { id: 'library', label: 'Library', small: '36', p: 84, c: 'var(--acc)', href: 'Library.dc.html' },
-      { id: 'analytics', label: 'Analytics', small: '', p: 0, c: 'var(--fnc)', href: 'Analytics.dc.html' },
-      { id: 'settings', label: 'Settings', small: '', p: 0, c: 'var(--vio)', href: 'Settings.dc.html' }
+      { id: 'library', label: 'Library', small: '36', p: 0, c: 'var(--acc)', href: 'Library.dc.html', tip: 'Library · 36 documents' },
+      { id: 'analytics', label: 'Analytics', small: '', p: 0, c: 'var(--fnc)', href: 'Analytics.dc.html', tip: 'Analytics' },
+      { id: 'settings', label: 'Settings', small: '', p: 0, c: 'var(--vio)', href: 'Settings.dc.html', tip: 'Settings' }
     ];
     const cur = area === 'editor' ? 'library' : area;
+    // Only the current area shows its ring (and only when it has progress to show); the others are icon + count.
     const areas = (admin ? ADM : PUB).map((a) => ({
-      ...a, sep: !!a.sep,
+      ...a,
       cls: a.id === cur ? 'on' : '',
       style: '--c:' + a.c,
-      ring: '--p:' + a.p + ';--c:' + a.c
+      ring: '--p:' + a.p + ';--c:' + a.c,
+      icon: ICON[a.id],
+      ringOn: a.id === cur && a.p > 0,
+      iconOn: !(a.id === cur && a.p > 0)
     }));
+    const listAreas = areas.filter((a) => !a.place);
+    const placeAreas = areas.filter((a) => a.place);
+    const here = areas.find((a) => a.id === cur);
     const TABS = {
       home: [['Featured', 'Main.dc.html#featured'], ['Latest', 'Main.dc.html#latest', '14'], ['Continue reading', 'Main.dc.html#continue', '2'], ['Topics', 'Topic.dc.html', '5'], ['Projects', 'Main.dc.html#built', '4']],
       writing: [['All articles', 'Writing.dc.html', '14'], ['Topics', 'Topic.dc.html', '5'], ['Saved', 'Writing.dc.html', '3'], ['Unread', 'Writing.dc.html', '9']],
@@ -201,7 +243,9 @@ class Component extends DCLogic {
       pinned: !this.props.embed,
       hdrStyle: this.props.embed ? 'position: relative' : 'position: fixed; top: 0; left: 0; right: 0',
       brand: admin ? 'admin' : '',
-      areas, tabs, chips,
+      listAreas, placeAreas, hasPlaces: placeAreas.length > 0,
+      thumbStyle: this.state.thumb ? 'transform:translateX(' + this.state.thumb.x + 'px);width:' + this.state.thumb.w + 'px;--tc:' + (here ? here.c : 'var(--acc)') : 'display:none',
+      tabs, chips,
       searchText: admin ? 'Search documents, settings, commands…' : 'Search posts, series, wiki, code…',
       crumbArea: AREA_LABEL[area], crumbHere: this.props.here || tab || 'Overview',
       tabStyle: '--c:' + AREA_C[area],
