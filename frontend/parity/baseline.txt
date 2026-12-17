@@ -711,6 +711,7 @@ Discover|dark|1440|missing|.t
 Discover|dark|1440|style|.av|transitionDuration
 Discover|dark|1440|style|.av|transitionProperty
 Discover|dark|1440|style|.av|transitionTimingFunction
+Discover|dark|1440|style|.hd-thumb|boxShadow
 Discover|dark|1440|style|.logo|transitionDuration
 Discover|dark|1440|style|.logo|transitionProperty
 Discover|dark|1440|style|.logo|transitionTimingFunction
@@ -731,6 +732,7 @@ Discover|light|1440|missing|.t
 Discover|light|1440|style|.av|transitionDuration
 Discover|light|1440|style|.av|transitionProperty
 Discover|light|1440|style|.av|transitionTimingFunction
+Discover|light|1440|style|.hd-thumb|boxShadow
 Discover|light|1440|style|.logo|transitionDuration
 Discover|light|1440|style|.logo|transitionProperty
 Discover|light|1440|style|.logo|transitionTimingFunction
@@ -1551,6 +1553,7 @@ Graph|dark|1440|style|.gr-li|lineHeight
 Graph|dark|1440|style|.gr-modes|animationDuration
 Graph|dark|1440|style|.gr-modes|animationTimingFunction
 Graph|dark|1440|style|.gr-sw|lineHeight
+Graph|dark|1440|style|.hd-thumb|boxShadow
 Graph|dark|1440|style|.hot|animationDuration
 Graph|dark|1440|style|.hot|animationTimingFunction
 Graph|dark|1440|style|.hot|backgroundColor
@@ -1636,6 +1639,7 @@ Graph|light|1440|style|.gr-li|lineHeight
 Graph|light|1440|style|.gr-modes|animationDuration
 Graph|light|1440|style|.gr-modes|animationTimingFunction
 Graph|light|1440|style|.gr-sw|lineHeight
+Graph|light|1440|style|.hd-thumb|boxShadow
 Graph|light|1440|style|.hot|animationDuration
 Graph|light|1440|style|.hot|animationTimingFunction
 Graph|light|1440|style|.hot|backgroundColor
@@ -2322,7 +2326,9 @@ Mobile|dark|390|missing|.ghosttx
 Mobile|dark|390|missing|.go
 Mobile|dark|390|missing|.grab
 Mobile|dark|390|missing|.h
+Mobile|dark|390|missing|.hd-ring
 Mobile|dark|390|missing|.kbd2
+Mobile|dark|390|missing|.lbl
 Mobile|dark|390|missing|.ly-crumb
 Mobile|dark|390|missing|.mbody
 Mobile|dark|390|missing|.mh
@@ -2385,7 +2391,9 @@ Mobile|light|390|missing|.ghosttx
 Mobile|light|390|missing|.go
 Mobile|light|390|missing|.grab
 Mobile|light|390|missing|.h
+Mobile|light|390|missing|.hd-ring
 Mobile|light|390|missing|.kbd2
+Mobile|light|390|missing|.lbl
 Mobile|light|390|missing|.ly-crumb
 Mobile|light|390|missing|.mbody
 Mobile|light|390|missing|.mh
@@ -2656,6 +2664,7 @@ Post|dark|1440|missing|.fns
 Post|dark|1440|missing|.ghost
 Post|dark|1440|missing|.go
 Post|dark|1440|missing|.gr-nb
+Post|dark|1440|missing|.hd-ring
 Post|dark|1440|missing|.hd-vsep
 Post|dark|1440|missing|.info
 Post|dark|1440|missing|.lab
@@ -2715,6 +2724,8 @@ Post|dark|1440|style|.cur|transitionDuration
 Post|dark|1440|style|.cur|transitionProperty
 Post|dark|1440|style|.cur|transitionTimingFunction
 Post|dark|1440|style|.g|display
+Post|dark|1440|style|.hd-thumb|backgroundColor
+Post|dark|1440|style|.hd-thumb|boxShadow
 Post|dark|1440|style|.hl|backgroundColor
 Post|dark|1440|style|.hl|borderTopLeftRadius
 Post|dark|1440|style|.hl|boxShadow
@@ -2787,6 +2798,7 @@ Post|light|1440|missing|.fns
 Post|light|1440|missing|.ghost
 Post|light|1440|missing|.go
 Post|light|1440|missing|.gr-nb
+Post|light|1440|missing|.hd-ring
 Post|light|1440|missing|.hd-vsep
 Post|light|1440|missing|.info
 Post|light|1440|missing|.lab
@@ -2847,6 +2859,8 @@ Post|light|1440|style|.cur|transitionDuration
 Post|light|1440|style|.cur|transitionProperty
 Post|light|1440|style|.cur|transitionTimingFunction
 Post|light|1440|style|.g|display
+Post|light|1440|style|.hd-thumb|backgroundColor
+Post|light|1440|style|.hd-thumb|boxShadow
 Post|light|1440|style|.hl|backgroundColor
 Post|light|1440|style|.hl|borderTopLeftRadius
 Post|light|1440|style|.hl|boxShadow
@@ -3569,6 +3583,7 @@ Series|dark|1440|missing|.f
 Series|dark|1440|missing|.g
 Series|dark|1440|missing|.g3
 Series|dark|1440|missing|.grow
+Series|dark|1440|missing|.hd-ring
 Series|dark|1440|missing|.hd-vsep
 Series|dark|1440|missing|.row
 Series|dark|1440|missing|.tag
@@ -3584,6 +3599,7 @@ Series|dark|1440|style|.big|borderLeftWidth
 Series|dark|1440|style|.big|borderTopColor
 Series|dark|1440|style|.big|borderTopWidth
 Series|dark|1440|style|.big|color
+Series|dark|1440|style|.hd-thumb|boxShadow
 Series|dark|1440|style|.logo|transitionDuration
 Series|dark|1440|style|.logo|transitionProperty
 Series|dark|1440|style|.logo|transitionTimingFunction
@@ -3605,6 +3621,7 @@ Series|light|1440|missing|.f
 Series|light|1440|missing|.g
 Series|light|1440|missing|.g3
 Series|light|1440|missing|.grow
+Series|light|1440|missing|.hd-ring
 Series|light|1440|missing|.hd-vsep
 Series|light|1440|missing|.row
 Series|light|1440|missing|.tag
@@ -3620,6 +3637,7 @@ Series|light|1440|style|.big|borderLeftWidth
 Series|light|1440|style|.big|borderTopColor
 Series|light|1440|style|.big|borderTopWidth
 Series|light|1440|style|.big|color
+Series|light|1440|style|.hd-thumb|boxShadow
 Series|light|1440|style|.logo|transitionDuration
 Series|light|1440|style|.logo|transitionProperty
 Series|light|1440|style|.logo|transitionTimingFunction
@@ -4229,6 +4247,7 @@ Themes|light|1440|tag|.hd-srch
 Themes|light|1440|tag|.sm
 Topic|dark|1440|missing|.cap
 Topic|dark|1440|missing|.done
+Topic|dark|1440|missing|.hd-ring
 Topic|dark|1440|missing|.hd-vsep
 Topic|dark|1440|missing|.tp-acts
 Topic|dark|1440|missing|.tp-body
@@ -4252,6 +4271,7 @@ Topic|dark|1440|style|.cur|transitionProperty
 Topic|dark|1440|style|.cur|transitionTimingFunction
 Topic|dark|1440|style|.dot|fontStyle
 Topic|dark|1440|style|.frow|lineHeight
+Topic|dark|1440|style|.hd-thumb|boxShadow
 Topic|dark|1440|style|.logo|transitionDuration
 Topic|dark|1440|style|.logo|transitionProperty
 Topic|dark|1440|style|.logo|transitionTimingFunction
@@ -4266,6 +4286,7 @@ Topic|dark|1440|tag|.hd-srch
 Topic|dark|1440|tag|.ly-page
 Topic|light|1440|missing|.cap
 Topic|light|1440|missing|.done
+Topic|light|1440|missing|.hd-ring
 Topic|light|1440|missing|.hd-vsep
 Topic|light|1440|missing|.tp-acts
 Topic|light|1440|missing|.tp-body
@@ -4289,6 +4310,7 @@ Topic|light|1440|style|.cur|transitionProperty
 Topic|light|1440|style|.cur|transitionTimingFunction
 Topic|light|1440|style|.dot|fontStyle
 Topic|light|1440|style|.frow|lineHeight
+Topic|light|1440|style|.hd-thumb|boxShadow
 Topic|light|1440|style|.logo|transitionDuration
 Topic|light|1440|style|.logo|transitionProperty
 Topic|light|1440|style|.logo|transitionTimingFunction
@@ -4303,11 +4325,13 @@ Topic|light|1440|tag|.hd-srch
 Topic|light|1440|tag|.ly-page
 WikiIndex|dark|1440|missing|.book
 WikiIndex|dark|1440|missing|.dot
+WikiIndex|dark|1440|missing|.hd-ring
 WikiIndex|dark|1440|missing|.hd-vsep
 WikiIndex|dark|1440|missing|.read
 WikiIndex|dark|1440|style|.av|transitionDuration
 WikiIndex|dark|1440|style|.av|transitionProperty
 WikiIndex|dark|1440|style|.av|transitionTimingFunction
+WikiIndex|dark|1440|style|.hd-thumb|boxShadow
 WikiIndex|dark|1440|style|.logo|transitionDuration
 WikiIndex|dark|1440|style|.logo|transitionProperty
 WikiIndex|dark|1440|style|.logo|transitionTimingFunction
@@ -4317,11 +4341,13 @@ WikiIndex|dark|1440|tag|.ly-page
 WikiIndex|dark|1440|tag|.srch
 WikiIndex|light|1440|missing|.book
 WikiIndex|light|1440|missing|.dot
+WikiIndex|light|1440|missing|.hd-ring
 WikiIndex|light|1440|missing|.hd-vsep
 WikiIndex|light|1440|missing|.read
 WikiIndex|light|1440|style|.av|transitionDuration
 WikiIndex|light|1440|style|.av|transitionProperty
 WikiIndex|light|1440|style|.av|transitionTimingFunction
+WikiIndex|light|1440|style|.hd-thumb|boxShadow
 WikiIndex|light|1440|style|.logo|transitionDuration
 WikiIndex|light|1440|style|.logo|transitionProperty
 WikiIndex|light|1440|style|.logo|transitionTimingFunction
@@ -4335,6 +4361,7 @@ Wiki|dark|1440|missing|.cb-h
 Wiki|dark|1440|missing|.dot
 Wiki|dark|1440|missing|.fn
 Wiki|dark|1440|missing|.g
+Wiki|dark|1440|missing|.hd-ring
 Wiki|dark|1440|missing|.hd-vsep
 Wiki|dark|1440|missing|.hl
 Wiki|dark|1440|missing|.k-fn
@@ -4354,6 +4381,7 @@ Wiki|dark|1440|style|.callout|backgroundColor
 Wiki|dark|1440|style|.callout|borderTopColor
 Wiki|dark|1440|style|.ctitle|borderTopColor
 Wiki|dark|1440|style|.ctitle|color
+Wiki|dark|1440|style|.hd-thumb|boxShadow
 Wiki|dark|1440|style|.logo|transitionDuration
 Wiki|dark|1440|style|.logo|transitionProperty
 Wiki|dark|1440|style|.logo|transitionTimingFunction
@@ -4370,6 +4398,7 @@ Wiki|light|1440|missing|.cb-h
 Wiki|light|1440|missing|.dot
 Wiki|light|1440|missing|.fn
 Wiki|light|1440|missing|.g
+Wiki|light|1440|missing|.hd-ring
 Wiki|light|1440|missing|.hd-vsep
 Wiki|light|1440|missing|.hl
 Wiki|light|1440|missing|.k-fn
@@ -4389,6 +4418,7 @@ Wiki|light|1440|style|.callout|backgroundColor
 Wiki|light|1440|style|.callout|borderTopColor
 Wiki|light|1440|style|.ctitle|borderTopColor
 Wiki|light|1440|style|.ctitle|color
+Wiki|light|1440|style|.hd-thumb|boxShadow
 Wiki|light|1440|style|.logo|transitionDuration
 Wiki|light|1440|style|.logo|transitionProperty
 Wiki|light|1440|style|.logo|transitionTimingFunction
@@ -4403,6 +4433,7 @@ Writing|dark|1440|missing|.chip
 Writing|dark|1440|missing|.dot
 Writing|dark|1440|missing|.ghost
 Writing|dark|1440|missing|.h
+Writing|dark|1440|missing|.hd-ring
 Writing|dark|1440|missing|.hd-vsep
 Writing|dark|1440|missing|.selbtn
 Writing|dark|1440|missing|.sm
@@ -4413,6 +4444,7 @@ Writing|dark|1440|style|.av|transitionDuration
 Writing|dark|1440|style|.av|transitionProperty
 Writing|dark|1440|style|.av|transitionTimingFunction
 Writing|dark|1440|style|.frow|lineHeight
+Writing|dark|1440|style|.hd-thumb|boxShadow
 Writing|dark|1440|style|.logo|transitionDuration
 Writing|dark|1440|style|.logo|transitionProperty
 Writing|dark|1440|style|.logo|transitionTimingFunction
@@ -4429,6 +4461,7 @@ Writing|light|1440|missing|.chip
 Writing|light|1440|missing|.dot
 Writing|light|1440|missing|.ghost
 Writing|light|1440|missing|.h
+Writing|light|1440|missing|.hd-ring
 Writing|light|1440|missing|.hd-vsep
 Writing|light|1440|missing|.selbtn
 Writing|light|1440|missing|.sm
@@ -4439,6 +4472,7 @@ Writing|light|1440|style|.av|transitionDuration
 Writing|light|1440|style|.av|transitionProperty
 Writing|light|1440|style|.av|transitionTimingFunction
 Writing|light|1440|style|.frow|lineHeight
+Writing|light|1440|style|.hd-thumb|boxShadow
 Writing|light|1440|style|.logo|transitionDuration
 Writing|light|1440|style|.logo|transitionProperty
 Writing|light|1440|style|.logo|transitionTimingFunction
@@ -4469,7 +4503,17 @@ Zen|dark|1440|missing|.zroot
 Zen|dark|1440|missing|.zrow
 Zen|dark|1440|style|.on|backgroundColor
 Zen|dark|1440|style|.on|borderTopColor
+Zen|dark|1440|style|.on|borderTopLeftRadius
+Zen|dark|1440|style|.on|boxShadow
 Zen|dark|1440|style|.on|color
+Zen|dark|1440|style|.on|columnGap
+Zen|dark|1440|style|.on|fontFamily
+Zen|dark|1440|style|.on|paddingLeft
+Zen|dark|1440|style|.on|paddingRight
+Zen|dark|1440|style|.on|position
+Zen|dark|1440|style|.on|rowGap
+Zen|dark|1440|style|.on|transitionDuration
+Zen|dark|1440|style|.on|transitionProperty
 Zen|dark|1440|style|.open|backgroundColor
 Zen|dark|1440|style|.open|borderBottomWidth
 Zen|dark|1440|style|.open|borderLeftWidth
@@ -4492,6 +4536,7 @@ Zen|dark|1440|style|.rdl-fab|boxShadow
 Zen|dark|1440|style|.rdl|columnGap
 Zen|dark|1440|style|.rdl|rowGap
 Zen|dark|1440|style|.zen-bar|position
+Zen|dark|1440|tag|.on
 Zen|light|1440|missing|.cap
 Zen|light|1440|missing|.cur
 Zen|light|1440|missing|.dim
@@ -4510,7 +4555,17 @@ Zen|light|1440|missing|.zroot
 Zen|light|1440|missing|.zrow
 Zen|light|1440|style|.on|backgroundColor
 Zen|light|1440|style|.on|borderTopColor
+Zen|light|1440|style|.on|borderTopLeftRadius
+Zen|light|1440|style|.on|boxShadow
 Zen|light|1440|style|.on|color
+Zen|light|1440|style|.on|columnGap
+Zen|light|1440|style|.on|fontFamily
+Zen|light|1440|style|.on|paddingLeft
+Zen|light|1440|style|.on|paddingRight
+Zen|light|1440|style|.on|position
+Zen|light|1440|style|.on|rowGap
+Zen|light|1440|style|.on|transitionDuration
+Zen|light|1440|style|.on|transitionProperty
 Zen|light|1440|style|.open|backgroundColor
 Zen|light|1440|style|.open|borderBottomWidth
 Zen|light|1440|style|.open|borderLeftWidth
@@ -4533,3 +4588,4 @@ Zen|light|1440|style|.rdl-fab|boxShadow
 Zen|light|1440|style|.rdl|columnGap
 Zen|light|1440|style|.rdl|rowGap
 Zen|light|1440|style|.zen-bar|position
+Zen|light|1440|tag|.on

@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-13 — Header area tabs redesigned (Header and Mobile boards)
+- **Each area tab leads with a line icon in its own colour** (Articles, Series, Wiki, Explore; Library, Analytics, Settings in admin), drawn in anneal's 16-grid, 1.4-stroke language. Only the current area swaps its icon for the read-progress ring, and only when it has progress, so no tab shows an empty ring. The other tabs keep a mono count (`0/3`).
+- **The current tab is a soft accent-tinted thumb that slides between tabs** (anneal's tinted pill) instead of a near-black block with an underline. The ring fills over 0.7 s when its count changes; both are time-based and switch off under reduced motion.
+- **Grouping:** the reading areas share one capsule and Explore (a canvas, not a list) sits in its own, replacing the lone divider.
+- **Tooltips and names:** hovering or focusing a tab says what the count means ("Articles · 9 of 25 read", "Series · 1 of 3 finished"), and that sentence is its accessible name. The names follow the labels set in Settings → Navigation.
+- **Phone dock:** icons only, and the current area opens to its name and count (no scrolling row, no scrollbar). The admin dock uses the same icons instead of text glyphs.
+- Boards changed: `Header`, `Mobile`, `Mobile2`, and `folio.css` (`.hd-areas`, `.hd-ag`, `.hd-thumb`, `.hd-aicon`, `.hd-ring`, `.dock`). Parity baseline updated for the tab ring (the board sample data has reading progress; an empty local database does not).
 ## 2026-12-13 — Reading panel fixed; the reading pill moves anywhere
 - **Aa panel no longer overflows**: the panel's single grid column grew to the Ambient caption's width, so Width, Font, Lines and Notes ran past the right edge. One `minmax(0, 1fr)` column, a truncating caption ("dim the page") and a viewport-capped, scrollable panel fix it at every width.
 - **Size is a drawn slider** (`components/ui/Slider.tsx`, `.k-rng`): visible track, fill and thumb, drag, tap, arrow, Page and Home/End keys; the native range input (no track in some browsers) is gone, and the Appearance width sliders use it too.

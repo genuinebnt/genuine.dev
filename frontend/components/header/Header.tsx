@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { adminList } from "../../lib/admin/client";
 import { API, getNavSummary, getNavigation } from "../../lib/api";
 import { useSignedIn } from "../../lib/auth/useSignedIn";
@@ -23,6 +23,7 @@ import {
   readableSlug,
   tabsFor,
   type AdminArea,
+  type HeaderArea,
   type NavSummary,
   type NavigationSettings,
   type PublicArea,
@@ -35,7 +36,8 @@ import { isLightTheme, setSessionMode } from "../../lib/theme";
 import { HeaderClock } from "./HeaderClock";
 import { HeaderTimer } from "./HeaderTimer";
 import Notifications from "./Notifications";
-import { Dock } from "./Dock";
+import { AreaMark } from "./AreaMark";
+import { Dock, type DockArea } from "./Dock";
 import { ReaderBar } from "./ReaderBar";
 import { ThemePicker } from "./ThemePicker";
 import { crumbSteps } from "../../lib/breadcrumbs";
@@ -105,6 +107,65 @@ function MoonIcon() {
   );
 }
 
+type AreaPill = DockArea & { place: boolean };
+
+/**
+ * The header's area tabs (Header board): reading areas in one capsule and the canvas (Explore) in
+ * another. One tinted thumb slides to the current tab, so moving between areas reads as one motion.
+ */
+function AreaTabs({ pills, current }: { pills: AreaPill[]; current: HeaderArea }) {
+  const nav = useRef<HTMLElement>(null);
+  const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
+  const measure = pills.map((pill) => `${pill.id}${pill.small}`).join();
+  useLayoutEffect(() => {
+    const place = () => {
+      const box = nav.current;
+      const on = box?.querySelector<HTMLElement>("a.on");
+      if (!box || !on) return setThumb(null);
+      const at = on.getBoundingClientRect();
+      setThumb({ x: Math.round(at.left - box.getBoundingClientRect().left), w: Math.round(at.width) });
+    };
+    place();
+    // Label widths change when the web font arrives and when the counts load.
+    void document.fonts?.ready.then(place);
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [current, measure]);
+
+  const color = pills.find((pill) => pill.id === current)?.color ?? "var(--acc)";
+  const group = (place: boolean) => pills.filter((pill) => pill.place === place);
+  return (
+    <nav className="hd-areas" ref={nav} aria-label="Areas">
+      {thumb && <span className="hd-thumb" style={{ transform: `translateX(${thumb.x}px)`, width: thumb.w, "--tc": color } as CSSProperties} />}
+      {[group(false), group(true)].map(
+        (members, index) =>
+          members.length > 0 && (
+            <span className="hd-ag" key={index}>
+              {members.map((pill) => {
+                const on = pill.id === current;
+                return (
+                  <Link
+                    key={pill.id}
+                    className={on ? "on" : ""}
+                    href={pill.href}
+                    aria-current={on ? "page" : undefined}
+                    aria-label={pill.tip}
+                    data-tip={pill.tip}
+                    style={{ "--c": pill.color } as CSSProperties}
+                  >
+                    <AreaMark id={pill.id} ring={pill.ring} color={pill.color} current={on} />
+                    {pill.label}
+                    {pill.small && <small>{pill.small}</small>}
+                  </Link>
+                );
+              })}
+            </span>
+          ),
+      )}
+    </nav>
+  );
+}
+
 /**
  * The site header (docs/redesign Header board): fixed, two tiers, the same on every page.
  * Public pages show the reader's areas with read-progress rings; /admin shows the owner's.
@@ -167,7 +228,7 @@ export default function Header() {
     document.querySelector(".hd-t2 .hd-tabs a.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [current?.href]);
 
-  const pills = admin
+  const pills: AreaPill[] = admin
     ? (Object.keys(ADMIN_AREAS) as AdminArea[]).map((id) => ({
         id,
         label: ADMIN_AREAS[id].label,
@@ -175,20 +236,26 @@ export default function Header() {
         color: ADMIN_AREAS[id].color,
         ring: 0,
         small: "",
-        separated: false,
+        tip: ADMIN_AREAS[id].label,
+        place: false,
       }))
     : navigation.areas
         .filter((setting) => setting.enabled)
-        .map((setting) => ({
-          id: setting.area,
-          label: areaLabel(setting.area, navigation),
-          href: PUBLIC_AREAS[setting.area].href,
-          color: PUBLIC_AREAS[setting.area].color,
-          ring: ringsByArea?.[setting.area].ring ?? 0,
-          small: ringsByArea?.[setting.area].small ?? "",
-          // Explore is a different kind of place (a canvas, not a list), so the board sets it apart.
-          separated: setting.area === "explore",
-        }));
+        .map((setting) => {
+          const label = areaLabel(setting.area, navigation);
+          const progress = ringsByArea?.[setting.area];
+          return {
+            id: setting.area,
+            label,
+            href: PUBLIC_AREAS[setting.area].href,
+            color: PUBLIC_AREAS[setting.area].color,
+            ring: progress?.ring ?? 0,
+            small: progress?.small ?? "",
+            tip: progress ? `${label} · ${progress.tip}` : label,
+            // Explore is a different kind of place (a canvas, not a list), so the board sets it apart.
+            place: setting.area === "explore",
+          };
+        });
 
   const chips: Chip[] = admin
     ? adminCounts
@@ -267,25 +334,7 @@ export default function Header() {
               )}
             </Link>
             {area !== "home" && <b className="hd-title">{place?.here ?? areaLabel(area, navigation)}</b>}
-            <nav className="hd-areas" aria-label="Areas">
-              {pills.map((pill) => (
-                <span key={pill.id} style={{ display: "contents" }}>
-                  {pill.separated && <span className="hd-asep" aria-hidden="true" />}
-                  <Link
-                    className={pill.id === area ? "on" : ""}
-                    href={pill.href}
-                    aria-current={pill.id === area ? "page" : undefined}
-                    style={{ "--c": pill.color } as CSSProperties}
-                  >
-                    {!admin && (
-                      <span className="hd-ring" style={{ "--p": pill.ring, "--c": pill.color } as CSSProperties} aria-hidden="true" />
-                    )}
-                    {pill.label}
-                    {pill.small && <small>{pill.small}</small>}
-                  </Link>
-                </span>
-              ))}
-            </nav>
+            <AreaTabs pills={pills} current={area} />
           </div>
 
           {widgets.search && (
