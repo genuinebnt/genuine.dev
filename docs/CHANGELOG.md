@@ -25,6 +25,11 @@ code changes both go here so the history is complete.
 ## 2026-12-14 — Code projects added to the improvement plan
 - **`docs/IMPROVEMENT-PLAN.md` §10e and work package CP**: the multi-file code block (ADR-111) is planned as six ordered steps: fence change markers, fenced code as a parser node, the reader, the editor with its file explorer, VS Code project import, and Run for projects. It shares its change markers with the 10d diff-markers item, so they are built once. Design stays in `docs/redesign/CODEBASE.md`.
 
+## 2026-12-17 — Agent: recommended answers adopted, P0 read-only findings (nothing built)
+- **Decisions** (COMPANION §8): the recommended option of each open question adopted, including auto-apply on drafts (off by default), staged edits on live posts with a working copy, proposal-only appearance, `:::steps` as a new directive, `desc` for fallbacks, a phase-6 preview service, start at P0.
+- **AGENT-SPIKE.md**: `rig-agent` 0.46 can pause (step-driven, serializable, resumable) and takes cache points, so the fallback is dropped; sqlx 0.9 migrator can use its own table; dyn ports need boxed futures; the VM is 2 vCPU, so pool sizes are lowered. CPU architecture and live latency remain unverified.
+- **AGENT-THREATS.md** and **AGENT-ROLLOUT.md** added.
+
 ## 2026-12-17 — Agent plan: threat model, rollout, first run, data lifecycle, guide, more features (nothing built)
 - **AGENT-PLAN §46 to §51**: a 16-row threat model with a control and a test per row; rollout order with flags, shadow stage, rollback and kill criteria; first-run flow with demo rows (`is_demo`); backup, restore, export and retention for agent data; documentation deliverables; ten more features (review-link triage, error explainer, reader feedback insights, performance insights, newsletter co-pilot, text capture, quality trends, version watch, link rot guard, anneal reuse).
 - **Excluded by the owner:** anything voice, dictation or listening; the audio-edition idea was removed from the ideas bank.
