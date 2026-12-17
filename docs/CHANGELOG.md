@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent: build protocol (owner rule) as a repo skill
+- **`.claude/skills/agent-build/SKILL.md`:** read the plan item, its dependencies and the board before writing; check the code as it is; stop where the plan and the code disagree; tick the checklist (item section and §29) in the same change, only for what was verified; update CHANGELOG, INDEX, ARCHITECTURE. Plan §0 states the rule.
+
+## 2026-12-18 — Agent: durable undo and redo, resume, retry, messages, assistant throughout the app (plan §56, architecture §27)
+- **Board section "Undo, resume, retry, messages":** the what-changed journal with Undo, Undo to here and Undo what applies; an interrupted run with Retry this step, Resume and Run again; six toasts in one voice; notification routing; and a matrix of where the assistant is reachable on every admin page.
+- **Plan §56:** `action_journal` (undo is an inverse entry, redo is undoing the undo, conflicts never overwrite newer text), worker leases and drain-on-deploy resume, four retry layers with a circuit breaker and never-retry rules, a message catalogue with a three-part test, in-app-only notifications, and three integration mechanisms (context provider, action registry, event stream). Architecture §27 has the sequence and state diagrams.
+
 ## 2026-12-18 — Agent: library, memory, sessions, agent-built skills and a review agent (plan §54-55, architecture §26)
 - **Board section "Library, memory, sessions":** Library navigation, memory list with a clean-up wizard and Forget by scope, an agent-drafted skill awaiting approval (diff, checks), a toolset-from-chat flow, many sessions at once with a clear dialog, and a table of how much the assistant may add on its own.
 - **Plan §54:** memory cleaning with 30-day Trash and deletion that reaches embeddings, search and caches; sessions as parallel actors with four-way clearing; skills, prompts, toolsets and specs as versioned data the assistant can draft but you turn on; web search as a budgeted tool; new tools stay a reviewed pull request.
