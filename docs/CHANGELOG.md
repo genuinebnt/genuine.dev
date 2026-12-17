@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent: library, memory, sessions, agent-built skills and a review agent (plan §54-55, architecture §26)
+- **Board section "Library, memory, sessions":** Library navigation, memory list with a clean-up wizard and Forget by scope, an agent-drafted skill awaiting approval (diff, checks), a toolset-from-chat flow, many sessions at once with a clear dialog, and a table of how much the assistant may add on its own.
+- **Plan §54:** memory cleaning with 30-day Trash and deletion that reaches embeddings, search and caches; sessions as parallel actors with four-way clearing; skills, prompts, toolsets and specs as versioned data the assistant can draft but you turn on; web search as a budgeted tool; new tools stay a reviewed pull request.
+- **Plan §55:** a review agent for screenshots (deterministic detectors first, vision second) that fixes content through proposals and hands product-code bugs to a development agent as a brief; architecture §26 has the lifecycle, clearing and review-loop diagrams.
+
 ## 2026-12-18 — Fence change markers (code projects, step CP0)
 - **`ins="11"` and `del="9-10"` on a code fence** mark added and removed lines like `highlight=` does, with a green or red edge, a `+` or `−` in the gutter, and hidden "added," / "removed," text for screen readers, so colour is never the only cue. Also works on `ansi` fences.
 - **A fence attribute name must now start a word**, so `del=` no longer matches inside `model="…"`.

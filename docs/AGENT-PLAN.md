@@ -2044,3 +2044,75 @@ Asked on 2026-12-18: loading icons, animations and effects, never looking stuck 
 - [ ] P2 `run_stats` and ETA ranges; C2 plan first; C4 partial results; C8 follow-up chips; C11 slash previews
 - [ ] P3 C6 scrub the run; C7 drag in and out; C9 compare answers; C10 warm start
 - [ ] P2 Reduced-motion and screen-reader pass; light theme and 390 px check of the board section
+
+## 54. Library, memory, sessions and agent-built skills
+
+Asked on 2026-12-18: agentic memory and agentic runs as features, multiple sessions and history that can be cleared along with memory cleaning, skills, prompts, tools and agent specs, and an agent that can create new skills, search the web, build new toolsets and add functionality from the UI. Board: `Agent.dc.html`, section "Library, memory, sessions". Most pieces exist in the plan as data and engine; this section makes them **screens you can open and control** and states exactly what the assistant may add on its own.
+
+**One Library in the Assistant page**, grouped: Work (Sessions, Runs), Knows (Memory, Skills, Prompts), Can do (Tools, Toolsets, Agents), Reaches (Web and servers). Settings (§42) keeps limits, permissions and models; the Library holds the things themselves.
+
+**Memory (§5 extended).**
+- A list with search, filters (all, proposed, always, scope) and per-item scope, source run, times used, last used and a **"why was this recalled"** link into the run trace. Approve, reject, edit, pin as always, add by hand.
+- **Clean up**: a wizard with four groups, each shown before anything changes: duplicates (merge, keep the newest wording), contradictions with a newer memory (you choose), unused for 90 days (stale), and superseded by the style sheet. Detection is deterministic first (embedding similarity and age) and uses a model only to word a merge. Nothing is removed on its own; accepted removals go to **Trash for 30 days**, then are deleted for good.
+- **Forget** by scope: this post, this series, everything. The dialog names counts and what stays. "Everything" offers an export first.
+- Deletion **propagates**: the memory's embedding, search entries and any semantic-cache entry derived from it are removed with it; the next backup rotation drops the old copy (§49).
+
+**Sessions (§41 extended).** Many sessions at once, each with its own context, scope (post, series, site, insight) and state: running, needs you, done, idle. Each runs as its own actor (§37); at most 3 run together on the current VM and the rest queue, visibly. Fork, pause, archive, pin. **Clear a session** is four separate ticks: messages and attachments, the session's working memory, run traces and costs (kept by default so spend and evals stay honest), and memories learned there (kept by default). Export first; Trash 30 days; search entries and cached answers go with the deletion. Retention for sessions and traces is a setting (§42, §49).
+
+**Skills, prompts, tools, toolsets, agents.**
+
+| Thing | What it is | Where it lives | Edit and test | Agent may draft it |
+|---|---|---|---|---|
+| Skill | Instructions for a kind of task (`SKILL.md`) | Built-in in the repo; custom in the database | Form or text, diff between versions, Test on sample tasks, lint | Yes, instructions only. It can never add a tool or a permission |
+| Prompt | System prompt parts and user slash-commands with variables | Same | Versions, diff, A/B on eval cases | Yes, same limits |
+| Tool | One capability with an effect class, tier and schema | Code (Rust) | Browse, usage stats, on or off (can only reduce power) | No. A new tool is code: a reviewed pull request (§43 lane B) |
+| Toolset | Saved steps over existing tools, plus allowed servers and sites | Database | Validate, dry run on recorded responses, permission summary | Yes: describe, draft, validate, dry run, "what it can do", turn on |
+| AgentSpec | A helper: role, model route, prompt, skills, tools, limits | TOML, in the database or the repo | Form and TOML, spec checks, eval status | Yes, as a draft; it can never raise its own tier or limits |
+
+Every item is versioned by content hash, a run records the versions it used, and **rolling back is choosing the previous version**. Import and export are `SKILL.md` and TOML text, through the same checks and the same turn-on step.
+
+**How much it may add on its own.** Memories always ask. Instruction-only skills and prompts and read-only toolsets ask by default; an optional setting "turn on and tell me" lets low-risk ones start, with Undo for 30 days. Anything that proposes edits, any agent spec, and mounting a server or site found by searching **always ask** (the owner approves the domain or server and pins its tool list; nothing is installed or run). New tools that do something new are not available from the UI. The ceiling is the same as §43: data the app already understands can be added live with approval; code goes through review and CI.
+
+**Web search.** A tool using the search provider the owner sets, with a daily budget, a domain allow and deny list, caching, and source chips. Results are labelled "from outside" and are data, never instructions (§24, §46). A run shows each search it made. The assistant may suggest a server or API it found; it can only propose mounting it.
+
+**Runs as a feature.** From Agents you can start a run (agent, input, scope, budget, dry run or real), watch it (§53), fork it from any step, save it as a workflow (§45) or mark it as an eval case.
+
+**Checklist**
+- [ ] P2 Memory page: list, filters, why-recalled link, approve, edit, pin, trash; Forget by scope with propagation to embeddings and caches; test that a forgotten memory is never recalled
+- [ ] P2 Clean up wizard: duplicate, contradiction, stale and superseded detectors (deterministic first); 30-day Trash and purge job
+- [ ] P2 Sessions list and states, clear dialog with four ticks, export first, fork, pause, archive; queue shown when more than 3 would run
+- [ ] P3 Skills and prompts: custom versions in the database, diff, Test, lint, rollback; "Make this a skill" from a chat; instruction-only enforcement test
+- [ ] P4 Toolsets: schema, validator, dry run with recorded responses, permission summary, turn on; test that a toolset cannot use a tool its agent may not use
+- [ ] P4 Agent specs UI: form and TOML, spec checks, eval status; test that a draft cannot raise its own ceiling
+- [ ] P4 Autonomy settings ("turn on and tell me" for low-risk drafts, Undo 30 days); import and export
+- [ ] P5 Web and servers: search provider and budget, allow and deny list, mounting proposals with pinned tool lists
+- [ ] P5 Start a run from Agents; fork, save as workflow, mark as eval case
+
+## 55. A review agent for screenshots, layout and code bugs
+
+Asked on 2026-12-18: an agent that reviews screenshots and fixes coding and layout bugs, because many screens have some. This extends the screenshot loop (§34) from the owner's posts to the whole product.
+
+**What it does.** For a chosen set of screens (every board, every route, or one) it renders each at 1440, 768 and 390 px, in dark and light, in the empty, loaded and error states the board draws, then reports findings with a severity, a screenshot crop with a box around the problem, the evidence and the likely cause.
+
+**Deterministic detectors first, vision second.** Cheap, exact checks run on the page itself: horizontal overflow, text clipped or overlapping, elements outside the viewport, zero-height or collapsed boxes, tap targets under 44 px, contrast below the target, missing labels and alt text, console errors and failed requests, layout shift, a CSS class defined twice with different meaning (the kind of clash that made a textarea 250 px tall on the board), raw colours outside tokens, and the **parity diff against the board**. Then a vision model looks at each screenshot for what rules miss (misalignment, odd spacing, hierarchy, a state that looks unfinished), and must cite what it saw. Findings are deduplicated and grouped by root cause, so one wrong class shows as one finding with its list of screens.
+
+**What it may fix.**
+
+| Where | Action |
+|---|---|
+| Your posts and pages (content) | Proposals in the editor, same accept flow as everything else (a broken directive, an image without alt text, a diagram that clips) |
+| The board mockups (`docs/redesign`) | A pull request prepared for you: the fix, the before and after screenshots, the parity result |
+| The product's code (`frontend/`, `backend/`) | **Not in the app.** It writes a **bug brief** (screens, evidence, cause, acceptance check) and prepares a pull request for a development agent, as §43 lane B. The app never edits its own running code. CI and the parity check are the gate |
+
+**Loop and limits.** Find, group, brief, a development agent fixes, re-render the same screens, compare; stop when findings are gone or after three rounds. It never "fixes" by loosening a detector or editing a baseline without it being the change under review. Every run is cost-capped and uses the preview service (P6) or a local Playwright run in CI.
+
+**Where it shows.** A "Screens" page in the Library lists runs with a grid of screenshots, findings on top, filters by severity and screen, and a "Create fix PR" button (prepare only). It can also run on a schedule as a workflow (§45), nightly against the latest build, and report in the inbox.
+
+**Checklist**
+- [ ] P3 Detector library (overflow, clipping, viewport, tap target, contrast, console, duplicate class, raw colour) as a CI script usable without a model; findings JSON format
+- [ ] P3 Screenshot matrix runner (sizes, themes, states) on the existing parity harness; crop and annotate
+- [ ] P4 Vision review step with cited evidence; grouping by root cause; a golden set of known bugs as an eval
+- [ ] P4 Content fixes as editor proposals; board fixes as a prepared pull request
+- [ ] P5 Bug brief generator and "Create fix PR" (prepare only); re-render and compare loop with a three-round limit
+- [ ] P5 Nightly workflow and inbox report; Screens page in the Library
+- [ ] P6 Run against the preview service so live routes are covered, not only the board
