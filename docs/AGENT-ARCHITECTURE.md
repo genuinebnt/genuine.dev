@@ -1035,3 +1035,75 @@ stateDiagram-v2
   Disabled --> Enabled: you re-enable
   Enabled --> Draft: new version
 ```
+
+## 24. Floating panel and page context
+
+The panel is mounted once in the admin shell. Pages do not own it; they register a context provider. Placement and persistence reuse the Companion's code (moved to `lib/floating/`).
+
+```mermaid
+flowchart LR
+  subgraph Shell["Admin app shell (stays mounted across routes)"]
+    PANEL["Assistant panel<br/>launcher, compact, expanded, docked, sheet"]
+    PLACE["placement and snap<br/>fx, fy, size, state, pin<br/>(localStorage)"]
+    REG["Context registry<br/>page id to provider"]
+    TRANS["Transcript, composer<br/>shared with Assistant page"]
+  end
+  subgraph Pages["Pages"]
+    ED["Editor<br/>selection, block"]
+    INS["Insights<br/>insight, facts"]
+    OTH["Analytics, Comments,<br/>Calendar, Settings"]
+  end
+  ED -->|register provider| REG
+  INS -->|register provider| REG
+  OTH -->|register provider| REG
+  REG -->|chip, removable| PANEL
+  PLACE <--> PANEL
+  PANEL --> TRANS
+  TRANS -->|send| API["POST message to a thread of runs"]
+  API -->|events| TRANS
+  API -->|proposal events| ACT["UI action layer<br/>shows the proposal on the block,<br/>card or setting"]
+  ACT --> ED
+  ACT --> INS
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> Launcher
+  Launcher --> Compact: click, Cmd+Shift+A, Ask about this
+  Compact --> Expanded: expand, double-click header
+  Expanded --> Compact: collapse
+  Compact --> Docked: drop in the dock zone
+  Expanded --> Docked: dock
+  Docked --> Compact: undock, drag out
+  Compact --> Launcher: minimise, Esc
+  Expanded --> Launcher: minimise
+  Docked --> Launcher: minimise
+  Launcher --> Sheet: phone width
+  Sheet --> Launcher: swipe down
+```
+
+Move and dock are compositor-only (`translate3d`); the panel is lazy-loaded on first open; the transcript is virtualised. See plan §52 for budgets.
+
+## 25. Heartbeats, progress and stall detection
+
+```mermaid
+sequenceDiagram
+  participant UI as Panel or page
+  participant API as Run stream
+  participant RT as Runtime step
+  UI->>API: send message
+  API-->>UI: accepted (optimistic tick becomes running)
+  RT->>API: step started (note)
+  loop every 5 s while the step runs
+    RT->>API: heartbeat (note, done, total?)
+    API-->>UI: heartbeat
+  end
+  RT->>API: partial result (card)
+  API-->>UI: partial result shown now
+  Note over UI: no heartbeat for 30 s
+  UI->>UI: show stalled, stop the ring, offer retry step, stop, trace
+  RT->>API: step finished
+  API-->>UI: step done, next step or proposal
+```
+
+The UI decides slow versus stuck from heartbeat age only. ETA is a p50 to p90 range from `run_stats`. See plan §53.
