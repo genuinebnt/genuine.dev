@@ -264,6 +264,172 @@
 .ag-q{display:grid;grid-template-columns:110px minmax(0,1fr) 170px;gap:12px;align-items:center;font:500 12px var(--mono);color:var(--mut)}
 .ag-q small{color:var(--dim);text-align:right}
 .ag-cr{display:grid;gap:10px}
+/* chatbot screen */
+.ag-cb{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:1140px;border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--bg);min-width:0}
+.ag-cb.sm{height:780px}
+.ag-cb .hd{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;border-bottom:1px solid var(--line2);background:var(--panel)}
+.ag-cb .hd b{font-size:14px;font-weight:600;color:var(--fg)}
+.ag-cb .hd .sp{flex:1}
+.ag-cb .fd{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:22px 0 8px;display:grid;gap:20px;align-content:start;position:relative}
+.ag-cb .fd::-webkit-scrollbar{display:none}
+.ag-cb .col{width:min(720px,100% - 40px);margin:0 auto;display:grid;gap:20px}
+.ag-cb .day{justify-self:center;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.ag-cb .me{justify-self:end;max-width:78%;padding:10px 14px;border-radius:16px 16px 4px 16px;background:var(--raise);color:var(--fg);font-size:14px;line-height:1.6}
+.ag-cb .me .at{display:inline-flex;align-items:center;height:20px;padding:0 7px;margin:0 2px;border-radius:6px;background:color-mix(in oklab,var(--vio) 14%,var(--raise));color:var(--vio);font:600 11.5px var(--mono)}
+.ag-cb .bot{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:start}
+.ag-cb .bot .av{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:color-mix(in oklab,var(--vio) 14%,var(--panel));color:var(--vio)}
+.ag-cb .bot .tx{display:grid;gap:10px;min-width:0;font-size:14px;line-height:1.7;color:var(--mut)}
+.ag-cb .bot .tx p{margin:0}
+.ag-cb .bot .tx b{color:var(--fg);font-weight:600}
+.ag-cb .bot .tx ol{margin:0;padding-left:20px;display:grid;gap:4px}
+.ag-cb .bot .tx ol li::marker{color:var(--vio);font-family:var(--mono)}
+.ag-cb .code{border:1px solid var(--line2);border-radius:10px;background:var(--inset);overflow:hidden}
+.ag-cb .code .ch{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border-bottom:1px solid var(--line2);font:500 11px var(--mono);color:var(--dim)}
+.ag-cb .code .ch .sp{flex:1}
+.ag-cb .code pre{margin:0;padding:10px 12px;font:500 12.5px/1.65 var(--code);color:var(--fg);overflow:hidden;white-space:pre}
+.ag-cb .code pre i{font-style:normal;color:var(--vio)}
+.ag-cb .code pre s{text-decoration:none;color:var(--dim)}
+.ag-cb .srcs{display:flex;flex-wrap:wrap;gap:6px}
+.ag-cb .acts{display:flex;align-items:center;gap:4px;margin-top:-2px}
+.ag-cb .acts .btn{color:var(--dim)}
+.ag-cb .acts .ag-cnt{margin-left:6px}
+.ag-cb .caret{display:inline-block;width:7px;height:15px;margin-left:2px;vertical-align:-2px;border-radius:2px;background:var(--vio);animation:ag-blink 1s steps(2,jump-none) infinite}
+.ag-cb .err{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid color-mix(in oklab,var(--bad) 40%,var(--line2));border-radius:10px;background:color-mix(in oklab,var(--bad) 6%,var(--bg));font-size:13px;color:var(--mut)}
+.ag-cb .jump{position:sticky;bottom:6px;justify-self:center;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font:600 11.5px var(--mono);color:var(--mut);box-shadow:0 10px 24px -12px var(--shadow)}
+.ag-cb .cmp{padding:6px 0 14px}
+.ag-cb .box{width:min(720px,100% - 40px);margin:0 auto;display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 18px 40px -26px var(--shadow)}
+.ag-cb .box textarea{width:100%;height:44px;min-height:0;padding:0;border:0;background:transparent;font:400 14px/1.6 var(--sans);color:var(--fg);resize:none;outline:0}
+.ag-cb .box .tb{display:flex;align-items:center;gap:8px;font:500 11px var(--mono);color:var(--dim)}
+.ag-cb .box .tb .sp{flex:1}
+.ag-cb .box .att{display:flex;gap:6px;flex-wrap:wrap}
+.ag-cb .send{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--vio);color:var(--on-acc)}
+.ag-cb .send.stop{background:var(--raise);color:var(--fg);border:1px solid var(--line)}
+.ag-cb .fine{text-align:center;font:500 11px var(--mono);color:var(--dim);padding-top:6px}
+.ag-cb .wel{width:min(720px,100% - 40px);margin:0 auto;display:grid;gap:8px;text-align:center;padding-top:56px}
+.ag-cb .wel h4{margin:0;font-size:28px;font-weight:800;letter-spacing:-.03em;color:var(--fg)}
+.ag-cb .wel p{margin:0;font-size:14px;color:var(--mut);line-height:1.6}
+.ag-cb .wel .ai-spark{justify-self:center;width:34px;height:34px;color:var(--vio)}
+.ag-cb .sug{width:min(720px,100% - 40px);margin:18px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ag-cb .sug button{display:grid;gap:4px;text-align:left;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);color:var(--mut);font-size:12.5px;line-height:1.5}
+.ag-cb .sug button b{color:var(--fg);font-size:13.5px;font-weight:600}
+.ag-cb .sug button:hover{background:var(--raise)}
+.ag-cb .rec{width:min(720px,100% - 40px);margin:18px auto 0;display:grid;gap:2px}
+.ag-cb .rec .ag-cnt{padding:0 2px 6px}
+.ag-cb .rec button{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;color:var(--mut);font-size:13px;text-align:left}
+.ag-cb .rec button:hover{background:var(--raise)}
+.ag-cb .rec button span:last-child{margin-left:auto;font:500 11px var(--mono);color:var(--dim)}
+.ag-cb.ph{height:780px;border-radius:30px;width:300px}
+.ag-cb.ph .hd{height:48px;padding:0 14px}
+.ag-cb.ph .col,.ag-cb.ph .box{width:calc(100% - 24px)}
+.ag-cb.ph .bot{grid-template-columns:22px minmax(0,1fr);gap:8px}
+.ag-cb.ph .bot .av{width:22px;height:22px;border-radius:7px}
+.ag-cb.ph .bot .tx{font-size:13px;line-height:1.6}
+.ag-cb.ph .me{max-width:88%;font-size:13px}
+.ag-cb.ph .box{border-radius:14px;padding:8px 10px}
+.ag-cb.ph .box textarea{height:34px;font-size:13px}
+.ag-cbs{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+@keyframes ag-blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ag-cb .caret{animation:none}}
+/* floating assistant panel */
+.ag-fl2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.ag-fv{position:relative;height:600px;border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--bg)}
+.ag-fv .bar{display:flex;align-items:center;gap:10px;height:40px;padding:0 14px;border-bottom:1px solid var(--line2);background:var(--panel);font:500 11px var(--mono);color:var(--dim)}
+.ag-fv .bar b{color:var(--fg);font-weight:600}
+.ag-fv .bar .sp{flex:1}
+.ag-fv .pg{padding:22px 28px;display:grid;gap:12px;max-width:430px}
+.ag-fv .pg h5{margin:0;font-size:22px;line-height:1.2;font-weight:800;letter-spacing:-.03em;color:var(--fg)}
+.ag-fv .pg p{margin:0;font-size:14px;line-height:1.7;color:var(--mut)}
+.ag-fv .pg .sk{height:9px;border-radius:5px;background:var(--raise)}
+.ag-fv .sel{position:relative;padding:6px 8px;margin:22px -8px 0;border-radius:8px;background:color-mix(in oklab,var(--vio) 12%,transparent);box-shadow:0 0 0 1.5px color-mix(in oklab,var(--vio) 55%,transparent)}
+.ag-fv .stb{position:absolute;left:8px;top:-36px;display:flex;align-items:center;gap:2px;height:30px;padding:0 4px;border:1px solid var(--line);border-radius:9px;background:var(--panel);box-shadow:0 12px 26px -14px var(--shadow);font:600 11.5px var(--sans);color:var(--mut)}
+.ag-fv .stb span{padding:0 8px}
+.ag-fv .stb .ask{display:inline-flex;align-items:center;gap:6px;height:22px;border-radius:6px;background:var(--vio);color:var(--on-acc)}
+.ag-fv .zone{position:absolute;right:8px;top:48px;bottom:8px;width:128px;border:1.5px dashed color-mix(in oklab,var(--vio) 60%,transparent);border-radius:12px;background:color-mix(in oklab,var(--vio) 6%,transparent);display:grid;place-items:center;text-align:center;font:600 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--vio)}
+.ag-fp{position:absolute;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;width:330px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 30px 60px -24px var(--shadow),0 0 0 1px color-mix(in oklab,var(--vio) 22%,transparent);overflow:hidden}
+.ag-fp .gh{display:flex;align-items:center;gap:8px;height:40px;padding:0 8px 0 10px;border-bottom:1px solid var(--line2);cursor:grab}
+.ag-fp .gh .gr{font:700 13px var(--mono);letter-spacing:-.2em;color:var(--dim)}
+.ag-fp .gh b{font-size:13px;font-weight:600;color:var(--fg)}
+.ag-fp .gh .sp{flex:1}
+.ag-fp .gh button{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font:600 12px var(--mono);color:var(--dim)}
+.ag-fp .gh button:hover{background:var(--raise);color:var(--fg)}
+.ag-fp .gh button.on{color:var(--vio);background:color-mix(in oklab,var(--vio) 12%,transparent)}
+.ag-fp .cx{display:flex;align-items:center;gap:6px;padding:8px 10px 0;font:500 11px var(--mono);color:var(--dim)}
+.ag-fp .bd{overflow:hidden;padding:10px;display:grid;gap:10px;align-content:start;font-size:13px;line-height:1.6;color:var(--mut)}
+.ag-fp .bd .me{justify-self:end;max-width:86%;padding:8px 12px;border-radius:14px 14px 4px 14px;background:var(--raise);color:var(--fg)}
+.ag-fp .ci{padding:8px 10px 10px;border-top:1px solid var(--line2);display:grid;gap:6px}
+.ag-fp .ci textarea{width:100%;height:36px;min-height:0;padding:0;border:0;background:transparent;font:400 13px/1.55 var(--sans);color:var(--fg);resize:none;outline:0}
+.ag-fp .ci .tb{display:flex;align-items:center;gap:6px;font:500 11px var(--mono);color:var(--dim)}
+.ag-fp .ci .tb .sp{flex:1}
+.ag-fp .rz{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,var(--dim) 55%,var(--dim) 62%,transparent 62%,transparent 74%,var(--dim) 74%,var(--dim) 81%,transparent 81%)}
+.ag-lau{position:absolute;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 12px;border:1px solid var(--line);border-radius:22px;background:var(--panel);box-shadow:0 18px 40px -18px var(--shadow);font:600 12.5px var(--sans);color:var(--fg)}
+.ag-lau .n{min-width:18px;height:18px;padding:0 5px;border-radius:9px;display:inline-grid;place-items:center;background:var(--vio);color:var(--on-acc);font:700 10.5px var(--mono)}
+.ag-cur2{position:absolute;width:16px;height:16px;color:var(--fg);filter:drop-shadow(0 4px 8px var(--shadow))}
+.ag-ins2{display:grid;gap:10px;padding:14px 18px;max-width:430px}
+.ag-ins2 .c{position:relative;display:grid;gap:4px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
+.ag-ins2 .c b{font-size:13.5px;color:var(--fg);font-weight:600}
+.ag-ins2 .c span{font-size:12.5px;color:var(--mut);line-height:1.5}
+.ag-ins2 .c .btn{justify-self:start;margin-top:4px}
+.ag-ins2 .c.on{border-color:color-mix(in oklab,var(--vio) 55%,var(--line2));box-shadow:0 0 0 3px color-mix(in oklab,var(--vio) 14%,transparent)}
+.ag-ladder{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.ag-ladder .t{display:grid;gap:8px}
+.ag-ladder .mv{position:relative;aspect-ratio:16/10;border:1px solid var(--line2);border-radius:10px;background:var(--inset);overflow:hidden}
+.ag-ladder .mv i{position:absolute;border:1.5px solid var(--vio);border-radius:6px;background:color-mix(in oklab,var(--vio) 16%,var(--panel))}
+.ag-ladder .mv .pgm{position:absolute;left:8px;top:8px;right:auto;width:40%;height:calc(100% - 16px);border:0;background:repeating-linear-gradient(var(--raise) 0 5px,transparent 5px 12px)}
+.ag-ladder b{font-size:13px;color:var(--fg);font-weight:600}
+.ag-ladder span{font-size:12px;color:var(--mut);line-height:1.5}
+@media (max-width:1100px){.ag-ladder{grid-template-columns:repeat(2,minmax(0,1fr))}.ag-fl2{grid-template-columns:minmax(0,1fr)}}
+/* alive, never stuck: compositor-only motion (transform and opacity) */
+.ag-lvg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ag-lv{display:grid;gap:10px;align-content:start;padding:14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);min-width:0}
+.ag-lv>b{font-size:13px;color:var(--fg);font-weight:600}
+.ag-lv>span.d{font-size:12.5px;color:var(--mut);line-height:1.55}
+.ag-lv .stage{display:grid;align-content:center;gap:8px;min-height:86px;padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--line2);overflow:hidden}
+.ag-spin{width:18px;height:18px;color:var(--vio);animation:ag-spin 2.4s linear infinite;display:inline-grid;place-items:center}
+.ag-spin svg{width:100%;height:100%}
+.ag-think{display:flex;align-items:center;gap:10px;font:500 12.5px var(--sans);color:var(--mut)}
+.ag-think small{font:500 11px var(--mono);color:var(--dim);margin-left:auto}
+.ag-sk{position:relative;height:10px;border-radius:5px;background:var(--raise);overflow:hidden}
+.ag-sk::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in oklab,var(--fg) 9%,transparent),transparent);transform:translateX(-100%);animation:ag-shim 1.5s var(--ease) infinite}
+.ag-wave{display:inline-flex;gap:4px;align-items:center;height:16px}
+.ag-wave i{width:6px;height:6px;border-radius:50%;background:var(--vio);animation:ag-wave 1.1s var(--ease) infinite}
+.ag-wave i:nth-child(2){animation-delay:.14s}.ag-wave i:nth-child(3){animation-delay:.28s}
+.ag-ind{position:relative;height:4px;border-radius:2px;background:var(--line2);overflow:hidden}
+.ag-ind::after{content:"";position:absolute;left:0;top:0;bottom:0;width:38%;border-radius:2px;background:var(--vio);animation:ag-ind 1.4s var(--ease) infinite}
+.ag-det2{position:relative;height:4px;border-radius:2px;background:var(--line2);overflow:hidden}
+.ag-det2 i{position:absolute;inset:0;border-radius:2px;background:var(--vio);transform-origin:left;transform:scaleX(.62)}
+.ag-rise{animation:ag-rise 2.8s var(--ease) infinite}
+.ag-land{animation:ag-land 3.2s var(--ease) infinite}
+.ag-flash{animation:ag-flash 3.2s var(--ease) infinite;border-radius:8px}
+.ag-ring2{position:relative;width:44px;height:44px;display:grid;place-items:center}
+.ag-ring2>svg{position:absolute;inset:0;width:44px;height:44px;transform:rotate(-90deg)}
+.ag-ring2 circle{fill:none;stroke-width:3;stroke-linecap:round}
+.ag-ring2 .tr{stroke:var(--line2)}
+.ag-ring2 .pg{stroke:var(--vio);stroke-dasharray:113;stroke-dashoffset:43}
+.ag-ring2 .sp{stroke:var(--vio);stroke-dasharray:30 83;transform-origin:center;animation:ag-spin 1.3s linear infinite}
+.ag-ring2 .ok{stroke:var(--grn);stroke-dasharray:113;stroke-dashoffset:0}
+.ag-ring2 .bad{stroke:var(--warn);stroke-dasharray:113;stroke-dashoffset:0}
+.ag-ring2 b{font:700 11px var(--mono);color:var(--fg)}
+.ag-lst{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.ag-lst .t{display:grid;gap:6px;justify-items:center;text-align:center;padding:12px 6px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
+.ag-lst .t b{font-size:12.5px;color:var(--fg);font-weight:600}
+.ag-lst .t span{font-size:11.5px;color:var(--mut);line-height:1.45}
+.ag-lst .badge{position:absolute;right:-2px;top:-2px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;display:grid;place-items:center;background:var(--vio);color:var(--on-acc);font:700 9.5px var(--mono);animation:ag-pop 2.6s var(--ease) infinite}
+.ag-big{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.ag-hb{display:grid;gap:0}
+.ag-hb .r{display:grid;grid-template-columns:96px 120px minmax(0,1fr);gap:12px;align-items:start;padding:9px 0;border-top:1px solid var(--line2);font-size:12.5px;color:var(--mut);line-height:1.5}
+.ag-hb .r:first-child{border-top:0}
+.ag-hb .r b{font:600 11.5px var(--mono);color:var(--fg)}
+.ag-hb .r em{font-style:normal;font:500 11.5px var(--mono);color:var(--dim)}
+@keyframes ag-spin{to{transform:rotate(360deg)}}
+@keyframes ag-shim{to{transform:translateX(100%)}}
+@keyframes ag-wave{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-5px);opacity:1}}
+@keyframes ag-ind{0%{transform:translateX(-100%)}100%{transform:translateX(280%)}}
+@keyframes ag-rise{0%{opacity:0;transform:translateY(8px)}12%,88%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes ag-land{0%{opacity:0;transform:translateY(10px) scale(.98)}14%{opacity:1;transform:translateY(-2px) scale(1.005)}22%,90%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes ag-flash{0%,8%{background:color-mix(in oklab,var(--vio) 0%,transparent)}16%{background:color-mix(in oklab,var(--vio) 22%,transparent)}60%,100%{background:transparent}}
+@keyframes ag-pop{0%,60%,100%{transform:scale(1)}70%{transform:scale(1.35)}80%{transform:scale(1)}}
+@media (max-width:1100px){.ag-lvg{grid-template-columns:repeat(2,minmax(0,1fr))}.ag-lst{grid-template-columns:repeat(2,minmax(0,1fr))}.ag-big{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.ag-spin,.ag-sk::after,.ag-wave i,.ag-ind::after,.ag-rise,.ag-land,.ag-flash,.ag-lst .badge,.ag-ring2 .sp{animation:none}.ag-ind::after{width:100%;opacity:.5}.ag-sk::after{display:none}}
 </style>
 </helmet>
 <div class="fx t-dark">
@@ -980,6 +1146,188 @@ Cite sections as [§ Heading].</textarea>
       <div class="ag-cell"><b style="color:var(--fg)">5 Defaults</b><span class="ag-cnt">Mode Edit · quality balanced · motion full</span><span class="why">Auto-apply and background suggestions stay off.</span><button class="btn xs go" type="button">Save</button></div>
     </div>
     <ul class="nt"><li>Empty states say what appears here and the one action to take: “No memories yet. Approve the ones it proposes, or add one with /remember.”</li><li>Example rows (a run, a memory, an insight, a workflow) are labelled <b>Example</b>, are never counted in any figure, and can be removed in one click under Data and privacy.</li></ul>
+  </section>
+
+  <!-- 30. chatbot screen -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assistant · chat screen</div>
+    <h3>The chat, like a chatbot you already know</h3>
+    <p class="why"><b>One centred column, your message on the right, the assistant on the left with no bubble.</b> It is the same thread of runs as the workspace above, just without the side panels. Steps stay one collapsed line, proposals are cards you accept, and the composer is the only thing fixed to the bottom.</p>
+    <div class="ag-cb">
+      <div class="hd"><button class="btn xs ghost" type="button" aria-label="Show history">☰ History</button><b>Plan the queue series</b><span class="chip" style="height:22px">balanced</span><span class="sp"></span><span class="ag-cnt">6.2k of 24k context</span><button class="btn xs ghost" type="button">Export</button><button class="btn xs" type="button">New chat</button></div>
+      <div class="fd">
+        <div class="col">
+          <span class="day">Today · 10:41</span>
+          <div class="me">Plan a three-part series on lock-free queues. Use <span class="at">@ABA-bug-notes</span> and keep my voice.</div>
+          <div class="bot"><span class="av"><span class="ai-spark" style="width:16px;height:16px"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span></span><div class="tx">
+            <div class="ag-run" style="margin:0"><div class="rh"><b>3 steps</b><span>Searched 6 posts · Read “ABA-bug-notes” · Drafted outline</span><span class="sp"></span><span>2.1 s · 2 ¢</span></div></div>
+            <p>Here is a plan that follows the order you found the bug in. Each part stands on its own and links forward.</p>
+            <ol><li><b>A bounded queue and its first race.</b> Start with the version that looks correct.</li><li><b>The ABA bug.</b> Why a counter is not enough, with your reproduction.</li><li><b>Tagged pointers and the benchmark.</b> The fix, then what it costs.</li></ol>
+            <div class="code"><div class="ch"><span>rust</span><span class="sp"></span><button class="btn xs ghost" type="button">Copy</button></div><pre>let head = <i>self</i>.head.load(<i>Acquire</i>);
+<s>// tag changes on every reuse, so a stale CAS fails</s>
+let next = pack(ptr, tag.wrapping_add(1));</pre></div>
+            <div class="srcs"><span class="chip" style="height:22px">from: Atomics cheat sheet</span><span class="chip" style="height:22px">from: ABA-bug-notes</span><span class="chip" style="height:22px">from: Memory ordering</span></div>
+            <div class="ag-prop"><div class="ph"><span class="tp" style="--c: var(--vio)">series plan</span><span class="sp"></span><span>3 drafts, unpublished</span></div><p>Creates three drafts with these outlines. Nothing is published.</p><div class="ag-tw"><button class="btn xs go" type="button">Create 3 drafts</button><button class="btn xs" type="button">Reject</button><button class="btn xs ghost" type="button">Tweak</button></div></div>
+            <div class="acts"><button class="btn xs ghost" type="button">Copy</button><button class="btn xs ghost" type="button">Regenerate</button><button class="btn xs ghost" type="button">Pin</button><button class="btn xs ghost" type="button">This was wrong</button><span class="ag-cnt">‹ 2 / 3 ›</span><span class="ag-cnt">2 ¢ · 1.9k tokens</span></div>
+          </div></div>
+          <div class="me">Also add a benchmark section to part 3, and a short intro I can reuse.<div class="srcs" style="margin-top:6px;justify-content:flex-end"><span class="chip" style="height:22px">bench-results.csv · 4 KB</span></div></div>
+          <div class="bot"><span class="av"><span class="ai-spark" style="width:16px;height:16px"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span></span><div class="tx"><div class="ag-run" style="margin:0"><div class="rh"><b>Working</b><span>Reading bench-results.csv</span><span class="sp"></span><span>0.6 s</span></div></div><p>Part 3 gets a section that compares the tagged version against the plain one at 1, 4 and 8 threads, using your numbers<span class="caret"></span></p></div></div>
+        </div>
+      </div>
+      <div class="cmp"><div class="box"><div class="att"><span class="tp" style="--c: var(--warn)">queued</span><span style="font-size:12.5px;color:var(--mut)">“Make part 1 shorter”</span><button class="btn xs ghost" type="button">Cancel</button></div><textarea aria-label="Message" placeholder="Message the assistant. @ to mention a post, / for commands"></textarea><div class="tb"><button class="btn xs ghost" type="button" aria-label="Attach">＋ Attach</button><button class="btn xs ghost" type="button">@</button><button class="btn xs ghost" type="button">/</button><div class="seg mono"><button type="button">Ask</button><button type="button" class="on">Edit</button><button type="button">Auto</button></div><span>balanced · about 3 ¢</span><span class="sp"></span><span>esc stops</span><span class="send stop" role="img" aria-label="Stop"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="2"/></svg></span></div></div><div class="fine">It can be wrong, and it never publishes. You press the last button.</div></div>
+    </div>
+    <div class="ag-cbs" style="grid-template-columns:minmax(0,1fr) 300px">
+      <div class="ag-cb sm">
+        <div class="hd"><button class="btn xs ghost" type="button">☰ History</button><b>New chat</b><span class="sp"></span><span class="chip" style="height:22px">Lock-free queue · open draft</span></div>
+        <div class="fd" style="align-content:start">
+          <div class="wel"><span class="ai-spark"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span><h4>What are you working on?</h4><p>I can see your open draft and your 42 published posts. Nothing is sent anywhere until you send a message.</p></div>
+          <div class="sug"><button type="button"><b>Plan a series</b>Turn an idea into parts and outlines</button><button type="button"><b>Review this draft</b>Claims, clarity and gaps, as proposals</button><button type="button"><b>Find posts to link</b>From your own writing</button><button type="button"><b>Ask about my readers</b>What the analytics say, in plain words</button></div>
+          <div class="rec"><span class="ag-cnt">Recent</span><button type="button"><span>Plan the queue series</span><span>12 min</span></button><button type="button"><span>Why did the Tue spike happen?</span><span>Tue</span></button><button type="button"><span>Pinned: voice rules</span><span>pinned</span></button></div>
+        </div>
+        <div class="cmp"><div class="box"><textarea aria-label="Message" placeholder="Message the assistant. @ to mention a post, / for commands"></textarea><div class="tb"><button class="btn xs ghost" type="button">＋ Attach</button><button class="btn xs ghost" type="button">@</button><button class="btn xs ghost" type="button">/</button><div class="seg mono"><button type="button">Ask</button><button type="button" class="on">Edit</button><button type="button">Auto</button></div><span class="sp"></span><span>⌘↵ send</span><span class="send" role="img" aria-label="Send"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span></div></div></div>
+      </div>
+      <div class="ag-cb ph">
+        <div class="hd"><button class="btn xs ghost" type="button" aria-label="History">☰</button><b>Plan the queue series</b><span class="sp"></span><button class="btn xs ghost" type="button" aria-label="New chat">＋</button></div>
+        <div class="fd" style="padding-top:14px">
+          <div class="col" style="gap:14px">
+            <div class="me">Shorten part 1 and keep the benchmark.</div>
+            <div class="bot"><span class="av"><span class="ai-spark" style="width:16px;height:16px"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span></span><div class="tx"><div class="ag-run" style="margin:0"><div class="rh"><b>2 steps</b><span class="sp"></span><span>1.4 s</span></div></div><p>Part 1 is now two sections. The benchmark stays in part 3.</p>
+            <div class="ag-prop"><div class="ph"><span class="tp" style="--c: var(--vio)">edit</span><span class="sp"></span><span>2 blocks</span></div><div class="ag-tw"><button class="btn xs go" type="button">Accept</button><button class="btn xs" type="button">Reject</button></div></div>
+            <div class="err">Could not reach the model.<button class="btn xs" type="button">Retry</button></div></div></div>
+          </div>
+        </div>
+        <div class="cmp"><div class="box"><textarea aria-label="Message" placeholder="Message the assistant"></textarea><div class="tb"><button class="btn xs ghost" type="button">＋</button><div class="seg mono"><button type="button">Ask</button><button type="button" class="on">Edit</button></div><span class="sp"></span><span class="send" role="img" aria-label="Send"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span></div></div></div>
+      </div>
+    </div>
+    <ul class="nt">
+      <li><b>States:</b> empty (greeting, four starters, recent), streaming (caret, Stop replaces Send), queued (shown above the composer, cancel any time), stopped (the partial answer stays, marked “stopped”), error (what failed and Retry), cap reached (small model without tools, reset date), offline (composer keeps the draft).</li>
+      <li><b>Attachments</b> are images and text or CSV files. They count toward the context meter and can be removed before sending. No voice input or audio, by decision.</li>
+      <li><b>Scrolling:</b> the page stays where you are while it streams; a “↓ Latest” pill appears when you scroll up and new text arrives. Reduced motion removes the caret blink.</li>
+      <li><b>Phone:</b> the same column in a full screen; History is a sheet; proposals keep Accept and Reject within reach of the thumb.</li>
+    </ul>
+  </section>
+
+  <!-- 31. floating assistant panel -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assistant · floating panel</div>
+    <h3>One panel that follows you, and knows the page you are on</h3>
+    <p class="why"><b>It floats above every admin page, drags anywhere, snaps to an edge and stays put when you move between pages.</b> The page hands it what you are looking at (a selection, an insight, a comment), so asking is one click, not a paste. It is the same thread as the Assistant page and the editor tab.</p>
+    <div class="ag-fl2" style="grid-template-columns:minmax(0,1fr)">
+      <div class="ag-fv" aria-label="Editor with the floating panel">
+        <div class="bar"><b>Editor</b><span>Lock-free queue · draft</span><span class="sp"></span><span class="ag-cnt">autosaved</span></div>
+        <div class="pg"><h5>Lock-free queues in practice</h5><div class="sk" style="width:90%"></div><p>A bounded queue is easy to get almost right. The trouble starts when a node is freed and reused while another thread still holds its old address.</p>
+          <div class="sel"><span class="stb"><span class="ask"><span class="ai-spark" style="width:14px;height:14px"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span> Ask</span><span>Rewrite</span><span>Explain</span><span>Source</span></span><p style="color:var(--fg)">A counter on the head pointer does not help, because the counter and the address can both wrap to a value that looks unchanged to the thread that was paused.</p></div>
+          <p>Tagging the pointer fixes it, at the price of a wider compare-and-swap.</p><div class="sk" style="width:70%"></div></div>
+        <div class="zone">Release to<br>dock here</div>
+        <div class="ag-fp" style="right:170px;top:84px;transform:translate3d(0,0,0) scale(1.01)"><div class="gh"><span class="gr" aria-hidden="true">⋮⋮</span><span class="ai-spark" style="width:14px;height:14px"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span><b>Assistant</b><span class="sp"></span><button type="button" aria-label="Pin to this page" class="on" title="Pinned, follows you to other pages">●</button><button type="button" aria-label="Dock right">⇥</button><button type="button" aria-label="Expand">⤢</button><button type="button" aria-label="Minimise">–</button></div><div class="cx"><span class="chip" style="height:22px;--c:var(--vio)">Looking at: ¶ 3 selected · Lock-free queue</span></div><div class="bd"><div class="me">Tighten this and keep the ABA example.</div><div class="ag-run" style="margin:0"><div class="rh"><b>2 steps</b><span>Read ¶ 3 · Rewrote</span><span class="sp"></span><span>1.1 s</span></div></div><div class="ag-prop"><div class="ph"><span class="tp" style="--c: var(--vio)">edit · ¶ 3</span><span class="sp"></span><span>−18 words</span></div><p>The block shows the change in place. Accept here or in the editor, it is the same card.</p><div class="ag-tw"><button class="btn xs go" type="button">Accept</button><button class="btn xs" type="button">Reject</button><button class="btn xs ghost" type="button">Tweak</button></div></div></div><div class="ci"><textarea aria-label="Message" placeholder="Message about this"></textarea><div class="tb"><button class="btn xs ghost" type="button">＋</button><button class="btn xs ghost" type="button">@</button><div class="seg mono"><button type="button">Ask</button><button type="button" class="on">Edit</button></div><span class="sp"></span><span>balanced · 2 ¢</span><span class="send" role="img" aria-label="Send" style="width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--vio);color:var(--on-acc)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span></div></div><span class="rz" aria-hidden="true"></span></div>
+        <span class="ag-cur2" style="right:340px;top:96px"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 1.5 13 7l-5 1.6L6.4 14z"/></svg></span>
+      </div>
+      <div class="ag-fv" aria-label="Insights page with the floating panel">
+        <div class="bar"><b>Insights</b><span>This week</span><span class="sp"></span><span class="ag-cnt">3 new</span></div>
+        <div class="ag-ins2">
+          <div class="c on"><span class="tp" style="--c: var(--vio)">Spike · Tue</span><b>Traffic doubled on Tuesday</b><span>Most of it came from one forum thread that links “Memory ordering”.</span><button class="btn xs go" type="button"><span class="ai-spark" style="width:14px;height:14px"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span> Ask about this</button></div>
+          <div class="c"><span class="tp" style="--c: var(--warn)">Gap · cadence</span><b>No post for 9 days</b><span>Your drafts: 3, two are close to done.</span><button class="btn xs" type="button">Ask about this</button></div>
+          <div class="c"><span class="tp" style="--c: var(--grn)">Reader signal</span><b>6 questions on “Tagged pointers”</b><span>Four are about the same step.</span><button class="btn xs" type="button">Ask about this</button></div>
+        </div>
+        <div class="ag-fp" style="right:14px;bottom:14px;width:300px;height:400px"><div class="gh"><span class="gr" aria-hidden="true">⋮⋮</span><span class="ai-spark" style="width:14px;height:14px"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span><b>Assistant</b><span class="sp"></span><button type="button" aria-label="Pin to this page" class="on" title="Pinned, follows you to other pages">●</button><button type="button" aria-label="Dock right">⇥</button><button type="button" aria-label="Expand">⤢</button><button type="button" aria-label="Minimise">–</button></div><div class="cx"><span class="chip" style="height:22px;--c:var(--vio)">Looking at: Insight · Tuesday spike</span></div><div class="bd"><div class="ag-run" style="margin:0"><div class="rh"><b>Context handed over</b><span class="sp"></span><span>0.4 k</span></div><div class="st"><i>✓</i><span>The insight and its 3 facts</span><small>exact</small></div><div class="st"><i>✓</i><span>Traffic by source, Mon to Wed</span><small>table</small></div></div><div class="me">Why did Tuesday spike, and should I write a follow-up?</div><span class="ag-cnt">Your question is filled in for you to edit. Nothing is sent until you press send.</span></div><div class="ci"><textarea aria-label="Message" placeholder="Edit the question, then send"></textarea><div class="tb"><button class="btn xs ghost" type="button">＋</button><button class="btn xs ghost" type="button">@</button><div class="seg mono"><button type="button">Ask</button><button type="button" class="on">Edit</button></div><span class="sp"></span><span>balanced · 2 ¢</span><span class="send" role="img" aria-label="Send" style="width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--vio);color:var(--on-acc)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span></div></div><span class="rz" aria-hidden="true"></span></div>
+      </div>
+    </div>
+    <h3 style="margin-top:8px;font-size:17px">The five states</h3>
+    <div class="ag-ladder">
+      <div class="t"><div class="mv"><i class="pgm"></i><i style="right:10px;bottom:10px;width:34px;height:14px;border-radius:7px"></i></div><b>Launcher</b><span>A 44 px pill with a count of proposals waiting. Drag it anywhere, even when closed.</span></div>
+      <div class="t"><div class="mv"><i class="pgm"></i><i style="right:10px;bottom:10px;width:30%;height:58%"></i></div><b>Compact</b><span>About 360 × 520. Quick questions and proposal cards, drawn over the page.</span></div>
+      <div class="t"><div class="mv"><i class="pgm" style="width:20%"></i><i style="left:30%;top:10%;width:62%;height:80%"></i></div><b>Expanded</b><span>Up to 720 wide and 80% tall: the chatbot screen, still floating, still draggable.</span></div>
+      <div class="t"><div class="mv"><i class="pgm" style="width:56%"></i><i style="right:0;top:0;bottom:0;width:30%;border-radius:0;border-width:0 0 0 1.5px"></i></div><b>Docked</b><span>Snaps to the right or left edge; the page makes room instead of being covered.</span></div>
+      <div class="t"><div class="mv" style="aspect-ratio:16/10"><i class="pgm"></i><i style="left:0;right:0;bottom:0;height:62%;border-radius:10px 10px 0 0"></i></div><b>Sheet</b><span>On phones: a bottom sheet you drag up to 90%, down to dismiss.</span></div>
+    </div>
+    <div class="ag-split">
+      <div class="ag-det"><b style="color:var(--fg)">Move, snap, stick</b>
+        <span class="ag-cnt">Grab the header or the launcher. A drag starts after 6 px, so a click is still a click.</span>
+        <ul class="nt"><li>Free placement, remembered per browser as a share of the free space (the Companion’s rule), so a different window size never loses it.</li><li><b>Snap:</b> within 24 px of an edge or corner it magnets and settles with a short spring; near the left or right edge a dashed zone offers <b>dock</b>.</li><li><b>Stick:</b> the pin keeps the panel where it is across every admin page, because it lives in the app shell, not in a page. Unpinned, it returns to the launcher on navigation.</li><li><b>Resize</b> from the corner or any edge, within a minimum of 300 × 280 and the viewport. <b>Double-click the header</b> to toggle compact and expanded.</li><li>Keyboard: <kbd>⌘⇧A</kbd> opens or focuses it, <kbd>Esc</kbd> minimises, arrow keys move it 16 px (64 with Shift), <kbd>Home</kbd> resets.</li></ul></div>
+      <div class="ag-det"><b style="color:var(--fg)">Smooth because only the compositor works</b>
+        <span class="ag-cnt">Budget: drag, dock and resize hold 60 fps at 1× CPU throttle, and 120 fps where the screen runs it.</span>
+        <ul class="nt"><li><b>Transforms only:</b> the panel is placed with <code>translate3d</code>, scaled and faded for open and close. No <code>top</code>, <code>left</code>, <code>width</code> or <code>height</code> changes while it moves.</li><li><b>One layer, briefly:</b> <code>will-change: transform</code> is set on pointer down and removed 150 ms after release, so idle memory stays small.</li><li><b>Pointer events with capture</b>, coalesced, applied once per frame from <code>requestAnimationFrame</code>; time-based spring so 60, 120 and 144 Hz feel the same.</li><li><b>Resize</b> writes the size on a frame, with <code>contain: layout paint</code> on the panel and <code>content-visibility</code> on old messages, so the page behind is not re-laid out.</li><li>The transcript is virtualised (only visible messages are in the DOM); streaming appends do not re-render earlier ones.</li><li>Reduced motion: no spring, no scale; it jumps to the snapped place.</li></ul></div>
+    </div>
+    <div class="ag-det"><b style="color:var(--fg)">What each page hands the panel</b>
+      <div class="ag-rcp" style="gap:0">
+        <div class="ag-tr th" style="grid-template-columns:150px minmax(0,1.3fr) minmax(0,1.4fr)"><span>Page</span><span>Handed over, as a chip you can remove</span><span>One-click asks</span></div>
+        <div class="ag-tr" style="grid-template-columns:150px minmax(0,1.3fr) minmax(0,1.4fr)"><b>Editor</b><span>Selection or the block, the open draft, its metadata</span><span>Rewrite, Explain, Source, Check claims, Review the draft (proposals land in the editor)</span></div>
+        <div class="ag-tr" style="grid-template-columns:150px minmax(0,1.3fr) minmax(0,1.4fr)"><b>Insights</b><span>The insight, its facts and the chart’s rows</span><span>Ask about this, Draft a follow-up, Why did this change</span></div>
+        <div class="ag-tr" style="grid-template-columns:150px minmax(0,1.3fr) minmax(0,1.4fr)"><b>Analytics</b><span>The range, the metric and the filter you are looking at</span><span>Explain this chart, Compare with last month</span></div>
+        <div class="ag-tr" style="grid-template-columns:150px minmax(0,1.3fr) minmax(0,1.4fr)"><b>Comments, review links</b><span>The comment, its passage and the thread</span><span>Draft a reply, Group similar notes, Create a fix proposal</span></div>
+        <div class="ag-tr" style="grid-template-columns:150px minmax(0,1.3fr) minmax(0,1.4fr)"><b>Calendar, Posts, Ideas</b><span>The slot, the post list filter or the idea</span><span>Suggest a slot, Find stale posts, Turn this idea into an outline</span></div>
+        <div class="ag-tr" style="grid-template-columns:150px minmax(0,1.3fr) minmax(0,1.4fr)"><b>Settings</b><span>The section you are in</span><span>Explain this setting, Show what would change (never changes it)</span></div>
+      </div>
+    </div>
+    <ul class="nt">
+      <li><b>Pages register context, the panel never scrapes.</b> Each page exposes a small provider (what is selected, what is open); the panel shows exactly that as a chip. Remove the chip and it is not sent.</li>
+      <li><b>Asks arrive as a prepared message, not a sent one.</b> “Ask about this” opens the panel with the context chip and a drafted question; you edit it and press send.</li>
+      <li><b>Proposals stay in place.</b> A proposal made from the panel shows on the block, card or setting it concerns, with the same Accept and Reject; the panel only lists them.</li>
+      <li><b>The reading Companion is separate.</b> This panel is for the owner in admin; it shares the placement code, not the data. Readers never see it.</li>
+      <li><b>Phones</b> get the launcher as a floating button above the dock and a sheet instead of a free panel.</li>
+    </ul>
+  </section>
+
+  <!-- 32. alive, never stuck -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assistant · loading, motion and long tasks</div>
+    <h3>Alive, never stuck</h3>
+    <p class="why"><b>Every wait says what is happening, how long it usually takes, and what you can do meanwhile.</b> Motion is only ever opacity and transform, so it costs the compositor, not the page. Every animation has a words-only twin for reduced motion and screen readers.</p>
+    <div class="ag-lvg">
+      <div class="ag-lv"><b>Thinking</b><div class="stage"><div class="ag-think"><span class="ag-spin"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg></span>Reading your draft<small>3.2 s</small></div><div class="ag-sk" style="width:92%"></div><div class="ag-sk" style="width:74%"></div></div><span class="d">Spark turns slowly, a plain-words label says the step, the timer starts after 2 s. Skeleton lines take the shape of the answer to come.</span></div>
+      <div class="ag-lv"><b>Streaming</b><div class="stage"><div style="font-size:13px;line-height:1.65;color:var(--mut)">Part 3 compares the tagged pointer against the plain one at 1, 4 and 8 threads<span class="caret" style="display:inline-block;width:7px;height:15px;margin-left:2px;vertical-align:-2px;border-radius:2px;background:var(--vio);animation:ag-blink 1s steps(2,jump-none) infinite"></span></div><span class="ag-wave" aria-hidden="true"><i></i><i></i><i></i></span></div><span class="d">Text arrives in chunks and the last words fade in. The dots show it is still going between chunks, so a pause never looks like a freeze.</span></div>
+      <div class="ag-lv"><b>Step with progress</b><div class="stage"><div class="ag-think"><span class="ag-spin"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg></span>Checking links<small>12 of 38</small></div><div class="ag-det2"><i style="transform:scaleX(.32)"></i></div><div class="ag-ind"></div></div><span class="d">Top bar: known total (determinate). Bottom bar: unknown length (indeterminate). Never a bar that fills and then waits at 99%.</span></div>
+      <div class="ag-lv"><b>Message arrives</b><div class="stage"><div class="ag-rise" style="padding:8px 12px;border-radius:14px 14px 4px 14px;background:var(--raise);color:var(--fg);font-size:13px;justify-self:end">Tighten ¶ 3, keep the example</div></div><span class="d">180 ms rise and fade. Your own message appears at once (optimistic), with “sending, running” ticks.</span></div>
+      <div class="ag-lv"><b>Proposal lands</b><div class="stage"><div class="ag-land ag-prop" style="margin:0"><div class="ph"><span class="tp" style="--c: var(--vio)">edit · ¶ 3</span><span class="sp"></span><span>−18 words</span></div><div class="ag-tw"><button class="btn xs go" type="button">Accept</button><button class="btn xs" type="button">Reject</button></div></div></div><span class="d">A small settle, no bounce. It appears on the block and in the panel as one card.</span></div>
+      <div class="ag-lv"><b>Accepted</b><div class="stage"><div class="ag-flash" style="padding:8px 10px;font-size:13px;color:var(--fg)">A counter on the head pointer does not help, because the address can wrap.</div><span class="ag-cnt">Undo · 8 s</span></div><span class="d">The changed block flashes once with the accent and an Undo toast follows. Nothing else moves.</span></div>
+    </div>
+    <h3 style="margin-top:8px;font-size:17px">The launcher shows the state even when the panel is closed</h3>
+    <div class="ag-lst"><div class="t"><span style="position:relative;display:inline-grid"><span class="ag-ring2" style="position:relative"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="tr" cx="22" cy="22" r="18"/></svg><span style="width:16px;height:16px;color:var(--dim);display:grid;place-items:center"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg></span></span></span><b>Idle</b><span>Just the spark. Quiet.</span></div><div class="t"><span style="position:relative;display:inline-grid"><span class="ag-ring2" style="position:relative"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="tr" cx="22" cy="22" r="18"/><circle class="sp" cx="22" cy="22" r="18"/></svg><span style="width:16px;height:16px;color:var(--vio);display:grid;place-items:center"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg></span></span></span><b>Working</b><span>Ring turns while a step runs. Click opens the run.</span></div><div class="t"><span style="position:relative;display:inline-grid"><span class="ag-ring2" style="position:relative"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="tr" cx="22" cy="22" r="18"/><circle class="pg" cx="22" cy="22" r="18"/></svg><b>62</b></span></span><b>Progress</b><span>Fills when the task knows its total, with the percent.</span></div><div class="t"><span style="position:relative;display:inline-grid"><span class="ag-ring2" style="position:relative"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="tr" cx="22" cy="22" r="18"/><circle class="pg" cx="22" cy="22" r="18"/></svg><span style="width:16px;height:16px;color:var(--vio);display:grid;place-items:center"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg></span></span><span class="badge">2</span></span><b>Needs you</b><span>A badge counts proposals waiting; it pulses once, never again.</span></div><div class="t"><span style="position:relative;display:inline-grid"><span class="ag-ring2" style="position:relative"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="tr" cx="22" cy="22" r="18"/><circle class="ok" cx="22" cy="22" r="18"/></svg><span style="color:var(--grn);display:grid"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span></span></span><b>Done</b><span>Ring closes and a check pops, then settles to idle after 6 s.</span></div><div class="t"><span style="position:relative;display:inline-grid"><span class="ag-ring2" style="position:relative"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="tr" cx="22" cy="22" r="18"/><circle class="bad" cx="22" cy="22" r="18"/></svg><b style="color:var(--warn)">!</b></span></span><b>Failed</b><span>Warm colour, says what failed, offers Retry in the panel.</span></div><div class="t"><span style="position:relative;display:inline-grid"><span class="ag-ring2" style="position:relative"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="tr" cx="22" cy="22" r="18"/><circle class="bad" cx="22" cy="22" r="18"/></svg><b style="color:var(--warn)">…</b></span></span><b>Stalled</b><span>No heartbeat for 30 s: the ring stops turning, the panel offers choices.</span></div></div>
+    <h3 style="margin-top:8px;font-size:17px">A task that takes minutes</h3>
+    <div class="ag-big">
+      <div class="ag-det">
+        <div class="ag-tw"><span class="ag-spin"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg></span><b style="color:var(--fg)">Checking the whole site before you publish</b><span class="sp" style="flex:1"></span><span class="ag-cnt">1 m 48 s · usually 2 to 4 min</span></div>
+        <div class="ag-det2" style="height:6px"><i style="transform:scaleX(.47)"></i></div>
+        <div class="ag-run" style="margin:0">
+          <div class="st"><i>✓</i><span>Rendered 42 posts</span><small>9 s</small></div>
+          <div class="st"><i>✓</i><span>Ran 6 code blocks</span><small>31 s</small></div>
+          <div class="st"><i class="run">·</i><span>Checking 38 links <small style="display:inline;margin-left:6px">12 of 38</small></span><small>now</small></div>
+          <div class="st"><i style="background:var(--line)"> </i><span>Reading the writing against your style sheet</span><small>next</small></div>
+          <div class="st"><i style="background:var(--line)"> </i><span>Writing the summary</span><small>next</small></div>
+        </div>
+        <div class="ag-prop"><div class="ph"><span class="tp" style="--c: var(--warn)">partial result</span><span class="sp"></span><span>so far</span></div><p>2 links are broken so far: “Atomics cheat sheet” (404) and the loom docs (moved). You can fix them now; the check keeps going.</p></div>
+        <div class="ag-tw"><button class="btn xs" type="button">Keep working, tell me when done</button><button class="btn xs ghost" type="button">Pause</button><button class="btn xs ghost" type="button">Stop</button><span class="ag-cnt">Last progress 2 s ago</span></div>
+      </div>
+      <div class="ag-det"><b style="color:var(--fg)">What the screen says, and when</b>
+        <div class="ag-hb">
+          <div class="r"><b>0 to 0.3 s</b><em>nothing</em><span>Your message appears. No spinner for something that finishes this fast.</span></div>
+          <div class="r"><b>0.3 to 2 s</b><em>spark and label</em><span>“Reading your draft”. Skeleton in the shape of the answer.</span></div>
+          <div class="r"><b>2 to 10 s</b><em>step line, timer</em><span>Each tool call is a line with its own time.</span></div>
+          <div class="r"><b>10 s and over</b><em>ETA, partials</em><span>“Usually 2 to 4 min”, from your last runs of this kind. Partial results appear as they are found.</span></div>
+          <div class="r"><b>30 s and over</b><em>keep working</em><span>Offer to continue in the background. The launcher ring keeps turning; you are told when it needs you.</span></div>
+          <div class="r"><b>3 min and over</b><em>still working</em><span>“Still working. Nothing is stuck, last progress 4 s ago.” Costs so far shown.</span></div>
+          <div class="r"><b>No heartbeat 30 s</b><em>stalled</em><span>The ring stops. “No progress for 30 s.” Choices: wait, retry this step, stop, see the trace. The words never claim it is working.</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="ag-split">
+      <div class="ag-det"><b style="color:var(--fg)">Why it never looks stuck (the mechanism)</b>
+        <ul class="nt"><li><b>A heartbeat every 5 s</b> from every running step, carrying a note and, when known, <code>done</code> and <code>total</code>. The UI tells <b>slow</b> (heartbeats arriving) from <b>stuck</b> (none for 30 s) and says which.</li><li><b>Partial results</b> are events too, so a long check shows what it has found.</li><li><b>ETA from history:</b> the median and 90th percentile of the last runs of the same agent and tool, shown as a range, never a made-up percentage.</li><li><b>Resumable:</b> close the tab and come back to the same screen, because the stream is a view of the log. The tab title shows the state: “(●) Checking links”.</li><li><b>Plan first</b> for work likely to exceed 30 s: the assistant shows the steps and a cost estimate, you edit or approve, then it runs.</li></ul></div>
+      <div class="ag-det"><b style="color:var(--fg)">Cheap by design</b>
+        <ul class="nt"><li>Only <code>transform</code> and <code>opacity</code> are animated, all on the compositor; no layout, no paint of the page behind.</li><li>At most one looping animation per visible message, and none when the tab is hidden or the panel is minimised.</li><li>Skeletons share one shimmer layer; the spark and ring use one CSS animation each, no JavaScript timer.</li><li>Timers and ETAs update once a second from one clock, not one per element.</li><li><b>Reduced motion:</b> no spin, shimmer or pop; the same information as words (“Working”, “12 of 38”) and a static ring.</li><li>Screen readers get a polite status line on each step change, never per token, and an alert when it needs you or fails.</li></ul></div>
+    </div>
+    <h3 style="margin-top:8px;font-size:17px">Ideas to make the chat feel built in</h3>
+    <div class="ag-lvg">
+      <div class="ag-lv"><b>Steer without stopping</b><span class="d">Typing during a run offers <b>Steer</b> (applied at the next step boundary) or <b>Queue</b> (runs after). “Also skip the code blocks” changes the run in flight.</span></div>
+      <div class="ag-lv"><b>Plan, edit, run</b><span class="d">For long work the plan is an editable list: remove a step, reorder, lower the cost, then run. Plans can be saved as a workflow (§45).</span></div>
+      <div class="ag-lv"><b>Scrub the run</b><span class="d">A finished run is a timeline you can drag back and forth to see what it read and why, with the proposals it made at each point.</span></div>
+      <div class="ag-lv"><b>Progress on the page too</b><span class="d">The block being checked gets the accent ring, margin chips show findings, the launcher ring and the tab title agree. You can leave the chat and still see the work.</span></div>
+      <div class="ag-lv"><b>Drag in, drag out</b><span class="d">Drag a post or block into the chat to mention it; drag an answer into the editor to drop it as a proposal at that spot, or onto a margin to pin it as a note.</span></div>
+      <div class="ag-lv"><b>Follow-up chips</b><span class="d">After an answer, two or three next asks drawn from what it just did (“Check the links in part 2”). One click drafts the message; you still press send.</span></div>
+      <div class="ag-lv"><b>Compare answers</b><span class="d">Regenerate can show two answers side by side, with a diff; keep one and the other stays as a branch.</span></div>
+      <div class="ag-lv"><b>Warm start</b><span class="d">While you type <code>/review</code> or an @mention, retrieval and the document are fetched ahead (no model call, no cost), so the first answer arrives sooner.</span></div>
+      <div class="ag-lv"><b>Slash previews</b><span class="d">The <code>/</code> menu shows what each command will do and its cost, and arrow keys preview the result shape as a skeleton before you choose.</span></div>
+    </div>
   </section>
 
   <!-- 24. architecture: reusable crates -->

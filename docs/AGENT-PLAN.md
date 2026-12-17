@@ -1950,3 +1950,97 @@ Extra capabilities from the "what else" pass (2026-12-17). Each builds on someth
 - [ ] P3 X1 Review-link triage with anchored grouping and draft replies; X3 reader feedback insights; X7 capture endpoint and idea-garden filing (text only)
 - [ ] P4 X2 error explainer and brief generator; X4 performance insights; X5 newsletter co-pilot (prepare only); X8 quality trends; X10 link rot proposals
 - [ ] P5 X6 anneal reuse decision; X9 version watch
+
+## 52. Chat screen and the floating panel
+
+Asked on 2026-12-18: a chat screen like a chatbot, and a floating panel that is draggable, expandable, movable and sticky, GPU-friendly, and tightly joined to the editor, insights and the other admin pages. Board: `Agent.dc.html`, sections "chat screen" and "floating panel". Builds on §41 (chat is a thread of runs) and the Companion's placement code (ADR-113).
+
+**One chat, three ways in** (answer to "⌘K or separate"): the **Assistant page** is the real chat; **⌘K** stays the one-question path with "Open as thread"; the **floating panel** and the editor tab show the same thread beside your work. One thread model, one transcript component, one composer.
+
+**Chat screen.** One centred column (720 px max), your message right in a soft bubble, the assistant left with no bubble, steps as one collapsed line, proposals as cards, code blocks with Copy, source chips. Composer: attach (images, text, CSV), `@`, `/`, mode, quality and cost estimate, Send that turns into Stop while running. States drawn: empty (greeting and four starters, recents), streaming, queued, stopped, error with Retry, cap reached, offline. No voice (ruled out).
+
+**Panel shell.** A single component mounted in the admin app shell (so it survives route changes), not in any page.
+
+| Part | Decision |
+|---|---|
+| States | Launcher (44 px pill with a proposals count), Compact (about 360 × 520), Expanded (up to 720 × 80%), Docked (left or right edge, the page makes room), Sheet (phones). One state machine; state and place are persisted per browser |
+| Placement | Reuse `lib/companion/placement.ts` (share-of-free-range `fx`, `fy`, clamping, arrow-key nudge) moved to a shared `lib/floating/`; the Companion imports it from there. Snap within 24 px of an edge or corner; a dashed zone offers dock near the left and right edges; a 6 px threshold keeps clicks as clicks |
+| Stick | A pin keeps it across admin pages; unpinned it returns to the launcher on navigation. Position and size are remembered per page type as well as globally |
+| Resize | Corner and edges, minimum 300 × 280, never off screen. Double-click the header toggles compact and expanded |
+| Keyboard | `⌘⇧A` open or focus, `Esc` minimise, arrows move 16 px (64 with Shift), `Home` reset, focus trap only when expanded and modal-like; focus returns to the element that opened it |
+| Phones | Floating button above the dock, bottom sheet draggable to 90%, no free placement |
+
+**Smoothness (GPU).** Move and dock with `translate3d` only, open and close with scale and opacity; no `top`, `left`, `width`, `height` written while moving. `will-change: transform` set on pointer down and removed 150 ms after release. Pointer capture, coalesced events, one write per frame in `requestAnimationFrame`, time-based spring (same feel at 60, 120, 144 Hz). Resize writes size once per frame with `contain: layout paint` on the panel and `content-visibility: auto` on old messages. The transcript is virtualised, streaming appends do not re-render earlier messages. Reduced motion: no spring or scale, it jumps to the snapped place. Budgets (bench gate, 1× CPU throttle): drag and dock hold 60 fps with no long task over 16 ms attributable to the panel; open to first paint under 100 ms; the panel adds no more than 60 KB gzipped to the admin bundle (lazy-loaded on first open); idle memory under 10 MB beyond the transcript.
+
+**Page awareness.** Each page registers a **context provider** (a small function returning what is selected or open) with a registry in the shell. The panel shows it as a chip the owner can remove; removed means not sent. Pages never get scraped.
+
+| Page | Handed over | One-click asks |
+|---|---|---|
+| Editor | Selection or block, the open draft, metadata | Rewrite, Explain, Source, Check claims, Review the draft |
+| Insights | The insight, its facts and rows | Ask about this, Draft a follow-up, Why did this change |
+| Analytics | Range, metric, filter | Explain this chart, Compare with last month |
+| Comments, review links | The comment, its passage, the thread | Draft a reply, Group similar notes, Create a fix proposal |
+| Calendar, Posts, Ideas | The slot, the list filter, the idea | Suggest a slot, Find stale posts, Turn this idea into an outline |
+| Settings | The section | Explain this setting, Show what would change (never changes it) |
+
+Rules: an "Ask about this" button opens the panel with the chip and a **drafted** question; nothing is sent until the owner presses send. A proposal made from the panel is shown on the block, card or setting it concerns, with the same Accept and Reject (the panel only lists them), through the UI action layer (§10 of the architecture doc). The reading Companion stays separate and shares only the placement code. Tier rules are unchanged: the panel has no publish, schedule, delete, send or deploy.
+
+**Accessibility.** The panel is a `role="complementary"` region (a `dialog` only when expanded over the page); the drag handle is a button with a keyboard alternative for every pointer gesture (move, dock, resize); live announcements are chunked, as in §41; contrast and focus rings follow the board; reduced motion is honoured.
+
+**Checklist**
+- [ ] P1 Move `placement.ts` and `usePlacement` to a shared `lib/floating/` with tests; the Companion keeps working (no behaviour change)
+- [ ] P1 Panel shell with the five states, state machine tests, persistence, pin, snap and dock; one transcript component shared with the Assistant page and editor tab (§41)
+- [ ] P1 Context provider registry; providers for the editor and Insights first, then Analytics, Comments, Calendar, Posts, Ideas, Settings
+- [ ] P1 "Ask about this" on insight cards and the editor selection toolbar (drafted question, chip, no auto-send)
+- [ ] P1 Bench gates: drag at 60 fps under 1× throttle, bundle 60 KB gz, lazy load; phone sheet check
+- [ ] P2 Keyboard and screen-reader pass; reduced motion; light theme and 390 px board check
+
+## 53. Alive, never stuck: loading, motion and long tasks
+
+Asked on 2026-12-18: loading icons, animations and effects, never looking stuck on long tasks, and more chat integration ideas. Board: `Agent.dc.html`, section "Alive, never stuck".
+
+**The rule.** Every wait says what is happening, how long it usually takes and what the owner can do meanwhile. A pause is never silent, and the words never claim progress that is not happening.
+
+**Time ladder (what the screen shows)**
+
+| Elapsed | Shown |
+|---|---|
+| under 0.3 s | nothing; the message appears at once (optimistic send, ticks sending then running) |
+| 0.3 to 2 s | spark and a plain-words label ("Reading your draft"); skeleton lines in the shape of the expected answer |
+| 2 to 10 s | one step line per tool call with its own time; timer |
+| over 10 s | usual duration as a range from history ("2 to 4 min"); partial results as they are found |
+| over 30 s | offer "keep working, tell me when done"; launcher ring keeps going; proposals raise a badge |
+| over 3 min | "Still working. Nothing is stuck, last progress 4 s ago." with cost so far |
+| no heartbeat for 30 s | stalled: ring stops, "No progress for 30 s"; choices wait, retry this step, stop, see the trace |
+
+**Mechanism.** The run log gains three event kinds beside the existing ones: `heartbeat` (every 5 s from each running step: note, optional `done` and `total`), `progress` (determinate steps) and `partial` (a result found early, shown as a card). The UI separates slow from stuck by heartbeat age only. ETA comes from a small `run_stats` table (p50 and p90 duration per agent and tool, last 30 runs), shown as a range and never as an invented percentage. Reopening the tab reattaches from the last event number (§41). The browser tab title and, in the panel, the launcher ring reflect the state.
+
+**Launcher states** (shown even when the panel is closed): idle, working, progress with percent, needs you (badge, pulses once), done (ring closes, check, back to idle after 6 s), failed (warm colour, says what failed), stalled.
+
+**Effects, all compositor-only (`transform`, `opacity`).** Spark turn, skeleton shimmer, wave dots between chunks, indeterminate and determinate bars (`scaleX`), message rise 180 ms, proposal settle (no bounce), accepted-block flash and an Undo toast. At most one looping animation per visible message; none when the tab is hidden or the panel is minimised; one shared clock for timers; no JavaScript timer per element. Reduced motion removes spin, shimmer and pop and keeps the same information as words and a static ring. Screen readers get a polite status per step change (never per token) and an alert when it needs the owner or fails.
+
+**Chat features this adds** (all prepare-only; none gains a publish, schedule, delete, send or deploy tool)
+
+| # | Feature | Notes | Phase |
+|---|---|---|---|
+| C1 | **Steer or queue** | Sending during a run offers Steer (applied at the next step boundary) or Queue. Needs a `steer` message kind the runtime reads between steps | P1 |
+| C2 | **Plan first** | For work likely over 30 s: show the steps and a cost estimate, the owner edits or approves, then it runs. A plan can be saved as a workflow (§45) | P2 |
+| C3 | **Keep working** | Background continuation with launcher ring, tab title and inbox item when it needs the owner or finishes | P1 |
+| C4 | **Partial results** | Long checks emit `partial` events as cards the owner can act on now | P2 |
+| C5 | **Progress on the page** | The block or card being worked on gets the accent ring and margin chips; the launcher and tab title agree | P1 |
+| C6 | **Scrub the run** | A finished run as a draggable timeline showing what it read and the proposals made at each point (from the append-only log) | P3 |
+| C7 | **Drag in and out** | Drag a post or block into the chat to mention it; drag an answer into the editor as a proposal at that spot or onto a margin as a note | P3 |
+| C8 | **Follow-up chips** | Two or three next asks from what the run just did; a click drafts the message, the owner sends | P2 |
+| C9 | **Compare answers** | Regenerate shows two answers with a diff; the other is kept as a branch (§41) | P3 |
+| C10 | **Warm start** | While typing `/review` or an @mention, fetch retrieval and the document ahead. No model call, no cost; must not exceed the idle budget | P3 |
+| C11 | **Slash previews** | The `/` menu shows each command's effect and cost, and previews the result shape as a skeleton | P2 |
+
+**Budgets (bench gates).** First visible feedback within 100 ms of pressing send; heartbeat jitter under 1 s; a looping animation costs under 1% of one core when visible and zero when hidden; the stalled state appears within 35 s of the last heartbeat; closing and reopening the tab mid-run shows the same step within 500 ms.
+
+**Checklist**
+- [ ] P1 `heartbeat`, `progress` and `partial` events in the run log and the stream; stall detection; tab title and launcher states
+- [ ] P1 Skeleton, spark, bars, wave, message and proposal animations as one small CSS module with a reduced-motion twin; one shared clock
+- [ ] P1 C1 steer or queue, C3 keep working, C5 progress on the page
+- [ ] P2 `run_stats` and ETA ranges; C2 plan first; C4 partial results; C8 follow-up chips; C11 slash previews
+- [ ] P3 C6 scrub the run; C7 drag in and out; C9 compare answers; C10 warm start
+- [ ] P2 Reduced-motion and screen-reader pass; light theme and 390 px check of the board section

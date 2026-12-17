@@ -9,6 +9,11 @@ code changes both go here so the history is complete.
 - **A fence attribute name must now start a word**, so `del=` no longer matches inside `model="…"`.
 - Shared with the planned diff-markers item in `IMPROVEMENT-PLAN` §10d.
 
+## 2026-12-18 — Agent: chat screen and floating panel (plan §52, architecture §24)
+- **Board `Agent.dc.html`:** a chatbot-style chat screen (centred column, empty state with starters, streaming, queued, error, phone) and a floating panel section (editor and Insights with the panel, the five states, snap and dock, performance rules, what each page hands the panel).
+- **Board section "Alive, never stuck", plan §53, architecture §25:** loading and motion vocabulary (compositor-only), launcher states, a time ladder for long tasks, heartbeat, progress and partial events, stall detection, ETA from history, and eleven chat features (steer or queue, plan first, keep working, scrub the run, drag in and out, follow-up chips, compare answers, warm start, slash previews).
+- **Plan §52 and architecture §24:** one chat with three ways in (Assistant page, ⌘K quick ask, floating panel); panel shell in the admin app shell; placement code shared with the Companion; GPU-only movement and budgets; page context providers; proposals shown on the page element they concern. Docs and mockups only, nothing built.
+
 ## 2026-12-17 — Fenced code is a parser node (code projects, step CP1)
 - **`directive::parse` now returns `Node::Code`** for every fence, with its info string, body and line. The renderer draws fences from the tree, so the old pre-pass `preprocess_code_blocks` and its output-line to source-line map are deleted: diagnostics carry the author's own line straight from the parser.
 - **A fence closes only on a backtick run at least as long as its opener** (CommonMark), so a four-backtick fence can show a three-backtick example; a closing line with text after it no longer ends the fence.
