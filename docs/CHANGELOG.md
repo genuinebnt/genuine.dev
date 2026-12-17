@@ -12,10 +12,27 @@ code changes both go here so the history is complete.
 - **Review fixes**: the markup's own view is the tabbed one (the stacked fallback is `@media (scripting: none)` and print), so nothing shifts when scripts attach; open tabs render first in the order they open; the status line names the entry and drops its file parts with no file open; the header icons have the board's tooltip; the Files button stays put while tabs scroll; the path bar keeps the file name and Copy on a phone; focus follows a closed tab, the Files sheet (Escape closes) and the "↩" link; the live region speaks plain text; a malformed `%` in a link no longer throws; a language token is escaped in the status line.
 - Files of a project are searchable like any fence but never runnable alone; Run for projects is step CP5. `RENDERER_VERSION` is 7, so stored posts re-render on the next start.
 
+## 2026-12-18 — Agent: build protocol (owner rule) as a repo skill
+- **`.claude/skills/agent-build/SKILL.md`:** read the plan item, its dependencies and the board before writing; check the code as it is; stop where the plan and the code disagree; tick the checklist (item section and §29) in the same change, only for what was verified; update CHANGELOG, INDEX, ARCHITECTURE. Plan §0 states the rule.
+
+## 2026-12-18 — Agent: durable undo and redo, resume, retry, messages, assistant throughout the app (plan §56, architecture §27)
+- **Board section "Undo, resume, retry, messages":** the what-changed journal with Undo, Undo to here and Undo what applies; an interrupted run with Retry this step, Resume and Run again; six toasts in one voice; notification routing; and a matrix of where the assistant is reachable on every admin page.
+- **Plan §56:** `action_journal` (undo is an inverse entry, redo is undoing the undo, conflicts never overwrite newer text), worker leases and drain-on-deploy resume, four retry layers with a circuit breaker and never-retry rules, a message catalogue with a three-part test, in-app-only notifications, and three integration mechanisms (context provider, action registry, event stream). Architecture §27 has the sequence and state diagrams.
+
+## 2026-12-18 — Agent: library, memory, sessions, agent-built skills and a review agent (plan §54-55, architecture §26)
+- **Board section "Library, memory, sessions":** Library navigation, memory list with a clean-up wizard and Forget by scope, an agent-drafted skill awaiting approval (diff, checks), a toolset-from-chat flow, many sessions at once with a clear dialog, and a table of how much the assistant may add on its own.
+- **Plan §54:** memory cleaning with 30-day Trash and deletion that reaches embeddings, search and caches; sessions as parallel actors with four-way clearing; skills, prompts, toolsets and specs as versioned data the assistant can draft but you turn on; web search as a budgeted tool; new tools stay a reviewed pull request.
+- **Plan §55:** a review agent for screenshots (deterministic detectors first, vision second) that fixes content through proposals and hands product-code bugs to a development agent as a brief; architecture §26 has the lifecycle, clearing and review-loop diagrams.
+
 ## 2026-12-18 — Fence change markers (code projects, step CP0)
 - **`ins="11"` and `del="9-10"` on a code fence** mark added and removed lines like `highlight=` does, with a green or red edge, a `+` or `−` in the gutter, and hidden "added," / "removed," text for screen readers, so colour is never the only cue. Also works on `ansi` fences.
 - **A fence attribute name must now start a word**, so `del=` no longer matches inside `model="…"`.
 - Shared with the planned diff-markers item in `IMPROVEMENT-PLAN` §10d.
+
+## 2026-12-18 — Agent: chat screen and floating panel (plan §52, architecture §24)
+- **Board `Agent.dc.html`:** a chatbot-style chat screen (centred column, empty state with starters, streaming, queued, error, phone) and a floating panel section (editor and Insights with the panel, the five states, snap and dock, performance rules, what each page hands the panel).
+- **Board section "Alive, never stuck", plan §53, architecture §25:** loading and motion vocabulary (compositor-only), launcher states, a time ladder for long tasks, heartbeat, progress and partial events, stall detection, ETA from history, and eleven chat features (steer or queue, plan first, keep working, scrub the run, drag in and out, follow-up chips, compare answers, warm start, slash previews).
+- **Plan §52 and architecture §24:** one chat with three ways in (Assistant page, ⌘K quick ask, floating panel); panel shell in the admin app shell; placement code shared with the Companion; GPU-only movement and budgets; page context providers; proposals shown on the page element they concern. Docs and mockups only, nothing built.
 
 ## 2026-12-17 — Fenced code is a parser node (code projects, step CP1)
 - **`directive::parse` now returns `Node::Code`** for every fence, with its info string, body and line. The renderer draws fences from the tree, so the old pre-pass `preprocess_code_blocks` and its output-line to source-line map are deleted: diagnostics carry the author's own line straight from the parser.

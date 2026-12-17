@@ -1035,3 +1035,158 @@ stateDiagram-v2
   Disabled --> Enabled: you re-enable
   Enabled --> Draft: new version
 ```
+
+## 24. Floating panel and page context
+
+The panel is mounted once in the admin shell. Pages do not own it; they register a context provider. Placement and persistence reuse the Companion's code (moved to `lib/floating/`).
+
+```mermaid
+flowchart LR
+  subgraph Shell["Admin app shell (stays mounted across routes)"]
+    PANEL["Assistant panel<br/>launcher, compact, expanded, docked, sheet"]
+    PLACE["placement and snap<br/>fx, fy, size, state, pin<br/>(localStorage)"]
+    REG["Context registry<br/>page id to provider"]
+    TRANS["Transcript, composer<br/>shared with Assistant page"]
+  end
+  subgraph Pages["Pages"]
+    ED["Editor<br/>selection, block"]
+    INS["Insights<br/>insight, facts"]
+    OTH["Analytics, Comments,<br/>Calendar, Settings"]
+  end
+  ED -->|register provider| REG
+  INS -->|register provider| REG
+  OTH -->|register provider| REG
+  REG -->|chip, removable| PANEL
+  PLACE <--> PANEL
+  PANEL --> TRANS
+  TRANS -->|send| API["POST message to a thread of runs"]
+  API -->|events| TRANS
+  API -->|proposal events| ACT["UI action layer<br/>shows the proposal on the block,<br/>card or setting"]
+  ACT --> ED
+  ACT --> INS
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> Launcher
+  Launcher --> Compact: click, Cmd+Shift+A, Ask about this
+  Compact --> Expanded: expand, double-click header
+  Expanded --> Compact: collapse
+  Compact --> Docked: drop in the dock zone
+  Expanded --> Docked: dock
+  Docked --> Compact: undock, drag out
+  Compact --> Launcher: minimise, Esc
+  Expanded --> Launcher: minimise
+  Docked --> Launcher: minimise
+  Launcher --> Sheet: phone width
+  Sheet --> Launcher: swipe down
+```
+
+Move and dock are compositor-only (`translate3d`); the panel is lazy-loaded on first open; the transcript is virtualised. See plan §52 for budgets.
+
+## 25. Heartbeats, progress and stall detection
+
+```mermaid
+sequenceDiagram
+  participant UI as Panel or page
+  participant API as Run stream
+  participant RT as Runtime step
+  UI->>API: send message
+  API-->>UI: accepted (optimistic tick becomes running)
+  RT->>API: step started (note)
+  loop every 5 s while the step runs
+    RT->>API: heartbeat (note, done, total?)
+    API-->>UI: heartbeat
+  end
+  RT->>API: partial result (card)
+  API-->>UI: partial result shown now
+  Note over UI: no heartbeat for 30 s
+  UI->>UI: show stalled, stop the ring, offer retry step, stop, trace
+  RT->>API: step finished
+  API-->>UI: step done, next step or proposal
+```
+
+The UI decides slow versus stuck from heartbeat age only. ETA is a p50 to p90 range from `run_stats`. See plan §53.
+
+## 26. Library lifecycle, clearing and the review loop
+
+```mermaid
+stateDiagram-v2
+  [*] --> Draft: you write it, or the assistant drafts it
+  Draft --> Validated: schema, lint, capability check (instructions only? no new tier?)
+  Validated --> Tested: sample tasks, dry run on recorded responses
+  Tested --> Pending: waits for you (permission summary shown)
+  Pending --> Active: you turn it on
+  Pending --> Active: low-risk and you allowed turn on and tell me (Undo 30 days)
+  Active --> Active: new version (content hash), runs record the version
+  Active --> Retired: you turn it off or roll back
+  Retired --> [*]
+```
+
+```mermaid
+flowchart LR
+  CLEAR["Clear or forget<br/>(you choose what)"] --> TRASH["Trash<br/>30 days, restorable"]
+  TRASH -->|purge job| GONE["Deleted"]
+  GONE --> EMB["embedding removed"]
+  GONE --> FTS["search entries removed"]
+  GONE --> CACHE["semantic cache entries<br/>derived from it removed"]
+  GONE --> BKP["gone from backups at<br/>the next rotation"]
+  RUNS["Run traces and costs"] -.kept by default.-> KEEP["spend and evals stay honest"]
+```
+
+```mermaid
+flowchart LR
+  MATRIX["Screens x sizes x themes x states"] --> RENDER["Render and screenshot"]
+  RENDER --> DET["Deterministic detectors"]
+  RENDER --> VIS["Vision review with cited evidence"]
+  DET --> GROUP["Group by root cause"]
+  VIS --> GROUP
+  GROUP --> CONTENT["Your content: editor proposals"]
+  GROUP --> BOARD["Board mockups: prepared PR"]
+  GROUP --> BRIEF["Product code: bug brief for a development agent"]
+  BRIEF --> DEV["Development agent opens a PR"]
+  DEV --> CI["CI and parity are the gate"]
+  CI --> RENDER
+```
+
+## 27. Undo journal, resume and retry
+
+```mermaid
+sequenceDiagram
+  participant You
+  participant UI as Editor and panel
+  participant API
+  participant DB as Postgres
+  You->>UI: Accept a proposal
+  UI->>API: accept (idempotency key, expected version)
+  API->>DB: one transaction: apply edit, bump version, write action_journal (before, after)
+  API-->>UI: applied
+  You->>UI: Undo
+  UI->>API: undo entry N (key)
+  API->>DB: check target unchanged since N
+  alt unchanged
+    API->>DB: apply inverse, write inverse entry (Redo = undo of this)
+  else you edited it since
+    API->>DB: undo what still applies, record skipped blocks
+  end
+  API-->>UI: result with what was skipped and why
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> Running
+  Running --> Running: step done, lease renewed by heartbeat
+  Running --> Interrupted: crash, deploy drain, lease lapsed
+  Interrupted --> Running: another worker takes the lease, replays the ledger (max 3 automatic)
+  Interrupted --> NeedsYou: resumed 3 times, or draft changed
+  Running --> Retrying: transient failure on a safe step
+  Retrying --> Running: backoff with jitter, max 3
+  Retrying --> NeedsYou: tries used, same failure 3 times, or a refusal
+  Running --> Waiting: circuit open (provider down)
+  Waiting --> Running: circuit closes
+  NeedsYou --> Running: Retry this step, Resume from step N
+  NeedsYou --> [*]: Stop
+  Running --> [*]: done
+```
+
+See plan §56 for the rules and budgets.

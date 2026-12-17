@@ -18,6 +18,7 @@ lives in our stack, and checklist items tagged by phase. Nothing here is built y
   getting approval, then ports them 1-1 with the parity harness. Only the AI card (`.ai-card .ai-ins .ai-del .ai-acts`) exists.
 - **No old styles.** UI uses the `k-*` kit and anneal patterns only.
 - **Quality over quantity in tests** (CLAUDE.md): state machine, budget, policy, sanitizer, idempotency, replay. Not getters.
+- **Build protocol (owner, 2026-12-18).** When building, keep referring to this plan, the architecture doc and the board; use the project skills and the repo instructions; never build or assume from memory (read the section, check the code as it is today, stop and say so where the plan and the code disagree); and **fill the checklists as you go**, in the same change, ticking only what was verified. The steps are in `.claude/skills/agent-build/SKILL.md`; every building thread loads that skill first.
 
 ## 1. Phases at a glance
 
@@ -1950,3 +1951,224 @@ Extra capabilities from the "what else" pass (2026-12-17). Each builds on someth
 - [ ] P3 X1 Review-link triage with anchored grouping and draft replies; X3 reader feedback insights; X7 capture endpoint and idea-garden filing (text only)
 - [ ] P4 X2 error explainer and brief generator; X4 performance insights; X5 newsletter co-pilot (prepare only); X8 quality trends; X10 link rot proposals
 - [ ] P5 X6 anneal reuse decision; X9 version watch
+
+## 52. Chat screen and the floating panel
+
+Asked on 2026-12-18: a chat screen like a chatbot, and a floating panel that is draggable, expandable, movable and sticky, GPU-friendly, and tightly joined to the editor, insights and the other admin pages. Board: `Agent.dc.html`, sections "chat screen" and "floating panel". Builds on §41 (chat is a thread of runs) and the Companion's placement code (ADR-113).
+
+**One chat, three ways in** (answer to "⌘K or separate"): the **Assistant page** is the real chat; **⌘K** stays the one-question path with "Open as thread"; the **floating panel** and the editor tab show the same thread beside your work. One thread model, one transcript component, one composer.
+
+**Chat screen.** One centred column (720 px max), your message right in a soft bubble, the assistant left with no bubble, steps as one collapsed line, proposals as cards, code blocks with Copy, source chips. Composer: attach (images, text, CSV), `@`, `/`, mode, quality and cost estimate, Send that turns into Stop while running. States drawn: empty (greeting and four starters, recents), streaming, queued, stopped, error with Retry, cap reached, offline. No voice (ruled out).
+
+**Panel shell.** A single component mounted in the admin app shell (so it survives route changes), not in any page.
+
+| Part | Decision |
+|---|---|
+| States | Launcher (44 px pill with a proposals count), Compact (about 360 × 520), Expanded (up to 720 × 80%), Docked (left or right edge, the page makes room), Sheet (phones). One state machine; state and place are persisted per browser |
+| Placement | Reuse `lib/companion/placement.ts` (share-of-free-range `fx`, `fy`, clamping, arrow-key nudge) moved to a shared `lib/floating/`; the Companion imports it from there. Snap within 24 px of an edge or corner; a dashed zone offers dock near the left and right edges; a 6 px threshold keeps clicks as clicks |
+| Stick | A pin keeps it across admin pages; unpinned it returns to the launcher on navigation. Position and size are remembered per page type as well as globally |
+| Resize | Corner and edges, minimum 300 × 280, never off screen. Double-click the header toggles compact and expanded |
+| Keyboard | `⌘⇧A` open or focus, `Esc` minimise, arrows move 16 px (64 with Shift), `Home` reset, focus trap only when expanded and modal-like; focus returns to the element that opened it |
+| Phones | Floating button above the dock, bottom sheet draggable to 90%, no free placement |
+
+**Smoothness (GPU).** Move and dock with `translate3d` only, open and close with scale and opacity; no `top`, `left`, `width`, `height` written while moving. `will-change: transform` set on pointer down and removed 150 ms after release. Pointer capture, coalesced events, one write per frame in `requestAnimationFrame`, time-based spring (same feel at 60, 120, 144 Hz). Resize writes size once per frame with `contain: layout paint` on the panel and `content-visibility: auto` on old messages. The transcript is virtualised, streaming appends do not re-render earlier messages. Reduced motion: no spring or scale, it jumps to the snapped place. Budgets (bench gate, 1× CPU throttle): drag and dock hold 60 fps with no long task over 16 ms attributable to the panel; open to first paint under 100 ms; the panel adds no more than 60 KB gzipped to the admin bundle (lazy-loaded on first open); idle memory under 10 MB beyond the transcript.
+
+**Page awareness.** Each page registers a **context provider** (a small function returning what is selected or open) with a registry in the shell. The panel shows it as a chip the owner can remove; removed means not sent. Pages never get scraped.
+
+| Page | Handed over | One-click asks |
+|---|---|---|
+| Editor | Selection or block, the open draft, metadata | Rewrite, Explain, Source, Check claims, Review the draft |
+| Insights | The insight, its facts and rows | Ask about this, Draft a follow-up, Why did this change |
+| Analytics | Range, metric, filter | Explain this chart, Compare with last month |
+| Comments, review links | The comment, its passage, the thread | Draft a reply, Group similar notes, Create a fix proposal |
+| Calendar, Posts, Ideas | The slot, the list filter, the idea | Suggest a slot, Find stale posts, Turn this idea into an outline |
+| Settings | The section | Explain this setting, Show what would change (never changes it) |
+
+Rules: an "Ask about this" button opens the panel with the chip and a **drafted** question; nothing is sent until the owner presses send. A proposal made from the panel is shown on the block, card or setting it concerns, with the same Accept and Reject (the panel only lists them), through the UI action layer (§10 of the architecture doc). The reading Companion stays separate and shares only the placement code. Tier rules are unchanged: the panel has no publish, schedule, delete, send or deploy.
+
+**Accessibility.** The panel is a `role="complementary"` region (a `dialog` only when expanded over the page); the drag handle is a button with a keyboard alternative for every pointer gesture (move, dock, resize); live announcements are chunked, as in §41; contrast and focus rings follow the board; reduced motion is honoured.
+
+**Checklist**
+- [ ] P1 Move `placement.ts` and `usePlacement` to a shared `lib/floating/` with tests; the Companion keeps working (no behaviour change)
+- [ ] P1 Panel shell with the five states, state machine tests, persistence, pin, snap and dock; one transcript component shared with the Assistant page and editor tab (§41)
+- [ ] P1 Context provider registry; providers for the editor and Insights first, then Analytics, Comments, Calendar, Posts, Ideas, Settings
+- [ ] P1 "Ask about this" on insight cards and the editor selection toolbar (drafted question, chip, no auto-send)
+- [ ] P1 Bench gates: drag at 60 fps under 1× throttle, bundle 60 KB gz, lazy load; phone sheet check
+- [ ] P2 Keyboard and screen-reader pass; reduced motion; light theme and 390 px board check
+
+## 53. Alive, never stuck: loading, motion and long tasks
+
+Asked on 2026-12-18: loading icons, animations and effects, never looking stuck on long tasks, and more chat integration ideas. Board: `Agent.dc.html`, section "Alive, never stuck".
+
+**The rule.** Every wait says what is happening, how long it usually takes and what the owner can do meanwhile. A pause is never silent, and the words never claim progress that is not happening.
+
+**Time ladder (what the screen shows)**
+
+| Elapsed | Shown |
+|---|---|
+| under 0.3 s | nothing; the message appears at once (optimistic send, ticks sending then running) |
+| 0.3 to 2 s | spark and a plain-words label ("Reading your draft"); skeleton lines in the shape of the expected answer |
+| 2 to 10 s | one step line per tool call with its own time; timer |
+| over 10 s | usual duration as a range from history ("2 to 4 min"); partial results as they are found |
+| over 30 s | offer "keep working, tell me when done"; launcher ring keeps going; proposals raise a badge |
+| over 3 min | "Still working. Nothing is stuck, last progress 4 s ago." with cost so far |
+| no heartbeat for 30 s | stalled: ring stops, "No progress for 30 s"; choices wait, retry this step, stop, see the trace |
+
+**Mechanism.** The run log gains three event kinds beside the existing ones: `heartbeat` (every 5 s from each running step: note, optional `done` and `total`), `progress` (determinate steps) and `partial` (a result found early, shown as a card). The UI separates slow from stuck by heartbeat age only. ETA comes from a small `run_stats` table (p50 and p90 duration per agent and tool, last 30 runs), shown as a range and never as an invented percentage. Reopening the tab reattaches from the last event number (§41). The browser tab title and, in the panel, the launcher ring reflect the state.
+
+**Launcher states** (shown even when the panel is closed): idle, working, progress with percent, needs you (badge, pulses once), done (ring closes, check, back to idle after 6 s), failed (warm colour, says what failed), stalled.
+
+**Effects, all compositor-only (`transform`, `opacity`).** Spark turn, skeleton shimmer, wave dots between chunks, indeterminate and determinate bars (`scaleX`), message rise 180 ms, proposal settle (no bounce), accepted-block flash and an Undo toast. At most one looping animation per visible message; none when the tab is hidden or the panel is minimised; one shared clock for timers; no JavaScript timer per element. Reduced motion removes spin, shimmer and pop and keeps the same information as words and a static ring. Screen readers get a polite status per step change (never per token) and an alert when it needs the owner or fails.
+
+**Chat features this adds** (all prepare-only; none gains a publish, schedule, delete, send or deploy tool)
+
+| # | Feature | Notes | Phase |
+|---|---|---|---|
+| C1 | **Steer or queue** | Sending during a run offers Steer (applied at the next step boundary) or Queue. Needs a `steer` message kind the runtime reads between steps | P1 |
+| C2 | **Plan first** | For work likely over 30 s: show the steps and a cost estimate, the owner edits or approves, then it runs. A plan can be saved as a workflow (§45) | P2 |
+| C3 | **Keep working** | Background continuation with launcher ring, tab title and inbox item when it needs the owner or finishes | P1 |
+| C4 | **Partial results** | Long checks emit `partial` events as cards the owner can act on now | P2 |
+| C5 | **Progress on the page** | The block or card being worked on gets the accent ring and margin chips; the launcher and tab title agree | P1 |
+| C6 | **Scrub the run** | A finished run as a draggable timeline showing what it read and the proposals made at each point (from the append-only log) | P3 |
+| C7 | **Drag in and out** | Drag a post or block into the chat to mention it; drag an answer into the editor as a proposal at that spot or onto a margin as a note | P3 |
+| C8 | **Follow-up chips** | Two or three next asks from what the run just did; a click drafts the message, the owner sends | P2 |
+| C9 | **Compare answers** | Regenerate shows two answers with a diff; the other is kept as a branch (§41) | P3 |
+| C10 | **Warm start** | While typing `/review` or an @mention, fetch retrieval and the document ahead. No model call, no cost; must not exceed the idle budget | P3 |
+| C11 | **Slash previews** | The `/` menu shows each command's effect and cost, and previews the result shape as a skeleton | P2 |
+
+**Budgets (bench gates).** First visible feedback within 100 ms of pressing send; heartbeat jitter under 1 s; a looping animation costs under 1% of one core when visible and zero when hidden; the stalled state appears within 35 s of the last heartbeat; closing and reopening the tab mid-run shows the same step within 500 ms.
+
+**Checklist**
+- [ ] P1 `heartbeat`, `progress` and `partial` events in the run log and the stream; stall detection; tab title and launcher states
+- [ ] P1 Skeleton, spark, bars, wave, message and proposal animations as one small CSS module with a reduced-motion twin; one shared clock
+- [ ] P1 C1 steer or queue, C3 keep working, C5 progress on the page
+- [ ] P2 `run_stats` and ETA ranges; C2 plan first; C4 partial results; C8 follow-up chips; C11 slash previews
+- [ ] P3 C6 scrub the run; C7 drag in and out; C9 compare answers; C10 warm start
+- [ ] P2 Reduced-motion and screen-reader pass; light theme and 390 px check of the board section
+
+## 54. Library, memory, sessions and agent-built skills
+
+Asked on 2026-12-18: agentic memory and agentic runs as features, multiple sessions and history that can be cleared along with memory cleaning, skills, prompts, tools and agent specs, and an agent that can create new skills, search the web, build new toolsets and add functionality from the UI. Board: `Agent.dc.html`, section "Library, memory, sessions". Most pieces exist in the plan as data and engine; this section makes them **screens you can open and control** and states exactly what the assistant may add on its own.
+
+**One Library in the Assistant page**, grouped: Work (Sessions, Runs), Knows (Memory, Skills, Prompts), Can do (Tools, Toolsets, Agents), Reaches (Web and servers). Settings (§42) keeps limits, permissions and models; the Library holds the things themselves.
+
+**Memory (§5 extended).**
+- A list with search, filters (all, proposed, always, scope) and per-item scope, source run, times used, last used and a **"why was this recalled"** link into the run trace. Approve, reject, edit, pin as always, add by hand.
+- **Clean up**: a wizard with four groups, each shown before anything changes: duplicates (merge, keep the newest wording), contradictions with a newer memory (you choose), unused for 90 days (stale), and superseded by the style sheet. Detection is deterministic first (embedding similarity and age) and uses a model only to word a merge. Nothing is removed on its own; accepted removals go to **Trash for 30 days**, then are deleted for good.
+- **Forget** by scope: this post, this series, everything. The dialog names counts and what stays. "Everything" offers an export first.
+- Deletion **propagates**: the memory's embedding, search entries and any semantic-cache entry derived from it are removed with it; the next backup rotation drops the old copy (§49).
+
+**Sessions (§41 extended).** Many sessions at once, each with its own context, scope (post, series, site, insight) and state: running, needs you, done, idle. Each runs as its own actor (§37); at most 3 run together on the current VM and the rest queue, visibly. Fork, pause, archive, pin. **Clear a session** is four separate ticks: messages and attachments, the session's working memory, run traces and costs (kept by default so spend and evals stay honest), and memories learned there (kept by default). Export first; Trash 30 days; search entries and cached answers go with the deletion. Retention for sessions and traces is a setting (§42, §49).
+
+**Skills, prompts, tools, toolsets, agents.**
+
+| Thing | What it is | Where it lives | Edit and test | Agent may draft it |
+|---|---|---|---|---|
+| Skill | Instructions for a kind of task (`SKILL.md`) | Built-in in the repo; custom in the database | Form or text, diff between versions, Test on sample tasks, lint | Yes, instructions only. It can never add a tool or a permission |
+| Prompt | System prompt parts and user slash-commands with variables | Same | Versions, diff, A/B on eval cases | Yes, same limits |
+| Tool | One capability with an effect class, tier and schema | Code (Rust) | Browse, usage stats, on or off (can only reduce power) | No. A new tool is code: a reviewed pull request (§43 lane B) |
+| Toolset | Saved steps over existing tools, plus allowed servers and sites | Database | Validate, dry run on recorded responses, permission summary | Yes: describe, draft, validate, dry run, "what it can do", turn on |
+| AgentSpec | A helper: role, model route, prompt, skills, tools, limits | TOML, in the database or the repo | Form and TOML, spec checks, eval status | Yes, as a draft; it can never raise its own tier or limits |
+
+Every item is versioned by content hash, a run records the versions it used, and **rolling back is choosing the previous version**. Import and export are `SKILL.md` and TOML text, through the same checks and the same turn-on step.
+
+**How much it may add on its own.** Memories always ask. Instruction-only skills and prompts and read-only toolsets ask by default; an optional setting "turn on and tell me" lets low-risk ones start, with Undo for 30 days. Anything that proposes edits, any agent spec, and mounting a server or site found by searching **always ask** (the owner approves the domain or server and pins its tool list; nothing is installed or run). New tools that do something new are not available from the UI. The ceiling is the same as §43: data the app already understands can be added live with approval; code goes through review and CI.
+
+**Web search.** A tool using the search provider the owner sets, with a daily budget, a domain allow and deny list, caching, and source chips. Results are labelled "from outside" and are data, never instructions (§24, §46). A run shows each search it made. The assistant may suggest a server or API it found; it can only propose mounting it.
+
+**Runs as a feature.** From Agents you can start a run (agent, input, scope, budget, dry run or real), watch it (§53), fork it from any step, save it as a workflow (§45) or mark it as an eval case.
+
+**Checklist**
+- [ ] P2 Memory page: list, filters, why-recalled link, approve, edit, pin, trash; Forget by scope with propagation to embeddings and caches; test that a forgotten memory is never recalled
+- [ ] P2 Clean up wizard: duplicate, contradiction, stale and superseded detectors (deterministic first); 30-day Trash and purge job
+- [ ] P2 Sessions list and states, clear dialog with four ticks, export first, fork, pause, archive; queue shown when more than 3 would run
+- [ ] P3 Skills and prompts: custom versions in the database, diff, Test, lint, rollback; "Make this a skill" from a chat; instruction-only enforcement test
+- [ ] P4 Toolsets: schema, validator, dry run with recorded responses, permission summary, turn on; test that a toolset cannot use a tool its agent may not use
+- [ ] P4 Agent specs UI: form and TOML, spec checks, eval status; test that a draft cannot raise its own ceiling
+- [ ] P4 Autonomy settings ("turn on and tell me" for low-risk drafts, Undo 30 days); import and export
+- [ ] P5 Web and servers: search provider and budget, allow and deny list, mounting proposals with pinned tool lists
+- [ ] P5 Start a run from Agents; fork, save as workflow, mark as eval case
+
+## 55. A review agent for screenshots, layout and code bugs
+
+Asked on 2026-12-18: an agent that reviews screenshots and fixes coding and layout bugs, because many screens have some. This extends the screenshot loop (§34) from the owner's posts to the whole product.
+
+**What it does.** For a chosen set of screens (every board, every route, or one) it renders each at 1440, 768 and 390 px, in dark and light, in the empty, loaded and error states the board draws, then reports findings with a severity, a screenshot crop with a box around the problem, the evidence and the likely cause.
+
+**Deterministic detectors first, vision second.** Cheap, exact checks run on the page itself: horizontal overflow, text clipped or overlapping, elements outside the viewport, zero-height or collapsed boxes, tap targets under 44 px, contrast below the target, missing labels and alt text, console errors and failed requests, layout shift, a CSS class defined twice with different meaning (the kind of clash that made a textarea 250 px tall on the board), raw colours outside tokens, and the **parity diff against the board**. Then a vision model looks at each screenshot for what rules miss (misalignment, odd spacing, hierarchy, a state that looks unfinished), and must cite what it saw. Findings are deduplicated and grouped by root cause, so one wrong class shows as one finding with its list of screens.
+
+**What it may fix.**
+
+| Where | Action |
+|---|---|
+| Your posts and pages (content) | Proposals in the editor, same accept flow as everything else (a broken directive, an image without alt text, a diagram that clips) |
+| The board mockups (`docs/redesign`) | A pull request prepared for you: the fix, the before and after screenshots, the parity result |
+| The product's code (`frontend/`, `backend/`) | **Not in the app.** It writes a **bug brief** (screens, evidence, cause, acceptance check) and prepares a pull request for a development agent, as §43 lane B. The app never edits its own running code. CI and the parity check are the gate |
+
+**Loop and limits.** Find, group, brief, a development agent fixes, re-render the same screens, compare; stop when findings are gone or after three rounds. It never "fixes" by loosening a detector or editing a baseline without it being the change under review. Every run is cost-capped and uses the preview service (P6) or a local Playwright run in CI.
+
+**Where it shows.** A "Screens" page in the Library lists runs with a grid of screenshots, findings on top, filters by severity and screen, and a "Create fix PR" button (prepare only). It can also run on a schedule as a workflow (§45), nightly against the latest build, and report in the inbox.
+
+**Checklist**
+- [ ] P3 Detector library (overflow, clipping, viewport, tap target, contrast, console, duplicate class, raw colour) as a CI script usable without a model; findings JSON format
+- [ ] P3 Screenshot matrix runner (sizes, themes, states) on the existing parity harness; crop and annotate
+- [ ] P4 Vision review step with cited evidence; grouping by root cause; a golden set of known bugs as an eval
+- [ ] P4 Content fixes as editor proposals; board fixes as a prepared pull request
+- [ ] P5 Bug brief generator and "Create fix PR" (prepare only); re-render and compare loop with a three-round limit
+- [ ] P5 Nightly workflow and inbox report; Screens page in the Library
+- [ ] P6 Run against the preview service so live routes are covered, not only the board
+
+## 56. Durable undo and redo, resume, retry, messages, and the assistant throughout the app
+
+Asked on 2026-12-18: durable undo and redo, resume and retry, good messages, notifications and errors, and full integration throughout the application. Board: `Agent.dc.html`, section "Undo, resume, retry, messages". Builds on §15 (checkpoints), §22 (ledger), §31 (UI actions), §39 (revision provenance), §53 (heartbeats) and §52 (context providers).
+
+**Durable undo and redo.** Today's design restores a prior revision for a document. This generalises it to an **action journal**: `action_journal` rows `(id, session, run, step, actor, target_kind, target_id, before, after, applied_version, state, parent_id, created)`. Every change made through the action layer (document blocks, metadata, a setting, a calendar slot you confirmed) writes an entry with enough `before` and `after` to invert it. Undo writes a new entry that inverts the old one (so **Redo is undoing the undo**), applied with the same compare-and-set and idempotency key as any edit (§22, `documents.version`).
+- **Grouping.** A run's changes group; "Undo run" undoes them in reverse; "Undo to here" undoes everything after a point.
+- **Conflicts.** Undo checks that the target is unchanged since the entry (block hash, version). If you edited it since, it **undoes what still applies**, leaves the rest, and says which blocks it skipped and why. It never overwrites your newer text.
+- **The stack.** The journal is per document and per session, kept in Postgres, so it survives reload, restart and a closed tab. **⌘Z** still undoes your own typing through the editor's own history; an accepted assistant change joins that history too and is also journaled, so after a reload "Undo run" still works from the journal.
+- **Redo is cleared** for a target when a new edit lands on it; redo of unrelated targets stays.
+- **Not undoable, by design:** anything with an outside effect. The assistant has none (prepare only).
+- **Retention.** 30 days by default (setting), then compacted to a summary line; the document's own revision history is unchanged (ADR-087).
+
+**Resume.** A run is resumable because state is a fold of the log (§15) and effects are ledgered (§22). A worker holds a **lease** renewed by the heartbeat (§53); if it lapses (crash, deploy), another worker takes over, replays the ledger and continues from the last completed step. On deploy the API drains: it finishes the current step or checkpoints it, marks the run `interrupted`, and the restarted server resumes it (at most 3 automatic resumes, then it asks). The UI says "Picked up where it stopped" and never repeats a paid or effectful step. If the draft changed while the run was stopped, it names the blocks and asks whether to re-check them. A composer draft and a queued message are kept locally and on the server.
+
+**Retry.** Four layers, each with its own rule:
+
+| Layer | Rule |
+|---|---|
+| Tool call | Retries on its own only for transient failures (network, 429, 5xx, timeouts) and only for reads or ledgered effects; backoff with jitter, at most 3 tries, honours "retry after" |
+| Model call | One retry, then the fallback model, then it says so and offers the small model. A provider failing 5 times in a minute opens a **circuit**: runs wait, the panel shows one banner, they resume when it closes |
+| Step | A "Retry this step" button reruns only the failed step with the same inputs |
+| Run | "Resume from step N" keeps earlier steps; "Run again" starts fresh with today's draft |
+
+Never retried on its own: a refusal (tier, cap, permission), a validation failure, a stale proposal, a policy stop. The same failure three times stops the run with the reason. Retries count toward limits and cost and appear in the trace.
+
+**Messages.** Every user-visible message is an entry in a **message catalogue** (id, kind, severity, cause code, three parts, actions, details line). The three parts are what happened, what it means for the owner's work (including "nothing was lost" when true), and one next step as a verb button. Plain words, no blame, no error codes on screen (the code sits in a Details line and the trace), sentence case, past tense for facts, no exclamation marks, no "Oops" or "Something went wrong". Size follows place: toast for something finished or failed in front of you, inline where the problem is, banner for a state of the whole panel (provider down, cap reached), inbox item for what needs you later. A test fails the build if a catalogue entry lacks a part. Starter entries: model unreachable, rate limited, cap reached, key missing, context too large, tool failed, stale proposal, draft changed, conflict on undo, offline, timeout, stalled, run interrupted and resumed, server busy (queued), MCP or site unreachable, memory recalled but stale.
+
+**Notifications.** In-app only by design.
+
+| Event | Where | Rule |
+|---|---|---|
+| Needs you (proposal ready, approval, stalled) | Launcher badge, tab title, inbox | One item per run, updated in place, actions on the item |
+| Finished in the background | Launcher ring closes, quiet inbox item | No sound; a popup only if you are on that page |
+| Failed or stalled | Toast if you are there, else inbox with a warm marker | Says what failed, offers Retry; grouped when several fail together |
+| Insights and suggestions | Inbox digest, page badges | Quiet hours and the digest rule (§38) |
+| Cap and provider state | Banner in the panel, one inbox item | At 80 and 100 percent; clears itself when fixed |
+| Outside the app (email, push) | Not sent | A weekly email to yourself is an optional setting, off by default |
+
+Live regions are polite for status and assertive only for failures that need you; a message never disappears before it can be read (toasts that carry an action stay until dismissed or acted on).
+
+**The assistant throughout the application.** Three mechanisms, not one per page: each page registers a **context provider** (§52), the **action registry** (§31) lets proposals appear on that page's own controls, and the **domain event stream** (§39) feeds insights and notifications. One way to ask: a row menu, a chart, a block and a field all carry the same "Ask the assistant" entry that opens the panel with a drafted question; ⌘K and the header indicator reach the same place. One way to be told: the header indicator, the launcher and the inbox, in the same words. Coverage: editor, posts list, calendar, ideas and series, insights and analytics, comments and review links, media and covers, newsletter (prepare only, never subscriber data), settings (explains and previews, never changes a value). A new page joins by registering the three things. The prepare-only rule holds on every page.
+
+**Budgets.** Undo of a typical run applies in under 300 ms and is one transaction; resume after a restart begins within 10 s of the API being healthy; the journal adds under 1 ms to an accepted edit; a notification appears within 1 s of its event.
+
+**Checklist**
+- [ ] P1 `action_journal` migration and write path inside the accept transaction; undo as an inverse entry with compare-and-set and idempotency key; tests: undo then redo restores bytes, a later edit blocks the overwrite, a crash mid-undo is safe
+- [ ] P1 Message catalogue type, the first entries and the three-part test; toast, inline, banner components on the `k-*` kit
+- [ ] P1 Worker lease, drain on deploy, `interrupted` state and auto-resume (max 3); test: kill the API mid-step, restart, the step is not repeated
+- [ ] P1 Retry policy per layer, circuit breaker, "same failure three times" stop; tests for what is never retried
+- [ ] P2 What-changed panel (journal UI), Undo to here, Undo what applies, retention setting and compaction
+- [ ] P2 Notification routing, inbox item per run updated in place, quiet hours, live-region rules
+- [ ] P2 Context provider and "Ask the assistant" entry on posts list, calendar, ideas and series, comments, media
+- [ ] P3 Journal for non-document targets (metadata, settings previews are never changed by the assistant, calendar slots you confirmed)
+- [ ] P3 Catalogue reviewed for voice; every error path in the agent code maps to an entry (lint)
