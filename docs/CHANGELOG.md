@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Code projects: power features designed
+- **Boards**: `Codebase.dc.html` gains "Power features · the reader" (quick open, find in project, line selection with links, folding, view options, side by side, Present, file references in steps) and "· the editor" (steps that follow edits, project find and replace, templates, command palette, Problems), drawn before any of it is built.
+- **Plan**: step CP2b (reader) added to IMPROVEMENT-PLAN §10e and CODEBASE.md; the editor ones join CP3. Left out on purpose: multi-cursor, minimap, symbol outline, git integration.
+
 ## 2026-12-18 — Code projects: the `:::codebase` reader (step CP2)
 - **`:::codebase "title"`** around ordinary fences renders a code project: file list, tabs, path bar, code, a walkthrough from `:::step <file> <lines>`, Copy all, Download .zip and a Files sheet on a phone. It follows the `CodebaseBlock` board (`cp-*` in `_reading-kit.scss`).
 - **Server renders the default view** (first step's file open, its lines lit), every file in the HTML with `hidden="until-found"` off screen. With no script, in print, and in feeds the files stack as ordinary code and the steps read as a list.

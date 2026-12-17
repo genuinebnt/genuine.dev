@@ -208,12 +208,38 @@ Rules that make this safe to hand to something other than a click:
 - The model is plain data (files, steps, entry, title) that maps one to one to the `:::codebase` Markdown and the editor node; the codec is the only thing that knows about syntax.
 - Pure TypeScript with Vitest tests, no DOM, in `lib/codeProject/`; the React explorer and the reader only call it. Whether a caller may use it (the signed-in editor, the reader's view commands only) is decided at the edge, as with API handlers.
 
+## Power features (owner, 2026-12-18: "inspire from VS Code, add what helps our use cases")
+
+Boards: `Codebase.dc.html` sections "Power features · the reader" and "Power features · the editor". Same rule as the rest: each is a
+command on the pure project model, so the UI, the keyboard and the agent share it; reader features are view state only (never saved in the
+post, options remembered in the browser).
+
+**Reader (step CP2b).**
+- **Quick open** (⌘P / Ctrl P): typeahead over paths, fuzzy and ranked, steps' files and recent files first; `name:23` and `name:23-28` open at a line or light a range.
+- **Find in project** (⌘⇧F): case, whole word, regular expression; results grouped by file with the match marked; Enter or click opens the file and lights the line; capped at 200.
+- **Select lines**: click a line number, Shift-click or drag the gutter; a chip offers **Copy link** (the deep link `#<title>:<path>:<lines>`) and **Copy lines**.
+- **Fold** by indentation (gutter chevrons, ⌘⌥[ and ⌘⌥]), a fold shows its line count and unfolds for a step or a hit inside it.
+- **View options**: wrap, line numbers, **dim unlit lines** (the "don't dim" switch), text size, **Changes: Diff or Result**.
+- **Present**: the block fills the window with larger code and the narration below; arrows step, Esc leaves.
+- **File references in a step** (`` `queue.rs:23-28` `` in backticks) are links that open the file and light the lines.
+- **Side by side** (a second pane, only when the block is over 900 px wide).
+
+**Editor (steps CP3 and CP4).**
+- **Steps follow edits**: inserting or deleting lines in a file shifts the ranges of the steps below it in the same undo entry; steps whose lines vanished are flagged in Checks with a "point at nearest lines" fix. Steps reorder by drag.
+- **Find and replace in the project** (⌘⇧H) with a checkbox per hit and the change drawn in place; one undo entry.
+- **Templates** for a new project (Rust binary, Rust library and test, Python, Go, Node, blank), all runnable in the sandbox.
+- **Command palette** (⌘⇧P) over the typed command set, listing only what the current state allows; **Problems** (Checks) with Fix buttons.
+
+Left out on purpose: multi-cursor and editing in the reader (readers do not edit), a minimap, symbol outline and go-to-definition (need a language
+server or tree-sitter for every language; the search and quick open cover the need), debugging, git integration (Revisions already cover the post).
+
 ## Build order
 
 0. Fence change markers (`ins=`, `del=`, numbered callouts, wrap) in the single-block renderer, from IMPROVEMENT-PLAN §10d, because projects reuse them.
 1. Parser: `Node::Code`, fence length, move rendering into `render_nodes`, delete the pre-pass (unit and proptest; no visible change; ships alone).
 2. `:::codebase` / `:::step` rendering, limits, diagnostics, code search over files, `RENDERER_VERSION` bump so stored posts re-render.
-3. Reader: `lib/codeProject.ts` state machine plus wiring, `cp-*` styles in `_reading-kit.scss`, parity screen for the board.
+3. Reader: `lib/codeProject/` state machine plus wiring, `cp-*` styles in `_reading-kit.scss`, parity screen for the board. **Done (CP2).**
+3b. Reader power features (above). **CP2b.**
 4. Editor: schema, codec, node view, inspector, file explorer, then import.
 5. Runner: multi-file protocol, API unit numbering, Docker tests (`#[ignore]` locally, run in CI as today).
 6. Docs: DOCUMENT-GRAMMAR, ARCHITECTURE ADR, RUNNABLE-CODE, COVERAGE rows, CHANGELOG.
