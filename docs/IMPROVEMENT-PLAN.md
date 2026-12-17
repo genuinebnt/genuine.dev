@@ -648,7 +648,7 @@ Build order, one package per step, each merged before the next starts:
    folding, view options (wrap, line numbers, dim unlit lines, text size, Diff or Result), Present, file references in steps as links,
    side by side on wide blocks. All view-only, remembered in the browser, each a view command on `lib/codeProject/`. Boards:
    `Codebase.dc.html` "Power features · the reader". Checklist in `docs/redesign/CODEBASE.md` ("Power features").
-4. **CP3 Editor node and Project panel — L.** TipTap `codebase`, `codeFile` and `codeStep` nodes, codec change
+4. **CP3 Editor node and Project panel — L.** (CP3a pure model, commands and Checks: done. Next: CP3b codec, CP3c TipTap nodes, CP3d Project panel.) TipTap `codebase`, `codeFile` and `codeStep` nodes, codec change
    (`editor/read.rs`, `write.rs`, `wire.rs`) and `DOCUMENT-GRAMMAR.md`, the explorer with context menu, drag, Move to…,
    rename and move rewriting step paths, undoable delete; steps that follow line edits and reorder by drag, find and replace in the project, templates, the command palette and Problems with fixes (board "Power features · the editor"). All actions are the typed command set in
    `lib/codeProject/commands` so the agent's tools (`docs/AGENT-PLAN.md`) share the same rules. Run the codec benchmark.

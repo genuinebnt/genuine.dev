@@ -196,10 +196,12 @@ and any other caller (the planned agent's tools, tests) send the same commands:
 
 | Group | Commands |
 |---|---|
-| Files | `createFile(path, text?)`, `createFolder(path)`, `renameEntry(path, to)`, `moveEntries(paths, toFolder)`, `duplicateFile(path)`, `deleteEntries(paths)`, `setFileText(path, text)`, `setFileLanguage(path, language)`, `setFileMarkers(path, {highlight, ins, del})` |
+| Files | `createFile(path, text?)`, `renameEntry(path, to)`, `moveEntries(paths, toFolder)`, `duplicateFile(path)`, `deleteEntries(paths)`, `setFileText(path, text)`, `setFileLanguage(path, language)`, `setFileMarkers(path, {highlight, ins, del})` |
 | Project | `setTitle`, `setEntry(path \| none)`, `importFiles(files, {conflicts})` (the import dialog's review step builds this) |
 | Steps | `addStep({file, lines, text})`, `editStep(id, patch)`, `moveStep(id, index)`, `removeStep(id)`; rename, move and delete rewrite or remove the steps that name the file, inside the same command |
 | View (reader and editor, not saved) | `openFile`, `closeTab`, `toggleFolder`, `goToStep(n)`, `play`, `pause`, `run` |
+
+Built (CP3a): `lib/codeProject/model.ts`, `commands.ts` (`apply`, `applyAll` for a batch that applies whole or not at all, `stepsThatNameAny` for the delete confirmation), `edit.ts` (steps and markers follow inserted and deleted lines) and `problems.ts` (`checkProject`: each Checks row carries its Fix as a command). Two decisions while building it: there is no `createFolder`, because a folder exists only while a file is inside it (the Markdown has nothing to store an empty one), so the explorer keeps a new empty folder as view state until its first file is created; and a step whose lines were all deleted shows the whole file and the command's `notes` say so, instead of being dropped or left pointing at other code. The errors are `InvalidPath`, `PathTaken`, `UnknownFile`, `UnknownStep`, `OverLimit`, `StepLinesOutOfRange`, `MarkerLinesOutOfRange` and `InvalidValue`.
 
 Rules that make this safe to hand to something other than a click:
 
