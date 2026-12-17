@@ -28,7 +28,7 @@
         <span class="hd-thumb" style="{{thumbStyle}}"></span>
         <span class="hd-ag">
           <sc-for list="{{listAreas}}" as="a" hint-placeholder-count="3">
-            <a class="{{a.cls}}" href="{{a.href}}" title="{{a.tip}}" aria-label="{{a.tip}}" style="{{a.style}}"><sc-if value="{{a.ringOn}}" hint-placeholder-val="{{ false }}"><span class="hd-ring" style="{{a.ring}}"></span></sc-if><sc-if value="{{a.iconOn}}" hint-placeholder-val="{{ true }}"><svg class="hd-aicon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{a.icon}}"></path></svg></sc-if>{{a.label}}<small>{{a.small}}</small></a>
+            <a class="{{a.cls}}" href="{{a.href}}" title="{{a.tip}}" aria-label="{{a.tip}}" style="{{a.style}}"><svg class="hd-aicon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{a.icon}}"></path></svg>{{a.label}}<small>{{a.small}}</small></a>
           </sc-for>
         </span>
         <sc-if value="{{hasPlaces}}" hint-placeholder-val="{{ true }}">
@@ -185,26 +185,23 @@ class Component extends DCLogic {
       settings: 'M6.9 1.5h2.2l.4 1.8 1.2.5 1.6-1 1.5 1.5-1 1.6.5 1.2 1.8.4v2.2l-1.8.4-.5 1.2 1 1.6-1.5 1.5-1.6-1-1.2.5-.4 1.8H6.9l-.4-1.8-1.2-.5-1.6 1-1.5-1.5 1-1.6-.5-1.2-1.8-.4V6.9l1.8-.4.5-1.2-1-1.6 1.5-1.5 1.6 1 1.2-.5zM8 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z'
     };
     const PUB = [
-      { id: 'writing', label: 'Articles', small: '5/14', p: 36, c: 'var(--acc)', href: 'Writing.dc.html', tip: 'Articles · 5 of 14 read' },
-      { id: 'series', label: 'Series', small: '1/4', p: 40, c: 'var(--vio)', href: 'Series.dc.html', tip: 'Series · 1 of 4 finished' },
-      { id: 'wiki', label: 'Wiki', small: '3', p: 18, c: 'var(--grn)', href: 'Wiki.dc.html', tip: 'Wiki · 3 pages read' },
-      { id: 'explore', label: 'Explore', small: '', p: 0, c: 'var(--fnc)', href: 'Graph.dc.html', place: true, tip: 'Explore · the knowledge graph' }
+      { id: 'writing', label: 'Articles', small: '5/14', c: 'var(--acc)', href: 'Writing.dc.html', tip: 'Articles · 5 of 14 read' },
+      { id: 'series', label: 'Series', small: '1/4', c: 'var(--vio)', href: 'Series.dc.html', tip: 'Series · 1 of 4 finished' },
+      { id: 'wiki', label: 'Wiki', small: '3', c: 'var(--grn)', href: 'Wiki.dc.html', tip: 'Wiki · 3 pages read' },
+      { id: 'explore', label: 'Explore', small: '', c: 'var(--fnc)', href: 'Graph.dc.html', place: true, tip: 'Explore · the knowledge graph' }
     ];
     const ADM = [
-      { id: 'library', label: 'Library', small: '36', p: 0, c: 'var(--acc)', href: 'Library.dc.html', tip: 'Library · 36 documents' },
-      { id: 'analytics', label: 'Analytics', small: '', p: 0, c: 'var(--fnc)', href: 'Analytics.dc.html', tip: 'Analytics' },
-      { id: 'settings', label: 'Settings', small: '', p: 0, c: 'var(--vio)', href: 'Settings.dc.html', tip: 'Settings' }
+      { id: 'library', label: 'Library', small: '36', c: 'var(--acc)', href: 'Library.dc.html', tip: 'Library · 36 documents' },
+      { id: 'analytics', label: 'Analytics', small: '', c: 'var(--fnc)', href: 'Analytics.dc.html', tip: 'Analytics' },
+      { id: 'settings', label: 'Settings', small: '', c: 'var(--vio)', href: 'Settings.dc.html', tip: 'Settings' }
     ];
     const cur = area === 'editor' ? 'library' : area;
-    // Only the current area shows its ring (and only when it has progress to show); the others are icon + count.
+    // Every area leads with its own icon; the count beside the label says how far the reader is.
     const areas = (admin ? ADM : PUB).map((a) => ({
       ...a,
       cls: a.id === cur ? 'on' : '',
       style: '--c:' + a.c,
-      ring: '--p:' + a.p + ';--c:' + a.c,
-      icon: ICON[a.id],
-      ringOn: a.id === cur && a.p > 0,
-      iconOn: !(a.id === cur && a.p > 0)
+      icon: ICON[a.id]
     }));
     const listAreas = areas.filter((a) => !a.place);
     const placeAreas = areas.filter((a) => a.place);
@@ -225,7 +222,7 @@ class Component extends DCLogic {
     const tabs = (TABS[area] || []).map(([label, href, n]) => ({ label, href, n: n || '', cls: label === tab ? 'on' : '', ncls: label === tab ? 'hd-n hot' : 'hd-n' }));
     const chips = admin
       ? [{ a: 'scheduled', b: '2', style: '--c:var(--vio)' }, { a: 'drafts', b: '6', style: '--c:var(--warn)' }]
-      : [{ a: 'read', b: '5 of 14', style: '--c:var(--grn)' }, { a: 'new this week', b: '2', style: '--c:var(--acc)' }];
+      : [{ a: 'new this week', b: '2', style: '--c:var(--acc)' }];
     return {
       rootCls: 'fx t-' + theme, admin, pub: !admin,
       isLight: this.state.mode === 'light', isDark: this.state.mode !== 'light',

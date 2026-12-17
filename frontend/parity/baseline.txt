@@ -18,7 +18,6 @@ Analytics|dark|1440|missing|.bell
 Analytics|dark|1440|missing|.ch
 Analytics|dark|1440|missing|.frow
 Analytics|dark|1440|missing|.h
-Analytics|dark|1440|missing|.hd-ring
 Analytics|dark|1440|missing|.ly-cp
 Analytics|dark|1440|missing|.ly-crumb
 Analytics|dark|1440|missing|.ly-h1
@@ -83,7 +82,6 @@ Analytics|light|1440|missing|.bell
 Analytics|light|1440|missing|.ch
 Analytics|light|1440|missing|.frow
 Analytics|light|1440|missing|.h
-Analytics|light|1440|missing|.hd-ring
 Analytics|light|1440|missing|.ly-cp
 Analytics|light|1440|missing|.ly-crumb
 Analytics|light|1440|missing|.ly-h1
@@ -268,7 +266,6 @@ Calendar|dark|1440|missing|.due
 Calendar|dark|1440|missing|.g
 Calendar|dark|1440|missing|.glass
 Calendar|dark|1440|missing|.h
-Calendar|dark|1440|missing|.hd-ring
 Calendar|dark|1440|missing|.ly-cards
 Calendar|dark|1440|missing|.ly-itb
 Calendar|dark|1440|missing|.ly-kv
@@ -345,7 +342,6 @@ Calendar|light|1440|missing|.due
 Calendar|light|1440|missing|.g
 Calendar|light|1440|missing|.glass
 Calendar|light|1440|missing|.h
-Calendar|light|1440|missing|.hd-ring
 Calendar|light|1440|missing|.ly-cards
 Calendar|light|1440|missing|.ly-itb
 Calendar|light|1440|missing|.ly-kv
@@ -610,7 +606,6 @@ ContentTools|dark|1440|missing|.ct2
 ContentTools|dark|1440|missing|.ed-add
 ContentTools|dark|1440|missing|.g2
 ContentTools|dark|1440|missing|.h
-ContentTools|dark|1440|missing|.hd-ring
 ContentTools|dark|1440|missing|.lb
 ContentTools|dark|1440|missing|.m
 ContentTools|dark|1440|missing|.selbtn
@@ -661,7 +656,6 @@ ContentTools|light|1440|missing|.ct2
 ContentTools|light|1440|missing|.ed-add
 ContentTools|light|1440|missing|.g2
 ContentTools|light|1440|missing|.h
-ContentTools|light|1440|missing|.hd-ring
 ContentTools|light|1440|missing|.lb
 ContentTools|light|1440|missing|.m
 ContentTools|light|1440|missing|.selbtn
@@ -1025,7 +1019,6 @@ Editor|dark|1440|missing|.g
 Editor|dark|1440|missing|.gh
 Editor|dark|1440|missing|.ghosttx
 Editor|dark|1440|missing|.h
-Editor|dark|1440|missing|.hd-ring
 Editor|dark|1440|missing|.hov
 Editor|dark|1440|missing|.ind1
 Editor|dark|1440|missing|.k-kw
@@ -1136,7 +1129,6 @@ Editor|light|1440|missing|.g
 Editor|light|1440|missing|.gh
 Editor|light|1440|missing|.ghosttx
 Editor|light|1440|missing|.h
-Editor|light|1440|missing|.hd-ring
 Editor|light|1440|missing|.hov
 Editor|light|1440|missing|.ind1
 Editor|light|1440|missing|.k-kw
@@ -1445,7 +1437,6 @@ Extras|light|1440|tag|.til
 Extras|light|1440|tag|.tp
 Featured|dark|1440|missing|.bell
 Featured|dark|1440|missing|.dot
-Featured|dark|1440|missing|.hd-ring
 Featured|dark|1440|missing|.n
 Featured|dark|1440|style|.av|transitionDuration
 Featured|dark|1440|style|.av|transitionProperty
@@ -1476,7 +1467,6 @@ Featured|dark|1440|tag|.hd-srch
 Featured|dark|1440|tag|.x
 Featured|light|1440|missing|.bell
 Featured|light|1440|missing|.dot
-Featured|light|1440|missing|.hd-ring
 Featured|light|1440|missing|.n
 Featured|light|1440|style|.av|transitionDuration
 Featured|light|1440|style|.av|transitionProperty
@@ -1977,7 +1967,6 @@ Library|dark|1440|missing|.bell
 Library|dark|1440|missing|.bulk
 Library|dark|1440|missing|.dis
 Library|dark|1440|missing|.h
-Library|dark|1440|missing|.hd-ring
 Library|dark|1440|missing|.ly-it
 Library|dark|1440|missing|.ly-itt
 Library|dark|1440|missing|.n
@@ -2021,7 +2010,6 @@ Library|light|1440|missing|.bell
 Library|light|1440|missing|.bulk
 Library|light|1440|missing|.dis
 Library|light|1440|missing|.h
-Library|light|1440|missing|.hd-ring
 Library|light|1440|missing|.ly-it
 Library|light|1440|missing|.ly-itt
 Library|light|1440|missing|.n
@@ -2326,7 +2314,6 @@ Mobile|dark|390|missing|.ghosttx
 Mobile|dark|390|missing|.go
 Mobile|dark|390|missing|.grab
 Mobile|dark|390|missing|.h
-Mobile|dark|390|missing|.hd-ring
 Mobile|dark|390|missing|.kbd2
 Mobile|dark|390|missing|.lbl
 Mobile|dark|390|missing|.ly-crumb
@@ -2391,7 +2378,6 @@ Mobile|light|390|missing|.ghosttx
 Mobile|light|390|missing|.go
 Mobile|light|390|missing|.grab
 Mobile|light|390|missing|.h
-Mobile|light|390|missing|.hd-ring
 Mobile|light|390|missing|.kbd2
 Mobile|light|390|missing|.lbl
 Mobile|light|390|missing|.ly-crumb
@@ -2468,7 +2454,6 @@ Notifications|dark|1440|missing|.bell
 Notifications|dark|1440|missing|.card
 Notifications|dark|1440|missing|.er
 Notifications|dark|1440|missing|.g3
-Notifications|dark|1440|missing|.hd-ring
 Notifications|dark|1440|missing|.n
 Notifications|dark|1440|missing|.nt-behind
 Notifications|dark|1440|missing|.nt-stage
@@ -2493,7 +2478,6 @@ Notifications|light|1440|missing|.bell
 Notifications|light|1440|missing|.card
 Notifications|light|1440|missing|.er
 Notifications|light|1440|missing|.g3
-Notifications|light|1440|missing|.hd-ring
 Notifications|light|1440|missing|.n
 Notifications|light|1440|missing|.nt-behind
 Notifications|light|1440|missing|.nt-stage
@@ -2664,7 +2648,6 @@ Post|dark|1440|missing|.fns
 Post|dark|1440|missing|.ghost
 Post|dark|1440|missing|.go
 Post|dark|1440|missing|.gr-nb
-Post|dark|1440|missing|.hd-ring
 Post|dark|1440|missing|.hd-vsep
 Post|dark|1440|missing|.info
 Post|dark|1440|missing|.lab
@@ -2798,7 +2781,6 @@ Post|light|1440|missing|.fns
 Post|light|1440|missing|.ghost
 Post|light|1440|missing|.go
 Post|light|1440|missing|.gr-nb
-Post|light|1440|missing|.hd-ring
 Post|light|1440|missing|.hd-vsep
 Post|light|1440|missing|.info
 Post|light|1440|missing|.lab
@@ -3522,7 +3504,6 @@ Search|light|1440|tag|.md
 Search|light|1440|tag|.t
 Security|dark|1440|missing|.bell
 Security|dark|1440|missing|.dot
-Security|dark|1440|missing|.hd-ring
 Security|dark|1440|missing|.ly-dotp
 Security|dark|1440|missing|.n
 Security|dark|1440|missing|.s4
@@ -3547,7 +3528,6 @@ Security|dark|1440|tag|.ly-page
 Security|dark|1440|tag|.rail-row
 Security|light|1440|missing|.bell
 Security|light|1440|missing|.dot
-Security|light|1440|missing|.hd-ring
 Security|light|1440|missing|.ly-dotp
 Security|light|1440|missing|.n
 Security|light|1440|missing|.s4
@@ -3583,7 +3563,6 @@ Series|dark|1440|missing|.f
 Series|dark|1440|missing|.g
 Series|dark|1440|missing|.g3
 Series|dark|1440|missing|.grow
-Series|dark|1440|missing|.hd-ring
 Series|dark|1440|missing|.hd-vsep
 Series|dark|1440|missing|.row
 Series|dark|1440|missing|.tag
@@ -3621,7 +3600,6 @@ Series|light|1440|missing|.f
 Series|light|1440|missing|.g
 Series|light|1440|missing|.g3
 Series|light|1440|missing|.grow
-Series|light|1440|missing|.hd-ring
 Series|light|1440|missing|.hd-vsep
 Series|light|1440|missing|.row
 Series|light|1440|missing|.tag
@@ -3651,7 +3629,6 @@ SettingsMore|dark|1440|missing|.chip
 SettingsMore|dark|1440|missing|.chips
 SettingsMore|dark|1440|missing|.dot
 SettingsMore|dark|1440|missing|.h
-SettingsMore|dark|1440|missing|.hd-ring
 SettingsMore|dark|1440|missing|.lab
 SettingsMore|dark|1440|missing|.lb
 SettingsMore|dark|1440|missing|.n
@@ -3688,7 +3665,6 @@ SettingsMore|light|1440|missing|.chip
 SettingsMore|light|1440|missing|.chips
 SettingsMore|light|1440|missing|.dot
 SettingsMore|light|1440|missing|.h
-SettingsMore|light|1440|missing|.hd-ring
 SettingsMore|light|1440|missing|.lab
 SettingsMore|light|1440|missing|.lb
 SettingsMore|light|1440|missing|.n
@@ -3726,7 +3702,6 @@ Settings|dark|1440|missing|.cap
 Settings|dark|1440|missing|.cr
 Settings|dark|1440|missing|.dot
 Settings|dark|1440|missing|.grow
-Settings|dark|1440|missing|.hd-ring
 Settings|dark|1440|missing|.hot
 Settings|dark|1440|missing|.ly-dotp
 Settings|dark|1440|missing|.n
@@ -3759,7 +3734,6 @@ Settings|light|1440|missing|.cap
 Settings|light|1440|missing|.cr
 Settings|light|1440|missing|.dot
 Settings|light|1440|missing|.grow
-Settings|light|1440|missing|.hd-ring
 Settings|light|1440|missing|.hot
 Settings|light|1440|missing|.ly-dotp
 Settings|light|1440|missing|.n
@@ -3992,9 +3966,6 @@ Themes|dark|1440|style|.hd-prog|boxShadow
 Themes|dark|1440|style|.hd-prog|transitionDuration
 Themes|dark|1440|style|.hd-prog|transitionProperty
 Themes|dark|1440|style|.hd-prog|transitionTimingFunction
-Themes|dark|1440|style|.hd-ring|transitionDuration
-Themes|dark|1440|style|.hd-ring|transitionProperty
-Themes|dark|1440|style|.hd-ring|transitionTimingFunction
 Themes|dark|1440|style|.hd-srch|transitionDuration
 Themes|dark|1440|style|.hd-srch|transitionProperty
 Themes|dark|1440|style|.hd-srch|transitionTimingFunction
@@ -4161,9 +4132,6 @@ Themes|light|1440|style|.hd-prog|boxShadow
 Themes|light|1440|style|.hd-prog|transitionDuration
 Themes|light|1440|style|.hd-prog|transitionProperty
 Themes|light|1440|style|.hd-prog|transitionTimingFunction
-Themes|light|1440|style|.hd-ring|transitionDuration
-Themes|light|1440|style|.hd-ring|transitionProperty
-Themes|light|1440|style|.hd-ring|transitionTimingFunction
 Themes|light|1440|style|.hd-srch|transitionDuration
 Themes|light|1440|style|.hd-srch|transitionProperty
 Themes|light|1440|style|.hd-srch|transitionTimingFunction
@@ -4247,7 +4215,6 @@ Themes|light|1440|tag|.hd-srch
 Themes|light|1440|tag|.sm
 Topic|dark|1440|missing|.cap
 Topic|dark|1440|missing|.done
-Topic|dark|1440|missing|.hd-ring
 Topic|dark|1440|missing|.hd-vsep
 Topic|dark|1440|missing|.tp-acts
 Topic|dark|1440|missing|.tp-body
@@ -4286,7 +4253,6 @@ Topic|dark|1440|tag|.hd-srch
 Topic|dark|1440|tag|.ly-page
 Topic|light|1440|missing|.cap
 Topic|light|1440|missing|.done
-Topic|light|1440|missing|.hd-ring
 Topic|light|1440|missing|.hd-vsep
 Topic|light|1440|missing|.tp-acts
 Topic|light|1440|missing|.tp-body
@@ -4325,7 +4291,6 @@ Topic|light|1440|tag|.hd-srch
 Topic|light|1440|tag|.ly-page
 WikiIndex|dark|1440|missing|.book
 WikiIndex|dark|1440|missing|.dot
-WikiIndex|dark|1440|missing|.hd-ring
 WikiIndex|dark|1440|missing|.hd-vsep
 WikiIndex|dark|1440|missing|.read
 WikiIndex|dark|1440|style|.av|transitionDuration
@@ -4341,7 +4306,6 @@ WikiIndex|dark|1440|tag|.ly-page
 WikiIndex|dark|1440|tag|.srch
 WikiIndex|light|1440|missing|.book
 WikiIndex|light|1440|missing|.dot
-WikiIndex|light|1440|missing|.hd-ring
 WikiIndex|light|1440|missing|.hd-vsep
 WikiIndex|light|1440|missing|.read
 WikiIndex|light|1440|style|.av|transitionDuration
@@ -4361,7 +4325,6 @@ Wiki|dark|1440|missing|.cb-h
 Wiki|dark|1440|missing|.dot
 Wiki|dark|1440|missing|.fn
 Wiki|dark|1440|missing|.g
-Wiki|dark|1440|missing|.hd-ring
 Wiki|dark|1440|missing|.hd-vsep
 Wiki|dark|1440|missing|.hl
 Wiki|dark|1440|missing|.k-fn
@@ -4398,7 +4361,6 @@ Wiki|light|1440|missing|.cb-h
 Wiki|light|1440|missing|.dot
 Wiki|light|1440|missing|.fn
 Wiki|light|1440|missing|.g
-Wiki|light|1440|missing|.hd-ring
 Wiki|light|1440|missing|.hd-vsep
 Wiki|light|1440|missing|.hl
 Wiki|light|1440|missing|.k-fn
@@ -4433,7 +4395,6 @@ Writing|dark|1440|missing|.chip
 Writing|dark|1440|missing|.dot
 Writing|dark|1440|missing|.ghost
 Writing|dark|1440|missing|.h
-Writing|dark|1440|missing|.hd-ring
 Writing|dark|1440|missing|.hd-vsep
 Writing|dark|1440|missing|.selbtn
 Writing|dark|1440|missing|.sm
@@ -4461,7 +4422,6 @@ Writing|light|1440|missing|.chip
 Writing|light|1440|missing|.dot
 Writing|light|1440|missing|.ghost
 Writing|light|1440|missing|.h
-Writing|light|1440|missing|.hd-ring
 Writing|light|1440|missing|.hd-vsep
 Writing|light|1440|missing|.selbtn
 Writing|light|1440|missing|.sm
