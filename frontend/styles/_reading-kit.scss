@@ -735,13 +735,13 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 .cp-code.lit .ln.pick { opacity: 1; }
 .cp-code .ln .g { cursor: pointer; }
 .cp-code .ln .g .fo {
-  position: absolute; left: 6px; top: 0; width: 14px; height: 100%; display: grid; place-items: center; font-size: 10px; color: var(--dim); opacity: 0; cursor: pointer;
+  position: absolute; inset-inline-start: 6px; top: 0; width: 14px; height: 100%; display: grid; place-items: center; font-size: 10px; color: var(--dim); opacity: 0; cursor: pointer;
   transition: opacity 0.15s;
 }
 .cp-code:hover .ln .g .fo, .cp-code .ln .g .fo.shown { opacity: 1; }
 .cp-code .ln.fold .tx { color: var(--dim); }
 .cp-code .ln .fc {
-  margin-left: 8px; padding: 0 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--raise); color: var(--mut); font: 500 11px var(--mono); cursor: pointer;
+  margin-inline-start: 8px; padding: 0 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--raise); color: var(--mut); font: 500 11px var(--mono); cursor: pointer;
   &:hover { color: var(--fg); }
 }
 .cp-file { position: relative; }
@@ -763,7 +763,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   position: absolute; z-index: 6; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 24px 60px -20px var(--shadow); overflow: hidden;
 }
 .cp .qo {
-  left: 50%; top: 52px; transform: translateX(-50%); width: min(440px, 86%); display: flex; flex-direction: column; max-height: calc(100% - 68px);
+  inset-inline: 0; margin-inline: auto; top: 52px; width: min(440px, 86%); display: flex; flex-direction: column; max-height: calc(100% - 68px);
   .in { display: flex; align-items: center; height: 42px; flex: none; padding: 0 14px; border-bottom: 1px solid var(--line2); }
   input { width: 100%; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--fg); font: 500 13px var(--mono); caret-color: var(--acc); &::placeholder { color: var(--dim); } }
   .list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 4px; &::-webkit-scrollbar { display: none; } }
@@ -774,14 +774,14 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
     .ext { width: 28px; flex: none; color: var(--dim); }
     .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     mark { background: none; color: var(--acc); font-weight: 700; }
-    small { margin-left: auto; padding-left: 12px; min-width: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; font: 500 11px var(--mono); color: var(--dim); }
+    small { margin-inline-start: auto; padding-inline-start: 12px; min-width: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; font: 500 11px var(--mono); color: var(--dim); }
   }
   .none { padding: 14px; font: 500 12px var(--mono); color: var(--dim); }
   .ft { display: flex; flex: none; gap: 14px; padding: 8px 14px; border-top: 1px solid var(--line2); font: 500 11px var(--mono); color: var(--dim); }
   kbd { font: 500 10.5px var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--bg); color: var(--mut); }
 }
 .cp .cp-findp {
-  grid-column: 1; grid-row: 1; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line2); background: var(--panel);
+  grid-column: 1; grid-row: 1; min-height: 0; display: flex; flex-direction: column; border-inline-end: 1px solid var(--line2); background: var(--panel);
   .fbar { display: flex; align-items: center; gap: 8px; flex: none; min-height: 40px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line2); font: 500 12px var(--mono); color: var(--dim); b { font: 700 13px var(--sans); color: var(--fg); } .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; } .sp { display: none; } }
   .ib { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; background: var(--raise); color: var(--fg); svg { width: 15px; height: 15px; } }
   .sin {
@@ -791,23 +791,23 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
     .tg { display: flex; gap: 2px; button { height: 22px; min-width: 22px; border-radius: 5px; font: 600 11px var(--mono); color: var(--dim); &.on, &[aria-pressed="true"] { background: var(--raise); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); } } }
   }
   .res { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: grid; align-content: start; gap: 2px; padding: 0 8px 10px; font: 500 12px var(--mono); color: var(--mut); &::-webkit-scrollbar { display: none; } }
-  .f { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 6px; color: var(--fg); white-space: nowrap; overflow: hidden; small { margin-left: auto; flex: none; color: var(--dim); font: 500 11px var(--mono); } .ext { flex: none; color: var(--dim); } }
+  .f { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 6px; color: var(--fg); white-space: nowrap; overflow: hidden; small { margin-inline-start: auto; flex: none; color: var(--dim); font: 500 11px var(--mono); } .ext { flex: none; color: var(--dim); } }
   .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .m {
     display: flex; gap: 10px; height: 26px; align-items: center; padding: 0 6px 0 22px; border-radius: 5px; white-space: nowrap; overflow: hidden; cursor: pointer;
     &:hover, &.on { background: var(--raise); }
-    i { font-style: normal; color: var(--dim); width: 28px; text-align: right; flex: none; }
+    i { font-style: normal; color: var(--dim); width: 28px; text-align: end; flex: none; }
     mark { background: none; color: var(--acc); font-weight: 700; }
   }
   .none { padding: 8px 6px; color: var(--dim); }
 }
 .cp.finding .cp-tree { display: none; }
 .cp .cp-menu {
-  right: 10px; top: 46px; width: 248px; display: grid; gap: 2px; padding: 6px; font: 500 12.5px var(--sans); color: var(--mut);
-  .o { display: flex; align-items: center; gap: 10px; width: 100%; height: 32px; padding: 0 10px; border-radius: 7px; text-align: left; transition: background 0.15s; &:is(button):hover { background: var(--raise); } b { font-weight: 500; color: var(--fg); } }
-  .sw { margin-left: auto; width: 28px; height: 16px; border-radius: 8px; background: var(--line); position: relative; transition: background 0.15s; &::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--mut); transition: transform 0.15s; } &.on { background: var(--acc); &::after { transform: translateX(12px); background: var(--on-acc); } } }
-  .seg { margin-left: auto; display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; button { padding: 3px 9px; font: 600 11px var(--mono); color: var(--dim); &.on, &[aria-pressed="true"] { background: var(--raise); color: var(--fg); } } }
-  .sz { margin-left: auto; display: flex; align-items: center; gap: 6px; font: 500 11px var(--mono); color: var(--dim); button { display: grid; place-items: center; min-width: 26px; height: 22px; padding: 0 4px; border-radius: 5px; border: 1px solid var(--line); color: var(--mut); &:disabled { opacity: 0.4; cursor: default; } } }
+  inset-inline-end: 10px; top: 46px; width: 248px; display: grid; gap: 2px; padding: 6px; font: 500 12.5px var(--sans); color: var(--mut);
+  .o { display: flex; align-items: center; gap: 10px; width: 100%; height: 32px; padding: 0 10px; border-radius: 7px; text-align: start; transition: background 0.15s; &:is(button):hover { background: var(--raise); } b { font-weight: 500; color: var(--fg); } }
+  .sw { margin-inline-start: auto; width: 28px; height: 16px; border-radius: 8px; background: var(--line); position: relative; transition: background 0.15s; &::after { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--mut); transition: inset-inline-start 0.15s; } &.on { background: var(--acc); &::after { inset-inline-start: 14px; background: var(--on-acc); } } }
+  .seg { margin-inline-start: auto; display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; button { padding: 3px 9px; font: 600 11px var(--mono); color: var(--dim); &.on, &[aria-pressed="true"] { background: var(--raise); color: var(--fg); } } }
+  .sz { margin-inline-start: auto; display: flex; align-items: center; gap: 6px; font: 500 11px var(--mono); color: var(--dim); button { display: grid; place-items: center; min-width: 26px; height: 22px; padding: 0 4px; border-radius: 5px; border: 1px solid var(--line); color: var(--mut); &:disabled { opacity: 0.4; cursor: default; } } }
   .sep { height: 1px; margin: 4px 6px; background: var(--line2); }
   button:focus-visible { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: -2px; }
   &.cp-ctx { width: 200px; }
@@ -828,7 +828,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
     .cp-tabs { grid-column: 1 / -1; }
     .cp-file:not([hidden]) { grid-row: 2; min-width: 0; }
-    .cp-file[data-side] { grid-column: 2; border-left: 1px solid var(--line2); .cp-sidex { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; font-size: 14px; color: var(--dim); &:hover { background: var(--raise); color: var(--fg); } } }
+    .cp-file[data-side] { grid-column: 2; border-inline-start: 1px solid var(--line2); .cp-sidex { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; font-size: 14px; color: var(--dim); &:hover { background: var(--raise); color: var(--fg); } } }
     .cp-file:not([hidden]):not([data-side]) { grid-column: 1; }
     .cp-empty { grid-column: 1 / -1; }
   }
@@ -902,7 +902,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   .cp-narr .spd { display: none; }
   // Find takes the whole block on a phone, since the file list is not beside the code here either.
   .cp.finding .cp-main { display: none; }
-  .cp .cp-findp { border-right: 0; }
+  .cp .cp-findp { border-inline-end: 0; }
   .cp .statusb .wide { display: none; }
   .cp.sheet-open .cp-sheet { display: block; }
 }

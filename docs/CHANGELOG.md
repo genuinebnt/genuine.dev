@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Code projects: CP2b styles use logical properties
+- The `Logical CSS properties` CI check failed on #190 (physical `left`, `right`, `margin-left`, `border-right`, `text-align: left`); the CP2b rules in `_reading-kit.scss` now use `inset-inline-*`, `margin-inline-*`, `border-inline-*` and `text-align: start/end`. Quick open is centred with auto inline margins instead of a translate.
+
 ## 2026-12-18 — Code projects: reader power features (step CP2b)
 - **Quick open** (⌘P / Ctrl P): fuzzy typeahead over paths, files used by steps and recently opened ones first; `name:23` opens at a line, `name:23-28` lights a range.
 - **Find in project** (⌘⇧F): case, whole word and regular expression, results grouped by file, capped at 200, matched text marked with the browser's own highlight (`lib/codeProject/search.ts`, `highlights.ts`). It replaces the file list (the whole block on a phone).
