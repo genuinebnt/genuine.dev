@@ -36,7 +36,7 @@ import { isLightTheme, setSessionMode } from "../../lib/theme";
 import { HeaderClock } from "./HeaderClock";
 import { HeaderTimer } from "./HeaderTimer";
 import Notifications from "./Notifications";
-import { AreaMark } from "./AreaMark";
+import { AreaIcon } from "./AreaIcon";
 import { Dock, type DockArea } from "./Dock";
 import { ReaderBar } from "./ReaderBar";
 import { ThemePicker } from "./ThemePicker";
@@ -153,7 +153,7 @@ function AreaTabs({ pills, current }: { pills: AreaPill[]; current: HeaderArea }
                     data-tip={pill.tip}
                     style={{ "--c": pill.color } as CSSProperties}
                   >
-                    <AreaMark id={pill.id} ring={pill.ring} color={pill.color} current={on} />
+                    <AreaIcon id={pill.id} />
                     {pill.label}
                     {pill.small && <small>{pill.small}</small>}
                   </Link>
@@ -208,7 +208,7 @@ export default function Header() {
   }, [admin, signedIn, pathname]);
 
 
-  // How far the reader gets is remembered; finishing marks it read and fills its area's ring.
+  // How far the reader gets is remembered; finishing marks it read and counts it in its area's tab.
   const readable = readableSlug(pathname);
   useEffect(() => {
     if (readable) recordProgress(readable, progress);
@@ -234,7 +234,6 @@ export default function Header() {
         label: ADMIN_AREAS[id].label,
         href: ADMIN_AREAS[id].href,
         color: ADMIN_AREAS[id].color,
-        ring: 0,
         small: "",
         tip: ADMIN_AREAS[id].label,
         place: false,
@@ -249,7 +248,6 @@ export default function Header() {
             label,
             href: PUBLIC_AREAS[setting.area].href,
             color: PUBLIC_AREAS[setting.area].color,
-            ring: progress?.ring ?? 0,
             small: progress?.small ?? "",
             tip: progress ? `${label} · ${progress.tip}` : label,
             // Explore is a different kind of place (a canvas, not a list), so the board sets it apart.
@@ -266,11 +264,6 @@ export default function Header() {
       : []
     : summary && ringsByArea
       ? [
-          {
-            label: "read",
-            value: `${summary.writing.filter((slug) => read.has(slug)).length} of ${summary.writing.length}`,
-            color: "var(--grn)",
-          },
           { label: "new this week", value: String(summary.new_this_week), color: "var(--acc)" },
         ]
       : [];

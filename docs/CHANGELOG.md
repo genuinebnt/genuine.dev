@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-17 — Area tabs are icon + count only; the duplicate "read" chip is gone
+- **No progress ring on the area tabs** (header and phone dock): every area, Articles included, keeps its own icon, label and count, so the tab no longer changes shape when it becomes current. The ring, its animated `--ring` property and its CSS are deleted from the boards (`Header`, `Mobile`, `Kit`, `folio.css`) and the app (`AreaIcon` replaces `AreaMark`; `areaProgress` no longer computes a fill).
+- **The "read N of M" chip in the header's second tier is removed**: the Articles tab count and its tooltip already say it. "new this week" stays.
+- Parity baseline loses the 40 `.hd-ring` lines.
+
 ## 2026-12-17 — Header area tabs redesigned (Header and Mobile boards)
 - **Each area tab leads with a line icon in its own colour** (Articles, Series, Wiki, Explore; Library, Analytics, Settings in admin), drawn in anneal's 16-grid, 1.4-stroke language. Only the current area swaps its icon for the read-progress ring, and only when it has progress, so no tab shows an empty ring. The other tabs keep a mono count (`0/3`).
 - **The current tab is a soft accent-tinted thumb that slides between tabs** (anneal's tinted pill) instead of a near-black block with an underline. The ring fills over 0.7 s when its count changes; both are time-based and switch off under reduced motion.

@@ -2,7 +2,7 @@
 @use "base" as *;
 
 // The site header: two tiers, fixed (docs/redesign Header board, folio.css "header").
-// Tier one: logo, area pills with read-progress rings, search, controls.
+// Tier one: logo, area tabs, search, controls.
 // Tier two: crumb, the area's pill tabs, status chips. A 2px bar under it shows
 // scroll progress, its glowing tip taking the colour of the stretch it crosses.
 
@@ -77,7 +77,7 @@ html.focus-mode .hd-prog { opacity: 0; }
 .k-logo:hover .k-mk span { border-radius: 50%; }
 
 // Area tabs (Header board): reading areas in one capsule, the canvas (Explore) in another, and one
-// tinted thumb that slides to the current tab. The ring only leads the current area; the rest are icons.
+// tinted thumb that slides to the current tab. Every tab is an icon, a label and a count.
 .hd-areas { position: relative; display: flex; align-items: center; gap: 8px; flex: none; }
 .hd-ag { display: flex; padding: 3px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); }
 .hd-thumb {
@@ -100,15 +100,6 @@ html.focus-mode .hd-prog { opacity: 0; }
 }
 .hd-aicon { width: 16px; height: 16px; flex: none; color: var(--c); }
 
-// The ring fills over time when the count changes: --ring follows --p through a registered property.
-@property --ring { syntax: "<number>"; inherits: false; initial-value: 0; }
-.hd-ring {
-  --p: 0; --ring: var(--p); width: 18px; height: 18px; flex: none; border-radius: 50%; display: grid; place-items: center;
-  background: conic-gradient(var(--c) calc(var(--ring) * 1%), color-mix(in oklab, currentColor 22%, transparent) 0);
-  transition: --ring 0.7s var(--ease);
-  &::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--panel); }
-}
-.hd-areas a.on .hd-ring::after { background: color-mix(in oklab, var(--c) 16%, var(--panel)); }
 
 .hd-srch {
   flex: 1; min-width: 0; max-width: 440px; margin: 0 auto; height: 36px; display: flex; align-items: center; gap: 10px;
@@ -329,8 +320,6 @@ html.focus-mode .hd-prog { opacity: 0; }
       }
     }
     svg { width: 20px; height: 20px; flex: none; color: var(--c); }
-    .hd-ring { width: 20px; height: 20px; }
-    a.on .hd-ring::after { background: color-mix(in oklab, var(--c) 16%, var(--panel)); }
     // Inactive tabs are icons; the current one opens to its name and count.
     .lbl { display: grid; grid-template-columns: 0fr; transition: grid-template-columns 0.38s var(--ease); }
     a.on .lbl { grid-template-columns: 1fr; }
@@ -341,7 +330,7 @@ html.focus-mode .hd-prog { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hd-prog-fill, .hd-prog-tip, .k-mk, .hd-thumb, .hd-ring, .dock a, .dock .lbl, .hd-dot.ping, .thp-pop, .hd-bell .hd-n-badge { animation: none !important; transition: none !important; }
+  .hd-prog-fill, .hd-prog-tip, .k-mk, .hd-thumb, .dock a, .dock .lbl, .hd-dot.ping, .thp-pop, .hd-bell .hd-n-badge { animation: none !important; transition: none !important; }
 }
 
 // ── optional widgets (Settings → Navigation) and notifications ──────────────

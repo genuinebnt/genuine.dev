@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import type { HeaderArea } from "../../lib/navigation";
 
 /** One 16-grid line drawing per area, in anneal's icon language (1.4 stroke, round caps). */
@@ -14,14 +13,8 @@ const AREA_ICONS: Partial<Record<HeaderArea, string>> = {
     "M6.9 1.5h2.2l.4 1.8 1.2.5 1.6-1 1.5 1.5-1 1.6.5 1.2 1.8.4v2.2l-1.8.4-.5 1.2 1 1.6-1.5 1.5-1.6-1-1.2.5-.4 1.8H6.9l-.4-1.8-1.2-.5-1.6 1-1.5-1.5 1-1.6-.5-1.2-1.8-.4V6.9l1.8-.4.5-1.2-1-1.6 1.5-1.5 1.6 1 1.2-.5zM8 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z",
 };
 
-/**
- * What leads an area's tab (the Header board): the current area shows its read-progress ring when it
- * has progress to show; every other area, and an area with none, shows its icon in its own colour.
- */
-export function AreaMark({ id, ring, color, current }: { id: HeaderArea; ring: number; color: string; current: boolean }) {
-  if (current && ring > 0) {
-    return <span className="hd-ring" style={{ "--p": ring, "--c": color } as CSSProperties} aria-hidden="true" />;
-  }
+/** The line icon that leads an area's tab (Header board), in the area's own colour. */
+export function AreaIcon({ id }: { id: HeaderArea }) {
   const path = AREA_ICONS[id];
   if (!path) return null;
   return (

@@ -44,14 +44,14 @@ describe("areaForPath", () => {
 describe("areaProgress", () => {
   it("counts reads per area and finished series", () => {
     const progress = areaProgress(summary, new Set(["a", "b", "w1"]));
-    expect(progress.writing).toEqual({ ring: 50, small: "2/4", tip: "2 of 4 read" });
-    expect(progress.series).toEqual({ ring: 67, small: "1/2", tip: "1 of 2 finished" });
-    expect(progress.wiki).toEqual({ ring: 50, small: "1", tip: "1 of 2 pages read" });
+    expect(progress.writing).toEqual({ small: "2/4", tip: "2 of 4 read" });
+    expect(progress.series).toEqual({ small: "1/2", tip: "1 of 2 finished" });
+    expect(progress.wiki).toEqual({ small: "1", tip: "1 of 2 pages read" });
   });
 
   it("shows empty progress for an empty site rather than dividing by zero", () => {
     const empty = areaProgress({ writing: [], series: [], wiki: [], new_this_week: 0, topics: 0 }, new Set());
-    expect(empty.writing).toEqual({ ring: 0, small: "0/0", tip: "0 of 0 read" });
+    expect(empty.writing).toEqual({ small: "0/0", tip: "0 of 0 read" });
     expect(empty.wiki.small).toBe("");
   });
 });
