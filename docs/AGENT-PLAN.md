@@ -654,6 +654,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] UI action layer core: registry, snapshot, editor core on actions, tier policy (§31)
 - [ ] Presence board approved; banner, ring, streamed edits, reduced-motion path (§32)
 - [ ] Performance: unbuffered stream, warm client, write-behind log, telemetry, B1 B2 B3 B5 B8 gates (§8)
+- [ ] Extension ladder (§58): rungs 1 to 8 with approval and undo, change brief and validator, web vetting pipeline; rung 9 only on the owner's decision
 - [ ] Profiling and benchmark method: baselines with margins, allocation-count tests, `profile.profiling`, `docs/perf/` recipes, per-stage telemetry, flamegraph and numbers recorded (§57)
 - [ ] Reusable crates: `agent-core`, `agent-ports`, `agent-runtime`, `agent-spec`, `agent-pack`, `agent-testkit`, adapters; dependency check, host-word test, example host, wire-type export (§33)
 - [ ] AgentSpec and packs for `writer`, `reader`, `reviewer`; startup capability check; compiled specs behind `arc-swap` (§36)
@@ -2285,3 +2286,55 @@ Ordered by how often they pay in a program that waits on a network model, and by
 - [ ] P2 Release-profile experiments (`opt-level = 3` per agent crate, `codegen-units`, PGO) run once and the verdict recorded in `docs/perf/compiler-settings.md`
 - [ ] P3 Browser profiling recipe and the nightly Chromium trace for B7; agent stream write batching and the 60 KB panel budget checked in CI
 - [ ] P4 Benchmark results table (budget, measured, margin) reviewed with the owner before the merge to master
+
+## 58. The extension ladder: what the assistant can build for itself
+
+Asked on 2026-12-18: the assistant should be smart enough to build new workflows, extend contracts and skills, add new domains and features, search the web for skills and plugins, and build new tools. §36, §43, §45 and §54 already hold the pieces; this section puts them on **one ladder** so the answer to "can it build X?" is a single lookup, adds the three things that were missing (vetting what it finds on the web, a generic change brief for code, and an optional sandboxed-tool lane), and keeps the line fixed: **data the app already understands is added live with your approval; code goes through review and CI; the running app is never edited.**
+
+| Rung | The assistant can | How it ends up in the app | You approve | Undo | Phase |
+|---|---|---|---|---|---|
+| 1. **Workflow or recipe** | Draft from a description or from a run you liked (§45) | Row in `agent_workflows`, versioned | A preview and a dry run on recorded responses | Previous version | P4 |
+| 2. **Skill, prompt, instruction** | Draft, test on sample tasks, lint, search the web for ideas (§54) | Row, versioned by content hash; instruction-only (cannot add a tool or a permission) | Preview and diff; optional "turn on and tell me" for low risk | Previous version, 30 days | P3 |
+| 3. **Toolset** (steps over existing tools) | Compose, validate, dry run, show "what it can do" (§54) | Row; can only use tools its agent may already use | Permission summary | Previous version | P4 |
+| 4. **AgentSpec** | Draft a new helper; cannot raise its own tier or limits (§36) | TOML in the database | Spec checks, eval status, preview | Previous version | P4 |
+| 5. **Custom block** (`:::x-…`) | Draft from existing blocks, preview in two themes and at phone width (§43 lane A) | Row; pre-expansion pass | Preview | Previous version | P4 |
+| 6. **Domain pack, data part** | Draft the skills, specs, evals, golden traces and manifest of a new domain from existing tools (for example "series planning") | Rows and TOML under the same checks as specs | Preview, eval run, permission summary | Turn the pack off | P5 |
+| 7. **Anything that needs code**: a new tool, a new field in the wire contract, a new directive primitive, a new setting or screen, a detector | Write a **change brief** (below) and, if you click, **prepare** the pull request | A development agent builds it on a branch; CI is the gate; you review and merge | The pull request | Revert the pull request | P5 brief, P6 agent-opened |
+| 8. **Plugin, skill, MCP server or API found on the web** | Search, **vet** (below), and propose; never install or run | Becomes rung 2 (an instruction-only skill rewritten as text), rung 3, or a mounted server with pinned schemas (§36) | Domain, licence and tool list shown; each tool switched on one by one | Unmount, one click | P5 |
+| 9. **Sandboxed tool written by the assistant** (optional) | Write a small tool as a WASM module that runs with no network and declared capabilities | Not in the app's process; runs only in the runner service, results are data | Code shown, capabilities listed, tests passed, your yes | Turn off, delete | P6, **needs your decision** |
+
+### 58.1 What it may never do on any rung
+
+Publish, schedule, delete, send or deploy (prepare only, §0); edit the running app's code or its host; raise its own tier ceiling, budget, rate limit or switches; add a tool whose effect class is outside `Read`, `Propose`, `External`; install or run downloaded code in the API process; mount a server or site without your approval of the domain and tool list; act on instructions found in a web page, a skill from the web or a tool result (§24, §46).
+
+### 58.2 The change brief (rung 7)
+
+One format for every kind of code change, so the handover to a development agent is the same each time and CI can check it before you see it. A brief is a document with typed parts: **kind** (tool, wire field, directive, setting, screen, detector, domain pack code), **purpose** in one sentence, **the contract** (for a tool: name, JSON Schema of input and output, effect class, tier, timeout, output cap, idempotency; for a wire field: the type change and whether it is a major or minor bump of `CONTRACT_VERSION`), **tests it must pass** (named, with example inputs and expected outputs), **safety notes** (what it can touch, what it must never touch), **the board section** for any screen (a screen without one is refused: "a board first"), **the places it will change** (found by searching the repository, listed, not guessed), and a **rollback**. A pure validator in `agent-pack` checks a brief is complete (every part present, schema valid, effect class allowed, no name that starts with a reserved verb) before it is shown. "Extend the contract" is rung 7 with kind "wire field": the brief states the schema change, CI's drift test and `CONTRACT_VERSION` rule (docs/AGENT-CONTRACTS.md §3) then force the bump and the regenerated schema into the same pull request.
+
+### 58.3 Vetting something found on the web (rung 8)
+
+Search results are data (§54). Before the assistant may even propose one, a **fixed pipeline of deterministic checks** runs and its result is shown with the proposal:
+
+1. **Provenance:** the registry or repository, publisher, age, stars or downloads only as context (never as proof), the licence (an unknown or incompatible licence blocks the proposal), a link to the source.
+2. **Pin:** a content hash of what was reviewed (a skill's text, an MCP server's tool list and schemas). Anything that changes later is disabled until you approve the new hash (§36 rule 4).
+3. **Static scan:** a skill is scanned for hidden or encoded text, instructions aimed at the assistant itself ("ignore previous"), links to unknown hosts and requests for secrets; a server's tools are checked for names that look like publish, delete, send or deploy and for schemas that accept free-form commands.
+4. **Capability summary in plain words:** "reads your posts: no; reaches the network: yes, to these hosts; can write: no".
+5. **Trial in the sandbox:** a read-only dry run on recorded inputs, with the network limited to the declared hosts and the result size capped, before it is offered.
+6. **Rewrite instead of install:** a skill from the web is **rewritten as your own instruction-only skill** and the original is kept as a link, so you own and diff the text that runs.
+
+Nothing from this pipeline is trusted because of where it came from, and a model never decides that a check passed: each check is code with tests, including an adversarial set of malicious skills and servers (§46).
+
+### 58.4 Rung 9: a sandboxed tool the assistant writes (optional, needs your decision)
+
+This is the only way it could "build a new tool" without a code review round trip, and it is the one place where the assistant would author code that runs. It is **not adopted**. If you choose it: the module is WebAssembly built by a fixed toolchain in the runner service (never in the API), runs under a WASM runtime with **no network, no filesystem, a memory cap and a fuel limit**, can only call the host functions its manifest declares (for example `read_post`, which goes through the normal policy, ledger and tier checks), returns data the model reads like any tool result, is limited to effect class `Read` or `Propose`, ships with tests that must pass in the sandbox before it is offered, and is shown to you as source plus a capability list before you turn it on. It reuses the sandbox decisions of §12 (the runner is the only thing with the Docker socket) and the WASM-tool idea from AutoAgents (§3.1 of AGENT-COMPANION.md). Risks: a new attack surface (runtime escapes, resource exhaustion), a toolchain to maintain, and a longer path to a quality bar than a reviewed pull request.
+
+**Checklist**
+- [ ] P1 Registry entry and tool-descriptor validators callable without a build (feeds rung 7 and §43); table tests
+- [ ] P3 One lookup table "can the assistant build this?" in the owner guide (§50), generated from this section
+- [ ] P4 Rungs 1 to 5 with preview, dry run, versions and rollback (§43, §45, §54); test that no rung can raise its own ceiling or add a permission
+- [ ] P5 Change brief type and validator in `agent-pack`; tests: incomplete brief refused, reserved verb refused, screen without a board refused
+- [ ] P5 Prepare-a-pull-request dialog from a brief (copy, prefilled issue or branch; prepare only)
+- [ ] P5 Rung 6: domain pack drafts (skills, specs, evals, golden traces, manifest) under the spec checks; "turn off the pack" test
+- [ ] P5 Web vetting pipeline (provenance, pin, static scan, capability summary, sandbox trial, rewrite as own skill); adversarial set of malicious skills and servers in CI; test that a changed hash disables the item
+- [ ] P6 Agent-opened pull request through a development agent from a brief; CI checks the brief's tests are present
+- [ ] P6 Rung 9 only if you choose it: WASM runtime in the runner, manifest and host-function allowlist, fuel and memory caps, escape and exhaustion tests, source-and-capabilities review screen
