@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Code projects: the typed project model and command set (step CP3a)
+- **`lib/codeProject/model.ts`, `commands.ts`, `edit.ts`, `problems.ts`**: the pure model of a project (files, steps, entry, title) and every command the explorer, keyboard and agent will send: create, rename and move (rewriting step paths and the entry), duplicate, delete (removing the steps that name the file and saying so), set text (steps and markers follow inserted and deleted lines), language, markers, title, entry, import with skip, replace or rename, and add, edit, move and remove step. Same path and size rules as the renderer; a refused command changes nothing; a batch applies whole or not at all, so it is one undo entry.
+- **Checks**: `checkProject` lists what the renderer would report (steps past the end of their file or naming a missing one, markers past the end, limits) and each fixable row carries its Fix as a command.
+- No UI yet: the codec, the TipTap nodes and the Project panel (CP3b to CP3d) are built on this.
+
 ## 2026-12-18 — Code projects: CP2b styles use logical properties
 - The `Logical CSS properties` CI check failed on #190 (physical `left`, `right`, `margin-left`, `border-right`, `text-align: left`); the CP2b rules in `_reading-kit.scss` now use `inset-inline-*`, `margin-inline-*`, `border-inline-*` and `text-align: start/end`. Quick open is centred with auto inline margins instead of a translate.
 
