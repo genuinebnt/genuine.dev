@@ -8,6 +8,7 @@ import { CALLOUT_VARIANTS, type CalloutVariant } from "../../lib/editor/schema";
 import { selectedBlock } from "./extensions/blockFocus";
 import { isRunnableLanguage } from "../../lib/runCode";
 import { CODE_LANGUAGES, TONE_COLOURS } from "./nodeViews";
+import { CodebaseInspector } from "./codebase/CodebaseInspector";
 import { draftAlt, setImageAlt } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
 import { Select } from "@/components/ui/Select";
@@ -265,6 +266,10 @@ export function BlockTab({ session }: { session: EditorSession }) {
           <textarea id="ins-alt" className="k-inp" value={String(image.attrs.alt ?? "")} onChange={(event) => setImageAlt(session, imagePos, event.target.value)} />
           <span className={`k-help${image.attrs.alt ? "" : " err"}`}>{image.attrs.alt ? "Read aloud in place of the image" : "Screen readers skip an image with no alt text"}</span>
         </div>
+      )}
+
+      {node.type.name === "directive" && attrs.name === "codebase" && (
+        <CodebaseInspector source={String(attrs.source ?? "")} commit={(source) => setAttrs(pos, { source })} />
       )}
 
       {node.type.name === "directive" && (

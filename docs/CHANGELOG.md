@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Code projects: the block's form in the editor (step CP3c)
+- **In-place form** (`components/editor/codebase/`): a selected `:::codebase` block opens as title, explorer, tabs, a code area and the steps strip; unselected it is the block as readers see it. Every change is a `lib/codeProject` command written back through the renderer's codec as the block's Markdown, so it is one editor transaction and ⌘Z undoes it, in the form or outside it.
+- **Explorer**: `+ File` with a typed path (slashes make folders), rename or move with F2, delete with a confirmation only when steps point at the file or the folder holds several files, and an Undo toast; ▶ sets the entry file; arrows move between rows. `lib/codeProject/tree.ts` builds the rows (folders first, numbers by value).
+- **Code area**: line gutter, Tab and Shift+Tab indent four spaces (a selection indents every line), Enter keeps the indent and opens a block after `{ ( [ :`, Esc then Tab leaves the field (`lib/codeProject/cursor.ts`); the text shown is a local draft so the cursor never jumps while the document is written.
+- **Block tab** (`CodebaseInspector`): title, the picked step (file, lines, text, up, down, remove), file sizes against the 64 KB limit, Checks with Fix buttons. The form and the tab share the open file and step through `lib/codeProject/editorUi.ts`. The outline now names the block "Code project".
+- A block the codec reports problems for opens in the source editor with the reasons listed, so opening it never changes it. On a narrow block the explorer stacks above the code instead of hiding.
+- Fixed while here: three styles that scroll only sideways (`_editor.scss`, `_post.scss`, `_reading-kit.scss`) used `overscroll-behavior: contain`, which the scroll-chaining test refuses; they use `overscroll-behavior-x`.
+
 ## 2026-12-18 — Code projects: the project codec (step CP3b)
 - **`render::project`** (`parse_project`, `write_project`): a `:::codebase` block as plain data and back to Markdown. Writing picks a fence longer than any backticks in the code, escapes step lines that look like directive fences, and keeps fence attributes the model has no field for. Reading reports what it could not keep (no `filename=`, bad path, text between files, unquoted attributes), so the editor offers the form only for blocks it can write back unchanged. Tests include a property test that `write` then `parse` is the identity for generated projects.
 - **WASM**: `codebase_parse` and `codebase_write` added to the module's ABI; `renderWasm.ts` exposes `parseCodebase` and `writeCodebase`; `lib/codeProject/codec.ts` maps the wire shape to the model (steps get ids by position).
