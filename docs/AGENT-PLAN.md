@@ -86,9 +86,9 @@ driver in `backend/src/infra/agent/driver.rs`; HTTP in `backend/src/api/agent/`.
 
 - [ ] P0 Read ADK-Rust, Swiftide and AutoAgents as design references (checkpoints, pause and resume, guardrails, evals, WASM tool sandbox); record in ADR-110 what we take and what we reject. The harness is built in-house (AGENT-COMPANION.md §3.1)
 - [x] P0 Spike (read-only, 2026-12-17): `rig-agent` 0.46 **can** pause (step-driven, serializable `AgentRun`, `resume`) and takes cache markers (`CachePoint`); the planned fallback is not needed. Details and what is still unverified: [AGENT-SPIKE.md](AGENT-SPIKE.md)
-- [ ] P1 `crates/agent` with reducer, states, effects; workspace member; no infra dependencies
+- [x] P1 `crates/agent` with reducer, states, effects; workspace member; no infra dependencies (2026-12-18: `agent-core`, 68 tests, batch 1 on `claude/project-thread-8641av`)
 - [ ] P1 Driver, NDJSON stream (same pattern as `companion.rs`), `POST …/tool_result`, `POST …/cancel`
-- [ ] P1 State-machine tests: legal and illegal transitions, resume, cancel at every state
+- [x] P1 State-machine tests: legal and illegal transitions, resume, cancel at every state (2026-12-18: 25 table tests plus a proptest of 512 sequences in `agent-core/src/run_tests.rs`)
 - [ ] P1 `AiFeature::Agent` in `domain/ai_features.rs`, switch in Settings → AI, `CallKind::Feature(Agent)` in usage
 - [ ] P4 Role-specific prompts and registries (see §10)
 
@@ -255,6 +255,8 @@ is slower than baseline by more than a stated margin (median of several runs), a
 | B9 | N concurrent runs in a 256 MB container | Peak memory, added latency, and page-request latency while agent load runs | nightly or manual |
 | B10 | Cache hit path | First byte on a cached answer | CI |
 
+How to measure, profile and keep results true on noisy hardware: §57 (instruction-count gates, allocation-count tests, flamegraph and tracing recipes).
+
 Any benchmark that runs more than a few minutes is a bug (project rule), so the CI ones are kept to seconds and the heavy
 ones run on a schedule. **Live-model latency is not a gate** (provider variance would make it flaky); it is telemetry: every
 step records time to first token, tokens per second, cache-read ratio and our own overhead, shown in the trace view and
@@ -361,7 +363,7 @@ data (and counted for stagnation). **Stop rules** are an enum, each with a limit
 wall time, tokens, cents, consecutive tool errors, repeated identical call, no progress, cancelled, budget stopped.
 `budget_stopped` is resumable after the cap is raised; the rest are final.
 
-- [ ] P1 `Policy` with default deny and per-role allowlists; unit tests for each deny path
+- [x] P1 `Policy` with default deny and per-role allowlists; unit tests for each deny path (2026-12-18: `agent-core/src/policy.rs`)
 - [ ] P1 Stop rules enum with limits in Settings → AI; reason surfaced in the UI
 - [ ] P1 `admit` before every model call (not once per run); test that a long run cannot overshoot the cap
 - [ ] P1 Owner Cancel stops the stream and the run
@@ -420,7 +422,7 @@ canonical arguments 3 times; an A-B-A-B alternation; N steps with no new artifac
 text range proposed 3 times; tokens growing without new outputs. First hit: one system nudge recorded as a step. Second:
 stop with reason `stagnation`, with the repeated pattern shown. Thresholds are settings with defaults chosen from replay evals.
 
-- [ ] P1 Detectors in `crates/agent` (pure) with table tests, including near-misses that must not trigger
+- [x] P1 Detectors in `crates/agent` (pure) with table tests, including near-misses that must not trigger (2026-12-18: `agent-core/src/stagnation.rs`)
 - [ ] P1 Nudge then stop behaviour and UI reason
 - [ ] P4 Tune thresholds on recorded runs
 
@@ -639,7 +641,7 @@ Tick items here as threads finish them; the sections above are the detail.
 
 **P1 Harness core**
 - [ ] Boards drawn and approved for runs, trace, proposals and settings (ground rules)
-- [ ] `crates/agent`: reducer, states, effects, policy, stop rules, stagnation detectors (§4, §13, §17)
+- [x] `crates/agent`: reducer, states, effects, policy, stop rules, stagnation detectors (§4, §13, §17) (2026-12-18, batch 1)
 - [ ] Tools: trait, registry, read and first propose tools, output caps, handles (§2, §11, §12)
 - [ ] Persistence: runs, steps, artifacts, proposals, ledger, retention (§7, §22)
 - [ ] Driver, stream, tool-result, cancel; `AiFeature::Agent`; budget before every call (§4, §13)
@@ -652,6 +654,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] UI action layer core: registry, snapshot, editor core on actions, tier policy (§31)
 - [ ] Presence board approved; banner, ring, streamed edits, reduced-motion path (§32)
 - [ ] Performance: unbuffered stream, warm client, write-behind log, telemetry, B1 B2 B3 B5 B8 gates (§8)
+- [ ] Profiling and benchmark method: baselines with margins, allocation-count tests, `profile.profiling`, `docs/perf/` recipes, per-stage telemetry, flamegraph and numbers recorded (§57)
 - [ ] Reusable crates: `agent-core`, `agent-ports`, `agent-runtime`, `agent-spec`, `agent-pack`, `agent-testkit`, adapters; dependency check, host-word test, example host, wire-type export (§33)
 - [ ] AgentSpec and packs for `writer`, `reader`, `reviewer`; startup capability check; compiled specs behind `arc-swap` (§36)
 - [ ] Directive registry as data; renderer, codec and diagnostics read it; manifest export (§34.0)
@@ -864,11 +867,11 @@ checked first, with a licence chosen then (open question).
 crate's migrations run beside the host's without colliding with the "never fill gaps" rule (fallback: the crate exposes SQL files and the host copies them into its numbered migrations); which schema-export route (`schemars` for JSON Schema, then generate TypeScript) fits the existing build.
 
 - [x] P0 Two of the three questions answered by reading sources (migrator isolation possible; async traits: generic ports plus boxed futures only for registries); schema export still open (AGENT-SPIKE.md)
-- [ ] P1 Create `agent-core`, `agent-ports`, `agent-runtime`, `agent-testkit` as workspace members with the dependency table encoded in `Cargo.toml` and `deny.toml`
-- [ ] P1 `scripts/check-agent-crates.py` wired into CI; host-word test; `forbid(unsafe_code)`, `deny(missing_docs)`
+- [ ] P1 Create `agent-core`, `agent-ports`, `agent-runtime`, `agent-testkit` as workspace members with the dependency table encoded in `Cargo.toml` and `deny.toml` (2026-12-18: `agent-core`, `agent-ports`, `agent-testkit` created; the table lives in `scripts/check-agent-crates.py`; `agent-runtime` and `deny.toml` still open)
+- [x] P1 `scripts/check-agent-crates.py` wired into CI; host-word test; `forbid(unsafe_code)`, `deny(missing_docs)` (2026-12-18: script checks the layer table, banned dependencies and host words; CI step "Agent crate boundaries")
 - [ ] P1 `agent-example-host` with three tools, in CI, public API only
 - [ ] P1 `agent-model-rig`, `agent-store-postgres`, `agent-http-axum` as separate crates; genuine.dev's `infra/agent` is only wiring and genuine tools
-- [ ] P1 Wire types exported as JSON Schema; TypeScript generated; drift check in CI
+- [ ] P1 Wire types exported as JSON Schema; TypeScript generated; drift check in CI (2026-12-18: schema export, committed `contract/agent-wire.schema.json` and the drift test in CI done; TypeScript generation still open)
 - [ ] P1 B11 benchmark with baseline
 - [ ] P2 `agent-memory-pgvector`; memory and retrieval tests through the port with the testkit fake and the real adapter
 - [ ] P2 Extraction rehearsal: `git subtree split` into a temp repo builds and tests green on its own (CI job, not a move)
@@ -1104,6 +1107,16 @@ must_pass = ["directive_lint", "no_unsupported_claims"]
 6. **Compile once.** At startup each spec becomes an immutable `Arc<CompiledSpec>`: schemas pre-parsed, validators built, prompt
    segments pre-split and prefix-hashed. A request does no parsing. Reload swaps one pointer (`arc-swap`), so a changed spec
    applies without a restart and without a lock on the hot path.
+
+**Registration is the extension seam (owner, 2026-12-18: "registrable domain tools, skills, prompts, RBAC, instructions").** The library ships
+mechanism only; a host registers content at startup: tools (`Registry` plus the `Tool` port), roles and RBAC (`Policy` with a `RolePolicy` per
+role), agents (`AgentSpec`), packs, skills (a `SkillSource` port), prompts and instructions (a `PromptSource` port, versioned segments), and MCP
+servers as packs. Every registration is validated at startup and a conflict or missing capability refuses to start. What exists now and what is
+planned is tabulated in [AGENT-CONTRACTS.md](AGENT-CONTRACTS.md) §4.
+
+- [x] P1 Tools in `Registry::build` (duplicates, reserved verbs, zero limits rejected) and roles in `Policy`/`RolePolicy` with default deny; tests in `agent-core`
+- [ ] P1 `SkillSource` and `PromptSource` ports in `agent-ports`, with lint (front matter, size, referenced tools exist, unknown placeholders) in `agent-spec`; fakes in the testkit
+- [ ] P1 Host-registered roles and instructions loaded from data (spec plus policy table), with an owner-editable, versioned instruction segment (§42, §54)
 
 **Where things live.** `agent-spec`, `agent-pack` (domain, no IO); reusable packs as `agent-pack-*` crates; genuine.dev's domain
 packs in `backend/src/infra/agent/packs/<domain>/` with `pack.toml`, `specs/*.toml`, `skills/*.md`, `evals/`; the Packs and Agents
@@ -1401,6 +1414,13 @@ additive and numbered after the latest on master (the CI check refuses destructi
 
 **What would change this verdict.** Several authors or live co-editing (then revisit CRDT or operational transforms), a need to replay
 the whole site's history field by field, or the revision snapshots becoming too large (then store deltas, still not event sourcing).
+
+**Storage-engine ideas, with verdicts (owner asked 2026-12-18).** **WAL:** we already have two: Postgres's own, and the agent's append-only
+step log (§7), which is what a run is rebuilt from after a crash; no third log. **LSM trees:** no. The data is thousands of rows, Postgres
+b-trees and pgvector serve it, and a second store would add a second backup path (§49) for no measured gain; revisit only if B2 shows write
+amplification on the step log, which at this volume it will not. **Bloom filters:** possible later as an in-memory "definitely not seen"
+pre-check in front of the database for fetched-URL, chunk and idempotency-key duplicates; the database stays the exact answer (a Bloom filter
+can only say "not seen" for certain), and it ships only if a benchmark (§57) shows a hash set or index lookup is too slow.
 
 - [ ] P0 Read the save path end to end (`api/admin.rs`, `infra/repo.rs`, lifecycle transitions, restore) and list every place a document is written
 - [ ] P1 Migration: `documents.version`, compare-and-set on save, conflict response, editor conflict state; test two concurrent saves
@@ -2172,3 +2192,96 @@ Live regions are polite for status and assertive only for failures that need you
 - [ ] P2 Context provider and "Ask the assistant" entry on posts list, calendar, ideas and series, comments, media
 - [ ] P3 Journal for non-document targets (metadata, settings previews are never changed by the assistant, calendar slots you confirmed)
 - [ ] P3 Catalogue reviewed for voice; every error path in the agent code maps to an entry (lint)
+
+## 57. High-performance techniques, profiling and benchmarks as a method
+
+§8 sets the latency budgets and B1 to B10, §37 the concurrency design and B12 to B16. This section adds what they lack: **how we find
+out where time and memory go, how we keep a result true on a noisy machine, and the techniques we are allowed to reach for.** The rule
+that governs all of it (owner: "never build from memory"): **no optimisation without a profile that names the cost, and none kept
+without a benchmark that shows the win.** The same rule as "WASM never slower than JS", applied everywhere.
+
+### 57.1 The loop, every time
+
+1. **Budget first.** The path has a number in §8.1 or §37 (or gets one here before work starts).
+2. **Reproduce.** A benchmark or a recorded run (B8) that shows the cost on a fixed input. No benchmark, no work.
+3. **Profile, do not guess.** Use the tool in §57.3 that matches the question (CPU, allocation, async stalls, SQL, browser).
+4. **Change one thing.** One hypothesis per commit.
+5. **Measure again.** Same machine, same input, median of repeated runs; keep the change only if it clears the noise floor (§57.2).
+6. **Record.** The profile (flamegraph or table) and before and after numbers go in `docs/perf/<topic>.md`, the baseline file is updated in
+   the same PR, and the PR says why. A win that does not repeat is reverted.
+
+### 57.2 Benchmarks that stay honest on shared hardware
+
+CI runners and the prod VM (2 vCPU, shared with Postgres) are noisy, so one kind of measurement cannot do everything.
+
+| Layer | Tool | Measures | Where it gates |
+|---|---|---|---|
+| **Instruction counts** (deterministic) | `iai-callgrind` (needs Valgrind) or `gungraun`; if it is not available on the runner, `divan` with `counter` types and a wide margin | Instructions, cache misses and branch misses for B1, B3, B11 and the CPU parts of B6 and B13 | **CI gate**, margin 1 to 2 percent: it does not move with machine load |
+| **Wall time, micro** | `divan` (already used by `benches/content_pipeline.rs`) | Median and spread for hot functions, with `black_box` on inputs and outputs and realistic sizes | CI on the same runner class, margin 10 percent over the median of 5 runs, never a single run |
+| **Allocation counts** | A counting global allocator in tests (or `dhat` in test mode) | Allocations and bytes **per reducer step, per tool dispatch, per streamed chunk** | **Unit test with an exact number**: the hot path allocates N times; N going up fails the build |
+| **System** (end to end) | A recorded-run replayer (B8) driving the real API with a fake provider at a fixed token rate, plus a load generator for B9 and B12 | Latency percentiles, throughput, resident memory under N runs | Nightly or manual on the VM class; results trended, not gated per PR |
+| **Database** | `EXPLAIN (ANALYZE, BUFFERS)`, `pg_stat_statements`, `auto_explain` (threshold 50 ms) in the bench database | Plans, buffer hits, rows examined for every agent query | A test fails if a query on the `agent_` tables does a sequential scan on a table above a set size |
+| **Browser** | Chromium trace through Playwright, `PerformanceObserver` (long tasks, INP, `measure`), the React profiler in development | Accept-to-paint (B7), panel open, proposal card streaming, action-registry snapshot cost | Nightly or manual, dropped-frame limit |
+
+Method rules: a baseline is a committed JSON file per benchmark with the machine class, the toolchain version and the date; a run fails on
+a regression beyond the margin; **improvements also update the baseline**, so a win cannot decay unseen; benchmarks run in `--release` with the
+CI profile; any benchmark over a few minutes is a bug (project rule), so heavy ones are scheduled. **Variance is reported with every number**
+(min, median, p95, spread). A change that "wins" inside the spread is not a win. Live-model latency stays telemetry, not a gate (§8.6).
+
+### 57.3 Profiling toolbox (what answers which question)
+
+| Question | Tool | How we use it |
+|---|---|---|
+| Where does CPU time go? | `perf` with `cargo flamegraph`, or `samply` (a sampling profiler with a browser viewer) | Release build with debug symbols in a separate profile (`profile.profiling`: inherits release, `debug = 1`, `strip = false`); flamegraph checked into `docs/perf/` when a decision rests on it |
+| Why is a thread stalled, why is the event loop slow? | `tokio-console` (development) and `tokio-metrics` (poll time, scheduled count, steal count, busy ratio per task), `RUSTFLAGS=--cfg tokio_unstable` in a profiling build only | B14: no async worker blocked over 1 ms; a task with a long poll time is named in the report |
+| Who allocates and how much? | `dhat` for allocation sites and peak, `heaptrack` for the running binary, the allocator's own stats (`mimalloc`, `jemalloc` `epoch` and `stats`) | B15 resident memory; allocation budgets of §57.2 |
+| Who holds memory right now (production)? | An **admin-only** `/api/agent/debug/memory` summary built from the memory governor's accounting (per run, per cache, per channel) | Always on; it is counters, not a profiler, so it costs nothing |
+| Is a lock hot? | `parking_lot` contention is not assumed; `tokio-metrics` and a flamegraph show lock wait; `loom` proves correctness, not speed | Shared state is rare by design (§37.1), so this is a check, not a hunt |
+| Where is the SQL time? | `pg_stat_statements` top by total time, `EXPLAIN ANALYZE`, sqlx query logging with a slow-statement threshold | The group-commit insert and the retrieval queries are read first |
+| Where is binary size going? | `cargo bloat`, `cargo llvm-lines` | Only when a release build gets slower or the binary grows more than 1 MB |
+| Why is the build slow? | `cargo build --timings` | Agent crates must not make the 25 s code-only rebuild worse (measured 2026-11-01) |
+| Where does the browser lose frames? | Chromium DevTools trace, the Performance panel, `PerformanceObserver` `long-animation-frame` entries | B7, ghost-cursor motion (§32), panel drag (§52) |
+
+**Continuous, cheap, in production.** Every run records per-stage timings (queue wait, assemble, time to first token, tokens per second,
+tool time, apply time, our own overhead) as `tracing` spans and histograms (`hdrhistogram`) exported on the existing Prometheus endpoint, with
+a Grafana row in `observability/`. Spans are sampled (always for errors and slow runs) and their cost is a benchmark (B16). A slow run keeps
+its full trace, so "why was that slow" is answered from data, not from a rerun. On-demand CPU profiling in production is **not** built in: the
+VM is shared and a profiler endpoint is an attack surface; a profile is taken on a copy with the recorded-run replayer instead.
+
+### 57.4 Techniques we use, each gated by the loop in §57.1
+
+Ordered by how often they pay in a program that waits on a network model, and by whether they are already in §8 or §37 (then only a pointer).
+
+1. **Do less.** Smaller prompts, fewer round trips, cached prefixes, cancelled speculation (§8.4). The biggest wins are always here, before any micro-technique.
+2. **Allocate less on the hot path.** The reducer takes and returns owned values without cloning big ones: `Arc<str>` and `Bytes` for text and payloads, ids as small copy types, `SmallVec` for short event lists, `Cow` for borrowed or owned strings, reuse of scratch buffers across steps (a `Vec` cleared, not rebuilt). Gated by the allocation-count tests.
+3. **Parse less, borrow more.** Deserialise provider chunks into borrowed structs (`&str` fields, `serde_json::value::RawValue` for tool arguments we only forward), never into `serde_json::Value` on the stream path; the partial tool-argument parser is incremental and allocates per token, not per chunk (§37.3). Canonical-JSON hashing writes straight into the hasher with no intermediate `String`.
+4. **Data layout where it is measured.** Struct-of-arrays for the re-rank (a flat `Vec<f32>` of vectors, scored in `chunks_exact` blocks) rather than a `Vec<Vec<f32>>`; small enums with the hot variants first; avoid `Box<dyn>` inside inner loops (trait-object ports sit at the edges, §33). `#[inline]` is added only where a profile shows a call cost, never by habit.
+5. **Batch.** Group-commit log writes (§37.3), multi-row `UNNEST` inserts, one embedding call for many chunks, one UI snapshot for many actions. sqlx does not pipeline statements, so batching is how round trips are removed.
+6. **Right-size every pool and queue** from a measured knee, and bound them (§37.1, §37.4); the benchmark prints the knee.
+7. **Cache with a hit-rate metric and an eviction story** (§37.6); a cache that is never hit is deleted by the same rule as SIMD.
+8. **Compiler settings, by measurement.** Today's release profile is `opt-level = "s"` with thin LTO because the app is I/O bound. The agent crates may use `opt-level = 3` through `[profile.release.package.agent-core]` (and the other CPU-bound crates) **only if** B1, B3 or B13 improve by more than the noise floor and the binary grows by less than 1 MB. Profile-guided optimisation (`cargo-pgo`) and `codegen-units = 1` are tried once on the recorded-run workload and kept only if a CI-visible benchmark moves by over 5 percent and the release rebuild stays under the deploy budget; otherwise recorded as "tried, not worth it" in `docs/perf/`. Never `-C target-cpu=native` (§37.5).
+9. **SIMD and `blake3`, `aho-corasick`, `memchr`, `simdutf8`:** exactly as §37.5, gated by B13.
+10. **Async hygiene.** CPU work off the async workers (§37.1); no `.await` while holding a lock or a database connection; select over cancellation everywhere; bounded buffers; `Instrument` spans created once per run, not per chunk.
+11. **Frontend.** Time-based motion on `transform` and `opacity` only; the agent stream updates one DOM node per chunk through a batched `requestAnimationFrame` write, not a React state update per token; the action snapshot is built incrementally and cached by editor version; heavy work (diff, SVG sanitize) in the WASM worker with the B6 never-slower-than-JS gate; the panel code is lazy and its budget (60 KB gzipped) is a CI check (§52).
+12. **Memory.** The governor (§37.4), an allocator comparison under 32 runs (B15), and a heap profile before any arena is added.
+
+**Not done, and why.** Hand-written `unsafe` or intrinsics (the crates forbid unsafe code); custom allocators or lock-free structures written by us (covered by `moka`, `arc-swap`, channels); micro-optimising a function the profile does not show; parallelising work smaller than the cost of handing it to the pool (B14 finds the threshold).
+
+### 57.5 What gets measured when
+
+- **P0 spike:** `uname -m` on the VM, a flamegraph of one realistic run through the real API with a fake provider, event-loop stall under a CPU job (B14 seed), allocation count of one step. Writes the first baseline files.
+- **P1:** B1, B2, B3, B5, B8, B11, B12, B14, B15, B16 exist with committed baselines; the allocation-count tests for reducer, dispatch and chunk; `profile.profiling`; the Grafana row; `docs/perf/README.md` with the recipes (flamegraph, samply, dhat, EXPLAIN) written as copy-paste commands.
+- **Every phase after:** the phase's checklist items name their benchmark; a thread may not tick a performance item without the numbers in `docs/perf/` or the PR.
+- **Before merging the build to master:** the full benchmark set runs once on the VM class and the results are recorded; the owner sees a one-page table (budget, measured, margin).
+
+- [ ] P0 `uname -m` on the VM; a flamegraph and an allocation count of one fake-provider run; first baseline files with machine class and toolchain recorded
+- [ ] P1 `profile.profiling` (release plus debug info, no strip) and the recipes in `docs/perf/README.md` (cargo flamegraph, samply, tokio-console, dhat, heaptrack, EXPLAIN ANALYZE, Chromium trace)
+- [ ] P1 Benchmark harness: `divan` wall-time benches with a baseline-compare script that exits 1 beyond the margin (median of 5); instruction-count benches for B1, B3, B11 if Valgrind is available on the runner, otherwise recorded as unavailable
+- [ ] P1 Allocation-count tests for the reducer step, a tool dispatch and a streamed chunk, with exact numbers
+- [ ] P1 Per-stage timings as spans and histograms on the Prometheus endpoint; slow runs keep the full trace; sampling rules; B16 measures the cost
+- [ ] P1 Admin-only memory summary endpoint from the governor's counters (no on-demand profiler endpoint)
+- [ ] P1 Query-plan test: no sequential scan above a size on the `agent_` tables
+- [ ] P2 Borrowed and raw-value deserialisation on the stream path, with a benchmark against `serde_json::Value`
+- [ ] P2 Release-profile experiments (`opt-level = 3` per agent crate, `codegen-units`, PGO) run once and the verdict recorded in `docs/perf/compiler-settings.md`
+- [ ] P3 Browser profiling recipe and the nightly Chromium trace for B7; agent stream write batching and the 60 KB panel budget checked in CI
+- [ ] P4 Benchmark results table (budget, measured, margin) reviewed with the owner before the merge to master

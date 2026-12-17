@@ -1,0 +1,1517 @@
+{
+  "$defs": {
+    "CallId": {
+      "description": "Identifies one tool call inside a run. Models choose these strings, so only the length is checked.",
+      "type": "string"
+    },
+    "CallKey": {
+      "properties": {
+        "args_hash": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "tool": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args_hash"
+      ],
+      "type": "object"
+    },
+    "DenyReason": {
+      "description": "The reason a call was refused. It goes back to the model as data and counts toward stagnation.",
+      "oneOf": [
+        {
+          "const": "run_not_active",
+          "description": "The run is no longer active.",
+          "type": "string"
+        },
+        {
+          "const": "unknown_tool",
+          "description": "The model named a tool that is not registered.",
+          "type": "string"
+        },
+        {
+          "const": "unknown_role",
+          "description": "The run's role is not in the policy table.",
+          "type": "string"
+        },
+        {
+          "const": "not_allowed_for_role",
+          "description": "The role's allow-list does not include the tool.",
+          "type": "string"
+        },
+        {
+          "const": "effect_not_allowed",
+          "description": "The role may not use this effect class.",
+          "type": "string"
+        },
+        {
+          "const": "untrusted_context",
+          "description": "Untrusted content is in the run's context and the tool reaches outside.",
+          "type": "string"
+        },
+        {
+          "const": "budget_exhausted",
+          "description": "The run has no budget left.",
+          "type": "string"
+        },
+        {
+          "const": "owner_denied",
+          "description": "The owner said no.",
+          "type": "string"
+        }
+      ]
+    },
+    "Detector": {
+      "description": "The detectors' memory for one run.",
+      "properties": {
+        "ranges": {
+          "additionalProperties": false,
+          "patternProperties": {
+            "^\\d+$": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "recent": {
+          "items": {
+            "$ref": "#/$defs/CallKey"
+          },
+          "type": "array"
+        },
+        "seen_results": {
+          "items": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "steps_since_progress": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "tokens_since_progress": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "recent",
+        "seen_results",
+        "steps_since_progress",
+        "tokens_since_progress",
+        "ranges"
+      ],
+      "type": "object"
+    },
+    "Effect": {
+      "description": "Something the driver must do. The state machine only describes it.",
+      "oneOf": [
+        {
+          "description": "Ask the model for its next step (after `admit`).",
+          "properties": {
+            "effect": {
+              "const": "call_model",
+              "type": "string"
+            },
+            "nudge": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Nudge"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A note to include, if the detectors fired once."
+            },
+            "step": {
+              "description": "Which step this will be (the first is 1).",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "effect",
+            "step"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Run a tool, on the server or by asking the client.",
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/ToolCall",
+              "description": "The call."
+            },
+            "effect": {
+              "const": "run_tool",
+              "type": "string"
+            },
+            "site": {
+              "$ref": "#/$defs/Site",
+              "description": "Where to run it."
+            }
+          },
+          "required": [
+            "effect",
+            "call",
+            "site"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Ask the owner whether a call may run.",
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/ToolCall",
+              "description": "The call waiting for permission."
+            },
+            "effect": {
+              "const": "request_owner",
+              "type": "string"
+            }
+          },
+          "required": [
+            "effect",
+            "call"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Tell the model a call was refused, as data it can read.",
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/ToolCall",
+              "description": "The refused call."
+            },
+            "effect": {
+              "const": "report_denied",
+              "type": "string"
+            },
+            "reason": {
+              "$ref": "#/$defs/DenyReason",
+              "description": "Why."
+            }
+          },
+          "required": [
+            "effect",
+            "call",
+            "reason"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The run is paused until the cap is raised.",
+          "properties": {
+            "effect": {
+              "const": "suspend",
+              "type": "string"
+            }
+          },
+          "required": [
+            "effect"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The run ended because a rule said so.",
+          "properties": {
+            "effect": {
+              "const": "stop",
+              "type": "string"
+            },
+            "reason": {
+              "$ref": "#/$defs/StopReason",
+              "description": "Which rule."
+            }
+          },
+          "required": [
+            "effect",
+            "reason"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The run ended with a final answer.",
+          "properties": {
+            "effect": {
+              "const": "finish",
+              "type": "string"
+            }
+          },
+          "required": [
+            "effect"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The run ended because the model call failed for good.",
+          "properties": {
+            "class": {
+              "$ref": "#/$defs/ErrorClass",
+              "description": "What kind of failure."
+            },
+            "effect": {
+              "const": "fail",
+              "type": "string"
+            }
+          },
+          "required": [
+            "effect",
+            "class"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "EffectClass": {
+      "description": "What a tool can do to the world. There is deliberately no variant for publishing, deleting, sending\nor deploying: a tool that does those cannot be described, so it cannot be registered.",
+      "oneOf": [
+        {
+          "const": "read",
+          "description": "Looks at things and changes nothing.",
+          "type": "string"
+        },
+        {
+          "const": "propose",
+          "description": "Writes a proposal the owner can accept or reject. Nothing applies by itself.",
+          "type": "string"
+        },
+        {
+          "const": "external",
+          "description": "Reaches outside the host (the web, another server).",
+          "type": "string"
+        }
+      ]
+    },
+    "ErrorClass": {
+      "description": "Classes of model failure. The driver retries the transient ones; by the time one reaches the\nstate machine, retrying has been given up on.",
+      "oneOf": [
+        {
+          "const": "transient",
+          "description": "A network or server error that may pass.",
+          "type": "string"
+        },
+        {
+          "const": "rate_limited",
+          "description": "The provider asked us to slow down.",
+          "type": "string"
+        },
+        {
+          "const": "auth",
+          "description": "The key was missing or refused.",
+          "type": "string"
+        },
+        {
+          "const": "context_too_long",
+          "description": "The request did not fit the model's context.",
+          "type": "string"
+        },
+        {
+          "const": "refused",
+          "description": "The model refused the request.",
+          "type": "string"
+        },
+        {
+          "const": "unknown",
+          "description": "Anything else.",
+          "type": "string"
+        }
+      ]
+    },
+    "Event": {
+      "description": "Something that happened to a run.",
+      "oneOf": [
+        {
+          "description": "The run begins (the owner's message is already in the log).",
+          "properties": {
+            "event": {
+              "const": "start",
+              "type": "string"
+            },
+            "now_ms": {
+              "description": "Milliseconds on the driver's clock.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "event",
+            "now_ms"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The model finished one step.",
+          "properties": {
+            "calls": {
+              "description": "The tool calls it asked for. Empty means the answer is final.",
+              "items": {
+                "$ref": "#/$defs/ToolCall"
+              },
+              "type": "array"
+            },
+            "event": {
+              "const": "model_finished",
+              "type": "string"
+            },
+            "now_ms": {
+              "description": "Milliseconds on the driver's clock.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "usage": {
+              "$ref": "#/$defs/Usage",
+              "description": "What the step cost."
+            }
+          },
+          "required": [
+            "event",
+            "now_ms",
+            "usage",
+            "calls"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The model call failed and retrying has been given up on.",
+          "properties": {
+            "class": {
+              "$ref": "#/$defs/ErrorClass",
+              "description": "What kind of failure."
+            },
+            "event": {
+              "const": "model_failed",
+              "type": "string"
+            },
+            "now_ms": {
+              "description": "Milliseconds on the driver's clock.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "event",
+            "now_ms",
+            "class"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The monthly cap refused the model call.",
+          "properties": {
+            "event": {
+              "const": "admit_denied",
+              "type": "string"
+            },
+            "now_ms": {
+              "description": "Milliseconds on the driver's clock.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "event",
+            "now_ms"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The cap was raised, so a budget-stopped run may continue.",
+          "properties": {
+            "event": {
+              "const": "budget_raised",
+              "type": "string"
+            },
+            "now_ms": {
+              "description": "Milliseconds on the driver's clock.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "event",
+            "now_ms"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A tool call ended.",
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/CallId",
+              "description": "Which call."
+            },
+            "event": {
+              "const": "tool_result",
+              "type": "string"
+            },
+            "now_ms": {
+              "description": "Milliseconds on the driver's clock.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "outcome": {
+              "$ref": "#/$defs/ToolOutcome",
+              "description": "How it ended."
+            }
+          },
+          "required": [
+            "event",
+            "now_ms",
+            "call",
+            "outcome"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The owner answered a request for permission.",
+          "properties": {
+            "approve": {
+              "description": "Whether the owner said yes.",
+              "type": "boolean"
+            },
+            "call": {
+              "$ref": "#/$defs/CallId",
+              "description": "Which call."
+            },
+            "event": {
+              "const": "owner_decision",
+              "type": "string"
+            },
+            "now_ms": {
+              "description": "Milliseconds on the driver's clock.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "event",
+            "now_ms",
+            "call",
+            "approve"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Time passed; lets the wall-clock limit fire while nothing else happens.",
+          "properties": {
+            "event": {
+              "const": "tick",
+              "type": "string"
+            },
+            "now_ms": {
+              "description": "Milliseconds on the driver's clock.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "event",
+            "now_ms"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The owner pressed Stop.",
+          "properties": {
+            "event": {
+              "const": "cancel",
+              "type": "string"
+            },
+            "now_ms": {
+              "description": "Milliseconds on the driver's clock.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "event",
+            "now_ms"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Failure": {
+      "description": "Why a run ended without a final answer.",
+      "oneOf": [
+        {
+          "description": "A stop rule ended it.",
+          "properties": {
+            "kind": {
+              "const": "stopped",
+              "type": "string"
+            },
+            "reason": {
+              "$ref": "#/$defs/StopReason",
+              "description": "Which rule."
+            }
+          },
+          "required": [
+            "kind",
+            "reason"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The model call failed for good.",
+          "properties": {
+            "class": {
+              "$ref": "#/$defs/ErrorClass",
+              "description": "What kind of failure."
+            },
+            "kind": {
+              "const": "model",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "class"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Idempotency": {
+      "description": "How safe it is to run a tool twice with the same arguments.",
+      "oneOf": [
+        {
+          "const": "natural",
+          "description": "Running it again gives the same result and no extra effect (reads).",
+          "type": "string"
+        },
+        {
+          "const": "keyed",
+          "description": "It has an effect, so a retry needs a ledger key to avoid doing it twice.",
+          "type": "string"
+        }
+      ]
+    },
+    "Limits": {
+      "description": "Per-run limits. They come from Settings and are checked in code, never by the prompt.",
+      "properties": {
+        "max_consecutive_tool_errors": {
+          "description": "How many tool calls in a row may fail before the run stops.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_cost_micros": {
+          "description": "Most the run may cost, in millionths of a dollar.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_steps": {
+          "description": "Most model calls in one run.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_tokens": {
+          "description": "Most tokens (input plus output) in one run.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_wall_ms": {
+          "description": "Longest a run may take, in milliseconds, from its start.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_steps",
+        "max_wall_ms",
+        "max_tokens",
+        "max_cost_micros",
+        "max_consecutive_tool_errors"
+      ],
+      "type": "object"
+    },
+    "Message": {
+      "description": "A message: a role and its parts.",
+      "properties": {
+        "parts": {
+          "description": "What was said.",
+          "items": {
+            "$ref": "#/$defs/Part"
+          },
+          "type": "array"
+        },
+        "role": {
+          "$ref": "#/$defs/Role",
+          "description": "Who said it."
+        }
+      },
+      "required": [
+        "role",
+        "parts"
+      ],
+      "type": "object"
+    },
+    "Nudge": {
+      "description": "A one-time message to the model that it seems to be going in circles.",
+      "properties": {
+        "pattern": {
+          "$ref": "#/$defs/Pattern",
+          "description": "The pattern that triggered it."
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "type": "object"
+    },
+    "Part": {
+      "description": "One piece of a message.",
+      "oneOf": [
+        {
+          "description": "Text.",
+          "properties": {
+            "part": {
+              "const": "text",
+              "type": "string"
+            },
+            "text": {
+              "description": "The text.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "part",
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The model asking for a tool.",
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/ToolCall",
+              "description": "The call."
+            },
+            "part": {
+              "const": "tool_call",
+              "type": "string"
+            }
+          },
+          "required": [
+            "part",
+            "call"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The answer to a tool call.",
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/CallId",
+              "description": "Which call it answers."
+            },
+            "content": {
+              "description": "What came back, or why it did not."
+            },
+            "is_error": {
+              "description": "Whether it is an error the model should react to.",
+              "type": "boolean"
+            },
+            "part": {
+              "const": "tool_result",
+              "type": "string"
+            }
+          },
+          "required": [
+            "part",
+            "call",
+            "content",
+            "is_error"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Pattern": {
+      "description": "What the detectors saw repeating.",
+      "oneOf": [
+        {
+          "description": "The same tool with identical arguments, called several times in a row.",
+          "properties": {
+            "count": {
+              "description": "How many times in a row.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "pattern": {
+              "const": "repeated_call",
+              "type": "string"
+            },
+            "tool": {
+              "description": "The tool.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "pattern",
+            "tool",
+            "count"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Two different calls alternating (A, B, A, B).",
+          "properties": {
+            "first": {
+              "description": "The first tool of the pair.",
+              "type": "string"
+            },
+            "pattern": {
+              "const": "alternation",
+              "type": "string"
+            },
+            "second": {
+              "description": "The second tool of the pair.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "pattern",
+            "first",
+            "second"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Several steps with no new artifact, proposal or tool result.",
+          "properties": {
+            "pattern": {
+              "const": "no_progress",
+              "type": "string"
+            },
+            "steps": {
+              "description": "How many steps.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "pattern",
+            "steps"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The same range of text proposed again and again.",
+          "properties": {
+            "count": {
+              "description": "How many times.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "pattern": {
+              "const": "same_range",
+              "type": "string"
+            }
+          },
+          "required": [
+            "pattern",
+            "count"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Many tokens spent with nothing new to show for them.",
+          "properties": {
+            "pattern": {
+              "const": "token_growth",
+              "type": "string"
+            },
+            "tokens": {
+              "description": "Tokens since anything new appeared.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "pattern",
+            "tokens"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Pending": {
+      "description": "A call that has been started but has no result yet.",
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/ToolCall",
+          "description": "The call."
+        },
+        "waiting": {
+          "$ref": "#/$defs/Waiting",
+          "description": "What it is waiting for."
+        }
+      },
+      "required": [
+        "call",
+        "waiting"
+      ],
+      "type": "object"
+    },
+    "Policy": {
+      "description": "The host's policy table: which role may do what.",
+      "properties": {
+        "roles": {
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z0-9_-]{1,64}$": {
+              "$ref": "#/$defs/RolePolicy"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "roles"
+      ],
+      "type": "object"
+    },
+    "Role": {
+      "description": "Who said it.",
+      "oneOf": [
+        {
+          "const": "system",
+          "description": "Instructions the host gives the model.",
+          "type": "string"
+        },
+        {
+          "const": "user",
+          "description": "The owner.",
+          "type": "string"
+        },
+        {
+          "const": "assistant",
+          "description": "The model.",
+          "type": "string"
+        },
+        {
+          "const": "tool",
+          "description": "A tool's result, returned to the model.",
+          "type": "string"
+        }
+      ]
+    },
+    "RolePolicy": {
+      "description": "What one role may use.",
+      "properties": {
+        "allowed_effects": {
+          "description": "Effect classes the role may use at all. A tool in the list is still refused if its class is not here.",
+          "items": {
+            "$ref": "#/$defs/EffectClass"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "allowed_tools": {
+          "description": "Tools the role may call by name.",
+          "items": {
+            "$ref": "#/$defs/ToolName"
+          },
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "allowed_tools",
+        "allowed_effects"
+      ],
+      "type": "object"
+    },
+    "Run": {
+      "description": "One run, as a value. The log's fold produces it.",
+      "properties": {
+        "awaiting_model": {
+          "description": "Whether a model call is outstanding.",
+          "type": "boolean"
+        },
+        "consecutive_tool_errors": {
+          "description": "Tool failures in a row.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "detector": {
+          "$ref": "#/$defs/Detector",
+          "description": "The stagnation detectors' memory."
+        },
+        "id": {
+          "$ref": "#/$defs/RunId",
+          "description": "Its id."
+        },
+        "nudge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Nudge"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A nudge waiting for the next model call."
+        },
+        "nudged": {
+          "description": "Whether the one nudge has been used.",
+          "type": "boolean"
+        },
+        "pending": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Pending"
+          },
+          "description": "Calls with no result yet.",
+          "type": "object"
+        },
+        "started_ms": {
+          "description": "When it started, on the driver's clock.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "state": {
+          "$ref": "#/$defs/RunState",
+          "description": "Where it is."
+        },
+        "steps": {
+          "description": "Model steps finished so far.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage",
+          "description": "Tokens and money used so far."
+        }
+      },
+      "required": [
+        "id",
+        "state",
+        "started_ms",
+        "steps",
+        "usage",
+        "pending",
+        "awaiting_model",
+        "consecutive_tool_errors",
+        "detector",
+        "nudged"
+      ],
+      "type": "object"
+    },
+    "RunId": {
+      "description": "Identifies one run (one send of a message and everything the assistant does for it).",
+      "format": "uuid",
+      "type": "string"
+    },
+    "RunState": {
+      "description": "Where a run is in its life.",
+      "oneOf": [
+        {
+          "description": "Created, not started.",
+          "properties": {
+            "state": {
+              "const": "queued",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Working: a model call or server tools are in flight.",
+          "properties": {
+            "state": {
+              "const": "running",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Waiting for the client to answer a tool call.",
+          "properties": {
+            "state": {
+              "const": "awaiting_client_tool",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Waiting for the owner to allow or refuse a call.",
+          "properties": {
+            "state": {
+              "const": "awaiting_owner",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Paused because the monthly cap refused a call; resumes when it is raised.",
+          "properties": {
+            "state": {
+              "const": "budget_stopped",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Finished with a final answer.",
+          "properties": {
+            "state": {
+              "const": "done",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/Failure",
+          "description": "Ended without one.",
+          "properties": {
+            "state": {
+              "const": "failed",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The owner stopped it.",
+          "properties": {
+            "state": {
+              "const": "cancelled",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Site": {
+      "description": "Where a tool runs.",
+      "oneOf": [
+        {
+          "const": "server",
+          "description": "On the server, by the driver.",
+          "type": "string"
+        },
+        {
+          "const": "client",
+          "description": "On the client (a browser or app), which answers over the tool-result route.",
+          "type": "string"
+        }
+      ]
+    },
+    "StopReason": {
+      "description": "Why a run stopped.",
+      "oneOf": [
+        {
+          "description": "The step limit was reached.",
+          "properties": {
+            "rule": {
+              "const": "max_steps",
+              "type": "string"
+            }
+          },
+          "required": [
+            "rule"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The time limit was reached.",
+          "properties": {
+            "rule": {
+              "const": "wall_time",
+              "type": "string"
+            }
+          },
+          "required": [
+            "rule"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The token limit was reached.",
+          "properties": {
+            "rule": {
+              "const": "tokens",
+              "type": "string"
+            }
+          },
+          "required": [
+            "rule"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The per-run cost limit was reached.",
+          "properties": {
+            "rule": {
+              "const": "cost",
+              "type": "string"
+            }
+          },
+          "required": [
+            "rule"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Too many tool calls failed in a row.",
+          "properties": {
+            "rule": {
+              "const": "consecutive_tool_errors",
+              "type": "string"
+            }
+          },
+          "required": [
+            "rule"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The deterministic detectors decided the run was going in circles.",
+          "properties": {
+            "pattern": {
+              "$ref": "#/$defs/Pattern",
+              "description": "What repeated."
+            },
+            "rule": {
+              "const": "stagnation",
+              "type": "string"
+            }
+          },
+          "required": [
+            "rule",
+            "pattern"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The owner cancelled it.",
+          "properties": {
+            "rule": {
+              "const": "cancelled",
+              "type": "string"
+            }
+          },
+          "required": [
+            "rule"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ToolCall": {
+      "description": "One tool call the model asked for.",
+      "properties": {
+        "args": {
+          "description": "The arguments as the model sent them."
+        },
+        "id": {
+          "$ref": "#/$defs/CallId",
+          "description": "The model's id for this call."
+        },
+        "tool": {
+          "$ref": "#/$defs/ToolName",
+          "description": "The tool it wants."
+        }
+      },
+      "required": [
+        "id",
+        "tool",
+        "args"
+      ],
+      "type": "object"
+    },
+    "ToolDescriptor": {
+      "description": "Everything the core needs to know about a tool.",
+      "properties": {
+        "description": {
+          "description": "One line the model reads when choosing a tool.",
+          "type": "string"
+        },
+        "effect": {
+          "$ref": "#/$defs/EffectClass",
+          "description": "What the tool can do to the world."
+        },
+        "idempotency": {
+          "$ref": "#/$defs/Idempotency",
+          "description": "Whether a retry is safe."
+        },
+        "input_schema": {
+          "description": "JSON Schema of the input, as data."
+        },
+        "name": {
+          "$ref": "#/$defs/ToolName",
+          "description": "Unique name the model calls it by."
+        },
+        "output_cap_bytes": {
+          "description": "Largest result kept inline, in bytes; anything bigger is stored by reference.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "requires_owner": {
+          "description": "Whether each call waits for the owner's yes before it runs.",
+          "type": "boolean"
+        },
+        "site": {
+          "$ref": "#/$defs/Site",
+          "description": "Where it runs."
+        },
+        "timeout_ms": {
+          "description": "How long one call may take, in milliseconds.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "input_schema",
+        "effect",
+        "site",
+        "timeout_ms",
+        "output_cap_bytes",
+        "idempotency",
+        "requires_owner"
+      ],
+      "type": "object"
+    },
+    "ToolErrorClass": {
+      "description": "Classes of tool failure.",
+      "oneOf": [
+        {
+          "const": "invalid_input",
+          "description": "The arguments did not match the schema.",
+          "type": "string"
+        },
+        {
+          "const": "timeout",
+          "description": "The call took too long.",
+          "type": "string"
+        },
+        {
+          "const": "failed",
+          "description": "The tool ran and failed.",
+          "type": "string"
+        },
+        {
+          "const": "too_large",
+          "description": "The result was too large to keep.",
+          "type": "string"
+        },
+        {
+          "const": "unavailable",
+          "description": "The browser or service that should answer was not available.",
+          "type": "string"
+        }
+      ]
+    },
+    "ToolName": {
+      "description": "Names a tool. Lowercase letters, digits, `_` and `.` (for namespaces such as `ui.snapshot`).",
+      "pattern": "^[a-z][a-z0-9_.]{0,63}$",
+      "type": "string"
+    },
+    "ToolOutcome": {
+      "description": "How a tool call ended.",
+      "oneOf": [
+        {
+          "description": "The tool returned a result.",
+          "properties": {
+            "new_artifact": {
+              "description": "Whether the call produced a new artifact.",
+              "type": "boolean"
+            },
+            "proposal_range": {
+              "description": "If the call made a proposal, a key for the text range it targeted.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "result_hash": {
+              "description": "Hash of the result, to tell new results from repeated ones.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "const": "ok",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "result_hash",
+            "new_artifact"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The tool failed.",
+          "properties": {
+            "class": {
+              "$ref": "#/$defs/ToolErrorClass",
+              "description": "What kind of failure."
+            },
+            "status": {
+              "const": "err",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "class"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Usage": {
+      "description": "Tokens and money used so far. Money is in millionths of a dollar so it stays an integer.",
+      "properties": {
+        "cost_micros": {
+          "description": "Cost in millionths of a dollar.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "input_tokens": {
+          "description": "Tokens sent to the model.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "output_tokens": {
+          "description": "Tokens the model produced.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "input_tokens",
+        "output_tokens",
+        "cost_micros"
+      ],
+      "type": "object"
+    },
+    "Waiting": {
+      "description": "What a pending call is waiting for.",
+      "oneOf": [
+        {
+          "const": "server",
+          "description": "The server is running it.",
+          "type": "string"
+        },
+        {
+          "const": "client",
+          "description": "The client is running it.",
+          "type": "string"
+        },
+        {
+          "const": "owner",
+          "description": "The owner has to say yes first.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "entryPoints": {
+    "Effect": {
+      "$ref": "#/$defs/Effect"
+    },
+    "Event": {
+      "$ref": "#/$defs/Event"
+    },
+    "Limits": {
+      "$ref": "#/$defs/Limits"
+    },
+    "Message": {
+      "$ref": "#/$defs/Message"
+    },
+    "Policy": {
+      "$ref": "#/$defs/Policy"
+    },
+    "Run": {
+      "$ref": "#/$defs/Run"
+    },
+    "StopReason": {
+      "$ref": "#/$defs/StopReason"
+    },
+    "ToolDescriptor": {
+      "$ref": "#/$defs/ToolDescriptor"
+    }
+  },
+  "title": "agent-wire",
+  "version": "0.1.0"
+}

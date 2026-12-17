@@ -4,6 +4,15 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent build, batch 1: `agent-core`, `agent-ports`, `agent-testkit` (plan §4, §13, §17, §33, §36, §57)
+- **`backend/crates/agent-core` (domain, pure):** the run state machine (`step`, `fold`, eight states, cancel legal everywhere), events and effects, default-deny `Policy` with per-role allowlists, stop rules, stagnation detectors (nudge once, then stop), validated ids, canonical-JSON hashing, tool descriptors and `Registry` (rejects duplicates, zero limits and host-reserved verbs; no effect class can publish, delete, send or deploy). `forbid(unsafe_code)`, `deny(missing_docs)`; 66 tests including a proptest of 512 event sequences.
+- **`agent-ports` and `agent-testkit`:** traits for model, tools, run store, clock and stream sink; fakes for all of them (7 tests). Native async traits for generic ports, boxed futures only where trait objects are needed.
+- **Wire contract:** with feature `schema` every wire type produces JSON Schema; `contract/agent-wire.schema.json` is committed with `CONTRACT_VERSION` and a drift test (regenerate with `UPDATE_CONTRACT=1`), so other apps and the browser build from one source.
+- **`scripts/check-agent-crates.py` + CI step:** layer table, banned dependencies per layer (no database, web framework, model SDK or thread pool in the domain), no host crate, and no host words (blog, post, slug, editor...) in non-test source, so another app can use the crates unchanged.
+- **`docs/AGENT-CONTRACTS.md`:** crates mapped to clean architecture and DDD, the contract and versioning rules, and what a host registers (tools, roles and RBAC, agents, packs, skills, prompts, instructions, MCP servers) with built and planned status.
+- **Plan §57:** profiling and benchmark method (instruction-count gates, allocation-count tests, flamegraph and tracing recipes, techniques allowed and not, what is measured per phase); §36 registration seam; §39 verdicts on WAL, LSM trees and Bloom filters. Checklist items ticked only where verified.
+- Built on branch `claude/project-thread-8641av` in a worktree; merged to master only when the whole build works (owner, 2026-12-18).
+
 ## 2026-12-18 — Agent: build protocol (owner rule) as a repo skill
 - **`.claude/skills/agent-build/SKILL.md`:** read the plan item, its dependencies and the board before writing; check the code as it is; stop where the plan and the code disagree; tick the checklist (item section and §29) in the same change, only for what was verified; update CHANGELOG, INDEX, ARCHITECTURE. Plan §0 states the rule.
 
