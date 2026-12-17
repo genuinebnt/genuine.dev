@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apply, applyAll, stepsThatNameAny, type ProjectCommand } from "./commands";
+import { apply, applyAll, nextStepId, stepsThatNameAny, type ProjectCommand } from "./commands";
 import { MAX_BYTES, MAX_FILES, newFile, type CodeProject } from "./model";
 
 const lines = (n: number, prefix = "l") => Array.from({ length: n }, (_, i) => `${prefix}${i + 1}`).join("\n");
@@ -209,5 +209,16 @@ describe("a batch", () => {
     ]);
     expect(bad).toMatchObject({ ok: false, index: 1, error: { code: "UnknownFile" } });
     expect(p).toEqual(project());
+  });
+});
+
+describe("the id of the next step", () => {
+  it("goes past the highest id, so it is not one a step already has after a removal in the middle", () => {
+    const steps = [
+      { id: "s1", file: "a", ranges: [], text: "x" },
+      { id: "s3", file: "a", ranges: [], text: "x" },
+    ];
+    expect(nextStepId(steps)).toBe("s4");
+    expect(nextStepId([])).toBe("s1");
   });
 });

@@ -692,24 +692,25 @@
     &::-webkit-scrollbar { display: none; }
   }
 }
-.ed-ws .nv-codebase .cpe-kind {
-  position: absolute; z-index: 2; inset-block-start: -11px; inset-inline-end: 14px; padding: 2px 9px; border: 1px solid var(--acc); border-radius: 6px; background: var(--bg);
-  font: 700 10px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--acc);
-}
+// The editor's selection ring and kind tag (.ed-selb) are drawn on a 6px box; this block's frame is rounder, so it draws the ring itself.
+.ed-ws .ProseMirror > .ed-selb:has(> .nv-codebase) { box-shadow: none; border-radius: 16px; }
+.cpe-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ed-ws .nv-codebase .cpe-pill {
   flex: none; padding: 3px 9px; border: 1px solid var(--line); border-radius: 7px; font: 500 11px var(--mono); color: var(--mut); white-space: nowrap;
   &.run { color: var(--grn); border-color: color-mix(in oklab, var(--grn) 45%, var(--line)); max-inline-size: 40%; overflow: hidden; text-overflow: ellipsis; }
 }
-.ed-ws .nv-codebase .cpe-code { flex: 1; min-block-size: 0; display: flex; font: 400 var(--code-size) / var(--code-lh) var(--mono-code); }
+.ed-ws .nv-codebase .cpe-code {
+  position: relative; flex: 1; min-block-size: 0; display: flex; font: 400 var(--code-size) / var(--code-lh) var(--mono-code);
+  &:has(.cpe-ta:focus-visible)::after { content: ""; position: absolute; inset: 0; border: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); pointer-events: none; }
+}
 .ed-ws .nv-codebase .cpe-gutter {
   flex: none; inline-size: 46px; margin: 0; padding-block: 2px 14px; padding-inline-end: 16px; overflow: hidden; text-align: end; user-select: none;
-  font: inherit; color: var(--dim); opacity: 0.7;
+  font: inherit; color: var(--dim); opacity: 0.9;
 }
 .ed-ws .nv-codebase .cpe-row {
   position: relative;
   .acts {
-    position: absolute; inset-block: 0; inset-inline-end: 4px; display: none; align-items: center; gap: 2px; padding-inline-start: 14px;
-    background: linear-gradient(90deg, transparent, var(--raise) 14px);
+    position: absolute; inset-block: 0; inset-inline-end: 4px; display: none; align-items: center; gap: 2px;
     button {
       inline-size: 24px; block-size: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--dim); background: none; border: 0; padding: 0; cursor: pointer;
       &:hover { background: var(--hover); color: var(--fg); }
@@ -717,7 +718,8 @@
       svg { inline-size: 14px; block-size: 14px; }
     }
   }
-  &:hover .acts, &:focus-within .acts { display: flex; }
+  // The buttons take their own room, so a long name ends in an ellipsis before them instead of running under.
+  &:hover, &:focus-within { .acts { display: flex; } .it { padding-inline-end: 84px; } }
 }
 .ed-ws .nv-codebase .cpe-path-in {
   inline-size: 100%; block-size: 30px; padding-block: 0; padding-inline: calc(8px + 14px * var(--lv, 0)) 8px; border: 1px solid var(--acc); border-radius: 6px; background: var(--inset);
@@ -767,17 +769,31 @@
 @container cp (max-width: 640px) {
   .ed-ws .nv-codebase .cpe {
     > .cp-body { block-size: auto; }
-    .cp-tree { display: block; max-block-size: 168px; border-inline-end: 0; border-block-end: 1px solid var(--line2); }
+    .cp-tree { display: block; max-block-size: 220px; border-inline-end: 0; border-block-end: 1px solid var(--line2); }
     .cp-main { min-block-size: 300px; }
     .cp-tabs, .cpe-status { display: flex !important; }
     .cpe-title { inline-size: 100%; min-inline-size: 0; }
-    .cp-h { flex-wrap: wrap; }
+    // The kind tag sits across the frame's top edge; the first row starts below it.
+    .cp-h { flex-wrap: wrap; padding-block-start: 20px; }
+    .cpe-status { block-size: auto; min-block-size: 28px; flex-wrap: wrap; gap: 2px 14px; padding-block: 5px; white-space: normal; }
+  }
+}
+// Touch: the explorer's rows and buttons get the site's 44px hit area (see the coarse-pointer rule in _kit.scss).
+@media (pointer: coarse) {
+  .ed-ws .nv-codebase .cpe {
+    .tree .it { block-size: 40px; }
+    .cpe-row .acts button { inline-size: 36px; block-size: 36px; }
+    .cpe-row:is(:hover, :focus-within) .it { padding-inline-end: 124px; }
+    :is(.cpe-chip, .cp-tab .x, .cpe-add) {
+      position: relative;
+      &::before { content: ""; position: absolute; inset-inline-start: 50%; inset-block-start: 50%; inline-size: max(100%, 44px); block-size: max(100%, 44px); translate: -50% -50%; }
+    }
   }
 }
 
 // ── code project, Block tab ─────────────────────────────────────────────────
 .ed-ws .cpe-step { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--inset); }
-.ed-ws .cpe-step-row { display: flex; align-items: center; gap: 8px; .sp { flex: 1; } > :first-child:not(button) { flex: 1; min-inline-size: 0; } input { inline-size: 92px; flex: none; } }
+.ed-ws .cpe-step-row { display: flex; align-items: center; gap: 8px; .sp { flex: 1; } > :first-child:not(button) { flex: 1; min-inline-size: 0; } input { inline-size: 104px; flex: none; } }
 .ed-ws .cpe-step .k-btn.danger { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 45%, var(--line)); }
 .ed-ws .k-inp.bad { border-color: var(--bad); }
 .ed-ws .cpe-meter { block-size: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; block-size: 100%; background: var(--vio); transition: inline-size 0.3s linear; &.over { background: var(--bad); } } }

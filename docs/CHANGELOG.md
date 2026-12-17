@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Code projects: review fixes for the block's form (CP3c)
+- **Title**: spaces could not be typed (the project keeps the title trimmed and the field showed that); the field now shows what was typed (`TitleField`).
+- **Limits**: a change the project refuses (over 64 KB) is taken back in the code area instead of staying on screen unsaved.
+- **Explorer**: one Tab stop with arrows, Home, End, Left and Right on folders; focus returns to the list after rename, add, cancel and delete; an empty folder can be renamed and deleted; folders open to show a new, moved or step-opened file; renaming a folder keeps the open file and tabs; the row buttons take their own room instead of covering names; Enter in the path field no longer clicks the row it hands focus to.
+- **Code area**: after Esc and Tab leave the field, coming back indents again; opening a step scrolls to its line; the status bar's cursor resets per file, so "+ Step" never uses lines of another file; a visible focus ring and a hidden hint for Esc then Tab.
+- **Steps**: the new step is picked by the id the command gave it (was a wrong guess after a middle step was removed); ⌘Z and ⌘⇧Z work from the form's buttons; the Block tab marks a lines field or narration the project refused.
+- **Frame**: the editor's own selection ring and kind tag are used instead of drawing a second ring and tag; on a phone the first row starts below the tag and the status bar wraps; touch targets get the site's 44px hit area.
+
 ## 2026-12-18 — Code projects: the block's form in the editor (step CP3c)
 - **In-place form** (`components/editor/codebase/`): a selected `:::codebase` block opens as title, explorer, tabs, a code area and the steps strip; unselected it is the block as readers see it. Every change is a `lib/codeProject` command written back through the renderer's codec as the block's Markdown, so it is one editor transaction and ⌘Z undoes it, in the form or outside it.
 - **Explorer**: `+ File` with a typed path (slashes make folders), rename or move with F2, delete with a confirmation only when steps point at the file or the folder holds several files, and an Undo toast; ▶ sets the entry file; arrows move between rows. `lib/codeProject/tree.ts` builds the rows (folders first, numbers by value).

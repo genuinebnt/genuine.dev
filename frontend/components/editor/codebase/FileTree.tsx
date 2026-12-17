@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import type { CodeProject } from "../../../lib/codeProject/model";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { folderOf, type CodeProject } from "../../../lib/codeProject/model";
 import { fileKind, treeRows, type TreeRow } from "../../../lib/codeProject/tree";
 
 interface FileTreeProps {
@@ -14,11 +14,16 @@ interface FileTreeProps {
   stepCounts: ReadonlyMap<string, number>;
   onOpen: (path: string) => void;
   onToggle: (path: string) => void;
-  onRename: (path: string, to: string) => void;
-  onDelete: (row: TreeRow) => void;
+  /** Each handler says whether it took effect, so the explorer knows where to put the focus. */
+  onRename: (path: string, to: string) => boolean;
+  onDelete: (row: TreeRow) => Promise<boolean>;
   onSetEntry: (path: string | null) => void;
-  onAdd: (path: string) => void;
+  /** Returns the path of the row the new entry shows as, or `null` when it was refused. */
+  onAdd: (path: string) => string | null;
 }
+
+/** The "+ File" button is not a row, but focus returns to it like one. */
+const ADD = "+file";
 
 const icon = (d: string) => (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -35,21 +40,54 @@ export function FileTree({ project, activePath, collapsed, folders, stepCounts, 
   const [renaming, setRenaming] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  // One row is in the Tab order (the last one used, else the open file); arrows move between rows.
+  const [stop, setStop] = useState<string | null>(null);
+  // The row to put focus on once it exists: a renamed or new row appears only when the document catches up.
+  const [wanted, setWanted] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (wanted === null) return;
+    const target = [...(root.current?.querySelectorAll<HTMLElement>("[data-path]") ?? [])].find((el) => el.dataset.path === wanted);
+    if (!target) return;
+    target.focus();
+    setWanted(null);
+  }, [wanted, rows]);
+
+  const tabStop = rows.some((row) => row.path === stop) ? stop : rows.some((row) => row.path === activePath) ? activePath : (rows[0]?.path ?? null);
+
+  const focusRow = (path: string | undefined) => {
+    if (path !== undefined) setWanted(path);
+  };
+
+  const remove = async (row: TreeRow) => {
+    const at = rows.findIndex((r) => r.path === row.path);
+    // The next row that is not inside the folder being removed, else the one before.
+    const survivor = rows.slice(at + 1).find((r) => !r.path.startsWith(`${row.path}/`)) ?? rows[at - 1];
+    if (await onDelete(row)) setWanted(survivor?.path ?? ADD);
+  };
 
   const move = (event: KeyboardEvent<HTMLElement>, row: TreeRow) => {
-    event.stopPropagation();
     const items = [...(root.current?.querySelectorAll<HTMLElement>(".it") ?? [])];
     const at = items.indexOf(event.currentTarget);
+    const open = row.kind === "dir" && !collapsed.has(row.path);
     if (event.key === "ArrowDown") items[at + 1]?.focus();
     else if (event.key === "ArrowUp") items[at - 1]?.focus();
-    else if (event.key === "F2") setRenaming(row.path);
-    else if (event.key === "Delete" || event.key === "Backspace") onDelete(row);
+    else if (event.key === "Home") items[0]?.focus();
+    else if (event.key === "End") items[items.length - 1]?.focus();
+    else if (event.key === "ArrowRight" && row.kind === "dir") {
+      if (!open) onToggle(row.path);
+      else if (rows[at + 1]?.path.startsWith(`${row.path}/`)) items[at + 1]?.focus();
+    } else if (event.key === "ArrowLeft") {
+      if (open) onToggle(row.path);
+      else focusRow(rows.find((r) => r.kind === "dir" && r.path === folderOf(row.path))?.path);
+    } else if (event.key === "F2") setRenaming(row.path);
+    else if (event.key === "Delete" || event.key === "Backspace") void remove(row);
     else return;
     event.preventDefault();
   };
 
   return (
-    <div className="tree cpe-tree" ref={root} role="tree" aria-label="Project files">
+    <div className="tree cpe-tree" ref={root} role="tree" aria-label="Project files" onPointerDown={() => setWanted(null)}>
       <div className="dir">{project.title || "project"}</div>
       {rows.map((row) =>
         renaming === row.path ? (
@@ -58,9 +96,10 @@ export function FileTree({ project, activePath, collapsed, folders, stepCounts, 
             level={row.level}
             initial={row.path}
             label={`New path for ${row.path}`}
-            onDone={(to) => {
+            onDone={(to, byKey) => {
               setRenaming(null);
-              if (to && to !== row.path) onRename(row.path, to);
+              const moved = to !== "" && to !== row.path && onRename(row.path, to);
+              if (byKey) setWanted(moved ? to : row.path);
             }}
           />
         ) : (
@@ -70,10 +109,14 @@ export function FileTree({ project, activePath, collapsed, folders, stepCounts, 
               role="treeitem"
               className={`it${row.kind === "dir" ? " dirit" : ""}${row.path === activePath ? " on" : ""}`}
               style={{ "--lv": row.level } as CSSProperties}
+              data-path={row.path}
+              tabIndex={row.path === tabStop ? 0 : -1}
+              aria-level={row.level + 1}
               aria-expanded={row.kind === "dir" ? !collapsed.has(row.path) : undefined}
               aria-selected={row.kind === "file" ? row.path === activePath : undefined}
               onClick={() => (row.kind === "dir" ? onToggle(row.path) : onOpen(row.path))}
               onDoubleClick={() => setRenaming(row.path)}
+              onFocus={() => setStop(row.path)}
               onKeyDown={(event) => move(event, row)}
             >
               <span className="k">{row.kind === "dir" ? (collapsed.has(row.path) ? "▸" : "▾") : fileKind(row.path)}</span>
@@ -86,7 +129,7 @@ export function FileTree({ project, activePath, collapsed, folders, stepCounts, 
               )}
             </button>
             <span className="acts">
-              <button type="button" aria-label={`Rename ${row.path}`} onClick={() => setRenaming(row.path)}>
+              <button type="button" aria-label={`Rename ${row.path}`} data-tip="Rename (F2)" onClick={() => setRenaming(row.path)}>
                 {icon("M10.5 3.5l2 2L6 12l-3 1 1-3z")}
               </button>
               {row.kind === "file" && (
@@ -94,12 +137,13 @@ export function FileTree({ project, activePath, collapsed, folders, stepCounts, 
                   type="button"
                   aria-label={project.entry === row.path ? "Clear the entry file" : `Make ${row.path} the entry file`}
                   aria-pressed={project.entry === row.path}
+                  data-tip={project.entry === row.path ? "Entry file: click to clear" : "Make the entry file"}
                   onClick={() => onSetEntry(project.entry === row.path ? null : row.path)}
                 >
                   {icon("M5 3.5v9l7-4.5z")}
                 </button>
               )}
-              <button type="button" aria-label={`Delete ${row.path}`} onClick={() => onDelete(row)}>
+              <button type="button" aria-label={`Delete ${row.path}`} data-tip="Delete" onClick={() => void remove(row)}>
                 {icon("M3.5 5h9M6.5 5V3.5h3V5M5 5l.5 8h5L11 5")}
               </button>
             </span>
@@ -112,13 +156,14 @@ export function FileTree({ project, activePath, collapsed, folders, stepCounts, 
           initial=""
           label="Path of the new file"
           placeholder="src/util/mod.rs"
-          onDone={(path) => {
+          onDone={(path, byKey) => {
             setAdding(false);
-            if (path) onAdd(path);
+            const shown = path === "" ? null : onAdd(path);
+            if (byKey) setWanted(shown ?? ADD);
           }}
         />
       ) : (
-        <button type="button" className="cpe-add" onClick={() => setAdding(true)}>
+        <button type="button" className="cpe-add" data-path={ADD} onClick={() => setAdding(true)}>
           + File
         </button>
       )}
@@ -128,12 +173,13 @@ export function FileTree({ project, activePath, collapsed, folders, stepCounts, 
 }
 
 /** A one-line path input: Enter keeps it, Escape drops it, leaving the field keeps what was typed. */
-function PathField({ level, initial, label, placeholder, onDone }: { level: number; initial: string; label: string; placeholder?: string; onDone: (path: string) => void }) {
+function PathField({ level, initial, label, placeholder, onDone }: { level: number; initial: string; label: string; placeholder?: string; onDone: (path: string, byKey: boolean) => void }) {
   const finished = useRef(false);
-  const finish = (value: string) => {
+  // `byKey`: the writer is still at the keyboard, so focus goes back to the list; leaving by click leaves it where they put it.
+  const finish = (value: string, byKey: boolean) => {
     if (finished.current) return;
     finished.current = true;
-    onDone(value.trim());
+    onDone(value.trim(), byKey);
   };
   return (
     <div className="cpe-row">
@@ -148,10 +194,12 @@ function PathField({ level, initial, label, placeholder, onDone }: { level: numb
         onFocus={(event) => event.currentTarget.select()}
         onKeyDown={(event) => {
           event.stopPropagation();
-          if (event.key === "Enter") finish(event.currentTarget.value);
-          else if (event.key === "Escape") finish("");
+          if (event.key !== "Enter" && event.key !== "Escape") return;
+          // Focus moves to a row as this key goes down; without this the row would take the same Enter as a click.
+          event.preventDefault();
+          finish(event.key === "Enter" ? event.currentTarget.value : "", true);
         }}
-        onBlur={(event) => finish(event.currentTarget.value)}
+        onBlur={(event) => finish(event.currentTarget.value, false)}
       />
     </div>
   );

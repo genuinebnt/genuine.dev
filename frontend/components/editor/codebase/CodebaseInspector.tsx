@@ -7,6 +7,7 @@ import { byteLength, findFile, MAX_BYTES, MAX_FILES, projectBytes } from "../../
 import { checkProject } from "../../../lib/codeProject/problems";
 import { parseRanges, rangesLabel, type LineRange } from "../../../lib/codeProject/ranges";
 import { fileKind } from "../../../lib/codeProject/tree";
+import { TitleField } from "./TitleField";
 import { useCodebase } from "./useCodebase";
 
 const size = (bytes: number): string => (bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`);
@@ -20,6 +21,7 @@ export function CodebaseInspector({ source, commit }: { source: string; commit: 
   const { loaded, run } = useCodebase(source, commit);
   const ui = useCodebaseUi();
   const [problem, setProblem] = useState<string | null>(null);
+  const [refusedNarration, setRefusedNarration] = useState<string | null>(null);
   const project = loaded && loaded.problems.length === 0 ? loaded.project : null;
   const checks = useMemo(() => (project ? checkProject(project) : []), [project]);
   if (!project) return null;
@@ -32,13 +34,14 @@ export function CodebaseInspector({ source, commit }: { source: string; commit: 
     setProblem(result.ok ? null : result.error.message);
     return result.ok;
   };
+  const narrationRefused = step !== undefined && refusedNarration === step.id;
   const stepFile = step ? findFile(project, step.file) : undefined;
 
   return (
     <>
       <div className="k-fld">
         <label htmlFor="cp-title">Title</label>
-        <input id="cp-title" className="k-inp" value={project.title} spellCheck={false} onChange={(event) => dispatch({ type: "setTitle", title: event.target.value })} />
+        <TitleField id="cp-title" className="k-inp" value={project.title} spellCheck={false} onChange={(title) => dispatch({ type: "setTitle", title })} />
       </div>
 
       <div className="k-fld">
@@ -59,13 +62,15 @@ export function CodebaseInspector({ source, commit }: { source: string; commit: 
             </div>
             <textarea
               key={`${step.id}:${step.text}`}
-              className="k-inp"
+              className={`k-inp${narrationRefused ? " bad" : ""}`}
               rows={4}
               aria-label="What the reader is told at this step"
+              aria-invalid={narrationRefused}
               defaultValue={step.text}
+              onChange={() => setRefusedNarration(null)}
               onKeyDown={(event) => event.stopPropagation()}
               onBlur={(event) => {
-                if (event.target.value.trim() !== step.text) dispatch({ type: "editStep", id: step.id, patch: { text: event.target.value } });
+                if (event.target.value.trim() !== step.text) setRefusedNarration(dispatch({ type: "editStep", id: step.id, patch: { text: event.target.value } }) ? null : step.id);
               }}
             />
             <div className="cpe-step-row">
@@ -137,21 +142,26 @@ export function CodebaseInspector({ source, commit }: { source: string; commit: 
  * The lines a step points at, typed as `4-7,12`. Applied when the field is left or Enter is pressed, so a
  * half-written range never reaches the block; one that does not parse is marked until fixed.
  */
-function StepLines({ initial, onCommit }: { initial: string; onCommit: (ranges: LineRange[]) => void }) {
+function StepLines({ initial, onCommit }: { initial: string; onCommit: (ranges: LineRange[]) => boolean }) {
   const [text, setText] = useState(initial);
+  const [refused, setRefused] = useState(false);
   const ranges = text.trim() === "" ? [] : parseRanges(text);
+  const bad = ranges === null || refused;
   const apply = () => {
-    if (ranges && text.trim() !== initial) onCommit(ranges);
+    if (ranges && text.trim() !== initial) setRefused(!onCommit(ranges));
   };
   return (
     <input
-      className={`k-inp mono${ranges === null ? " bad" : ""}`}
+      className={`k-inp mono${bad ? " bad" : ""}`}
       aria-label="Lines the step points at"
-      aria-invalid={ranges === null}
+      aria-invalid={bad}
       placeholder="whole file"
       value={text}
       spellCheck={false}
-      onChange={(event) => setText(event.target.value)}
+      onChange={(event) => {
+        setText(event.target.value);
+        setRefused(false);
+      }}
       onBlur={apply}
       onKeyDown={(event) => {
         event.stopPropagation();

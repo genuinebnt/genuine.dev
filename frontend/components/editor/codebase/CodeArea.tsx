@@ -1,15 +1,19 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent } from "react";
-import { cursorAt, indentEdit, newlineEdit, type Cursor, type TextEdit } from "../../../lib/codeProject/cursor";
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent } from "react";
+import { cursorAt, indentEdit, newlineEdit, type Cursor } from "../../../lib/codeProject/cursor";
 import { normalizeCode } from "../../../lib/codeProject/model";
 
 interface CodeAreaProps {
   /** The file's text as the document holds it. */
   code: string;
   label: string;
-  /** Called with each change; the document keeps the text without its final newline. */
-  onChange: (text: string) => void;
+  /**
+   * Called with each change; the document keeps the text without its final newline. Returns whether the
+   * document took it: a change it refuses (over the size limit) is taken back here, so the field never
+   * shows text the document does not hold.
+   */
+  onChange: (text: string) => boolean;
   onCursor: (cursor: Cursor) => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -26,11 +30,13 @@ interface CodeAreaProps {
  * not make (an undo).
  */
 export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, focusLine }: CodeAreaProps) {
+  const hintId = useId();
   const [draft, setDraft] = useState({ text: code, doc: code });
   const ref = useRef<HTMLTextAreaElement>(null);
   const gutter = useRef<HTMLPreElement>(null);
   const pending = useRef<[number, number] | null>(null);
   const leaving = useRef(false);
+  const lastSelection = useRef<[number, number]>([0, 0]);
 
   let text = draft.text;
   if (code !== draft.doc) {
@@ -47,26 +53,42 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, focu
     }
   });
 
+  // A step's first line is shown and the cursor put on it; with none, the cursor tells the status bar where this file starts.
   useLayoutEffect(() => {
     const area = ref.current;
-    if (!area || !focusLine) return;
-    let at = 0;
-    for (let line = 1; line < focusLine; line += 1) {
-      const next = area.value.indexOf("\n", at);
-      if (next === -1) break;
-      at = next + 1;
+    if (!area) return;
+    if (focusLine) {
+      let at = 0;
+      for (let line = 1; line < focusLine; line += 1) {
+        const next = area.value.indexOf("\n", at);
+        if (next === -1) break;
+        at = next + 1;
+      }
+      area.setSelectionRange(at, at);
+      const lineHeight = parseFloat(getComputedStyle(area).lineHeight);
+      if (lineHeight > 0) area.scrollTop = Math.max(0, (focusLine - 1) * lineHeight - area.clientHeight / 3);
     }
-    area.setSelectionRange(at, at);
+    lastSelection.current = [area.selectionStart, area.selectionEnd];
+    onCursor(cursorAt(area.value, area.selectionStart, area.selectionEnd));
+    // Only when the area opens or its step changes: `onCursor` is a new function on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusLine]);
 
-  const change = (edit: TextEdit) => {
-    pending.current = [edit.from, edit.to];
-    setDraft({ text: edit.text, doc: code });
-    onChange(edit.text);
+  const change = (next: string, selection: [number, number]) => {
+    if (onChange(next)) {
+      pending.current = selection;
+      lastSelection.current = selection;
+      setDraft({ text: next, doc: code });
+    } else {
+      // Refused: the text and the cursor stay as they were.
+      pending.current = lastSelection.current;
+      setDraft({ text, doc: code });
+    }
   };
 
   const report = (event: SyntheticEvent<HTMLTextAreaElement>) => {
     const area = event.currentTarget;
+    lastSelection.current = [area.selectionStart, area.selectionEnd];
     onCursor(cursorAt(area.value, area.selectionStart, area.selectionEnd));
   };
 
@@ -87,10 +109,12 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, focu
     } else if (event.key === "Tab" && !mod && !event.altKey) {
       if (leaving.current) return;
       event.preventDefault();
-      change(indentEdit(area.value, area.selectionStart, area.selectionEnd, event.shiftKey));
+      const edit = indentEdit(area.value, area.selectionStart, area.selectionEnd, event.shiftKey);
+      change(edit.text, [edit.from, edit.to]);
     } else if (event.key === "Enter" && !mod && !event.shiftKey && !event.altKey) {
       event.preventDefault();
-      change(newlineEdit(area.value, area.selectionStart, area.selectionEnd));
+      const edit = newlineEdit(area.value, area.selectionStart, area.selectionEnd);
+      change(edit.text, [edit.from, edit.to]);
     }
     if (event.key !== "Escape" && event.key !== "Tab") leaving.current = false;
   };
@@ -98,6 +122,9 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, focu
   const lines = text.split("\n").length;
   return (
     <div className="cpe-code">
+      <span id={hintId} className="cpe-sr">
+        Tab indents. To leave the field with the keyboard, press Escape, then Tab.
+      </span>
       <pre ref={gutter} className="cpe-gutter" aria-hidden="true">
         {Array.from({ length: lines }, (_, i) => i + 1).join("\n")}
       </pre>
@@ -106,14 +133,18 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, focu
         className="cpe-ta"
         value={text}
         aria-label={label}
+        aria-describedby={hintId}
         wrap="off"
         spellCheck={false}
         autoCapitalize="off"
         autoComplete="off"
         autoCorrect="off"
         onChange={(event) => {
-          setDraft({ text: event.target.value, doc: code });
-          onChange(event.target.value);
+          const area = event.target;
+          change(area.value, [area.selectionStart, area.selectionEnd]);
+        }}
+        onBlur={() => {
+          leaving.current = false;
         }}
         onKeyDown={keys}
         onKeyUp={report}
