@@ -67,7 +67,7 @@
 .ag-run .rh{display:flex;align-items:center;gap:8px;padding:9px 12px;font:500 11.5px var(--mono);color:var(--dim)}
 .ag-run .rh b{color:var(--fg);font-weight:600}
 .ag-run .rh .sp{flex:1}
-.ag-run .st{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:28px;padding:0 12px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--mut)}
+.ag-run .st{width:auto;height:auto;border:0;border-radius:0;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:28px;padding:0 12px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--mut)}
 .ag-run .st i{width:14px;height:14px;border-radius:50%;display:grid;place-items:center;font:700 8px var(--mono);font-style:normal;color:var(--on-acc);background:var(--grn)}
 .ag-run .st i.run{background:var(--vio)}
 .ag-run .st small{font:500 11px var(--mono);color:var(--dim)}
@@ -817,6 +817,169 @@ Cite sections as [§ Heading].</textarea>
         <span class="ag-cnt">Benchmarks B12 to B16 gate every change to this</span>
       </div>
     </div>
+  </section>
+
+  <!-- 25. insights -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Insights · throughout the app</div>
+    <h3>Short, evidence-backed, one click from a next step</h3>
+    <p class="why"><b>Numbers come from your data, wording from a template or the model, and a check confirms every number appears in the facts.</b> They work with AI off. At most three per place, never while you type, and dismissing one remembers it. Each insight opens its evidence.</p>
+    <div class="ag-split">
+      <div class="ag-cr">
+        <div class="ag-prop"><div class="ph"><span class="tp" style="--c: var(--grn)">home</span><span class="sp"></span><span>This week</span></div>
+          <div class="ag-tbl" style="background:var(--bg)">
+            <div class="ag-ln"><span class="ag-sv"></span><span><b>“Memory ordering” is ready</b><small>checks pass · Tuesday 09:00 is your best slot · evidence</small></span><button class="btn xs go" type="button">Prepare schedule</button></div>
+            <div class="ag-ln"><span class="ag-sv w"></span><span><b>2 drafts untouched 14 days</b><small>“PACELC in practice” is about 80% of its outline</small></span><button class="btn xs" type="button">Outline the rest</button></div>
+            <div class="ag-ln"><span class="ag-sv i"></span><span><b>Readers asked 8 times about Relaxed</b><small>no post answers it · from Discover questions</small></span><button class="btn xs" type="button">Start a draft</button></div>
+          </div></div>
+        <div class="ag-prop"><div class="ph"><span class="tp" style="--c: var(--acc)">analytics</span><span class="sp"></span><span>Chip on the chart</span></div>
+          <div class="ag-tw"><span class="tp" style="--c: var(--acc)">Tue spike +310%</span><span class="ag-cnt">a link from a news aggregator brought 412 visits</span><span style="flex:1"></span><button class="btn xs" type="button">Explain</button><button class="btn xs ghost" type="button">Draft a follow-up</button></div></div>
+      </div>
+      <div class="ag-cr">
+        <div class="ag-prop"><div class="ph"><span class="tp" style="--c: var(--vio)">editor</span><span class="sp"></span><span>Checks · Insights for this post</span></div>
+          <div class="ag-tbl" style="background:var(--bg)">
+            <div class="ag-ln"><span class="ag-sv w"></span><span><b>Overlaps “Atomics cheat sheet”</b><small>82% similar sections · both quotes shown</small></span><button class="btn xs" type="button">Compare</button></div>
+            <div class="ag-ln"><span class="ag-sv i"></span><span><b>No inbound links</b><small>orphan · 2 posts could link here</small></span><button class="btn xs go" type="button">Propose links</button></div>
+          </div></div>
+        <div class="ag-prop"><div class="ph"><span class="tp" style="--c: var(--warn)">settings</span><span class="sp"></span><span>Banner</span></div>
+          <div class="ag-tw"><span class="ag-sv w" style="margin:0"></span><span class="ag-cnt">The last backup is 6 days old. Spend is 71% of the cap with 9 days left.</span><span style="flex:1"></span><button class="btn xs" type="button">Open Backup</button><button class="btn xs ghost" type="button">Snooze</button></div></div>
+        <div class="ag-prop"><div class="ph"><span class="tp" style="--c: var(--grn)">graph and calendar</span></div>
+          <p>Graph: a switch rings the nodes with an insight. Calendar: a gap in your cadence appears as a ghost slot with a suggested post.</p></div>
+      </div>
+    </div>
+    <div class="ag-tbl">
+      <div class="ag-tr th" style="grid-template-columns: minmax(0,1.3fr) 90px 100px 100px 120px"><span>Detector</span><span>Shown</span><span>Acted on</span><span>State</span><span>Switch</span></div>
+      <div class="ag-tr" style="grid-template-columns: minmax(0,1.3fr) 90px 100px 100px 120px"><b>Stale draft</b><span class="m">12 times</span><span class="m">58%</span><span class="tp" style="--c: var(--grn)">useful</span><span class="sw on"><span class="tr0"></span>On</span></div>
+      <div class="ag-tr" style="grid-template-columns: minmax(0,1.3fr) 90px 100px 100px 120px"><b>Missing cover</b><span class="m">9 times</span><span class="m">8%</span><span class="tp" style="--c: var(--warn)">suggest turning off</span><span class="sw on"><span class="tr0"></span>On</span></div>
+      <div class="ag-tr" style="grid-template-columns: minmax(0,1.3fr) 90px 100px 100px 120px"><b>Traffic spike</b><span class="m">4 times</span><span class="m">75%</span><span class="tp" style="--c: var(--grn)">useful</span><span class="sw on"><span class="tr0"></span>On</span></div>
+    </div>
+  </section>
+
+  <!-- 26. chat -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assistant page · chat</div>
+    <h3>A conversation is a thread of runs</h3>
+    <p class="why"><b>The same thread in the page, the editor tab, ⌘K and the phone sheet.</b> Steps are collapsed lines, proposals are cards, large values are chips. Closing the tab loses nothing, because the stream is a view of the log.</p>
+    <div class="ag-wf" style="grid-template-columns:260px minmax(0,1fr) 300px;height:700px">
+      <div class="ag-ins" style="border-left:0;border-right:1px solid var(--line2)">
+        <div class="ag-body">
+          <input class="inp" type="text" placeholder="Search conversations" aria-label="Search conversations">
+          <div class="ag-rcp">
+            <div class="ag-tr on" style="grid-template-columns:minmax(0,1fr);min-height:46px;padding:6px 12px"><span><b>Plan the queue series</b><br><span class="m">3 posts · 12 min ago</span></span></div>
+            <div class="ag-tr" style="grid-template-columns:minmax(0,1fr);min-height:46px;padding:6px 12px"><span><b>Lock-free queue draft</b><br><span class="m">in the editor · yesterday</span></span></div>
+            <div class="ag-tr" style="grid-template-columns:minmax(0,1fr);min-height:46px;padding:6px 12px"><span><b>Why did the Tue spike happen?</b><br><span class="m">from an insight · Tue</span></span></div>
+            <div class="ag-tr" style="grid-template-columns:minmax(0,1fr);min-height:46px;padding:6px 12px"><span><b>Pinned: voice rules</b><br><span class="m">pinned</span></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="ag-ins" style="border:0;background:var(--bg)">
+        <div class="ag-body" style="gap:14px">
+          <div class="ag-prop"><div class="ph"><span>You</span><span class="sp"></span><span>10:41</span></div><p>Plan a three-part series on lock-free queues. Use @ABA-bug-notes and keep my voice.</p></div>
+          <div class="ag-run"><div class="rh"><span class="ai-spark" style="width:14px;height:14px;color:var(--vio)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span><b>Assistant</b><span class="sp"></span><span>balanced · 3 steps · 2 ¢</span></div>
+            <div class="st"><i>✓</i><span>Searched 6 posts</span><small>1.2 s</small></div>
+            <div class="st"><i>✓</i><span>Read “ABA-bug-notes”</span><small>0.3 s</small></div>
+            <div class="st"><i class="run">·</i><span>Drafting the outline</span><small>…</small></div></div>
+          <p style="margin:0;font-size:13.5px;line-height:1.65;color:var(--mut)">Three parts that follow how you found the bug: (1) a bounded queue and its first race, (2) the ABA bug and why a counter is not enough, (3) tagged pointers and the benchmark. <span class="chip" style="height:22px">from: Atomics cheat sheet</span></p>
+          <div class="ag-prop"><div class="ph"><span class="tp" style="--c: var(--vio)">series plan</span><span class="sp"></span><span>2 cards</span></div><p>Part 1 outline · Part 2 outline</p><div class="ag-tw"><button class="btn xs go" type="button">Create 3 drafts</button><button class="btn xs" type="button">Reject</button><button class="btn xs ghost" type="button">Tweak</button></div></div>
+          <div class="ag-tw"><span class="ag-cnt">‹ 2 / 3 › branch</span><button class="btn xs ghost" type="button">Edit and resend</button><button class="btn xs ghost" type="button">Regenerate</button><button class="btn xs ghost" type="button">Pin</button></div>
+        </div>
+        <div class="ag-comp"><textarea aria-label="Message" placeholder="Message the assistant. @ to mention a post, / for commands"></textarea><div class="ft"><div class="seg mono"><button type="button">Ask</button><button type="button" class="on">Edit</button><button type="button">Auto</button></div><span>quality balanced · about 3 ¢</span><span class="sp"></span><span>⌘↵ send · esc stops</span></div></div>
+      </div>
+      <div class="ag-ins"><div class="ag-body">
+        <b style="color:var(--fg)">Context</b><span class="ag-cnt">what the model was given · 6.2k of 24k tokens</span>
+        <div class="ag-bar"><i style="width:26%"></i></div>
+        <div class="ag-ln" style="padding:8px 0"><span class="ag-sv"></span><span><b>Style sheet</b><small>1.1 k · always</small></span><button class="btn xs ghost" type="button">Remove</button></div>
+        <div class="ag-ln" style="padding:8px 0"><span class="ag-sv"></span><span><b>Memories (4)</b><small>series, voice · 0.4 k</small></span><button class="btn xs ghost" type="button">Remove</button></div>
+        <div class="ag-ln" style="padding:8px 0"><span class="ag-sv"></span><span><b>ABA-bug-notes</b><small>mentioned · 2.8 k</small></span><button class="btn xs ghost" type="button">Remove</button></div>
+        <div class="ag-ln" style="padding:8px 0"><span class="ag-sv i"></span><span><b>Retrieved posts (3)</b><small>1.9 k · from your site</small></span><button class="btn xs ghost" type="button">Remove</button></div>
+        <span class="ag-cnt">Older turns summarised when this fills; the summary stays visible.</span>
+      </div></div>
+    </div>
+    <div class="ag-split">
+      <div class="ag-det"><b style="color:var(--fg)">While a run is going</b><span class="ag-cnt">Sending queues your message (“queued”, cancel any time). Esc stops. A reload loses nothing.</span><div class="ag-tw"><span class="tp" style="--c: var(--warn)">queued</span><span style="font-size:13px;color:var(--mut)">“Also add a benchmark section”</span><button class="btn xs ghost" type="button">Cancel</button></div></div>
+      <div class="ag-det"><b style="color:var(--fg)">Cap reached</b><span style="font-size:13px;color:var(--mut);line-height:1.6">This month’s cap is used. You can still ask on the small model without tools, or raise the cap in Settings. It resets on 1 January.</span><div class="ag-tw"><button class="btn xs go" type="button">Use the small model</button><button class="btn xs" type="button">Open limits</button></div></div>
+    </div>
+  </section>
+
+  <!-- 27. settings map -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · sections</div>
+    <h3>Fourteen sections, one frame, saved on change</h3>
+    <p class="why"><b>Extends the page you have.</b> Switches save at once with a toast and Undo; there is no global Save. A setting can only reduce what the assistant may do: nothing here adds a tool for publish, delete, send or deploy. Loosening a tier shows what recent runs <i>would</i> have been allowed to do first.</p>
+    <div class="ag-wf" style="grid-template-columns:230px minmax(0,1fr);height:auto;min-height:560px">
+      <div class="ag-ins" style="border-left:0;border-right:1px solid var(--line2)"><div class="ag-body" style="gap:2px">
+        <div class="ag-tr on" style="grid-template-columns:1fr;min-height:34px"><b>1 Overview</b></div>
+        <div class="ag-tr" style="grid-template-columns:1fr;min-height:34px">2 Features</div>
+        <div class="ag-tr" style="grid-template-columns:1fr;min-height:34px">3 Models and routing</div>
+        <div class="ag-tr" style="grid-template-columns:1fr;min-height:34px">4 Limits and budgets</div>
+        <div class="ag-tr" style="grid-template-columns:1fr;min-height:34px">5 Permissions</div>
+        <div class="ag-tr" style="grid-template-columns:1fr;min-height:34px">6 Memory</div>
+        <div class="ag-tr" style="grid-template-columns:1fr;min-height:34px">7 Agents and skills</div>
+        <div class="ag-tr" style="grid-template-columns:1fr;min-height:34px">8 Tools and MCP</div>
+        <div class="ag-tr" style="grid-template-columns:1fr;min-height:34px">9 Insights</div>
+        <div class="ag-tr" style="grid-template-columns:1fr;min-height:34px">10 Workflows</div>
+        <div class="ag-tr" style="grid-template-columns:1fr;min-height:34px">11 Presence and motion</div>
+        <div class="ag-tr" style="grid-template-columns:1fr;min-height:34px">12 Chat</div>
+        <div class="ag-tr" style="grid-template-columns:1fr;min-height:34px">13 Data and privacy</div>
+        <div class="ag-tr" style="grid-template-columns:1fr;min-height:34px">14 Quality and capacity</div>
+      </div></div>
+      <div class="ag-set" style="padding:22px">
+        <div class="row"><div><b>Assistant</b><span class="d">Master switch. Off by default; needs a key. Turning it off stops runs at the next step.</span></div><span class="sw on"><span class="tr0"></span>On</span></div>
+        <div class="row"><div><b>This month</b><span class="d">$4.20 of $10.00 · forecast $9.10 by month end · 63% on the writer, 21% chat, 16% background</span></div><div class="ag-bar" style="width:160px"><i class="a" style="width:42%"></i></div></div>
+        <div class="row"><div><b>Running now</b><span class="d">1 interactive, 0 background</span></div><button class="btn sm" type="button">Pause everything</button></div>
+        <div class="row"><div><b>At the cap</b><span class="d">What happens when the month’s cap is reached.</span></div><div class="seg mono"><button type="button">Stop</button><button type="button" class="on">Small model, no tools</button></div></div>
+        <div class="row"><div><b>Alerts</b><span class="d">Tell me in the inbox at these shares of the cap.</span></div><div class="ag-tw"><span class="chip">50%</span><span class="chip">80%</span><span class="chip">100%</span></div></div>
+        <div class="row"><div><b>Permissions · what the assistant may do alone</b><span class="d">Draft edits: propose. Auto-apply: off. Publish, schedule, delete, send: prepare only (fixed).</span></div><button class="btn sm" type="button">Open tier table</button></div>
+        <div class="ag-prep"><span class="ai-spark" style="width:16px;height:16px;color:var(--vio);flex:none"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span><span><b>Before you loosen a tier,</b> this shows the 3 recent runs that would now have been allowed to act on their own. Nothing changes until you confirm.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 28. workflows: schedule, runs calendar, failure -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Workflows · scheduling</div>
+    <h3>Pick when, see the next runs, know when one fails</h3>
+    <p class="why"><b>Workflows only prepare.</b> They produce proposals, drafts and inbox items, never a publish. A run that cannot start is shown as skipped or missed with the reason, not hidden.</p>
+    <div class="ag-split">
+      <div class="ag-cr">
+        <div class="ag-det"><b style="color:var(--fg)">Trigger · Schedule</b>
+          <div class="seg mono" style="width:100%"><button type="button">Manual</button><button type="button" class="on">Schedule</button><button type="button">Event</button><button type="button">Idle</button></div>
+          <div class="ag-caps" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="fld"><span class="lb">Rule</span><input class="inp" type="text" value="Mondays 08:00" aria-label="Rule"></div><div class="fld"><span class="lb">Time zone</span><input class="inp" type="text" value="Asia/Kolkata" aria-label="Time zone"></div></div>
+          <div class="ag-hist"><div><span>Next</span><span>Mon 21 Dec 08:00</span></div><div><span></span><span>Mon 28 Dec 08:00</span></div><div><span></span><span>Mon 4 Jan 08:00</span></div><div><span></span><span>Mon 11 Jan 08:00</span></div><div><span></span><span>Mon 18 Jan 08:00</span></div></div>
+          <div class="ag-caps" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="fld"><span class="lb">If a run is missed</span><div class="seg mono" style="width:100%"><button type="button">Skip</button><button type="button" class="on">Run once</button></div></div><div class="fld"><span class="lb">If still running</span><div class="seg mono" style="width:100%"><button type="button" class="on">Skip</button><button type="button">Queue</button></div></div></div>
+          <span class="help">Cost estimate per run: about 4 ¢. Cap for this workflow: 40 ¢ a month.</span>
+        </div>
+        <div class="ag-det"><b style="color:var(--fg)">Dry run</b><span class="ag-cnt">recorded responses · no cost · nothing changed</span>
+          <div class="ag-run"><div class="st"><i>✓</i><span>check · insights summary</span><small>0.2 s</small></div><div class="st"><i>✓</i><span>agent · weekly review (writer v3)</span><small>est. 3 ¢</small></div><div class="st"><i>✓</i><span>branch · drafts stale? yes</span><small>facts: 2</small></div><div class="st"><i>✓</i><span>notify · inbox digest</span><small>—</small></div></div></div>
+      </div>
+      <div class="ag-cr">
+        <div class="ag-det"><b style="color:var(--fg)">Runs calendar · December</b>
+          <div class="ag-hist"><div><span>Mon 21</span><span class="tp" style="--c: var(--vio)">Weekly review · 08:00</span></div><div><span>Tue 22</span><span class="tp" style="--c: var(--acc)">Nightly freshness · 02:00</span></div><div><span>Tue 22 09:00</span><span class="tp" style="--c: var(--grn)">Your post “Memory ordering” (scheduled by you)</span></div><div><span>Fri 25</span><span class="tp" style="--c: var(--warn)">Gap in cadence · suggested slot</span></div></div>
+          <span class="ag-cnt">Workflow runs are ghost items on the Calendar you already have; your scheduled posts stay solid.</span></div>
+        <div class="ag-tbl">
+          <div class="ag-tr th" style="grid-template-columns: minmax(0,1.2fr) 90px 100px 90px"><span>Run</span><span>When</span><span>Result</span><span>Cost</span></div>
+          <div class="ag-tr" style="grid-template-columns: minmax(0,1.2fr) 90px 100px 90px"><b>Weekly review v3</b><span class="m">Mon 08:00</span><span class="tp" style="--c: var(--grn)">1 digest</span><span class="m">3.8 ¢</span></div>
+          <div class="ag-tr" style="grid-template-columns: minmax(0,1.2fr) 90px 100px 90px"><b>Nightly freshness v1</b><span class="m">Tue 02:00</span><span class="tp" style="--c: var(--warn)">1 failing block</span><span class="m">0.4 ¢</span></div>
+          <div class="ag-tr" style="grid-template-columns: minmax(0,1.2fr) 90px 100px 90px"><b>After you publish v2</b><span class="m">Sun 18:10</span><span class="tp" style="--c: var(--dim)">skipped</span><span class="m">—</span></div>
+          <div class="ag-tr" style="grid-template-columns: minmax(0,1.2fr) 90px 100px 90px"><b>Stale draft nudge v1</b><span class="m">Sat 09:00</span><span class="tp" style="--c: var(--bad)">disabled</span><span class="m">—</span></div>
+        </div>
+        <div class="ag-prop stale"><div class="ph"><span class="tp" style="--c: var(--bad)">disabled after 3 failures</span><span class="sp"></span><span>Stale draft nudge</span></div><p>It failed 3 times in a row: the model provider returned errors on Sat, Sun and Mon. Nothing was changed. Fix the cause, then turn it back on.</p><div class="ag-tw"><button class="btn xs go" type="button">Open the trace</button><button class="btn xs" type="button">Run once now</button><button class="btn xs ghost" type="button">Turn on</button></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 29. first run -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>First run</div>
+    <h3>Five short steps, skippable, nothing spent without a yes</h3>
+    <div class="ag-caps" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+      <div class="ag-cell"><b style="color:var(--fg)">1 Switch on</b><span class="ag-cnt">Key found · cap $10 · off until you turn it on</span><span class="why">Exactly what is sent to the provider: your draft text, the selection, retrieved posts. Never subscribers, emails or keys.</span><button class="btn xs go" type="button">Turn on</button></div>
+      <div class="ag-cell"><b style="color:var(--fg)">2 Your voice</b><span class="ag-cnt">Reads your 42 published posts on this server. No model needed.</span><span class="why">Short sentences, few hedges, second person. A style sheet is proposed; you edit it.</span><button class="btn xs" type="button">Read my posts</button></div>
+      <div class="ag-cell"><b style="color:var(--fg)">3 Memories</b><span class="ag-cnt">7 proposed, from your posts</span><span class="why">“Prefers ‘cache line’ over ‘cacheline’.” Approve or reject each.</span><button class="btn xs" type="button">Review 7</button></div>
+      <div class="ag-cell"><b style="color:var(--fg)">4 Try it safely</b><span class="ag-cnt">On a sample draft, not a real post</span><span class="why">Ask for a rewrite, accept a block, undo it. You see the whole loop first.</span><button class="btn xs" type="button">Open the sample</button></div>
+      <div class="ag-cell"><b style="color:var(--fg)">5 Defaults</b><span class="ag-cnt">Mode Edit · quality balanced · motion full</span><span class="why">Auto-apply and background suggestions stay off.</span><button class="btn xs go" type="button">Save</button></div>
+    </div>
+    <ul class="nt"><li>Empty states say what appears here and the one action to take: “No memories yet. Approve the ones it proposes, or add one with /remember.”</li><li>Example rows (a run, a memory, an insight, a workflow) are labelled <b>Example</b>, are never counted in any figure, and can be removed in one click under Data and privacy.</li></ul>
   </section>
 
   <!-- 24. architecture: reusable crates -->
