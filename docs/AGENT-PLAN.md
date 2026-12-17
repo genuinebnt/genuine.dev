@@ -366,7 +366,7 @@ wall time, tokens, cents, consecutive tool errors, repeated identical call, no p
 - [x] P1 `Policy` with default deny and per-role allowlists; unit tests for each deny path (2026-12-18: `agent-core/src/policy.rs`)
 - [ ] P1 Stop rules enum with limits in Settings → AI; reason surfaced in the UI
 - [ ] P1 `admit` before every model call (not once per run); test that a long run cannot overshoot the cap
-- [ ] P1 Owner Cancel stops the stream and the run
+- [x] P1 Owner Cancel stops the stream and the run (2026-12-18: `agent-runtime` tests `stop_ends_the_run_even_while_the_model_is_still_thinking`, `a_client_that_goes_away_cancels_the_run`; the HTTP route is still open)
 - [ ] P1 Audit-log events for run start, stop, accept (ADR-090)
 - [ ] P5 Policy inputs for untrusted-content provenance
 

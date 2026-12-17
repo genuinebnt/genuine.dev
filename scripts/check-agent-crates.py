@@ -24,16 +24,16 @@ BACKEND = ROOT / "backend"
 ALLOWED = {
     "agent-core": ("domain", set()),
     "agent-ports": ("application", {"agent-core"}),
+    "agent-runtime": ("application", {"agent-core", "agent-ports"}),
     "agent-testkit": ("support", {"agent-core", "agent-ports"}),
 }
 
 IO = {"sqlx", "axum", "hyper", "reqwest", "rig-core", "rig-agent", "tokio", "rayon", "tower", "tower-http"}
 BANNED = {
     "domain": IO,
-    "application": IO - {"tokio"} | {"sqlx", "axum"},
+    "application": {"sqlx", "axum", "hyper", "reqwest", "rig-core", "rig-agent", "rayon", "tower", "tower-http"},
     "support": {"sqlx", "axum", "rig-core", "rig-agent", "reqwest"},
 }
-BANNED["application"] = {"sqlx", "axum", "hyper", "reqwest", "rig-core", "rig-agent", "rayon", "tower", "tower-http"}
 
 HOST_CRATES = {"genuine-dev", "genuine-render", "genuine-render-wasm", "genuine-runner"}
 HOST_WORDS = re.compile(r"\b(genuine|blog|blogs|post|posts|slug|slugs|editor|newsletter)\b", re.IGNORECASE)

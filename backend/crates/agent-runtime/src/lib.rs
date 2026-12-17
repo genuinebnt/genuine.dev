@@ -1,0 +1,549 @@
+//! The run driver: carries out the state machine's effects against the ports and logs every step.
+//!
+//! The state machine in `agent-core` decides; this crate does. It asks the budget gate before each model call,
+//! streams the model's answer, runs server tools side by side under their time and size limits, waits for the
+//! client, the owner or the clock, and writes one log record per event so a run can be resumed after a crash.
+
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
+
+use std::collections::{BTreeMap, VecDeque};
+use std::sync::Arc;
+use std::time::Duration;
+
+use agent_core::event::{Effect, Nudge};
+use agent_core::hash::hash_value;
+use agent_core::run::{Reject, Waiting};
+use agent_core::tool::{Registry, RegistryError, Site};
+use agent_core::{
+    CallId, Config, Event, Message, Part, Role, Run, RunId, RunState, ToolCall, ToolDescriptor,
+    ToolErrorClass, ToolName, ToolOutcome, step,
+};
+use agent_ports::{
+    Admission, Admit, BoxFuture, ChunkSink, Clock, Inbound, Inbox, ModelPort, ModelRequest,
+    RunStore, StepRecord, StoreError, Tool, ToolContext, ToolError, ToolOutput,
+};
+use futures_util::stream::{FuturesUnordered, StreamExt};
+use serde_json::json;
+
+/// The tools a host has registered: the descriptors the state machine reasons about and the code that runs them.
+pub struct Tools {
+    by_name: BTreeMap<ToolName, Arc<dyn Tool>>,
+    registry: Registry,
+}
+
+impl Tools {
+    /// Registers tools. Fails on a duplicate name, a missing limit or a name that starts with a reserved verb.
+    pub fn new(tools: Vec<Arc<dyn Tool>>, reserved_verbs: &[&str]) -> Result<Self, RegistryError> {
+        let registry = Registry::build(
+            tools.iter().map(|tool| tool.descriptor().clone()),
+            reserved_verbs,
+        )?;
+        let by_name = tools
+            .into_iter()
+            .map(|tool| (tool.descriptor().name.clone(), tool))
+            .collect();
+        Ok(Self { by_name, registry })
+    }
+
+    /// The registry to put in the run's `Config`.
+    pub fn registry(&self) -> &Registry {
+        &self.registry
+    }
+}
+
+/// Why driving a run failed. These are faults of the host or the store, not outcomes of the run.
+#[derive(Debug, thiserror::Error)]
+pub enum DriverError {
+    /// The log could not be written or read.
+    #[error(transparent)]
+    Store(#[from] StoreError),
+    /// A log record could not be encoded or decoded.
+    #[error("a log record could not be encoded or decoded: {0}")]
+    Codec(#[from] serde_json::Error),
+    /// The driver produced an event the state machine refused, which is a bug in the driver.
+    #[error("the state machine refused the driver's {event} event: {reject}")]
+    Refused {
+        /// The event's name.
+        event: &'static str,
+        /// Why.
+        reject: Reject,
+    },
+    /// There is nothing to resume.
+    #[error("run {0} has an empty log")]
+    EmptyLog(RunId),
+    /// A stored record is not legal in order, so the log is corrupt.
+    #[error("log record {seq} cannot be replayed: {reject}")]
+    Replay {
+        /// Position of the record.
+        seq: usize,
+        /// Why.
+        reject: Reject,
+    },
+}
+
+/// A run that has ended, or is waiting for something the caller will never send (its inbox closed).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Finished {
+    /// The run at its end.
+    pub run: Run,
+    /// The whole conversation.
+    pub messages: Vec<Message>,
+}
+
+struct State {
+    run: Run,
+    messages: Vec<Message>,
+    seq: u64,
+    queue: VecDeque<Effect>,
+    /// Outside events that arrived while a model call was in flight; none may be lost.
+    backlog: VecDeque<Inbound>,
+}
+
+type ToolDone<'a> = BoxFuture<'a, (ToolCall, Result<ToolOutput, ToolError>)>;
+
+/// The driver with everything it needs injected.
+pub struct Runtime<M, S, A, C> {
+    /// The model provider.
+    pub model: M,
+    /// The run log.
+    pub store: S,
+    /// The budget gate.
+    pub admission: A,
+    /// The clock.
+    pub clock: C,
+    /// The registered tools.
+    pub tools: Tools,
+}
+
+impl<M, S, A, C> Runtime<M, S, A, C>
+where
+    M: ModelPort,
+    S: RunStore,
+    A: Admission,
+    C: Clock,
+{
+    /// Starts a run with the given opening messages and drives it until it ends or the inbox closes.
+    pub async fn start(
+        &self,
+        id: RunId,
+        opening: Vec<Message>,
+        config: &Config,
+        inbox: &mut impl Inbox,
+        sink: &mut dyn ChunkSink,
+    ) -> Result<Finished, DriverError> {
+        let mut state = State {
+            run: Run::new(id),
+            messages: Vec::new(),
+            seq: 0,
+            queue: VecDeque::new(),
+            backlog: VecDeque::new(),
+        };
+        let start = Event::Start {
+            now_ms: self.clock.now_ms(),
+        };
+        self.apply(config, &mut state, start, opening)
+            .await?
+            .map_err(|reject| DriverError::Refused {
+                event: "start",
+                reject,
+            })?;
+        self.drive(config, state, inbox, sink).await
+    }
+
+    /// Rebuilds a run from its log and carries on from where it stopped. A model call that was in flight is asked
+    /// again, and a server tool that had no result is run again with the same idempotency key.
+    pub async fn resume(
+        &self,
+        id: RunId,
+        config: &Config,
+        inbox: &mut impl Inbox,
+        sink: &mut dyn ChunkSink,
+    ) -> Result<Finished, DriverError> {
+        let records = self.store.load(id).await?;
+        if records.is_empty() {
+            return Err(DriverError::EmptyLog(id));
+        }
+        let mut run = Run::new(id);
+        let mut messages = Vec::new();
+        let mut last_model_call = None;
+        for (index, record) in records.iter().enumerate() {
+            let (event, recorded) = record.decode()?;
+            let stepped = step(run, event, config)
+                .map_err(|reject| DriverError::Replay { seq: index, reject })?;
+            run = stepped.run;
+            messages.extend(recorded);
+            for effect in stepped.effects {
+                if matches!(effect, Effect::CallModel { .. }) {
+                    last_model_call = Some(effect);
+                }
+            }
+        }
+        let queue = outstanding(&run, last_model_call);
+        let state = State {
+            run,
+            messages,
+            seq: records.len() as u64,
+            queue,
+            backlog: VecDeque::new(),
+        };
+        self.drive(config, state, inbox, sink).await
+    }
+
+    /// Feeds one event through the state machine and records it with its messages in one log row. A refusal comes back
+    /// as the inner error so the caller can tell a client's mistake from the driver's own.
+    async fn apply(
+        &self,
+        config: &Config,
+        state: &mut State,
+        event: Event,
+        mut messages: Vec<Message>,
+    ) -> Result<Result<(), Reject>, DriverError> {
+        let stepped = match step(state.run.clone(), event.clone(), config) {
+            Ok(stepped) => stepped,
+            Err(reject) => return Ok(Err(reject)),
+        };
+        for effect in &stepped.effects {
+            if let Effect::ReportDenied { call, reason } = effect {
+                messages.push(tool_message(&call.id, json!({ "denied": reason }), true));
+            }
+        }
+        let record = StepRecord::with_messages(state.seq, &event, &messages)?;
+        self.store.append(state.run.id, record).await?;
+        state.seq += 1;
+        state.messages.extend(messages);
+        state.run = stepped.run;
+        state.queue.extend(stepped.effects);
+        Ok(Ok(()))
+    }
+
+    async fn apply_own(
+        &self,
+        config: &Config,
+        state: &mut State,
+        event: Event,
+        messages: Vec<Message>,
+    ) -> Result<(), DriverError> {
+        let name = event.kind();
+        self.apply(config, state, event, messages)
+            .await?
+            .map_err(|reject| DriverError::Refused {
+                event: name,
+                reject,
+            })
+    }
+
+    async fn drive(
+        &self,
+        config: &Config,
+        mut state: State,
+        inbox: &mut impl Inbox,
+        sink: &mut dyn ChunkSink,
+    ) -> Result<Finished, DriverError> {
+        let offered = self.offered_tools(config);
+        let mut in_flight: FuturesUnordered<ToolDone<'_>> = FuturesUnordered::new();
+        loop {
+            while let Some(effect) = state.queue.pop_front() {
+                sink.effect(&effect);
+                match effect {
+                    Effect::CallModel { step, nudge } => {
+                        self.model_step(config, &mut state, &offered, step, nudge, inbox, sink)
+                            .await?;
+                    }
+                    Effect::RunTool {
+                        call,
+                        site: Site::Server,
+                    } => in_flight.push(self.run_tool(state.run.id, call)),
+                    // The client is told through `sink.effect`; its answer arrives on the inbox.
+                    Effect::RunTool {
+                        site: Site::Client, ..
+                    }
+                    | Effect::RequestOwner { .. }
+                    | Effect::ReportDenied { .. }
+                    | Effect::Suspend
+                    | Effect::Stop { .. }
+                    | Effect::Finish
+                    | Effect::Fail { .. } => {}
+                }
+            }
+            if state.run.state.is_terminal() {
+                break;
+            }
+            let wake = if let Some(inbound) = state.backlog.pop_front() {
+                Wake::Inbound(Some(inbound))
+            } else {
+                tokio::select! {
+                    Some((call, result)) = in_flight.next(), if !in_flight.is_empty() => {
+                        Wake::Tool(call, result)
+                    }
+                    inbound = inbox.next() => Wake::Inbound(inbound),
+                    () = wall_clock_wait(config, &state.run, self.clock.now_ms()) => Wake::Tick,
+                }
+            };
+            let now_ms = self.clock.now_ms();
+            let (event, messages) = match wake {
+                Wake::Tool(call, result) => tool_event(now_ms, &call.id, result),
+                Wake::Tick => (Event::Tick { now_ms }, Vec::new()),
+                Wake::Inbound(None | Some(Inbound::Cancel)) => {
+                    (Event::Cancel { now_ms }, Vec::new())
+                }
+                Wake::Inbound(Some(Inbound::OwnerDecision { call, approve })) => (
+                    Event::OwnerDecision {
+                        now_ms,
+                        call,
+                        approve,
+                    },
+                    Vec::new(),
+                ),
+                Wake::Inbound(Some(Inbound::ClientToolResult { call, result })) => {
+                    tool_event(now_ms, &call, result)
+                }
+                Wake::Inbound(Some(Inbound::BudgetRaised)) => {
+                    (Event::BudgetRaised { now_ms }, Vec::new())
+                }
+            };
+            // A refusal here is a client answering something the run is not waiting for; it changes nothing.
+            self.apply(config, &mut state, event, messages).await?.ok();
+        }
+        Ok(Finished {
+            run: state.run,
+            messages: state.messages,
+        })
+    }
+
+    /// The tools the model is shown: those its role may call.
+    fn offered_tools(&self, config: &Config) -> Vec<ToolDescriptor> {
+        let Some(role) = config.policy.role(&config.role) else {
+            return Vec::new();
+        };
+        config
+            .registry
+            .iter()
+            .filter(|tool| role.allowed_tools.contains(&tool.name))
+            .cloned()
+            .collect()
+    }
+
+    /// One model call: asks the budget gate, streams the answer, and listens for Stop while it runs.
+    #[allow(clippy::too_many_arguments)]
+    async fn model_step(
+        &self,
+        config: &Config,
+        state: &mut State,
+        offered: &[ToolDescriptor],
+        step_number: u32,
+        nudge: Option<Nudge>,
+        inbox: &mut impl Inbox,
+        sink: &mut dyn ChunkSink,
+    ) -> Result<(), DriverError> {
+        if self.admission.admit(state.run.id, step_number).await == Admit::Denied {
+            let event = Event::AdmitDenied {
+                now_ms: self.clock.now_ms(),
+            };
+            return self.apply_own(config, state, event, Vec::new()).await;
+        }
+        let mut messages = state.messages.clone();
+        if let Some(nudge) = &nudge {
+            messages.push(Message::text(Role::System, nudge_text(nudge)));
+        }
+        let request = ModelRequest {
+            step: step_number,
+            messages,
+            tools: offered.to_vec(),
+        };
+        let answer = {
+            let call = self.model.complete(request, sink);
+            tokio::pin!(call);
+            loop {
+                tokio::select! {
+                    result = &mut call => break Some(result),
+                    inbound = inbox.next() => match inbound {
+                        None | Some(Inbound::Cancel) => break None,
+                        Some(other) => state.backlog.push_back(other),
+                    }
+                }
+            }
+        };
+        let now_ms = self.clock.now_ms();
+        match answer {
+            None => {
+                self.apply_own(config, state, Event::Cancel { now_ms }, Vec::new())
+                    .await
+            }
+            Some(Err(error)) => {
+                let event = Event::ModelFailed {
+                    now_ms,
+                    class: error.class,
+                };
+                self.apply_own(config, state, event, Vec::new()).await
+            }
+            Some(Ok(response)) => {
+                let mut parts = Vec::new();
+                if !response.text.is_empty() {
+                    parts.push(Part::Text {
+                        text: response.text,
+                    });
+                }
+                parts.extend(
+                    response
+                        .calls
+                        .iter()
+                        .map(|call| Part::ToolCall { call: call.clone() }),
+                );
+                let event = Event::ModelFinished {
+                    now_ms,
+                    usage: response.usage,
+                    calls: response.calls,
+                };
+                let message = Message {
+                    role: Role::Assistant,
+                    parts,
+                };
+                self.apply_own(config, state, event, vec![message]).await
+            }
+        }
+    }
+
+    /// Runs one server tool under its own time and size limits.
+    fn run_tool(&self, run: RunId, call: ToolCall) -> ToolDone<'_> {
+        Box::pin(async move {
+            let Some(tool) = self.tools.by_name.get(&call.tool) else {
+                let error = ToolError {
+                    class: ToolErrorClass::Unavailable,
+                    message: format!("tool {} is not registered", call.tool),
+                };
+                return (call, Err(error));
+            };
+            let descriptor = tool.descriptor();
+            let context = ToolContext {
+                run,
+                call: call.id.clone(),
+                idempotency_key: format!("{run}:{}", call.id.as_str()),
+            };
+            let limit = Duration::from_millis(u64::from(descriptor.timeout_ms));
+            let result =
+                match tokio::time::timeout(limit, tool.call(context, call.args.clone())).await {
+                    Ok(result) => result.and_then(|output| within_cap(output, descriptor)),
+                    Err(_) => Err(ToolError {
+                        class: ToolErrorClass::Timeout,
+                        message: format!(
+                            "{} took longer than {} ms",
+                            call.tool, descriptor.timeout_ms
+                        ),
+                    }),
+                };
+            (call, result)
+        })
+    }
+}
+
+enum Wake {
+    Tool(ToolCall, Result<ToolOutput, ToolError>),
+    Inbound(Option<Inbound>),
+    Tick,
+}
+
+/// A tool result as the event the state machine needs and the message the model reads.
+fn tool_event(
+    now_ms: u64,
+    call: &CallId,
+    result: Result<ToolOutput, ToolError>,
+) -> (Event, Vec<Message>) {
+    match result {
+        Ok(output) => {
+            let outcome = ToolOutcome::Ok {
+                result_hash: hash_value(&output.content),
+                new_artifact: output.new_artifact,
+                proposal_range: output.proposal_range,
+            };
+            let message = tool_message(call, output.content, false);
+            (event_for(now_ms, call, outcome), vec![message])
+        }
+        Err(error) => {
+            let content = json!({ "error": error.class, "message": error.message });
+            let outcome = ToolOutcome::Err { class: error.class };
+            (
+                event_for(now_ms, call, outcome),
+                vec![tool_message(call, content, true)],
+            )
+        }
+    }
+}
+
+fn event_for(now_ms: u64, call: &CallId, outcome: ToolOutcome) -> Event {
+    Event::ToolResult {
+        now_ms,
+        call: call.clone(),
+        outcome,
+    }
+}
+
+/// A result bigger than the tool's cap is refused rather than silently cut, so the model hears about it.
+fn within_cap(output: ToolOutput, descriptor: &ToolDescriptor) -> Result<ToolOutput, ToolError> {
+    let size = serde_json::to_vec(&output.content).map_or(usize::MAX, |bytes| bytes.len());
+    if size > descriptor.output_cap_bytes as usize {
+        return Err(ToolError {
+            class: ToolErrorClass::TooLarge,
+            message: format!(
+                "the result is {size} bytes and {} allows {}",
+                descriptor.name, descriptor.output_cap_bytes
+            ),
+        });
+    }
+    Ok(output)
+}
+
+/// What still has to happen after replaying a log: a model call in flight, and server tools without a result.
+fn outstanding(run: &Run, last_model_call: Option<Effect>) -> VecDeque<Effect> {
+    let mut effects = VecDeque::new();
+    if run.state.is_terminal() {
+        return effects;
+    }
+    if run.awaiting_model {
+        effects.push_back(last_model_call.unwrap_or(Effect::CallModel {
+            step: run.steps + 1,
+            nudge: None,
+        }));
+    }
+    for pending in run.pending.values() {
+        if pending.waiting == Waiting::Server {
+            effects.push_back(Effect::RunTool {
+                call: pending.call.clone(),
+                site: Site::Server,
+            });
+        }
+    }
+    effects
+}
+
+fn tool_message(call: &CallId, content: serde_json::Value, is_error: bool) -> Message {
+    Message {
+        role: Role::Tool,
+        parts: vec![Part::ToolResult {
+            call: call.clone(),
+            content,
+            is_error,
+        }],
+    }
+}
+
+fn nudge_text(nudge: &Nudge) -> String {
+    format!(
+        "You seem to be going in circles ({:?}). Try a different approach, or finish with what you have.",
+        nudge.pattern
+    )
+}
+
+/// Resolves when the run has used its wall-clock time; never resolves while nothing can run out of it.
+async fn wall_clock_wait(config: &Config, run: &Run, now_ms: u64) {
+    if matches!(run.state, RunState::Queued | RunState::BudgetStopped) {
+        std::future::pending::<()>().await;
+        return;
+    }
+    let used = now_ms.saturating_sub(run.started_ms);
+    let left = config.limits.max_wall_ms.saturating_sub(used);
+    tokio::time::sleep(Duration::from_millis(left.max(1))).await;
+}
+
+#[cfg(test)]
+mod runtime_tests;

@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent build, batch 2: `agent-runtime` driver (plan §4, §13, §37.3)
+- **`backend/crates/agent-runtime`:** `Runtime::start` and `Runtime::resume`. Carries out the state machine's effects: asks the budget gate before every model call, streams the answer, runs server tools side by side under their own timeout and result-size cap, waits for the browser, the owner or the wall clock, and ends on Stop at any moment (also while the model is still thinking) or when the client goes away. Every event is logged with its messages in one row, so a run cut off mid-wait or mid-model-call resumes from its log without repeating a finished model call. 17 tests against the testkit's fakes.
+- **New ports:** `Admission` (budget gate), `Inbox` (outside events for a run), `ChunkSink::effect` (tells an adapter to ask the browser or the owner); `StepRecord` now holds an event plus its messages. Testkit gains a scripted gate and inbox and a recording sink.
+- **Bug found by the tests and fixed:** outside events read while a model call was in flight were dropped (owner's answer lost about half the time); they are now queued and handled in order.
+- Still open for the driver: model-call retries and circuit breaker (§56), hooks, quotas, ledger, worker lease and drain on deploy.
+
 ## 2026-12-18 — Agent build, batch 1: `agent-core`, `agent-ports`, `agent-testkit` (plan §4, §13, §17, §33, §36, §57)
 - **`backend/crates/agent-core` (domain, pure):** the run state machine (`step`, `fold`, eight states, cancel legal everywhere), events and effects, default-deny `Policy` with per-role allowlists, stop rules, stagnation detectors (nudge once, then stop), validated ids, canonical-JSON hashing, tool descriptors and `Registry` (rejects duplicates, zero limits and host-reserved verbs; no effect class can publish, delete, send or deploy). `forbid(unsafe_code)`, `deny(missing_docs)`; 66 tests including a proptest of 512 event sequences.
 - **`agent-ports` and `agent-testkit`:** traits for model, tools, run store, clock and stream sink; fakes for all of them (7 tests). Native async traits for generic ports, boxed futures only where trait objects are needed.

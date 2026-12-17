@@ -8,10 +8,11 @@ use std::collections::{BTreeMap, VecDeque};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use agent_core::{RunId, ToolDescriptor};
+use agent_core::{Effect, RunId, ToolDescriptor};
 use agent_ports::{
-    BoxFuture, ChunkSink, Clock, ModelError, ModelPort, ModelRequest, ModelResponse, RunStore,
-    StepRecord, StoreError, Tool, ToolContext, ToolError, ToolOutput,
+    Admission, Admit, BoxFuture, ChunkSink, Clock, Inbound, Inbox, ModelError, ModelPort,
+    ModelRequest, ModelResponse, RunStore, StepRecord, StoreError, Tool, ToolContext, ToolError,
+    ToolOutput,
 };
 use serde_json::Value;
 
@@ -178,6 +179,88 @@ where
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move { (self.behaviour)(&args) })
+    }
+}
+
+/// A budget gate that answers from a script and allows everything once the script runs out.
+#[derive(Debug, Default)]
+pub struct ScriptedAdmission {
+    answers: Mutex<VecDeque<Admit>>,
+}
+
+impl ScriptedAdmission {
+    /// A gate that gives these answers first.
+    pub fn new(answers: impl IntoIterator<Item = Admit>) -> Self {
+        Self {
+            answers: Mutex::new(answers.into_iter().collect()),
+        }
+    }
+}
+
+impl Admission for ScriptedAdmission {
+    async fn admit(&self, _run: RunId, _step: u32) -> Admit {
+        self.answers
+            .lock()
+            .ok()
+            .and_then(|mut answers| answers.pop_front())
+            .unwrap_or(Admit::Allowed)
+    }
+}
+
+/// An inbox that delivers a script. After the script it either stays silent forever (a client that is
+/// connected but quiet) or reports that it is closed (a client that went away).
+#[derive(Debug)]
+pub struct ScriptedInbox {
+    events: VecDeque<Inbound>,
+    closes_after: bool,
+}
+
+impl ScriptedInbox {
+    /// Delivers `events`, then stays silent.
+    pub fn then_silent(events: impl IntoIterator<Item = Inbound>) -> Self {
+        Self {
+            events: events.into_iter().collect(),
+            closes_after: false,
+        }
+    }
+
+    /// Delivers `events`, then closes.
+    pub fn then_closed(events: impl IntoIterator<Item = Inbound>) -> Self {
+        Self {
+            events: events.into_iter().collect(),
+            closes_after: true,
+        }
+    }
+}
+
+impl Inbox for ScriptedInbox {
+    async fn next(&mut self) -> Option<Inbound> {
+        if let Some(event) = self.events.pop_front() {
+            return Some(event);
+        }
+        if self.closes_after {
+            return None;
+        }
+        std::future::pending().await
+    }
+}
+
+/// A sink that remembers the text and the effects it was shown.
+#[derive(Debug, Default)]
+pub struct RecordingSink {
+    /// All streamed text, joined.
+    pub text: String,
+    /// Every effect, in order.
+    pub effects: Vec<Effect>,
+}
+
+impl ChunkSink for RecordingSink {
+    fn text(&mut self, chunk: &str) {
+        self.text.push_str(chunk);
+    }
+
+    fn effect(&mut self, effect: &Effect) {
+        self.effects.push(effect.clone());
     }
 }
 

@@ -10,7 +10,8 @@ use std::future::Future;
 use std::pin::Pin;
 
 use agent_core::{
-    CallId, ErrorClass, Event, Message, RunId, ToolCall, ToolDescriptor, ToolErrorClass, Usage,
+    CallId, Effect, ErrorClass, Event, Message, RunId, ToolCall, ToolDescriptor, ToolErrorClass,
+    Usage,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -24,10 +25,14 @@ pub trait Clock: Send + Sync {
     fn now_ms(&self) -> u64;
 }
 
-/// Receives streamed text as the model produces it.
+/// Receives what a run produces as it happens: streamed text, and every effect the driver carries out, so an
+/// adapter can tell a client to run a tool or show a request for permission.
 pub trait ChunkSink: Send {
     /// A piece of the answer.
     fn text(&mut self, chunk: &str);
+
+    /// An effect the driver is about to carry out. The default ignores it.
+    fn effect(&mut self, _effect: &Effect) {}
 }
 
 /// A sink that discards everything.
@@ -138,28 +143,52 @@ pub trait Tool: Send + Sync {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>>;
 }
 
-/// One row of a run's log: the unit the store keeps.
+/// One row of a run's log: the unit the store keeps. A row is a state-machine event plus the messages that
+/// came with it, written together so a crash can never keep one without the other.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StepRecord {
     /// Position in the run's log, starting at 0, without gaps.
     pub seq: u64,
     /// When it was recorded, on the driver's clock.
     pub at_ms: u64,
-    /// What sort of row it is (an event name, a model response, a tool result).
+    /// The event's name.
     pub kind: String,
-    /// The row's content.
+    /// `{"event": ..., "messages": [...]}`; read it back with [`StepRecord::decode`].
     pub payload: Value,
 }
 
 impl StepRecord {
-    /// A record for a state-machine event.
+    /// A record for an event with no messages.
     pub fn from_event(seq: u64, event: &Event) -> Result<Self, serde_json::Error> {
+        Self::with_messages(seq, event, &[])
+    }
+
+    /// A record for an event and the messages recorded with it.
+    pub fn with_messages(
+        seq: u64,
+        event: &Event,
+        messages: &[Message],
+    ) -> Result<Self, serde_json::Error> {
         Ok(Self {
             seq,
             at_ms: event.now_ms(),
             kind: event.kind().to_owned(),
-            payload: serde_json::to_value(event)?,
+            payload: serde_json::json!({
+                "event": serde_json::to_value(event)?,
+                "messages": serde_json::to_value(messages)?,
+            }),
         })
+    }
+
+    /// The event and messages of a stored record.
+    pub fn decode(&self) -> Result<(Event, Vec<Message>), serde_json::Error> {
+        #[derive(Deserialize)]
+        struct Payload {
+            event: Event,
+            messages: Vec<Message>,
+        }
+        let payload: Payload = serde_json::from_value(self.payload.clone())?;
+        Ok((payload.event, payload.messages))
     }
 }
 
@@ -201,4 +230,62 @@ pub trait RunStore: Send + Sync {
 
     /// Every record of a run, in order.
     fn load(&self, run: RunId) -> impl Future<Output = Result<Vec<StepRecord>, StoreError>> + Send;
+}
+
+/// The answer to "may this model call go ahead?", asked before every model call (plan §13).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Admit {
+    /// Go ahead.
+    Allowed,
+    /// The host's budget refused it; the run pauses until the budget is raised.
+    Denied,
+}
+
+/// The host's budget gate.
+pub trait Admission: Send + Sync {
+    /// Decides whether step `step` of `run` may call the model.
+    fn admit(&self, run: RunId, step: u32) -> impl Future<Output = Admit> + Send;
+}
+
+/// Something that happens to a run from outside it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Inbound {
+    /// The owner answered a request for permission.
+    OwnerDecision {
+        /// The call that was waiting.
+        call: CallId,
+        /// Whether the answer was yes.
+        approve: bool,
+    },
+    /// A client-site tool finished.
+    ClientToolResult {
+        /// The call it answers.
+        call: CallId,
+        /// What came back.
+        result: Result<ToolOutput, ToolError>,
+    },
+    /// The budget was raised, so a paused run may continue.
+    BudgetRaised,
+    /// The owner pressed Stop.
+    Cancel,
+}
+
+/// The stream of outside events for one run. When it ends the client is gone, which cancels the run.
+pub trait Inbox: Send {
+    /// The next outside event, or `None` once no more can come.
+    fn next(&mut self) -> impl Future<Output = Option<Inbound>> + Send;
+}
+
+impl<T: RunStore + ?Sized> RunStore for std::sync::Arc<T> {
+    fn append(
+        &self,
+        run: RunId,
+        record: StepRecord,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send {
+        (**self).append(run, record)
+    }
+
+    fn load(&self, run: RunId) -> impl Future<Output = Result<Vec<StepRecord>, StoreError>> + Send {
+        (**self).load(run)
+    }
 }

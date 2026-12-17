@@ -12,9 +12,9 @@ Dependencies point inward. `scripts/check-agent-crates.py` fails CI when they do
 | Layer | Crate | Contains | May depend on | Status |
 |---|---|---|---|---|
 | Domain | `agent-core` | Run state machine, events and effects, policy, stop rules, stagnation detectors, ids, tool descriptors, canonical hashing | serde, uuid, thiserror (schemars behind the `schema` feature) | built, 68 tests |
-| Application | `agent-ports` | Traits for everything outside: model, tools, run store, clock, stream sink | `agent-core` | built |
+| Application | `agent-ports` | Traits for everything outside: model, tools, run store, clock, budget gate, outside-event inbox, stream sink | `agent-core` | built |
 | Support | `agent-testkit` | Fakes: clock, scripted model, in-memory store, scripted tools | core, ports | built, 7 tests |
-| Application | `agent-runtime` | Run driver, hooks, quotas, ledger | core, ports | planned (§4, §13) |
+| Application | `agent-runtime` | Run driver: carries out effects, budget gate before every model call, side-by-side server tools with timeout and size cap, owner and client waits, Stop at any moment, wall-clock limit, resume from the log. Hooks, quotas and ledger still to come | core, ports | built, 17 tests (§4, §13) |
 | Domain | `agent-spec`, `agent-pack` | Declarative agents and tool bundles (§36) | core | planned |
 | Adapters | `agent-model-rig`, `agent-store-postgres`, `agent-http-axum` | The only crates that may name sqlx, axum, rig or an HTTP client | ports, core | planned |
 | Example | `agent-example-host` | A tiny non-blog host that runs in CI | everything | planned |

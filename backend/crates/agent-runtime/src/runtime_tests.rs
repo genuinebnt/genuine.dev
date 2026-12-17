@@ -1,0 +1,840 @@
+//! The driver against the testkit's fakes: every path of the state machine that needs IO.
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use agent_core::event::ToolCall;
+use agent_core::stop::Limits;
+use agent_core::{
+    CallId, EffectClass, Failure, Policy, RoleId, Run, RunId, RunState, Site, StopReason, ToolName,
+    Usage,
+};
+use agent_core::{
+    Config, DetectorConfig, Effect, ErrorClass, Event, Message, Part, Role, RolePolicy,
+};
+use agent_ports::{
+    Admit, BoxFuture, ChunkSink, Clock, Inbound, ModelError, ModelPort, ModelRequest,
+    ModelResponse, RunStore, Tool, ToolContext, ToolError, ToolOutput,
+};
+use agent_testkit::{
+    FakeClock, FnTool, InMemoryRunStore, RecordingSink, ScriptedAdmission, ScriptedInbox,
+    ScriptedModel, descriptor,
+};
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+use super::*;
+
+type TestRuntime = Runtime<ScriptedModel, Arc<InMemoryRunStore>, ScriptedAdmission, FakeClock>;
+
+fn run_id() -> RunId {
+    RunId(Uuid::nil())
+}
+
+fn name(text: &str) -> ToolName {
+    ToolName::new(text).expect("valid tool name")
+}
+
+fn call(id: &str, tool: &str, args: Value) -> ToolCall {
+    ToolCall {
+        id: CallId::new(id).expect("valid call id"),
+        tool: name(tool),
+        args,
+    }
+}
+
+fn answer(text: &str, calls: Vec<ToolCall>) -> Result<ModelResponse, ModelError> {
+    Ok(ModelResponse {
+        text: text.into(),
+        calls,
+        usage: Usage {
+            input_tokens: 100,
+            output_tokens: 20,
+            cost_micros: 1_000,
+        },
+    })
+}
+
+fn read_tool(tool: &str, reply: Value) -> Arc<dyn Tool> {
+    Arc::new(FnTool::new(
+        descriptor(tool, EffectClass::Read, Site::Server),
+        move |_| Ok(ToolOutput::content(reply.clone())),
+    ))
+}
+
+fn tools(list: Vec<Arc<dyn Tool>>) -> Tools {
+    Tools::new(list, &["publish", "delete", "send", "deploy"]).expect("tools register")
+}
+
+fn config(tools: &Tools, limits: Limits) -> Config {
+    let allowed = tools
+        .registry()
+        .iter()
+        .filter(|tool| tool.name.as_str() != "forbidden")
+        .map(|tool| tool.name.clone())
+        .collect();
+    let role = RoleId::new("writer").expect("valid role");
+    Config {
+        role: role.clone(),
+        limits,
+        policy: Policy::new().with_role(
+            role,
+            RolePolicy {
+                allowed_tools: allowed,
+                allowed_effects: [EffectClass::Read, EffectClass::Propose].into(),
+            },
+        ),
+        registry: tools.registry().clone(),
+        detectors: DetectorConfig::default(),
+        untrusted_context: false,
+    }
+}
+
+fn runtime(
+    tools: Tools,
+    model: ScriptedModel,
+    store: Arc<InMemoryRunStore>,
+    admission: ScriptedAdmission,
+) -> TestRuntime {
+    Runtime {
+        model,
+        store,
+        admission,
+        clock: FakeClock::new(0),
+        tools,
+    }
+}
+
+fn opening() -> Vec<Message> {
+    vec![Message::text(Role::User, "tighten the intro")]
+}
+
+async fn events_in_log(store: &InMemoryRunStore) -> Vec<Event> {
+    store
+        .load(run_id())
+        .await
+        .expect("log loads")
+        .iter()
+        .map(|record| record.decode().expect("decodes").0)
+        .collect()
+}
+
+fn tool_result_parts(messages: &[Message]) -> Vec<(&CallId, &Value, bool)> {
+    messages
+        .iter()
+        .flat_map(|message| &message.parts)
+        .filter_map(|part| match part {
+            Part::ToolResult {
+                call,
+                content,
+                is_error,
+            } => Some((call, content, *is_error)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn a_tool_call_then_a_final_answer_ends_done_with_the_whole_conversation() {
+    let store = Arc::new(InMemoryRunStore::new());
+    let tools = tools(vec![read_tool("read_post", json!({"title": "Intro"}))]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([
+        answer("looking", vec![call("c1", "read_post", json!({"id": 1}))]),
+        answer("done", vec![]),
+    ]);
+    let runtime = runtime(tools, model, store.clone(), ScriptedAdmission::default());
+    let mut sink = RecordingSink::default();
+    let mut inbox = ScriptedInbox::then_silent([]);
+
+    let finished = runtime
+        .start(run_id(), opening(), &config, &mut inbox, &mut sink)
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done);
+    assert_eq!(finished.run.steps, 2);
+    let roles: Vec<Role> = finished.messages.iter().map(|m| m.role).collect();
+    assert_eq!(
+        roles,
+        [Role::User, Role::Assistant, Role::Tool, Role::Assistant]
+    );
+    assert_eq!(sink.text, "lookingdone");
+    let second_request = &runtime.model.requests()[1];
+    assert_eq!(
+        second_request.messages.len(),
+        3,
+        "the model sees the tool result"
+    );
+    assert_eq!(second_request.tools.len(), 1);
+}
+
+#[tokio::test]
+async fn replaying_the_log_gives_the_run_the_driver_ended_with() {
+    let store = Arc::new(InMemoryRunStore::new());
+    let tools = tools(vec![read_tool("read_post", json!({"title": "Intro"}))]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([
+        answer("", vec![call("c1", "read_post", json!({"id": 1}))]),
+        answer("done", vec![]),
+    ]);
+    let runtime = runtime(tools, model, store.clone(), ScriptedAdmission::default());
+    let mut inbox = ScriptedInbox::then_silent([]);
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    let events = events_in_log(&store).await;
+    let (replayed, _) = agent_core::fold(Run::new(run_id()), &events, &config).expect("replays");
+    assert_eq!(replayed, finished.run);
+}
+
+#[tokio::test]
+async fn a_tool_the_role_may_not_call_is_refused_as_data_and_the_run_goes_on() {
+    let store = Arc::new(InMemoryRunStore::new());
+    let tools = tools(vec![
+        read_tool("read_post", json!({})),
+        read_tool("forbidden", json!({})),
+    ]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([
+        answer("", vec![call("c1", "forbidden", json!({}))]),
+        answer("done", vec![]),
+    ]);
+    let runtime = runtime(tools, model, store, ScriptedAdmission::default());
+    let mut inbox = ScriptedInbox::then_silent([]);
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done);
+    let results = tool_result_parts(&finished.messages);
+    assert_eq!(results.len(), 1);
+    assert!(results[0].2, "the refusal is marked as an error");
+    assert_eq!(results[0].1["denied"], "not_allowed_for_role");
+    let offered: Vec<_> = runtime.model.requests()[0]
+        .tools
+        .iter()
+        .map(|t| t.name.as_str().to_owned())
+        .collect();
+    assert_eq!(
+        offered,
+        ["read_post"],
+        "the model is only offered what it may call"
+    );
+}
+
+#[tokio::test]
+async fn a_tool_that_needs_the_owner_waits_for_a_yes_and_never_runs_on_a_no() {
+    // Repeated because the owner's answer is already waiting while the first model call runs; a driver that drops
+    // events it reads during a model call fails this about half the time.
+    for (approve, ran) in [(true, 1), (false, 0)].into_iter().cycle().take(20) {
+        let counter = Arc::new(AtomicUsize::new(0));
+        let seen = counter.clone();
+        let mut ask = descriptor("ask_me", EffectClass::Propose, Site::Server);
+        ask.requires_owner = true;
+        let tool: Arc<dyn Tool> = Arc::new(FnTool::new(ask, move |_| {
+            seen.fetch_add(1, Ordering::SeqCst);
+            Ok(ToolOutput::content(json!({"ok": true})))
+        }));
+        let tools = tools(vec![tool]);
+        let config = config(&tools, Limits::default());
+        let model = ScriptedModel::new([
+            answer("", vec![call("c1", "ask_me", json!({}))]),
+            answer("done", vec![]),
+        ]);
+        let runtime = runtime(
+            tools,
+            model,
+            Arc::new(InMemoryRunStore::new()),
+            ScriptedAdmission::default(),
+        );
+        let decision = Inbound::OwnerDecision {
+            call: CallId::new("c1").expect("id"),
+            approve,
+        };
+        let mut sink = RecordingSink::default();
+        let mut inbox = ScriptedInbox::then_silent([decision]);
+
+        let finished = runtime
+            .start(run_id(), opening(), &config, &mut inbox, &mut sink)
+            .await
+            .expect("drives");
+
+        assert_eq!(finished.run.state, RunState::Done);
+        assert_eq!(counter.load(Ordering::SeqCst), ran, "approve={approve}");
+        assert!(
+            sink.effects
+                .iter()
+                .any(|e| matches!(e, Effect::RequestOwner { .. })),
+            "the client is told the owner is asked"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_client_tool_is_announced_and_its_answer_comes_back_through_the_inbox() {
+    let client = descriptor("get_selection", EffectClass::Read, Site::Client);
+    let tool: Arc<dyn Tool> = Arc::new(FnTool::new(client, |_| {
+        Err(ToolError {
+            class: agent_core::ToolErrorClass::Unavailable,
+            message: "runs in the browser".into(),
+        })
+    }));
+    let tools = tools(vec![tool]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([
+        answer("", vec![call("c1", "get_selection", json!({}))]),
+        answer("done", vec![]),
+    ]);
+    let runtime = runtime(
+        tools,
+        model,
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let reply = Inbound::ClientToolResult {
+        call: CallId::new("c1").expect("id"),
+        result: Ok(ToolOutput::content(json!({"text": "hello"}))),
+    };
+    let mut sink = RecordingSink::default();
+    let mut inbox = ScriptedInbox::then_silent([reply]);
+
+    let finished = runtime
+        .start(run_id(), opening(), &config, &mut inbox, &mut sink)
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done);
+    assert!(sink.effects.iter().any(|effect| matches!(
+        effect,
+        Effect::RunTool {
+            site: Site::Client,
+            ..
+        }
+    )));
+    assert_eq!(tool_result_parts(&finished.messages)[0].1["text"], "hello");
+}
+
+#[tokio::test]
+async fn an_answer_for_a_call_nobody_asked_is_ignored_and_not_logged() {
+    let tools = tools(vec![read_tool("read_post", json!({}))]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([answer("done", vec![])]);
+    let store = Arc::new(InMemoryRunStore::new());
+    let runtime = runtime(tools, model, store.clone(), ScriptedAdmission::default());
+    let stray = Inbound::ClientToolResult {
+        call: CallId::new("nobody").expect("id"),
+        result: Ok(ToolOutput::content(json!({}))),
+    };
+    let mut inbox = ScriptedInbox::then_silent([stray]);
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done);
+    assert!(
+        !events_in_log(&store)
+            .await
+            .iter()
+            .any(|event| matches!(event, Event::ToolResult { .. }))
+    );
+}
+
+#[tokio::test]
+async fn a_refused_budget_pauses_the_run_and_raising_it_resumes_the_same_step() {
+    let tools = tools(vec![read_tool("read_post", json!({}))]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([answer("done", vec![])]);
+    let runtime = runtime(
+        tools,
+        model,
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::new([Admit::Denied, Admit::Allowed]),
+    );
+    let mut sink = RecordingSink::default();
+    let mut inbox = ScriptedInbox::then_silent([Inbound::BudgetRaised]);
+
+    let finished = runtime
+        .start(run_id(), opening(), &config, &mut inbox, &mut sink)
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done);
+    assert!(
+        sink.effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::Suspend))
+    );
+    assert_eq!(
+        runtime.model.requests().len(),
+        1,
+        "the model was called once, after the budget was raised"
+    );
+}
+
+/// A model that never answers, to stand in for a slow provider.
+struct HangingModel;
+
+impl ModelPort for HangingModel {
+    fn complete<'a>(
+        &'a self,
+        _request: ModelRequest,
+        _sink: &'a mut dyn ChunkSink,
+    ) -> BoxFuture<'a, Result<ModelResponse, ModelError>> {
+        Box::pin(std::future::pending())
+    }
+}
+
+#[tokio::test]
+async fn stop_ends_the_run_even_while_the_model_is_still_thinking() {
+    let tools = tools(vec![read_tool("read_post", json!({}))]);
+    let config = config(&tools, Limits::default());
+    let runtime = Runtime {
+        model: HangingModel,
+        store: Arc::new(InMemoryRunStore::new()),
+        admission: ScriptedAdmission::default(),
+        clock: FakeClock::new(0),
+        tools,
+    };
+    let mut inbox = ScriptedInbox::then_silent([Inbound::Cancel]);
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Cancelled);
+}
+
+#[tokio::test]
+async fn a_client_that_goes_away_cancels_the_run() {
+    let tools = tools(vec![read_tool("read_post", json!({}))]);
+    let config = config(&tools, Limits::default());
+    let runtime = Runtime {
+        model: HangingModel,
+        store: Arc::new(InMemoryRunStore::new()),
+        admission: ScriptedAdmission::default(),
+        clock: FakeClock::new(0),
+        tools,
+    };
+    let mut inbox = ScriptedInbox::then_closed([]);
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Cancelled);
+}
+
+#[tokio::test]
+async fn a_failed_model_call_ends_the_run_failed_with_the_class() {
+    let tools = tools(vec![read_tool("read_post", json!({}))]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([Err(ModelError {
+        class: ErrorClass::Auth,
+        retry_after_ms: None,
+        message: "bad key".into(),
+    })]);
+    let runtime = runtime(
+        tools,
+        model,
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let mut inbox = ScriptedInbox::then_silent([]);
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(
+        finished.run.state,
+        RunState::Failed(Failure::Model {
+            class: ErrorClass::Auth
+        })
+    );
+}
+
+/// A tool that takes far longer than it is allowed to.
+struct SlowTool(agent_core::ToolDescriptor);
+
+impl Tool for SlowTool {
+    fn descriptor(&self) -> &agent_core::ToolDescriptor {
+        &self.0
+    }
+
+    fn call<'a>(
+        &'a self,
+        _context: ToolContext,
+        _args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async {
+            tokio::time::sleep(std::time::Duration::from_secs(3_600)).await;
+            Ok(ToolOutput::content(json!({})))
+        })
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_tool_that_runs_past_its_timeout_comes_back_as_a_timeout_error() {
+    let mut slow = descriptor("slow_read", EffectClass::Read, Site::Server);
+    slow.timeout_ms = 50;
+    let tools = tools(vec![Arc::new(SlowTool(slow))]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([
+        answer("", vec![call("c1", "slow_read", json!({}))]),
+        answer("done", vec![]),
+    ]);
+    let runtime = runtime(
+        tools,
+        model,
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let mut inbox = ScriptedInbox::then_silent([]);
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    let results = tool_result_parts(&finished.messages);
+    assert!(results[0].2);
+    assert_eq!(results[0].1["error"], "timeout");
+}
+
+#[tokio::test]
+async fn a_result_over_the_tools_size_cap_is_refused_not_truncated() {
+    let mut big = descriptor("big_read", EffectClass::Read, Site::Server);
+    big.output_cap_bytes = 16;
+    let tool: Arc<dyn Tool> = Arc::new(FnTool::new(big, |_| {
+        Ok(ToolOutput::content(
+            json!({"text": "a result that is longer than sixteen bytes"}),
+        ))
+    }));
+    let tools = tools(vec![tool]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([
+        answer("", vec![call("c1", "big_read", json!({}))]),
+        answer("done", vec![]),
+    ]);
+    let runtime = runtime(
+        tools,
+        model,
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let mut inbox = ScriptedInbox::then_silent([]);
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(
+        tool_result_parts(&finished.messages)[0].1["error"],
+        "too_large"
+    );
+}
+
+#[tokio::test]
+async fn server_tools_in_one_step_run_side_by_side() {
+    // Two tools that each wait for the other to start would deadlock if they ran one after the other.
+    let started = Arc::new(tokio::sync::Barrier::new(2));
+    struct Rendezvous(agent_core::ToolDescriptor, Arc<tokio::sync::Barrier>);
+    impl Tool for Rendezvous {
+        fn descriptor(&self) -> &agent_core::ToolDescriptor {
+            &self.0
+        }
+        fn call<'a>(
+            &'a self,
+            _context: ToolContext,
+            _args: Value,
+        ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+            Box::pin(async {
+                self.1.wait().await;
+                Ok(ToolOutput::content(json!({"met": true})))
+            })
+        }
+    }
+    let tools = tools(vec![
+        Arc::new(Rendezvous(
+            descriptor("read_a", EffectClass::Read, Site::Server),
+            started.clone(),
+        )),
+        Arc::new(Rendezvous(
+            descriptor("read_b", EffectClass::Read, Site::Server),
+            started,
+        )),
+    ]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([
+        answer(
+            "",
+            vec![
+                call("c1", "read_a", json!({})),
+                call("c2", "read_b", json!({})),
+            ],
+        ),
+        answer("done", vec![]),
+    ]);
+    let runtime = runtime(
+        tools,
+        model,
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let mut inbox = ScriptedInbox::then_silent([]);
+
+    let finished = tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        runtime.start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        ),
+    )
+    .await
+    .expect("did not deadlock")
+    .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done);
+}
+
+/// A clock that follows tokio's (pausable) time, so a paused test can run out a wall-clock limit.
+struct TokioClock(tokio::time::Instant);
+
+impl Clock for TokioClock {
+    fn now_ms(&self) -> u64 {
+        u64::try_from(self.0.elapsed().as_millis()).unwrap_or(u64::MAX)
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn waiting_on_the_client_past_the_wall_clock_limit_stops_the_run() {
+    let client = descriptor("get_selection", EffectClass::Read, Site::Client);
+    let tool: Arc<dyn Tool> = Arc::new(FnTool::new(client, |_| Ok(ToolOutput::content(json!({})))));
+    let tools = tools(vec![tool]);
+    let limits = Limits {
+        max_wall_ms: 1_000,
+        ..Limits::default()
+    };
+    let config = config(&tools, limits);
+    let runtime = Runtime {
+        model: ScriptedModel::new([answer("", vec![call("c1", "get_selection", json!({}))])]),
+        store: Arc::new(InMemoryRunStore::new()),
+        admission: ScriptedAdmission::default(),
+        clock: TokioClock(tokio::time::Instant::now()),
+        tools,
+    };
+    let mut inbox = ScriptedInbox::then_silent([]);
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(
+        finished.run.state,
+        RunState::Failed(Failure::Stopped {
+            reason: StopReason::WallTime
+        })
+    );
+}
+
+#[tokio::test]
+async fn a_run_cut_off_while_waiting_for_the_client_resumes_from_its_log() {
+    let store = Arc::new(InMemoryRunStore::new());
+    let make_tools = || {
+        let client = descriptor("get_selection", EffectClass::Read, Site::Client);
+        tools(vec![
+            Arc::new(FnTool::new(client, |_| Ok(ToolOutput::content(json!({}))))) as Arc<dyn Tool>,
+        ])
+    };
+    let first_tools = make_tools();
+    let config = config(&first_tools, Limits::default());
+    let first = runtime(
+        first_tools,
+        ScriptedModel::new([answer("", vec![call("c1", "get_selection", json!({}))])]),
+        store.clone(),
+        ScriptedAdmission::default(),
+    );
+    // The process dies while the browser is still working: the future is dropped mid-wait.
+    let cut_off = tokio::time::timeout(
+        std::time::Duration::from_millis(50),
+        first.start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        ),
+    )
+    .await;
+    assert!(cut_off.is_err(), "the first process never finished");
+
+    let second = runtime(
+        make_tools(),
+        ScriptedModel::new([answer("done", vec![])]),
+        store.clone(),
+        ScriptedAdmission::default(),
+    );
+    let reply = Inbound::ClientToolResult {
+        call: CallId::new("c1").expect("id"),
+        result: Ok(ToolOutput::content(json!({"text": "hi"}))),
+    };
+    let finished = second
+        .resume(
+            run_id(),
+            &config,
+            &mut ScriptedInbox::then_silent([reply]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("resumes");
+
+    assert_eq!(finished.run.state, RunState::Done);
+    assert_eq!(
+        second.model.requests().len(),
+        1,
+        "no model call was repeated"
+    );
+    let roles: Vec<Role> = finished.messages.iter().map(|m| m.role).collect();
+    assert_eq!(
+        roles,
+        [Role::User, Role::Assistant, Role::Tool, Role::Assistant]
+    );
+}
+
+#[tokio::test]
+async fn a_run_cut_off_during_a_model_call_asks_the_model_again_on_resume() {
+    let store = Arc::new(InMemoryRunStore::new());
+    let hanging_tools = tools(vec![read_tool("read_post", json!({}))]);
+    let config = config(&hanging_tools, Limits::default());
+    let first = Runtime {
+        model: HangingModel,
+        store: store.clone(),
+        admission: ScriptedAdmission::default(),
+        clock: FakeClock::new(0),
+        tools: hanging_tools,
+    };
+    let _ = tokio::time::timeout(
+        std::time::Duration::from_millis(50),
+        first.start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        ),
+    )
+    .await;
+
+    let second = runtime(
+        tools(vec![read_tool("read_post", json!({}))]),
+        ScriptedModel::new([answer("done", vec![])]),
+        store,
+        ScriptedAdmission::default(),
+    );
+    let finished = second
+        .resume(
+            run_id(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("resumes");
+
+    assert_eq!(finished.run.state, RunState::Done);
+    assert_eq!(second.model.requests()[0].step, 1);
+    assert_eq!(finished.messages[0], opening()[0]);
+}
+
+#[tokio::test]
+async fn resuming_a_run_with_no_log_is_an_error() {
+    let tools = tools(vec![read_tool("read_post", json!({}))]);
+    let config = config(&tools, Limits::default());
+    let runtime = runtime(
+        tools,
+        ScriptedModel::new([]),
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+
+    let result = runtime
+        .resume(
+            run_id(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await;
+
+    assert!(matches!(result, Err(DriverError::EmptyLog(_))));
+}
