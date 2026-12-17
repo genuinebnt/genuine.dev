@@ -39,7 +39,7 @@ fn parse_blocks(markdown: &str) -> Vec<EditorNode> {
         .into_iter()
         .filter_map(|node| match node {
             Node::Directive(block) => Some(block),
-            Node::Text(_) => None,
+            Node::Text(_) | Node::Code(_) => None,
         })
         .collect();
 

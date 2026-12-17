@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-17 — Fenced code is a parser node (code projects, step CP1)
+- **`directive::parse` now returns `Node::Code`** for every fence, with its info string, body and line. The renderer draws fences from the tree, so the old pre-pass `preprocess_code_blocks` and its output-line to source-line map are deleted: diagnostics carry the author's own line straight from the parser.
+- **A fence closes only on a backtick run at least as long as its opener** (CommonMark), so a four-backtick fence can show a three-backtick example; a closing line with text after it no longer ends the fence.
+- **Container directives own their fences** (`Block.code`), the prerequisite for `:::codebase` (ADR-111). Run-button numbering and `code_blocks()` come from one walk of the tree, so the API's lookup by position cannot drift from what the page shows.
+- No change to existing posts' HTML; 8 new tests.
+
 ## 2026-12-17 — Area tabs are icon + count only; the duplicate "read" chip is gone
 - **No progress ring on the area tabs** (header and phone dock): every area, Articles included, keeps its own icon, label and count, so the tab no longer changes shape when it becomes current. The ring, its animated `--ring` property and its CSS are deleted from the boards (`Header`, `Mobile`, `Kit`, `folio.css`) and the app (`AreaIcon` replaces `AreaMark`; `areaProgress` no longer computes a fill).
 - **The "read N of M" chip in the header's second tier is removed**: the Articles tab count and its tooltip already say it. "new this week" stays.
