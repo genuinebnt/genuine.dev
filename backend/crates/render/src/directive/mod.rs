@@ -28,6 +28,21 @@ pub struct Block {
     pub body: String,
     /// Directives nested one level inside. Container directives render these.
     pub children: Vec<Block>,
+    /// Fenced code nested one level inside, in source order. A container such as `:::codebase`
+    /// owns its files this way; a leaf directive ignores them and reads `body`.
+    pub code: Vec<FencedCode>,
+}
+
+/// A fenced code block, parsed once so the renderer, the runner lookup and the container
+/// directives all agree on what is code and where it ends.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FencedCode {
+    /// Everything after the opening backticks: language and `key="value"` attributes.
+    pub info: String,
+    /// The lines between the fences, joined with `\n`.
+    pub body: String,
+    /// 1-based line of the opening fence.
+    pub line: usize,
 }
 
 impl Block {
@@ -63,6 +78,7 @@ impl Block {
 pub enum Node {
     Text(String),
     Directive(Block),
+    Code(FencedCode),
 }
 
 /// Parse `src` into nodes, collecting problems rather than failing.
@@ -99,19 +115,9 @@ fn parse_nodes(
         }
 
         // A code fence is opaque: a `:::` line inside one is code, not a directive.
-        if is_code_fence(raw) {
-            *cursor += 1;
-            text.push_str(raw);
-            text.push('\n');
-            while *cursor < lines.len() {
-                let (_, code_line) = lines[*cursor];
-                *cursor += 1;
-                text.push_str(code_line);
-                text.push('\n');
-                if is_code_fence(code_line) {
-                    break;
-                }
-            }
+        if let Some(opener) = fence_opener(raw) {
+            flush(&mut text, &mut nodes);
+            nodes.push(Node::Code(parse_fence(lines, cursor, opener)));
             continue;
         }
 
@@ -195,10 +201,17 @@ fn parse_block(
             .map_or(line, |(n, _)| *n),
         body,
         children: inner
+            .iter()
+            .filter_map(|n| match n {
+                Node::Directive(block) => Some(block.clone()),
+                Node::Text(_) | Node::Code(_) => None,
+            })
+            .collect(),
+        code: inner
             .into_iter()
             .filter_map(|n| match n {
-                Node::Directive(block) => Some(block),
-                Node::Text(_) => None,
+                Node::Code(fence) => Some(fence),
+                Node::Text(_) | Node::Directive(_) => None,
             })
             .collect(),
     }
@@ -213,10 +226,49 @@ fn closing_fence_excluded(lines: &[(usize, &str)], cursor: usize) -> usize {
     if closed { cursor - 1 } else { cursor }
 }
 
-/// Whether `line` opens or closes a ```` ``` ```` code fence. The renderer and this parser share
-/// the rule, so the two never disagree about what is code.
-pub fn is_code_fence(line: &str) -> bool {
-    line.trim_start().starts_with("```")
+/// The opening of a fenced code block: the backtick count (a fence closes only on at least as
+/// many) and the info string after them. Indentation is allowed, as in lists.
+struct FenceOpener<'a> {
+    ticks: usize,
+    info: &'a str,
+}
+
+fn fence_opener(line: &str) -> Option<FenceOpener<'_>> {
+    let trimmed = line.trim_start();
+    let ticks = trimmed.len() - trimmed.trim_start_matches('`').len();
+    if ticks < 3 {
+        return None;
+    }
+    let info = trimmed[ticks..].trim();
+    // CommonMark: an info string may not contain a backtick, or the line is inline code.
+    (!info.contains('`')).then_some(FenceOpener { ticks, info })
+}
+
+/// Whether `line` closes a fence opened with `ticks` backticks: only backticks, at least as many.
+/// A longer opener therefore lets a fence show a shorter one as plain text.
+fn closes_fence(line: &str, ticks: usize) -> bool {
+    let trimmed = line.trim();
+    trimmed.len() >= ticks && trimmed.bytes().all(|b| b == b'`')
+}
+
+/// Consume a fence from its opening line. An unclosed fence runs to the end of the document.
+fn parse_fence(lines: &[(usize, &str)], cursor: &mut usize, opener: FenceOpener<'_>) -> FencedCode {
+    let line = lines[*cursor].0;
+    *cursor += 1;
+    let mut body: Vec<&str> = Vec::new();
+    while *cursor < lines.len() {
+        let (_, code_line) = lines[*cursor];
+        *cursor += 1;
+        if closes_fence(code_line, opener.ticks) {
+            break;
+        }
+        body.push(code_line);
+    }
+    FencedCode {
+        info: opener.info.to_owned(),
+        body: body.join("\n"),
+        line,
+    }
 }
 
 /// Turn a leading `\:::` back into a literal `:::`. Indentation is preserved.
@@ -243,7 +295,7 @@ mod tests {
             .into_iter()
             .filter_map(|n| match n {
                 Node::Directive(b) => Some(b),
-                Node::Text(_) => None,
+                Node::Text(_) | Node::Code(_) => None,
             })
             .collect();
         (blocks, diagnostics)
@@ -311,6 +363,59 @@ mod tests {
     }
 
     #[test]
+    fn a_fence_is_a_node_with_its_info_body_and_line() {
+        let (nodes, diagnostics) =
+            parse("intro\n```rust filename=\"a.rs\"\nlet x = 1;\n```\nafter\n");
+        assert!(diagnostics.is_empty(), "{diagnostics:?}");
+        match &nodes[1] {
+            Node::Code(fence) => {
+                assert_eq!(fence.info, "rust filename=\"a.rs\"");
+                assert_eq!(fence.body, "let x = 1;");
+                assert_eq!(fence.line, 2);
+            }
+            other => panic!("expected code, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_longer_opener_shows_a_shorter_fence_as_text() {
+        let (nodes, _) = parse("````md\n```rust\nfn main() {}\n```\n````\nafter\n");
+        let Node::Code(fence) = &nodes[0] else {
+            panic!("expected code, got {nodes:?}")
+        };
+        assert_eq!(fence.body, "```rust\nfn main() {}\n```");
+        assert!(matches!(&nodes[1], Node::Text(t) if t == "after\n"));
+    }
+
+    #[test]
+    fn a_closer_with_text_after_it_does_not_close_the_fence() {
+        let (nodes, _) = parse("```\na\n```rust\nb\n```\n");
+        let Node::Code(fence) = &nodes[0] else {
+            panic!("expected code, got {nodes:?}")
+        };
+        assert_eq!(fence.body, "a\n```rust\nb");
+    }
+
+    #[test]
+    fn fences_inside_a_container_belong_to_it_in_order() {
+        let src = ":::codebase \"Demo\"\n```rust filename=\"a.rs\"\nA\n```\n:::step a.rs 1\nnote\n:::\n```rust filename=\"b.rs\"\nB\n```\n:::\n";
+        let (blocks, diagnostics) = blocks(src);
+        assert!(diagnostics.is_empty(), "{diagnostics:?}");
+        let project = &blocks[0];
+        assert_eq!(project.code.len(), 2);
+        assert_eq!(project.code[0].body, "A");
+        assert_eq!(project.code[1].line, 8);
+        assert_eq!(project.children.len(), 1);
+    }
+
+    #[test]
+    fn a_directive_line_inside_a_fence_is_code() {
+        let (nodes, diagnostics) = parse("```\n:::callout\n```\n");
+        assert!(diagnostics.is_empty(), "{diagnostics:?}");
+        assert!(matches!(&nodes[0], Node::Code(f) if f.body == ":::callout"));
+    }
+
+    #[test]
     fn an_escaped_fence_is_prose_not_a_block() {
         // A concept description on the genuine.dev page literally begins
         // ":::mermaid and :::math emit placeholder nodes" — unescaped, it opened a
@@ -359,7 +464,7 @@ mod properties {
             .iter()
             .filter_map(|n| match n {
                 Node::Text(text) => Some(text.as_str()),
-                Node::Directive(_) => None,
+                Node::Directive(_) | Node::Code(_) => None,
             })
             .collect()
     }
@@ -400,7 +505,7 @@ mod properties {
                 .iter()
                 .filter_map(|n| match n {
                     Node::Directive(block) => Some(block),
-                    Node::Text(_) => None,
+                    Node::Text(_) | Node::Code(_) => None,
                 })
                 .collect();
             prop_assert_eq!(blocks.len(), 1);

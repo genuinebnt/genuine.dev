@@ -12,9 +12,9 @@
 //!   uses-section, now-status, now-progress, now-chips, now-reading,
 //!   eyebrow, meta-pills, mermaid, math (display math block for client KaTeX).
 //!
-//! Fenced code blocks are highlighted with syntect *before* the comrak pass and
-//! emitted as raw `.code` HTML (filename header, copy button, per-line numbers,
-//! highlighted lines) so the frontend can attach copy-button handlers.
+//! Fenced code blocks are parsed together with the directives (`directive::FencedCode`), then
+//! highlighted with syntect and emitted as raw `.code` HTML (filename header, copy button,
+//! per-line numbers, highlighted lines) so the frontend can attach copy-button handlers.
 //!
 //! ` ```ansi `/` ```terminal ` fences are the one exception to syntect: real
 //! captured terminal output (`cargo build --color=always 2>&1`, `cargo test`,
@@ -26,7 +26,7 @@ use std::collections::HashSet;
 use comrak::nodes::{Ast, AstNode, NodeHtmlBlock, NodeValue};
 use comrak::{Arena, Options, format_html, markdown_to_html, parse_document};
 
-use crate::directive::{self, Args, Block, Node};
+use crate::directive::{self, Args, Block, FencedCode, Node};
 use crate::highlight::Highlighter;
 use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiLinkRef};
 
@@ -56,18 +56,12 @@ impl Default for MarkdownRenderer {
 impl Renderer for MarkdownRenderer {
     #[tracing::instrument(skip_all, fields(markdown_len = markdown.len()))]
     fn render(&self, markdown: &str, targets: &dyn LinkTargets) -> Rendered {
-        // Code fences are highlighted first (so their `filename=`/`highlight=`
-        // attributes survive), then `:::` directives, then the markdown body.
-        let (with_code, source_lines, code_blocks) = self.preprocess_code_blocks(markdown);
-        let (nodes, mut diagnostics) = directive::parse(&with_code);
-        let preprocessed = render_nodes(&nodes, &mut diagnostics);
-        // Diagnostics are found in the code-preprocessed text; report them against the
-        // markdown the author actually wrote.
-        for diagnostic in &mut diagnostics {
-            if let Some(&line) = source_lines.get(diagnostic.line - 1) {
-                diagnostic.line = line;
-            }
-        }
+        // Fences are parsed with the directives, so one scanner decides what is code and every
+        // diagnostic already carries the line the author wrote.
+        let (nodes, mut diagnostics) = directive::parse(markdown);
+        let code = document_code(&nodes);
+        let code_blocks = code.iter().map(|f| f.code_block()).collect();
+        let preprocessed = self.render_nodes(&nodes, &code, &mut diagnostics);
 
         let mut options = Options::default();
         options.extension.table = true;
@@ -237,20 +231,89 @@ fn collect_text<'a>(node: &'a AstNode<'a>) -> String {
 
 // ── Directive preprocessor ────────────────────────────────────────────────────
 
-/// Emit HTML for a parsed document. Text passes through untouched; directives are
+/// Emit HTML for a parsed document. Text passes through untouched; directives and fences are
 /// rendered from the tree, so nesting is resolved once, by the parser.
-fn render_nodes(nodes: &[Node], diagnostics: &mut Vec<Diagnostic>) -> String {
-    let mut out = String::new();
-    for node in nodes {
-        match node {
-            Node::Text(text) => out.push_str(text),
-            Node::Directive(block) => {
-                out.push_str(&render_directive(block, diagnostics));
-                out.push('\n');
+impl MarkdownRenderer {
+    fn render_nodes(
+        &self,
+        nodes: &[Node],
+        code: &[DocumentFence<'_>],
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> String {
+        let mut out = String::new();
+        for node in nodes {
+            match node {
+                Node::Text(text) => out.push_str(text),
+                Node::Directive(block) => {
+                    out.push_str(&render_directive(block, diagnostics));
+                    out.push('\n');
+                }
+                Node::Code(fenced) => {
+                    let run_index = code
+                        .iter()
+                        .find(|f| f.fenced.line == fenced.line)
+                        .and_then(|f| f.run_index);
+                    let attrs = parse_code_fence(&fenced.info);
+                    out.push_str(&self.render_code_block(attrs, &fenced.body, run_index));
+                    out.push('\n');
+                }
+            }
+        }
+        out
+    }
+}
+
+/// A fence found anywhere in the document, with its attributes and its place among the
+/// runnable ones.
+struct DocumentFence<'a> {
+    fenced: &'a FencedCode,
+    attrs: CodeFence,
+    /// The Run button names its block by position among the runnable ones, which is how
+    /// `runnable_code_blocks` numbers them when the API looks the source up.
+    run_index: Option<usize>,
+}
+
+impl DocumentFence<'_> {
+    fn code_block(&self) -> CodeBlock {
+        CodeBlock {
+            language: self.attrs.language.clone(),
+            filename: self.attrs.filename.clone(),
+            code: self.fenced.body.clone(),
+            runnable: self.attrs.runnable,
+        }
+    }
+}
+
+/// Every fence in document order, nested ones included, numbering the runnable ones.
+fn document_code(nodes: &[Node]) -> Vec<DocumentFence<'_>> {
+    fn collect<'a>(nodes: &'a [Node], out: &mut Vec<&'a FencedCode>) {
+        for node in nodes {
+            match node {
+                Node::Code(fenced) => out.push(fenced),
+                Node::Directive(block) => out.extend(block.code.iter()),
+                Node::Text(_) => {}
             }
         }
     }
-    out
+    let mut fences = Vec::new();
+    collect(nodes, &mut fences);
+    fences.sort_by_key(|f| f.line);
+    let mut runnable = 0;
+    fences
+        .into_iter()
+        .map(|fenced| {
+            let attrs = parse_code_fence(&fenced.info);
+            let run_index = attrs.runnable.then(|| {
+                runnable += 1;
+                runnable - 1
+            });
+            DocumentFence {
+                fenced,
+                attrs,
+                run_index,
+            }
+        })
+        .collect()
 }
 
 /// Render a container's children, reporting any child it doesn't understand.
@@ -1123,55 +1186,6 @@ fn render_meta_pills(body: &str) -> String {
 // ── Fenced code blocks (syntect) ──────────────────────────────────────────────
 
 impl MarkdownRenderer {
-    /// Replace ```` ```lang filename="…" highlight="…" ```` fences with the themed
-    /// `.code` layout, syntax-highlighted line by line via syntect.
-    /// Replace fenced code with highlighted HTML, and return a map from each output
-    /// line to the source line it came from.
-    ///
-    /// A fence collapses many source lines into a block of HTML, so without this map
-    /// every diagnostic after the first code block would point at the wrong line.
-    fn preprocess_code_blocks(&self, src: &str) -> (String, Vec<usize>, Vec<CodeBlock>) {
-        let mut out = String::with_capacity(src.len());
-        let mut source_line_of_output_line: Vec<usize> = Vec::new();
-        let mut code_blocks = Vec::new();
-        let mut runnable_count = 0;
-        let mut lines = src.lines().enumerate();
-
-        while let Some((index, line)) = lines.next() {
-            let source_line = index + 1;
-            let Some(info) =
-                directive::is_code_fence(line).then(|| line.trim_start().trim_start_matches('`'))
-            else {
-                out.push_str(line);
-                out.push('\n');
-                source_line_of_output_line.push(source_line);
-                continue;
-            };
-
-            let fence = parse_code_fence(info.trim());
-            let code = fence_body(&mut lines).join("\n");
-            code_blocks.push(CodeBlock {
-                language: fence.language.clone(),
-                filename: fence.filename.clone(),
-                code: code.clone(),
-                runnable: fence.runnable,
-            });
-            // The Run button names its block by position among the runnable ones, which is
-            // how `runnable_code_blocks` numbers them when the API looks the source up.
-            let run_index = fence.runnable.then(|| {
-                runnable_count += 1;
-                runnable_count - 1
-            });
-            let html = self.render_code_block(fence, &code, run_index);
-            // Every line the fence emits points back at its opening line.
-            let emitted = html.matches('\n').count() + 1;
-            out.push_str(&html);
-            out.push('\n');
-            source_line_of_output_line.extend(std::iter::repeat_n(source_line, emitted));
-        }
-        (out, source_line_of_output_line, code_blocks)
-    }
-
     fn render_code_block(&self, fence: CodeFence, code: &str, run_index: Option<usize>) -> String {
         let CodeFence {
             language,
@@ -1381,36 +1395,13 @@ fn parse_code_fence(info: &str) -> CodeFence {
     }
 }
 
-/// The lines of a fence after its opening line, up to (and consuming) the closing one.
-fn fence_body<'a>(lines: &mut impl Iterator<Item = (usize, &'a str)>) -> Vec<&'a str> {
-    let mut body = Vec::new();
-    for (_, line) in lines {
-        if directive::is_code_fence(line) {
-            break;
-        }
-        body.push(line);
-    }
-    body
-}
-
 /// Every fenced code block, in document order, without rendering anything.
 pub fn code_blocks(markdown: &str) -> Vec<CodeBlock> {
-    let mut blocks = Vec::new();
-    let mut lines = markdown.lines().enumerate();
-    while let Some((_, line)) = lines.next() {
-        if !directive::is_code_fence(line) {
-            continue;
-        }
-        let fence = parse_code_fence(line.trim_start().trim_start_matches('`').trim());
-        let code = fence_body(&mut lines).join("\n");
-        blocks.push(CodeBlock {
-            language: fence.language,
-            filename: fence.filename,
-            code,
-            runnable: fence.runnable,
-        });
-    }
-    blocks
+    let (nodes, _) = directive::parse(markdown);
+    document_code(&nodes)
+        .iter()
+        .map(|f| f.code_block())
+        .collect()
 }
 
 /// The fences marked `run="true"`, in document order, without rendering anything. The API
@@ -1688,6 +1679,33 @@ mod tests {
             MarkdownRenderer::new().render("```powershell\n# comment\n$x = 1\n```", &NoLinkTargets);
         assert!(!out.html.contains("text plain"), "{}", out.html);
         assert!(out.html.contains("comment"), "{}", out.html);
+    }
+
+    #[test]
+    fn a_diagnostic_after_a_fence_points_at_the_line_the_author_wrote() {
+        let md = "```rust\nlet a = 1;\nlet b = 2;\n```\n\n:::nope\nx\n:::\n";
+        let rendered = MarkdownRenderer::new().render(md, &crate::types::NoLinkTargets);
+        assert_eq!(rendered.diagnostics.len(), 1);
+        assert_eq!(rendered.diagnostics[0].line, 6);
+    }
+
+    #[test]
+    fn a_fence_that_shows_a_shorter_fence_renders_as_one_block() {
+        let md = "````md\n```rust\nfn main() {}\n```\n````\n";
+        let rendered = MarkdownRenderer::new().render(md, &crate::types::NoLinkTargets);
+        assert_eq!(rendered.code_blocks.len(), 1);
+        assert_eq!(rendered.code_blocks[0].code, "```rust\nfn main() {}\n```");
+    }
+
+    #[test]
+    fn run_buttons_number_the_runnable_fences_the_way_the_api_looks_them_up() {
+        let md = "```rust\nA\n```\n```rust run=\"true\"\nB\n```\n```rust run=\"true\"\nC\n```\n";
+        let rendered = MarkdownRenderer::new().render(md, &crate::types::NoLinkTargets);
+        assert!(rendered.html.contains(r#"data-run="0""#));
+        assert!(rendered.html.contains(r#"data-run="1""#));
+        let runnable = runnable_code_blocks(md);
+        assert_eq!(runnable.len(), 2);
+        assert_eq!(runnable[1].code, "C");
     }
 
     #[test]
