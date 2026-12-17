@@ -361,6 +361,26 @@ What is deliberately not planned, and why, is in [AGENT-PLAN.md §28](AGENT-PLAN
 11. **Published posts:** agent edits staged as proposals and published only by your own Save (recommended)?
 12. **Site-wide appearance and Home or Featured order:** proposal only (recommended)?
 
+### Decisions taken on 2026-12-17
+
+The owner answered "Do recommended approaches" to the list of open points, so the **recommended option of each open question is adopted**.
+If any of these was not meant, say so and it is reversed here and in the plan.
+
+| Q | Adopted |
+|---|---|
+| 1 | Rust only (already decided) |
+| 2 | No live code changes; agent-drafted pull requests for new primitives (plan §43) |
+| 3 | Existing interactive blocks first; sandboxed widgets only in phase 6 with their own ADR |
+| 4 | Animated SVG and the catalogue covers; no raster image model |
+| 5 | Hardened fetch plus provider search; no hosted Firecrawl for now |
+| 6 | No server memory for the reader helper |
+| 7 | Writer helper on for the owner when it ships, with its own share of the monthly cap; main model tier **balanced**, small model for cheap helpers |
+| 8 | The runner side may host a headless-browser **preview service** in phase 6 (separate service, no Docker socket on the API) |
+| 10 | Auto-apply for drafts: yes, off by default, with snapshot and Undo run |
+| 11 | Published posts: edits staged and published only by the owner's own Save; a **working copy** for live posts is adopted (plan §39) |
+| 12 | Site-wide appearance and Home or Featured order: proposal only |
+| extra | `:::steps` becomes a **new directive** (a procedure with a body per step), added with a board section first; fallback text is stored as `desc` on the directive; the first phase to start is **P0** |
+
 ## 9. Sources read for this document
 
 README snapshots of the thirteen repositories linked in §6; the Claude Agent SDK overview

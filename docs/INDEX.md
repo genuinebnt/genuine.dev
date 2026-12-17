@@ -37,6 +37,9 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | [AGENT-PLAN.md](AGENT-PLAN.md) | Agent build plan: every capability as a section with approach, place in the stack and phased checklist; performance budgets and benchmark gates; what is scoped out; reusable crates, 21 more writing features, AgentSpec and packs, concurrency engineering (§33 to §37). The screens are on the `Agent` board in `docs/redesign`. |
 | [AGENT-ARCHITECTURE.md](AGENT-ARCHITECTURE.md) | Agent design in diagrams: components, one run end to end, state machine, retrieval and corpus graph, workers, web MCP, data model, trust boundaries, UI action layer and motion. |
 | [AGENT-USE-CASES.md](AGENT-USE-CASES.md) | What the owner can ask the writing agent, request by request: tools, tier, phase, gaps. |
+| [AGENT-SPIKE.md](AGENT-SPIKE.md) | Agent P0 findings from reading dependency sources: rig-agent pause and cache points, migrator isolation, async traits, VM size. |
+| [AGENT-THREATS.md](AGENT-THREATS.md) | Agent threat model working copy with statuses and a review checklist. |
+| [AGENT-ROLLOUT.md](AGENT-ROLLOUT.md) | Agent rollout stages, exit checks, rollback and kill criteria. |
 | [PUBLISH-TO-GITHUB.md](PUBLISH-TO-GITHUB.md) | Setup and behaviour of the public GitHub mirror (Settings → Publish). |
 | [BLOG-PAGES-PLAN.md](BLOG-PAGES-PLAN.md) | **Planned, not built.** Six pages from the v5 mockup (series, archive, newsletter, topic page, like + GitHub-Discussions comments), preceded by aligning the blog with the genuinebasil.dev family look. Visual target: [mockups/blog-mockups-v6/](mockups/blog-mockups-v6/). |
 | [redesign/CODEBASE.md](redesign/CODEBASE.md) | **Proposed, not built (2026-12-13).** Multi-file code project block for posts: reader, editor, storage format and parser change, runnable projects, open questions. |
