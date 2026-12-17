@@ -15,3 +15,10 @@ thiserror = "2"
 [lints.rust]
 unsafe_code = "forbid"
 missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+dbg_macro = "deny"

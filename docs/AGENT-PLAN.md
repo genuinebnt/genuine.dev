@@ -654,6 +654,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] UI action layer core: registry, snapshot, editor core on actions, tier policy (§31)
 - [ ] Presence board approved; banner, ring, streamed edits, reduced-motion path (§32)
 - [ ] Performance: unbuffered stream, warm client, write-behind log, telemetry, B1 B2 B3 B5 B8 gates (§8)
+- [ ] Reference review actions (§59): ordered-message queue, duplicate-key refusal, hook precedence, invariants doc, give_up, wire-attempt cap, agentskills.io format
 - [ ] Extension ladder (§58): rungs 1 to 8 with approval and undo, change brief and validator, web vetting pipeline; rung 9 only on the owner's decision
 - [ ] Profiling and benchmark method: baselines with margins, allocation-count tests, `profile.profiling`, `docs/perf/` recipes, per-stage telemetry, flamegraph and numbers recorded (§57)
 - [ ] Reusable crates: `agent-core`, `agent-ports`, `agent-runtime`, `agent-spec`, `agent-pack`, `agent-testkit`, adapters; dependency check, host-word test, example host, wire-type export (§33)
@@ -2338,3 +2339,27 @@ This is the only way it could "build a new tool" without a code review round tri
 - [ ] P5 Web vetting pipeline (provenance, pin, static scan, capability summary, sandbox trial, rewrite as own skill); adversarial set of malicious skills and servers in CI; test that a changed hash disables the item
 - [ ] P6 Agent-opened pull request through a development agent from a brief; CI checks the brief's tests are present
 - [ ] P6 Rung 9 only if you choose it: WASM runtime in the runner, manifest and host-function allowlist, fuel and memory caps, escape and exhaustion tests, source-and-capabilities review screen
+
+## 59. What established harnesses taught us (reference review)
+
+Asked on 2026-12-18. Findings, sources and verdicts are in [AGENT-REFERENCES.md](AGENT-REFERENCES.md); this section is the checklist they produced. Items already done are ticked with the evidence.
+
+- [x] Tool panics fail only their own call (Swiftide R1); test in `agent-runtime` (2026-12-18)
+- [x] On resume, a tool with an effect and no recorded result is not run again, and the model is told (ADK ledger R5, interim until §22); test in `agent-runtime` (2026-12-18)
+- [x] Conformance suite for `RunStore`, run by the in-memory store (ADK R8); the Postgres adapter must run it too (2026-12-18)
+- [x] Clippy denies `unwrap`, `expect`, `panic`, `todo`, `dbg!` in non-test agent code, with `clippy.toml` allowing them in tests (2026-12-18)
+- [ ] P1 Queue a message that arrives mid-step and deliver it only at a step boundary; test: no user turn between a tool call and its result (R2)
+- [ ] P1 Refuse tool-call arguments with duplicate keys in the provider adapter; one parsed value is hashed, authorised, logged and run (R4)
+- [ ] P1 Log-consistency check on resume: refuse a log with a result for a call that was never made (R3)
+- [ ] P1 Test that no event or hook result can change role, policy or limits (R6)
+- [ ] P1 Hook results combine by "most restrictive wins" in a fixed order; property test over every ordering; a once-per-batch hook point; every hook mutation is written to the log (D1, R15)
+- [ ] P1 Result seam on tool hooks: deliver, revise or withhold; warning level for low severity; Luhn-checked card numbers in the scrubber (R11)
+- [ ] P1 `docs/AGENT-INVARIANTS.md`: numbered invariants, each citing the test that proves it; a CI script fails when a cited test is missing (R9)
+- [ ] P1 `give_up(reason)` built-in result with its own stop reason (R14)
+- [ ] P1 Total wire-attempt cap per step and per run across all retry layers, recorded in the trace (D2, §56)
+- [ ] P1 Skills use the agentskills.io front matter; `allowed-tools` only restricts; import and export; bounded archive extraction for anything pulled from the web (R12, §3, §58.3)
+- [ ] P2 Prefix policy for tools from mounted MCP servers (R13, §36)
+- [ ] P2 "Edit before allowing" and tool-fingerprint-bound standing approvals; re-trust when an owner-editable instruction changes (R7, §54)
+- [ ] P2 Conformance suites for the budget gate and the inbox, run by every adapter (R8)
+- [ ] P3 `cargo-deny`, `cargo-semver-checks` on importable crates, `cargo-mutants` on `agent-core`, `cargo-nextest`, `cargo doc` with warnings denied, in CI if the runner has them (§3 of AGENT-REFERENCES.md)
+- [ ] P3 Read `autoagents-core`, `adk-kernel` and `graph-flow` in depth and extend AGENT-REFERENCES.md; read the OpenAI Agents SDK and LangGraph pages that gave no detail

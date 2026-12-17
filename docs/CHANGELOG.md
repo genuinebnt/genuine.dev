@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent: reference review, extension ladder, hardening (plan §58, §59)
+- **`docs/AGENT-REFERENCES.md` and plan §59:** crates.io source of `swiftide-agents`, `adk-harness`, `adk-guardrail` and `adk-skill` was read, plus the Claude Agent SDK hooks and Pydantic AI retries pages; 15 code findings and 4 documentation findings with a verdict each. Pages that gave no detail (OpenAI Agents SDK, LangGraph) are stated as not assessed.
+- **Adopted at once in `agent-runtime`:** a panicking tool fails only its own call; a tool with an effect that was in flight at a crash is not run again on resume (the model is told); both tested. **In `agent-testkit`:** a `RunStore` conformance suite that every backend must pass.
+- **Code quality as a build failure:** every agent crate denies `unwrap`, `expect`, `panic`, `todo` and `dbg!` outside tests through clippy lints.
+- **Plan §58 (extension ladder):** what the assistant may build for itself, rung by rung, with the change brief for code, a fixed vetting pipeline for anything found on the web, and an optional sandboxed-tool lane that needs the owner's decision.
+
 ## 2026-12-18 — Agent build, batch 2: `agent-runtime` driver (plan §4, §13, §37.3)
 - **`backend/crates/agent-runtime`:** `Runtime::start` and `Runtime::resume`. Carries out the state machine's effects: asks the budget gate before every model call, streams the answer, runs server tools side by side under their own timeout and result-size cap, waits for the browser, the owner or the wall clock, and ends on Stop at any moment (also while the model is still thinking) or when the client goes away. Every event is logged with its messages in one row, so a run cut off mid-wait or mid-model-call resumes from its log without repeating a finished model call. 17 tests against the testkit's fakes.
 - **New ports:** `Admission` (budget gate), `Inbox` (outside events for a run), `ChunkSink::effect` (tells an adapter to ask the browser or the owner); `StepRecord` now holds an event plus its messages. Testkit gains a scripted gate and inbox and a recording sink.

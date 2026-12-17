@@ -16,13 +16,16 @@ use agent_core::hash::hash_value;
 use agent_core::run::{Reject, Waiting};
 use agent_core::tool::{Registry, RegistryError, Site};
 use agent_core::{
-    CallId, Config, Event, Message, Part, Role, Run, RunId, RunState, ToolCall, ToolDescriptor,
-    ToolErrorClass, ToolName, ToolOutcome, step,
+    CallId, Config, Event, Idempotency, Message, Part, Role, Run, RunId, RunState, ToolCall,
+    ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome, step,
 };
 use agent_ports::{
     Admission, Admit, BoxFuture, ChunkSink, Clock, Inbound, Inbox, ModelPort, ModelRequest,
     RunStore, StepRecord, StoreError, Tool, ToolContext, ToolError, ToolOutput,
 };
+use std::panic::AssertUnwindSafe;
+
+use futures_util::FutureExt;
 use futures_util::stream::{FuturesUnordered, StreamExt};
 use serde_json::json;
 
@@ -179,14 +182,28 @@ where
                 }
             }
         }
-        let queue = outstanding(&run, last_model_call);
-        let state = State {
+        let interrupted = interrupted_calls(&run, config);
+        let queue = outstanding(&run, last_model_call, &interrupted);
+        let mut state = State {
             run,
             messages,
             seq: records.len() as u64,
             queue,
             backlog: VecDeque::new(),
         };
+        // A tool with an effect may already have run before the crash, and nothing records whether it did, so it is
+        // reported to the model as interrupted instead of being run a second time.
+        for call in interrupted {
+            let error = ToolError {
+                class: ToolErrorClass::Unavailable,
+                message: format!(
+                    "{} was interrupted before its result was recorded and has an effect, so it was not run again",
+                    call.tool
+                ),
+            };
+            let (event, messages) = tool_event(self.clock.now_ms(), &call.id, Err(error));
+            self.apply_own(config, &mut state, event, messages).await?;
+        }
         self.drive(config, state, inbox, sink).await
     }
 
@@ -421,17 +438,22 @@ where
                 idempotency_key: format!("{run}:{}", call.id.as_str()),
             };
             let limit = Duration::from_millis(u64::from(descriptor.timeout_ms));
-            let result =
-                match tokio::time::timeout(limit, tool.call(context, call.args.clone())).await {
-                    Ok(result) => result.and_then(|output| within_cap(output, descriptor)),
-                    Err(_) => Err(ToolError {
-                        class: ToolErrorClass::Timeout,
-                        message: format!(
-                            "{} took longer than {} ms",
-                            call.tool, descriptor.timeout_ms
-                        ),
-                    }),
-                };
+            // A tool that panics must fail its own call, not the run or the request around it.
+            let guarded = AssertUnwindSafe(tool.call(context, call.args.clone())).catch_unwind();
+            let result = match tokio::time::timeout(limit, guarded).await {
+                Ok(Ok(result)) => result.and_then(|output| within_cap(output, descriptor)),
+                Ok(Err(_panic)) => Err(ToolError {
+                    class: ToolErrorClass::Failed,
+                    message: format!("{} panicked", call.tool),
+                }),
+                Err(_) => Err(ToolError {
+                    class: ToolErrorClass::Timeout,
+                    message: format!(
+                        "{} took longer than {} ms",
+                        call.tool, descriptor.timeout_ms
+                    ),
+                }),
+            };
             (call, result)
         })
     }
@@ -493,8 +515,30 @@ fn within_cap(output: ToolOutput, descriptor: &ToolDescriptor) -> Result<ToolOut
     Ok(output)
 }
 
+/// Server calls that were in flight at the crash and have an effect: running them again could do it twice.
+fn interrupted_calls(run: &Run, config: &Config) -> Vec<ToolCall> {
+    if run.state.is_terminal() {
+        return Vec::new();
+    }
+    run.pending
+        .values()
+        .filter(|pending| pending.waiting == Waiting::Server)
+        .filter(|pending| {
+            config
+                .registry
+                .get(&pending.call.tool)
+                .is_some_and(|tool| tool.idempotency == Idempotency::Keyed)
+        })
+        .map(|pending| pending.call.clone())
+        .collect()
+}
+
 /// What still has to happen after replaying a log: a model call in flight, and server tools without a result.
-fn outstanding(run: &Run, last_model_call: Option<Effect>) -> VecDeque<Effect> {
+fn outstanding(
+    run: &Run,
+    last_model_call: Option<Effect>,
+    interrupted: &[ToolCall],
+) -> VecDeque<Effect> {
     let mut effects = VecDeque::new();
     if run.state.is_terminal() {
         return effects;
@@ -506,7 +550,7 @@ fn outstanding(run: &Run, last_model_call: Option<Effect>) -> VecDeque<Effect> {
         }));
     }
     for pending in run.pending.values() {
-        if pending.waiting == Waiting::Server {
+        if pending.waiting == Waiting::Server && !interrupted.contains(&pending.call) {
             effects.push_back(Effect::RunTool {
                 call: pending.call.clone(),
                 site: Site::Server,

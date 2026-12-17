@@ -54,6 +54,7 @@ mod tests {
 
     const COMMITTED: &str = include_str!("../contract/agent-wire.schema.json");
 
+    #[allow(clippy::expect_used)] // test helper
     fn rendered() -> String {
         let mut text = serde_json::to_string_pretty(&wire_schema()).expect("schema serialises");
         text.push('\n');

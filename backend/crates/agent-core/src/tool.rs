@@ -156,6 +156,7 @@ pub mod testing {
     use serde_json::json;
 
     /// A descriptor with sensible limits for tests.
+    #[allow(clippy::expect_used)] // test helper: a bad literal name is a bug in the test, so panicking is right
     pub fn descriptor(name: &str, effect: EffectClass, site: Site) -> ToolDescriptor {
         ToolDescriptor {
             name: ToolName::new(name).expect("valid test tool name"),

@@ -4,6 +4,8 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+pub mod conformance;
+
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -266,7 +268,7 @@ impl ChunkSink for RecordingSink {
 
 #[cfg(test)]
 mod tests {
-    use agent_core::{EffectClass, ErrorClass, Event, Site, Usage};
+    use agent_core::{EffectClass, ErrorClass, Site, Usage};
     use agent_ports::NullSink;
     use serde_json::json;
     use uuid::Uuid;
@@ -277,43 +279,9 @@ mod tests {
         RunId(Uuid::nil())
     }
 
-    fn record(seq: u64) -> StepRecord {
-        StepRecord::from_event(seq, &Event::Tick { now_ms: seq }).expect("serialises")
-    }
-
     #[tokio::test]
-    async fn the_store_appends_in_order_and_loads_back() {
-        let store = InMemoryRunStore::new();
-        store.append(run_id(), record(0)).await.expect("first");
-        store.append(run_id(), record(1)).await.expect("second");
-        let loaded = store.load(run_id()).await.expect("loads");
-        assert_eq!(loaded.iter().map(|r| r.seq).collect::<Vec<_>>(), vec![0, 1]);
-    }
-
-    #[tokio::test]
-    async fn the_store_refuses_a_duplicate_sequence_number() {
-        let store = InMemoryRunStore::new();
-        store.append(run_id(), record(0)).await.expect("first");
-        assert_eq!(
-            store.append(run_id(), record(0)).await,
-            Err(StoreError::DuplicateSeq {
-                run: run_id(),
-                seq: 0
-            })
-        );
-    }
-
-    #[tokio::test]
-    async fn the_store_refuses_a_gap() {
-        let store = InMemoryRunStore::new();
-        assert_eq!(
-            store.append(run_id(), record(2)).await,
-            Err(StoreError::Gap {
-                run: run_id(),
-                expected: 0,
-                got: 2
-            })
-        );
+    async fn the_in_memory_store_passes_the_run_store_conformance_suite() {
+        conformance::run_store_conformance(&InMemoryRunStore::new()).await;
     }
 
     #[tokio::test]

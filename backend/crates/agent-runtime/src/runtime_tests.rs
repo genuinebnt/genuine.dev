@@ -838,3 +838,100 @@ async fn resuming_a_run_with_no_log_is_an_error() {
 
     assert!(matches!(result, Err(DriverError::EmptyLog(_))));
 }
+
+#[tokio::test]
+async fn a_tool_that_panics_fails_its_own_call_and_the_run_goes_on() {
+    let tool: Arc<dyn Tool> = Arc::new(FnTool::new(
+        descriptor("read_post", EffectClass::Read, Site::Server),
+        |_| -> Result<ToolOutput, ToolError> { panic!("a bug in a tool") },
+    ));
+    let tools = tools(vec![tool]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([
+        answer("", vec![call("c1", "read_post", json!({}))]),
+        answer("done", vec![]),
+    ]);
+    let runtime = runtime(
+        tools,
+        model,
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let mut inbox = ScriptedInbox::then_silent([]);
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done);
+    assert_eq!(
+        tool_result_parts(&finished.messages)[0].1["error"],
+        "failed"
+    );
+}
+
+#[tokio::test]
+async fn a_tool_with_an_effect_that_was_in_flight_at_the_crash_is_not_run_again() {
+    let store = Arc::new(InMemoryRunStore::new());
+    let effectful = || descriptor("propose_edit", EffectClass::Propose, Site::Server);
+    let hanging = tools(vec![Arc::new(SlowTool(effectful()))]);
+    let config = config(&hanging, Limits::default());
+    let first = runtime(
+        hanging,
+        ScriptedModel::new([answer("", vec![call("c1", "propose_edit", json!({}))])]),
+        store.clone(),
+        ScriptedAdmission::default(),
+    );
+    let cut_off = tokio::time::timeout(
+        std::time::Duration::from_millis(50),
+        first.start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        ),
+    )
+    .await;
+    assert!(cut_off.is_err(), "the first process never finished");
+
+    let runs = Arc::new(AtomicUsize::new(0));
+    let seen = runs.clone();
+    let counting: Arc<dyn Tool> = Arc::new(FnTool::new(effectful(), move |_| {
+        seen.fetch_add(1, Ordering::SeqCst);
+        Ok(ToolOutput::content(json!({})))
+    }));
+    let second = runtime(
+        tools(vec![counting]),
+        ScriptedModel::new([answer("done", vec![])]),
+        store,
+        ScriptedAdmission::default(),
+    );
+    let finished = second
+        .resume(
+            run_id(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("resumes");
+
+    assert_eq!(
+        runs.load(Ordering::SeqCst),
+        0,
+        "the effect was not repeated"
+    );
+    assert_eq!(finished.run.state, RunState::Done);
+    assert_eq!(
+        tool_result_parts(&finished.messages)[0].1["error"],
+        "unavailable"
+    );
+}
