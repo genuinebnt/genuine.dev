@@ -763,3 +763,218 @@ flowchart TB
 **Reading it.** Because each run owns its state, there is no lock around run state to contend on. CPU-bound work never runs on async
 workers, so the event loop stays responsive (B14). When an interactive request waits, background runs are cancelled at their next
 step boundary and resume later from the log. A dropped browser connection cancels everything the run started.
+
+## 17. Insights pipeline
+
+Facts from SQL and Rust, words from the model, one table every screen reads (plan §38).
+
+```mermaid
+flowchart LR
+  subgraph SRC["Sources (rollups and indexes, never raw events on a request)"]
+    D1["documents, revisions"]
+    D2["analytics rollups,<br/>referrers, searches"]
+    D3["links graph, embeddings,<br/>claims"]
+    D4["ops: backups, spend,<br/>deploys, errors"]
+    D5["assistant: runs, proposals,<br/>evals"]
+  end
+  EV["domain_events<br/>(saved, published, ...)"] --> DET
+  SRC --> DET["Detectors<br/>deterministic, per-detector time limit,<br/>background priority class"]
+  DET --> FACTS["Facts<br/>numbers with the query that made them"]
+  FACTS --> RANK["Rank, dedupe by key,<br/>suppress, min sample"]
+  RANK --> TBL[("insights<br/>state, valid_until")]
+  TBL --> PH["Phrasing<br/>template (AI off) or model,<br/>cached by hash of facts"]
+  PH --> VER{"Number and post<br/>verifier"}
+  VER -->|every number in facts| OUT["Insight text"]
+  VER -->|not| TPL["Fixed template"]
+  OUT --> S["Surfaces<br/>home, Library, Analytics chip,<br/>editor list, Graph, Calendar,<br/>Settings banner, inbox, ⌘K"]
+  TPL --> S
+  S --> ACT["Owner action<br/>deep link or prepared run<br/>(proposals, never applied alone)"]
+  ACT --> EVT[("insight_events")]
+  S --> EVT
+  EVT --> LEARN["Acted-on rate per detector<br/>demote or suggest turning off"]
+  LEARN --> RANK
+```
+
+## 18. The write path with the additive data changes
+
+What changes in the blog's own model, and what does not (plan §39). The document stays one mutable row with snapshots; the new parts
+are a version check, provenance, and a single "something changed" event inside the same transaction.
+
+```mermaid
+flowchart TB
+  subgraph WRITERS["Anything that changes a document"]
+    W1["Editor save<br/>(owner)"]
+    W2["Accept a proposal<br/>(editor applies)"]
+    W3["Restore revision"]
+    W4["Importer, seeder,<br/>backup restore"]
+  end
+  WRITERS --> REPO["Repository: save / lifecycle<br/>one transaction"]
+  REPO --> CAS{"version =<br/>expected_version?"}
+  CAS -->|no| CONF["Conflict response<br/>editor shows 'changed elsewhere'"]
+  CAS -->|yes| TX
+  subgraph TX["Same transaction"]
+    DOC[("documents<br/>version + 1")]
+    REV[("document_revisions<br/>source, run_id")]
+    EVT[("domain_events<br/>append-only")]
+    OB[("outbox<br/>email intents")]
+  end
+  EVT --> C1["Consumer: link index"]
+  EVT --> C2["Consumer: embeddings"]
+  EVT --> C3["Consumer: claims index"]
+  EVT --> C4["Consumer: insights"]
+  EVT --> C5["Consumer: GitHub mirror,<br/>feeds, cache"]
+  CUR[("event_cursors<br/>one per consumer")] -.-> C1
+  CUR -.-> C2
+  CUR -.-> C3
+  CUR -.-> C4
+  RUN["Agent run start"] -->|pin snapshot| REV
+  UNDO["Undo run"] -->|restore pinned revision<br/>= the compensation| REPO
+```
+
+## 19. Chat: a conversation is a thread of runs
+
+One thread model behind four views; the transcript is a join, not a copy (plan §41).
+
+```mermaid
+erDiagram
+  ai_conversations ||--o{ ai_messages : has
+  ai_messages ||--o| ai_messages : "parent (branch)"
+  ai_messages }o--o| agent_runs : "run_id"
+  agent_runs ||--o{ agent_steps : "append-only log"
+  agent_runs ||--o{ agent_proposals : produces
+  agent_runs ||--o{ agent_artifacts : "handles"
+  ai_conversations {
+    uuid id
+    text scope "global or document"
+    uuid document_id
+    text mode "ask edit auto"
+    bool pinned
+    timestamptz archived_at
+    text summary
+    text agent_spec
+  }
+  ai_messages {
+    uuid id
+    uuid conversation_id
+    text role
+    text content
+    uuid run_id
+    uuid parent_message_id
+    jsonb attachments
+    timestamptz queued_at
+  }
+  agent_steps {
+    uuid run_id
+    int seq "resume from last seq"
+    text kind
+    jsonb payload
+  }
+```
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant O as Owner
+  participant UI as Chat view (page, tab, ⌘K, phone)
+  participant API as Thread API
+  participant R as Run actor
+  participant L as agent_steps log
+  O->>UI: types, mentions a post, presses ⌘Enter
+  UI->>API: send(conversation, text, mode, tier)
+  API->>L: append message, start or continue run
+  API-->>UI: stream, each event has seq
+  R->>L: steps, tool calls, proposals
+  L-->>UI: step lines, text, proposal cards
+  O--xUI: closes the tab
+  Note over R,L: the run keeps going
+  O->>UI: reopens
+  UI->>API: attach(conversation, last_seq)
+  API->>L: read from last_seq
+  L-->>UI: missed events, then live
+  O->>UI: edits an earlier message
+  UI->>API: send(parent_message_id)
+  Note over API,L: a branch: new run forks from the log
+```
+
+## 20. Settings map
+
+Where each agent setting lives, and what each section can and cannot do (plan §42).
+
+```mermaid
+flowchart LR
+  subgraph SET["Settings → AI"]
+    direction TB
+    S1["1 Overview<br/>master switch, spend, pause all"]
+    S2["2 Features<br/>switches per place"]
+    S3["3 Models and routing<br/>role to model, fallbacks, prices"]
+    S4["4 Limits and budgets<br/>per run, per feature, alerts, at the cap"]
+    S5["5 Permissions<br/>tier table, kill switches, allowlists"]
+    S6["6 Memory<br/>approvals, style sheet, forget"]
+    S7["7 Agents and skills<br/>specs, versions, instructions"]
+    S8["8 Tools and MCP<br/>packs, servers, tokens"]
+    S9["9 Insights"]
+    S10["10 Presence and motion"]
+    S11["11 Chat"]
+    S12["12 Data and privacy"]
+    S13["13 Quality<br/>evals"]
+    S14["14 Capacity"]
+  end
+  SET --> VAL["AgentSettings<br/>typed, validated on the server"]
+  VAL --> STORE[("site_settings<br/>agent_settings")]
+  VAL --> AUD[("audit_events<br/>who, what, previous value")]
+  STORE --> SWAP["Atomic swap<br/>no restart"]
+  SWAP --> POL["Policy table, routing,<br/>limits, kill switches"]
+  POL --> RT["Run actors read it<br/>on every call"]
+  S8 --> TOK[("agent_tokens<br/>hashed, scoped")]
+  POL -.->|can only reduce power,<br/>never add a tool for publish,<br/>delete, send, deploy| NEVER["Hard limits in code"]
+```
+
+## 21. Adding a directive: one entry, derived everything
+
+Why a new `:::` block is supported by the agent without extra work (plan §34.0.1).
+
+```mermaid
+flowchart TB
+  E["Registry entry<br/>name, since, summary, when_to_use,<br/>args, children, example, a11y, fallback, design"]
+  E --> R["Renderer dispatch<br/>and codec parser"]
+  E --> SCH["propose_block schema<br/>(oneOf case)"]
+  E --> IDX["Prompt index line<br/>fixed order, cache-stable"]
+  E --> DESC["describe_directive(name)<br/>full entry on demand"]
+  E --> LINT["Linter rules<br/>and repairs"]
+  E --> MENU["Slash menu,<br/>block picker, preview"]
+  E --> FB["Fallbacks: plain text,<br/>feeds, print, Dev.to"]
+  E --> AUD["A11y, motion and<br/>design verifiers"]
+  E --> EVAL["Generated eval case<br/>from the example"]
+  E --> MAN["UI manifest and docs"]
+  CI{"CI: entry complete,<br/>example parses, renders,<br/>lints clean, eval passes"}
+  EVAL --> CI
+  R --> CI
+  CI -->|fail| BLOCK["Build fails"]
+```
+
+## 22. Adding new functionality: three lanes
+
+How a new block, recipe or skill gets into the product, and where the agent stops (plan §43).
+
+```mermaid
+flowchart TB
+  O["You: 'I want a pros and cons block'"] --> A["Assistant drafts a registry entry<br/>name, args, example, a11y, fallback"]
+  A --> V["Entry validator<br/>(same checks as CI, pure Rust)"]
+  V -->|incomplete| A
+  V --> Q{"Can it be built from<br/>existing blocks?"}
+  Q -->|yes: Lane A| T["Template of Markdown and<br/>registered directives,<br/>name prefixed x-"]
+  T --> P["Preview: light, dark, phone<br/>design and a11y verifiers"]
+  P --> AC{"You accept?"}
+  AC -->|yes| DB[("custom_directives")]
+  DB --> PRE["Pre-expansion at render<br/>depth 3, size cap, no raw HTML"]
+  PRE --> LIVE["Live now, in editor and site,<br/>agent supports it at once"]
+  Q -->|no: Lane B needs new markup or behaviour| BR["Directive brief<br/>(complete registry entry + acceptance tests)"]
+  BR --> PREP["Prepare only: copy, or prefilled<br/>issue or branch dialog; you press"]
+  PREP --> DEV["Development agent on a branch<br/>renderer, SCSS, codec, board, parity"]
+  DEV --> CI{"CI: one-entry rule,<br/>generated agent eval"}
+  CI -->|pass| REV["You review and merge"]
+  REV --> DEP["Normal deploy"]
+  DEP --> LIVE
+  Q -->|interactive: Lane C| W["Sandboxed widget<br/>tests pass first, no network"]
+  W --> P
+```

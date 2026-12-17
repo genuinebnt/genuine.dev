@@ -602,7 +602,7 @@ omission is a decision and not an oversight.
 | Not planned | Why | What would bring it back |
 |---|---|---|
 | Tools for publish, unpublish, delete, schedule, send newsletter, deploy, keys, host access | Permanently out by design: the agent cannot be tricked into what it cannot call. | Nothing. The owner does these. |
-| Changing the running app's **code** live (driving the UI through actions is in scope, §31) | There is no undo for it. Presentation settings and agent-drafted PRs cover the need. | A rollback design and its own ADR (P6). |
+| Changing the running app's **code** live (driving the UI through actions is in scope, §31; new blocks from data and drafted pull requests are in scope, §43) | There is no undo for it. Custom blocks from data and reviewed pull requests cover the need. | A rollback design and its own ADR (P6). |
 | Raster image generation for header images | A second provider and bill, and output that will not match the design language. Animated SVG and the 349-entry cover catalogue fit the brief. | The owner says yes: becomes a P6 item with its own cap. |
 | Per-reader server memory for the reader helper | Readers have no identity (ADR-081 is only proposed) and the privacy rule is that nothing else about the reader leaves. | ADR-081 accepted. |
 | A Python service, PyO3, or any listed framework as a dependency | Decided in AGENT-COMPANION.md §3 and §6. | A capability with no Rust equivalent that is worth a service. |
@@ -617,6 +617,8 @@ omission is a decision and not an oversight.
 | Hand-written SIMD intrinsics or `unsafe` in the agent crates | The crates forbid unsafe; SIMD comes through safe dependencies only (§37.5). | Never in these crates. |
 | A public crates.io release now | Stage 1 keeps the crates in this repo with `publish = false`; the API must settle first (§33). | Owner decides licence and name after P2. |
 | Spawning local MCP servers (stdio) from the API | Spawning processes from the web process is a security hole. Only HTTP MCP servers are mounted. | A sandboxed runner that hosts them. |
+| Per-reader insights, benchmarks against other blogs, virality prediction | No reader identity (ADR-081 only proposed), no outside data source, and no honest model of it (§38). | Reader accounts, or a real data source. |
+| Insights that act by themselves | Each insight offers a prepared action; the owner presses it (same rule as proposals). | Never. |
 
 ## 29. Master checklist by phase
 
@@ -630,6 +632,8 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] `rmcp` licence confirmed (before P5)
 - [ ] ADR-110 updated with the findings
 - [ ] Reusable-crate questions (async traits, migrator, schema export), VM architecture and cores, TOML specs (§33, §36, §37)
+- [ ] Which analytics data exists for insight detectors; what `brief.rs` and `analytics.rs` give the engine (§38)
+- [ ] Every place a document is written, listed (§39)
 
 **P1 Harness core**
 - [ ] Boards drawn and approved for runs, trace, proposals and settings (ground rules)
@@ -652,6 +656,12 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Block diff for one block, `/ai` menu, directive linter as proposal verifier, metadata card, deterministic review checks, alt and heading audit (§34: W1, W2, W6, W7, W9, W11, W21)
 - [ ] Concurrency core: run actors, CPU pool, deadlines and token tree, priority queue, memory governor, group commit, partial tool-arg parser, `loom`, B12 B14 B15 B16 (§37)
 - [ ] Fault-injection scheduler, property tests, upcasters, kill switches (§35)
+- [ ] Insights: `agent-insights` crate, three tables, eight detectors on today's data, Library card and admin home as surfaces, templates with AI off, board approved (§38)
+- [ ] Data model: `documents.version` with conflict on save, revision `source` and `run_id`, `domain_events` and cursors, text-quote anchors (§39)
+- [ ] Chat as threads of runs: new columns, send, resumable stream, queue and stop, editor tab view; old chat replaced (§41)
+- [ ] Registry entry validator usable on its own (§43)
+- [ ] Capability types, typed prompts, record and replay, coaching mode (§44)
+- [ ] Settings → AI in sections: Overview, Features, Limits and budgets, Permissions, Data and privacy; typed `AgentSettings`, live swap, audit (§42)
 
 **P2 Context, memory, RAG**
 - [ ] Context assembler and compaction (§11)
@@ -664,6 +674,9 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Multi-block and side-by-side diffs, Tweak; related posts and wikilinks; claim extractor on own site; slug, OG, SERP preview (§34: W1, W3, W5, W6)
 - [ ] Single-flight, cache hierarchy, `blake3`, `aho-corasick` scrubber, vectorised re-rank gated by B13, prompt segments (§37)
 - [ ] Hash-chained log, cost attribution per feature (§35)
+- [ ] Insights in context: analytics, editor list, graph, calendar, settings banners, ⌘K; analytics, graph, overlap and gap detectors; `list_insights` tool (§38)
+- [ ] Link index and embeddings moved onto event consumers, projector versions and rebuilds, metadata registry; working copies if the owner agrees (§39)
+- [ ] Assistant page, history search, branches, context drawer, ⌘K promotion; Models and routing, Memory, Chat settings (§41, §42)
 
 **P3 Design language and assets**
 - [ ] UI manifest generator with CI staleness check; `describe_ui` (§2, §9)
@@ -691,6 +704,9 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Run-all code blocks, state explorer, contradiction judge and claim index, LLM review, scrollytelling after approval (§34: W4, W5, W7, W17, W18)
 - [ ] Specs for `verifier`, `researcher`, `coder`; eval gates; prompt registry; policy dry run; golden traces; `agentctl` (§35, §36)
 - [ ] Adaptive concurrency, load shedding, hedged reads, map-reduce, candidate race, chaos in CI (§37)
+- [ ] Insights learning from dismissals; contradiction, outdated and dead-link detectors (§38)
+- [ ] Evals page, policy dry-run preview, Capacity page, thread-to-draft (§41, §42)
+- [ ] Custom blocks from data (`custom_directives`, pre-expansion, limits, "Create a block" recipe), custom skills, recipes and specs as data (§43)
 
 **P5 Outside world**
 - [ ] Credential broker; MCP token model (§24)
@@ -703,6 +719,9 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Pack `web`; MCP mount with pinned schemas and expose of chosen packs; owner approval screen for changed schemas (§36)
 - [ ] Live claim verification and GitHub read-only diff import with repo allowlist (§34: W3, W13)
 - [ ] Extraction decision, licence, `cargo-semver-checks`, `docs/AGENT-CRATES.md` (§33)
+- [ ] Insights MCP resource; optional weekly owner email (§38)
+- [ ] Tools and MCP settings with access tokens; GitHub and fetch allowlists (§42)
+- [ ] Prepare directive pull request (brief, copy, prefilled dialog) (§43)
 
 **P6 Optional, each with an ADR**
 - [ ] Sandboxed iframe widgets (§12)
@@ -710,6 +729,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Sandboxed code tools (§27)
 - [ ] Agent-opened PRs for new motifs and UI
 - [ ] Preview service with headless browser, signed preview link, screenshot critique, axe pass (§34: W20, W21)
+- [ ] Agent-opened pull requests through a development agent for new primitives (§43)
 - [ ] Sandboxed interactive widgets with tests (§34: W12)
 
 ## 30. Risks and what would change the plan
@@ -883,6 +903,63 @@ linter, the feed output and the agent's `propose_block` schema are all generated
 - [ ] P1 Build step exports `directives.json` into the UI manifest; CI fails on drift
 - [ ] P3 Slash menu generated from the registry (no hand-written list)
 - [ ] P3 Owner decisions applied: `steps`, `diff`, fallback form; each new directive gets a board section, parity case, codec and renderer entry
+
+### 34.0.1 Adding a directive: one entry, and the agent supports it
+
+The owner's rule (2026-12-14): **any new `:::` directive must be supported by the agent with ease.** The way to guarantee it is that
+there is nothing separate to update. A directive exists only as an entry in the registry (34.0), and everything the agent needs is
+**derived** from that entry. A person adding a directive writes the entry and the renderer function; nothing in prompts, skills, tool
+schemas, the slash menu, the linter or the evals is edited by hand.
+
+**What one registry entry carries**
+
+| Field | What it is for |
+|---|---|
+| `name`, `since` (renderer version) | Dispatch; "this appeared in version N" so old documents are never reinterpreted |
+| `summary` (one line) and `when_to_use` | The agent's short index and its judgement ("use for a warning the reader must not miss") |
+| `args` | Typed arguments: variant list, quoted title, flags, ranges; the **JSON Schema** is generated from this |
+| `children`, `body` kind, `nesting` limit | Allowed children (`tabs` takes `tab`), body Markdown or none, maximum depth |
+| `example` (one or more) | A real, valid snippet. It is the doc, the test, the few-shot for the model and the eval seed |
+| `a11y` | Text alternative required (`desc` for diagrams), keyboard needs, motion declared (animates or not) |
+| `fallback` | Plain-text and feed rendering, and the Dev.to Markdown conversion (§34 W8, W19) |
+| `design` | Which tokens it may use (for the verifier that rejects raw hex and off-scale strokes) |
+| `tier` | Block kind only; the agent can always **propose** it, never publish it |
+
+**What is generated from it, with no hand edit**
+
+1. The renderer dispatch and the codec's parser (the hard-coded `match name` is replaced, §34.0).
+2. The **`propose_block` schema**: a new case in the `oneOf` with the entry's argument schema, so arguments cannot be invalid (W9).
+3. The agent's **directive index** in its system prompt: one line per directive, built at compile time, in a fixed order so the prompt
+   cache stays valid. The full entry (arguments, children, example) is fetched **on demand** by `describe_directive(name)`, so a
+   directive costs about one line of prompt, however many there are.
+4. The **linter** rules and the deterministic repairs (W11): required arguments, unknown variant, children, nesting.
+5. The **slash menu** and the editor's block picker, with the example as the preview.
+6. The **text fallbacks** (plain text, feeds, print, cross-posts).
+7. The **accessibility and motion audit** rules (W21) and the **design verifier** token checks.
+8. **Eval cases**: the example is run through the writer agent ("add a `<name>` block saying …") and must parse, lint clean and pass the
+   verifiers; this is generated, so a directive the model cannot produce correctly fails CI instead of failing the owner later.
+9. The **UI manifest** entry (`ui-manifest.json`) and its documentation page.
+
+**The CI rule (cannot be skipped).** A directive without a complete entry fails the build: missing `example`, `a11y`, `fallback` or an
+example that does not parse and render. The renderer has no code path for a name that is not in the registry, so "added the renderer but
+forgot the agent" is not possible. A change to an entry's arguments is a **version bump** with a note: old documents keep rendering by
+`since`, and the linter offers a repair for the old form.
+
+**What the agent does when it meets what it does not know.** An unknown `:::name` in an existing post is **kept untouched** (the renderer
+already renders only its body and reports a diagnostic); the agent does not rewrite it, and says so. A directive in the registry that the
+current model has never seen is handled by `describe_directive` and the example, which is why they are mandatory.
+
+**Definition of done for a new directive** (add to the pull-request template and `CLAUDE.md`):
+registry entry complete; renderer function; board section approved; parity case; codec round trip test; fallback and a11y written;
+`just agent-evals directives` passes for it. Nothing else.
+
+- [ ] P1 Registry entry type with all fields above; renderer and codec read it; the hard-coded dispatch deleted
+- [ ] P1 CI check: every entry complete, every example parses, renders and lints clean; no renderer path for an unregistered name
+- [ ] P1 Generated `directives.json` and the compile-time directive index for the prompt (fixed order); `describe_directive` tool
+- [ ] P1 Eval generator: one case per entry from its example; runs offline against the recorded model and live on request
+- [ ] P3 `propose_block` schema, slash menu, block picker, fallbacks, a11y and design rules all read the registry
+- [ ] P3 Pull-request template and `CLAUDE.md` gain the definition of done above
+- [ ] P3 Versioning: `since` honoured by renderer and linter; a repair for each retired form; test with a document written under an old version
 
 ### 34.1 Features
 
@@ -1160,3 +1237,450 @@ process: one author, one VM, one binary (§0).
 - [ ] P4 `simd-json` only if a benchmark of large payloads justifies it
 - [ ] P4 Chaos in CI (slow Postgres, slow provider, full queue) and the recovery assertions
 - [ ] P5 Per-MCP-server concurrency limits and timeouts under the scheduler
+
+## 38. Insights throughout the application
+
+The owner asked (2026-12-14) for agent insights **throughout the app**, not only inside the assistant panel. An insight is a short,
+evidence-backed observation that appears where you are already looking, with a next step you can take in one click. Today there is
+one seed of this: the Library's "This week" card (`backend/src/api/ai/brief.rs`), which already follows the right rule: **the model may
+only mention what the document facts contain, so no card names a post the owner cannot see.** This section turns that one card into
+a small engine that every screen can read.
+
+**Principles**
+
+1. **Facts from SQL and Rust, words from the model.** Detectors are deterministic and cheap. The model only phrases and, on request,
+   explains. A verifier checks that **every number and every post named in the text appears in the facts**; if not, a fixed template
+   is shown instead.
+2. **Works with AI off.** Each detector has a template headline and body, so insights show with no model key and cost nothing. The
+   model improves wording and ranking, nothing more.
+3. **No insight without evidence and a next step.** Each shows the numbers behind it (one click) and a prepared action: a deep link,
+   or a prepared assistant run that opens as proposals (T1). Nothing is applied by itself.
+4. **Quiet by design.** At most three per surface, ranked by value times confidence times freshness; never during typing; dismissing
+   one remembers it; snooze; per-detector off switch; a detector that is acted on under 10% of the time over 30 days is shown for
+   demotion. No vanity metrics, no streaks, no congratulations.
+5. **Honest about small numbers.** A personal blog has small counts. Statistical detectors need a minimum sample and a robust baseline
+   (median and spread, not mean), and say "not enough data yet" instead of inventing a trend. Causes are claimed only from evidence
+   (a referrer, a link, a date), never guessed.
+6. **Owner-only.** Insights are admin data. The public companion cannot read them (its pack does not include them), and nothing about
+   readers is stored beyond the existing aggregate analytics.
+
+**Anatomy.** `Insight { key, detector, subject (a Ref), severity (note, warn, act), facts (JSON with the query that produced each
+number), headline, body, action (deep link or prepared run), valid_until, state (new, seen, snoozed, dismissed, done), surfaces }`. The
+`key` is a stable hash of detector and subject, so the same finding is one row and never repeats; it expires or resolves itself when the
+facts stop being true.
+
+**Detectors by area** (all deterministic; the ones marked * need data that is **unverified today** and are checked in P0)
+
+| Area | Detectors | Prepared action |
+|---|---|---|
+| Library | Stale draft; draft nearly done (by words against its outline); orphan post (no inbound links); missing cover, summary or alt text; two posts that overlap (embedding similarity above a threshold); published post with a dead link (periodic link check); outdated version mentions | Open it; Outline the rest; Add links; Propose metadata; Merge or differentiate (proposal) |
+| Analytics | Spike or drop against a robust baseline with the referrer as evidence; post decay; best publishing slot; new referrer; series drop-off between parts; scroll-depth drop-off in a paragraph*; search queries with no results; 404 clusters | Explain; Draft a follow-up; Add a link from your best post; Fix the redirect |
+| Discover and asks | Reader questions clustered into gaps ("asked 8 times, no post answers it") | Start a draft from your notes |
+| Editor (per document) | Unsupported claim, contradiction with an older post, readability, repeated words, long paragraph, heading jump, missing alt, directive problems, a11y and motion, code block that fails | The matching proposal (W1 to W21 of §34) |
+| Graph | Isolated nodes, a hub with no outbound links, two clusters with no bridge | Propose wikilinks both ways |
+| Calendar | Gap in cadence; a good slot free; a clash with a scheduled email | Prepare the schedule dialog (T3, prepare only) |
+| Community | Unanswered comments, a theme repeated in comments, a thread needing moderation | Draft a reply (exists in `ai/reply.rs`) |
+| Newsletter* | Subscriber growth or churn; best day to send; subject-line history | Prepare the send dialog |
+| Operations | Backup age, restore drill overdue, disk, **AI spend against the monthly cap and a forecast**, failed deploy, error spike, pending migration | Deep link to Settings, Backup or Deploy |
+| The assistant itself | Cost per feature, accepted share of proposals, tools that fail often, evals that regressed, memories waiting for approval | Open Runs, Memory or Capacity |
+
+**Surfaces** (each reads the same table; none has its own logic)
+
+| Surface | What it shows | Board |
+|---|---|---|
+| Admin home | Top three insights across everything, plus anything urgent | Insights board |
+| Library | The "This week" card, now a surface of the engine (the bespoke `brief.rs` logic is removed, not kept beside it) | exists, extended |
+| Analytics | A small annotated chip on the chart: "Tue spike: a Hacker News link" with Explain | Insights board |
+| Editor, inspector | An **Insights** list inside the Checks tab for this document, only when idle or when opened | Insights board |
+| Graph | A switch "Show insights" that rings the nodes concerned | Insights board |
+| Calendar | Gaps as ghost slots with a suggested post | Insights board |
+| Settings, Backup, Deploy | A one-line banner when an operations insight is active | Insights board |
+| Notifications and inbox | New insights, grouped, with the digest rule below | Inbox exists |
+| ⌘K | "What should I do next?" returns the ranked list | Search board |
+| Assistant | The `list_insights` tool, so the writer agent knows a post overlaps another before it edits | Agent board |
+| Email to yourself | An optional weekly summary to the owner's own address, sent by a normal worker, not by the agent | **Owner decision**, off by default |
+
+**Pipeline.** Detectors run as **background-class** work (§37): on a schedule (nightly and after each analytics rollup), and on events
+(publish, a comment, a backup) through the §21 wake-ups. They read **rollups and indexes**, never raw events on a request path.
+Results are written to `insights`; surfaces read it with one indexed query. Phrasing is generated lazily and **cached by the hash of the
+facts**, so identical facts never pay twice. Diagram: AGENT-ARCHITECTURE.md §17.
+
+**Reusable shape.** The engine (detector trait, store port, ranking, suppression, lifecycle, number verifier) is a crate,
+`agent-insights`, with no knowledge of posts. The detectors above are the genuine.dev **insights pack** in the host. Another app writes
+its own detectors and reuses the rest (§33).
+
+**Data (additive migration, numbered after the latest on master).** `insights` (as above, unique on `key`, index on `state, surface,
+rank`), `insight_events` (every state change, for the acted-on rate), `insight_prefs` (detector on or off, thresholds, snooze). No
+existing table changes.
+
+**Limits stated plainly.** It cannot know why people behave as they do; it reports what changed and what the data supports. It cannot
+benchmark against "other blogs" (no data source) or predict virality, so it will not try. Link checks make outbound requests, so they use
+the hardened fetcher with per-domain limits and run rarely.
+
+- [ ] P0 Verify which data exists: scroll depth, search queries and zero-result counts, referrers, newsletter opens, 404s; note what each detector can use
+- [ ] P0 Read `ai/brief.rs`, `ai/analytics.rs`, `health.rs` and `ideas.rs` to list what the engine replaces or reuses
+- [ ] P1 `agent-insights` crate: `Detector` trait, `InsightStore` port, ranking, suppression, lifecycle, number verifier; table tests
+- [ ] P1 Migration for `insights`, `insight_events`, `insight_prefs`; Postgres adapter
+- [ ] P1 Detectors on data we have today: stale draft, nearly done, missing cover, summary or alt, orphan post, calendar gap, backup age, AI spend against cap
+- [ ] P1 Library "This week" card becomes a surface of the engine; delete the bespoke brief logic; admin home strip
+- [ ] P1 Templates for every detector so insights work with AI off; model phrasing behind `AiFeature::Brief`
+- [ ] P1 Board approved: the Insights board sections (anatomy, in-context scenes, settings and quality)
+- [ ] P2 Analytics detectors (spike, drop, decay, referrer, best slot, series drop-off, no-result searches, 404s) with minimum-sample rules and tests on recorded series
+- [ ] P2 Annotated chart chip; editor Insights list; Graph switch; Calendar ghost slots; Settings banners; ⌘K "What next"
+- [ ] P2 Discover gaps from reader questions; graph detectors; overlap detector from embeddings
+- [ ] P2 Prepared actions open assistant proposals; `list_insights` tool in the writer spec
+- [ ] P3 Notifications grouping and the digest rule; per-detector settings screen with acted-on rate and demotion prompt
+- [ ] P4 Contradiction and outdated-mention detectors from the claim index (§34 W5); dead-link checker with the hardened fetcher
+- [ ] P4 Learning from state events: lower rank for kinds you dismiss; suggest turning a detector off
+- [ ] P5 MCP resource `insights` (read only); optional weekly email to the owner's own address (owner decision)
+- [ ] P5 Newsletter insights if open data exists
+
+## 39. Does the blog's data model need to change?
+
+The owner asked (2026-12-14) whether the existing blog model should change to make agentic work better, for example event sourcing
+or a saga. This section answers from the code as it is (migrations 0001 to 0079, `infra/repo.rs`, `infra/outbox.rs`,
+`infra/document_index.rs`, `useEditorSession.ts`), not from theory.
+
+**What the model is today.** `documents` is **one mutable row per post**: `body_markdown` is the source, `body_html` is rendered on
+save, `status` is a constrained lifecycle (draft, scheduled, published), `metadata` is JSON. Saving is `insert … on conflict (slug) do
+update` with **no version check** (last write wins). `document_revisions` keeps **full snapshots**, skips a snapshot identical to the
+latest, prunes to the newest 50 except **pinned** ones. `outbox` is a **transactional outbox** (the email intent is written in the
+same transaction as the row that caused it; delivery is at-least-once). `audit_events` is an append-only security log written by
+middleware after a successful admin change. Derived data (wikilink edges, code blocks, embeddings, search text) is **rewritten inline
+by each caller**: `DocumentIndexRepository` is called from `admin.rs`, `series.rs`, `import.rs`, `rerender.rs`, the content importer
+and the seeder. The editor autosaves **only drafts** (`autosaves = … status === "draft"`), keeps a local copy every few seconds, and
+saves a live post only on Update.
+
+### 39.1 Verdicts
+
+| Idea | Verdict | Why |
+|---|---|---|
+| **Event-source the documents** (store edits, state is a fold) | **No** | The Markdown source is the product's strength: portable, backed up as files, mirrored to GitHub, rendered by one codec. History already exists as snapshots. For one author and hundreds of posts, a rewrite of save, render, search, backup, restore, seed and the WASM codec buys nothing the agent needs. The cost is high and the payoff is near zero. |
+| **Event-source the agent's runs** | **Yes (already planned)** | A run is exactly where an append-only log and a fold are right: replay, checkpoints, branching, "Undo run". This is `agent_steps` (§7, §14). Event sourcing belongs in the bounded context that benefits, not the whole blog. |
+| **A saga framework** | **No framework; two small pieces** | Sagas coordinate long multi-service transactions with compensations. The agent never executes publish, delete or send, and its edits are proposals applied in the editor, so there is no distributed transaction. What it does need: a **run-level compensation** (Undo run = restore the pinned snapshot taken at the run's start) and the **effect ledger with idempotency keys** (§22) for the few external effects. Both are in the plan. |
+| **Domain events through the outbox pattern** | **Yes** | The new consumers (claim index, insights, embeddings, link graph, GitHub mirror, feeds) all need "a document changed". Today that is scattered inline calls (six call sites for the link index alone). One append-only `domain_events` table written **in the same transaction as the save** gives every consumer one trigger, at-least-once, with a cursor each. It reuses a pattern the repo already trusts. |
+| **Optimistic concurrency on save** | **Yes, small** | Last write wins today. Two tabs, a staged agent edit on a live post, or a restored revision can silently overwrite. A `version` column compared on save turns that into a visible conflict. |
+| **Revision provenance** | **Yes, small** | Revisions do not say who or what made them. "What did the assistant change", "Undo run" and the trace need `source` (owner, autosave, restore, agent) and `run_id`; the run's starting snapshot is **pinned** so pruning at 50 cannot drop it during a long auto-apply session. |
+| **Working copy for a published post** | **Recommended; owner decision** | A live post has no server-side draft: edits live in the browser until Update, and autosave is off. Staged agent edits on a live post (COMPANION Q11) would sit only in a tab. A `document_working_copies` row (one per document, base revision, body, metadata) lets you and the assistant edit a live post safely and publish the change deliberately, like a pending revision. It is the one real model change; everything else is additive plumbing. |
+| **Stable block IDs in the Markdown** | **No** | IDs in the source would pollute portable Markdown. Anchor proposals and comments by **text-quote anchors** (the exact text, a little context and the heading path, as in W3C annotations) and re-anchor by fuzzy match. The codec (WASM) already builds the block tree on demand; block hashes are computed, not stored. |
+| **Derived data as versioned projections** | **Yes** | Embeddings, links, claims and insights are projections of the document. Give each a projector version and a rebuild command (the renderer already does this with its version bump). A change to a projector rebuilds, never patches by hand. |
+| **A metadata registry** | **Yes, small** | `metadata` is JSON that now holds references, notify and more. Proposals that edit it need typed keys with validation, like the directive registry and `domain::references`. |
+| **Change `audit_events`** | **No** | It stays the security log. Agent runs link to it by run id in `detail`. Events for consumers use `domain_events`, because audit rows are written after the fact by middleware and are not in the save transaction. |
+| **CRDT or live co-editing with the agent** | **No** | One author. Proposals plus per-block staleness already avoid clobbering; a CRDT adds a second source of truth. |
+
+### 39.2 The additive changes (no existing column or table is changed or dropped)
+
+1. `documents.version int not null default 1`, bumped on every save; the save API takes `expected_version` and returns a conflict
+   with the current version instead of overwriting. The editor shows the existing "changed elsewhere" state (passive-feedback pattern).
+2. `document_revisions.source text not null default 'owner'` (owner, autosave, restore, agent) and `run_id uuid null` (no foreign key,
+   because the runs table may not exist yet or may be pruned).
+3. `domain_events (id bigint identity, at, kind, aggregate_id, revision_id, payload jsonb)`, append-only with the same trigger style as
+   `audit_events`; `event_cursors (consumer text primary key, last_id bigint)`. Kinds: `saved`, `published`, `unpublished`,
+   `scheduled`, `deleted`, `restored`. Written inside the repository's save and lifecycle functions, so no caller can forget.
+4. `document_working_copies` (only if the owner agrees): `document_id` primary key, `base_revision_id`, `title`, `summary`,
+   `body_markdown`, `metadata`, `updated_at`.
+5. Projection version columns where a projection has none (`embeddings`, links) and a `rebuild` admin command per projector.
+
+**Order of work and risk.** (1) and (2) are P1 prerequisites for the agent (staleness and provenance). (3) is a P1 for new consumers
+and a P2 cleanup for old ones: the existing inline index calls are moved onto the event consumers **one at a time**, each with its
+own test, and the inline call deleted in the same change (no dual paths). (4) is P2 or P3, after the owner decides. All migrations are
+additive and numbered after the latest on master (the CI check refuses destructive ones).
+
+**What would change this verdict.** Several authors or live co-editing (then revisit CRDT or operational transforms), a need to replay
+the whole site's history field by field, or the revision snapshots becoming too large (then store deltas, still not event sourcing).
+
+- [ ] P0 Read the save path end to end (`api/admin.rs`, `infra/repo.rs`, lifecycle transitions, restore) and list every place a document is written
+- [ ] P1 Migration: `documents.version`, compare-and-set on save, conflict response, editor conflict state; test two concurrent saves
+- [ ] P1 Migration: `document_revisions.source` and `run_id`; every writer sets `source`; the run-start revision is pinned
+- [ ] P1 Migration: `domain_events`, `event_cursors`; events written in the repository's save and lifecycle functions in the same transaction; append-only trigger; consumer runner with cursor and idempotent handlers
+- [ ] P1 Text-quote anchor type in `agent-core` and the codec; fuzzy re-anchor with table tests (moved, edited, deleted text)
+- [ ] P2 Move the link index, then embeddings, onto `domain_events` consumers one at a time; delete each inline call in the same change
+- [ ] P2 Projector versions and rebuild commands for embeddings, links and the new claims index
+- [ ] P2 Metadata registry with validation, used by `propose_metadata`
+- [ ] P2 Owner decision on working copies; if yes, migration, editor autosave for live posts, "pending changes" state, Publish changes dialog (prepare only by the assistant)
+- [ ] P3 Agent runs recorded in `audit_events.detail` by run id
+
+## 40. Is this much machinery warranted?
+
+A straight answer, because this plan is deliberately large. For one author on one VM, **a single useful assistant turn needs only
+about a fifth of it**: the run log, the proposal cards, the verifier, the budget gate and the editor actions (P1). The rest is
+justified by one of three things the owner asked for: reuse in other apps (§33), many concurrent or background runs under 256 MB
+(§37), or a large feature list (§34). Each later phase is optional and each ships behind its own switch. If a phase does not earn its
+place in use, the plan says what to delete: the checklist is the order, not a commitment to finish it. P1 plus the data changes in §39.2
+is the part that must be right the first time, because everything after it stands on them.
+
+## 41. Chat
+
+The owner asked (2026-12-14) for chat functionality for the agent. Today there is one chat: ⌘K's persisted multi-turn Ask
+(`backend/src/api/ai/chat.rs`, tables `ai_conversations` and `ai_messages`, grounded by retrieval plus the open document, behind
+`AiFeature::Ask`). It stores plain text per message: no tool steps, no proposals, no attachments, no branches, no link to a run. The
+decision (answering open question 3 in AGENT-USE-CASES.md): **chat and run history become one thing.** A conversation is a **thread of
+runs**: each message you send starts or continues a run; the transcript shows your messages, the assistant's text, its steps and its
+proposal cards in order. The reader-facing companion stays separate (no history, no memory).
+
+**Where chat lives** (one thread model, four views)
+
+| View | What it is |
+|---|---|
+| **Assistant page** (`/admin/assistant`) | The full workspace: history list, the thread, and a context drawer. For longer work, research, planning a series, anything not tied to one open document |
+| **Editor assistant tab** | The same thread, scoped to the open document (one conversation per document, the latest resumes). Proposals apply to the editor beside it |
+| **⌘K quick ask** | One question, one answer with sources, as today. "Open as thread" promotes it to a full conversation |
+| **Phone sheet** | The editor tab as a bottom sheet (Mobile board's pattern) |
+
+**The conversation**
+
+- **Transcript.** Streamed text; each tool call is a collapsed **step line** ("Searched 6 posts · 1.2 s", "Ran code · exit 0 · 0.4 s")
+  that expands to inputs and outputs; proposals are **inline cards** with Accept, Reject, Tweak (the same cards as the editor); large
+  values are **handle chips** (a diagram, a diff) that open on click; answers cite sources as chips that link to the post.
+- **Composer.** `@` mentions a post, series, the selection, a file in a code project, a URL or a memory; `/` commands (`/outline`,
+  `/review`, `/rewrite`, `/cover`, `/remember`, `/run`, `/forget`); paste or drop an image (alt text, critique); **mode** (Ask, Edit,
+  Auto-apply); **quality tier** (small, balanced, best) with a cost estimate before sending. Sending while a run is going **queues** the
+  message (it is shown as queued and can be cancelled); Esc stops the current run.
+- **Message actions.** Copy; **edit and resend** and **regenerate** (each creates a branch, shown as "‹ 2/3 ›"); pin; quote into the
+  draft; turn into a memory; "this was wrong" (stores the run as a candidate eval case). Branches are a tree through
+  `parent_message_id`; the run log already supports forking (§14, §15).
+- **Context drawer.** Shows exactly what the model was given: pinned memories, the document, the selection, retrieved posts, the style
+  sheet, with a token meter. You can remove an item and re-send. When older turns are summarised to fit, the transcript says so and
+  keeps the summary visible (§11).
+- **History.** Search across all conversations (Postgres full-text), filter by post or series, pinned and archived, rename, delete with an
+  undo toast (no confirm dialog for something this recoverable), export a thread as Markdown or JSON. Retention is a setting (§42).
+- **Resume.** The run continues if you close the tab; reopening reattaches from the last event number, because the stream is a view of the
+  append-only log. A reload mid-answer loses nothing. A composer draft is kept locally.
+- **Turn a conversation into work.** "Start a draft from this thread" opens the editor with a prepared new draft (you save it).
+  "Add to ideas" uses the existing ideas backlog.
+- **Feedback.** Cost per message on hover (tokens and cents); errors say what failed and offer Retry; cap reached shows what is still
+  possible (small model, no tools) and when the month resets.
+
+**Keyboard and accessibility.** ⌘K opens quick ask, ⌘Enter sends, ↑ edits the last message, Esc stops, ⌘⇧A opens the Assistant page;
+the stream is announced politely in chunks (not per token), step changes are announced, focus returns to the composer after an action,
+the branch navigator and message actions are reachable by keyboard, reduced motion removes the typing reveal and ring animations.
+
+**Safety in chat.** Anything fetched from the web or another server is labelled **from outside** and treated as data. A message cannot
+change settings or permissions: those are Settings only. Slash commands call the same tiered actions as the buttons, so chat has no
+power the UI does not.
+
+**Data (additive).** `ai_conversations` gains `scope` (global or document), `document_id` null, `mode`, `pinned`, `archived_at`,
+`summary`, `agent_spec`; `ai_messages` gains `run_id`, `parent_message_id`, `attachments jsonb`, `queued_at`. Old rows stay valid
+(`run_id` null, rendered as plain text). Tool steps and proposals are not copied into messages: the transcript joins to `agent_steps`
+and `agent_proposals` by `run_id`, so there is one source of truth.
+
+**Performance.** First token within the §8 budget; the transcript is **virtualised** (only visible messages are in the DOM); the
+list loads in pages; sends are optimistic; the step lines and proposal cards come from the same stream the editor uses; thread search
+uses an index, not a scan.
+
+- [ ] P1 Migration for the new conversation and message columns; old chat keeps working until its replacement lands, then the old endpoint is deleted
+- [ ] P1 Thread model in the API: send (starts or continues a run), stream with resumable event numbers, queue, stop; `ai/chat.rs` replaced, not kept beside it
+- [ ] P1 Editor assistant tab as a thread view: transcript, step lines, proposal cards, composer with mentions and modes
+- [ ] P1 Board approved: Assistant page, quick ask, composer states (running, queued, error, cap reached, offline)
+- [ ] P2 Assistant page: history list, search, pin, archive, rename, delete with undo, export
+- [ ] P2 Edit and resend, regenerate, branch navigator; context drawer with removable items and token meter
+- [ ] P2 ⌘K quick ask promoted to a thread; legacy conversations shown read-only in the list
+- [ ] P3 Slash commands from the action registry; attachments (image); handle chips; "this was wrong" to eval candidate
+- [ ] P3 Virtualised transcript benchmark; announcements and keyboard map checked with the keyboard and reduced-motion audits
+- [ ] P4 Start a draft from a thread; add to ideas; branches compared side by side
+
+## 42. Admin settings for the agent
+
+The owner asked (2026-12-14) for admin settings for the agent. Today Settings → AI has the per-feature switches, the provider, model and
+key (stored through `secret_box`, a key from the environment wins), and the monthly cap with the server-side refusal when it is reached
+(`domain/ai_features.rs`, `ai_usage`). Everything below **extends that page into sections**, with the same frame (`SettingsFrame`) and
+the `k-*` kit; nothing is rebuilt. Settings are validated on the server by a typed `AgentSettings` (parse, don't validate), stored under
+a new key in `site_settings`, recorded in `audit_events` by the existing middleware, and applied **live** through an atomic swap
+(§36) with no restart. Every switch saves on change with a toast and Undo; there is no global Save button.
+
+**The sections** (exists = already in Settings → AI today)
+
+| # | Section | What you control | Status |
+|---|---|---|---|
+| 1 | **Overview** | Master switch, key status, this month's spend against the cap with a forecast, what is running now, a pause-everything button | new (spend and cap exist) |
+| 2 | **Features** | Switches for each place AI appears: Rewrite, Continue, Ask, Passages, Analytics, Brief, Companion, Reply (exist) plus **Assistant**, **Chat history**, **Insights**, **Background suggestions** | extends |
+| 3 | **Models and routing** | Provider, model and key (exist); the **role to model table** (writer, reviewer, verifier, cheap helper, vision, embeddings); fallbacks; a price table for cost estimates; "test this model"; caching switches (prompt cache on, semantic cache off by default) | extends |
+| 4 | **Limits and budgets** | Monthly cap (exists); per-run limits (steps, tokens, cents, seconds); per-feature caps; share reserved for background work; alerts at 50, 80 and 100 per cent; what happens at the cap (stop, or continue on the small model without tools); public companion limits (exist) | extends |
+| 5 | **Permissions** | The **tier table** (what the assistant may do on its own, propose, or only prepare); per-tool and per-pack switches (kill switches); Auto-apply default; "published posts: staged only"; site-wide appearance "proposal only"; allowed domains for fetching; the GitHub repositories it may read; runner quotas | new |
+| 6 | **Memory** | Approval queue, the style sheet, scopes, retention, export, **forget all** | new |
+| 7 | **Agents and skills** | The AgentSpecs and their versions with eval status; skills list on or off; **custom instructions** (a text box that joins the style sheet) | new |
+| 8 | **Tools and MCP** | Packs on or off; MCP servers mounted (allowed tools, pinned schema approvals); the MCP server exposed outward: **access tokens** (create, scope, last used, revoke; shown once, stored hashed) | new |
+| 9 | **Insights** | Detectors on or off, thresholds, quiet hours, weekly email to yourself (off), acted-on rates and demotion prompts | new (§38) |
+| 10 | **Presence and motion** | Presence banner, ghost cursor, **Fast** mode, auto-pause when you type; reduced motion follows the system | new |
+| 11 | **Chat** | Default mode and quality tier, history retention, send on Enter or ⌘Enter, store tool outputs, export all | new |
+| 12 | **Data and privacy** | Exactly what is sent to the provider (document text, selection, retrieved posts, never subscribers, emails or keys), the secret scrubber (always on, shown), retention for runs and traces, delete all runs, export | new |
+| 13 | **Quality** | Run the evals now, last results, golden traces, regressions after a prompt or spec change | new (P4) |
+| 14 | **Capacity** | Live load, queue depth, memory budget, pool sizes (the Capacity board) | new (§37) |
+
+**Rules**
+
+- **Safe defaults.** Everything agent-related is off until the master switch and a key exist. Auto-apply, background suggestions, the weekly
+  email, semantic cache and outward MCP are off. The tier table defaults to the strictest reading.
+- **A setting cannot raise a limit the code forbids.** Tiers stop at prepare-only for publish, schedule, delete and send, and nothing here
+  adds a tool for them. Per-pack switches and kill switches can only reduce power.
+- **Each change shows its effect** before applying where it matters: loosening a tier shows "these 3 recent runs would have been allowed to
+  …" (the policy dry run of §35).
+- **Secrets** (provider key, GitHub token, MCP tokens) are write-only: shown once, masked afterwards, stored encrypted or hashed; a key from
+  the environment is shown as in use (as today).
+- **Destructive actions** (forget all, delete all runs, revoke a token) name what they remove and offer an export first.
+- **Changes are audited** with who, what and the previous value (never the secret) in `audit_events`.
+
+**Storage.** `site_settings` key `agent_settings` (typed JSON); `agent_tokens` (hash, scopes, created, last used, revoked) for MCP access;
+no other new tables for settings. Existing `ai_features` stays as is.
+
+- [ ] P1 `AgentSettings` domain type with validation and defaults; stored in `site_settings`; live swap; audit entries on change
+- [ ] P1 Settings → AI split into sections with the existing frame; Overview, Features, Limits and budgets (per-run limits and alerts), Permissions (tier table, kill switches), Data and privacy
+- [ ] P1 Board approved for the sections above (Settings map and the new pages)
+- [ ] P2 Models and routing with the role table, fallbacks, price table and "test this model"; Memory section; Chat section
+- [ ] P3 Agents and skills (specs, versions, eval status, custom instructions); Presence and motion; Insights section
+- [ ] P4 Quality (evals); policy dry-run preview on loosening a tier; Capacity page
+- [ ] P5 Tools and MCP with token creation, scopes and schema approvals; GitHub allowlist and token; fetch domain allowlist
+
+## 43. Can the agent add new functionality, such as a new `:::` directive?
+
+The owner asked (2026-12-14): can the agent add a new Markdown directive, and run workflows like that? **Yes, in three lanes, ordered by
+risk.** The line that stays fixed (§28): the running app's code is never changed live and the agent never merges or deploys. What the
+agent can do is produce the change, prove it, and hand it over.
+
+| Lane | What it adds | Where it runs | Needs a deploy? | Who approves | Phase |
+|---|---|---|---|---|---|
+| **A. Custom block (data only)** | A new directive built **from existing ones**: a "pros and cons" block that is a grid of two callouts, a "version note" that is a styled aside, a "step with outcome". Defined as a **template of Markdown and registered directives** with typed arguments | In the app, live, no code | **No** | You, on a preview | P4 |
+| **B. New primitive (code)** | A directive that needs new HTML, CSS or behaviour: a new renderer function, SCSS, codec support, board section, parity case | **A development agent** on a branch (a Claude Code session or an agent-opened pull request), never the API process | Yes, the normal deploy | You review and merge; CI gates it | P6 |
+| **C. Sandboxed widget** | Interactive content that does not touch the site's code: HTML and JS in a no-network iframe with tests that pass first (§34 W12) | In the browser sandbox and the runner | No | You, on a preview | P6 |
+
+### Lane A in detail: custom blocks from data
+
+A custom block is a row, not code. `custom_directives`: `name` (always prefixed `x-`, so it can never collide with a built-in), `version`,
+`args` (typed, same schema language as the registry), `template` (Markdown that may contain **registered directives and argument
+slots**, never raw HTML), `example`, `a11y`, `fallback`, `created_by` (owner or run id). At render time a **pre-expansion pass** turns
+`:::x-proscons` plus its arguments into ordinary Markdown with registered directives, and the normal renderer does the rest. So it
+inherits sanitisation, styling, accessibility, fallbacks and parity from the blocks it is made of.
+
+Safety limits, enforced in code: no raw HTML, no scripts, no new CSS; slots are escaped; expansion depth at most 3 and output size
+capped, so a template cannot expand forever; names are reserved; a definition cannot reference a block that does not exist; deleting or
+renaming one is blocked while posts use it (the linter lists the uses and proposes a rename everywhere). The codec (WASM) receives the
+definitions with the registry, so the editor previews and lints a custom block exactly as the server renders it. **Content backup and
+the GitHub mirror include the definitions**, otherwise a restore would render `:::x-…` as plain text; an unknown block already degrades
+to its body only.
+
+The workflow, **"Create a block"** (a recipe on the workflow canvas):
+
+```text
+you describe it  →  agent drafts a registry entry (name, args, example, a11y, fallback)
+                 →  validates it with the same Rust checks CI uses (entry complete, example parses, renders, lints clean)
+                 →  renders a preview in both themes, light and dark, and at phone width
+                 →  design and accessibility verifiers run (tokens only, contrast, reduced motion)
+                 →  you see the preview and the definition; Accept saves it, live at once
+```
+
+### Lane B in detail: a pull request for a new primitive
+
+The in-app assistant cannot compile the repository, and the API container must not (256 MB, no Docker socket). So lane B is a **handover
+with a complete brief**, which the assistant produces and a development agent executes:
+
+1. The assistant writes a **directive brief**: purpose, name, arguments, a valid example, the a11y and fallback text, the tokens it
+   may use, a sketch of the markup from existing board classes, and acceptance tests, all in the registry entry format. The registry
+   validator (pure Rust, usable without the build) checks the brief is complete before it is shown.
+2. You choose where it goes: **copy the brief**, or **prepare a pull request** (the same prepare-only rule as publish: it opens the
+   prefilled issue or branch dialog and you press the button). Nothing is created without your click.
+3. A development agent (a Claude Code session on this repository, as this thread is) adds the renderer function, SCSS, codec
+   support, board section, parity case and tests, then opens the pull request. **CI is the gate**: the one-entry rule (§34.0.1)
+   fails the build if the entry, example, fallback, a11y or the generated agent eval is missing.
+4. You review and merge; the normal deploy ships it; from then on the assistant supports it with no further work, because everything it
+   needs is derived from the entry (§34.0.1).
+
+What the assistant never does here: write to the repository itself, merge, deploy, or touch the production host.
+
+### Beyond directives: the same two lanes for other functionality
+
+| New thing | In-app (data, live, you approve) | Needs a pull request |
+|---|---|---|
+| A **workflow or recipe** (a saved routine on the canvas) | Yes. Recipes are data; the assistant drafts them, you accept (P4) | No |
+| A **skill** (instructions for a kind of task) | Yes as a custom skill stored in the database and loaded like a file skill; it can only instruct, never add a tool (P4) | Built-in skills ship in the repo |
+| An **AgentSpec** (a new kind of helper) | Yes, as a draft that must pass the spec checks and cannot raise its own tier ceiling (P4) | No |
+| An **insight detector** | Only as a threshold change or a new SQL-free rule on existing facts (P5); real detectors are code | Yes |
+| A **new tool** that does something new | **No** | Yes: a tool is code with an effect class; the assistant can write the brief |
+| **New UI** (a screen, a control) | **No** | Yes, with a board first (the standing rule) |
+| A **setting** | **No**; settings are typed in code | Yes |
+
+**Why the line sits there.** Data the app already understands (templates of registered blocks, recipes, skills, specs) can only combine
+powers the code already checks, so it is safe to let the assistant add and you approve with a preview. New code can do anything, so it goes
+through review and CI like every other change to this site.
+
+- [ ] P1 Registry entry validator usable on its own (pure Rust, no build): the same checks CI runs, callable from the app (needed by lanes A and B)
+- [ ] P4 `custom_directives` table and migration; pre-expansion pass in the render crate; the definitions passed to the WASM codec with the registry
+- [ ] P4 Limits: no raw HTML, slots escaped, depth 3, output cap, reserved `x-` names, referential checks, rename-everywhere proposal; tests for each
+- [ ] P4 Workflow recipe "Create a block": draft, validate, two-theme and phone preview, verifiers, accept; Blocks list in Settings → Agents and skills
+- [ ] P4 Content backup and the GitHub mirror include custom definitions; restore test
+- [ ] P4 Custom skills and drafted recipes and AgentSpecs as data, same preview-and-accept flow; specs cannot raise their own ceiling
+- [ ] P5 "Prepare directive pull request": brief generator, copy button, prefilled issue or branch dialog (prepare only)
+- [ ] P6 Agent-opened pull request through a development agent; CI generates the agent eval from the example; documented in `docs/AGENT-CRATES.md`
+- [ ] P6 Sandboxed widget lane (§34 W12)
+
+## 44. Ideas bank: making the agent and the blog exceptional
+
+The owner asked (2026-12-14) for ideas that make the agent and the blog an "overengineered brilliance". These are **proposals, not
+commitments**: each builds on something this repository already has, says what it costs and what it needs, and is marked so you can
+pick. Effort is S (days), M (weeks), L (a quarter of evenings). **Star = I would do it first.**
+
+### 44.1 For readers of the blog
+
+| | Idea | What it is | Builds on | Effort | Phase |
+|---|---|---|---|---|---|
+| ★ | **Verified-fresh badges** | Every night the runner re-runs each runnable block, re-checks every link and re-reads each cited figure. A post shows "code runs on Rust 1.8x, checked 3 days ago", and **you** get an insight when something rots | Runner, link check, claims (§34 W3, W4), insights (§38) | M | P4 |
+| ★ | **Layered depth** | Each post gets a one-sentence layer, a short layer, the full text and an optional deep dive, written by the agent, **approved by you**, stored statically. The reader chooses; no AI runs per visit and nothing is spent | `:::details`, proposals, publish dialog | M | P3 |
+| ★ | **Trace-to-diagram** | Run a code block in the runner with instrumentation, record the states, and generate the step diagram (a hash table filling, a queue's pointers moving) as a `diagram-sequence`. The diagram is **true to the code** because it came from it | Runner, `diagram-sequence`, W14 and W15 | L | P5 to P6 |
+| | **Reading paths from the graph** | "Start here for lock-free structures": prerequisites and next steps derived from links, series and topics, shown on the topic page and the graph | `domain/graph.rs`, series, topics | S | P2 |
+| | **Check yourself** | Three questions at the end of a post, with answers, drafted and approved by you; later exportable as flashcards into anneal | Proposals, anneal courses | M | P4 |
+| | **Common objections** | A red-team reader reads the draft as the sharpest critic would; the strongest objections become a short section if you accept them | Reviewer role (W7), claims | S | P4 |
+| | **Reference snapshots** | When you add a reference, keep a stored copy of the page text and its hash, so a citation stays checkable after the site changes or disappears | References (ADR-112), hardened fetcher | M | P5 |
+| | **Digital-garden maturity** | Seedling, budding, evergreen, shown on posts and the graph; the agent suggests a promotion from edits, links and age, and you decide | Graph, revisions, insights | S | P3 |
+| | **Syndication drafts** | Prepared posts for the places you already use, pasted by you (§34 W8); webmention reception for replies from other blogs | W8, comments | M | P3 |
+| | **Audio edition** | A spoken version generated at publish, stored, and only if you approve it; it costs per post and needs a provider decision | Publish flow | M | later |
+
+### 44.2 For the writer
+
+| | Idea | What it is | Builds on | Effort | Phase |
+|---|---|---|---|---|---|
+| ★ | **Follow-the-tutorial test** | A fresh agent reads **only the published text** and executes each step in a clean sandbox, reporting where it got stuck, what was assumed and what failed to reproduce. It finds the gap between what you know and what you wrote | Runner, W4, a verifier with no memory of your intent | M | P4 |
+| ★ | **Voice fingerprint and drift** | Measured style from your published posts (sentence length spread, hedging, person, vocabulary, favourite constructions). The editor shows how far a paragraph drifts from you, and the agent edits toward your measured style | Style sheet, memories (§5), a deterministic analyser | M | P2 |
+| | **Idea garden** | Capture a fragment from anywhere (⌘⇧N, phone share); the agent clusters fragments, links them to posts and **promotes a mature cluster to an outline** | Ideas backlog, retrieval, graph | M | P3 |
+| | **Coaching mode** | A mode that never writes text for you. It asks the questions a good editor would, one at a time, and points to the weak spot | Chat modes (§41), skills | S | P1 |
+| | **Make-it-from-itself** | The agent drafts a series about **building this agent** from its own ADRs, plans and commits (W13), you edit and publish. A content engine that costs almost nothing | W13, ADR docs | S | P3 |
+| | **Cadence planner** | Suggests an order and dates for drafts, series and topics against your real pace and reader behaviour | Calendar, analytics | M | P4 |
+| | **Writing time-lapse** | Replay a post's making from its revisions; optional "how this was written" page | Revisions (source column, §39) | S | P4 |
+| | **Translation with a glossary** | A second language that keeps your glossary terms and code intact, reviewed by you | Glossary | L | later |
+
+### 44.3 For the harness (engineering depth)
+
+| | Idea | What it is | Why it matters | Effort | Phase |
+|---|---|---|---|---|---|
+| ★ | **Record and replay of provider calls** | Every model and tool call can be recorded and played back deterministically (cassettes), so any bug reproduces exactly and CI runs without a network or a bill | Tests, evals, debugging (§14, §20) | M | P1 |
+| ★ | **Shadow mode and a model arena for your own writing** | A new prompt, spec or model runs **silently beside** the live one on real requests; verifiers and your accept and reject choices decide which is better, with cost. Routes are chosen by your data, not by a leaderboard | Routing (§18), evals (§14), AgentSpec versions (§36) | M | P4 |
+| ★ | **Capability types** | In Rust, creating a proposal requires a value that only the policy can mint. An agent without it **cannot compile** a call that proposes. Budgets are types too. The "Never" actions have no value to hold | Safety by construction, the crate design (§33) | S | P1 |
+| | **Taint tracking** | Data from the web or another server is marked tainted; the policy refuses to let tainted text become the argument of a sensitive tool without your check. A known approach to prompt injection that the type system can carry | §24, §25, fetch and MCP | M | P5 |
+| | **A formal model of the run state machine** | A small model (TLA+ or Quint) states the invariants (one terminal state, no effect after cancel, no double charge) and is model-checked beside the property tests | The reducer (§4), `loom` (§37) | M | P4 |
+| | **Fuzzing and mutation testing** | `cargo-fuzz` on the directive parser and the codec (including native versus WASM equality); `cargo-mutants` on the reducer, policy and budget code to prove the tests bite | Parser and policy are the risky parts | S | P2 |
+| | **Content-addressed everything** | Handles, cache keys, the hash-chained log and replay all use one blake3 identity, so identical work is never repeated and a run is a Merkle chain | §20, §35, §37 | S | P2 |
+| | **Typed prompts** | Prompts are Rust types with compile-time-checked slots and a content hash recorded per run, so a renamed variable is a build error, not a silent regression | Prompt registry (§35) | S | P1 |
+| | **Adversarial test suite** | Hostile pages and documents (hidden instructions, fake tool results, oversize outputs) run in CI against every pack; each must fail safely | §24, §25, §36 | S | P4 |
+| | **Game days** | Scheduled chaos (slow provider, full queue, killed worker) with the recovery asserted and logged | §37 | S | P4 |
+| | **Cross-app reuse** | The same crates power anneal's mentor and course helper (separate host, separate packs), proving §33 and sharing one engine | §33, anneal | L | P5 |
+
+### 44.4 What I would not do, and why
+
+- **Per-visit AI personalisation** for readers: no identity, a recurring bill, and the static layers give most of the value.
+- **A recommendation model**: the corpus is small; the graph and series already answer "what next".
+- **An agent that publishes on a schedule by itself**: breaks the prepare-only rule that makes the rest safe.
+- **Chasing every new framework**: the harness is a few thousand lines you own; ideas travel, dependencies cost.
+- **Local models for quality tasks**: the small ones fit narrow classifiers (§28), not writing.
+
+### 44.5 A suggested order if you want the biggest effect
+
+1. P1: capability types, typed prompts, record and replay, coaching mode (cheap, and they make everything after safer).
+2. P2: voice fingerprint, fuzzing and mutation testing, reading paths from the graph.
+3. P3: layered depth, make-it-from-itself, maturity states.
+4. P4: verified-fresh badges and the follow-the-tutorial test (together they make the blog **trustworthy in a way few are**), shadow mode.
+5. P5 to P6: trace-to-diagram, taint tracking, reference snapshots, cross-app reuse.
+
+- [ ] P1 Capability types for proposals and budgets in `agent-core`; typed prompts with content hashes; record and replay in the testkit; coaching mode in the writer spec
+- [ ] P2 Voice fingerprint analyser and drift meter; `cargo-fuzz` targets for the directive parser and codec, native versus WASM equality; `cargo-mutants` on the core; reading paths from the graph; blake3 content addressing
+- [ ] P3 Layered-depth proposals with static storage and the reader's depth control (board first); maturity states; make-it-from-itself recipe; idea garden
+- [ ] P4 Verified-fresh nightly job and reader badge (board first); follow-the-tutorial test; common objections reviewer; shadow mode and arena; adversarial suite; formal model; game days; Check yourself
+- [ ] P5 Taint tracking; reference snapshots; cross-app reuse rehearsal with anneal (owner decision)
+- [ ] P6 Trace-to-diagram through the runner
