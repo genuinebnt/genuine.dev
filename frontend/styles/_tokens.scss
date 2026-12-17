@@ -163,6 +163,9 @@ $themes: (
   --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   // Small-text scale shared with the boards' folio.css: crumbs, section labels, captions, page subtitles.
   --fs-crumb: 13px; --fs-sub: 16px; --fs-lab: 12px; --fs-cap: 12px;
+  // Every block of code, rendered or in the editor, takes its size and line height from these two. The reader's
+  // text-size setting rescales `--code-size` along with the prose (`.px` in _post.scss), so blocks never fall behind it.
+  --code-size: 13.5px; --code-lh: 1.72;
   // A self-hosted Nerd Font supplies just the icon glyphs (see the @font-face below) so pasted
   // terminal/tool output with Nerd Font icons renders instead of showing tofu boxes.
   --mono-code: 'Fira Code', 'FiraCode Nerd Font Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -342,6 +345,8 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
+// Without a family the browser draws code in its own monospace at its own size (13px), not the site's code font.
+code, pre, samp { font-family: var(--mono-code); }
 body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; min-height: 100dvh; display: flex; flex-direction: column; transition: background 0.2s, color 0.2s; }
 // Flexbox "automatic minimum size": a flex item refuses to shrink below its
 // min-content width unless told to. Without this, one wide descendant (a table, a

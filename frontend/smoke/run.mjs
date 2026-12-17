@@ -112,6 +112,8 @@ const checks = [
       return {
         sizeAdjust: getComputedStyle(document.documentElement).getPropertyValue("-webkit-text-size-adjust") || getComputedStyle(document.documentElement).getPropertyValue("text-size-adjust"),
         codeSize: code ? parseFloat(getComputedStyle(code).fontSize) : null,
+        codeSizes: [...new Set([...document.querySelectorAll(".cb pre")].map((block) => parseFloat(getComputedStyle(block).fontSize)))],
+        browserMonospace: [...document.querySelectorAll("code, pre")].filter((element) => getComputedStyle(element).fontFamily === "monospace").length,
         fab: rect(".rdl-fab"),
         bar: rect(".pbar:not(.away)"),
         viewportHeight: window.innerHeight,
@@ -122,6 +124,8 @@ const checks = [
     });
     assert(["100%", ""].includes(measured.sizeAdjust), `text-size-adjust is ${measured.sizeAdjust}, iOS would inflate code`);
     if (measured.codeSize !== null) assert(measured.codeSize <= 13.5, `code font-size ${measured.codeSize}px, the board draws 13.5px`);
+    assert(measured.browserMonospace === 0, `${measured.browserMonospace} code element(s) drawn in the browser's own monospace instead of the site's code font`);
+    assert(measured.codeSizes.length <= 1, `code blocks draw at ${measured.codeSizes.join(", ")}px, they share one size`);
     assert(measured.unframedTables === 0, `${measured.unframedTables} table(s) not inside the .tbl-x frame, so WebKit draws a double border`);
     if (measured.tableTextSize !== null) assert(measured.tableTextSize <= 14, `table text ${measured.tableTextSize}px, the board draws 14px`);
     assert(measured.splitChips === 0, `${measured.splitChips} inline code chip(s) in tables wrap across lines`);
