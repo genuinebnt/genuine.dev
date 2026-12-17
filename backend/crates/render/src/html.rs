@@ -33,7 +33,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 6;
+pub const RENDERER_VERSION: i64 = 7;
 
 pub struct MarkdownRenderer {
     highlighter: Highlighter,
@@ -245,7 +245,12 @@ impl MarkdownRenderer {
             match node {
                 Node::Text(text) => out.push_str(text),
                 Node::Directive(block) => {
-                    out.push_str(&render_directive(block, diagnostics));
+                    let html = if block.name == "codebase" {
+                        self.render_codebase(block, diagnostics)
+                    } else {
+                        render_directive(block, diagnostics)
+                    };
+                    out.push_str(&html);
                     out.push('\n');
                 }
                 Node::Code(fenced) => {
@@ -279,31 +284,36 @@ impl DocumentFence<'_> {
             language: self.attrs.language.clone(),
             filename: self.attrs.filename.clone(),
             code: self.fenced.body.clone(),
-            runnable: self.attrs.runnable,
+            runnable: self.run_index.is_some(),
         }
     }
 }
 
-/// Every fence in document order, nested ones included, numbering the runnable ones.
+/// Every fence in document order, nested ones included, numbering the runnable ones. A file of a
+/// `:::codebase` project is searchable like any fence but never runnable on its own: a project
+/// runs as a whole, and `mod queue;` means nothing without its sibling files.
 fn document_code(nodes: &[Node]) -> Vec<DocumentFence<'_>> {
-    fn collect<'a>(nodes: &'a [Node], out: &mut Vec<&'a FencedCode>) {
+    fn collect<'a>(nodes: &'a [Node], out: &mut Vec<(&'a FencedCode, bool)>) {
         for node in nodes {
             match node {
-                Node::Code(fenced) => out.push(fenced),
-                Node::Directive(block) => out.extend(block.code.iter()),
+                Node::Code(fenced) => out.push((fenced, false)),
+                Node::Directive(block) => {
+                    let in_project = block.name == "codebase";
+                    out.extend(block.code.iter().map(|fenced| (fenced, in_project)));
+                }
                 Node::Text(_) => {}
             }
         }
     }
     let mut fences = Vec::new();
     collect(nodes, &mut fences);
-    fences.sort_by_key(|f| f.line);
+    fences.sort_by_key(|(f, _)| f.line);
     let mut runnable = 0;
     fences
         .into_iter()
-        .map(|fenced| {
+        .map(|(fenced, in_project)| {
             let attrs = parse_code_fence(&fenced.info);
-            let run_index = attrs.runnable.then(|| {
+            let run_index = (attrs.runnable && !in_project).then(|| {
                 runnable += 1;
                 runnable - 1
             });
@@ -1186,6 +1196,21 @@ fn render_meta_pills(body: &str) -> String {
 // ── Fenced code blocks (syntect) ──────────────────────────────────────────────
 
 impl MarkdownRenderer {
+    /// The numbered, highlighted lines of `code`, one `.ln` span each, ready to sit in a `<pre>`.
+    pub(crate) fn highlighted_lines(
+        &self,
+        code: &str,
+        language: &str,
+        marks: &LineMarks,
+    ) -> String {
+        self.highlighter
+            .lines(code, language)
+            .into_iter()
+            .enumerate()
+            .map(|(i, classed)| marks.line(i + 1, &classed))
+            .collect()
+    }
+
     fn render_code_block(&self, fence: CodeFence, code: &str, run_index: Option<usize>) -> String {
         let CodeFence {
             language,
@@ -1204,15 +1229,7 @@ impl MarkdownRenderer {
         let line_count = code.lines().count().max(1);
         let ln_width = line_count.to_string().len().max(2);
 
-        let mut pre = String::new();
-        for (i, classed) in self
-            .highlighter
-            .lines(code, &language)
-            .into_iter()
-            .enumerate()
-        {
-            pre.push_str(&marks.line(i + 1, &classed));
-        }
+        let pre = self.highlighted_lines(code, &language, &marks);
         let pre = pre.trim_end_matches('\n');
 
         code_block_shell(
@@ -1348,19 +1365,21 @@ fn code_block_shell(shell: CodeShell<'_>, copy_text: &str, pre: &str) -> String 
     )
 }
 
-/// Which lines of a fence the author marked: lit (`highlight=`), added (`ins=`), removed (`del=`).
+/// Which lines of a fence the author marked: lit (`highlight=`), added (`ins=`), removed (`del=`),
+/// and, inside a code project, the lines the opening walkthrough step points at (`focused`).
 #[derive(Default)]
-struct LineMarks {
-    highlighted: HashSet<usize>,
-    inserted: HashSet<usize>,
-    deleted: HashSet<usize>,
+pub(crate) struct LineMarks {
+    pub(crate) highlighted: HashSet<usize>,
+    pub(crate) inserted: HashSet<usize>,
+    pub(crate) deleted: HashSet<usize>,
+    pub(crate) focused: HashSet<usize>,
 }
 
 impl LineMarks {
     /// One source line as the page draws it. Added and removed lines carry a `+` or `−` in the
     /// gutter and hidden text for screen readers, so colour is never the only cue.
     fn line(&self, line_no: usize, text_html: &str) -> String {
-        let (class, sign, spoken) = if self.inserted.contains(&line_no) {
+        let (mark, sign, spoken) = if self.inserted.contains(&line_no) {
             (" add", "+", "added, ")
         } else if self.deleted.contains(&line_no) {
             (" del", "\u{2212}", "removed, ")
@@ -1368,6 +1387,11 @@ impl LineMarks {
             (" hl", "", "")
         } else {
             ("", "", "")
+        };
+        let focus = if self.focused.contains(&line_no) {
+            " foc"
+        } else {
+            ""
         };
         let gutter = if spoken.is_empty() {
             line_no.to_string()
@@ -1377,22 +1401,22 @@ impl LineMarks {
             )
         };
         format!(
-            r#"<span class="ln{class}" data-line="{line_no}"><span class="g">{gutter}</span><span class="tx">{text_html}</span></span>"#
+            r#"<span class="ln{focus}{mark}" data-line="{line_no}"><span class="g">{gutter}</span><span class="tx">{text_html}</span></span>"#
         )
     }
 }
 
-struct CodeFence {
-    language: String,
-    filename: Option<String>,
-    marks: LineMarks,
+pub(crate) struct CodeFence {
+    pub(crate) language: String,
+    pub(crate) filename: Option<String>,
+    pub(crate) marks: LineMarks,
     wrap: bool,
     line_numbers: bool,
-    runnable: bool,
+    pub(crate) runnable: bool,
 }
 
 /// Parse a fence info string: `rust filename="queue.rs" highlight="1,3-5" wrap="true" linenos="false"`.
-fn parse_code_fence(info: &str) -> CodeFence {
+pub(crate) fn parse_code_fence(info: &str) -> CodeFence {
     let language = info
         .split_whitespace()
         .next()
@@ -1407,6 +1431,7 @@ fn parse_code_fence(info: &str) -> CodeFence {
             highlighted: line_range_attr(info, "highlight"),
             inserted: line_range_attr(info, "ins"),
             deleted: line_range_attr(info, "del"),
+            ..LineMarks::default()
         },
         wrap: fence_attr(info, "wrap").as_deref() == Some("true"),
         // Line numbers are on by default; only an explicit `linenos="false"` hides them.
@@ -1482,11 +1507,11 @@ pub(crate) fn escape_html(s: &str) -> String {
 }
 
 /// HTML attribute value: escape + keep newlines off the wire as `&#10;`.
-fn encode_attr_value(s: &str) -> String {
+pub(crate) fn encode_attr_value(s: &str) -> String {
     escape_html(s).replace('\r', "").replace('\n', "&#10;")
 }
 
-fn slug_id(s: &str) -> String {
+pub(crate) fn slug_id(s: &str) -> String {
     s.to_lowercase()
         .chars()
         .map(|c| if c.is_alphanumeric() { c } else { '-' })

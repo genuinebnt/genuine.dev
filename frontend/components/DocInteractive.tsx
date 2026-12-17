@@ -7,6 +7,7 @@ import { attachNoteHovercardControls } from "../lib/noteHovercards";
 import { openImageLightbox } from "../lib/imageLightbox";
 import { findScrollRoot, scrollToHashTarget } from "../lib/scrollRoot";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
+import { activateCodeProjects } from "../lib/codeProject/activate";
 
 /**
  * Both libraries are only needed on pages that actually contain a mermaid
@@ -357,6 +358,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   copyBtns.forEach((btn) => btn.addEventListener("click", handleCopy));
 
   const deactivateRunnable = activateRunnableBlocks(root, options.runSlug);
+  const deactivateCodeProjects = activateCodeProjects(root);
 
   const players = playerControls();
 
@@ -428,6 +430,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   return () => {
     copyBtns.forEach((btn) => btn.removeEventListener("click", handleCopy));
     deactivateRunnable();
+    deactivateCodeProjects();
     detachNoteControls();
     root.removeEventListener("click", handleDirectiveClick);
     root.removeEventListener("keydown", handleDirectiveKeydown);

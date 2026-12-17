@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Code projects: the `:::codebase` reader (step CP2)
+- **`:::codebase "title"`** around ordinary fences renders a code project: file list, tabs, path bar, code, a walkthrough from `:::step <file> <lines>`, Copy all, Download .zip and a Files sheet on a phone. It follows the `CodebaseBlock` board (`cp-*` in `_reading-kit.scss`).
+- **Server renders the default view** (first step's file open, its lines lit), every file in the HTML with `hidden="until-found"` off screen. With no script, in print, and in feeds the files stack as ordinary code and the steps read as a list.
+- **Checks on save and in the preview**: a fence without `filename=`, a bad or repeated path, more than one `run="true"`, a step naming a missing file or reaching past its end, more than 24 files or 64 KB. Each reports the author's own line.
+- **`lib/codeProject/`**: a pure reader state machine (tabs, steps, Play on a 2.4 s wall-clock timer, folders, deep links `#<title>:<path>:<lines>`), a store-only zip writer and range parsing, with Vitest tests; `activate.ts` mirrors the state into the markup from `DocInteractive`. Keyboard: tree and tabs by arrows, the walkthrough by arrows and Space, Delete closes a tab; find-in-page opens the matching tab. Reduced motion hides Play and scrolls instantly.
+- Files of a project are searchable like any fence but never runnable alone; Run for projects is step CP5. `RENDERER_VERSION` is 7, so stored posts re-render on the next start.
+
 ## 2026-12-18 — Fence change markers (code projects, step CP0)
 - **`ins="11"` and `del="9-10"` on a code fence** mark added and removed lines like `highlight=` does, with a green or red edge, a `+` or `−` in the gutter, and hidden "added," / "removed," text for screen readers, so colour is never the only cue. Also works on `ansi` fences.
 - **A fence attribute name must now start a word**, so `del=` no longer matches inside `model="…"`.

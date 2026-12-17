@@ -1,0 +1,799 @@
+//! `:::codebase "title"`: a whole small program in a post, as files, tabs and an optional walkthrough.
+//!
+//! A project is a directive around ordinary code fences. Each fence's `filename=` is its path and
+//! `run="true"` marks the entry; positional `:::step <file> <lines>` children carry the narration.
+//! The server renders the default view (first file open, step 1 lit) with every file in the HTML;
+//! `lib/codeProject/` in the frontend wires the controls. With no script the files stack as
+//! ordinary code and the steps read as a list. Design: `docs/redesign/CODEBASE.md`.
+
+use std::collections::{BTreeMap, HashSet};
+
+use comrak::{Options, markdown_to_html};
+
+use crate::directive::{Args, Block};
+use crate::html::{
+    LineMarks, MarkdownRenderer, encode_attr_value, escape_html, parse_code_fence, slug_id,
+};
+use crate::types::Diagnostic;
+
+/// At most this many files in one project; the rest are dropped and reported.
+pub(crate) const MAX_FILES: usize = 24;
+/// At most this much source in one project; a file that would pass it is dropped and reported.
+pub(crate) const MAX_BYTES: usize = 64 * 1024;
+const MAX_PATH_LEN: usize = 120;
+
+/// Language token and display name by file extension, for a fence that names no language.
+const LANGUAGES: [(&str, &str, &str); 17] = [
+    ("rs", "rust", "Rust"),
+    ("toml", "toml", "TOML"),
+    ("py", "python", "Python"),
+    ("js", "javascript", "JavaScript"),
+    ("mjs", "javascript", "JavaScript"),
+    ("ts", "typescript", "TypeScript"),
+    ("tsx", "tsx", "TSX"),
+    ("go", "go", "Go"),
+    ("sh", "bash", "Shell"),
+    ("json", "json", "JSON"),
+    ("md", "markdown", "Markdown"),
+    ("yaml", "yaml", "YAML"),
+    ("yml", "yaml", "YAML"),
+    ("c", "c", "C"),
+    ("cpp", "cpp", "C++"),
+    ("java", "java", "Java"),
+    ("sql", "sql", "SQL"),
+];
+
+struct ProjectFile<'a> {
+    path: String,
+    /// The fence's language token, or the one the extension implies.
+    language: String,
+    marks: LineMarks,
+    code: &'a str,
+    line_count: usize,
+    entry: bool,
+}
+
+struct ProjectStep {
+    file: usize,
+    ranges: Vec<(usize, usize)>,
+    narration_html: String,
+}
+
+impl MarkdownRenderer {
+    /// Render a `:::codebase` block. Returns nothing when no file survives validation, after
+    /// reporting why, so a broken project never leaves a half-drawn frame on the page.
+    pub(crate) fn render_codebase(
+        &self,
+        block: &Block,
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> String {
+        let args = Args::parse(&block.arg, block.line, diagnostics);
+        let title = args.quoted(0).map_or_else(
+            || {
+                let rest = args.rest(0);
+                if rest.is_empty() {
+                    "Code project".to_owned()
+                } else {
+                    rest
+                }
+            },
+            str::to_owned,
+        );
+
+        let files = collect_files(block, diagnostics);
+        if files.is_empty() {
+            diagnostics.push(Diagnostic {
+                line: block.line,
+                message: "`:::codebase` has no usable file — each file is a code fence with a `filename=`".to_owned(),
+            });
+            return String::new();
+        }
+        if files.len() == 1 {
+            diagnostics.push(Diagnostic {
+                line: block.line,
+                message: "`:::codebase` with one file — a plain code fence reads better".to_owned(),
+            });
+        }
+        report_entries(&files, block, diagnostics);
+
+        block.diagnose_unexpected_children(&["step"], diagnostics);
+        let steps = collect_steps(block, &files, diagnostics);
+
+        let entry = files.iter().position(|f| f.entry);
+        let first_step = steps.first();
+        let current = first_step.map(|s| s.file).or(entry).unwrap_or(0);
+
+        // Step 1 is lit in the markup the server sends, so nothing shifts when scripts arrive.
+        let mut files = files;
+        if let Some(step) = first_step {
+            files[step.file].marks.focused = step
+                .ranges
+                .iter()
+                .flat_map(|&(from, to)| from..=to)
+                .collect();
+        }
+
+        let mut open: Vec<usize> = vec![current];
+        if let Some(entry) = entry.filter(|e| *e != current) {
+            open.push(entry);
+        }
+
+        let uid = format!("cp{}", block.line);
+        let title_html = escape_html(&title);
+        let steps_per_file: Vec<usize> = (0..files.len())
+            .map(|i| steps.iter().filter(|s| s.file == i).count())
+            .collect();
+        let tree = render_tree(&files, &steps_per_file, current);
+        let tabs = render_tabs(&files, &uid, &open, current);
+        let panels = render_panels(self, &files, &title, &uid, current, first_step.is_some());
+        let narration = render_narration(&files, &steps);
+
+        let language_label = language_label(&files);
+        let solo = if files.len() == 1 { " solo" } else { "" };
+        let aria = format!(
+            "Code project {title_html}, {} file{}{}",
+            files.len(),
+            if files.len() == 1 { "" } else { "s" },
+            match steps.len() {
+                0 => String::new(),
+                n => format!(", {n} step{}", if n == 1 { "" } else { "s" }),
+            }
+        );
+        let current_name = language_name(&files[current]);
+        let current_lines = files[current].line_count;
+
+        format!(
+            concat!(
+                r#"<figure class="cp{solo}" id="{id}" data-cp="idle" data-title="{title_attr}" aria-label="{aria}">"#,
+                r#"<div class="cp-h"><b>{title_html}</b><span class="lab">code project · {count} file{plural}{language_label}</span><span class="sp"></span>"#,
+                r#"{copy_all}{zip}</div>"#,
+                r#"<div class="cp-body"><nav class="cp-tree tree" role="tree" aria-label="Files"><div class="dir">{title_html}</div>{tree}</nav>"#,
+                r#"<div class="cp-main"><div class="cp-tabs" role="tablist" aria-label="Open files">{files_button}{tabs}</div>{panels}"#,
+                r#"<div class="cp-empty" hidden><b>No file open</b><span>Pick one from the file list.</span></div></div></div>"#,
+                r#"{narration}"#,
+                r#"<div class="statusb"><span><b data-cp-lang>{current_name}</b></span><span class="wide" data-cp-lines>{current_lines} lines</span><span class="wide">UTF-8</span></div>"#,
+                r#"<div class="cp-sheet"><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Files"><div class="grab"></div>"#,
+                r#"<nav class="tree" role="tree" aria-label="Files"><div class="dir">{title_html}</div>{tree}</nav></div></div>"#,
+                r#"<span class="cp-live" role="status" aria-live="polite"></span></figure>"#,
+            ),
+            solo = solo,
+            id = slug_id(&title),
+            title_attr = encode_attr_value(&title),
+            aria = aria,
+            title_html = title_html,
+            count = files.len(),
+            plural = if files.len() == 1 { "" } else { "s" },
+            language_label = language_label,
+            copy_all = COPY_ALL_BUTTON,
+            zip = ZIP_BUTTON,
+            tree = tree,
+            files_button = FILES_BUTTON,
+            tabs = tabs,
+            panels = panels,
+            narration = narration,
+            current_name = current_name,
+            current_lines = current_lines,
+        )
+    }
+}
+
+const COPY_ALL_BUTTON: &str = r#"<button class="cp-x cp-copyall" type="button" data-tip="Copy all files" aria-label="Copy all files"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg></button>"#;
+const ZIP_BUTTON: &str = r#"<button class="cp-x cp-zip" type="button" data-tip="Download project (.zip)" aria-label="Download project as a zip"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M5 7.25 8 10.25l3-3M2.5 11v2.5h11V11"/></svg></button>"#;
+const FILES_BUTTON: &str = r#"<button class="cp-fb" type="button" aria-label="Show files"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M1.75 4.25a1 1 0 0 1 1-1h3.2l1.4 1.5h6.9a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1z"/></svg></button>"#;
+const CLOSE_ICON: &str = r#"<svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8"/></svg>"#;
+
+/// Why a project path is refused, or `None` when it is fine.
+fn path_problem(path: &str) -> Option<&'static str> {
+    if path.is_empty() {
+        return Some("is empty");
+    }
+    if path.len() > MAX_PATH_LEN {
+        return Some("is longer than 120 characters");
+    }
+    if path.starts_with('/') {
+        return Some("must be relative, without a leading `/`");
+    }
+    if !path
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '/'))
+    {
+        return Some("may use only letters, digits and `. _ - /`");
+    }
+    if path
+        .split('/')
+        .any(|segment| segment.is_empty() || segment == "." || segment == "..")
+    {
+        return Some("has an empty, `.` or `..` part");
+    }
+    None
+}
+
+fn collect_files<'a>(block: &'a Block, diagnostics: &mut Vec<Diagnostic>) -> Vec<ProjectFile<'a>> {
+    let mut files: Vec<ProjectFile<'a>> = Vec::new();
+    let mut bytes = 0;
+    let mut seen = HashSet::new();
+    for fence in &block.code {
+        let attrs = parse_code_fence(&fence.info);
+        let Some(path) = attrs.filename.clone() else {
+            diagnostics.push(Diagnostic {
+                line: fence.line,
+                message: "a code fence in `:::codebase` needs `filename=\"path\"` and was dropped"
+                    .to_owned(),
+            });
+            continue;
+        };
+        if let Some(problem) = path_problem(&path) {
+            diagnostics.push(Diagnostic {
+                line: fence.line,
+                message: format!("file path `{path}` {problem} — the file was dropped"),
+            });
+            continue;
+        }
+        if !seen.insert(path.clone()) {
+            diagnostics.push(Diagnostic {
+                line: fence.line,
+                message: format!("`{path}` appears twice in the project — the second was dropped"),
+            });
+            continue;
+        }
+        if files.len() == MAX_FILES {
+            diagnostics.push(Diagnostic {
+                line: fence.line,
+                message: format!("a project holds at most {MAX_FILES} files — `{path}` and any after it were dropped"),
+            });
+            break;
+        }
+        if bytes + fence.body.len() > MAX_BYTES {
+            diagnostics.push(Diagnostic {
+                line: fence.line,
+                message: format!(
+                    "a project holds at most {} KB of source — `{path}` was dropped",
+                    MAX_BYTES / 1024
+                ),
+            });
+            continue;
+        }
+        bytes += fence.body.len();
+
+        let language = if attrs.language.is_empty() {
+            language_for_path(&path).map_or_else(String::new, |(token, _)| token.to_owned())
+        } else {
+            attrs.language.clone()
+        };
+        let code = fence.body.trim_end_matches('\n');
+        files.push(ProjectFile {
+            line_count: code.lines().count().max(1),
+            path,
+            language,
+            marks: attrs.marks,
+            code,
+            entry: attrs.runnable,
+        });
+    }
+    files
+}
+
+fn report_entries(files: &[ProjectFile<'_>], block: &Block, diagnostics: &mut Vec<Diagnostic>) {
+    let entries: Vec<&ProjectFile<'_>> = files.iter().filter(|f| f.entry).collect();
+    if entries.len() > 1 {
+        let names = entries
+            .iter()
+            .map(|f| f.path.as_str())
+            .collect::<Vec<_>>()
+            .join("`, `");
+        diagnostics.push(Diagnostic {
+            line: block.line,
+            message: format!(
+                "more than one file has `run=\"true\"` (`{names}`) — a project has one entry"
+            ),
+        });
+    }
+}
+
+fn collect_steps(
+    block: &Block,
+    files: &[ProjectFile<'_>],
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Vec<ProjectStep> {
+    let mut steps = Vec::new();
+    for step in block.children_named("step") {
+        let args = Args::parse(&step.arg, step.line, diagnostics);
+        let Some(path) = args.get(0) else {
+            diagnostics.push(Diagnostic {
+                line: step.line,
+                message: "`:::step` needs a file: `:::step src/main.rs 4-7`".to_owned(),
+            });
+            continue;
+        };
+        let Some(file) = files.iter().position(|f| f.path == path) else {
+            diagnostics.push(Diagnostic {
+                line: step.line,
+                message: format!("`:::step` names `{path}`, which is not a file of this project — the step was dropped"),
+            });
+            continue;
+        };
+        let ranges = match args.get(1) {
+            None => Vec::new(),
+            Some(spec) => match parse_ranges(spec) {
+                Some(ranges) if ranges.iter().all(|&(_, to)| to <= files[file].line_count) => {
+                    ranges
+                }
+                Some(_) => {
+                    diagnostics.push(Diagnostic {
+                        line: step.line,
+                        message: format!(
+                            "`:::step {path} {spec}` reaches past the end of the file ({} lines) — the step was dropped",
+                            files[file].line_count
+                        ),
+                    });
+                    continue;
+                }
+                None => {
+                    diagnostics.push(Diagnostic {
+                        line: step.line,
+                        message: format!("`{spec}` is not a line range — write `4`, `4-7` or `4-7,12`; the step was dropped"),
+                    });
+                    continue;
+                }
+            },
+        };
+        steps.push(ProjectStep {
+            file,
+            ranges,
+            narration_html: inline_markdown(&step.body),
+        });
+    }
+    steps
+}
+
+/// `"4-7,12"` → `[(4, 7), (12, 12)]`. `None` when any part is not a positive, ordered range.
+pub(crate) fn parse_ranges(spec: &str) -> Option<Vec<(usize, usize)>> {
+    let mut ranges = Vec::new();
+    for part in spec.split(',') {
+        let part = part.trim();
+        let (from, to) = match part.split_once('-') {
+            Some((from, to)) => (
+                from.trim().parse::<usize>().ok()?,
+                to.trim().parse::<usize>().ok()?,
+            ),
+            None => {
+                let line = part.parse::<usize>().ok()?;
+                (line, line)
+            }
+        };
+        if from == 0 || to < from {
+            return None;
+        }
+        ranges.push((from, to));
+    }
+    (!ranges.is_empty()).then_some(ranges)
+}
+
+/// Markdown for one sentence or two: the surrounding `<p>` is dropped so it sits in a line.
+fn inline_markdown(body: &str) -> String {
+    let html = markdown_to_html(body.trim(), &Options::default());
+    let html = html.trim();
+    match html
+        .strip_prefix("<p>")
+        .and_then(|h| h.strip_suffix("</p>"))
+    {
+        Some(inner) if !inner.contains("<p>") => inner.to_owned(),
+        _ => html.to_owned(),
+    }
+}
+
+fn language_for_path(path: &str) -> Option<(&'static str, &'static str)> {
+    let extension = path.rsplit_once('.')?.1;
+    LANGUAGES
+        .iter()
+        .find(|(ext, _, _)| ext.eq_ignore_ascii_case(extension))
+        .map(|&(_, token, name)| (token, name))
+}
+
+fn language_name(file: &ProjectFile<'_>) -> String {
+    LANGUAGES
+        .iter()
+        .find(|(_, token, _)| token.eq_ignore_ascii_case(&file.language))
+        .map(|&(_, _, name)| name.to_owned())
+        .or_else(|| (!file.language.is_empty()).then(|| file.language.clone()))
+        .unwrap_or_else(|| "Text".to_owned())
+}
+
+/// ` · rust` for a project in one language, ` · rust, toml` for two, nothing for a mixed bag.
+fn language_label(files: &[ProjectFile<'_>]) -> String {
+    let mut names: Vec<String> = Vec::new();
+    for file in files {
+        let name = language_name(file).to_lowercase();
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    match names.len() {
+        0..=2 => format!(" · {}", escape_html(&names.join(", "))),
+        _ => String::new(),
+    }
+}
+
+fn base_name(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path)
+}
+
+fn extension_label(path: &str) -> String {
+    path.rsplit_once('.')
+        .map_or_else(|| "·".to_owned(), |(_, ext)| ext.to_lowercase())
+}
+
+#[derive(Default)]
+struct Folder {
+    folders: BTreeMap<String, Folder>,
+    files: BTreeMap<String, usize>,
+}
+
+fn render_tree(files: &[ProjectFile<'_>], steps_per_file: &[usize], current: usize) -> String {
+    let mut root = Folder::default();
+    for (index, file) in files.iter().enumerate() {
+        let mut folder = &mut root;
+        let mut parts = file.path.split('/').peekable();
+        while let Some(part) = parts.next() {
+            if parts.peek().is_some() {
+                folder = folder.folders.entry(part.to_owned()).or_default();
+            } else {
+                folder.files.insert(part.to_owned(), index);
+            }
+        }
+    }
+    let mut out = String::new();
+    render_folder(&root, "", 0, files, steps_per_file, current, &mut out);
+    out
+}
+
+/// Folders first, then files, each alphabetical (the maps are ordered).
+fn render_folder(
+    folder: &Folder,
+    prefix: &str,
+    level: usize,
+    files: &[ProjectFile<'_>],
+    steps_per_file: &[usize],
+    current: usize,
+    out: &mut String,
+) {
+    for (name, child) in &folder.folders {
+        let path = format!("{prefix}{name}/");
+        out.push_str(&format!(
+            r#"<button type="button" class="it" role="treeitem" aria-level="{}" aria-expanded="true" data-dir="{}" style="--lv:{level}"><span class="k">▾</span><span class="t">{}</span></button>"#,
+            level + 1,
+            escape_html(&path),
+            escape_html(name),
+        ));
+        render_folder(child, &path, level + 1, files, steps_per_file, current, out);
+    }
+    for (name, &index) in &folder.files {
+        let file = &files[index];
+        let on = if index == current { " on" } else { "" };
+        let badge = match steps_per_file[index] {
+            0 => String::new(),
+            n => n.to_string(),
+        };
+        let entry = if file.entry { "<em>▶ </em>" } else { "" };
+        out.push_str(&format!(
+            r#"<button type="button" class="it{on}" role="treeitem" aria-level="{}" aria-selected="{}" data-path="{}" style="--lv:{level}"><span class="k">{}</span><span class="t">{}</span><span class="b">{entry}{badge}</span></button>"#,
+            level + 1,
+            index == current,
+            escape_html(&file.path),
+            escape_html(&extension_label(&file.path)),
+            escape_html(name),
+        ));
+    }
+}
+
+fn render_tabs(files: &[ProjectFile<'_>], uid: &str, open: &[usize], current: usize) -> String {
+    files
+        .iter()
+        .enumerate()
+        .map(|(i, file)| {
+            let name = escape_html(base_name(&file.path));
+            let on = if i == current { " on" } else { "" };
+            let hidden = if open.contains(&i) { "" } else { " hidden" };
+            format!(
+                r#"<div class="cp-tab{on}" data-path="{path}"{hidden}><button type="button" role="tab" id="{uid}-t{i}" aria-controls="{uid}-p{i}" aria-selected="{selected}">{name}</button><button type="button" class="x" aria-label="Close {name}">{CLOSE_ICON}</button></div>"#,
+                path = escape_html(&file.path),
+                selected = i == current,
+            )
+        })
+        .collect()
+}
+
+fn render_panels(
+    renderer: &MarkdownRenderer,
+    files: &[ProjectFile<'_>],
+    title: &str,
+    uid: &str,
+    current: usize,
+    walkthrough: bool,
+) -> String {
+    let mut out = String::new();
+    for (i, file) in files.iter().enumerate() {
+        let hidden = if i == current {
+            ""
+        } else {
+            r#" hidden="until-found""#
+        };
+        let crumbs: String = file
+            .path
+            .rsplit_once('/')
+            .map(|(dir, _)| {
+                dir.split('/')
+                    .map(|d| format!("{} › ", escape_html(d)))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let name = language_name(file);
+        let lit = if walkthrough && !file.marks.focused.is_empty() {
+            " lit"
+        } else {
+            ""
+        };
+        let lines = renderer.highlighted_lines(file.code, &file.language, &file.marks);
+        let width = file.line_count.to_string().len().max(2);
+        out.push_str(&format!(
+            r#"<div class="cp-file" id="{uid}-p{i}" role="tabpanel" aria-labelledby="{uid}-t{i}" data-path="{path}" data-lines="{count}" data-lang="{lang}"{hidden}><div class="cp-path"><span>{title} › {crumbs}</span><b>{leaf}</b><span class="sp"></span><span>{lang}</span><button type="button" class="cb-cp" data-copy="{copy}">Copy file</button></div><pre class="cp-code{lit}" tabindex="0" aria-label="{leaf}, {lang}, {count} lines" style="--code-ln-col:{width}ch">{lines}</pre></div>"#,
+            path = escape_html(&file.path),
+            count = file.line_count,
+            lang = escape_html(&name),
+            title = escape_html(title),
+            leaf = escape_html(base_name(&file.path)),
+            copy = encode_attr_value(file.code),
+        ));
+    }
+    out
+}
+
+fn range_label(&(from, to): &(usize, usize)) -> String {
+    if from == to {
+        from.to_string()
+    } else {
+        format!("{from}–{to}")
+    }
+}
+
+fn step_where(files: &[ProjectFile<'_>], step: &ProjectStep) -> String {
+    let name = base_name(&files[step.file].path);
+    if step.ranges.is_empty() {
+        name.to_owned()
+    } else {
+        let ranges = step
+            .ranges
+            .iter()
+            .map(range_label)
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!("{name} · {ranges}")
+    }
+}
+
+/// The walkthrough strip, plus the steps as a list that stays when there is no script.
+fn render_narration(files: &[ProjectFile<'_>], steps: &[ProjectStep]) -> String {
+    let Some(first) = steps.first() else {
+        return String::new();
+    };
+    let items: String = steps
+        .iter()
+        .enumerate()
+        .map(|(n, step)| {
+            let ranges = step
+                .ranges
+                .iter()
+                .map(|&(from, to)| format!("{from}-{to}"))
+                .collect::<Vec<_>>()
+                .join(",");
+            format!(
+                r#"<li data-step="{n}" data-file="{}" data-lines="{ranges}" data-where="{}">{}</li>"#,
+                escape_html(&files[step.file].path),
+                escape_html(&step_where(files, step)),
+                step.narration_html,
+            )
+        })
+        .collect();
+    let ticks: String = (0..steps.len())
+        .map(|n| {
+            let class = if n == 0 { "pl-tick now" } else { "pl-tick" };
+            format!(r#"<button type="button" class="{class}" data-step="{n}" aria-label="Step {}"></button>"#, n + 1)
+        })
+        .collect();
+    let total = steps.len();
+    format!(
+        concat!(
+            r#"<div class="cp-narr" tabindex="0" role="group" aria-label="Walkthrough">"#,
+            r#"<div class="pl-say"><b data-cp-n>STEP 1</b><span data-cp-say>{say}</span><span class="where" data-cp-where>{where_}</span></div>"#,
+            r#"<div class="pl-ctl"><button type="button" data-act="back" disabled><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>Back</button>"#,
+            r#"<button type="button" data-act="next"{next_disabled}>Next<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5"/></svg></button>"#,
+            r#"<button type="button" data-act="play">Play</button><button type="button" data-act="restart">Restart</button>"#,
+            r#"<span class="n" data-cp-count>step 1 of {total}</span></div>"#,
+            r#"<div class="pl-ticks" role="group" aria-label="Steps">{ticks}<span class="pl-keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play</span></div>"#,
+            r#"<ol class="cp-steps">{items}</ol></div>"#,
+        ),
+        say = first.narration_html,
+        where_ = escape_html(&step_where(files, first)),
+        next_disabled = if total == 1 { " disabled" } else { "" },
+        total = total,
+        ticks = ticks,
+        items = items,
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::html::MarkdownRenderer;
+    use crate::types::{NoLinkTargets, Renderer};
+
+    fn render(markdown: &str) -> crate::types::Rendered {
+        MarkdownRenderer::new().render(markdown, &NoLinkTargets)
+    }
+
+    const PROJECT: &str = concat!(
+        ":::codebase \"msqueue\"\n",
+        "```rust filename=\"src/main.rs\" run=\"true\"\nmod queue;\nfn main() {}\n```\n",
+        "```rust filename=\"src/queue.rs\" highlight=\"1\"\npub struct Queue;\nimpl Queue {}\n```\n",
+        "```toml filename=\"Cargo.toml\"\n[package]\n```\n",
+        ":::step src/queue.rs 1-2\nA queue is a **type**.\n:::\n",
+        ":::step src/main.rs 2\nThe entry point.\n:::\n",
+        ":::\n",
+    );
+
+    #[test]
+    fn a_project_renders_every_file_and_lights_the_first_step() {
+        let out = render(PROJECT);
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+        let html = out.html;
+        assert!(
+            html.contains(r#"<figure class="cp" id="msqueue" data-cp="idle""#),
+            "{html}"
+        );
+        for path in ["src/main.rs", "src/queue.rs", "Cargo.toml"] {
+            assert!(html.contains(&format!(r#"data-path="{path}""#)), "{path}");
+        }
+        // Step 1 names src/queue.rs, so that file is open and its lines carry the focus class.
+        assert!(
+            html.contains(
+                r#"id="cp1-p1" role="tabpanel" aria-labelledby="cp1-t1" data-path="src/queue.rs""#
+            ),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"<span class="ln foc hl" data-line="1">"#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"<span class="ln foc" data-line="2">"#),
+            "{html}"
+        );
+        // Files off screen stay in the page for find-in-page, but hidden.
+        assert!(
+            html.contains(
+                r#"data-path="Cargo.toml" data-lines="1" data-lang="TOML" hidden="until-found""#
+            ),
+            "{html}"
+        );
+        assert!(
+            html.contains("A queue is a <strong>type</strong>."),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn the_tree_lists_folders_before_files_each_alphabetical() {
+        let html = render(PROJECT).html;
+        let dir = html.find(r#"data-dir="src/""#).unwrap();
+        let cargo = html
+            .find(r#"role="treeitem" aria-level="1" aria-selected="false" data-path="Cargo.toml""#)
+            .unwrap();
+        let main = html
+            .find(r#"aria-level="2" aria-selected="false" data-path="src/main.rs""#)
+            .unwrap();
+        assert!(
+            dir < main && main < cargo,
+            "folder, its files, then root files"
+        );
+    }
+
+    #[test]
+    fn project_files_are_not_individually_runnable_and_are_searchable() {
+        let out = render(PROJECT);
+        assert!(!out.html.contains("data-run"), "{}", out.html);
+        assert_eq!(out.code_blocks.len(), 3);
+        assert!(out.code_blocks.iter().all(|b| !b.runnable));
+        assert!(crate::runnable_code_blocks(PROJECT).is_empty());
+    }
+
+    #[test]
+    fn a_step_for_a_missing_file_or_line_is_reported_and_dropped() {
+        let md = concat!(
+            ":::codebase \"x\"\n```rust filename=\"a.rs\"\none\n```\n```rust filename=\"b.rs\"\ntwo\n```\n",
+            ":::step c.rs 1\nnope\n:::\n:::step a.rs 5\nnope\n:::\n:::step a.rs 1-x\nnope\n:::\n:::\n",
+        );
+        let out = render(md);
+        let messages: Vec<&str> = out.diagnostics.iter().map(|d| d.message.as_str()).collect();
+        assert_eq!(messages.len(), 3, "{messages:?}");
+        assert!(messages[0].contains("`c.rs`, which is not a file"));
+        assert!(messages[1].contains("past the end of the file (1 lines)"));
+        assert!(messages[2].contains("not a line range"));
+        assert!(!out.html.contains("cp-narr"));
+    }
+
+    #[test]
+    fn unusable_files_are_reported_with_the_line_of_their_fence() {
+        let md = concat!(
+            ":::codebase \"x\"\n```rust\nno name\n```\n```rust filename=\"../evil.rs\"\nx\n```\n",
+            "```rust filename=\"a.rs\"\none\n```\n```rust filename=\"a.rs\"\ntwo\n```\n:::\n",
+        );
+        let out = render(md);
+        let lines: Vec<usize> = out.diagnostics.iter().map(|d| d.line).collect();
+        assert!(lines.contains(&2), "{:?}", out.diagnostics);
+        assert!(lines.contains(&5));
+        assert!(lines.contains(&11));
+        assert!(out.html.contains(r#"data-path="a.rs""#));
+        assert!(!out.html.contains("evil"));
+    }
+
+    #[test]
+    fn a_project_with_no_usable_file_renders_nothing() {
+        let out = render(":::codebase \"x\"\njust words\n:::\n");
+        assert!(!out.html.contains("cp-body"));
+        assert!(
+            out.diagnostics
+                .iter()
+                .any(|d| d.message.contains("no usable file"))
+        );
+    }
+
+    #[test]
+    fn more_than_one_entry_is_reported() {
+        let md = concat!(
+            ":::codebase \"x\"\n```rust filename=\"a.rs\" run=\"true\"\n1\n```\n",
+            "```rust filename=\"b.rs\" run=\"true\"\n2\n```\n:::\n",
+        );
+        assert!(
+            render(md)
+                .diagnostics
+                .iter()
+                .any(|d| d.message.contains("one entry"))
+        );
+    }
+
+    #[test]
+    fn a_project_past_the_file_limit_drops_the_rest() {
+        let mut md = String::from(":::codebase \"big\"\n");
+        for i in 0..26 {
+            md.push_str(&format!("```text filename=\"f{i:02}.txt\"\nx\n```\n"));
+        }
+        md.push_str(":::\n");
+        let out = render(&md);
+        assert_eq!(out.html.matches(r#"class="cp-file""#).count(), 24);
+        assert!(
+            out.diagnostics
+                .iter()
+                .any(|d| d.message.contains("at most 24 files"))
+        );
+    }
+
+    #[test]
+    fn a_markdown_file_may_contain_fences_when_its_own_fence_is_longer() {
+        let md = "````codebase-not-a-lang\nignored\n````\n:::codebase \"d\"\n````md filename=\"README.md\"\n```rust\nfn x() {}\n```\n````\n```rust filename=\"a.rs\"\nx\n```\n:::\n";
+        let out = render(md);
+        let readme = out
+            .code_blocks
+            .iter()
+            .find(|b| b.filename.as_deref() == Some("README.md"))
+            .unwrap();
+        assert!(readme.code.contains("```rust"));
+    }
+
+    #[test]
+    fn step_ranges_parse_strictly() {
+        use super::parse_ranges;
+        assert_eq!(parse_ranges("4-7,12"), Some(vec![(4, 7), (12, 12)]));
+        assert_eq!(parse_ranges("0"), None);
+        assert_eq!(parse_ranges("7-4"), None);
+        assert_eq!(parse_ranges("a"), None);
+    }
+}
