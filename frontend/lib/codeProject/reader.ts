@@ -84,6 +84,12 @@ function atStep(state: ReaderState, requested: number): ReaderState {
   };
 }
 
+/** Back and Next: a manual move, which stops Play. Past either end nothing moves, so nothing is announced again. */
+function stepBy(state: ReaderState, requested: number): ReaderState {
+  if (requested < 0 || requested >= state.steps.length) return state.playing ? { ...state, playing: false } : state;
+  return { ...atStep(state, requested), playing: false };
+}
+
 /** The one place the reader's state changes. Pure: no DOM, no timers. */
 export function reduce(state: ReaderState, action: ReaderAction): ReaderState {
   switch (action.type) {
@@ -100,9 +106,9 @@ export function reduce(state: ReaderState, action: ReaderAction): ReaderState {
     case "goToStep":
       return atStep(state, action.step);
     case "next":
-      return { ...atStep(state, (state.step ?? -1) + 1), playing: false };
+      return stepBy(state, (state.step ?? -1) + 1);
     case "back":
-      return { ...atStep(state, (state.step ?? 1) - 1), playing: false };
+      return stepBy(state, (state.step ?? 1) - 1);
     case "restart":
       return { ...atStep(state, 0), playing: false };
     case "play": {
@@ -157,7 +163,12 @@ export function parseDeepLink(
   const body = hash.replace(/^#/, "");
   const prefix = `${slug}:`;
   if (!slug || !body.startsWith(prefix)) return null;
-  const rest = decodeURIComponent(body.slice(prefix.length));
+  let rest: string;
+  try {
+    rest = decodeURIComponent(body.slice(prefix.length));
+  } catch {
+    return null; // a stray `%` in someone else's link
+  }
   const split = rest.lastIndexOf(":");
   if (split === -1) return null;
   const file = rest.slice(0, split);

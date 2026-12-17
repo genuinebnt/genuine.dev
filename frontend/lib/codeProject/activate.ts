@@ -19,6 +19,16 @@ function reducedMotion(): boolean {
   );
 }
 
+/** Scrolls `container` just enough to show `item` along one axis, without moving the page the way `scrollIntoView` would. */
+function keepInView(container: HTMLElement, item: HTMLElement, axis: "x" | "y") {
+  const box = container.getBoundingClientRect();
+  const at = item.getBoundingClientRect();
+  const [start, end] = axis === "x" ? [at.left - box.left, at.right - box.right] : [at.top - box.top, at.bottom - box.bottom];
+  const move = start < 0 ? start : end > 0 ? end : 0;
+  if (axis === "x") container.scrollLeft += move;
+  else container.scrollTop += move;
+}
+
 interface FileView {
   readonly path: string;
   readonly lineCount: number;
@@ -28,7 +38,13 @@ interface FileView {
 }
 
 /** Reads the project out of the server's markup, so the document stays the only source of truth. */
-function readProject(figure: HTMLElement): { files: FileView[]; steps: Step[]; stepHtml: string[]; stepWhere: string[] } {
+function readProject(figure: HTMLElement): {
+  files: FileView[];
+  steps: Step[];
+  stepHtml: string[];
+  stepText: string[];
+  stepWhere: string[];
+} {
   const files = Array.from(figure.querySelectorAll<HTMLElement>(".cp-file")).map((panel) => ({
     path: panel.dataset.path ?? "",
     lineCount: Number(panel.dataset.lines ?? 0),
@@ -44,6 +60,7 @@ function readProject(figure: HTMLElement): { files: FileView[]; steps: Step[]; s
       ranges: li.dataset.lines ? (parseRanges(li.dataset.lines) ?? []) : [],
     })),
     stepHtml: items.map((li) => li.innerHTML),
+    stepText: items.map((li) => li.textContent ?? ""),
     stepWhere: items.map((li) => li.dataset.where ?? ""),
   };
 }
@@ -65,6 +82,9 @@ function activateOne(figure: HTMLElement): () => void {
   const project = readProject(figure);
   const byPath = new Map(project.files.map((f) => [f.path, f]));
   const tabs = figure.querySelector<HTMLElement>(".cp-tabs");
+  const tabByPath = new Map(
+    Array.from(figure.querySelectorAll<HTMLElement>(".cp-tab")).map((tab) => [tab.dataset.path ?? "", tab]),
+  );
   const live = figure.querySelector<HTMLElement>(".cp-live");
   const title = figure.dataset.title ?? "project";
   const slug = figure.id;
@@ -77,7 +97,8 @@ function activateOne(figure: HTMLElement): () => void {
     active: figure.querySelector<HTMLElement>(".cp-tab.on")?.dataset.path ?? openAtStart[0] ?? null,
   });
   let timer: number | null = null;
-  let litPath: string | null = null;
+  // Every file may carry stale marks the first time (a block re-activated after its markup was kept).
+  let litPaths = new Set(project.files.map((f) => f.path));
 
   function announce(text: string) {
     if (live) live.textContent = text;
@@ -99,7 +120,7 @@ function activateOne(figure: HTMLElement): () => void {
   function applyFocus(next: ReaderState) {
     const focusPath = next.focus?.file ?? null;
     const ranges = next.focus?.ranges ?? [];
-    for (const path of new Set([litPath, focusPath])) {
+    for (const path of new Set([...litPaths, focusPath])) {
       if (!path) continue;
       const code = byPath.get(path)?.panel.querySelector<HTMLElement>(".cp-code");
       if (!code) continue;
@@ -110,7 +131,7 @@ function activateOne(figure: HTMLElement): () => void {
         line.classList.toggle("foc", lit && ranges.some(([from, to]) => n >= from && n <= to));
       });
     }
-    litPath = focusPath;
+    litPaths = new Set(focusPath ? [focusPath] : []);
   }
 
   function applyNarration(next: ReaderState) {
@@ -145,6 +166,7 @@ function activateOne(figure: HTMLElement): () => void {
         where.removeAttribute("tabindex");
       }
     }
+    narr.setAttribute("aria-label", at === null ? "Walkthrough" : `Walkthrough, step ${at + 1} of ${total}`);
     const back = narr.querySelector<HTMLButtonElement>('[data-act="back"]');
     const forward = narr.querySelector<HTMLButtonElement>('[data-act="next"]');
     if (back) back.disabled = at === null || at === 0;
@@ -163,20 +185,21 @@ function activateOne(figure: HTMLElement): () => void {
   }
 
   function apply(next: ReaderState) {
-    // Tabs: open ones in the order they were opened, the active one marked.
+    // Tabs: open ones in the order they were opened, the active one marked. A tab is only moved when its
+    // place changed, because moving the focused one in the DOM would drop the keyboard's place.
     if (tabs) {
-      for (const path of next.open) {
-        const tab = tabs.querySelector<HTMLElement>(`.cp-tab[data-path="${CSS.escape(path)}"]`);
-        if (tab) tabs.appendChild(tab);
-      }
-      tabs.querySelectorAll<HTMLElement>(".cp-tab").forEach((tab) => {
-        const path = tab.dataset.path ?? "";
+      const visible = next.open.flatMap((path) => tabByPath.get(path) ?? []);
+      const placed = Array.from(tabs.querySelectorAll<HTMLElement>(".cp-tab:not([hidden])"));
+      if (visible.some((tab, i) => tab !== placed[i])) visible.forEach((tab) => tabs.appendChild(tab));
+      tabByPath.forEach((tab, path) => {
         tab.hidden = !next.open.includes(path);
         tab.classList.toggle("on", path === next.active);
         const button = tab.querySelector<HTMLElement>('[role="tab"]');
         button?.setAttribute("aria-selected", String(path === next.active));
         if (button) button.tabIndex = path === next.active ? 0 : -1;
       });
+      const activeTab = next.active ? tabByPath.get(next.active) : undefined;
+      if (activeTab) keepInView(tabs, activeTab, "x");
     }
     // Files: only the active panel is shown; the others stay in the page for find-in-page.
     for (const file of project.files) {
@@ -203,12 +226,19 @@ function activateOne(figure: HTMLElement): () => void {
       }
     });
     figure.querySelectorAll<HTMLElement>(".tree").forEach(rovingTabindex);
+    const activeRow = figure.querySelector<HTMLElement>(".cp-tree .it.on");
+    const treePane = figure.querySelector<HTMLElement>(".cp-tree");
+    if (activeRow && treePane) keepInView(treePane, activeRow, "y");
 
     const current = next.active ? byPath.get(next.active) : undefined;
     const lang = figure.querySelector<HTMLElement>("[data-cp-lang]");
     const lines = figure.querySelector<HTMLElement>("[data-cp-lines]");
     if (lang) lang.textContent = current?.language ?? "";
-    if (lines) lines.textContent = current ? `${current.lineCount} lines` : "";
+    if (lines) lines.textContent = current ? `${current.lineCount} line${current.lineCount === 1 ? "" : "s"}` : "";
+    // With no file open the status line has nothing to say about one.
+    figure.querySelectorAll<HTMLElement>(".statusb [data-cp-file]").forEach((part) => {
+      part.hidden = current === undefined;
+    });
 
     applyNarration(next);
     figure.classList.toggle("sheet-open", next.sheet);
@@ -227,18 +257,25 @@ function activateOne(figure: HTMLElement): () => void {
     state = reduce(state, action);
     if (state === before) return;
     apply(state);
+    // The Files sheet is a dialog: focus goes in when it opens and back to its button when it closes.
+    if (state.sheet !== before.sheet) {
+      const target = state.sheet ? '.cp-sheet .it[tabindex="0"]' : ".cp-fb";
+      figure.querySelector<HTMLElement>(target)?.focus();
+    }
     const stepChanged = state.step !== before.step || state.focus !== before.focus;
     if (stepChanged && state.focus) {
       reveal(state.focus.file, state.focus.ranges);
       if (options.announce !== false && state.step !== null) {
-        const say = project.stepHtml[state.step].replace(/<[^>]+>/g, "");
-        announce(`Step ${state.step + 1} of ${state.steps.length}, ${say}, ${project.stepWhere[state.step]}`);
+        announce(
+          `Step ${state.step + 1} of ${state.steps.length}, ${project.stepText[state.step].replace(/[.!?]+$/, "")}, ${project.stepWhere[state.step].replace(" · ", " ")}`,
+        );
       }
     }
   }
 
   function copyAll() {
     const entries = project.files.map((f) => ({ path: f.path, content: f.text }));
+    if (!navigator.clipboard) return announce("Could not copy");
     void navigator.clipboard.writeText(copyAllText(entries)).then(
       () => {
         announce(`Copied all ${entries.length} files`);
@@ -258,7 +295,8 @@ function activateOne(figure: HTMLElement): () => void {
   function download() {
     const zip = buildZip(
       zipFileName(title).replace(/\.zip$/, ""),
-      project.files.map((f) => ({ path: f.path, content: f.text })),
+      // The page keeps each file without its final newline; a file on disk should end with one.
+      project.files.map((f) => ({ path: f.path, content: `${f.text}\n` })),
     );
     const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: "application/zip" }));
     const link = document.createElement("a");
@@ -269,6 +307,23 @@ function activateOne(figure: HTMLElement): () => void {
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     announce("Downloaded the project as a zip");
+  }
+
+  /** Closes a tab; if the keyboard was in the tab strip, it moves to the tab that took over (or the file list). */
+  function closeTab(path: string) {
+    const hadFocus = tabs?.contains(document.activeElement) ?? false;
+    send({ type: "closeTab", path });
+    if (!hadFocus) return;
+    const heir = state.active ? tabByPath.get(state.active)?.querySelector<HTMLElement>('[role="tab"]') : null;
+    const candidates = [heir, figure.querySelector<HTMLElement>('.cp-tree .it[tabindex="0"]'), figure.querySelector<HTMLElement>(".cp-fb")];
+    candidates.find((el) => el && el.offsetParent !== null)?.focus();
+  }
+
+  /** The "↩" link: shows the step's file again. It turns back into plain text, so the keyboard stays in the strip. */
+  function returnToStep() {
+    if (state.step === null) return;
+    send({ type: "goToStep", step: state.step });
+    figure.querySelector<HTMLElement>(".cp-narr")?.focus();
   }
 
   const onClick = (e: Event) => {
@@ -282,7 +337,7 @@ function activateOne(figure: HTMLElement): () => void {
     }
     const closeButton = target.closest<HTMLElement>(".cp-tab .x");
     if (closeButton) {
-      send({ type: "closeTab", path: closeButton.closest<HTMLElement>(".cp-tab")?.dataset.path ?? "" });
+      closeTab(closeButton.closest<HTMLElement>(".cp-tab")?.dataset.path ?? "");
       return;
     }
     const tab = target.closest<HTMLElement>('.cp-tab [role="tab"]');
@@ -297,7 +352,7 @@ function activateOne(figure: HTMLElement): () => void {
     const tick = target.closest<HTMLElement>(".pl-tick[data-step]");
     if (tick) return send({ type: "goToStep", step: Number(tick.dataset.step) });
     const away = target.closest<HTMLElement>("[data-cp-where][data-away]");
-    if (away && state.step !== null) return send({ type: "goToStep", step: state.step });
+    if (away) return returnToStep();
     const act = target.closest<HTMLElement>("[data-act]")?.dataset.act;
     if (act === "back" || act === "next" || act === "restart") send({ type: act });
     else if (act === "play") send({ type: state.playing ? "pause" : "play" });
@@ -306,17 +361,23 @@ function activateOne(figure: HTMLElement): () => void {
   const onKeydown = (e: KeyboardEvent) => {
     const target = e.target as HTMLElement | null;
     if (!target) return;
-    if (target.matches(".cp-narr")) {
-      if (e.key === "ArrowRight") send({ type: "next" });
-      else if (e.key === "ArrowLeft") send({ type: "back" });
-      else if (e.key === " " && !reducedMotion()) send({ type: state.playing ? "pause" : "play" });
-      else return;
+    if (e.key === "Escape" && state.sheet) {
       e.preventDefault();
+      send({ type: "closeSheet" });
       return;
     }
     if (target.matches("[data-cp-where][data-away]") && (e.key === "Enter" || e.key === " ")) {
       e.preventDefault();
-      if (state.step !== null) send({ type: "goToStep", step: state.step });
+      returnToStep();
+      return;
+    }
+    if (target.closest(".cp-narr")) {
+      // Arrows step from anywhere in the walkthrough; Space plays only from the strip itself, where it is not a button's click.
+      if (e.key === "ArrowRight") send({ type: "next" });
+      else if (e.key === "ArrowLeft") send({ type: "back" });
+      else if (e.key === " " && target.matches(".cp-narr") && !reducedMotion()) send({ type: state.playing ? "pause" : "play" });
+      else return;
+      e.preventDefault();
       return;
     }
     if (target.matches('.cp-tab [role="tab"]')) {
@@ -326,10 +387,10 @@ function activateOne(figure: HTMLElement): () => void {
         const next = state.open[(at + (e.key === "ArrowRight" ? 1 : -1) + state.open.length) % state.open.length];
         e.preventDefault();
         send({ type: "openFile", path: next });
-        tabs?.querySelector<HTMLElement>(`.cp-tab[data-path="${CSS.escape(next)}"] [role="tab"]`)?.focus();
+        tabByPath.get(next)?.querySelector<HTMLElement>('[role="tab"]')?.focus();
       } else if (e.key === "Delete") {
         e.preventDefault();
-        send({ type: "closeTab", path });
+        closeTab(path);
       }
       return;
     }

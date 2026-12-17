@@ -119,6 +119,10 @@ impl MarkdownRenderer {
         }
 
         let uid = format!("cp{}", block.line);
+        let id = match slug_id(&title) {
+            id if id.is_empty() => uid.clone(),
+            id => id,
+        };
         let title_html = escape_html(&title);
         let steps_per_file: Vec<usize> = (0..files.len())
             .map(|i| steps.iter().filter(|s| s.file == i).count())
@@ -139,8 +143,14 @@ impl MarkdownRenderer {
                 n => format!(", {n} step{}", if n == 1 { "" } else { "s" }),
             }
         );
-        let current_name = language_name(&files[current]);
-        let current_lines = files[current].line_count;
+        let current_name = escape_html(&language_name(&files[current]));
+        let current_lines = lines_label(files[current].line_count);
+        let entry_label = entry.map_or_else(String::new, |i| {
+            format!(
+                r#"<span class="sp"></span><span>entry <b>{}</b></span>"#,
+                escape_html(&files[i].path)
+            )
+        });
 
         format!(
             concat!(
@@ -151,13 +161,13 @@ impl MarkdownRenderer {
                 r#"<div class="cp-main"><div class="cp-tabs" role="tablist" aria-label="Open files">{files_button}{tabs}</div>{panels}"#,
                 r#"<div class="cp-empty" hidden><b>No file open</b><span>Pick one from the file list.</span></div></div></div>"#,
                 r#"{narration}"#,
-                r#"<div class="statusb"><span><b data-cp-lang>{current_name}</b></span><span class="wide" data-cp-lines>{current_lines} lines</span><span class="wide">UTF-8</span></div>"#,
+                r#"<div class="statusb"><span data-cp-file><b data-cp-lang>{current_name}</b></span><span class="wide" data-cp-file data-cp-lines>{current_lines}</span><span class="wide" data-cp-file>UTF-8</span>{entry_label}</div>"#,
                 r#"<div class="cp-sheet"><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Files"><div class="grab"></div>"#,
                 r#"<nav class="tree" role="tree" aria-label="Files"><div class="dir">{title_html}</div>{tree}</nav></div></div>"#,
                 r#"<span class="cp-live" role="status" aria-live="polite"></span></figure>"#,
             ),
             solo = solo,
-            id = slug_id(&title),
+            id = id,
             title_attr = encode_attr_value(&title),
             aria = aria,
             title_html = title_html,
@@ -173,6 +183,7 @@ impl MarkdownRenderer {
             narration = narration,
             current_name = current_name,
             current_lines = current_lines,
+            entry_label = entry_label,
         )
     }
 }
@@ -414,6 +425,11 @@ fn language_label(files: &[ProjectFile<'_>]) -> String {
     }
 }
 
+/// `1 line`, `31 lines`.
+fn lines_label(count: usize) -> String {
+    format!("{count} line{}", if count == 1 { "" } else { "s" })
+}
+
 fn base_name(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
 }
@@ -486,18 +502,23 @@ fn render_folder(
     }
 }
 
+/// Open tabs first, in the order the reader sees them; closed ones follow, hidden, so opening one
+/// from the file list only has to unhide it.
 fn render_tabs(files: &[ProjectFile<'_>], uid: &str, open: &[usize], current: usize) -> String {
-    files
-        .iter()
-        .enumerate()
-        .map(|(i, file)| {
+    let closed = (0..files.len()).filter(|i| !open.contains(i));
+    open.iter()
+        .map(|&i| (i, true))
+        .chain(closed.map(|i| (i, false)))
+        .map(|(i, is_open)| {
+            let file = &files[i];
             let name = escape_html(base_name(&file.path));
             let on = if i == current { " on" } else { "" };
-            let hidden = if open.contains(&i) { "" } else { " hidden" };
+            let hidden = if is_open { "" } else { " hidden" };
             format!(
-                r#"<div class="cp-tab{on}" data-path="{path}"{hidden}><button type="button" role="tab" id="{uid}-t{i}" aria-controls="{uid}-p{i}" aria-selected="{selected}">{name}</button><button type="button" class="x" aria-label="Close {name}">{CLOSE_ICON}</button></div>"#,
+                r#"<div class="cp-tab{on}" data-path="{path}"{hidden}><button type="button" role="tab" id="{uid}-t{i}" aria-controls="{uid}-p{i}" aria-selected="{selected}"{stop}>{name}</button><button type="button" class="x" aria-label="Close {name}" tabindex="-1">{CLOSE_ICON}</button></div>"#,
                 path = escape_html(&file.path),
                 selected = i == current,
+                stop = if i == current { "" } else { r#" tabindex="-1""# },
             )
         })
         .collect()
@@ -536,9 +557,10 @@ fn render_panels(
         let lines = renderer.highlighted_lines(file.code, &file.language, &file.marks);
         let width = file.line_count.to_string().len().max(2);
         out.push_str(&format!(
-            r#"<div class="cp-file" id="{uid}-p{i}" role="tabpanel" aria-labelledby="{uid}-t{i}" data-path="{path}" data-lines="{count}" data-lang="{lang}"{hidden}><div class="cp-path"><span>{title} › {crumbs}</span><b>{leaf}</b><span class="sp"></span><span>{lang}</span><button type="button" class="cb-cp" data-copy="{copy}">Copy file</button></div><pre class="cp-code{lit}" tabindex="0" aria-label="{leaf}, {lang}, {count} lines" style="--code-ln-col:{width}ch">{lines}</pre></div>"#,
+            r#"<div class="cp-file" id="{uid}-p{i}" role="tabpanel" aria-labelledby="{uid}-t{i}" data-path="{path}" data-lines="{count}" data-lang="{lang}"{hidden}><div class="cp-path"><span>{title} › {crumbs}</span><b>{leaf}</b><span class="sp"></span><span>{lang}</span><button type="button" class="cb-cp" data-copy="{copy}">Copy file</button></div><pre class="cp-code{lit}" tabindex="0" aria-label="{leaf}, {lang}, {size}" style="--code-ln-col:{width}ch">{lines}</pre></div>"#,
             path = escape_html(&file.path),
             count = file.line_count,
+            size = lines_label(file.line_count),
             lang = escape_html(&name),
             title = escape_html(title),
             leaf = escape_html(base_name(&file.path)),
@@ -607,7 +629,7 @@ fn render_narration(files: &[ProjectFile<'_>], steps: &[ProjectStep]) -> String 
             r#"<div class="pl-say"><b data-cp-n>STEP 1</b><span data-cp-say>{say}</span><span class="where" data-cp-where>{where_}</span></div>"#,
             r#"<div class="pl-ctl"><button type="button" data-act="back" disabled><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>Back</button>"#,
             r#"<button type="button" data-act="next"{next_disabled}>Next<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5"/></svg></button>"#,
-            r#"<button type="button" data-act="play">Play</button><button type="button" data-act="restart">Restart</button>"#,
+            r#"<button type="button" data-act="play">Play</button><button type="button" data-act="restart">Restart</button><span class="spd">2.4 s</span>"#,
             r#"<span class="n" data-cp-count>step 1 of {total}</span></div>"#,
             r#"<div class="pl-ticks" role="group" aria-label="Steps">{ticks}<span class="pl-keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play</span></div>"#,
             r#"<ol class="cp-steps">{items}</ol></div>"#,
@@ -786,6 +808,64 @@ mod tests {
             .find(|b| b.filename.as_deref() == Some("README.md"))
             .unwrap();
         assert!(readme.code.contains("```rust"));
+    }
+
+    #[test]
+    fn open_tabs_come_first_in_the_order_they_open_and_closed_ones_stay_hidden() {
+        // Step 1 lights src/queue.rs and the entry is src/main.rs, so queue.rs opens first.
+        let html = render(PROJECT).html;
+        let queue = html
+            .find(r#"<div class="cp-tab on" data-path="src/queue.rs">"#)
+            .unwrap();
+        let main = html
+            .find(r#"<div class="cp-tab" data-path="src/main.rs">"#)
+            .unwrap();
+        let cargo = html
+            .find(r#"<div class="cp-tab" data-path="Cargo.toml" hidden>"#)
+            .unwrap();
+        assert!(queue < main && main < cargo, "{html}");
+        // Only the selected tab is a tab stop before a script rolls the others in.
+        assert!(
+            html.contains(r#"aria-selected="false" tabindex="-1">main.rs"#),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn a_language_token_is_escaped_in_the_status_line() {
+        let md = concat!(
+            ":::codebase \"x\"\n```<script>alert(1)</script> filename=\"a.rs\"\none\n```\n",
+            "```rust filename=\"b.rs\"\ntwo\n```\n:::\n",
+        );
+        let html = render(md).html;
+        assert!(!html.contains("<script>alert"), "{html}");
+        assert!(html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
+    }
+
+    #[test]
+    fn counts_say_one_line_and_the_status_line_names_the_entry() {
+        let html = render(PROJECT).html;
+        assert!(
+            html.contains("<span>entry <b>src/main.rs</b></span>"),
+            "{html}"
+        );
+        let md = ":::codebase \"x\"\n```rust filename=\"a.rs\"\none\n```\n```rust filename=\"b.rs\"\n1\n2\n```\n:::\n";
+        let html = render(md).html;
+        assert!(html.contains(r#"data-cp-lines>1 line</span>"#), "{html}");
+        assert!(
+            html.contains(r#"aria-label="a.rs, Rust, 1 line""#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"aria-label="b.rs, Rust, 2 lines""#),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn a_title_with_no_letters_still_gives_the_block_an_id() {
+        let md = ":::codebase \"???\"\n```rust filename=\"a.rs\"\none\n```\n```rust filename=\"b.rs\"\ntwo\n```\n:::\n";
+        assert!(render(md).html.contains(r#"<figure class="cp" id="cp1""#));
     }
 
     #[test]

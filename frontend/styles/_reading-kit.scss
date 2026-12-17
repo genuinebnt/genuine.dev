@@ -604,6 +604,17 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   &:hover { background: var(--raise); color: var(--fg); }
   svg { width: 15px; height: 15px; }
 }
+// The header's icon buttons say what they do in the board's tooltip (`.hinted`); it is not a site part yet, so it lives here.
+.cp-h .cp-x[data-tip] {
+  position: relative;
+  &::after {
+    content: attr(data-tip); position: absolute; z-index: 30; right: 0; top: calc(100% + 8px); width: max-content; max-width: 260px; padding: 8px 10px;
+    border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); box-shadow: 0 10px 30px -12px var(--shadow);
+    font: 500 12px/1.45 var(--sans); letter-spacing: 0; text-transform: none; white-space: normal; opacity: 0; transform: translateY(-3px); pointer-events: none;
+    transition: opacity 0.12s, transform 0.12s;
+  }
+  &:hover::after, &:focus-visible::after { opacity: 1; transform: none; }
+}
 .cp-body {
   display: grid; grid-template-columns: var(--tw, 224px) minmax(0, 1fr); height: var(--h, 440px);
   transition: grid-template-columns 0.35s var(--ease);
@@ -627,8 +638,8 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
     .b { margin-left: auto; flex: none; font: 500 10.5px var(--mono); color: var(--dim); em { font-style: normal; color: var(--grn); } }
   }
   .dir {
-    color: var(--dim); font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; height: 28px; display: flex;
-    align-items: center; padding: 0 8px; margin-top: 6px;
+    color: var(--dim); font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; height: 28px; line-height: 28px;
+    padding: 0 8px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 }
 .cp-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--inset); }
@@ -639,7 +650,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 .cp-tab {
   position: relative; flex: none; display: flex; align-items: center; border-right: 1px solid var(--line2); font: 500 12px var(--mono); color: var(--dim);
   transition: color 0.15s, background 0.15s;
-  > button:first-child { height: 100%; padding: 0 4px 0 14px; color: inherit; font: inherit; cursor: pointer; }
+  > button:first-child { height: 100%; padding: 0 4px 0 14px; color: inherit; font: inherit; cursor: pointer; &:focus-visible { outline-offset: -2px; } }
   &:hover { color: var(--mut); }
   &.on { color: var(--fg); background: var(--inset); box-shadow: 0 1px 0 var(--inset); }
   &.on::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 2px; background: var(--c); }
@@ -650,13 +661,20 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   }
   &:hover .x, &.on .x, .x:focus-visible { opacity: 1; }
 }
-.cp-fb { display: none; flex: none; width: 44px; place-items: center; border-right: 1px solid var(--line2); color: var(--mut); cursor: pointer; svg { width: 16px; height: 16px; } }
+// Sticky, so the Files button stays at the left edge while the tabs scroll sideways under it.
+.cp-fb {
+  display: none; position: sticky; left: 0; z-index: 1; flex: none; width: 44px; place-items: center; border-right: 1px solid var(--line2); background: var(--panel);
+  color: var(--mut); cursor: pointer; svg { width: 16px; height: 16px; }
+}
 .cp-file:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .cp-file[hidden] { flex: 0 0 0; min-height: 0; }
 .cp-path {
   flex: none; height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 16px; font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden;
   b { font-weight: 500; color: var(--mut); }
-  .sp { flex: 1; }
+  // On a narrow block the folder crumbs give way, so the file name and Copy stay.
+  > :first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  > :not(:first-child) { flex: none; }
+  > .sp { flex: 1; }
 }
 .cp-code {
   position: relative; flex: 1; min-height: 0; margin: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 2px 0 14px;
@@ -683,27 +701,35 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   .pl-say { margin: 12px 16px 0; }
   .where { margin-left: auto; flex: none; font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; }
   .where[data-away] { color: var(--acc); cursor: pointer; }
+  .where[data-away]:focus-visible { outline: 2px solid var(--c); outline-offset: 3px; border-radius: 4px; }
   .pl-ctl { padding: 10px 16px 6px; }
+  .spd {
+    height: 34px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line2); font: 600 11px var(--mono); color: var(--dim);
+  }
   .pl-ticks { padding: 2px 16px 12px; }
+  .pl-keys kbd { font: 500 11px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px; background: var(--inset); color: var(--dim); }
 }
 .cp-steps { margin: 0; padding: 12px 16px 14px 36px; color: var(--mut); font-size: 14px; line-height: 1.6; li + li { margin-top: 6px; } }
 .cp .statusb {
   height: 28px; display: flex; align-items: center; gap: 18px; padding: 0 14px; border-top: 1px solid var(--line2); background: var(--panel);
   font: 400 11px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; b { color: var(--mut); font-weight: 500; }
+  .sp { flex: 1; }
 }
 .cp-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .cp-sheet { display: none; }
 
-// Without script: every file stacked as ordinary code, the steps as a list, none of the controls.
-.cp[data-cp="idle"] {
-  .cp-tree, .cp-tabs, .cp-sheet, .cp-empty, .cp-h .cp-x, .cb-cp, .cp-narr :is(.pl-say, .pl-ctl, .pl-ticks) { display: none; }
+// Without script, in print and in feeds: every file stacked as ordinary code, the steps as a list, none of the controls.
+// The default (tabbed) view is the markup's own, so nothing shifts when scripts attach.
+@mixin cp-stacked {
+  .cp-tree, .cp-tabs, .cp-sheet, .cp-empty, .cp-h .cp-x, .cb-cp, .statusb, .cp-narr :is(.pl-say, .pl-ctl, .pl-ticks) { display: none; }
   .cp-body { display: block; height: auto; }
   .cp-main { display: block; }
-  .cp-file { display: block; content-visibility: visible; border-top: 1px solid var(--line2); &:first-child { border-top: 0; } }
+  .cp-file { display: block !important; content-visibility: visible !important; border-top: 1px solid var(--line2); &:first-child { border-top: 0; } }
   .cp-code { max-height: none; overflow-x: auto; &.lit .ln { opacity: 1; } }
-  .statusb { display: none; }
+  .cp-steps { display: block; }
 }
-.cp[data-cp="live"] .cp-steps { display: none; }
+.cp-steps { display: none; }
+@media (scripting: none) { .cp { @include cp-stacked; } }
 
 @keyframes cp-up { from { transform: translateY(100%); } }
 @keyframes cp-fade { from { opacity: 0; } }
@@ -724,7 +750,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 @container cp (max-width: 640px) {
   .cp-body { grid-template-columns: minmax(0, 1fr); height: var(--hn, 360px); }
   .cp-tree { display: none; }
-  .cp[data-cp="live"] .cp-fb { display: grid; }
+  .cp-fb { display: grid; }
   .cp-h { padding-left: 14px; .lab { display: none; } }
   .cp-code .ln .g { width: 34px; padding-right: 10px; }
   .cp-tab > button:first-child { padding-left: 12px; }
@@ -736,22 +762,14 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
     .pl-keys { display: none; }
     .pl-ticks { padding: 2px 12px 12px; }
   }
+  .cp-narr .spd { display: none; }
   .cp .statusb .wide { display: none; }
-  .cp[data-cp="live"].sheet-open .cp-sheet { display: block; }
+  .cp.sheet-open .cp-sheet { display: block; }
 }
-html[data-motion="reduce"] .cp :is([data-act="play"]) { display: none; }
-@media (prefers-reduced-motion: reduce) { .cp [data-act="play"] { display: none; } }
+html[data-motion="reduce"] .cp :is([data-act="play"], .spd) { display: none; }
+@media (prefers-reduced-motion: reduce) { .cp :is([data-act="play"], .spd) { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .cp *, .cp *::before, .cp *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
 html[data-motion="reduce"] .cp *, html[data-motion="reduce"] .cp *::before, html[data-motion="reduce"] .cp *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
-@media print {
-  .cp[data-cp] {
-    .cp-tree, .cp-tabs, .cp-sheet, .cp-empty, .cp-h .cp-x, .cb-cp, .cp-narr :is(.pl-say, .pl-ctl, .pl-ticks) { display: none; }
-    .cp-body { display: block; height: auto; }
-    .cp-main { display: block; }
-    .cp-file { display: block !important; content-visibility: visible !important; }
-    .cp-code { max-height: none; overflow: visible; }
-    .cp-steps { display: block !important; }
-  }
-}
+@media print { .cp { @include cp-stacked; .cp-code { overflow: visible; } } }

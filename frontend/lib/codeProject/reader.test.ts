@@ -31,6 +31,13 @@ describe("the walkthrough", () => {
     expect(reduce(start(), { type: "goToStep", step: 99 }).step).toBe(2);
   });
 
+  it("does not move, or change the state, when Next or Back is pressed past an end", () => {
+    const first = start();
+    expect(reduce(first, { type: "back" })).toBe(first);
+    const last = reduce(first, { type: "goToStep", step: 2 });
+    expect(reduce(last, { type: "next" })).toBe(last);
+  });
+
   it("keeps the focus on the step when the reader wanders to another file", () => {
     const s = reduce(start(), { type: "openFile", path: "Cargo.toml" });
     expect(s.active).toBe("Cargo.toml");
@@ -112,6 +119,8 @@ describe("folders and deep links", () => {
     expect(parseDeepLink("#intro", "msqueue", files)).toBeNull();
     expect(parseDeepLink("#msqueue:nope.rs:1", "msqueue", files)).toBeNull();
     expect(parseDeepLink("#msqueue:src/main.rs:x", "msqueue", files)).toBeNull();
+    // A stray `%` in a pasted link must not throw out of the hashchange handler.
+    expect(parseDeepLink("#msqueue:src/main.rs:100%", "msqueue", files)).toBeNull();
   });
 
   it("builds the link a reader copies", () => {
