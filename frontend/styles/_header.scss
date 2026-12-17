@@ -81,7 +81,8 @@ html.focus-mode .hd-prog { opacity: 0; }
 .hd-areas { position: relative; display: flex; align-items: center; gap: 8px; flex: none; }
 .hd-ag { display: flex; padding: 3px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); }
 .hd-thumb {
-  position: absolute; top: 4px; left: 0; height: 34px; border-radius: 8px; pointer-events: none;
+  position: absolute; top: 4px; left: 0; /* physical: placed by measured pixel offsets from the capsule's left edge */
+  height: 34px; border-radius: 8px; pointer-events: none;
   background: color-mix(in oklab, var(--tc, var(--acc)) 16%, var(--panel));
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tc, var(--acc)) 34%, transparent);
   transition: transform 0.42s var(--ease), width 0.42s var(--ease), background 0.3s, box-shadow 0.3s;
@@ -313,7 +314,7 @@ html.focus-mode .hd-prog { opacity: 0; }
   }
 
   .dock {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; justify-content: space-around; gap: 4px;
+    position: fixed; inset-inline: 0; bottom: 0; z-index: 30; display: flex; align-items: center; justify-content: space-around; gap: 4px;
     padding: 8px 10px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line2);
     background: color-mix(in oklab, var(--panel) 78%, transparent);
     -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
@@ -334,8 +335,8 @@ html.focus-mode .hd-prog { opacity: 0; }
     .lbl { display: grid; grid-template-columns: 0fr; transition: grid-template-columns 0.38s var(--ease); }
     a.on .lbl { grid-template-columns: 1fr; }
     .lbl > span { min-width: 0; overflow: hidden; white-space: nowrap; }
-    .lbl b { padding-left: 8px; font-weight: 600; }
-    small { margin-left: 6px; font: 500 11px var(--mono); font-variant-numeric: tabular-nums; opacity: 0.75; }
+    .lbl b { padding-inline-start: 8px; font-weight: 600; }
+    small { margin-inline-start: 6px; font: 500 11px var(--mono); font-variant-numeric: tabular-nums; opacity: 0.75; }
   }
 }
 
