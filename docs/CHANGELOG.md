@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Code projects: the project codec (step CP3b)
+- **`render::project`** (`parse_project`, `write_project`): a `:::codebase` block as plain data and back to Markdown. Writing picks a fence longer than any backticks in the code, escapes step lines that look like directive fences, and keeps fence attributes the model has no field for. Reading reports what it could not keep (no `filename=`, bad path, text between files, unquoted attributes), so the editor offers the form only for blocks it can write back unchanged. Tests include a property test that `write` then `parse` is the identity for generated projects.
+- **WASM**: `codebase_parse` and `codebase_write` added to the module's ABI; `renderWasm.ts` exposes `parseCodebase` and `writeCodebase`; `lib/codeProject/codec.ts` maps the wire shape to the model (steps get ids by position).
+- **Decision (ADR-111 addendum)**: the block stays a directive atom in the editor instead of new ProseMirror nodes, so the editor wire format and codec benchmark do not change; `directive::Block` gained `loose_text` for the loss check.
+
 ## 2026-12-18 — Code projects: the typed project model and command set (step CP3a)
 - **`lib/codeProject/model.ts`, `commands.ts`, `edit.ts`, `problems.ts`**: the pure model of a project (files, steps, entry, title) and every command the explorer, keyboard and agent will send: create, rename and move (rewriting step paths and the entry), duplicate, delete (removing the steps that name the file and saying so), set text (steps and markers follow inserted and deleted lines), language, markers, title, entry, import with skip, replace or rename, and add, edit, move and remove step. Same path and size rules as the renderer; a refused command changes nothing; a batch applies whole or not at all, so it is one undo entry.
 - **Checks**: `checkProject` lists what the renderer would report (steps past the end of their file or naming a missing one, markers past the end, limits) and each fixable row carries its Fix as a command.

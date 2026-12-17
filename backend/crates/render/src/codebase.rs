@@ -203,7 +203,7 @@ const FILES_BUTTON: &str = r#"<button class="cp-fb" type="button" aria-label="Sh
 const CLOSE_ICON: &str = r#"<svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8"/></svg>"#;
 
 /// Why a project path is refused, or `None` when it is fine.
-fn path_problem(path: &str) -> Option<&'static str> {
+pub(crate) fn path_problem(path: &str) -> Option<&'static str> {
     if path.is_empty() {
         return Some("is empty");
     }

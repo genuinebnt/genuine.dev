@@ -131,6 +131,15 @@ is the standard complement, and pairing the two is the mainstream design.
 | `:::now-chips` | `NowChips` / `NowChip` |
 | `:::now-reading` | `NowReading` / `NowReadingRow` |
 
+`:::codebase "title"` (a code project: `filename=` fences plus positional `:::step <file> <lines>`) is not a
+structured block kind in the editor: it stays a `Directive` atom whose source the project form rewrites, like
+cards and timelines. The form reads and writes it through `render::project` (`parse_project`, `write_project`;
+WASM `codebase_parse`, `codebase_write`), with these rules: a file is a fence with a `filename=` (relative path,
+unique, at most 120 characters, `A-Za-z0-9._/-`), `run="true"` marks the one entry, `highlight=`, `ins=` and `del=`
+are line ranges, any other `key="value"` on the fence is kept as written; steps are ordered and point at a file and
+optional ranges. Anything else in the block (text between the files, a fence with no name, an attribute without
+quotes) is reported and the form is not offered. See `docs/redesign/CODEBASE.md`.
+
 The case-study-only directives (`:::hero`, `:::rainbow`, `:::comm-table`,
 `:::signal-list`/`:::sig`, `:::footer-links`, `:::featured-projects`,
 `:::portfolio-projects`) were removed with the project kind on 2026-11-01, and the Home layout ones
