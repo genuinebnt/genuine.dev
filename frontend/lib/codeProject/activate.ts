@@ -132,6 +132,8 @@ function activateOne(figure: HTMLElement): () => void {
   }
   /** Where the keyboard was before an overlay or the present view took it, so closing gives it back. */
   let returnFocus: HTMLElement | null = null;
+  /** Where the keyboard was when Present began; the overlays opened inside it keep their own. */
+  let presentReturn: HTMLElement | null = null;
   let menuOpen = false;
 
   const stepCounts = new Map<string, number>();
@@ -170,6 +172,23 @@ function activateOne(figure: HTMLElement): () => void {
     el("button", { type: "button", "data-chip": "link" }, "Copy link"),
     el("button", { type: "button", "data-chip": "lines" }, "Copy lines"),
   );
+  // The board's two small icons, drawn once; the labels stay the buttons' names.
+  const chipIcons: Record<string, string> = {
+    link: '<path d="M6.5 9.5a2.5 2.5 0 0 0 3.5 0l2-2a2.5 2.5 0 0 0-3.5-3.5l-.7.7M9.5 6.5a2.5 2.5 0 0 0-3.5 0l-2 2a2.5 2.5 0 0 0 3.5 3.5l.7-.7"/>',
+    lines: '<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>',
+  };
+  chip.querySelectorAll<HTMLElement>("[data-chip]").forEach((button) => {
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("viewBox", "0 0 16 16");
+    icon.setAttribute("fill", "none");
+    icon.setAttribute("stroke", "currentColor");
+    icon.setAttribute("stroke-width", "1.5");
+    icon.setAttribute("stroke-linecap", "round");
+    icon.setAttribute("stroke-linejoin", "round");
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = chipIcons[button.dataset.chip ?? ""] ?? "";
+    button.prepend(icon);
+  });
   body.prepend(find.element);
   figure.append(quickOpen.element, viewMenu.element);
   // The side pane's own way out, drawn only on the pane that is on the side.
@@ -467,6 +486,10 @@ function activateOne(figure: HTMLElement): () => void {
     }
     if (state.focus !== before.focus) clearMatch();
     if (state.view !== before.view) saveViewOptions(browserStorage(), state.view);
+    if (state.overlay === before.overlay && (action.type === "openQuickOpen" || action.type === "openFind")) {
+      // Asking again for the overlay that is open puts the keyboard back in its field.
+      (action.type === "openQuickOpen" ? quickOpen : find).open();
+    }
     if (state.overlay !== before.overlay) {
       if (before.overlay === null) returnFocus = document.activeElement as HTMLElement | null;
       closeMenu();
@@ -482,14 +505,15 @@ function activateOne(figure: HTMLElement): () => void {
     }
     if (state.present !== before.present) {
       if (state.present) {
-        returnFocus = document.activeElement as HTMLElement | null;
+        presentReturn = document.activeElement as HTMLElement | null;
         closeMenu();
         // The browser's own fullscreen where it allows one; the block is fixed to the viewport either way.
         void figure.requestFullscreen?.().catch(() => undefined);
         figure.querySelector<HTMLElement>(".cp-leave")?.focus();
       } else {
         if (document.fullscreenElement === figure) void document.exitFullscreen().catch(() => undefined);
-        giveFocusBack();
+        giveFocusBack(presentReturn);
+        presentReturn = null;
       }
     }
     const stepChanged = state.step !== before.step || state.focus !== before.focus;
@@ -503,9 +527,8 @@ function activateOne(figure: HTMLElement): () => void {
     }
   }
 
-  function giveFocusBack() {
-    const target = returnFocus;
-    returnFocus = null;
+  function giveFocusBack(target: HTMLElement | null = returnFocus) {
+    if (target === returnFocus) returnFocus = null;
     if (target && figure.contains(target) && target.isConnected && target.offsetParent !== null) target.focus({ preventScroll: true });
   }
 
@@ -747,7 +770,8 @@ function activateOne(figure: HTMLElement): () => void {
       e.preventDefault();
       return;
     }
-    if (state.present && e.key === "Tab") trapFocus(e);
+    if (e.key === "Tab" && menuOpen && viewMenu.element.contains(target)) trapFocus(e, viewMenu.element);
+    else if (e.key === "Tab" && state.present) trapFocus(e, figure);
     if (e.shiftKey && !mod && !e.altKey && (e.key === "ArrowDown" || e.key === "ArrowUp") && target.matches(".cp-code")) {
       const file = target.closest<HTMLElement>(".cp-file")?.dataset.path;
       if (file) {
@@ -788,10 +812,10 @@ function activateOne(figure: HTMLElement): () => void {
     if (row) treeKey(e, row);
   };
 
-  /** In the present view the keyboard stays inside the block. */
-  function trapFocus(e: KeyboardEvent) {
+  /** In the present view, and in the View options popover, the keyboard stays inside `within`. */
+  function trapFocus(e: KeyboardEvent, within: HTMLElement) {
     const stops = Array.from(
-      figure.querySelectorAll<HTMLElement>('button:not(:disabled), [href], input, [tabindex="0"]'),
+      within.querySelectorAll<HTMLElement>('button:not(:disabled), [href], input, [tabindex="0"]'),
     ).filter((node) => node.offsetParent !== null && node.tabIndex >= 0);
     if (stops.length === 0) return;
     const at = stops.indexOf(document.activeElement as HTMLElement);

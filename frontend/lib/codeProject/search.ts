@@ -42,7 +42,8 @@ export function buildMatcher(query: string, options: SearchOptions): RegExp | { 
   try {
     return new RegExp(bounded, options.caseSensitive ? "g" : "gi");
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "Invalid regular expression" };
+    // The engine's message names the pattern and flags (`Invalid regular expression: /(/gi: Unterminated group`); the reader only needs the reason.
+    return { error: e instanceof Error ? e.message.replace(/^Invalid regular expression: \/.*\/[a-z]*: /s, "") : "Invalid regular expression" };
   }
 }
 

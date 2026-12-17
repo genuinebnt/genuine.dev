@@ -136,13 +136,14 @@ export function createQuickOpen(host: QuickOpenHost): Overlay {
         "div",
         { class: i === active ? "r on" : "r", role: "option", id: `${listId}-${i}`, "aria-selected": String(i === active), "data-i": String(i) },
         el("span", { class: "ext" }, extensionOf(item.path)),
-        el("span", {}, ...marked(item.path.slice(nameStart), nameStart, item.indices)),
+        el("span", { class: "nm" }, ...marked(item.path.slice(nameStart), nameStart, item.indices)),
         el("small", {}, sublabel(item.path)),
       );
       list.append(row);
     });
     if (items.length === 0) list.append(el("div", { class: "none" }, `No file matches “${query.name}”`));
-    input.setAttribute("aria-activedescendant", items.length > 0 ? `${listId}-${active}` : "");
+    if (items.length > 0) input.setAttribute("aria-activedescendant", `${listId}-${active}`);
+    else input.removeAttribute("aria-activedescendant");
   }
 
   function move(to: number) {
@@ -173,10 +174,11 @@ export function createQuickOpen(host: QuickOpenHost): Overlay {
     else if (e.key === "ArrowUp") move(active - 1);
     else if (e.key === "Home" && e.ctrlKey) move(0);
     else if (e.key === "Enter") choose();
-    else return;
+    // The typeahead is one stop: Tab would drop the keyboard behind it with the list still open.
+    else if (e.key !== "Tab") return;
     e.preventDefault();
   });
-  // Pressing a row must not take focus from the field, or the list would close on blur.
+  // Pressing a row must not take focus away from the field.
   list.addEventListener("pointerdown", (e) => e.preventDefault());
   list.addEventListener("click", (e) => {
     const row = (e.target as HTMLElement).closest<HTMLElement>(".r");
@@ -280,7 +282,7 @@ export function createFindPanel(host: FindHost): FindPanel {
     let index = 0;
     for (const group of groupByFile(hits)) {
       list.append(
-        el("div", { class: "f", role: "presentation" }, el("span", { class: "ext" }, extensionOf(group.file)), group.file, el("small", {}, String(group.hits.length))),
+        el("div", { class: "f", role: "presentation" }, el("span", { class: "ext" }, extensionOf(group.file)), el("span", { class: "nm" }, group.file), el("small", {}, String(group.hits.length))),
       );
       for (const hit of group.hits) {
         const i = index++;
@@ -289,13 +291,14 @@ export function createFindPanel(host: FindHost): FindPanel {
             "div",
             { class: i === 0 ? "m on" : "m", role: "option", id: `${listId}-${i}`, "aria-selected": String(i === 0), "data-i": String(i) },
             el("i", {}, String(hit.line)),
-            el("span", {}, ...snippet(hit)),
+            el("span", { class: "nm" }, ...snippet(hit)),
           ),
         );
       }
     }
     if (result.truncated) list.append(el("div", { class: "none" }, `Showing the first ${MAX_HITS}. Narrow the search to see the rest.`));
-    input.setAttribute("aria-activedescendant", hits.length > 0 ? `${listId}-0` : "");
+    if (hits.length > 0) input.setAttribute("aria-activedescendant", `${listId}-0`);
+    else input.removeAttribute("aria-activedescendant");
   }
 
   function move(to: number) {

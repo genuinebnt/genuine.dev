@@ -700,6 +700,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 .cp-narr {
   border-top: 1px solid var(--line2); background: var(--panel); outline-offset: -2px;
   .pl-say { margin: 12px 16px 0; }
+  [data-cp-say] { min-width: 0; overflow-wrap: anywhere; }
   .where { margin-left: auto; flex: none; font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; }
   .where[data-away] { color: var(--acc); cursor: pointer; }
   .where[data-away]:focus-visible { outline: 2px solid var(--c); outline-offset: 3px; border-radius: 4px; }
@@ -747,7 +748,14 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 .cp-chip {
   position: absolute; z-index: 3; display: flex; align-items: center; gap: 2px; height: 34px; padding: 0 4px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--panel); box-shadow: 0 14px 30px -12px var(--shadow); font: 600 12px var(--sans); color: var(--fg); white-space: nowrap;
-  button { height: 26px; display: inline-flex; align-items: center; padding: 0 9px; border-radius: 7px; transition: background 0.15s; &:hover { background: var(--raise); } }
+  button { height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border-radius: 7px; transition: background 0.15s; &:hover { background: var(--raise); } &:focus-visible { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: -2px; } svg { width: 13px; height: 13px; color: var(--dim); } }
+}
+// A file reference in a step's text (`queue.rs:23-28`): a small link chip, the board's `.refchip`.
+.cp .refchip {
+  display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; text-decoration: none; color: var(--fg);
+  border: 1px solid color-mix(in oklab, var(--vio) 40%, var(--line)); background: color-mix(in oklab, var(--vio) 10%, transparent); transition: background 0.15s;
+  code { padding: 0; border: 0; background: none; font: 500 12px var(--mono); color: inherit; }
+  &:hover { background: color-mix(in oklab, var(--vio) 20%, transparent); }
 }
 
 // Quick open and the view options float over the block; find replaces the file list.
@@ -764,8 +772,9 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
     display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 14px; font: 500 12.5px var(--mono); color: var(--mut); cursor: pointer; white-space: nowrap;
     &.on { background: color-mix(in oklab, var(--acc) 10%, var(--raise)); color: var(--fg); }
     .ext { width: 28px; flex: none; color: var(--dim); }
+    .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     mark { background: none; color: var(--acc); font-weight: 700; }
-    small { margin-left: auto; padding-left: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 500 11px var(--mono); color: var(--dim); }
+    small { margin-left: auto; padding-left: 12px; min-width: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; font: 500 11px var(--mono); color: var(--dim); }
   }
   .none { padding: 14px; font: 500 12px var(--mono); color: var(--dim); }
   .ft { display: flex; flex: none; gap: 14px; padding: 8px 14px; border-top: 1px solid var(--line2); font: 500 11px var(--mono); color: var(--dim); }
@@ -773,7 +782,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 }
 .cp .cp-findp {
   grid-column: 1; grid-row: 1; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line2); background: var(--panel);
-  .fbar { display: flex; align-items: center; gap: 10px; flex: none; min-height: 40px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line2); font: 500 12px var(--mono); color: var(--dim); b { font: 700 13px var(--sans); color: var(--fg); } .sp { flex: 1; } }
+  .fbar { display: flex; align-items: center; gap: 8px; flex: none; min-height: 40px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line2); font: 500 12px var(--mono); color: var(--dim); b { font: 700 13px var(--sans); color: var(--fg); } .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; } .sp { display: none; } }
   .ib { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; background: var(--raise); color: var(--fg); svg { width: 15px; height: 15px; } }
   .sin {
     display: flex; align-items: center; gap: 6px; flex: none; height: 32px; margin: 8px; padding: 0 6px 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
@@ -782,7 +791,8 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
     .tg { display: flex; gap: 2px; button { height: 22px; min-width: 22px; border-radius: 5px; font: 600 11px var(--mono); color: var(--dim); &.on, &[aria-pressed="true"] { background: var(--raise); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); } } }
   }
   .res { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: grid; align-content: start; gap: 2px; padding: 0 8px 10px; font: 500 12px var(--mono); color: var(--mut); &::-webkit-scrollbar { display: none; } }
-  .f { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 6px; color: var(--fg); white-space: nowrap; overflow: hidden; small { margin-left: auto; color: var(--dim); font: 500 11px var(--mono); } .ext { color: var(--dim); } }
+  .f { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 6px; color: var(--fg); white-space: nowrap; overflow: hidden; small { margin-left: auto; flex: none; color: var(--dim); font: 500 11px var(--mono); } .ext { flex: none; color: var(--dim); } }
+  .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .m {
     display: flex; gap: 10px; height: 26px; align-items: center; padding: 0 6px 0 22px; border-radius: 5px; white-space: nowrap; overflow: hidden; cursor: pointer;
     &:hover, &.on { background: var(--raise); }
@@ -810,6 +820,8 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 
 // Side by side: only where the block itself is wide enough for two readable panes.
 .cp-split { display: none; }
+// A pane chosen while the block was wide stays hidden once it narrows, rather than stacking under the first.
+@container cp (max-width: 900px) { .cp-file[data-side] { display: none !important; } }
 @container cp (min-width: 901px) {
   .cp:not(.solo) .cp-h .cp-split { display: grid; }
   .cp-main.split {
@@ -825,11 +837,12 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 // Present: the block fills the window, the code is larger, the walkthrough sits under it.
 :root.cp-presenting { overflow: hidden; }
 .cp.present {
-  position: fixed; inset: 0; z-index: 90; max-width: none; margin: 0; border: 0; border-radius: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--inset);
+  position: fixed; inset: 0; z-index: 90; max-width: none; margin: 0; border: 0; border-radius: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; background: var(--inset);
   .cp-h .cp-x { display: none !important; }
   .cp-h .cp-leave { display: inline-flex; }
   .cp-h .cp-pwhere { display: inline; font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cp-h .lab { display: none; }
+  .cp-h b { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cp-h .sp { order: 5; }
   .cp-h .cp-leave { order: 6; }
   .cp-body { height: auto; grid-template-columns: minmax(0, 1fr); min-height: 0; }

@@ -211,7 +211,8 @@ export function reduce(state: ReaderState, action: ReaderAction): ReaderState {
     case "openQuickOpen":
       return { ...state, overlay: "quickOpen", sheet: false };
     case "openFind":
-      return { ...state, overlay: "find", sheet: false };
+      // The present view has no file list for the results to replace.
+      return state.present ? state : { ...state, overlay: "find", sheet: false };
     case "closeOverlay":
       return state.overlay === null ? state : { ...state, overlay: null };
     case "selectLine": {

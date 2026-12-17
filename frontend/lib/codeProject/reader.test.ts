@@ -221,6 +221,11 @@ describe("overlays, present and view options", () => {
     expect(s).toMatchObject({ present: true, overlay: null });
   });
 
+  it("does not open the project search in Present, which has no file list to replace", () => {
+    const presenting = reduce(start(), { type: "setPresent", on: true });
+    expect(reduce(presenting, { type: "openFind" })).toBe(presenting);
+  });
+
   it("remembers the files opened lately, newest first, without repeats", () => {
     let s = reduce(start(), { type: "openFile", path: "src/main.rs" });
     s = reduce(s, { type: "openFile", path: "src/queue.rs" });

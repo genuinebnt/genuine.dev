@@ -438,7 +438,10 @@ fn link_references(html: &str, files: &[ProjectFile<'_>], block_id: &str) -> Str
 fn reference_target(text: &str, files: &[ProjectFile<'_>]) -> Option<(usize, Option<String>)> {
     let find = |name: &str| {
         files.iter().position(|f| f.path == name).or_else(|| {
-            let mut named = files.iter().enumerate().filter(|(_, f)| base_name(&f.path) == name);
+            let mut named = files
+                .iter()
+                .enumerate()
+                .filter(|(_, f)| base_name(&f.path) == name);
             match (named.next(), named.next()) {
                 (Some((i, _)), None) => Some(i),
                 _ => None,
@@ -456,7 +459,13 @@ fn reference_target(text: &str, files: &[ProjectFile<'_>]) -> Option<(usize, Opt
     }
     let normalised = ranges
         .iter()
-        .map(|&(from, to)| if from == to { from.to_string() } else { format!("{from}-{to}") })
+        .map(|&(from, to)| {
+            if from == to {
+                from.to_string()
+            } else {
+                format!("{from}-{to}")
+            }
+        })
         .collect::<Vec<_>>()
         .join(",");
     Some((file, Some(normalised)))
@@ -956,9 +965,17 @@ mod tests {
 
     #[test]
     fn a_file_name_two_files_share_is_not_guessed() {
-        let files = "```rust filename=\"a/mod.rs\"\nx\n```\n```rust filename=\"b/mod.rs\"\ny\n```\n";
-        let html = render(&format!(":::codebase \"t\"\n{files}:::step a/mod.rs\nSee `mod.rs`.\n:::\n:::\n")).html;
-        assert!(html.contains("<code>mod.rs</code>") && !html.contains(r#"data-file="a/mod.rs" data-lines=""><code>mod.rs"#), "{html}");
+        let files =
+            "```rust filename=\"a/mod.rs\"\nx\n```\n```rust filename=\"b/mod.rs\"\ny\n```\n";
+        let html = render(&format!(
+            ":::codebase \"t\"\n{files}:::step a/mod.rs\nSee `mod.rs`.\n:::\n:::\n"
+        ))
+        .html;
+        assert!(
+            html.contains("<code>mod.rs</code>")
+                && !html.contains(r#"data-file="a/mod.rs" data-lines=""><code>mod.rs"#),
+            "{html}"
+        );
     }
 
     #[test]

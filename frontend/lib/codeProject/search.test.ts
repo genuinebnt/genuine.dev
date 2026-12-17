@@ -42,6 +42,8 @@ describe("searchProject", () => {
   it("reports a regular expression that does not parse instead of throwing", () => {
     const result = searchProject(files, "(", { ...DEFAULT_SEARCH, regex: true });
     expect(result.error).toMatch(/./);
+    // The reader gets the reason, not the engine's echo of the pattern and flags.
+    expect(result.error).not.toMatch(/\/gi/);
     expect(result.hits).toEqual([]);
   });
 
