@@ -1,5 +1,7 @@
+import { unfoldFor, type FoldRegion } from "./fold";
 import type { LineRange } from "./ranges";
 import { parseRanges } from "./ranges";
+import { DEFAULT_VIEW, type ViewOptions } from "./viewOptions";
 
 /** One walkthrough step: a file and the lines it points at (none: just the file). */
 export interface Step {
@@ -23,6 +25,22 @@ export interface ReaderState {
   /** Folders (with a trailing slash) the reader has collapsed. */
   readonly collapsed: readonly string[];
   readonly sheet: boolean;
+  /** The reader's own view options (wrap, numbers, dimming, size, diff or result). */
+  readonly view: ViewOptions;
+  /** Foldable blocks per file, found once from the text. */
+  readonly regions: Readonly<Record<string, readonly FoldRegion[]>>;
+  /** Start lines of the folds that are closed, per file. */
+  readonly folded: Readonly<Record<string, readonly number[]>>;
+  /** Lines the reader picked in the gutter; `anchor` is where a Shift-click extends from. */
+  readonly selection: { readonly file: string; readonly from: number; readonly to: number; readonly anchor: number } | null;
+  /** A second file shown beside the active one, or `null`. */
+  readonly split: string | null;
+  /** The block fills the window. */
+  readonly present: boolean;
+  /** The typeahead or the project search over the code, or `null`. */
+  readonly overlay: "quickOpen" | "find" | null;
+  /** Files opened lately, newest first. */
+  readonly recent: readonly string[];
 }
 
 export type ReaderAction =
@@ -38,7 +56,23 @@ export type ReaderAction =
   | { type: "toggleFolder"; dir: string }
   | { type: "showLines"; file: string; ranges: readonly LineRange[] }
   | { type: "openSheet" }
-  | { type: "closeSheet" };
+  | { type: "closeSheet" }
+  | { type: "openQuickOpen" }
+  | { type: "openFind" }
+  | { type: "closeOverlay" }
+  | { type: "selectLine"; file: string; line: number; extend: boolean }
+  | { type: "selectRange"; file: string; from: number; to: number }
+  | { type: "clearSelection" }
+  | { type: "toggleFold"; file: string; start: number }
+  | { type: "foldAll"; file: string }
+  | { type: "unfoldAll"; file: string }
+  | { type: "setView"; patch: Partial<ViewOptions> }
+  | { type: "toggleSplit" }
+  | { type: "openToSide"; path: string }
+  | { type: "setPresent"; on: boolean };
+
+/** How many recently opened files quick open remembers. */
+const RECENT_LIMIT = 8;
 
 /** How long Play holds each step. */
 export const PLAY_STEP_MS = 2400;
@@ -49,6 +83,8 @@ export function initialState(input: {
   steps: readonly Step[];
   open: readonly string[];
   active: string | null;
+  regions?: Readonly<Record<string, readonly FoldRegion[]>>;
+  view?: ViewOptions;
 }): ReaderState {
   const first = input.steps[0];
   return {
@@ -61,16 +97,44 @@ export function initialState(input: {
     playing: false,
     collapsed: [],
     sheet: false,
+    view: input.view ?? DEFAULT_VIEW,
+    regions: input.regions ?? {},
+    folded: {},
+    selection: null,
+    split: null,
+    present: false,
+    overlay: null,
+    recent: input.active ? [input.active] : [],
   };
 }
 
 function withFileOpen(state: ReaderState, path: string): ReaderState {
   if (!state.files.includes(path)) return state;
+  // The file beside the active one swaps places with it instead of showing twice.
+  const split = path === state.split ? (state.active !== path ? state.active : null) : state.split;
   return {
     ...state,
     open: state.open.includes(path) ? state.open : [...state.open, path],
     active: path,
+    split,
+    recent: [path, ...state.recent.filter((p) => p !== path)].slice(0, RECENT_LIMIT),
+    selection: state.selection && (state.selection.file === path || state.selection.file === split) ? state.selection : null,
   };
+}
+
+/** Opens the folds that hide `ranges` in `file`, so a step or a hit is never lit behind a closed fold. */
+function unfoldedFor(state: ReaderState, file: string, ranges: readonly LineRange[]): ReaderState {
+  const closed = state.folded[file];
+  const regions = state.regions[file];
+  if (!closed || closed.length === 0 || !regions) return state;
+  const lines = ranges.flatMap(([from, to]) => Array.from({ length: to - from + 1 }, (_, i) => from + i));
+  const left = unfoldFor(regions, closed, lines);
+  return left.length === closed.length ? state : { ...state, folded: { ...state.folded, [file]: left } };
+}
+
+/** Shows `file` where it already is (a step names a file the split pane has), or opens it in the main pane. */
+function showFile(state: ReaderState, file: string): ReaderState {
+  return file === state.split ? state : withFileOpen(state, file);
 }
 
 function atStep(state: ReaderState, requested: number): ReaderState {
@@ -78,7 +142,7 @@ function atStep(state: ReaderState, requested: number): ReaderState {
   const step = Math.max(0, Math.min(state.steps.length - 1, requested));
   const target = state.steps[step];
   return {
-    ...withFileOpen(state, target.file),
+    ...unfoldedFor(showFile(state, target.file), target.file, target.ranges),
     step,
     focus: { file: target.file, ranges: target.ranges },
   };
@@ -101,7 +165,8 @@ export function reduce(state: ReaderState, action: ReaderAction): ReaderState {
       const open = state.open.filter((p) => p !== action.path);
       // Closing the active tab moves to its neighbour; closing the last shows the empty state.
       const active = state.active === action.path ? (open[Math.min(at, open.length - 1)] ?? null) : state.active;
-      return { ...state, open, active };
+      const split = state.split === action.path || state.split === active ? null : state.split;
+      return { ...state, open, active, split };
     }
     case "goToStep":
       return atStep(state, action.step);
@@ -134,16 +199,71 @@ export function reduce(state: ReaderState, action: ReaderAction): ReaderState {
     }
     case "showLines":
       return {
-        ...withFileOpen(state, action.file),
+        ...unfoldedFor(showFile(state, action.file), action.file, action.ranges),
         step: null,
         focus: { file: action.file, ranges: action.ranges },
         playing: false,
       };
     case "openSheet":
-      return { ...state, sheet: true };
+      return { ...state, sheet: true, overlay: null };
     case "closeSheet":
       return { ...state, sheet: false };
+    case "openQuickOpen":
+      return { ...state, overlay: "quickOpen", sheet: false };
+    case "openFind":
+      return { ...state, overlay: "find", sheet: false };
+    case "closeOverlay":
+      return state.overlay === null ? state : { ...state, overlay: null };
+    case "selectLine": {
+      if (!state.files.includes(action.file) || action.line < 1) return state;
+      const same = state.selection?.file === action.file;
+      const anchor = action.extend && same && state.selection ? state.selection.anchor : action.line;
+      return {
+        ...state,
+        selection: { file: action.file, from: Math.min(anchor, action.line), to: Math.max(anchor, action.line), anchor },
+      };
+    }
+    case "selectRange": {
+      const anchor = state.selection?.file === action.file ? state.selection.anchor : action.from;
+      const from = Math.min(anchor, action.to);
+      const to = Math.max(anchor, action.to);
+      const old = state.selection;
+      return old && old.file === action.file && old.from === from && old.to === to
+        ? state
+        : { ...state, selection: { file: action.file, from, to, anchor } };
+    }
+    case "clearSelection":
+      return state.selection === null ? state : { ...state, selection: null };
+    case "toggleFold": {
+      const closed = state.folded[action.file] ?? [];
+      const next = closed.includes(action.start) ? closed.filter((l) => l !== action.start) : [...closed, action.start];
+      return { ...state, folded: { ...state.folded, [action.file]: next } };
+    }
+    case "foldAll":
+      return { ...state, folded: { ...state.folded, [action.file]: (state.regions[action.file] ?? []).map((r) => r.start) } };
+    case "unfoldAll":
+      return { ...state, folded: { ...state.folded, [action.file]: [] } };
+    case "setView":
+      return { ...state, view: { ...state.view, ...action.patch } };
+    case "toggleSplit": {
+      if (state.split !== null) return { ...state, split: null };
+      const other = [...state.open].reverse().find((p) => p !== state.active) ?? state.files.find((p) => p !== state.active);
+      return other ? { ...state, split: other, open: state.open.includes(other) ? state.open : [...state.open, other] } : state;
+    }
+    case "openToSide": {
+      if (!state.files.includes(action.path) || action.path === state.active) return state;
+      return { ...state, split: action.path, open: state.open.includes(action.path) ? state.open : [...state.open, action.path] };
+    }
+    case "setPresent":
+      return state.present === action.on ? state : { ...state, present: action.on, overlay: null, sheet: false };
   }
+}
+
+/** The line the keyboard folds from: the selection's first line, else the first lit line, else the top. */
+export function cursorLine(state: ReaderState, file: string): number {
+  if (state.selection?.file === file) return state.selection.from;
+  if (state.focus?.file === file && state.focus.ranges.length > 0) return state.focus.ranges[0][0];
+  return 1;
 }
 
 /** A row is hidden when any folder above it is collapsed. `path` is a file path or `dir/`. */

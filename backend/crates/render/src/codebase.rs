@@ -80,6 +80,12 @@ impl MarkdownRenderer {
             str::to_owned,
         );
 
+        let uid = format!("cp{}", block.line);
+        let id = match slug_id(&title) {
+            id if id.is_empty() => uid.clone(),
+            id => id,
+        };
+
         let files = collect_files(block, diagnostics);
         if files.is_empty() {
             diagnostics.push(Diagnostic {
@@ -97,7 +103,7 @@ impl MarkdownRenderer {
         report_entries(&files, block, diagnostics);
 
         block.diagnose_unexpected_children(&["step"], diagnostics);
-        let steps = collect_steps(block, &files, diagnostics);
+        let steps = collect_steps(block, &files, &id, diagnostics);
 
         let entry = files.iter().position(|f| f.entry);
         let first_step = steps.first();
@@ -118,11 +124,6 @@ impl MarkdownRenderer {
             open.push(entry);
         }
 
-        let uid = format!("cp{}", block.line);
-        let id = match slug_id(&title) {
-            id if id.is_empty() => uid.clone(),
-            id => id,
-        };
         let title_html = escape_html(&title);
         let steps_per_file: Vec<usize> = (0..files.len())
             .map(|i| steps.iter().filter(|s| s.file == i).count())
@@ -156,7 +157,7 @@ impl MarkdownRenderer {
             concat!(
                 r#"<figure class="cp{solo}" id="{id}" data-cp="idle" data-title="{title_attr}" aria-label="{aria}">"#,
                 r#"<div class="cp-h"><b>{title_html}</b><span class="lab">code project · {count} file{plural}{language_label}</span><span class="sp"></span>"#,
-                r#"{copy_all}{zip}</div>"#,
+                r#"<span class="cp-pwhere" data-cp-pwhere></span>{find}{view}{split}{present}{copy_all}{zip}<button class="cp-leave" type="button" aria-label="Leave present mode"><kbd>Esc</kbd> close</button></div>"#,
                 r#"<div class="cp-body"><nav class="cp-tree tree" role="tree" aria-label="Files"><div class="dir">{title_html}</div>{tree}</nav>"#,
                 r#"<div class="cp-main"><div class="cp-tabs" role="tablist" aria-label="Open files">{files_button}{tabs}</div>{panels}"#,
                 r#"<div class="cp-empty" hidden><b>No file open</b><span>Pick one from the file list.</span></div></div></div>"#,
@@ -174,6 +175,10 @@ impl MarkdownRenderer {
             count = files.len(),
             plural = if files.len() == 1 { "" } else { "s" },
             language_label = language_label,
+            find = FIND_BUTTON,
+            view = VIEW_BUTTON,
+            split = SPLIT_BUTTON,
+            present = PRESENT_BUTTON,
             copy_all = COPY_ALL_BUTTON,
             zip = ZIP_BUTTON,
             tree = tree,
@@ -190,6 +195,10 @@ impl MarkdownRenderer {
 
 const COPY_ALL_BUTTON: &str = r#"<button class="cp-x cp-copyall" type="button" data-tip="Copy all files" aria-label="Copy all files"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg></button>"#;
 const ZIP_BUTTON: &str = r#"<button class="cp-x cp-zip" type="button" data-tip="Download project (.zip)" aria-label="Download project as a zip"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M5 7.25 8 10.25l3-3M2.5 11v2.5h11V11"/></svg></button>"#;
+const FIND_BUTTON: &str = r#"<button class="cp-x cp-find" type="button" data-tip="Find in project (⌘⇧F)" aria-label="Find in project" aria-keyshortcuts="Control+Shift+F Meta+Shift+F"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.25"/><path d="m10.25 10.25 3.25 3.25"/></svg></button>"#;
+const VIEW_BUTTON: &str = r#"<button class="cp-x cp-view" type="button" data-tip="View options" aria-label="View options" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h7.5M2.5 11.5h9"/></svg></button>"#;
+const SPLIT_BUTTON: &str = r#"<button class="cp-x cp-split" type="button" data-tip="Side by side" aria-label="Show two files side by side" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M8 3v10"/></svg></button>"#;
+const PRESENT_BUTTON: &str = r#"<button class="cp-x cp-present" type="button" data-tip="Present" aria-label="Present" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>"#;
 const FILES_BUTTON: &str = r#"<button class="cp-fb" type="button" aria-label="Show files"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M1.75 4.25a1 1 0 0 1 1-1h3.2l1.4 1.5h6.9a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1z"/></svg></button>"#;
 const CLOSE_ICON: &str = r#"<svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8"/></svg>"#;
 
@@ -304,6 +313,7 @@ fn report_entries(files: &[ProjectFile<'_>], block: &Block, diagnostics: &mut Ve
 fn collect_steps(
     block: &Block,
     files: &[ProjectFile<'_>],
+    block_id: &str,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Vec<ProjectStep> {
     let mut steps = Vec::new();
@@ -351,7 +361,7 @@ fn collect_steps(
         steps.push(ProjectStep {
             file,
             ranges,
-            narration_html: inline_markdown(&step.body),
+            narration_html: link_references(&inline_markdown(&step.body), files, block_id),
         });
     }
     steps
@@ -391,6 +401,65 @@ fn inline_markdown(body: &str) -> String {
         Some(inner) if !inner.contains("<p>") => inner.to_owned(),
         _ => html.to_owned(),
     }
+}
+
+/// A `` `queue.rs:23-28` `` in a step's text becomes a link that opens that file and lights those lines.
+/// The file is a project path, or a file name only one file has; lines are optional. Anything else stays code.
+fn link_references(html: &str, files: &[ProjectFile<'_>], block_id: &str) -> String {
+    const OPEN: &str = "<code>";
+    const CLOSE: &str = "</code>";
+    let mut out = String::with_capacity(html.len());
+    let mut rest = html;
+    while let Some(start) = rest.find(OPEN) {
+        let after = &rest[start + OPEN.len()..];
+        let Some(end) = after.find(CLOSE) else { break };
+        out.push_str(&rest[..start]);
+        let text = &after[..end];
+        match reference_target(text, files) {
+            Some((file, ranges)) => {
+                let path = escape_html(&files[file].path);
+                let (href, lines) = match &ranges {
+                    Some(spec) => (format!("#{block_id}:{path}:{spec}"), spec.as_str()),
+                    None => (format!("#{block_id}"), ""),
+                };
+                out.push_str(&format!(
+                    r#"<a class="refchip" href="{href}" data-file="{path}" data-lines="{lines}"><code>{text}</code></a>"#
+                ));
+            }
+            None => out.push_str(&rest[start..start + OPEN.len() + end + CLOSE.len()]),
+        }
+        rest = &after[end + CLOSE.len()..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// The file index and the normalised line spec a reference such as `queue.rs:23-28` points at.
+fn reference_target(text: &str, files: &[ProjectFile<'_>]) -> Option<(usize, Option<String>)> {
+    let find = |name: &str| {
+        files.iter().position(|f| f.path == name).or_else(|| {
+            let mut named = files.iter().enumerate().filter(|(_, f)| base_name(&f.path) == name);
+            match (named.next(), named.next()) {
+                (Some((i, _)), None) => Some(i),
+                _ => None,
+            }
+        })
+    };
+    if let Some(file) = find(text) {
+        return Some((file, None));
+    }
+    let (name, spec) = text.rsplit_once(':')?;
+    let file = find(name)?;
+    let ranges = parse_ranges(spec)?;
+    if ranges.iter().any(|&(_, to)| to > files[file].line_count) {
+        return None;
+    }
+    let normalised = ranges
+        .iter()
+        .map(|&(from, to)| if from == to { from.to_string() } else { format!("{from}-{to}") })
+        .collect::<Vec<_>>()
+        .join(",");
+    Some((file, Some(normalised)))
 }
 
 fn language_for_path(path: &str) -> Option<(&'static str, &'static str)> {
@@ -866,6 +935,30 @@ mod tests {
     fn a_title_with_no_letters_still_gives_the_block_an_id() {
         let md = ":::codebase \"???\"\n```rust filename=\"a.rs\"\none\n```\n```rust filename=\"b.rs\"\ntwo\n```\n:::\n";
         assert!(render(md).html.contains(r#"<figure class="cp" id="cp1""#));
+    }
+
+    #[test]
+    fn a_file_reference_in_a_step_becomes_a_link_that_lights_the_lines() {
+        let md = format!(
+            "{}:::step src/main.rs 1\nSee `queue.rs:1-2`, `src/main.rs` and `queue.rs:9` and `other.rs:1`.\n:::\n",
+            "```rust filename=\"src/queue.rs\"\na\nb\nc\n```\n```rust filename=\"src/main.rs\"\nfn main() {}\n```\n"
+        );
+        let html = render(&format!(":::codebase \"MS Queue\"\n{md}:::\n")).html;
+        assert!(
+            html.contains(r##"<a class="refchip" href="#ms-queue:src/queue.rs:1-2" data-file="src/queue.rs" data-lines="1-2"><code>queue.rs:1-2</code></a>"##),
+            "{html}"
+        );
+        assert!(html.contains(r##"href="#ms-queue" data-file="src/main.rs" data-lines=""><code>src/main.rs</code>"##), "{html}");
+        // Past the end of the file, or not a file of the project: plain code.
+        assert!(html.contains("<code>queue.rs:9</code>"));
+        assert!(html.contains("<code>other.rs:1</code>"));
+    }
+
+    #[test]
+    fn a_file_name_two_files_share_is_not_guessed() {
+        let files = "```rust filename=\"a/mod.rs\"\nx\n```\n```rust filename=\"b/mod.rs\"\ny\n```\n";
+        let html = render(&format!(":::codebase \"t\"\n{files}:::step a/mod.rs\nSee `mod.rs`.\n:::\n:::\n")).html;
+        assert!(html.contains("<code>mod.rs</code>") && !html.contains(r#"data-file="a/mod.rs" data-lines=""><code>mod.rs"#), "{html}");
     }
 
     #[test]

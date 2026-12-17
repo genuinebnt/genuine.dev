@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Code projects: reader power features (step CP2b)
+- **Quick open** (⌘P / Ctrl P): fuzzy typeahead over paths, files used by steps and recently opened ones first; `name:23` opens at a line, `name:23-28` lights a range.
+- **Find in project** (⌘⇧F): case, whole word and regular expression, results grouped by file, capped at 200, matched text marked with the browser's own highlight (`lib/codeProject/search.ts`, `highlights.ts`). It replaces the file list (the whole block on a phone).
+- **Select lines**: click a line number, Shift-click or drag the gutter, or Shift with the arrow keys; a chip offers Copy link (`#<title>:<path>:<lines>`) and Copy lines.
+- **Fold** by indentation (gutter chevrons, ⌘⌥[ and ⌘⌥]); a step, a deep link or a search hit inside a fold opens it. **View options** (wrap, line numbers, dim unlit lines, text size, Diff or Result) are remembered in the browser. **Present** fills the window (browser fullscreen where allowed). **Side by side** on blocks wider than 900 px (Open to the side from a tab or file's context menu or Alt-click).
+- **File references in steps**: `` `queue.rs:23-28` `` is a link that opens the file and lights the lines (server markup, `RENDERER_VERSION` 8).
+- Reader state grew the matching pure actions (`reader.ts`); everything is view state, never saved in the post. Deviations from the board: the line number is not a no-script anchor (the number is a plain number without script), and Changes: Result hides deleted lines but keeps the source line numbers so deep links stay stable.
+
 ## 2026-12-18 — Code projects: power features designed
 - **Boards**: `Codebase.dc.html` gains "Power features · the reader" (quick open, find in project, line selection with links, folding, view options, side by side, Present, file references in steps) and "· the editor" (steps that follow edits, project find and replace, templates, command palette, Problems), drawn before any of it is built.
 - **Plan**: step CP2b (reader) added to IMPROVEMENT-PLAN §10e and CODEBASE.md; the editor ones join CP3. Left out on purpose: multi-cursor, minimap, symbol outline, git integration.

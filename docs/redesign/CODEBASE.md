@@ -214,7 +214,7 @@ Boards: `Codebase.dc.html` sections "Power features · the reader" and "Power fe
 command on the pure project model, so the UI, the keyboard and the agent share it; reader features are view state only (never saved in the
 post, options remembered in the browser).
 
-**Reader (step CP2b).**
+**Reader (step CP2b, done).**
 - **Quick open** (⌘P / Ctrl P): typeahead over paths, fuzzy and ranked, steps' files and recent files first; `name:23` and `name:23-28` open at a line or light a range.
 - **Find in project** (⌘⇧F): case, whole word, regular expression; results grouped by file with the match marked; Enter or click opens the file and lights the line; capped at 200.
 - **Select lines**: click a line number, Shift-click or drag the gutter; a chip offers **Copy link** (the deep link `#<title>:<path>:<lines>`) and **Copy lines**.
@@ -239,7 +239,7 @@ server or tree-sitter for every language; the search and quick open cover the ne
 1. Parser: `Node::Code`, fence length, move rendering into `render_nodes`, delete the pre-pass (unit and proptest; no visible change; ships alone).
 2. `:::codebase` / `:::step` rendering, limits, diagnostics, code search over files, `RENDERER_VERSION` bump so stored posts re-render.
 3. Reader: `lib/codeProject/` state machine plus wiring, `cp-*` styles in `_reading-kit.scss`, parity screen for the board. **Done (CP2).**
-3b. Reader power features (above). **CP2b.**
+3b. Reader power features (above). **Done (CP2b).**
 4. Editor: schema, codec, node view, inspector, file explorer, then import.
 5. Runner: multi-file protocol, API unit numbering, Docker tests (`#[ignore]` locally, run in CI as today).
 6. Docs: DOCUMENT-GRAMMAR, ARCHITECTURE ADR, RUNNABLE-CODE, COVERAGE rows, CHANGELOG.

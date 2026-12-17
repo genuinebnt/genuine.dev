@@ -127,3 +127,108 @@ describe("folders and deep links", () => {
     expect(deepLinkHash("msqueue", "src/queue.rs", [[23, 28], [30, 30]])).toBe("#msqueue:src/queue.rs:23-28,30");
   });
 });
+
+describe("selecting lines", () => {
+  it("picks one line, extends it with Shift from the first pick, and clears", () => {
+    let s = reduce(start(), { type: "selectLine", file: "src/queue.rs", line: 22, extend: false });
+    expect(s.selection).toMatchObject({ from: 22, to: 22, anchor: 22 });
+    s = reduce(s, { type: "selectLine", file: "src/queue.rs", line: 25, extend: true });
+    expect(s.selection).toMatchObject({ from: 22, to: 25 });
+    s = reduce(s, { type: "selectLine", file: "src/queue.rs", line: 20, extend: true });
+    expect(s.selection).toMatchObject({ from: 20, to: 22, anchor: 22 });
+    expect(reduce(s, { type: "clearSelection" }).selection).toBeNull();
+  });
+
+  it("a drag grows from the line it started on", () => {
+    let s = reduce(start(), { type: "selectLine", file: "src/queue.rs", line: 5, extend: false });
+    s = reduce(s, { type: "selectRange", file: "src/queue.rs", from: 5, to: 8 });
+    expect(s.selection).toMatchObject({ from: 5, to: 8 });
+    const same = reduce(s, { type: "selectRange", file: "src/queue.rs", from: 5, to: 8 });
+    expect(same).toBe(s);
+  });
+
+  it("drops the selection when its file is no longer shown", () => {
+    let s = reduce(start(), { type: "selectLine", file: "src/queue.rs", line: 3, extend: false });
+    s = reduce(s, { type: "openFile", path: "src/main.rs" });
+    expect(s.selection).toBeNull();
+  });
+});
+
+describe("folding", () => {
+  const regions = { "src/queue.rs": [{ start: 3, end: 9 }, { start: 5, end: 7 }] };
+
+  it("toggles one fold and folds or unfolds a whole file", () => {
+    const s0 = start({ regions });
+    const s1 = reduce(s0, { type: "toggleFold", file: "src/queue.rs", start: 3 });
+    expect(s1.folded["src/queue.rs"]).toEqual([3]);
+    expect(reduce(s1, { type: "toggleFold", file: "src/queue.rs", start: 3 }).folded["src/queue.rs"]).toEqual([]);
+    expect(reduce(s0, { type: "foldAll", file: "src/queue.rs" }).folded["src/queue.rs"]).toEqual([3, 5]);
+    expect(reduce(reduce(s0, { type: "foldAll", file: "src/queue.rs" }), { type: "unfoldAll", file: "src/queue.rs" }).folded["src/queue.rs"]).toEqual([]);
+  });
+
+  it("opens a fold that hides the lines a step lights", () => {
+    const folded = reduce(start({ regions }), { type: "foldAll", file: "src/queue.rs" });
+    const s = reduce(folded, { type: "goToStep", step: 2 }); // lines 5-9 of queue.rs
+    expect(s.folded["src/queue.rs"]).toEqual([]);
+  });
+
+  it("opens a fold that hides a deep link or a search hit", () => {
+    const folded = reduce(start({ regions }), { type: "foldAll", file: "src/queue.rs" });
+    const s = reduce(folded, { type: "showLines", file: "src/queue.rs", ranges: [[6, 6]] });
+    expect(s.folded["src/queue.rs"]).toEqual([]);
+  });
+});
+
+describe("the side pane", () => {
+  it("shows the most recent other file, and a second toggle puts it away", () => {
+    let s = reduce(start(), { type: "openFile", path: "src/main.rs" });
+    s = reduce(s, { type: "toggleSplit" });
+    expect(s.split).toBe("src/queue.rs");
+    expect(reduce(s, { type: "toggleSplit" }).split).toBeNull();
+  });
+
+  it("opening the side file in the main pane swaps the two", () => {
+    let s = reduce(start(), { type: "openToSide", path: "src/main.rs" });
+    expect(s.split).toBe("src/main.rs");
+    s = reduce(s, { type: "openFile", path: "src/main.rs" });
+    expect(s).toMatchObject({ active: "src/main.rs", split: "src/queue.rs" });
+  });
+
+  it("a step that names the side file lights it there and leaves the main pane alone", () => {
+    const s = reduce(start(), { type: "openToSide", path: "src/main.rs" });
+    const next = reduce(s, { type: "next" }); // step 2 is main.rs
+    expect(next).toMatchObject({ active: "src/queue.rs", split: "src/main.rs" });
+    expect(next.focus?.file).toBe("src/main.rs");
+  });
+
+  it("closing the side file's tab puts the side pane away", () => {
+    const s = reduce(start(), { type: "openToSide", path: "src/main.rs" });
+    expect(reduce(s, { type: "closeTab", path: "src/main.rs" }).split).toBeNull();
+  });
+
+  it("does nothing with a single file", () => {
+    const one = initialState({ files: ["a.rs"], steps: [], open: ["a.rs"], active: "a.rs" });
+    expect(reduce(one, { type: "toggleSplit" })).toBe(one);
+  });
+});
+
+describe("overlays, present and view options", () => {
+  it("opening one overlay closes the file sheet, and Present closes both", () => {
+    let s = reduce(start(), { type: "openSheet" });
+    s = reduce(s, { type: "openQuickOpen" });
+    expect(s).toMatchObject({ overlay: "quickOpen", sheet: false });
+    s = reduce(s, { type: "setPresent", on: true });
+    expect(s).toMatchObject({ present: true, overlay: null });
+  });
+
+  it("remembers the files opened lately, newest first, without repeats", () => {
+    let s = reduce(start(), { type: "openFile", path: "src/main.rs" });
+    s = reduce(s, { type: "openFile", path: "src/queue.rs" });
+    expect(s.recent).toEqual(["src/queue.rs", "src/main.rs"]);
+  });
+
+  it("merges a view option into the rest", () => {
+    const s = reduce(start(), { type: "setView", patch: { wrap: true } });
+    expect(s.view).toMatchObject({ wrap: true, lineNumbers: true });
+  });
+});
