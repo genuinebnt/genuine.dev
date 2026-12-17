@@ -13,6 +13,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - **Post tables and the code-project tab strip** use `overscroll-behavior-x: contain`: with `contain` on both axes a sideways-only scroller swallowed the vertical wheel (`scrollChaining` test was red).
 - **`npm audit` was red** (critical `cross-spawn`, high `dompurify`, both transitive): `npm audit fix` bumped the lockfile only, patch-level (`dompurify`, `cross-spawn`, `typescript-eslint`, `semver`); lint, types, tests and build pass on it.
 - **Backend test `sample_content_and_backup`** expected the 25 sample posts to carry the article covers that `seed_covers` withdraws on every start (since 2026-11-02); it now asserts they start without one and that an owner's own pick survives a re-run. Master never reached it because its frontend job failed first.
+- **CI sandbox step** pulled both images with one `docker pull` call, which the runner's Docker now refuses; it pulls them one by one.
 - **Analytics > Server** reads the host uptime from seconds (`shortSpan`) instead of calling `Date.now()` in render (lint was red); the editor's command listener lists `setTypewriter`.
 
 ## 2026-12-18 — Code projects: the typed project model and command set (step CP3a)
