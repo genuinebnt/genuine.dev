@@ -1107,3 +1107,44 @@ sequenceDiagram
 ```
 
 The UI decides slow versus stuck from heartbeat age only. ETA is a p50 to p90 range from `run_stats`. See plan §53.
+
+## 26. Library lifecycle, clearing and the review loop
+
+```mermaid
+stateDiagram-v2
+  [*] --> Draft: you write it, or the assistant drafts it
+  Draft --> Validated: schema, lint, capability check (instructions only? no new tier?)
+  Validated --> Tested: sample tasks, dry run on recorded responses
+  Tested --> Pending: waits for you (permission summary shown)
+  Pending --> Active: you turn it on
+  Pending --> Active: low-risk and you allowed turn on and tell me (Undo 30 days)
+  Active --> Active: new version (content hash), runs record the version
+  Active --> Retired: you turn it off or roll back
+  Retired --> [*]
+```
+
+```mermaid
+flowchart LR
+  CLEAR["Clear or forget<br/>(you choose what)"] --> TRASH["Trash<br/>30 days, restorable"]
+  TRASH -->|purge job| GONE["Deleted"]
+  GONE --> EMB["embedding removed"]
+  GONE --> FTS["search entries removed"]
+  GONE --> CACHE["semantic cache entries<br/>derived from it removed"]
+  GONE --> BKP["gone from backups at<br/>the next rotation"]
+  RUNS["Run traces and costs"] -.kept by default.-> KEEP["spend and evals stay honest"]
+```
+
+```mermaid
+flowchart LR
+  MATRIX["Screens x sizes x themes x states"] --> RENDER["Render and screenshot"]
+  RENDER --> DET["Deterministic detectors"]
+  RENDER --> VIS["Vision review with cited evidence"]
+  DET --> GROUP["Group by root cause"]
+  VIS --> GROUP
+  GROUP --> CONTENT["Your content: editor proposals"]
+  GROUP --> BOARD["Board mockups: prepared PR"]
+  GROUP --> BRIEF["Product code: bug brief for a development agent"]
+  BRIEF --> DEV["Development agent opens a PR"]
+  DEV --> CI["CI and parity are the gate"]
+  CI --> RENDER
+```

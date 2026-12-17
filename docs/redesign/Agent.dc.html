@@ -206,7 +206,7 @@
 .ag-df{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--panel)}
 .ag-df>div{padding:12px 14px;font-size:13.5px;line-height:1.65;color:var(--mut);display:grid;gap:6px;align-content:start}
 .ag-df>div+div{border-left:1px solid var(--line2)}
-.ag-df .lb{font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.ag-dfx .lb{font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .ag-dfi{border:1px solid var(--line2);border-radius:12px;background:var(--panel);padding:12px 14px;font-size:13.5px;line-height:1.7;color:var(--mut)}
 .ag-bk{display:grid;gap:8px}
 .ag-bk .hd{display:flex;align-items:center;gap:8px;font:500 11px var(--mono);color:var(--dim)}
@@ -430,6 +430,43 @@
 @keyframes ag-pop{0%,60%,100%{transform:scale(1)}70%{transform:scale(1.35)}80%{transform:scale(1)}}
 @media (max-width:1100px){.ag-lvg{grid-template-columns:repeat(2,minmax(0,1fr))}.ag-lst{grid-template-columns:repeat(2,minmax(0,1fr))}.ag-big{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){.ag-spin,.ag-sk::after,.ag-wave i,.ag-ind::after,.ag-rise,.ag-land,.ag-flash,.ag-lst .badge,.ag-ring2 .sp{animation:none}.ag-ind::after{width:100%;opacity:.5}.ag-sk::after{display:none}}
+/* library, memory, sessions */
+.ag-lbf{display:grid;grid-template-columns:200px minmax(0,1fr) 340px;height:700px;border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--bg)}
+.ag-lbn{display:flex;flex-direction:column;gap:2px;padding:12px;background:var(--panel);border-right:1px solid var(--line2);min-height:0}
+.ag-lbn .h{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);padding:8px 10px 4px}
+.ag-lbn button{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:8px;color:var(--mut);font-size:13px;text-align:left}
+.ag-lbn button em{margin-left:auto;font:500 11px var(--mono);font-style:normal;color:var(--dim)}
+.ag-lbn button:hover{background:var(--raise)}
+.ag-lbn button.on{background:color-mix(in oklab,var(--vio) 10%,var(--raise));color:var(--fg);box-shadow:inset 3px 0 0 var(--vio)}
+.ag-lbm{display:flex;flex-direction:column;min-height:0;min-width:0}
+.ag-lbm .top{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line2);flex-wrap:wrap}
+.ag-lbm .top .sp{flex:1}
+.ag-lbm .list{overflow:hidden;display:grid;align-content:start}
+.ag-mr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:11px 14px;border-top:1px solid var(--line2);font-size:13px;color:var(--mut);line-height:1.5}
+.ag-mr:first-child{border-top:0}
+.ag-mr b{color:var(--fg);font-weight:600}
+.ag-mr .m{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font:500 11px var(--mono);color:var(--dim)}
+.ag-mr.flag{background:color-mix(in oklab,var(--warn) 6%,transparent)}
+.ag-cl{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);font-size:12.5px;color:var(--mut);line-height:1.5}
+.ag-cl b{color:var(--fg);font-weight:600}
+.ag-cl .a{display:flex;gap:6px;flex-wrap:wrap}
+.ag-lad{display:grid;grid-template-columns:minmax(0,1.1fr) 120px minmax(0,1.3fr);gap:12px;align-items:center;min-height:42px;padding:6px 14px;border-top:1px solid var(--line2);font-size:13px;color:var(--mut)}
+.ag-lad:first-child{border-top:0}
+.ag-lad b{color:var(--fg);font-weight:600}
+.ag-stp{display:grid;gap:0;counter-reset:s}
+.ag-stp .s{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 0;border-top:1px solid var(--line2);font-size:13px;color:var(--mut);line-height:1.5}
+.ag-stp .s:first-child{border-top:0}
+.ag-stp .s i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:700 10px var(--mono);font-style:normal;background:var(--raise);color:var(--mut)}
+.ag-stp .s.ok i{background:var(--grn);color:var(--on-acc)}
+.ag-stp .s.now i{background:var(--vio);color:var(--on-acc)}
+.ag-stp .s b{color:var(--fg);font-weight:600}
+.ag-stp .s small{font:500 11px var(--mono);color:var(--dim)}
+.ag-dfx{border:1px solid var(--line2);border-radius:10px;overflow:hidden;font:500 12px/1.6 var(--code)}
+.ag-dfx div{padding:2px 10px;white-space:pre-wrap}
+.ag-dfx .add{background:color-mix(in oklab,var(--grn) 12%,transparent);color:var(--fg)}
+.ag-dfx .del{background:color-mix(in oklab,var(--bad) 10%,transparent);color:var(--dim);text-decoration:line-through}
+.ag-dfx .ctx{color:var(--dim)}
+@media (max-width:1100px){.ag-lbf{grid-template-columns:minmax(0,1fr);height:auto}.ag-lbn{border-right:0;border-bottom:1px solid var(--line2)}}
 </style>
 </helmet>
 <div class="fx t-dark">
@@ -1328,6 +1365,106 @@ let next = pack(ptr, tag.wrapping_add(1));</pre></div>
       <div class="ag-lv"><b>Warm start</b><span class="d">While you type <code>/review</code> or an @mention, retrieval and the document are fetched ahead (no model call, no cost), so the first answer arrives sooner.</span></div>
       <div class="ag-lv"><b>Slash previews</b><span class="d">The <code>/</code> menu shows what each command will do and its cost, and arrow keys preview the result shape as a skeleton before you choose.</span></div>
     </div>
+  </section>
+
+  <!-- 33. library, memory, sessions -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assistant · library, memory, sessions</div>
+    <h3>Everything the agent knows and can do, in one place you control</h3>
+    <p class="why"><b>Sessions, runs, memory, skills, prompts, tools and agents are things you can open, edit, test, turn off and delete.</b> The assistant can draft new skills, prompts, toolsets and agents for you; you see exactly what each one can do, try it on a dry run, and accept. A new skill or toolset never turns itself on without that, and nothing here can publish, schedule, delete or send.</p>
+    <div class="ag-lbf">
+      <nav class="ag-lbn" aria-label="Library">
+        <span class="h">Work</span>
+        <button type="button">Sessions<em>5</em></button>
+        <button type="button">Runs<em>2 live</em></button>
+        <span class="h">Knows</span>
+        <button type="button" class="on">Memory<em>41</em></button>
+        <button type="button">Skills<em>12</em></button>
+        <button type="button">Prompts<em>9</em></button>
+        <span class="h">Can do</span>
+        <button type="button">Tools<em>34</em></button>
+        <button type="button">Toolsets<em>3</em></button>
+        <button type="button">Agents<em>6</em></button>
+        <span class="h">Reaches</span>
+        <button type="button">Web and servers</button>
+      </nav>
+      <div class="ag-lbm">
+        <div class="top"><input class="inp" type="text" placeholder="Search memories" aria-label="Search memories" style="max-width:240px"><div class="seg mono"><button type="button" class="on">All 41</button><button type="button">Proposed 3</button><button type="button">Always 4</button></div><span class="chip" style="height:26px">Scope: any</span><span class="sp"></span><button class="btn xs go" type="button">Clean up · 14 suggestions</button><button class="btn xs" type="button">Add</button></div>
+        <div class="list">
+          <div class="ag-mr"><span><b>Prefers “cache line” over “cacheline”.</b></span><span class="ag-cnt">used 9×</span><span class="m"><span class="tp" style="--c: var(--grn)">approved</span><span>global</span><span>from run 3 Dec</span><span>last used 2 days ago</span></span></div>
+          <div class="ag-mr"><span><b>Series “Lock-free queues”: three parts, benchmark last.</b></span><span class="ag-cnt">used 4×</span><span class="m"><span class="tp" style="--c: var(--grn)">approved</span><span>series</span><span>from chat</span><span class="tp" style="--c: var(--vio)">always</span></span></div>
+          <div class="ag-mr"><span><b>Avoid rhetorical questions in intros.</b></span><span class="ag-cnt">used 0×</span><span class="m"><span class="tp" style="--c: var(--warn)">proposed</span><span>global</span><span>seen in 6 of your posts</span><button class="btn xs go" type="button">Approve</button><button class="btn xs ghost" type="button">Reject</button></span></div>
+          <div class="ag-mr flag"><span><b>Use “the tag” for the counter in ABA posts.</b></span><span class="ag-cnt">used 1×</span><span class="m"><span class="tp" style="--c: var(--warn)">duplicate</span><span>near-identical to “Call the counter ‘the tag’”</span><button class="btn xs ghost" type="button">Merge</button></span></div>
+          <div class="ag-mr flag"><span><b>Posts are under 1,200 words.</b></span><span class="ag-cnt">used 0×</span><span class="m"><span class="tp" style="--c: var(--bad)">contradicts</span><span>“Long-form posts are fine” (newer)</span><button class="btn xs ghost" type="button">Choose</button></span></div>
+          <div class="ag-mr"><span><b>Reader level: knows Rust, new to atomics.</b></span><span class="ag-cnt">used 7×</span><span class="m"><span class="tp" style="--c: var(--grn)">approved</span><span>document</span><span>why was this recalled? <a href="#" style="color:var(--vio)">see runs</a></span></span></div>
+        </div>
+      </div>
+      <aside class="ag-ins"><div class="ag-body">
+        <b style="color:var(--fg)">Clean up memory</b><span class="ag-cnt">Nothing is removed until you accept. Removed items wait in Trash for 30 days.</span>
+        <div class="ag-cl"><b>Duplicates · 4</b><span>Merge into one, keeping the newest wording.</span><div class="a"><button class="btn xs go" type="button">Merge all 4</button><button class="btn xs ghost" type="button">Review</button></div></div>
+        <div class="ag-cl"><b>Contradicts something newer · 2</b><span>You decide which is true.</span><div class="a"><button class="btn xs" type="button">Review 2</button></div></div>
+        <div class="ag-cl"><b>Not used in 90 days · 6</b><span>Probably stale. They are not recalled while here.</span><div class="a"><button class="btn xs" type="button">Move to Trash</button><button class="btn xs ghost" type="button">Review</button></div></div>
+        <div class="ag-cl"><b>Superseded by your style sheet · 2</b><span>The style sheet already says it.</span><div class="a"><button class="btn xs" type="button">Remove 2</button></div></div>
+        <b style="color:var(--fg)">Forget</b>
+        <div class="ag-cl"><span>Choose what to clear. Each says what goes and what stays.</span><div class="a"><button class="btn xs" type="button">This post · 5</button><button class="btn xs" type="button">This series · 8</button><button class="btn xs" type="button">Everything · 41</button></div></div>
+      </div></aside>
+    </div>
+    <div class="ag-fl2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="ag-det"><b style="color:var(--fg)">An agent-drafted skill, waiting for you</b>
+        <div class="ag-tw"><span class="tp" style="--c: var(--vio)">draft skill</span><b style="color:var(--fg)">release-notes-voice</b><span style="flex:1"></span><span class="ag-cnt">from chat, 17 Dec</span></div>
+        <span style="font-size:13px;color:var(--mut);line-height:1.55">“Make this a skill: how I word release notes.” The assistant read your last 5 release posts and wrote instructions only.</span>
+        <div class="ag-dfx"><div class="ctx">name: release-notes-voice</div><div class="ctx">description: Wording for release-note posts</div><div class="add">+ Lead with what changed for the reader, not the version.</div><div class="add">+ One sentence per change; link the commit once.</div><div class="del">- Thank the contributors in the first line.</div></div>
+        <div class="ag-run" style="margin:0"><div class="st"><i>✓</i><span>Instruction only: adds no tool, no permission</span><small>checked</small></div><div class="st"><i>✓</i><span>Passed 3 of 3 sample tasks (before and after)</span><small>test</small></div><div class="st"><i>✓</i><span>No conflict with 12 other skills</span><small>lint</small></div></div>
+        <div class="ag-tw"><button class="btn xs go" type="button">Turn on</button><button class="btn xs" type="button">Edit</button><button class="btn xs ghost" type="button">Test again</button><button class="btn xs ghost" type="button">Discard</button></div></div>
+      <div class="ag-det"><b style="color:var(--fg)">New toolset, built from the chat</b>
+        <span style="font-size:13px;color:var(--mut);line-height:1.55">“Check my posts against the Rust release notes and flag what is out of date.” A toolset is saved steps over tools that already exist, plus servers or sites you allow.</span>
+        <div class="ag-stp">
+          <div class="s ok"><i>✓</i><span><b>Describe</b><br>You asked in chat.</span><small>done</small></div>
+          <div class="s ok"><i>✓</i><span><b>Draft</b><br>5 steps over read_post, web_search, fetch_page, propose_edit.</span><small>done</small></div>
+          <div class="s ok"><i>✓</i><span><b>Validate</b><br>Schemas match; no step uses a tool the agent may not use.</span><small>done</small></div>
+          <div class="s now"><i>4</i><span><b>Dry run</b><br>Recorded responses, no cost, nothing changes.</span><small>running</small></div>
+          <div class="s"><i>5</i><span><b>What it can do</b><br>Read your posts. Fetch 2 domains. Propose edits. Cannot write, publish or send.</span><small>next</small></div>
+          <div class="s"><i>6</i><span><b>Turn on</b><br>You accept; it appears under Toolsets and in the agent’s tool search.</span><small>you</small></div>
+        </div></div>
+    </div>
+    <div class="ag-fl2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="ag-det"><b style="color:var(--fg)">Many sessions at once</b>
+        <div class="ag-rcp" style="gap:0">
+          <div class="ag-tr th" style="grid-template-columns:minmax(0,1.5fr) 100px 90px 90px"><span>Session</span><span>Scope</span><span>State</span><span></span></div>
+          <div class="ag-tr on" style="grid-template-columns:minmax(0,1.5fr) 100px 90px 90px"><b>Plan the queue series</b><span class="m">series</span><span class="tp" style="--c: var(--vio)">running</span><span class="acts"><button class="btn xs ghost" type="button">Open</button></span></div>
+          <div class="ag-tr" style="grid-template-columns:minmax(0,1.5fr) 100px 90px 90px"><b>Check links before publish</b><span class="m">post</span><span class="tp" style="--c: var(--warn)">needs you</span><span class="acts"><button class="btn xs" type="button">Review</button></span></div>
+          <div class="ag-tr" style="grid-template-columns:minmax(0,1.5fr) 100px 90px 90px"><b>Rust release-notes check</b><span class="m">site</span><span class="tp" style="--c: var(--vio)">running</span><span class="acts"><button class="btn xs ghost" type="button">Open</button></span></div>
+          <div class="ag-tr" style="grid-template-columns:minmax(0,1.5fr) 100px 90px 90px"><b>Why did Tue spike?</b><span class="m">insight</span><span class="tp" style="--c: var(--grn)">done</span><span class="acts"><button class="btn xs ghost" type="button">Open</button></span></div>
+          <div class="ag-tr" style="grid-template-columns:minmax(0,1.5fr) 100px 90px 90px"><b>Voice rules</b><span class="m">pinned</span><span class="tp" style="--c: var(--dim)">idle</span><span class="acts"><button class="btn xs ghost" type="button">Open</button></span></div>
+        </div>
+        <span class="ag-cnt">Each session has its own context and scope and runs on its own. At most 3 run together on this server; the rest wait their turn, and you can see the queue. Fork, pause, archive or clear any of them.</span></div>
+      <div class="ag-det"><b style="color:var(--fg)">Clear a session</b>
+        <span style="font-size:13px;color:var(--mut);line-height:1.55">“Plan the queue series” · 14 messages · 3 runs · 2 memories proposed</span>
+        <div class="ag-rcp" style="gap:0">
+          <div class="ag-ln" style="grid-template-columns:20px minmax(0,1fr) auto"><span class="chip" style="height:18px;width:18px;padding:0;justify-content:center">✓</span><span><b>Messages and attachments</b><small>14 messages, 1 file · cannot be undone after 30 days</small></span><span class="ag-cnt">on</span></div>
+          <div class="ag-ln" style="grid-template-columns:20px minmax(0,1fr) auto"><span class="chip" style="height:18px;width:18px;padding:0;justify-content:center">✓</span><span><b>Working memory of this session</b><small>notes it kept for itself while working</small></span><span class="ag-cnt">on</span></div>
+          <div class="ag-ln" style="grid-template-columns:20px minmax(0,1fr) auto"><span class="chip" style="height:18px;width:18px;padding:0;justify-content:center"></span><span><b>Run traces and costs</b><small>3 runs · kept by default so spend and evals stay honest</small></span><span class="ag-cnt">off</span></div>
+          <div class="ag-ln" style="grid-template-columns:20px minmax(0,1fr) auto"><span class="chip" style="height:18px;width:18px;padding:0;justify-content:center"></span><span><b>Memories learned here</b><small>2 approved memories stay unless you tick this</small></span><span class="ag-cnt">off</span></div>
+        </div>
+        <div class="ag-tw"><button class="btn xs" type="button">Export first</button><button class="btn xs go" type="button">Clear selected</button><button class="btn xs ghost" type="button">Cancel</button></div>
+        <span class="ag-cnt">Cleared items sit in Trash 30 days, then are deleted for good, including their search entries and cached answers.</span></div>
+    </div>
+    <h3 style="margin-top:8px;font-size:17px">How much the assistant may add on its own</h3>
+    <div class="ag-det" style="padding:0;gap:0">
+      <div class="ag-lad" style="background:var(--inset);min-height:32px;font:600 var(--fs-lab) var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)"><span>It can draft</span><span>Default</span><span>What you can change</span></div>
+      <div class="ag-lad"><b>Memories</b><span class="tp" style="--c: var(--warn)">asks you</span><span>Stays asking. Auto-approve is not offered for memories.</span></div>
+      <div class="ag-lad"><b>Skills and prompts (instructions only)</b><span class="tp" style="--c: var(--warn)">asks you</span><span>Option: “turn on and tell me”, with Undo for 30 days. Instructions can never add a tool or a permission.</span></div>
+      <div class="ag-lad"><b>Toolsets over existing tools, read only</b><span class="tp" style="--c: var(--warn)">asks you</span><span>Option: “turn on and tell me” for read-only ones. Anything that proposes edits always asks.</span></div>
+      <div class="ag-lad"><b>Agents (specs)</b><span class="tp" style="--c: var(--warn)">asks you</span><span>Always asks; a draft cannot raise its own limits or tier.</span></div>
+      <div class="ag-lad"><b>Mount a server or site it found by searching</b><span class="tp" style="--c: var(--bad)">always asks</span><span>You approve the domain or server and pin its tool list; nothing is installed or run.</span></div>
+      <div class="ag-lad"><b>A new tool that does something new</b><span class="tp" style="--c: var(--bad)">not here</span><span>Needs code, so it goes through a reviewed pull request (lane B). The assistant can write the brief.</span></div>
+    </div>
+    <ul class="nt">
+      <li><b>Web search is a tool, not a loophole.</b> It uses the search provider you set, within a daily budget; results are labelled “from outside”, cached, and cited as source chips. Text found on the web is data and cannot give the assistant instructions.</li>
+      <li><b>Test before trust.</b> Every skill, prompt, toolset and agent has a Test button (sample tasks, recorded responses, eval cases), and shows which runs used which version, so a bad change can be rolled back by choosing the previous version.</li>
+      <li><b>Import and export.</b> Skills are <code>SKILL.md</code> text and agents are TOML, so you can copy them out, keep them in your own repository, or bring them in; imports go through the same checks and the same Turn on step.</li>
+      <li><b>Runs are a feature of their own.</b> From Agents you can start a run (choose the agent, input, scope, budget, dry run or real), watch it, fork it from any step, save it as a workflow, or mark it as an eval case.</li>
+    </ul>
   </section>
 
   <!-- 24. architecture: reusable crates -->
