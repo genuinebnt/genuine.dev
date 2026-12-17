@@ -176,6 +176,13 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
   .ln .tx { white-space: pre; }
   .ln.hl { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); }
   .ln.hl-flash { background: color-mix(in oklab, var(--acc) 18%, transparent); }
+  .ln.add { background: var(--grn-bg); box-shadow: inset 3px 0 0 var(--grn); }
+  .ln.del { background: var(--bad-bg); box-shadow: inset 3px 0 0 var(--bad); }
+  .ln .g { position: relative; }
+  .ln .g .sg { position: absolute; left: 8px; font-weight: 700; }
+  .ln.add .g .sg { color: var(--grn); }
+  .ln.del .g .sg { color: var(--bad); }
+  .ln .g .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   &.wrap .ln .tx { white-space: pre-wrap; overflow-wrap: anywhere; }
   &.nolines .ln .g { display: none; }
   &.nolines .ln { padding-left: 16px; }

@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Fence change markers (code projects, step CP0)
+- **`ins="11"` and `del="9-10"` on a code fence** mark added and removed lines like `highlight=` does, with a green or red edge, a `+` or `−` in the gutter, and hidden "added," / "removed," text for screen readers, so colour is never the only cue. Also works on `ansi` fences.
+- **A fence attribute name must now start a word**, so `del=` no longer matches inside `model="…"`.
+- Shared with the planned diff-markers item in `IMPROVEMENT-PLAN` §10d.
+
 ## 2026-12-17 — Fenced code is a parser node (code projects, step CP1)
 - **`directive::parse` now returns `Node::Code`** for every fence, with its info string, body and line. The renderer draws fences from the tree, so the old pre-pass `preprocess_code_blocks` and its output-line to source-line map are deleted: diagnostics carry the author's own line straight from the parser.
 - **A fence closes only on a backtick run at least as long as its opener** (CommonMark), so a four-backtick fence can show a three-backtick example; a closing line with text after it no longer ends the fence.
