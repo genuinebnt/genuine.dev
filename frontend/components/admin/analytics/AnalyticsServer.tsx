@@ -9,6 +9,7 @@ import {
   formatBytes,
   peak,
   shortDuration,
+  shortSpan,
   type Server,
   type ServerRange,
 } from "../../../lib/admin/analytics";
@@ -229,7 +230,7 @@ export default function AnalyticsServer() {
                   {now?.host_uptime_secs != null && (
                     <div>
                       <span>Host up</span>
-                      <b>{shortDuration(new Date(Date.now() - now.host_uptime_secs * 1000), new Date())}</b>
+                      <b>{shortSpan(now.host_uptime_secs * 1000)}</b>
                     </div>
                   )}
                   <div>
