@@ -4,6 +4,15 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-17 — Code sizes unified on phones and everywhere (one token pair, one inline-code rule)
+- **`--code-size` / `--code-lh` (13.5px / 1.72, the board's values) in `_tokens.scss`** now drive every rendered code block and the editor's code block view, which each repeated the numbers. The earlier phone fix (`text-size-adjust`, 2026-11-02) stopped iOS inflating blocks but left the sizing per component, so code could still disagree with itself.
+- **Code blocks follow the reader's text size**: inside `.px` the size is 13.5px at the default 17px and scales in proportion (Aa → large/xlarge). Before, the prose and its inline code grew with the setting and the blocks stayed put.
+- **One inline-code rule** (`:is(.px, .post-changes, .k-ai-body) :not(pre) > code`, the board's `.84em` chip). "What changed" notes had none and drew in the browser's own monospace; the Ask answer had a second, older chip style.
+- **`code, pre, samp` default to the site's code font** (`_tokens.scss`), so nothing falls back to the browser's 13px monospace.
+- **Deleted the old `.prose` code styles** (`.prose pre`, `.prose :not(pre) > code`, `.prose pre code`, the `.prose pre.mermaid` reset) and `.prose` from the reader text-size list: the Ask answer was the only user and its text, and inline code, jumped to 19px at the largest setting while its blocks did not.
+- **Smoke check** (`smoke/run.mjs`) now also asserts no `code`/`pre` uses the bare browser monospace and that all code blocks in a post share one size.
+- Left as is on purpose: the editor's markdown source pane (13px) and raw-source block (12.5px), and the Run output (12px), which are editor chrome and status text, not code blocks.
+
 ## 2026-12-17 — Header area tabs redesigned (Header and Mobile boards)
 - **Each area tab leads with a line icon in its own colour** (Articles, Series, Wiki, Explore; Library, Analytics, Settings in admin), drawn in anneal's 16-grid, 1.4-stroke language. Only the current area swaps its icon for the read-progress ring, and only when it has progress, so no tab shows an empty ring. The other tabs keep a mono count (`0/3`).
 - **The current tab is a soft accent-tinted thumb that slides between tabs** (anneal's tinted pill) instead of a near-black block with an underline. The ring fills over 0.7 s when its count changes; both are time-based and switch off under reduced motion.

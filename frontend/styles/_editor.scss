@@ -330,10 +330,10 @@
     &:hover { border-color: var(--line); }
   }
   .cb-body { display: flex; }
-  .cb-gutter { flex: none; padding: 14px 0; font: 400 13.5px/1.72 var(--mono-code); user-select: none; }
+  .cb-gutter { flex: none; padding: 14px 0; font: 400 var(--code-size)/var(--code-lh) var(--mono-code); user-select: none; }
   .cb-gutter span { display: block; width: 46px; text-align: right; padding-right: 16px; color: var(--dim); opacity: 0.7; }
   .cb-gutter span.hl { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); opacity: 1; }
-  pre { flex: 1; min-width: 0; margin: 0; padding: 14px 20px 14px 0; overflow-x: auto; overscroll-behavior-x: contain; font: 400 13.5px/1.72 var(--mono-code); color: var(--fg); background: none; border: 0; }
+  pre { flex: 1; min-width: 0; margin: 0; padding: 14px 20px 14px 0; overflow-x: auto; overscroll-behavior-x: contain; font: 400 var(--code-size)/var(--code-lh) var(--mono-code); color: var(--fg); background: none; border: 0; }
   &.nolines pre { padding-left: 16px; }
   &.wrap pre code { overflow-wrap: anywhere; }
   pre code { font: inherit; background: none; padding: 0; }

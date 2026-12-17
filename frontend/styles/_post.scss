@@ -93,6 +93,8 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
 // The reader's Aa settings set these on <html>; the column reads them here.
 .px {
   --px-size: 17px; --px-lh: 1.78; --px-w: var(--read-w);
+  // 13.5px at the board's 17px: code blocks follow the reader's text size in proportion.
+  --code-size: calc(var(--px-size) * 13.5 / 17);
   font-size: var(--px-size); line-height: var(--px-lh); color: var(--mut); max-width: var(--px-w);
   font-variant-ligatures: common-ligatures discretionary-ligatures contextual;
   font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "dlig" 1;
@@ -118,7 +120,6 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
     &::after { content: "⟧"; color: var(--grn); margin-left: 1px; font-size: 0.85em; }
   }
   .wikilink.is-unresolved { color: var(--dim); border-bottom: 1px dashed var(--line); }
-  :not(pre) > code { font: 500 0.84em var(--mono-code); color: var(--fg); background: var(--raise); padding: 2px 6px; border-radius: 4px; }
   ul, ol { padding-left: 22px; margin: 18px 0; }
   li { margin: 6px 0; }
   li::marker { color: var(--dim); }
@@ -169,7 +170,7 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
     .o { white-space: pre-wrap; overflow-wrap: anywhere; }
     .o .err { color: var(--bad); }
   }
-  pre { margin: 0; padding: 14px 0; overflow-x: auto; overscroll-behavior-x: contain; font: 400 13.5px/1.72 var(--mono-code); color: var(--fg); background: none; border: 0; }
+  pre { margin: 0; padding: 14px 0; overflow-x: auto; overscroll-behavior-x: contain; font: 400 var(--code-size)/var(--code-lh) var(--mono-code); color: var(--fg); background: none; border: 0; }
   .ln { display: flex; padding-right: 20px; white-space: pre; }
   .ln .g { width: 46px; flex: none; text-align: right; padding-right: 16px; color: var(--dim); opacity: 0.7; user-select: none; } // physical: code gutters stay left-to-right
   .ln .tx { white-space: pre; }
@@ -178,6 +179,11 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
   &.wrap .ln .tx { white-space: pre-wrap; overflow-wrap: anywhere; }
   &.nolines .ln .g { display: none; }
   &.nolines .ln { padding-left: 16px; }
+}
+// Inline code (the board's `.px :not(pre) > code`): em-relative so the chip tracks the text around it. One rule for every
+// place rendered markdown or a change note can put it, so none falls back to the browser's monospace.
+:is(.px, .post-changes, .k-ai-body) :not(pre) > code {
+  font: 500 0.84em var(--mono-code); color: var(--fg); background: var(--raise); padding: 2px 6px; border-radius: 4px;
 }
 .k-kw { color: var(--kw); }
 .k-ty { color: var(--ty); }
