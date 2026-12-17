@@ -13,6 +13,19 @@ code changes both go here so the history is complete.
 ## 2026-12-14 — Code projects added to the improvement plan
 - **`docs/IMPROVEMENT-PLAN.md` §10e and work package CP**: the multi-file code block (ADR-111) is planned as six ordered steps: fence change markers, fenced code as a parser node, the reader, the editor with its file explorer, VS Code project import, and Run for projects. It shares its change markers with the 10d diff-markers item, so they are built once. Design stays in `docs/redesign/CODEBASE.md`.
 
+## 2026-12-13 — Agent plan: reusable crates, packs, 21 writing features, concurrency (nothing built)
+- **Reusable crates** (AGENT-PLAN §33, ARCHITECTURE §13): the harness is app-agnostic crates with domain, ports and adapters apart; a CI check on `cargo metadata`; a toy example host proves reuse; genuine.dev is one host.
+- **AgentSpec, toolpacks, domain packs, MCP** (§36, §15): agents are TOML data with allowlists and tier ceilings; packs declare the capabilities they need; MCP servers mount as packs with pinned schemas, and chosen packs are exposed as an MCP server.
+- **Concurrency and performance** (§37, §16): run-as-actor, work-stealing tokio plus a bounded CPU pool, priority classes with preemption, deadlines and a cancellation tree, a memory governor for 256 MB, group-commit log, SIMD only through safe crates and only if a benchmark wins (B12 to B16). Honest limits stated: the model call dominates latency.
+- **21 more writing features** (§34, USE-CASES 21 to 41): block diffs, `/ai`, claim checks, code-block tests, contradiction finder, SEO, review, repurposing, directive generation and repair, diagrams from specs, choreography, SVG cleanup, fallbacks, screenshot loop, accessibility and motion audit. Keystone: a **directive registry** as data. Owner names that do not exist today (`steps`, `code-group`, `diff`, `fallback`) are flagged with proposals.
+- **Depth** (§35): fault-injection tests, upcasters, hash-chained log, prompt registry, policy dry run, golden traces, `agentctl`.
+- Agent board (`docs/redesign/Agent.dc.html`) gains sections for these; six new diagrams in AGENT-ARCHITECTURE.
+- **Insights throughout the app** (§38, ARCH §17): one engine, deterministic detectors, templates when AI is off, a number verifier, surfaces on home, Library, Analytics, editor, Graph, Calendar, Settings and ⌘K.
+- **Does the blog model change?** (§39, ARCH §18): no event sourcing of documents and no saga framework; additive `documents.version`, revision `source` and `run_id`, a `domain_events` outbox and cursors, text-quote anchors, and an owner decision on working copies for live posts.
+- **Chat** (§41, ARCH §19): conversations become threads of runs, resumable from the log. **Admin settings** (§42, ARCH §20): 14 sections extending Settings → AI, typed and audited.
+- **New directives from the agent** (§34.0.1, §43, ARCH §21 to §22): one registry entry derives everything the agent needs; custom data-only blocks live, new primitives by a reviewed pull request; the agent never edits running code.
+- **Ideas bank** (§44) with a suggested order.
+
 ## 2026-12-13 — External references on posts
 - **Posts list their references after the body** (papers, blogs, articles, videos), like anneal's "Sources and further reading". Each has a type, title, address, optional author or site, and an optional note; each opens in a new tab and shows the site it is on.
 - **Editor → Document → References**: add, edit, reorder with the arrows, remove. Author typeahead offers authors already used on other posts. A YouTube link switches the row to Video. A half-filled row shows what it lacks and is not saved yet.

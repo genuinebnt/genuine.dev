@@ -30,6 +30,37 @@ mode on drafts), **T2** preference, **T3** publish-class (prepare only, you pres
 | 19 | Fix code and tests | Loop: run, read the error (file and line), propose a fix, run again, at most three rounds | `run_code`, `propose_edit`, verifier | T1 + exec | P4 | The runner is the verifier. Stops on the stop rules, shows each round |
 | 20 | Benchmarks and suggestions | Writes a std-only benchmark (warm-up, repeats, median, spread), runs it, explains the result and suggests changes, re-runs to compare | `run_code`, `propose_edit` | T1 + exec | P4 to P6 | **Gap:** the sandbox has one shared CPU, no crates (no criterion) and a 10 to 30 s limit, so timings are **indicative only** and are labelled so. For real numbers it gives you the script for your own machine |
 
+## Second batch: more things you can ask (2026-12-13)
+
+Same tiers and phases as above. Full design per row: [AGENT-PLAN.md §34](AGENT-PLAN.md). "Registry" is the directive registry (§34.0)
+that every block-related feature depends on.
+
+| # | You ask | What the agent does | Tier | Phase | Notes and gaps |
+|---|---|---|---|---|---|
+| 21 | Select blocks and "tighten", "expand", "change tone" | One diff per block, inline or side by side; accept, reject or **tweak** each | T1 | P1 one block; P2 many | Per-block staleness |
+| 22 | Type `/ai` in any block | Menu of actions that fit the block under the cursor | T1 | P1 text; P3 code, SVG, table | Built from the registry |
+| 23 | "Check my claims and citations" | Extracts claims, checks links, shows whether the cited page contains the figure | T1 | P2 own site; **P5 live pages** | Never "verified" without the matching text |
+| 24 | "Run every code block" | Runs each, compares expected output, flags flaky ones, fixes failures in a loop | exec | P4 | Needs the draft path through the runner |
+| 25 | "What did I already write about this?" | Related posts, wikilinks, and contradictions with older posts, both quotes shown | T1 | P2 links; P4 contradictions | New claim index built on publish |
+| 26 | "Sort out slug, description, tags, social copy, alt text" | One Metadata card, per-field accept, SERP and share preview | T1 | P1 basics; P2 slug, OG | Slug changes only on drafts |
+| 27 | "Review before I publish" | Parallel checklist: headings, links, readability, alt, directives, motion, code, claims, SEO, plus an LLM read for flow | T1 / T3 prepare | P1 checks; P4 reviewer | Feeds the publish dialog |
+| 28 | "Make an X thread, LinkedIn post, newsletter blurb, Dev.to version" | Text per channel with length and link checks, Dev.to Markdown with canonical link | T1 | P3 | **Posts nowhere**; you copy |
+| 29 | "Use the right block syntax" | Block arguments come from the registry, so they cannot be invalid | T1 | P3 (registry P1) | Real syntax is `:::callout warn "Title"` |
+| 30 | "Does this prose want a block?" | Suggests steps, tabs, matrix, accordion, callout, aside as a diff; "never suggest" is remembered | T1 | P3 | At most three per article |
+| 31 | "Fix my directives" | Deterministic repairs first, then up to three model rounds; every proposal is linted before you see it | T1 | P1 verifier; P3 editor-wide | Syntax only |
+| 32 | "Make me a runnable demo or a widget" | Runnable fence with tests, Mermaid, or (later) a sandboxed widget whose tests pass first | T1 | P3 demo; **P6 widget** | Widget needs its own ADR |
+| 33 | "Write this up from commit or PR abc" | Summarises files, drafts with steps, callouts, diffs; **every snippet must exist in the source** | T1 | P3 code project; **P5 GitHub** | Read-only token and repo allowlist; local folders come via the browser |
+| 34 | "Draw this as a diagram" | Writes a diagram spec; Rust lays it out and emits SVG in your tokens, light and dark | T1 | P3 | Boxes and arrows, not freehand art |
+| 35 | "Animate this step by step" | Choreography on motion tokens, compiled to CSS or stepper frames, reduced-motion version included, scrubber preview | T1 | P3 | No infinite autoplay, no flashing |
+| 36 | "Clean up this Figma or Excalidraw SVG" | Sanitises, maps colours to tokens, semantic ids, `title` and `desc`, lists animatable targets | T1 | P3 | Needs the new sanitizer |
+| 37 | "Sync the narration with the figure" | Drafts one paragraph per step and links them; the figure advances as you scroll | T1 | P4, after your approval | New reader behaviour needs a board |
+| 38 | "What states am I missing?" | Proposes empty, loading, error, boundary and concurrent states; runs the inputs in the sandbox | T1 + exec | P4 | Sandbox limits apply |
+| 39 | "Make sure feeds and plain text work" | Audits each directive's text fallback and drafts missing text alternatives | T1 | P3 | Feed behaviour to verify first |
+| 40 | "Look at it on a phone and in dark mode and fix it" | Renders the draft at several widths and themes, deterministic checks then a vision critique, three rounds | T1 + exec | **P6** | Separate preview service; owner decision |
+| 41 | "Audit accessibility and motion" | Alt text, SVG titles, heading order, link text, contrast in both themes, reduced-motion path, autoplay | T1 | P1 alt and headings; P3 SVG and motion; P6 browser | Static pass cannot see computed styles |
+
+**Not possible by design:** posting to X, LinkedIn or Dev.to for you, or publishing. Those stay with you.
+
 ## Also cheap to add, because the same tools cover them
 
 - Summary, tags, alt text for images (exist today; move onto the harness, P1).
@@ -49,7 +80,7 @@ mode on drafts), **T2** preference, **T3** publish-class (prepare only, you pres
 | **P3** | SVGs, animated SVGs, diagrams, Mermaid, cover animations, placement of callouts and other blocks, explorer and code-project actions, agent-driven animations |
 | **P4** | Separate reviewer, run programs, create and fix code and tests, indicative benchmarks, candidates in parallel, model routing and caching |
 | **P5** | Live web and reference research, schedule, publish and delete preparation, MCP from your own Claude Desktop or Claude Code, background suggestions in an inbox |
-| **P6** | Sandboxed interactive widgets, screenshots as a check, multi-file runs if not already done |
+| **P6** | Sandboxed interactive widgets, screenshots as a check, browser accessibility pass, multi-file runs if not already done |
 
 ## Open points this list raised
 

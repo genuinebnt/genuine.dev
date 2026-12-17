@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Assistant and workflows</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+/* Board for the writing and reading assistant (design: docs/AGENT-ARCHITECTURE.md, AGENT-PLAN.md §31 to §32). Every part is a folio.css class or a token; the ag-* rules are the only new ones. */
+.agd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:28px}
+.agd>section{display:grid;gap:14px;align-content:start;padding:22px;border:1px solid var(--line2);border-radius:16px;background:var(--bg);min-width:0}
+.agd>section.w2{grid-column:span 2}.agd>section.w3{grid-column:1/-1}
+.agd h3{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:0}
+.agd .why{font-size:13px;color:var(--dim);max-width:84ch;margin:0}
+.agd .why b{color:var(--mut);font-weight:600}
+.agd kbd{font:500 11px var(--mono);border:1px solid var(--line2);border-radius:4px;padding:1px 6px;background:var(--inset);color:var(--dim)}
+.agd code{font:500 .9em var(--code);padding:1px 5px;border-radius:4px;background:var(--raise);color:var(--fg)}
+.agd ul.nt{margin:0;padding-left:18px;display:grid;gap:6px;font-size:13px;color:var(--mut);line-height:1.55}
+.agd ul.nt li::marker{color:var(--vio)}
+
+/* editor workspace with the assistant open */
+.ag-ws{display:grid;grid-template-columns:minmax(0,1fr) 352px;height:820px;border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--bg)}
+.ag-canvas{position:relative;min-width:0;overflow:hidden;padding:0 44px 0 78px}
+.ag-canvas>.ag-doc{display:grid;gap:14px;padding-top:70px}
+.ag-canvas h2{margin:0;font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.03em}
+.ag-canvas p{margin:0;font-size:16px;line-height:1.7;color:var(--mut)}
+.ag-canvas h4{margin:6px 0 0;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.ag-blk{position:relative;border-radius:8px}
+.ag-blk .gut{position:absolute;left:-44px;top:3px;font:500 10.5px var(--mono);color:var(--dim)}
+.ag-ring{box-shadow:0 0 0 2px var(--vio),0 0 0 7px color-mix(in oklab,var(--vio) 16%,transparent);animation:ag-pulse 1.6s var(--ease) infinite}
+.ag-tag{position:absolute;right:8px;top:-11px;display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:11px;background:var(--vio);color:var(--on-acc);font:600 10.5px var(--mono)}
+.ag-cur{position:absolute;z-index:4;width:18px;height:18px;color:var(--vio);filter:drop-shadow(0 4px 8px var(--shadow))}
+.ag-cur+.ag-cl{position:absolute;z-index:4;height:20px;padding:0 8px;display:inline-flex;align-items:center;border-radius:6px 10px 10px 10px;background:var(--vio);color:var(--on-acc);font:600 10.5px var(--mono);white-space:nowrap}
+.ag-new{border:1px solid color-mix(in oklab,var(--vio) 40%,var(--line2));border-radius:12px;padding:12px 14px;background:color-mix(in oklab,var(--vio) 7%,var(--bg));display:grid;gap:4px}
+.ag-new b{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--vio)}
+.ag-new span{font-size:14px;color:var(--mut);line-height:1.6}
+.ag-gone{border:1px dashed color-mix(in oklab,var(--bad) 45%,var(--line));border-radius:12px;padding:10px 14px;color:var(--dim);text-decoration:line-through;font-size:14px;opacity:.8}
+@keyframes ag-pulse{50%{box-shadow:0 0 0 2px var(--vio),0 0 0 11px color-mix(in oklab,var(--vio) 6%,transparent)}}
+@keyframes ag-ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.ag-ring,.ag-dot::after{animation:none}.ag-ring{box-shadow:0 0 0 2px var(--vio)}}
+
+/* presence banner */
+.ag-ban{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:12px;height:40px;padding:0 8px 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 18px 44px -18px var(--shadow);font-size:13px;color:var(--mut);white-space:nowrap;max-width:calc(100% - 24px)}
+.ag-ban b{color:var(--fg);font-weight:600}
+.ag-ban .sp{width:1px;height:18px;background:var(--line2)}
+.ag-ban .bt{height:28px;padding:0 10px;border-radius:8px;font:600 12px var(--sans);color:var(--mut)}
+.ag-ban .bt:hover{background:var(--raise);color:var(--fg)}
+.ag-ban .bt.bad{color:var(--bad)}
+.ag-dot{position:relative;width:8px;height:8px;border-radius:50%;background:var(--vio);flex:none}
+.ag-dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--vio);animation:ag-ping 1.6s var(--ease) infinite}
+.ag-dot.pz{background:var(--warn)}.ag-dot.pz::after{display:none}
+.ag-dot.dn{background:var(--grn)}.ag-dot.dn::after{display:none}
+.ag-dot.st{background:var(--dim)}.ag-dot.st::after{display:none}
+
+/* inspector, assistant tab */
+.ag-ins{border-left:1px solid var(--line2);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.ag-ins .tabs{padding:0 14px;gap:16px}
+.ag-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:14px;display:grid;gap:12px;align-content:start}
+.ag-body::-webkit-scrollbar{display:none}
+.ag-mode{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ag-run{display:grid;gap:0;border:1px solid var(--line2);border-radius:12px;background:var(--bg);overflow:hidden}
+.ag-run .rh{display:flex;align-items:center;gap:8px;padding:9px 12px;font:500 11.5px var(--mono);color:var(--dim)}
+.ag-run .rh b{color:var(--fg);font-weight:600}
+.ag-run .rh .sp{flex:1}
+.ag-run .st{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:28px;padding:0 12px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--mut)}
+.ag-run .st i{width:14px;height:14px;border-radius:50%;display:grid;place-items:center;font:700 8px var(--mono);font-style:normal;color:var(--on-acc);background:var(--grn)}
+.ag-run .st i.run{background:var(--vio)}
+.ag-run .st small{font:500 11px var(--mono);color:var(--dim)}
+.ag-prop{display:grid;gap:8px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
+.ag-prop .ph{display:flex;align-items:center;gap:8px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.ag-prop .ph .sp{flex:1}
+.ag-prop p{margin:0;font-size:13px;line-height:1.55;color:var(--mut)}
+.ag-prop .why{font-size:12px;color:var(--dim)}
+.ag-prop.stale{opacity:.7}
+.ag-comp{padding:10px 14px 12px;border-top:1px solid var(--line2);display:grid;gap:8px}
+.ag-comp textarea{width:100%;min-height:58px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:400 13px/1.55 var(--sans);color:var(--fg);resize:none;outline:0}
+.ag-comp .ft{display:flex;align-items:center;gap:8px;font:500 11px var(--mono);color:var(--dim)}
+.ag-comp .ft .sp{flex:1}
+
+/* presence strip */
+.ag-st{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ag-cell{display:grid;gap:8px;padding:14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);align-content:start}
+.ag-cell .ban{position:static;transform:none;max-width:100%}
+.ag-cell .cap{font:500 11.5px var(--mono);color:var(--dim)}
+.ag-frames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ag-fr{display:grid;gap:6px;font:500 10.5px var(--mono);color:var(--dim)}
+.ag-fr>div{height:54px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);display:grid;place-items:center;overflow:hidden}
+.ag-fr .bx2{width:70%;height:14px;border-radius:5px;background:var(--raise)}
+.ag-fr .bx2.n{background:color-mix(in oklab,var(--vio) 35%,var(--bg));box-shadow:0 0 0 1.5px var(--vio)}
+
+/* dialog prepared by the assistant */
+.ag-dlg{border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 30px 70px -30px var(--shadow);overflow:hidden}
+.ag-dlg .dh{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line2)}
+.ag-dlg .dh b{font-size:16px}.ag-dlg .dh .sp{flex:1}
+.ag-dlg .db{display:grid;gap:12px;padding:16px 18px}
+.ag-dlg .df{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line2);background:var(--inset)}
+.ag-dlg .df .cap{margin-right:auto}
+.ag-prep{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid color-mix(in oklab,var(--vio) 38%,var(--line2));border-radius:10px;background:color-mix(in oklab,var(--vio) 7%,var(--bg));font-size:12.5px;line-height:1.5;color:var(--mut)}
+.ag-prep b{color:var(--fg)}
+.ag-ck{display:grid;gap:8px;font-size:12.5px;color:var(--mut)}
+.ag-ck div{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:start;line-height:1.45}
+.ag-ck i{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font:700 9px var(--mono);font-style:normal;color:var(--on-acc);background:var(--grn);margin-top:1px}
+.ag-ck i.w{background:var(--warn)}
+.ag-ck small{font:500 11px var(--mono);color:var(--dim)}
+
+/* lists and tables */
+.ag-tbl{display:grid;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--panel)}
+.ag-tr{display:grid;gap:12px;align-items:center;min-height:40px;padding:0 14px;border-top:1px solid var(--line2);font-size:13px;color:var(--mut)}
+.ag-tr:first-child{border-top:0}
+.ag-tr.th{min-height:32px;background:var(--inset);font:600 var(--fs-lab) var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.ag-tr.on{background:color-mix(in oklab,var(--vio) 8%,var(--panel));box-shadow:inset 3px 0 0 var(--vio)}
+.ag-tr b{color:var(--fg);font-weight:600}
+.ag-tr .m{font:500 12px var(--mono);color:var(--dim)}
+.ag-tr .acts{display:flex;gap:6px;justify-content:flex-end}
+.ag-split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+
+/* trace */
+.ag-tl{display:grid;border:1px solid var(--line2);border-radius:12px;background:var(--panel);overflow:hidden}
+.ag-tl .r{display:grid;grid-template-columns:34px 22px minmax(0,1fr) 150px 56px 64px;gap:10px;align-items:center;min-height:36px;padding:0 14px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--mut)}
+.ag-tl .r:first-child{border-top:0}
+.ag-tl .r.on{background:color-mix(in oklab,var(--vio) 8%,var(--panel));box-shadow:inset 3px 0 0 var(--vio)}
+.ag-tl .n{font:500 11px var(--mono);color:var(--dim)}
+.ag-tl .k{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font:700 10px var(--mono);color:var(--on-acc);background:var(--c,var(--dim))}
+.ag-tl .w{height:6px;border-radius:3px;background:var(--line2);overflow:hidden}
+.ag-tl .w u{display:block;height:100%;text-decoration:none;background:var(--c,var(--vio))}
+.ag-tl .t,.ag-tl .c{font:500 11px var(--mono);color:var(--dim);text-align:right}
+.ag-det{display:grid;gap:10px;padding:14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
+.ag-pre{margin:0;padding:10px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--inset);font:500 11.5px/1.65 var(--code);color:var(--mut);white-space:pre-wrap;overflow-wrap:anywhere}
+.ag-pre .y{color:var(--grn)}.ag-pre .n{color:var(--bad)}.ag-pre .d{color:var(--dim)}
+
+/* memory */
+.ag-mem{display:grid;gap:8px}
+.ag-memc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:start;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
+.ag-memc p{grid-column:1;margin:0;font-size:13px;line-height:1.5;color:var(--fg)}
+.ag-memc .meta{grid-column:1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:500 11px var(--mono);color:var(--dim)}
+.ag-memc .acts{grid-column:2;grid-row:1/span 2;display:flex;gap:6px;align-items:center}
+.ag-sheet{display:grid;gap:8px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
+.ag-sheet textarea{width:100%;min-height:150px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:400 13px/1.6 var(--sans);color:var(--fg);resize:none;outline:0}
+
+/* workflow canvas */
+.ag-wf{display:grid;grid-template-columns:230px minmax(0,1fr) 300px;height:640px;border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--bg)}
+.ag-wf>aside{display:flex;flex-direction:column;gap:10px;min-height:0;padding:14px;background:var(--panel);border-right:1px solid var(--line2)}
+.ag-wf>aside.r{border-right:0;border-left:1px solid var(--line2);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.ag-wf>aside.r::-webkit-scrollbar{display:none}
+.ag-rcp{display:grid;gap:2px}
+.ag-rcp button{display:grid;gap:2px;text-align:left;padding:9px 10px;border-radius:8px;color:var(--mut)}
+.ag-rcp button:hover{background:var(--raise)}
+.ag-rcp button.on{background:color-mix(in oklab,var(--vio) 10%,var(--raise));color:var(--fg);box-shadow:inset 3px 0 0 var(--vio)}
+.ag-rcp b{font-size:13px;font-weight:600}.ag-rcp small{font:500 11px var(--mono);color:var(--dim)}
+.ag-cv{position:relative;overflow:hidden;background-image:radial-gradient(var(--line2) 1px,transparent 1px);background-size:22px 22px}
+.ag-cv svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ag-cv svg path{fill:none;stroke:var(--line);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.ag-cv svg path.on{stroke:var(--vio)}
+.ag-trig{position:absolute;left:18px;top:14px;right:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);font-size:12.5px;color:var(--mut)}
+.ag-trig b{color:var(--fg);font-weight:600}
+.ag-nd{position:absolute;width:170px;display:grid;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 12px 28px -18px var(--shadow)}
+.ag-nd .k{display:flex;align-items:center;gap:6px;font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--c,var(--dim))}
+.ag-nd .k::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c,var(--dim))}
+.ag-nd b{font-size:13px}
+.ag-nd small{font:500 11px var(--mono);color:var(--dim)}
+.ag-nd.sel{border-color:var(--vio);box-shadow:0 0 0 3px color-mix(in oklab,var(--vio) 18%,transparent)}
+.ag-nd.ap{border-style:dashed;border-color:var(--warn)}
+.ag-nd::before,.ag-nd::after{content:"";position:absolute;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--bg);border:1.5px solid var(--line)}
+.ag-nd::before{left:-5px}.ag-nd::after{right:-5px}
+.ag-hist{display:grid;gap:6px;font:500 11.5px var(--mono);color:var(--dim)}
+.ag-hist div{display:flex;justify-content:space-between;gap:8px}
+
+/* settings */
+.ag-set{display:grid;gap:14px}
+.ag-set .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line2)}
+.ag-set .row:first-child{border-top:0}
+.ag-set .row b{display:block;font-size:13.5px;font-weight:600;color:var(--fg)}
+.ag-set .row span.d{font-size:12.5px;color:var(--dim);line-height:1.5}
+.ag-set .inp{height:34px;width:96px;font:500 12.5px var(--mono);text-align:right}
+.ag-caps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ag-caps .fld .inp{width:100%;text-align:left}
+.ag-tier{display:grid;grid-template-columns:70px minmax(0,1fr) 170px;gap:12px;align-items:center;min-height:40px;padding:0 14px;border-top:1px solid var(--line2);font-size:13px;color:var(--mut)}
+
+/* architecture figure */
+.ag-arch{display:grid;gap:10px}
+.ag-lay{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:stretch}
+.ag-lay>b{display:flex;align-items:center;font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.ag-lay>div{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
+.ag-lay .chip{cursor:default;height:28px}
+.ag-lay .chip.core{border-color:color-mix(in oklab,var(--vio) 50%,var(--line2));color:var(--vio)}
+.ag-lay .chip.db{border-color:color-mix(in oklab,var(--grn) 45%,var(--line2));color:var(--grn)}
+.ag-lay .chip.ext{border-style:dashed}
+.ag-flow{display:flex;justify-content:center;gap:10px;font:500 11px var(--mono);color:var(--dim)}
+
+/* phone */
+.ag-phones{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+.ag-phone{width:300px;height:620px;border:1px solid var(--line);border-radius:30px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;position:relative}
+.ag-phone .top{height:48px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line2);font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+.ag-phone .pg{padding:16px;font-size:14px;line-height:1.7;color:var(--mut);display:grid;gap:10px}
+.ag-phone .sh{position:absolute;left:0;right:0;bottom:0;display:grid;gap:10px;padding:14px;border-top:1px solid var(--line);border-radius:20px 20px 0 0;background:var(--panel);box-shadow:0 -24px 50px -24px var(--shadow)}
+.ag-phone .grab{width:36px;height:4px;border-radius:2px;background:var(--line);justify-self:center}
+.ag-hl{background:color-mix(in oklab,var(--vio) 22%,transparent);box-shadow:0 0 0 2px var(--vio);border-radius:3px}
+
+/* second batch: writing features, packs, capacity */
+.agd{grid-auto-flow:row dense}
+.ag-df{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--panel)}
+.ag-df>div{padding:12px 14px;font-size:13.5px;line-height:1.65;color:var(--mut);display:grid;gap:6px;align-content:start}
+.ag-df>div+div{border-left:1px solid var(--line2)}
+.ag-df .lb{font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.ag-dfi{border:1px solid var(--line2);border-radius:12px;background:var(--panel);padding:12px 14px;font-size:13.5px;line-height:1.7;color:var(--mut)}
+.ag-bk{display:grid;gap:8px}
+.ag-bk .hd{display:flex;align-items:center;gap:8px;font:500 11px var(--mono);color:var(--dim)}
+.ag-bk .hd .sp{flex:1}
+.ag-tw{display:flex;gap:8px;align-items:center}
+.ag-tw .inp{flex:1;height:30px;font-size:12.5px}
+.ag-menu{display:grid;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 24px 60px -26px var(--shadow);overflow:hidden}
+.ag-menu .mh{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line2);font:500 11px var(--mono);color:var(--dim)}
+.ag-menu .mi{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:38px;padding:0 12px;font-size:13px;color:var(--mut)}
+.ag-menu .mi.on{background:color-mix(in oklab,var(--vio) 10%,var(--panel));color:var(--fg);box-shadow:inset 3px 0 0 var(--vio)}
+.ag-menu .mi i{font-style:normal;font:600 11px var(--mono);color:var(--vio)}
+.ag-menu .mi small{font:500 10.5px var(--mono);color:var(--dim)}
+.ag-menu .mg{padding:8px 12px 4px;font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.ag-ln{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 14px;border-top:1px solid var(--line2);font-size:13px;color:var(--mut);line-height:1.5}
+.ag-ln:first-child{border-top:0}
+.ag-ln b{color:var(--fg);font-weight:600}
+.ag-ln small{display:block;font:500 11.5px var(--mono);color:var(--dim);margin-top:2px}
+.ag-sv{width:10px;height:10px;border-radius:50%;margin-top:5px;background:var(--grn)}
+.ag-sv.w{background:var(--warn)}.ag-sv.b{background:var(--bad)}.ag-sv.i{background:var(--dim)}
+.ag-serp{display:grid;gap:3px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
+.ag-serp .u{font:500 11.5px var(--mono);color:var(--dim)}
+.ag-serp .t{font-size:16px;font-weight:600;color:var(--acc)}
+.ag-serp .d{font-size:12.5px;line-height:1.5;color:var(--mut)}
+.ag-cnt{font:500 11px var(--mono);color:var(--dim)}.ag-cnt.ok{color:var(--grn)}.ag-cnt.no{color:var(--bad)}
+.ag-out{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);font-size:13px;line-height:1.6;color:var(--mut)}
+.ag-out .ft{display:flex;align-items:center;gap:8px}.ag-out .ft .sp{flex:1}
+.ag-trk{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;align-items:center;min-height:30px;font:500 11.5px var(--mono);color:var(--dim)}
+.ag-trk .ln{position:relative;height:18px;border-radius:4px;background:var(--inset)}
+.ag-trk .ln i{position:absolute;top:3px;height:12px;border-radius:3px;background:color-mix(in oklab,var(--vio) 70%,var(--bg))}
+.ag-trk .ln i.a{background:color-mix(in oklab,var(--acc) 70%,var(--bg))}
+.ag-ph{position:relative;height:6px;border-radius:3px;background:var(--line2)}
+.ag-ph i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--vio)}
+.ag-ph b{position:absolute;top:-4px;width:14px;height:14px;border-radius:50%;background:var(--vio);box-shadow:0 0 0 4px color-mix(in oklab,var(--vio) 20%,transparent)}
+.ag-mx{display:grid;grid-template-columns:96px repeat(4,minmax(0,1fr));gap:10px;align-items:start}
+.ag-mx>b{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding-top:6px}
+.ag-mx .hd{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.ag-shot{display:grid;gap:6px;padding:8px;border:1px solid var(--line2);border-radius:10px;background:var(--panel)}
+.ag-shot .fr{height:88px;border-radius:6px;border:1px solid var(--line);background:linear-gradient(var(--line2),var(--line2)) 10px 12px/45% 6px no-repeat,linear-gradient(var(--line2),var(--line2)) 10px 26px/80% 4px no-repeat,linear-gradient(var(--line2),var(--line2)) 10px 36px/70% 4px no-repeat,linear-gradient(var(--raise),var(--raise)) 10px 50px/60% 28px no-repeat,var(--bg)}
+.ag-shot .fr.lt{background-color:color-mix(in oklab,white 94%,var(--acc));border-color:color-mix(in oklab,white 80%,var(--acc))}
+.ag-shot .fr.bad{box-shadow:inset 0 0 0 2px var(--bad)}
+.ag-shot small{display:flex;align-items:center;gap:6px;font:500 11px var(--mono);color:var(--dim)}
+.ag-pk{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.ag-pkc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
+.ag-pkc b{font-size:13.5px;color:var(--fg)}
+.ag-pkc .m{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;font:500 11px var(--mono);color:var(--dim)}
+.ag-pkc.warn{border-color:color-mix(in oklab,var(--warn) 55%,var(--line2))}
+.ag-bar{height:8px;border-radius:4px;background:var(--inset);overflow:hidden}
+.ag-bar i{display:block;height:100%;border-radius:4px;background:var(--vio)}
+.ag-bar i.g{background:var(--grn)}.ag-bar i.w{background:var(--warn)}.ag-bar i.a{background:var(--acc)}
+.ag-kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ag-kp>div{display:grid;gap:6px;padding:14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
+.ag-kp .v{font:700 24px var(--mono);letter-spacing:-.02em;color:var(--fg)}
+.ag-kp .l{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.ag-kp .s{font:500 11.5px var(--mono);color:var(--dim)}
+.ag-q{display:grid;grid-template-columns:110px minmax(0,1fr) 170px;gap:12px;align-items:center;font:500 12px var(--mono);color:var(--mut)}
+.ag-q small{color:var(--dim);text-align:right}
+.ag-cr{display:grid;gap:10px}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="agd">
+
+  <!-- 1. editor with the assistant -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · assistant tab and presence</div>
+    <h3>Ask, watch it work, accept what you want</h3>
+    <p class="why"><b>One panel, three modes.</b> The assistant lives in the inspector beside Document and Checks. <b>Ask</b> answers only. <b>Edit</b> proposes cards you accept (the default). <b>Auto-apply</b> does the edits itself on this draft, after saving a revision, and shows <b>Undo run</b>. The banner follows the work and is always one click from Pause or Stop. The target ring and the cursor are the only things drawn over your page.</p>
+    <div class="ag-ws">
+      <div class="ag-canvas">
+        <div class="ag-ban" role="status">
+          <span class="ag-dot"></span><span>Assistant is editing <b>· Rewriting “Tagged pointers”</b></span><span class="sp"></span>
+          <button class="bt" type="button">Pause</button><button class="bt bad" type="button">Stop</button><button class="bt" type="button">Undo run</button>
+        </div>
+        <div class="ag-doc">
+          <h2>Writing a lock-free queue</h2>
+          <div class="ag-blk"><span class="gut">¶ 12</span><p>A <code>Mutex&lt;VecDeque&lt;T&gt;&gt;</code> is fine until a thread holding the lock gets descheduled. Lock-free means some thread always makes progress.</p></div>
+          <div class="ag-blk"><span class="gut">H2</span><h4>Tagged pointers</h4></div>
+          <div class="ag-blk ag-ring"><span class="ag-tag"><span class="ag-dot" style="background: var(--on-acc)"></span>Assistant · rewriting</span><span class="gut">¶ 14</span>
+            <p>On x86-64 only 48 bits of a pointer are used. <span class="ai-del">The rest are free, which is really useful here.</span><span class="ai-ins"> The 16 spare high bits can hold a counter, so a recycled address no longer looks identical to the old one.</span> That counter is the tag.</p>
+          </div>
+          <div class="ag-new" style="position:relative"><b>✦ New callout · added by assistant</b><span><strong style="color:var(--fg)">5-level paging</strong> uses 57 bits. A tag in the high bits breaks there, so mask before you dereference.</span></div>
+          <div class="ag-gone">An older sentence the assistant removed, shown until you leave the page.</div>
+          <div class="ag-blk"><span class="gut">¶ 16</span><p>The queue itself is two atomics and a node type. Everything else is memory ordering.</p></div>
+        </div>
+        <svg class="ag-cur" style="left: 470px; top: 292px" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M2 1.5 15.5 8 9 9.6 6.6 16z"></path></svg><span class="ag-cl" style="left: 490px; top: 306px">assistant</span>
+      </div>
+      <aside class="ag-ins">
+        <div class="tabs"><button type="button">Document</button><button type="button">Checks <span class="hd-n">2</span></button><button type="button" class="on">Assistant</button></div>
+        <div class="ag-body">
+          <div class="ag-mode"><div class="seg mono" role="tablist" aria-label="Mode"><button type="button">Ask</button><button type="button" class="on" style="--c: var(--vio)">Edit</button><button type="button">Auto-apply</button></div><span class="sw" style="font-size:12px"><span class="tr0"></span>Fast</span></div>
+          <div class="chat">
+            <div class="msg me">Tighten “Tagged pointers” and add a callout about 5-level paging.</div>
+            <div class="ag-run">
+              <div class="rh"><b>Run 4</b><span>running</span><span class="sp"></span><span>3.1k tokens · 1.4¢</span></div>
+              <div class="st"><i>✓</i><span>Read the draft</span><small>12 ms</small></div>
+              <div class="st"><i>✓</i><span>Searched 3 posts for “paging”</span><small>84 ms</small></div>
+              <div class="st"><i>✓</i><span>Checked the callout against the codec</span><small>6 ms</small></div>
+              <div class="st"><i class="run">·</i><span>Reviewer is checking the rewrite</span><small>1.2 s</small></div>
+            </div>
+            <div class="ag-prop">
+              <div class="ph"><span>Edit · ¶ 14</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">verified</span></div>
+              <p>Shorter, and says why the spare bits matter. 41 words down to 33.</p>
+              <div class="ai-acts"><button class="go" type="button">Accept <kbd style="background: none; border-color: currentColor; color: inherit">⌘↵</kbd></button><button type="button">Discard</button><button type="button">Try again</button></div>
+            </div>
+            <div class="ag-prop">
+              <div class="ph"><span>Insert block · after ¶ 14</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">verified</span></div>
+              <p>Callout: “5-level paging uses 57 bits…”. Sources: <a href="#" style="color: var(--vio)">wiki/paging</a>.</p>
+              <div class="ai-acts"><button class="go" type="button">Accept</button><button type="button">Discard</button></div>
+            </div>
+            <div class="ag-prop stale">
+              <div class="ph"><span>Edit · ¶ 9</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">out of date</span></div>
+              <p>You changed this paragraph after the assistant read it, so it was not applied.</p>
+              <div class="ai-acts"><button type="button">Ask again</button><button type="button">Discard</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="ag-comp">
+          <div class="chips" style="gap:6px"><button class="chip sm" type="button" style="--c: var(--vio)">Review this draft</button><button class="chip sm" type="button">Add a diagram</button><button class="chip sm" type="button">Fix grammar</button><button class="chip sm" type="button">Run the code</button></div>
+          <textarea placeholder="Ask, or tell it what to change…" aria-label="Message the assistant"></textarea>
+          <div class="ft"><span>claude-sonnet-5-5</span><span>· this draft + 14 pages</span><span class="sp"></span><button class="btn go xs" type="button">Send <span class="kb">↵</span></button></div>
+          <div class="rdbar" style="--c: var(--vio)"><div class="t"><span>This month</span><b>$3.40 of $10.00</b></div><i><u style="width: 34%"></u></i></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 2. presence states -->
+  <section class="w2">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Presence and motion</div>
+    <h3>You can always see it, and it never takes over</h3>
+    <div class="ag-st">
+      <div class="ag-cell"><span class="lab">Banner · running</span><div class="ag-ban ban"><span class="ag-dot"></span><span><b>Assistant is editing</b> · Opening Outline</span><span class="sp"></span><button class="bt" type="button">Pause</button><button class="bt bad" type="button">Stop</button></div><span class="cap">Pinging dot, step label updates as it works.</span></div>
+      <div class="ag-cell"><span class="lab">Banner · paused (Esc, or you typed in the block)</span><div class="ag-ban ban"><span class="ag-dot pz"></span><span><b>Paused</b> · waiting for you</span><span class="sp"></span><button class="bt" type="button">Resume</button><button class="bt bad" type="button">Stop</button></div><span class="cap">It yields when you work in the block it is on.</span></div>
+      <div class="ag-cell"><span class="lab">Banner · done</span><div class="ag-ban ban"><span class="ag-dot dn"></span><span><b>Done</b> · 4 changes, 1.4¢</span><span class="sp"></span><button class="bt" type="button">Review</button><button class="bt" type="button">Undo run</button></div><span class="cap">Undo run is one step back to the revision saved before it started.</span></div>
+      <div class="ag-cell"><span class="lab">Banner · stopped by a rule</span><div class="ag-ban ban"><span class="ag-dot st"></span><span><b>Stopped</b> · repeated the same step 3 times</span><span class="sp"></span><button class="bt" type="button">See why</button></div><span class="cap">Every stop says which rule fired: budget, steps, time, repeating, no progress.</span></div>
+      <div class="ag-cell"><span class="lab">Target ring and cursor</span>
+        <div class="ag-blk ag-ring" style="padding:10px 12px;font-size:13.5px;color:var(--mut)"><span class="ag-tag">Assistant</span>Accent ring about 300 ms before each action; the cursor glides in about 320 ms.</div>
+        <span class="cap">Cursor is a setting, off under reduced motion; the ring becomes a plain outline.</span></div>
+      <div class="ag-cell"><span class="lab">Block insert, delete, move</span>
+        <div class="ag-frames">
+          <div class="ag-fr"><div><span class="bx2 n"></span></div>insert · rises in</div>
+          <div class="ag-fr"><div><span class="bx2" style="height:5px;opacity:.5"></span></div>delete · collapses</div>
+          <div class="ag-fr"><div><span class="bx2 n" style="transform:translateY(-8px)"></span></div>move · glides</div>
+        </div>
+        <span class="cap">Time-based, transform and opacity only; reorder uses FLIP so you can follow it.</span></div>
+    </div>
+    <ul class="nt">
+      <li>A polite live region announces each change (“Assistant inserted a callout after section 2”). Keyboard focus is never moved unless you asked.</li>
+      <li>Fast mode skips dwell and the cursor; long queues collapse into one highlight so the animation is never slower than the work.</li>
+      <li>Reduced motion (OS or the site's switch): no cursor, no animated scroll, the ring is a 2 px outline for about 600 ms.</li>
+    </ul>
+  </section>
+
+  <!-- 3. prepared publish -->
+  <section>
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Publish, schedule, delete, send</div>
+    <h3>Prepared by the assistant, pressed by you</h3>
+    <div class="ag-dlg">
+      <div class="dh"><b>Publish</b><span class="sp"></span><span class="tp" style="--c: var(--vio)">prepared</span></div>
+      <div class="db">
+        <div class="ag-prep"><span class="ai-spark" style="width:16px;height:16px;color:var(--vio);flex:none"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span><span><b>Prepared by the assistant.</b> It ran the checks and filled the fields. It cannot press Publish.</span></div>
+        <div class="ag-ck">
+          <div><i>✓</i><span>Grammar clean</span><small>0 issues</small></div>
+          <div><i>✓</i><span>Every image has alt text</span><small>6 of 6</small></div>
+          <div><i>✓</i><span>14 links reachable</span><small>checked now</small></div>
+          <div><i class="w">!</i><span>No cover chosen. Suggested: <b style="color:var(--fg)">cache-lines</b></span><small>Apply</small></div>
+        </div>
+        <div class="fld"><span class="lb">When</span><div class="seg mono" style="width:100%"><button type="button" class="on">Now</button><button type="button">Tue 09:00</button><button type="button">Pick…</button></div><span class="help">Tuesday 09:00 is your best reading slot.</span></div>
+        <span class="sw on"><span class="tr0"></span>Email 312 subscribers</span>
+      </div>
+      <div class="df"><span class="cap">Nothing goes live until you press.</span><button class="btn sm ghost" type="button">Cancel</button><button class="btn go sm" type="button">Publish</button></div>
+    </div>
+    <p class="why">The same pattern covers schedule, unpublish, delete and send: the dialog opens filled in, with a prepared note, and the last button is yours.</p>
+  </section>
+
+  <!-- 4. proposal inbox -->
+  <section class="w2">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Inbox</div>
+    <h3>Suggestions waiting for you, across all your posts</h3>
+    <p class="why">Background runs and anything from your own Claude Desktop land here. Nothing in the inbox is applied until you accept it, and an item whose post changed says so.</p>
+    <div class="ag-tbl" role="table" aria-label="Suggestions">
+      <div class="ag-tr th" role="row" style="grid-template-columns: 90px minmax(0,1.5fr) minmax(0,1fr) 120px 150px"><span>Kind</span><span>Suggestion</span><span>Post</span><span>From</span><span></span></div>
+      <div class="ag-tr on" role="row" style="grid-template-columns: 90px minmax(0,1.5fr) minmax(0,1fr) 120px 150px"><span class="tp" style="--c: var(--vio)">edit</span><span><b>Fix 3 grammar issues</b></span><span class="m">Writing a lock-free queue</span><span class="m">idle draft · 1 d</span><span class="acts"><button class="btn xs go" type="button">Accept</button><button class="btn xs" type="button">Review</button></span></div>
+      <div class="ag-tr" role="row" style="grid-template-columns: 90px minmax(0,1.5fr) minmax(0,1fr) 120px 150px"><span class="tp" style="--c: var(--acc)">cover</span><span><b>Use “cache-lines” as the cover</b></span><span class="m">Memory ordering in practice</span><span class="m">on request</span><span class="acts"><button class="btn xs go" type="button">Accept</button><button class="btn xs" type="button">Review</button></span></div>
+      <div class="ag-tr" role="row" style="grid-template-columns: 90px minmax(0,1.5fr) minmax(0,1fr) 120px 150px"><span class="tp" style="--c: var(--grn)">links</span><span><b>Link to 2 related posts</b></span><span class="m">Atomics cheat sheet</span><span class="m">published post</span><span class="acts"><button class="btn xs" type="button">Stage in editor</button></span></div>
+      <div class="ag-tr" role="row" style="grid-template-columns: 90px minmax(0,1.5fr) minmax(0,1fr) 120px 150px"><span class="tp" style="--c: var(--warn)">reference</span><span><b>Add “The Art of Multiprocessor Programming”</b> <span class="m">· from a web page</span></span><span class="m">Raft leader election</span><span class="m">Claude Desktop</span><span class="acts"><button class="btn xs go" type="button">Accept</button><button class="btn xs" type="button">Review</button></span></div>
+      <div class="ag-tr" role="row" style="grid-template-columns: 90px minmax(0,1.5fr) minmax(0,1fr) 120px 150px;opacity:.6"><span class="tp" style="--c: var(--dim)">edit</span><span><b>Tighten the intro</b></span><span class="m">SSRF to internal dashboards</span><span class="tp" style="--c: var(--warn)">out of date</span><span class="acts"><button class="btn xs" type="button">Discard</button></span></div>
+    </div>
+    <ul class="nt"><li>On a <b>published</b> post the button is “Stage in editor”: the change appears in the editor and goes live only when you press Save.</li><li>Anything made after reading a web page or another server is labelled with where it came from.</li></ul>
+  </section>
+
+  <!-- 5. runs and trace -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · Runs</div>
+    <h3>Every run is recorded, and you can go back to any step</h3>
+    <p class="why"><b>Flight recorder.</b> Each model call, tool call, rule decision and cost is a step. <b>Branch from here</b> copies the run up to a step and carries on as a new run, optionally with a different instruction. <b>Replay</b> reruns it from the recording without calling the model. <b>Save as test</b> keeps it as a regression case.</p>
+    <div class="ag-split">
+      <div class="ag-tbl" role="table" aria-label="Runs">
+        <div class="ag-tr th" role="row" style="grid-template-columns: 56px minmax(0,1.4fr) 90px 80px 70px"><span>Run</span><span>Task</span><span>State</span><span>Cost</span><span>Time</span></div>
+        <div class="ag-tr on" role="row" style="grid-template-columns: 56px minmax(0,1.4fr) 90px 80px 70px"><span class="m">#4</span><span><b>Tighten “Tagged pointers”</b></span><span class="tp" style="--c: var(--vio)">running</span><span class="m">1.4¢</span><span class="m">4 s</span></div>
+        <div class="ag-tr" role="row" style="grid-template-columns: 56px minmax(0,1.4fr) 90px 80px 70px"><span class="m">#3</span><span><b>Review the draft</b></span><span class="tp" style="--c: var(--grn)">done</span><span class="m">2.9¢</span><span class="m">18 s</span></div>
+        <div class="ag-tr" role="row" style="grid-template-columns: 56px minmax(0,1.4fr) 90px 80px 70px"><span class="m">#2</span><span><b>Pick a cover</b></span><span class="tp" style="--c: var(--grn)">done</span><span class="m">0.3¢</span><span class="m">3 s</span></div>
+        <div class="ag-tr" role="row" style="grid-template-columns: 56px minmax(0,1.4fr) 90px 80px 70px"><span class="m">#1</span><span><b>Draw the memory-ordering diagram</b></span><span class="tp" style="--c: var(--warn)">stopped</span><span class="m">6.2¢</span><span class="m">41 s</span></div>
+        <div class="ag-tr" role="row" style="grid-template-columns: 56px minmax(0,1.4fr) 90px 80px 70px"><span class="m">#0</span><span><b>Weekly brief</b> <span class="m">· background</span></span><span class="tp" style="--c: var(--grn)">done</span><span class="m">0.8¢</span><span class="m">9 s</span></div>
+      </div>
+      <div style="display:grid;gap:12px">
+        <div class="ag-tl" role="table" aria-label="Run 4 steps">
+          <div class="r"><span class="n">1</span><span class="k" style="--c: var(--dim)">M</span><span>Model · plan <b style="color:var(--fg)">sonnet</b></span><span class="w"><u style="width:30%"></u></span><span class="t">0.9 s</span><span class="c">cache 92%</span></div>
+          <div class="r"><span class="n">2</span><span class="k" style="--c: var(--grn)">T</span><span>Tool · <b style="color:var(--fg)">get_draft</b></span><span class="w"><u style="width:4%;--c: var(--grn)"></u></span><span class="t">12 ms</span><span class="c"></span></div>
+          <div class="r"><span class="n">3</span><span class="k" style="--c: var(--grn)">T</span><span>Tool · <b style="color:var(--fg)">search_posts</b> “paging”</span><span class="w"><u style="width:10%;--c: var(--grn)"></u></span><span class="t">84 ms</span><span class="c"></span></div>
+          <div class="r on"><span class="n">4</span><span class="k" style="--c: var(--vio)">M</span><span>Model · draft the edit</span><span class="w"><u style="width:70%"></u></span><span class="t">2.1 s</span><span class="c">cache 94%</span></div>
+          <div class="r"><span class="n">5</span><span class="k" style="--c: var(--warn)">P</span><span>Policy · <b style="color:var(--fg)">propose_edit</b> allowed</span><span class="w"><u style="width:2%;--c: var(--warn)"></u></span><span class="t">1 ms</span><span class="c"></span></div>
+          <div class="r"><span class="n">6</span><span class="k" style="--c: var(--bad)">V</span><span>Verifier · codec and base hash</span><span class="w"><u style="width:3%;--c: var(--bad)"></u></span><span class="t">6 ms</span><span class="c"></span></div>
+        </div>
+        <div class="ag-det">
+          <div style="display:flex;align-items:center;gap:8px"><span class="lab">Step 4</span><span class="tp" style="--c: var(--vio)">model</span><span style="flex:1"></span><button class="btn xs" type="button">Branch from here</button><button class="btn xs" type="button">Replay</button><button class="btn xs" type="button">Save as test</button></div>
+          <div class="ly-kv" style="font-size:12.5px"><div><span>Tokens in / out</span><b>2,410 / 186</b></div><div><span>Cache read</span><b style="color: var(--grn)">2,260</b></div><div><span>Time to first token</span><b>610 ms</b></div><div><span>Our overhead</span><b>3 ms</b></div></div>
+          <pre class="ag-pre"><span class="d">hooks</span>  scrub <span class="y">ok</span> · truncate <span class="y">ok</span> · audit <span class="y">logged</span>
+<span class="d">policy</span> role writer · tool propose_edit · tier T1 · <span class="y">allow</span>
+<span class="d">stop rules</span> steps 4/24 · tokens 3.1k/60k · cost 1.4¢/25¢</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. memory -->
+  <section class="w2">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · Memory</div>
+    <h3>It remembers what you decided, and asks first</h3>
+    <p class="why">The assistant can <b>propose</b> a memory after a run; it only counts once you approve it. Each has a scope (everything, a series, one post) and a source run. The style sheet is the short list that is always in its prompt.</p>
+    <div class="ag-mem">
+      <span class="lab">Waiting for approval · 2</span>
+      <div class="ag-memc"><p>Prefers short introductions: two sentences, then the code.</p><span class="meta"><span class="tp" style="--c: var(--acc)">everything</span><span>from run #3</span></span><span class="acts"><button class="btn xs go" type="button">Approve</button><button class="btn xs" type="button">Edit</button><button class="btn xs ghost" type="button">Reject</button></span></div>
+      <div class="ag-memc"><p>Never uses “delve”, “leverage” or “robust”.</p><span class="meta"><span class="tp" style="--c: var(--acc)">everything</span><span>from run #2</span></span><span class="acts"><button class="btn xs go" type="button">Approve</button><button class="btn xs" type="button">Edit</button><button class="btn xs ghost" type="button">Reject</button></span></div>
+      <span class="lab" style="margin-top:6px">Approved · 7</span>
+      <div class="ag-memc"><p>Lock-free series: each part ends with a “what to try” list.</p><span class="meta"><span class="tp" style="--c: var(--vio)">series · Lock-free</span><span>approved Oct 29</span></span><span class="acts"><button class="btn xs" type="button">Edit</button><button class="btn xs ghost" type="button">Forget</button></span></div>
+      <div class="ag-memc"><p>Rejected the blue cover for the Rust series; keep copper.</p><span class="meta"><span class="tp" style="--c: var(--grn)">post · Memory ordering</span><span>approved Nov 2</span></span><span class="acts"><button class="btn xs" type="button">Edit</button><button class="btn xs ghost" type="button">Forget</button></span></div>
+    </div>
+  </section>
+  <section>
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Style sheet</div>
+    <h3>Always in the prompt</h3>
+    <div class="ag-sheet">
+      <textarea aria-label="Style sheet">Voice: plain, direct, first person.
+Short intros. Code early.
+Spell it “lock-free”, not “lockfree”.
+Use callouts for gotchas, not for summaries.
+Cite sections as [§ Heading].</textarea>
+      <div class="rdbar" style="--c: var(--vio)"><div class="t"><span>Size</span><b>0.3 KB of 2 KB</b></div><i><u style="width: 15%"></u></i></div>
+    </div>
+    <p class="why">Anything not on this sheet is recalled by meaning, only when it helps.</p>
+  </section>
+
+  <!-- 7. workflows -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Workflows</div>
+    <h3>Save a routine, and say when it runs</h3>
+    <p class="why"><b>A workflow is a saved combination of the assistant's own tools</b>, not new powers. Each node is a tool, a role, a check or a decision for you. It runs through the same rules, budget and logs as any run. Triggers start it; background runs have their own smaller cap and only ever leave suggestions in the Inbox.</p>
+    <div class="ag-wf">
+      <aside>
+        <span class="lab">Workflows</span>
+        <div class="ag-rcp">
+          <button type="button" class="on"><b>Get ready to publish</b><small>5 steps · on request</small></button>
+          <button type="button"><b>Weekly brief</b><small>3 steps · Mon 08:00</small></button>
+          <button type="button"><b>Draft a reply</b><small>2 steps · new comment</small></button>
+          <button type="button"><b>Next part of a series</b><small>4 steps · on request</small></button>
+        </div>
+        <button class="btn xs" type="button" style="margin-top:auto">＋ New workflow</button>
+      </aside>
+      <div class="ag-cv">
+        <div class="ag-trig"><span class="lab">When</span><b>You press “Get ready”</b><span style="color:var(--dim)">or</span><b>a draft is idle for 1 day</b><span class="sp" style="flex:1"></span><span class="sw on"><span class="tr0"></span>Background</span></div>
+        <svg viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M 215 190 C 245 190 245 190 275 190"></path>
+          <path d="M 445 190 C 475 190 475 190 505 190"></path>
+          <path d="M 675 190 C 705 190 705 190 735 190"></path>
+          <path class="on" d="M 360 235 C 360 290 360 300 360 340"></path>
+          <path d="M 590 235 C 590 300 590 300 590 340"></path>
+          <path d="M 445 380 C 480 380 480 380 505 380"></path>
+          <path d="M 675 380 C 705 380 705 380 735 380"></path>
+        </svg>
+        <div class="ag-nd" style="left:48px;top:150px"><span class="k" style="--c: var(--grn)">Tool</span><b>Grammar findings</b><small>read · T0</small></div>
+        <div class="ag-nd" style="left:278px;top:150px"><span class="k" style="--c: var(--vio)">Role · writer</span><b>Fix and tighten</b><small>propose · main model</small></div>
+        <div class="ag-nd" style="left:508px;top:150px"><span class="k" style="--c: var(--grn)">Tool</span><b>Links and alt text</b><small>propose · small model</small></div>
+        <div class="ag-nd sel" style="left:278px;top:340px"><span class="k" style="--c: var(--bad)">Check</span><b>Reviewer</b><small>fresh context · 2 rounds</small></div>
+        <div class="ag-nd" style="left:508px;top:340px"><span class="k" style="--c: var(--grn)">Tool</span><b>Cover suggestion</b><small>propose · catalogue</small></div>
+        <div class="ag-nd ap" style="left:738px;top:340px"><span class="k" style="--c: var(--warn)">You</span><b>Prepare publish</b><small>you press the button</small></div>
+        <div class="ag-nd" style="left:738px;top:150px"><span class="k" style="--c: var(--dim)">Output</span><b>Cards in the editor</b><small>nothing applied</small></div>
+      </div>
+      <aside class="r">
+        <span class="lab">Reviewer · node</span>
+        <div class="fld"><span class="lb">Role</span><button class="selbtn" type="button" style="width:100%">Reviewer<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div>
+        <div class="fld"><span class="lb">Model tier</span><button class="selbtn" type="button" style="width:100%">Small, different provider<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div>
+        <div class="fld"><span class="lb">Rubric</span><button class="selbtn" type="button" style="width:100%">editor-review · design-critic<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div>
+        <div class="fld"><span class="lb">Repair rounds</span><input class="inp mono" value="2" aria-label="Repair rounds" style="width:80px"></div>
+        <div class="ly-kv" style="font-size:12.5px"><div><span>Budget share</span><b>20%</b></div><div><span>Tools it may use</span><b>read only</b></div></div>
+        <span class="lab" style="margin-top:6px">Recent runs</span>
+        <div class="ag-hist"><div><span>Today 09:12</span><span style="color:var(--grn)">done · 3.1¢</span></div><div><span>Yesterday</span><span style="color:var(--grn)">done · 2.7¢</span></div><div><span>Mon</span><span style="color:var(--warn)">stopped · budget</span></div></div>
+        <div class="btns" style="margin:6px 0 0;gap:8px"><button class="btn sm go" type="button">Run now</button><button class="btn sm" type="button">Dry run</button></div>
+        <span class="help">Dry run shows what it would do and what it would cost, and changes nothing.</span>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 8. settings -->
+  <section class="w2">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · Assistant</div>
+    <h3>Switches, limits and who does what</h3>
+    <div class="ly-pn ag-set">
+      <div class="row"><div><b>Writing assistant</b><span class="d">Shows the Assistant tab in the editor. Uses the monthly cap in Budget.</span></div><span class="sw on"><span class="tr0"></span></span></div>
+      <div class="row"><div><b>Auto-apply on drafts</b><span class="d">Lets a run edit a draft itself after saving a revision. Never on published posts. Off by default.</span></div><span class="sw"><span class="tr0"></span></span></div>
+      <div class="row"><div><b>Reading assistant</b><span class="d">The Companion's AI parts for readers. Read-only. Public, so it is off until you switch it on.</span></div><span class="sw on"><span class="tr0"></span></span></div>
+      <div class="row"><div><b>Background suggestions</b><span class="d">Idle drafts, new comments, the weekly brief. They only leave suggestions in the Inbox, under their own cap.</span></div><span class="sw"><span class="tr0"></span></span></div>
+      <div class="row"><div><b>Ghost cursor and animations</b><span class="d">What you see while it works. Off under reduced motion.</span></div><div style="display:flex;gap:14px"><span class="sw on"><span class="tr0"></span>Cursor</span><span class="sw"><span class="tr0"></span>Fast</span></div></div>
+      <span class="lab" style="padding-top:6px">Limits per run</span>
+      <div class="ag-caps">
+        <div class="fld"><label for="ag-s">Steps</label><input id="ag-s" class="inp mono" value="24"></div>
+        <div class="fld"><label for="ag-t">Seconds</label><input id="ag-t" class="inp mono" value="120"></div>
+        <div class="fld"><label for="ag-k">Tokens</label><input id="ag-k" class="inp mono" value="60,000"></div>
+        <div class="fld"><label for="ag-c">Cents</label><input id="ag-c" class="inp mono" value="25"></div>
+      </div>
+      <span class="help">When a limit is reached the run stops and says which. Resume is offered if only the monthly cap stopped it.</span>
+    </div>
+    <div class="ag-tbl" role="table" aria-label="Models by role">
+      <div class="ag-tr th" role="row" style="grid-template-columns: 140px minmax(0,1fr) minmax(0,1fr)"><span>Role</span><span>Model</span><span>If it fails</span></div>
+      <div class="ag-tr" role="row" style="grid-template-columns: 140px minmax(0,1fr) minmax(0,1fr)"><b>Writer</b><span class="m">claude-sonnet-5-5</span><span class="m">claude-haiku-5-5</span></div>
+      <div class="ag-tr" role="row" style="grid-template-columns: 140px minmax(0,1fr) minmax(0,1fr)"><b>Quick jobs</b><span class="m">claude-haiku-5-5</span><span class="m">none</span></div>
+      <div class="ag-tr" role="row" style="grid-template-columns: 140px minmax(0,1fr) minmax(0,1fr)"><b>Reviewer</b><span class="m">claude-haiku-5-5</span><span class="m">claude-sonnet-5-5</span></div>
+      <div class="ag-tr" role="row" style="grid-template-columns: 140px minmax(0,1fr) minmax(0,1fr)"><b>Designer</b><span class="m">claude-opus-5-5 (only when you press Design)</span><span class="m">claude-sonnet-5-5</span></div>
+      <div class="ag-tr" role="row" style="grid-template-columns: 140px minmax(0,1fr) minmax(0,1fr)"><b>Reader</b><span class="m">claude-haiku-5-5</span><span class="m">none</span></div>
+    </div>
+  </section>
+  <section>
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>What it may do</div>
+    <h3>Actions by tier</h3>
+    <div class="ag-tbl" role="table" aria-label="Tiers">
+      <div class="ag-tier" style="min-height:32px;background:var(--inset);font:600 var(--fs-lab) var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);border-top:0"><span>Tier</span><span>Examples</span><span>The assistant may</span></div>
+      <div class="ag-tier"><span class="tp" style="--c: var(--grn)">View</span><span>Open a panel, scroll, select</span><span class="m">Do it, visibly</span></div>
+      <div class="ag-tier"><span class="tp" style="--c: var(--vio)">Draft</span><span>Text, blocks, files, references</span><span class="m">Propose, or auto-apply if on</span></div>
+      <div class="ag-tier"><span class="tp" style="--c: var(--acc)">Preference</span><span>This device: theme. Site: Home order</span><span class="m">Device: do. Site: propose</span></div>
+      <div class="ag-tier"><span class="tp" style="--c: var(--warn)">Publish-class</span><span>Publish, schedule, delete, send</span><span class="m">Prepare only</span></div>
+      <div class="ag-tier"><span class="tp" style="--c: var(--bad)">Never</span><span>Its own limits, keys, tokens</span><span class="m">No tool exists</span></div>
+    </div>
+    <span class="lab" style="margin-top:6px">Other servers · MCP</span>
+    <div class="ag-tbl" role="table" aria-label="MCP">
+      <div class="ag-tr" role="row" style="grid-template-columns: minmax(0,1fr) auto"><span><b>Your Claude Desktop</b><br><span class="m">read and propose · token ends in …a91f</span></span><span class="acts"><button class="btn xs" type="button">Revoke</button></span></div>
+      <div class="ag-tr" role="row" style="grid-template-columns: minmax(0,1fr) auto"><span><b>Research server</b><br><span class="m">allowed to read · results are untrusted</span></span><span class="sw on"><span class="tr0"></span></span></div>
+    </div>
+  </section>
+
+  <!-- 9. reader + phone -->
+  <section class="w2">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Reader · Companion and phone</div>
+    <h3>“Show me” guides, and only on the reader's own page</h3>
+    <p class="why">The reading assistant is read-only. It can scroll to a section, open a note, or highlight a passage in the reader's own browser, with the same ring. It cannot change anything and remembers nothing about the reader on the server.</p>
+    <div class="ag-phones">
+      <div class="ag-phone">
+        <div class="top"><span class="logo"><span class="mk"><span style="background: var(--acc)"></span><span style="background: var(--vio)"></span><span style="background: var(--grn)"></span><span style="background: var(--warn)"></span></span></span>Writing</div>
+        <div class="pg"><b style="color:var(--fg);font-size:17px">Tagged pointers</b><span>On x86-64 only 48 bits of a pointer are used. <span class="ag-hl">The 16 spare high bits can hold a counter</span>, so a recycled address no longer looks identical to the old one.</span><span>That counter is the tag.</span></div>
+        <div class="sh">
+          <span class="grab"></span>
+          <div class="chat"><div class="msg me">Why does the tag help?</div><div class="msg ai">It makes a reused address look different, so a stale compare-and-swap fails. See <a href="#" style="color:var(--vio)">§ Tagged pointers</a>.<div class="src"><a href="#">Show me</a></div></div></div>
+          <div class="ask"><textarea class="inp" rows="1" placeholder="Ask about this post…" aria-label="Ask"></textarea><button class="btn sm" type="button">Ask</button></div>
+        </div>
+      </div>
+      <div class="ag-phone">
+        <div class="top"><span>Assistant</span><span style="flex:1"></span><span class="ag-dot"></span></div>
+        <div class="pg" style="padding:12px">
+          <div class="ag-run"><div class="rh"><b>Run 4</b><span>running</span><span class="sp"></span><span>1.4¢</span></div><div class="st"><i>✓</i><span>Read the draft</span><small>12 ms</small></div><div class="st"><i class="run">·</i><span>Rewriting ¶ 14</span><small>2 s</small></div></div>
+          <div class="ag-prop"><div class="ph"><span>Edit · ¶ 14</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">verified</span></div><p>Shorter, and says why the spare bits matter.</p><div class="ai-acts"><button class="go" type="button">Accept</button><button type="button">Discard</button></div></div>
+          <div class="ag-prop"><div class="ph"><span>Insert callout</span></div><p>5-level paging uses 57 bits…</p><div class="ai-acts"><button class="go" type="button">Accept</button><button type="button">Discard</button></div></div>
+        </div>
+        <div class="sh" style="gap:8px"><div class="ag-ban ban" style="position:static;transform:none;max-width:100%;height:36px"><span class="ag-dot"></span><span><b>Editing</b></span><span class="sp"></span><button class="bt" type="button">Pause</button><button class="bt bad" type="button">Stop</button></div></div>
+      </div>
+    </div>
+    <ul class="nt"><li>On a phone the assistant is a sheet from the bottom (the Mobile board's sheet), 44 px rows, and the banner docks above the keyboard.</li><li>Reduced motion: the highlight is a plain outline and scrolling jumps.</li></ul>
+  </section>
+
+  <!-- 11. block diff -->
+  <section class="w2">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · block diff</div>
+    <h3>Select blocks, ask once, decide block by block</h3>
+    <p class="why"><b>One card per block.</b> Select one or more blocks and choose Tighten, Expand, Change tone or Rewrite. Each block gets its own diff, shown <b>inline</b> or <b>side by side</b> (your setting). Accept, Reject, or <b>Tweak</b>: type “shorter” or “less formal” and a small run looks at that block only. A block you edited meanwhile is marked out of date, and the other blocks are unaffected.</p>
+    <div class="seg mono" style="width:260px"><button type="button">Inline</button><button type="button" class="on">Side by side</button></div>
+    <div class="ag-bk">
+      <div class="hd"><span class="tp" style="--c: var(--vio)">tighten</span><b style="color:var(--fg)">Block 1 of 3</b><span class="sp"></span><span>−38 words</span></div>
+      <div class="ag-df">
+        <div><span class="lb">Now</span><span>The cache is, in a way, quite a bit faster than the disk, <span class="ai-del">which is why we generally tend to put the hot data there in most cases</span>.</span></div>
+        <div><span class="lb">Proposed</span><span>The cache is far faster than the disk<span class="ai-ins">, so hot data goes there</span>.</span></div>
+      </div>
+      <div class="ag-tw"><button class="btn xs go" type="button">Accept</button><button class="btn xs" type="button">Reject</button><input class="inp" type="text" value="" placeholder="Tweak this block: shorter, plainer, add an example" aria-label="Tweak this block"><button class="btn xs" type="button">Tweak</button></div>
+    </div>
+    <div class="ag-bk">
+      <div class="hd"><span class="tp" style="--c: var(--vio)">tighten</span><b style="color:var(--fg)">Block 2 of 3</b><span class="sp"></span><span>−12 words</span></div>
+      <div class="ag-dfi">Each lookup <span class="ai-del">basically has to walk</span><span class="ai-ins">walks</span> the whole bucket chain <span class="ai-del">in order to find the key</span><span class="ai-ins">to find the key</span>.</div>
+      <div class="ag-tw"><button class="btn xs go" type="button">Accept</button><button class="btn xs" type="button">Reject</button><span class="sp" style="flex:1"></span><span class="tp" style="--c: var(--warn)">you edited this block</span></div>
+    </div>
+    <div class="ag-tw"><button class="btn sm go" type="button">Accept all 3</button><button class="btn sm ghost" type="button">Reject all</button><span class="ag-cnt">⌘Z undoes one block, Undo run undoes all</span></div>
+  </section>
+
+  <!-- 12. slash menu -->
+  <section>
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · /ai</div>
+    <h3>The menu knows the block you are in</h3>
+    <div class="ag-menu" role="menu" aria-label="AI actions for a code block">
+      <div class="mh"><span class="ai-spark" style="width:14px;height:14px;color:var(--vio)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span>/ai <span style="flex:1"></span>in a Rust code block</div>
+      <div class="mg">On this block</div>
+      <div class="mi on" role="menuitem"><i>▶</i><span>Run it and show the output</span><small>⏎</small></div>
+      <div class="mi" role="menuitem"><i>T</i><span>Add a test</span><small></small></div>
+      <div class="mi" role="menuitem"><i>?</i><span>Explain line by line</span><small></small></div>
+      <div class="mi" role="menuitem"><i>⚡</i><span>Write a benchmark</span><small>indicative</small></div>
+      <div class="mg">Around it</div>
+      <div class="mi" role="menuitem"><i>¶</i><span>Write the paragraph before it</span><small></small></div>
+      <div class="mi" role="menuitem"><i>◫</i><span>Show two variants in tabs</span><small>block</small></div>
+    </div>
+    <ul class="nt"><li>Items are actions with <code>enabled(state)</code>, from the same registry the buttons use. In an empty line it offers “Draft this section”; on a heading, “Outline under it”.</li><li>Block kinds come from the directive registry, so it never offers one that does not exist.</li></ul>
+  </section>
+
+  <!-- 13. directive linter -->
+  <section>
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Checks · directives</div>
+    <h3>Directive linter and repair</h3>
+    <div class="ag-tbl">
+      <div class="ag-ln"><span class="ag-sv b"></span><span><b>Unclosed <code>:::</code> fence</b><small>line 84 · fix: close after line 91</small></span><button class="btn xs go" type="button">Fix</button></div>
+      <div class="ag-ln"><span class="ag-sv w"></span><span><b>Unknown directive <code>:::callou</code></b><small>line 40 · did you mean <code>callout</code></small></span><button class="btn xs go" type="button">Fix</button></div>
+      <div class="ag-ln"><span class="ag-sv w"></span><span><b>Tabs has no child tabs</b><small>line 112 · needs an assistant repair</small></span><button class="btn xs" type="button">Repair</button></div>
+      <div class="ag-ln"><span class="ag-sv i"></span><span><b>Nesting 4 deep</b><small>line 150 · limit is 3, left for you</small></span><button class="btn xs ghost" type="button">Go to</button></div>
+    </div>
+    <div class="ag-tw"><button class="btn sm go" type="button">Fix 3</button><span class="ag-cnt">deterministic first, then up to 3 model rounds, each re-parsed</span></div>
+    <ul class="nt"><li>Every proposal passes this before you see a card. A proposal that cannot be repaired is dropped, with the reason in the trace.</li></ul>
+  </section>
+
+  <!-- 14. metadata + SEO -->
+  <section>
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Document · metadata</div>
+    <h3>Slug, description, tags, share copy, alt text</h3>
+    <div class="ag-prop">
+      <div class="ph"><span class="tp" style="--c: var(--vio)">metadata</span><span class="sp"></span><span>5 fields</span></div>
+      <div class="ag-tbl" style="background:var(--bg)">
+        <div class="ag-ln"><span class="ag-sv"></span><span><b>Slug</b><small>lock-free-queue-in-rust · unique · draft only</small></span><button class="btn xs go" type="button">Accept</button></div>
+        <div class="ag-ln"><span class="ag-sv"></span><span><b>Description</b><small>148 of 155 characters</small></span><button class="btn xs go" type="button">Accept</button></div>
+        <div class="ag-ln"><span class="ag-sv w"></span><span><b>Tags</b><small>rust, concurrency · “lock-free” is new</small></span><button class="btn xs" type="button">Review</button></div>
+        <div class="ag-ln"><span class="ag-sv"></span><span><b>Share copy</b><small>title 58 · text 120</small></span><button class="btn xs go" type="button">Accept</button></div>
+        <div class="ag-ln"><span class="ag-sv w"></span><span><b>Alt text</b><small>2 of 3 images · one needs a caption</small></span><button class="btn xs" type="button">Review</button></div>
+      </div>
+    </div>
+    <div class="ag-serp"><span class="u">blog.genuinebasil.dev › lock-free-queue-in-rust</span><span class="t">Writing a lock-free queue in Rust</span><span class="d">Build a bounded MPMC queue, find the ABA bug, and fix it with tagged pointers.</span></div>
+    <p class="why">A published post's slug is never offered. Redirects exist, but the address people have shared stays.</p>
+  </section>
+
+  <!-- 15. review report -->
+  <section class="w2">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Before you publish</div>
+    <h3>Editorial review: everything at once, ranked</h3>
+    <p class="why"><b>Checks run in parallel.</b> The deterministic ones (about two seconds) come first and appear as they finish; the reviewer’s read for flow and transitions follows. The report feeds the “Prepared by the assistant” publish dialog. Nothing here edits your post.</p>
+    <div class="ag-tbl">
+      <div class="ag-ln"><span class="ag-sv b"></span><span><b>Claim without a source</b>: “reduces latency by 40%”<small>claims · paragraph 6 · <u>Show evidence</u></small></span><button class="btn xs" type="button">Go to</button></div>
+      <div class="ag-ln"><span class="ag-sv b"></span><span><b>Code block fails</b>: second Rust example panics at line 9<small>code · exit 101 · 0.4 s · <u>Fix in a loop</u></small></span><button class="btn xs" type="button">Go to</button></div>
+      <div class="ag-ln"><span class="ag-sv w"></span><span><b>Heading jumps from H2 to H4</b><small>structure · “Memory ordering”</small></span><button class="btn xs go" type="button">Propose fix</button></div>
+      <div class="ag-ln"><span class="ag-sv w"></span><span><b>Animated SVG has no reduced-motion path</b><small>motion · figure 2 · fix adds a media query</small></span><button class="btn xs go" type="button">Propose fix</button></div>
+      <div class="ag-ln"><span class="ag-sv w"></span><span><b>The step from “CAS” to “ABA” is abrupt</b><small>reviewer · one sentence of bridge would help</small></span><button class="btn xs" type="button">Suggest</button></div>
+      <div class="ag-ln"><span class="ag-sv i"></span><span><b>3 links not reachable right now</b><small>links · may be temporary · rechecked at publish</small></span><button class="btn xs ghost" type="button">List</button></div>
+      <div class="ag-ln"><span class="ag-sv"></span><span><b>Readability grade 9, alt text complete, 0 repeated words, SEO fields filled</b><small>12 checks passed</small></span><span class="ag-cnt ok">✓</span></div>
+    </div>
+    <div class="ag-tw"><button class="btn sm go" type="button">Open the publish dialog</button><span class="ag-cnt">2 errors · 3 warnings · 1 note</span></div>
+  </section>
+
+  <!-- 16. claims -->
+  <section>
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Checks · claims and sources</div>
+    <h3>Does the source say it?</h3>
+    <div class="ag-tbl">
+      <div class="ag-ln"><span class="ag-sv"></span><span><b>“Linux 6.1 added …”</b><small>supported · the cited page says: “…added in 6.1…”</small></span><span class="tp" style="--c: var(--grn)">supported</span></div>
+      <div class="ag-ln"><span class="ag-sv b"></span><span><b>“reduces latency by 40%”</b><small>no source · you wrote “about 30%” in <u>the cache post</u></small></span><span class="tp" style="--c: var(--bad)">contradicts you</span></div>
+      <div class="ag-ln"><span class="ag-sv i"></span><span><b>“Zhang et al. (2022)”</b><small>page needs a login · could not read it</small></span><span class="tp" style="--c: var(--dim)">unverifiable</span></div>
+    </div>
+    <ul class="nt"><li>It never says “verified” without showing the matching text. An unreadable page is “unverifiable”, not “wrong”.</li><li>Live pages arrive in a later phase; until then it checks your own posts and link syntax, and says so.</li></ul>
+  </section>
+
+  <!-- 17. repurposing outputs -->
+  <section class="w2">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Outputs · repurposing</div>
+    <h3>One post, four channels, nothing posted for you</h3>
+    <div class="seg mono" style="width:420px"><button type="button" class="on">X thread</button><button type="button">LinkedIn</button><button type="button">Newsletter</button><button type="button">Dev.to</button></div>
+    <div class="ag-out"><span><b style="color:var(--fg)">1/6</b> A lock-free queue is easy to write and hard to get right. Here is the bug that cost me a weekend, and the fix.</span><div class="ft"><span class="ag-cnt ok">214 / 280</span><span class="sp"></span><button class="btn xs" type="button">Copy</button></div></div>
+    <div class="ag-out"><span><b style="color:var(--fg)">2/6</b> The queue is bounded and multi-producer. The trouble starts when a node is freed and reused between your read and your compare-and-swap.</span><div class="ft"><span class="ag-cnt ok">161 / 280</span><span class="sp"></span><button class="btn xs" type="button">Copy</button></div></div>
+    <div class="ag-out"><span><b style="color:var(--fg)">6/6</b> Full write-up with the benchmark: blog.genuinebasil.dev/lock-free-queue-in-rust</span><div class="ft"><span class="ag-cnt ok">1 link</span><span class="sp"></span><button class="btn xs" type="button">Copy</button></div></div>
+    <div class="ag-tw"><button class="btn sm" type="button">Copy thread</button><button class="btn sm ghost" type="button">Download .md</button><span class="ag-cnt">Dev.to copy keeps <code>canonical_url</code>; your blocks become plain Markdown</span></div>
+    <p class="why">No credentials for outside sites are stored and there is no tool that posts. You paste it where you want it.</p>
+  </section>
+
+  <!-- 18. code tests -->
+  <section>
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Checks · code blocks</div>
+    <h3>Run every block</h3>
+    <div class="ag-tbl">
+      <div class="ag-ln"><span class="ag-sv"></span><span><b>Rust · ring buffer</b><small>passes · 0.31 s · output matches</small></span><span class="ag-cnt ok">pass</span></div>
+      <div class="ag-ln"><span class="ag-sv b"></span><span><b>Rust · MPMC queue</b><small>panics at line 9 · exit 101</small></span><button class="btn xs go" type="button">Fix</button></div>
+      <div class="ag-ln"><span class="ag-sv w"></span><span><b>Python · timing</b><small>differs between two runs · flaky</small></span><button class="btn xs" type="button">Review</button></div>
+      <div class="ag-ln"><span class="ag-sv i"></span><span><b>Shell · install</b><small>needs network · not run</small></span><span class="ag-cnt">skipped</span></div>
+    </div>
+    <ul class="nt"><li>Fix loop: run, read the error, propose, run again, three rounds at most. Each round is on the card.</li><li>Timings are labelled <b>indicative</b>: the sandbox has one shared CPU and no network.</li></ul>
+  </section>
+
+  <!-- 19. choreography -->
+  <section class="w2">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assets · choreography</div>
+    <h3>Animate a diagram on your motion tokens</h3>
+    <p class="why"><b>A spec, not free-form CSS.</b> Each step names its targets, a property (<code>transform</code> or <code>opacity</code> only), an easing and a duration from the motion tokens. It compiles to CSS or to the stepper frames, and a reduced-motion version is generated with it. The scrubber previews it here.</p>
+    <div class="ag-trk"><span>producer · move</span><div class="ln"><i style="left:0;width:30%"></i></div></div>
+    <div class="ag-trk"><span>queue · fade in</span><div class="ln"><i style="left:22%;width:26%"></i></div></div>
+    <div class="ag-trk"><span>consumer · move</span><div class="ln"><i class="a" style="left:48%;width:30%"></i></div></div>
+    <div class="ag-trk"><span>ABA marker · pulse</span><div class="ln"><i class="a" style="left:78%;width:18%"></i></div></div>
+    <div class="ag-trk"><span>2.4 s total</span><div class="ag-ph"><i style="width:46%"></i><b style="left:calc(46% - 7px)"></b></div></div>
+    <div class="ag-tw"><button class="btn xs" type="button">▶ Play</button><button class="btn xs" type="button">Step</button><span class="ag-cnt">reduced-motion version: final frame, 120 ms fade</span><span style="flex:1"></span><button class="btn sm go" type="button">Insert</button></div>
+    <ul class="nt"><li>Rules checked before the card: no autoplay loop without a pause control, nothing flashes more than three times a second, a total time cap.</li></ul>
+  </section>
+
+  <!-- 20. svg cleaner + a11y -->
+  <section>
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assets · SVG and accessibility</div>
+    <h3>Clean a pasted SVG, then audit it</h3>
+    <div class="ag-tbl">
+      <div class="ag-ln"><span class="ag-sv"></span><span><b>Cleaned</b><small>editor metadata removed · 41 KB to 6 KB</small></span><span class="ag-cnt ok">done</span></div>
+      <div class="ag-ln"><span class="ag-sv"></span><span><b>Colours mapped to tokens</b><small>7 fills → <code>var(--acc)</code>, <code>var(--line)</code> …</small></span><span class="ag-cnt ok">done</span></div>
+      <div class="ag-ln"><span class="ag-sv"></span><span><b>Ids renamed</b><small><code>node-producer</code>, <code>edge-producer-queue</code> …</small></span><span class="ag-cnt ok">done</span></div>
+      <div class="ag-ln"><span class="ag-sv w"></span><span><b>No title or description</b><small>proposed: “Producer and consumer share a bounded queue”</small></span><button class="btn xs go" type="button">Accept</button></div>
+      <div class="ag-ln"><span class="ag-sv w"></span><span><b>Contrast 2.9:1 in light</b><small>label on the grey box · 4.5:1 needed</small></span><button class="btn xs go" type="button">Fix</button></div>
+      <div class="ag-ln"><span class="ag-sv w"></span><span><b>No reduced-motion path</b><small>2 <code>&lt;animate&gt;</code> elements</small></span><button class="btn xs go" type="button">Fix</button></div>
+    </div>
+    <p class="why"><b>Animatable targets</b> found: <code>node-producer</code> <code>node-queue</code> <code>node-consumer</code> <code>edge-producer-queue</code> <code>edge-queue-consumer</code>.</p>
+  </section>
+
+  <!-- 21. screenshot loop -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Checks · look at it (later phase)</div>
+    <h3>Screenshots in the loop: check at every width and theme</h3>
+    <p class="why"><b>Deterministic checks decide; the vision model only advises.</b> A headless browser opens a signed, expiring preview of the draft, renders the matrix below, measures overflow, clipped text and contrast, and runs an accessibility scan. The model then looks at the images and says what a person would notice. The assistant revises and renders again, <b>three rounds at most</b>. This needs a separate preview service next to the runner, so it is an owner decision.</p>
+    <div class="ag-mx">
+      <span></span><span class="hd">390 px</span><span class="hd">768 px</span><span class="hd">1280 px</span><span class="hd">1280 px · reduced motion</span>
+      <b>Dark</b>
+      <div class="ag-shot"><div class="fr bad"></div><small><span class="ag-sv b" style="margin:0"></span>code block overflows by 24 px</small></div>
+      <div class="ag-shot"><div class="fr"></div><small><span class="ag-sv" style="margin:0"></span>clean</small></div>
+      <div class="ag-shot"><div class="fr"></div><small><span class="ag-sv" style="margin:0"></span>clean</small></div>
+      <div class="ag-shot"><div class="fr"></div><small><span class="ag-sv" style="margin:0"></span>no animation, final frame</small></div>
+      <b>Light</b>
+      <div class="ag-shot"><div class="fr lt bad"></div><small><span class="ag-sv b" style="margin:0"></span>same overflow</small></div>
+      <div class="ag-shot"><div class="fr lt"></div><small><span class="ag-sv w" style="margin:0"></span>caption contrast 3.8:1</small></div>
+      <div class="ag-shot"><div class="fr lt"></div><small><span class="ag-sv" style="margin:0"></span>clean</small></div>
+      <div class="ag-shot"><div class="fr lt"></div><small><span class="ag-sv" style="margin:0"></span>clean</small></div>
+    </div>
+    <div class="ag-split">
+      <div class="ag-det"><b style="color:var(--fg)">What the assistant saw (advice)</b><span style="font-size:13px;color:var(--mut);line-height:1.6">On the phone the second code block runs past the edge and the figure caption is tiny. Suggested: allow the block to scroll sideways with a visible edge, and raise the caption size to the body-small token.</span></div>
+      <div class="ag-det"><b style="color:var(--fg)">Round 1 of 3</b><span class="ag-cnt">2 errors · 1 warning · next: propose a fix, then render again</span><div class="ag-tw"><button class="btn sm go" type="button">Propose fix</button><button class="btn sm ghost" type="button">Skip</button></div></div>
+    </div>
+  </section>
+
+  <!-- 22. packs and agents -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · Packs and agents</div>
+    <h3>Agents are data, tools come in packs</h3>
+    <p class="why"><b>An agent may use only what its definition lists.</b> A pack names the capabilities it needs; if one is missing the app tells you at start, not mid-run. Tier ceilings come from your policy, and an agent definition cannot raise its own. MCP servers appear here as packs, with each tool’s approved schema pinned.</p>
+    <div class="ag-pk">
+      <div class="ag-cr">
+        <div class="ag-pkc"><b>editor</b><span class="sw on"><span class="tr0"></span>On</span><span class="m"><span class="tp" style="--c: var(--acc)">14 tools</span><span>needs: Store</span><span>tier T0 to T1</span></span></div>
+        <div class="ag-pkc"><b>corpus</b><span class="sw on"><span class="tr0"></span>On</span><span class="m"><span class="tp" style="--c: var(--acc)">6 tools</span><span>needs: Store, Embedder</span><span>read only</span></span></div>
+        <div class="ag-pkc"><b>sandbox</b><span class="sw on"><span class="tr0"></span>On</span><span class="m"><span class="tp" style="--c: var(--acc)">3 tools</span><span>needs: Sandbox (runner)</span><span>quota 20 runs a day</span></span></div>
+        <div class="ag-pkc"><b>web</b><span class="sw"><span class="tr0"></span>Off</span><span class="m"><span class="tp" style="--c: var(--dim)">4 tools</span><span>needs: Fetch</span><span>later phase</span></span></div>
+        <div class="ag-pkc warn"><b>mcp · Notes server</b><span class="sw on"><span class="tr0"></span>On</span><span class="m"><span class="tp" style="--c: var(--warn)">schema changed</span><span>1 of 5 tools disabled until you approve</span><button class="btn xs go" type="button">Review change</button></span></div>
+        <div class="ag-pkc"><b>mcp server out</b><span class="sw on"><span class="tr0"></span>On</span><span class="m"><span>exposes: <code>editor</code> <code>corpus</code></span><span>token scope: read, propose</span></span></div>
+      </div>
+      <div class="ag-tbl" role="table" aria-label="Agents">
+        <div class="ag-tr th" style="grid-template-columns: 84px minmax(0,1fr) 66px 56px"><span>Agent</span><span>Packs</span><span>Ceiling</span><span>Steps</span></div>
+        <div class="ag-tr on" style="grid-template-columns: 84px minmax(0,1fr) 66px 56px"><b>writer</b><span class="m">editor, corpus, directives, seo</span><span class="m">T1</span><span class="m">12</span></div>
+        <div class="ag-tr" style="grid-template-columns: 84px minmax(0,1fr) 66px 56px"><b>reviewer</b><span class="m">editor, corpus, review</span><span class="m">T1</span><span class="m">8</span></div>
+        <div class="ag-tr" style="grid-template-columns: 84px minmax(0,1fr) 66px 56px"><b>designer</b><span class="m">design, directives, ui</span><span class="m">T1</span><span class="m">10</span></div>
+        <div class="ag-tr" style="grid-template-columns: 84px minmax(0,1fr) 66px 56px"><b>coder</b><span class="m">editor, sandbox</span><span class="m">T1</span><span class="m">10</span></div>
+        <div class="ag-tr" style="grid-template-columns: 84px minmax(0,1fr) 66px 56px"><b>reader</b><span class="m">corpus (public)</span><span class="m">T0</span><span class="m">4</span></div>
+        <div class="ag-tr" style="grid-template-columns: 84px minmax(0,1fr) 66px 56px"><b>curator</b><span class="m">memory</span><span class="m">T1</span><span class="m">6</span></div>
+        <div class="ag-tr" style="grid-template-columns: 84px minmax(0,1fr) 66px 56px;opacity:.7"><span class="m">version</span><span class="m">writer v3 · 24 eval cases pass · hash 9c1e…</span><span></span><span></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 23. capacity -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · Capacity</div>
+    <h3>What the assistant is doing to the server right now</h3>
+    <p class="why"><b>For you, not for readers.</b> The model call takes seconds; this page is about the part we control: waiting time before a run starts, spare memory, and whether typing in the editor ever waits behind background work.</p>
+    <div class="ag-kp">
+      <div><span class="l">Runs now</span><span class="v">3</span><span class="s">1 interactive · 1 edit · 1 background</span></div>
+      <div><span class="l">Start delay p99</span><span class="v">18 ms</span><span class="s">budget 50 ms · interactive</span></div>
+      <div><span class="l">Memory for runs</span><span class="v">41 MB</span><span class="s">of 96 MB budget · API 256 MB</span></div>
+      <div><span class="l">Event-loop stall</span><span class="v">0.4 ms</span><span class="s">worst in 1 h · limit 1 ms</span></div>
+    </div>
+    <div class="ag-split">
+      <div class="ag-cr">
+        <div class="ag-q"><span>Interactive</span><div class="ag-bar"><i class="g" style="width:12%"></i></div><small>1 / 8</small></div>
+        <div class="ag-q"><span>Edit</span><div class="ag-bar"><i style="width:25%"></i></div><small>1 / 4</small></div>
+        <div class="ag-q"><span>Check</span><div class="ag-bar"><i class="a" style="width:0%"></i></div><small>0 / 4</small></div>
+        <div class="ag-q"><span>Background</span><div class="ag-bar"><i class="w" style="width:50%"></i></div><small>1 / 2 · paused when you type</small></div>
+        <div class="ag-q"><span>CPU pool</span><div class="ag-bar"><i style="width:30%"></i></div><small>1 of 3 busy</small></div>
+        <div class="ag-q"><span>Memory</span><div class="ag-bar"><i class="a" style="width:43%"></i></div><small>43%</small></div>
+        <div class="ag-q"><span>Model limit</span><div class="ag-bar"><i style="width:35%"></i></div><small>3 of 8 · adaptive</small></div>
+      </div>
+      <div class="ag-det">
+        <b style="color:var(--fg)">Recent decisions</b>
+        <div class="ag-hist"><div><span>11:02:14 background run paused</span><span>you started typing</span></div><div><span>11:01:40 request refused</span><span>retry-after 4 s</span></div><div><span>10:58:02 model limit 8 → 6</span><span>provider slowed</span></div><div><span>10:57:11 cache hit</span><span>saved 2.1 s, 3 ¢</span></div></div>
+        <span class="ag-cnt">Benchmarks B12 to B16 gate every change to this</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 24. architecture: reusable crates -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Architecture</div>
+    <h3>Where it sits, and what you can reuse</h3>
+    <p class="why"><b>The harness is a set of app-agnostic crates.</b> Domain, ports and adapters live in separate crates, and a CI check fails if an arrow points the wrong way. genuine.dev is the first host; a toy notes app in the repo proves another app can plug in.</p>
+    <div class="ag-arch">
+      <div class="ag-lay"><b>Browser</b><div><span class="chip">Editor + codec (WASM)</span><span class="chip">Action registry</span><span class="chip">Presence layer</span><span class="chip">Proposal and diff cards</span><span class="chip">Companion</span></div></div>
+      <div class="ag-flow"><span>↓ NDJSON stream</span><span>↑ tool results, accept, reject, tweak</span></div>
+      <div class="ag-lay"><b>Host · genuine.dev</b><div><span class="chip">Wiring and config</span><span class="chip">Domain packs: writing, reading, design, code, seo, repurpose</span><span class="chip">AgentSpecs and skills</span><span class="chip">Directive registry</span><span class="chip">UI manifest</span></div></div>
+      <div class="ag-lay"><b>Adapters</b><div><span class="chip">agent-model-rig</span><span class="chip">agent-store-postgres</span><span class="chip">agent-memory-pgvector</span><span class="chip">agent-sandbox-http</span><span class="chip">agent-mcp</span><span class="chip">agent-http-axum</span><span class="chip">agent-pack-*</span></div></div>
+      <div class="ag-lay"><b>Application</b><div><span class="chip core">agent-ports</span><span class="chip core">agent-runtime: scheduler, CPU pool, hooks, verifiers, caches, broker, workers</span></div></div>
+      <div class="ag-lay"><b>Domain · pure</b><div><span class="chip core">agent-core: state machine, policy, stop rules, detectors, handles</span><span class="chip core">agent-spec</span><span class="chip core">agent-pack</span></div></div>
+      <div class="ag-lay"><b>Data</b><div><span class="chip db">runs · steps</span><span class="chip db">artifacts</span><span class="chip db">proposals</span><span class="chip db">memories</span><span class="chip db">claims</span><span class="chip db">ledger</span><span class="chip db">embeddings</span><span class="chip db">revisions</span></div></div>
+      <div class="ag-lay"><b>Outside</b><div><span class="chip ext">Model providers</span><span class="chip ext">Embeddings</span><span class="chip ext">Hardened fetch</span><span class="chip ext">MCP servers (HTTP)</span><span class="chip ext">Runner (sandbox)</span><span class="chip ext">Preview service (later)</span></div></div>
+    </div>
+    <p class="why">Full diagrams: <code>docs/AGENT-ARCHITECTURE.md</code> §13 to §16.</p>
+  </section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":7600}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>
