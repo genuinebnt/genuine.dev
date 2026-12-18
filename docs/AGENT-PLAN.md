@@ -1543,6 +1543,29 @@ a new key in `site_settings`, recorded in `audit_events` by the existing middlew
 | 12 | **Data and privacy** | Exactly what is sent to the provider (document text, selection, retrieved posts, never subscribers, emails or keys), the secret scrubber (always on, shown), retention for runs and traces, delete all runs, export | new |
 | 13 | **Quality** | Run the evals now, last results, golden traces, regressions after a prompt or spec change | new (P4) |
 | 14 | **Capacity** | Live load, queue depth, memory budget, pool sizes (the Capacity board) | new (§37) |
+| 15 | **Audiences** | Who the assistant is on for: **Admin** (on), **Viewers** (the public reader helper; on or off, its own caps), **Users** (off, cannot be switched on yet); one line per audience on what it can do | new (§42.1) |
+
+### 42.1 Audiences: admin, viewers, users (owner, 2026-12-18)
+
+"We will build the agent for viewers and admin and disable it for users for now. Config in settings." Checked against the code first: the site has **one admin** (the JWT login), **anonymous viewers** (readers, including newsletter subscribers who have no account), and **no user accounts**. So "users" is not a role that exists yet; the switch is built now so it is ready, but it stays off and cannot be turned on until accounts exist.
+
+| Audience | Who | What the assistant is for them | Role and caps | Default |
+|---|---|---|---|---|
+| **Admin** | The signed-in owner | The writing and site assistant of this plan: runs, proposals, library, chat, insights | Specs `writer`, `reviewer`, `designer` and the rest; tiers up to T1 or T2 as the Permissions table says; the only audience that can edit anything (§58.5) | On |
+| **Viewers** | Anyone reading the site, not signed in | The reader helper: answer from published posts, explain a passage, find related posts. **Read only, never writes** | Spec `reader` with tier ceiling T0 and `Read`-class tools only; no memory (owner decision: no reader server memory); its own small monthly share, per-IP and per-session limits, answer cache; works only on published content | On only if the owner switches the Companion on, as today (`AiFeature::Companion`) |
+| **Users** | Future signed-in non-admin accounts | Not available yet | None: enabling is refused with "there are no user accounts yet" | **Off, locked** |
+
+**How it is held in code.** Each audience has its own `HostCaps` (§36): the viewer's caps are tier T0, effect class `Read` only, small limits; `compile` refuses a spec that asks for more for that audience, and the policy table gives the viewer role only the tools of the `reader` pack. The settings type has no field that can grant a viewer a `Propose` or `External` tool. The public route builds its run from the `viewer` caps and never reads the admin's settings or memory. A request is mapped to an audience once, at the edge (an admin session is admin, everything else is a viewer); "users" has no mapping, so it cannot be reached.
+
+**Settings.** Section 15 shows the three audiences as rows with a switch, what each can do in one line, and that audience's caps (monthly share, per-IP limit, answer cache). The Users row is shown disabled with the reason. Turning Viewers off hides the helper on the site at once; turning Admin off is refused while a run is active unless it is stopped first. All changes are audited (§42 rules).
+
+**Checklist**
+- [ ] P1 `Audience` enum (admin, viewer, user) and `AgentSettings.audiences` with validation: `user` cannot be enabled; viewer caps cannot exceed T0 and `Read`; tests for both
+- [ ] P1 Edge mapping: admin session means admin, anything else means viewer; test that no request maps to `user`
+- [ ] P1 `reader` spec and pack (published-content reads only); test that its compiled policy contains no `Propose` or `External` tool and that compile refuses a viewer spec above the viewer caps
+- [ ] P2 Viewer limits: own monthly share, per-IP and per-session limits, answer cache, no memory; test that a viewer run never reads draft or admin data
+- [ ] P2 **Board first:** Audiences section (three rows, caps, locked Users row) on `Agent.dc.html`, approved before the settings screen is built
+- [ ] P2 Settings section 15 ported from the board; Companion switch and Audiences stay consistent (one source of truth)
 
 **Rules**
 

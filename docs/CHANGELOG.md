@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent: audiences (plan §42.1)
+- **Admin, viewers, users:** the assistant is built for the admin and for viewers (a read-only reader helper); users stay off and locked because the site has no user accounts yet (checked in the code: one admin, anonymous viewers, newsletter subscribers without accounts). Each audience has its own caps in code, a Settings section for it is planned, and the board comes first.
+
 ## 2026-12-18 — Agent: owner decisions on sandboxed tools and admin-only edits (plan §58)
 - **Rung 9 adopted:** the assistant may write sandboxed WASM tools (no network, declared host functions, fuel and memory caps, source and capabilities shown, off until turned on). Moved from P6 to P3.
 - **Admin only:** every way the assistant's work becomes real needs an authenticated admin; identity stays with the host, one admin check serves every agent route, and a test lists the routes (§58.5).
