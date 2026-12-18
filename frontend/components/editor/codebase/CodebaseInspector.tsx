@@ -144,7 +144,13 @@ export function CodebaseInspector({ source, commit }: { source: string; commit: 
           <ul className="cpe-checks">
             {checks.map((check, i) => (
               <li key={`${check.kind}:${i}`} className={check.severity}>
-                <span>{check.message}</span>
+                {check.file ? (
+                  <button type="button" className="cpe-checklink" data-tip={`Open ${check.file}${check.line ? `, line ${check.line}` : ""}`} onClick={() => setCodebaseUi({ activePath: check.file, ...(check.stepId ? { stepId: check.stepId } : {}) })}>
+                    {check.message}
+                  </button>
+                ) : (
+                  <span>{check.message}</span>
+                )}
                 {check.fix && (
                   <button type="button" className="k-btn xs" onClick={() => dispatch(check.fix!.command)}>
                     {check.fix.label}

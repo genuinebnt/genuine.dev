@@ -41,6 +41,19 @@ export function ReplacePanel({ project, onClose, onOpenFile, onApply }: ReplaceP
 
   useEffect(() => queryRef.current?.focus(), []);
 
+  // Closing hands the keyboard back to where it was (the code area), so the next shortcut still reaches the block.
+  useEffect(() => {
+    const before = document.activeElement;
+    const block = before?.closest(".cpe");
+    return () => {
+      // The file may have changed meanwhile (a new file opens), so the code area is looked up again.
+      requestAnimationFrame(() => {
+        if (before instanceof HTMLElement && before.isConnected) before.focus();
+        else block?.querySelector<HTMLElement>(".cpe-ta")?.focus();
+      });
+    };
+  }, []);
+
   const files = project.files.map((f) => ({ path: f.path, text: f.code }));
   const result = searchProject(files, query, options);
   const previews = previewReplacements(result.hits, query, options, replacement);
@@ -123,8 +136,7 @@ export function ReplacePanel({ project, onClose, onOpenFile, onApply }: ReplaceP
               const lead = hit.text.length - hit.text.trimStart().length;
               const from = Math.max(lead, hit.start - 24);
               return (
-                <label key={key} className="hit">
-                  <input type="checkbox" checked={on} onChange={() => toggle(key)} aria-label={`Replace on line ${hit.line} of ${hit.file}`} />
+                <button key={key} type="button" role="checkbox" aria-checked={on} className="hit" aria-label={`Replace on line ${hit.line} of ${hit.file}`} onClick={() => toggle(key)}>
                   <span className="ck" aria-hidden="true">{on ? "✓" : ""}</span>
                   <span className="tx">
                     {from > lead ? "…" : ""}
@@ -134,7 +146,7 @@ export function ReplacePanel({ project, onClose, onOpenFile, onApply }: ReplaceP
                     {hit.text.slice(hit.end, hit.end + 60)}
                     <small>{hit.file} · {hit.line}</small>
                   </span>
-                </label>
+                </button>
               );
             })}
           </div>

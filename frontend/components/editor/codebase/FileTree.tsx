@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent } from "react";
 import { folderOf, type CodeProject } from "../../../lib/codeProject/model";
-import { fileKind, treeRows, type TreeRow } from "../../../lib/codeProject/tree";
+import { canDropInto, fileKind, treeRows, type TreeRow } from "../../../lib/codeProject/tree";
 
 interface FileTreeProps {
   project: CodeProject;
@@ -18,6 +18,8 @@ interface FileTreeProps {
   onRename: (path: string, to: string) => boolean;
   onDelete: (row: TreeRow) => Promise<boolean>;
   onSetEntry: (path: string | null) => void;
+  /** Moves a file or folder into a folder (`""` is the top); says whether it took effect. */
+  onMove: (path: string, toFolder: string) => boolean;
   /** Returns the path of the row the new entry shows as, or `null` when it was refused. */
   onAdd: (path: string) => string | null;
 }
@@ -35,10 +37,13 @@ const icon = (d: string) => (
  * The block's explorer. A path typed with slashes makes the folders; a folder is only its files, so it
  * has no entry of its own in the Markdown. Rows: Enter opens, F2 renames, Delete removes, arrows move.
  */
-export function FileTree({ project, activePath, collapsed, folders, stepCounts, onOpen, onToggle, onRename, onDelete, onSetEntry, onAdd }: FileTreeProps) {
+export function FileTree({ project, activePath, collapsed, folders, stepCounts, onOpen, onToggle, onRename, onDelete, onSetEntry, onMove, onAdd }: FileTreeProps) {
   const rows = treeRows(project, collapsed, folders);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  // Dragging a row onto a folder moves it there; `over` is the folder it would land in ("" for the top).
+  const [dragged, setDragged] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
   // One row is in the Tab order (the last one used, else the open file); arrows move between rows.
   const [stop, setStop] = useState<string | null>(null);
@@ -66,6 +71,22 @@ export function FileTree({ project, activePath, collapsed, folders, stepCounts, 
     if (await onDelete(row)) setWanted(survivor?.path ?? ADD);
   };
 
+  const dropTarget = (row: TreeRow) => (row.kind === "dir" ? row.path : folderOf(row.path));
+  const dropOn = (target: string) => ({
+    onDragOver: (event: DragEvent<HTMLElement>) => {
+      if (dragged === null || !canDropInto(dragged, target)) return;
+      event.preventDefault();
+      setOver(target);
+    },
+    onDrop: (event: DragEvent<HTMLElement>) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (dragged !== null && canDropInto(dragged, target)) onMove(dragged, target);
+      setDragged(null);
+      setOver(null);
+    },
+  });
+
   const move = (event: KeyboardEvent<HTMLElement>, row: TreeRow) => {
     const items = [...(root.current?.querySelectorAll<HTMLElement>(".it") ?? [])];
     const at = items.indexOf(event.currentTarget);
@@ -87,8 +108,8 @@ export function FileTree({ project, activePath, collapsed, folders, stepCounts, 
   };
 
   return (
-    <div className="tree cpe-tree" ref={root} role="tree" aria-label="Project files" onPointerDown={() => setWanted(null)}>
-      <div className="dir">{project.title || "project"}</div>
+    <div className="tree cpe-tree" ref={root} role="tree" aria-label="Project files" onPointerDown={() => setWanted(null)} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(null); }}>
+      <div className={`dir${over === "" ? " drop" : ""}`} {...dropOn("")}>{project.title || "project"}</div>
       {rows.map((row) =>
         renaming === row.path ? (
           <PathField
@@ -103,7 +124,21 @@ export function FileTree({ project, activePath, collapsed, folders, stepCounts, 
             }}
           />
         ) : (
-          <div key={row.path} className={`cpe-row${row.path === activePath ? " on" : ""}`}>
+          <div
+            key={row.path}
+            className={`cpe-row${row.path === activePath ? " on" : ""}${over !== null && over === dropTarget(row) && dragged !== null && canDropInto(dragged, over) ? " drop" : ""}`}
+            draggable
+            onDragStart={(event) => {
+              setDragged(row.path);
+              event.dataTransfer.effectAllowed = "move";
+              event.dataTransfer.setData("text/plain", row.path);
+            }}
+            onDragEnd={() => {
+              setDragged(null);
+              setOver(null);
+            }}
+            {...dropOn(dropTarget(row))}
+          >
             <button
               type="button"
               role="treeitem"

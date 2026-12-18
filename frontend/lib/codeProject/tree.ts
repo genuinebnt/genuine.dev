@@ -1,4 +1,4 @@
-import type { CodeProject } from "./model";
+import { folderOf, type CodeProject } from "./model";
 
 /** One line of the explorer: a folder or a file, indented by how deep it sits. */
 export interface TreeRow {
@@ -63,4 +63,13 @@ export function fileKind(path: string): string {
   const name = path.slice(path.lastIndexOf("/") + 1);
   const dot = name.lastIndexOf(".");
   return dot > 0 ? name.slice(dot + 1, dot + 5).toLowerCase() : "·";
+}
+
+/**
+ * Whether dragging `path` onto the folder `target` (`""` is the top) would move it: not onto the folder
+ * it is already in, and a folder never into itself or something inside it.
+ */
+export function canDropInto(path: string, target: string): boolean {
+  if (folderOf(path) === target) return false;
+  return target !== path && !target.startsWith(`${path}/`);
 }

@@ -19,8 +19,8 @@ interface CodeAreaProps {
   onCursor: (cursor: Cursor) => void;
   onUndo: () => void;
   onRedo: () => void;
-  /** Ctrl or ⌘ with Shift and H: open find and replace. */
-  onReplace: () => void;
+  /** Ctrl or ⌘ with Shift and a letter the block owns (H, P, S); says whether it took the key. */
+  onChord: (key: string) => boolean;
   /** Where to put the cursor when the area opens; a step's first line. */
   focusLine?: number;
   /** The language to colour the text in, or `null` for none. */
@@ -36,7 +36,7 @@ interface CodeAreaProps {
  * for it loses the cursor. The document's own text wins whenever it changes to something this draft did
  * not make (an undo).
  */
-export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onReplace, focusLine, language, marks }: CodeAreaProps) {
+export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onChord, focusLine, language, marks }: CodeAreaProps) {
   const hintId = useId();
   const [draft, setDraft] = useState({ text: code, doc: code });
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -105,9 +105,8 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onRe
     event.stopPropagation();
     const area = event.currentTarget;
     const mod = event.metaKey || event.ctrlKey;
-    if (mod && event.shiftKey && event.key.toLowerCase() === "h") {
+    if (mod && event.shiftKey && onChord(event.key.toLowerCase())) {
       event.preventDefault();
-      onReplace();
     } else if (mod && event.key.toLowerCase() === "z") {
       event.preventDefault();
       (event.shiftKey ? onRedo : onUndo)();
