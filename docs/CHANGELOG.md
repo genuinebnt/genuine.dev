@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Editor AI: selection tooltip, `/ai` menu and described blocks that know the draft
+- Select text and a tooltip offers Ask (a free question or instruction), Rewrite, Shorten, Expand, Fix tone and Make block (any directive). Describe a block from the Insert menu, `/ai` (context actions for the line you are on) or `/ai <sentence>` and a card shows the rendered result before anything is written. Accept (⌘↵) or Tweak, Try again, Discard; a draft that changed since the answer was asked is flagged. Board section 36.
+- `POST /api/admin/ai/compose` (owner only): the prompt carries the title, summary, tags, outline, the directives already used, the whole draft (or outline and neighbours past 14,000 characters), site excerpts and the selection. The answer is rendered; renderer diagnostics go back to the model for up to three attempts. "Send only the selected block" still keeps the draft out.
+- New `render::catalogue`: one entry per directive with syntax, when to use it and an example the renderer must accept. The AI prompt, Make-block list and `/ai` actions come from it, and tests fail if it drifts from the renderer. The old hand-written reference taught `:::callout "Title"` without a tone and omitted icon-cards and math.
+- Fixed: quoted titles on `:::signal`, `:::decision` and `:::gitem` printed their quotes and were not escaped (renderer 10); Enter in a shrinking slash menu did nothing (stale highlight index); kit buttons inside the editor lost their borders (the `.ed-ws button` reset won on order), which also hit the Rewrite card.
+- Slash menu: only `/ai` may contain spaces, so `and/or` still never opens it.
+- Live check (Gemini, sandbox): all 19 content directives generated valid on the first attempt. Unfixed: the renderer silently ignores an unknown flag such as `:::icon-cards blue`.
+
 ## 2026-12-18 — Review agent: deterministic detectors and the screenshot matrix (`frontend/parity/review/`)
 - A model-free review library (plan §55): in-page detectors (sideways overflow, off-screen parts, clipped text, collapsed boxes, small tap targets on touch widths, images and controls with no name or alt), axe contrast, console errors, failed requests and layout shift from the runner, and stylesheet detectors (a class set differently in two files, raw colours outside the token file). Findings share one JSON format and are grouped by root cause, so one wrong class on six screens is one finding.
 - `npm run review` renders each screen at 1440, 768 and 390 px in both themes, writes `review-out/findings.json`, a full screenshot per screen and an annotated crop per finding. `--target boards` reviews `docs/redesign` directly (no server). It exits 1 on any error unless `--report-only`.

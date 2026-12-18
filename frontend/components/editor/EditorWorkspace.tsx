@@ -12,6 +12,7 @@ import { loadRenderer } from "../../lib/editor/renderWasm";
 import { tabHref } from "../../lib/editor/openTabs";
 import { COLLECTIONS } from "../../lib/library";
 import { clampWidth, DEFAULT_WIDTHS, parseWidths, WIDTHS_STORAGE_KEY, type PanelSide, type PanelWidths } from "../../lib/editor/panelWidths";
+import { insertTargetAt } from "../../lib/editor/composeTargets";
 import { continueWriting, fieldId, requestRewrite, runCheckAction } from "./aiTasks";
 import { Canvas } from "./Canvas";
 import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
@@ -180,16 +181,11 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     if (item.insert.kind === "image") setOverlay({ kind: "media", mode: "upload" });
     else insertMarkdown(item.insert.source);
   };
-  /** Writes the block the owner described, in the site's Markdown, and inserts it after the cursor. */
+  /** Writes the block the owner described: the composer shows it as a card, checked, and inserts it on Accept. */
   const describeBlock = (description: string) => {
     setOverlay(null);
-    void session
-      .ask(
-        "Write one block for a technical blog post, in genuine.dev Markdown, from this description. Use a directive block (such as :::callout, :::timeline or :::tabs) only when the description calls for one; otherwise plain Markdown. Answer with the Markdown only, no commentary and no code fence around it.",
-        description,
-      )
-      .then((answer) => insertMarkdown(answer.replace(/^```(?:markdown|md)?\n/, "").replace(/\n```$/, "")))
-      .catch(session.aiFailed);
+    if (!editor) return;
+    void session.composer.run(description, insertTargetAt(editor.state.doc, editor.state.selection.from));
   };
   const onAi = (action: AiAction) => {
     if (!editor) return;

@@ -1008,6 +1008,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [ ] P1 W1 One-block inline diff with Accept, Reject, per-block hash staleness
 - [ ] P2 W1 Multi-block selection, side-by-side mode setting, **Tweak** child run, keyboard shortcuts for accept and reject
 - [ ] P1 W2 `/ai` menu for paragraph, heading, empty line; items are actions; keyboard and screen-reader path
+  - *2026-12-18 partial, not ticked:* the menu exists as a direct editor feature (`lib/editor/compose.ts`, items for empty line, paragraph, heading, code, list, table; arrows and Enter verified in a browser against Gemini) but its items are not yet registry actions and no screen-reader pass was done. `/ai <sentence>` runs a described block. Board section 36.
 - [ ] P3 W2 Code, SVG, list and table items from the registry
 - [ ] P2 W3 Claim extractor with table tests (numbers, dates, versions, quotes); link syntax and own-site checks
 - [ ] P5 W3 `fetch_url` verification with excerpt matching; verdict taxonomy; never "verified" without evidence; eval set of known-good and known-bad claims
@@ -1018,8 +1019,10 @@ registry entry complete; renderer function; board section approved; parity case;
 - [ ] P1 W7 Deterministic checks aggregator; P4 LLM reviewer for transitions and flow; report feeds the publish dialog
 - [ ] P3 W8 Four channel templates with validators (length, links); Outputs panel; registry fallbacks to plain Markdown for Dev.to
 - [ ] P1 W9 `propose_block` schema generated from the registry; P3 structured-output mode where the provider supports it
+  - *2026-12-18 partial, not ticked:* `render::catalogue` (one entry per directive with syntax and a rendering example, drift-tested against the renderer's `match`) now generates the prompt reference and the editor's Make-block list. All 19 content directives came back valid first try from a plain description in a live Gemini run. No JSON schema or structured output yet, and the renderer does not dispatch from the catalogue.
 - [ ] P3 W10 Candidate rules, confirm step, "never suggest this" memory, limit of three
 - [ ] P1 W11 Linter as proposal verifier with deterministic repairs and three-round model repair; P3 editor-wide "Fix directives"
+  - *2026-12-18 partial, not ticked:* `POST /api/admin/ai/compose` renders every answer and feeds renderer diagnostics back up to three attempts (model repair only; no deterministic repairs), and the card shows verified or needs-a-look. Editor-wide "Fix directives" not built.
 - [ ] P3 W12 Runnable demo and Mermaid with checks; P6 sandboxed widget ADR, CSP, runner tests
 - [ ] P3 W13 Code-project and import path with the verbatim-snippet check; P5 GitHub read-only token, repo allowlist, scrubber on diffs
 - [ ] P3 W14 Diagram spec type, layered layout in Rust, SVG emitter on tokens, both-theme verifier, bench

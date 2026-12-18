@@ -323,6 +323,30 @@ export async function adminAiSuggest(req: AiSuggestReq): Promise<{ suggestion: s
   return res.json();
 }
 
+/** What the block composer is told about the draft; the server adds the directive reference and site excerpts. */
+export interface AiComposeReq {
+  instruction: string;
+  /** The selected text; empty means "write something new at the caret". */
+  selection: string;
+  before: string;
+  after: string;
+  document: string;
+  meta: { title: string; summary: string; tags: string[]; kind: string; series: string };
+}
+
+export interface AiComposeOut {
+  markdown: string;
+  /** What the renderer still objects to after the last attempt; empty when the block is clean. */
+  diagnostics: { line: number; message: string }[];
+  attempts: number;
+  directives: string[];
+}
+
+export async function adminAiCompose(req: AiComposeReq): Promise<AiComposeOut> {
+  const res = await authed("/api/admin/ai/compose", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
 export const adminDelete = (slug: string) =>
   authed(`/api/admin/docs/${slug}`, { method: "DELETE" });
 

@@ -1,0 +1,566 @@
+//! The editor's block composer: describe a block (or ask for a change to the selection) and get
+//! back Markdown that has already been through the renderer.
+//!
+//! What `suggest` does in one unchecked shot, this does with the draft in view and a check: the
+//! prompt carries the document's metadata, its outline, the blocks around the caret and excerpts
+//! from the rest of the site, plus the directive reference generated from the render crate's
+//! catalogue. The answer is then rendered, and when the renderer reports a problem (an unknown
+//! directive, a block that never closes, a missing child) the model is shown the diagnostics and
+//! asked to fix them, up to [`MAX_ATTEMPTS`] times. The editor shows what is left as a warning,
+//! so a broken block is never inserted silently.
+
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Arc;
+use std::time::Duration;
+
+use axum::Json;
+use axum::extract::State;
+use axum::http::HeaderMap;
+use render::catalogue;
+use render::{Diagnostic, MarkdownRenderer, NoLinkTargets, Renderer};
+use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
+
+use super::{
+    MAX_CONTEXT_LEN, MAX_DOCUMENT_LEN, MAX_INSTRUCTION_LEN, check_ai_rate_limit, check_max_len,
+    directive_reference, load, retrieve_context,
+};
+use crate::api::ApiError;
+use crate::api::auth::AuthUser;
+use crate::app::ports::{AiMessage, AiRequest, AiUsage, Role};
+use crate::domain::AiFeature;
+use crate::infra::ai::{self, Completed};
+use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ratelimit::RateLimiter;
+
+/// One first answer and up to two repairs.
+const MAX_ATTEMPTS: usize = 3;
+/// Past this the whole draft is not sent; the outline and the blocks around the caret stand in for it.
+const WHOLE_DRAFT_BUDGET: usize = 14_000;
+const MAX_TOKENS: u32 = 4096;
+
+const SYSTEM_PROMPT: &str = "You are a writing assistant inside a technical blog's editor. The author describes a block \
+    to write at the caret, or asks for a change to the text they selected. Answer with the Markdown to insert, and nothing \
+    else: no preamble, no explanation, no code fence around the whole answer, no surrounding quotes. Your entire answer \
+    goes into the draft, so anything extra is published.\n\n\
+    Write in the voice and at the depth of the existing draft. Do not repeat what the surrounding text already says. When the \
+    description calls for a directive block, use the one that fits best and copy its syntax exactly; when plain Markdown \
+    serves better, use that. When the author changes selected text (shorten, friendlier, fix, explain), keep the same kind of \
+    block and do not wrap it in a directive unless they ask for one. Never invent a directive name or a tone, and never put a \
+    code fence around a directive.";
+
+#[derive(Deserialize, Default)]
+pub struct DocMeta {
+    #[serde(default)]
+    title: String,
+    #[serde(default)]
+    summary: String,
+    #[serde(default)]
+    tags: Vec<String>,
+    /// post, til, wiki and so on.
+    #[serde(default)]
+    kind: String,
+    #[serde(default)]
+    series: String,
+}
+
+#[derive(Deserialize)]
+pub struct ComposeReq {
+    instruction: String,
+    /// The selected text. Empty means "write something new at the caret".
+    #[serde(default)]
+    selection: String,
+    /// The text of the blocks just above the caret.
+    #[serde(default)]
+    before: String,
+    /// The text of the blocks just below it.
+    #[serde(default)]
+    after: String,
+    /// The whole draft as Markdown.
+    #[serde(default)]
+    document: String,
+    #[serde(default)]
+    meta: DocMeta,
+}
+
+#[derive(Serialize)]
+pub struct ComposeOut {
+    markdown: String,
+    /// What the renderer still objects to after the last attempt; empty when the block is clean.
+    diagnostics: Vec<Diagnostic>,
+    attempts: usize,
+    /// The catalogue directives the answer uses, so the card can name them.
+    directives: Vec<String>,
+}
+
+pub async fn compose(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(req): Json<ComposeReq>,
+) -> Result<Json<ComposeOut>, ApiError> {
+    check_ai_rate_limit(&limiter, &headers, "compose", 30, Duration::from_secs(60))?;
+    check_max_len("instruction", &req.instruction, MAX_INSTRUCTION_LEN)?;
+    check_max_len("selection", &req.selection, MAX_DOCUMENT_LEN)?;
+    check_max_len("document", &req.document, MAX_DOCUMENT_LEN)?;
+    check_max_len("before", &req.before, MAX_CONTEXT_LEN)?;
+    check_max_len("after", &req.after, MAX_CONTEXT_LEN)?;
+    if req.instruction.trim().is_empty() {
+        return Err(ApiError::BadRequest("describe what to write".to_owned()));
+    }
+    let settings = load(&pool).await?;
+    let feature = if req.selection.trim().is_empty() {
+        AiFeature::Continue
+    } else {
+        AiFeature::Rewrite
+    };
+    let features = ai_usage::admit(&pool, feature).await?;
+
+    // "Send only the selected block" is the owner's privacy setting: a change to a selection then
+    // goes out without the draft around it and without site excerpts, as it does for `suggest`.
+    let selection_only = features.selection_only && !req.selection.trim().is_empty();
+    let req = if selection_only {
+        without_the_draft(req)
+    } else {
+        req
+    };
+    let site_excerpts = if selection_only {
+        String::new()
+    } else {
+        retrieve_context(&pool, &req.instruction).await.0
+    };
+    let system = system_prompt(&site_excerpts);
+    let user = user_prompt(&req);
+    let first = vec![
+        AiMessage {
+            role: Role::System,
+            content: system,
+        },
+        AiMessage {
+            role: Role::User,
+            content: user,
+        },
+    ];
+
+    let settings = Arc::new(settings);
+    let outcome = compose_rounds(first, MAX_ATTEMPTS, |messages| {
+        let settings = Arc::clone(&settings);
+        Box::pin(async move {
+            let request = AiRequest {
+                messages,
+                max_tokens: MAX_TOKENS,
+            };
+            Ok(ai::complete(&settings, request).await?)
+        })
+    })
+    .await?;
+
+    let label = format!("{} · compose", req.instruction.trim());
+    for usage in &outcome.usage {
+        ai_usage::record(&pool, CallKind::Feature(feature), &label, usage).await;
+    }
+    Ok(Json(ComposeOut {
+        directives: directives_used(&outcome.markdown),
+        markdown: outcome.markdown,
+        diagnostics: outcome.diagnostics,
+        attempts: outcome.attempts,
+    }))
+}
+
+/// The request with everything but the selection, the instruction and the document's metadata removed.
+fn without_the_draft(req: ComposeReq) -> ComposeReq {
+    ComposeReq {
+        before: String::new(),
+        after: String::new(),
+        document: String::new(),
+        ..req
+    }
+}
+
+fn system_prompt(site_excerpts: &str) -> String {
+    format!(
+        "{SYSTEM_PROMPT}{}\n\nRelevant excerpts from the rest of the site (for consistency and cross-reference only; may be empty):\n{site_excerpts}",
+        directive_reference()
+    )
+}
+
+/// The draft as the model sees it: metadata, outline, the directives already in use, the text
+/// around the caret and then the request.
+fn user_prompt(req: &ComposeReq) -> String {
+    let mut out = String::new();
+    let meta = &req.meta;
+    out.push_str("The document being edited:\n");
+    if !meta.title.trim().is_empty() {
+        out.push_str(&format!("- Title: {}\n", meta.title.trim()));
+    }
+    if !meta.kind.is_empty() {
+        out.push_str(&format!("- Kind: {}\n", meta.kind));
+    }
+    if !meta.summary.trim().is_empty() {
+        out.push_str(&format!("- Summary: {}\n", meta.summary.trim()));
+    }
+    if !meta.tags.is_empty() {
+        out.push_str(&format!("- Tags: {}\n", meta.tags.join(", ")));
+    }
+    if !meta.series.trim().is_empty() {
+        out.push_str(&format!("- Series: {}\n", meta.series.trim()));
+    }
+    let outline = outline(&req.document);
+    if !outline.is_empty() {
+        out.push_str(&format!("\nOutline:\n{outline}\n"));
+    }
+    let used = directives_used(&req.document);
+    if !used.is_empty() {
+        out.push_str(&format!(
+            "\nDirectives already used in this draft: {}\n",
+            used.join(", ")
+        ));
+    }
+    if !req.document.trim().is_empty() && req.document.len() <= WHOLE_DRAFT_BUDGET {
+        out.push_str(&format!(
+            "\nThe whole draft (context only, do not repeat it):\n---\n{}\n---\n",
+            req.document.trim()
+        ));
+    }
+    if !req.before.trim().is_empty() {
+        out.push_str(&format!(
+            "\nThe blocks just above the caret:\n---\n{}\n---\n",
+            req.before.trim()
+        ));
+    }
+    if !req.after.trim().is_empty() {
+        out.push_str(&format!(
+            "\nThe blocks just below the caret:\n---\n{}\n---\n",
+            req.after.trim()
+        ));
+    }
+    if req.selection.trim().is_empty() {
+        out.push_str(&format!(
+            "\nWrite this at the caret: {}\n",
+            req.instruction.trim()
+        ));
+    } else {
+        out.push_str(&format!(
+            "\nThe author selected this text:\n---\n{}\n---\nApply this to it and answer with the replacement. Keep it the same kind of block (a plain paragraph stays a plain paragraph) unless this asks for something else: {}\n",
+            req.selection.trim(),
+            req.instruction.trim()
+        ));
+    }
+    out
+}
+
+/// Headings of a Markdown draft, indented by level, skipping anything inside a code fence.
+fn outline(document: &str) -> String {
+    let mut in_fence = false;
+    let mut lines = Vec::new();
+    for line in document.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence {
+            continue;
+        }
+        let level = trimmed.chars().take_while(|c| *c == '#').count();
+        if (1..=6).contains(&level) && trimmed[level..].starts_with(' ') {
+            lines.push(format!(
+                "{}- {}",
+                "  ".repeat(level - 1),
+                trimmed[level..].trim()
+            ));
+        }
+    }
+    lines.join("\n")
+}
+
+/// Names of the catalogue directives that open a block in `markdown`, in first-use order.
+fn directives_used(markdown: &str) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for line in markdown.lines() {
+        let Some(rest) = line.trim_start().strip_prefix(":::") else {
+            continue;
+        };
+        let name: String = rest
+            .chars()
+            .take_while(|c| c.is_ascii_lowercase() || *c == '-')
+            .collect();
+        if let Some(spec) = catalogue::find(&name)
+            && !found.iter().any(|seen| seen == spec.name)
+        {
+            found.push(spec.name.to_owned());
+        }
+    }
+    found
+}
+
+/// A model often wraps the whole answer in a Markdown fence; the editor wants what is inside.
+fn unwrap_answer(answer: &str) -> String {
+    let trimmed = answer.trim();
+    let Some(rest) = trimmed.strip_prefix("```") else {
+        return trimmed.to_owned();
+    };
+    let Some((first_line, body)) = rest.split_once('\n') else {
+        return trimmed.to_owned();
+    };
+    let language = first_line.trim();
+    if !(language.is_empty() || language == "markdown" || language == "md") {
+        return trimmed.to_owned();
+    }
+    match body.trim_end().strip_suffix("```") {
+        Some(inner) => inner.trim().to_owned(),
+        None => trimmed.to_owned(),
+    }
+}
+
+/// What the renderer objects to in `markdown`; an empty answer counts as a problem too.
+fn problems(markdown: &str) -> Vec<Diagnostic> {
+    if markdown.trim().is_empty() {
+        return vec![Diagnostic {
+            line: 1,
+            message: "the answer is empty".to_owned(),
+        }];
+    }
+    MarkdownRenderer::new()
+        .render(markdown, &NoLinkTargets)
+        .diagnostics
+}
+
+struct Outcome {
+    markdown: String,
+    diagnostics: Vec<Diagnostic>,
+    attempts: usize,
+    usage: Vec<AiUsage>,
+}
+
+type Asked = Pin<Box<dyn Future<Output = Result<Completed, ApiError>> + Send>>;
+
+/// Asks, checks, and asks again with the diagnostics until the answer renders clean or the
+/// attempts run out. Separate from the handler so the loop can be tested with scripted answers.
+async fn compose_rounds(
+    mut messages: Vec<AiMessage>,
+    max_attempts: usize,
+    mut ask: impl FnMut(Vec<AiMessage>) -> Asked,
+) -> Result<Outcome, ApiError> {
+    let mut usage = Vec::new();
+    let mut attempts = 0;
+    loop {
+        attempts += 1;
+        let completed = ask(messages.clone()).await?;
+        usage.push(completed.usage);
+        let markdown = unwrap_answer(&completed.text);
+        let diagnostics = problems(&markdown);
+        if diagnostics.is_empty() || attempts >= max_attempts {
+            return Ok(Outcome {
+                markdown,
+                diagnostics,
+                attempts,
+                usage,
+            });
+        }
+        let list = diagnostics
+            .iter()
+            .map(|d| format!("- line {}: {}", d.line, d.message))
+            .collect::<Vec<_>>()
+            .join("\n");
+        messages.push(AiMessage {
+            role: Role::Assistant,
+            content: completed.text,
+        });
+        messages.push(AiMessage {
+            role: Role::User,
+            content: format!(
+                "The renderer reported problems with that answer:\n{list}\n\nFix them using the directive syntax above and answer again with only the corrected Markdown. Change nothing else."
+            ),
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    type SeenPrompts = Arc<Mutex<Vec<Vec<AiMessage>>>>;
+
+    fn scripted(answers: Vec<&'static str>) -> (SeenPrompts, impl FnMut(Vec<AiMessage>) -> Asked) {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let log = Arc::clone(&seen);
+        let mut answers = answers.into_iter();
+        let ask = move |messages: Vec<AiMessage>| -> Asked {
+            log.lock().unwrap().push(messages);
+            let text = answers.next().unwrap_or("").to_owned();
+            Box::pin(async move {
+                Ok(Completed {
+                    text,
+                    usage: AiUsage::default(),
+                })
+            })
+        };
+        (seen, ask)
+    }
+
+    fn opening() -> Vec<AiMessage> {
+        vec![AiMessage {
+            role: Role::User,
+            content: "write".to_owned(),
+        }]
+    }
+
+    #[tokio::test]
+    async fn a_clean_first_answer_is_returned_after_one_attempt() {
+        let (seen, ask) = scripted(vec![":::callout tip \"Cache\"\nWarm it first.\n:::"]);
+        let outcome = compose_rounds(opening(), 3, ask).await.unwrap();
+        assert_eq!(outcome.attempts, 1);
+        assert!(outcome.diagnostics.is_empty());
+        assert_eq!(seen.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn an_unknown_directive_is_sent_back_with_the_diagnostic_and_fixed() {
+        let (seen, ask) = scripted(vec![
+            ":::callou tip \"Cache\"\nWarm it first.\n:::",
+            ":::callout tip \"Cache\"\nWarm it first.\n:::",
+        ]);
+        let outcome = compose_rounds(opening(), 3, ask).await.unwrap();
+        assert_eq!(outcome.attempts, 2);
+        assert!(outcome.diagnostics.is_empty());
+        assert!(outcome.markdown.starts_with(":::callout"));
+        let second = seen.lock().unwrap()[1].clone();
+        let feedback = &second.last().unwrap().content;
+        assert!(
+            feedback.contains("unknown directive `:::callou`"),
+            "{feedback}"
+        );
+        assert_eq!(second[second.len() - 2].role, Role::Assistant);
+    }
+
+    #[tokio::test]
+    async fn the_last_attempt_is_returned_with_its_problems_instead_of_looping_on() {
+        let (_, ask) = scripted(vec![
+            ":::nope\nx\n:::",
+            ":::nope\nx\n:::",
+            ":::nope\nx\n:::",
+            ":::callout\nnever asked\n:::",
+        ]);
+        let outcome = compose_rounds(opening(), 3, ask).await.unwrap();
+        assert_eq!(outcome.attempts, 3);
+        assert!(!outcome.diagnostics.is_empty());
+        assert_eq!(outcome.usage.len(), 3);
+    }
+
+    #[tokio::test]
+    async fn an_empty_answer_is_a_problem_to_repair() {
+        let (_, ask) = scripted(vec!["   ", "Plain text is fine."]);
+        let outcome = compose_rounds(opening(), 3, ask).await.unwrap();
+        assert_eq!(outcome.attempts, 2);
+        assert_eq!(outcome.markdown, "Plain text is fine.");
+    }
+
+    #[test]
+    fn an_answer_wrapped_in_a_markdown_fence_is_unwrapped_but_a_code_fence_is_kept() {
+        assert_eq!(
+            unwrap_answer("```markdown\n:::quote \"A\"\nB\n:::\n```"),
+            ":::quote \"A\"\nB\n:::"
+        );
+        let code = "```rust\nfn main() {}\n```";
+        assert_eq!(unwrap_answer(code), code);
+    }
+
+    #[test]
+    fn the_outline_skips_headings_inside_code_and_indents_by_level() {
+        let document = "# Title\n\nintro\n\n## Setup\n\n```sh\n# a comment, not a heading\n```\n\n### Detail\n";
+        assert_eq!(outline(document), "- Title\n  - Setup\n    - Detail");
+    }
+
+    #[test]
+    fn directives_are_named_once_in_first_use_order_and_unknown_names_are_ignored() {
+        let markdown = ":::callout note \"A\"\nx\n:::\n\n:::tabs\n:::tab \"T\"\n:::\n:::\n\n:::callout tip \"B\"\ny\n:::\n:::mystery\n:::";
+        assert_eq!(directives_used(markdown), vec!["callout", "tabs"]);
+    }
+
+    #[test]
+    fn the_prompt_carries_the_draft_the_caret_context_and_the_request() {
+        let req = ComposeReq {
+            instruction: "compare the two approaches".to_owned(),
+            selection: String::new(),
+            before: "The first approach is a mutex.".to_owned(),
+            after: String::new(),
+            document: "# Locks\n\n## Mutex\n\n:::callout warn \"x\"\ny\n:::\n".to_owned(),
+            meta: DocMeta {
+                title: "Locks".to_owned(),
+                tags: vec!["rust".to_owned()],
+                ..DocMeta::default()
+            },
+        };
+        let prompt = user_prompt(&req);
+        for expected in [
+            "Title: Locks",
+            "Tags: rust",
+            "- Locks",
+            "Directives already used in this draft: callout",
+            "The first approach is a mutex.",
+            "Write this at the caret: compare the two approaches",
+        ] {
+            assert!(
+                prompt.contains(expected),
+                "missing `{expected}` in:\n{prompt}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_long_draft_is_replaced_by_its_outline_and_the_blocks_around_the_caret() {
+        let req = ComposeReq {
+            instruction: "x".to_owned(),
+            selection: String::new(),
+            before: "near the caret".to_owned(),
+            after: String::new(),
+            document: format!("# Big\n\n{}", "word ".repeat(WHOLE_DRAFT_BUDGET)),
+            meta: DocMeta::default(),
+        };
+        let prompt = user_prompt(&req);
+        assert!(prompt.contains("- Big") && prompt.contains("near the caret"));
+        assert!(!prompt.contains("The whole draft"));
+    }
+
+    #[test]
+    fn selection_only_keeps_the_draft_out_of_the_prompt() {
+        let req = ComposeReq {
+            instruction: "tighten".to_owned(),
+            selection: "Keep this.".to_owned(),
+            before: "secret above".to_owned(),
+            after: "secret below".to_owned(),
+            document: "# Private\n\nsecret body".to_owned(),
+            meta: DocMeta {
+                title: "Locks".to_owned(),
+                ..DocMeta::default()
+            },
+        };
+        let prompt = user_prompt(&without_the_draft(req));
+        assert!(prompt.contains("Keep this.") && prompt.contains("Title: Locks"));
+        assert!(!prompt.contains("secret") && !prompt.contains("Private"));
+    }
+
+    #[test]
+    fn a_selection_is_sent_as_the_thing_to_change() {
+        let req = ComposeReq {
+            instruction: "turn into numbered steps".to_owned(),
+            selection: "Install it. Then run it.".to_owned(),
+            before: String::new(),
+            after: String::new(),
+            document: String::new(),
+            meta: DocMeta::default(),
+        };
+        let prompt = user_prompt(&req);
+        assert!(
+            prompt.contains("Install it. Then run it.")
+                && prompt.contains("answer with the replacement.")
+                && prompt.contains("stays a plain paragraph")
+                && prompt
+                    .ends_with("unless this asks for something else: turn into numbered steps\n")
+        );
+    }
+}

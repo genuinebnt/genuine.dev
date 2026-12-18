@@ -13,6 +13,7 @@ mod brief;
 mod budget;
 mod chat;
 mod companion;
+mod compose;
 mod reply;
 mod settings;
 mod suggest;
@@ -25,6 +26,7 @@ pub use chat::{
     regenerate_last,
 };
 pub use companion::{ask as ask_companion, status as companion_status};
+pub use compose::compose;
 pub use reply::draft as draft_reply;
 pub use settings::{
     get_embedding_settings, get_settings, index_status, pause_reindex, put_embedding_settings,
@@ -198,89 +200,16 @@ async fn retrieve_context(pool: &PgPool, query: &str) -> (String, Vec<SourceRef>
     (out, sources)
 }
 
-/// Shared across every AI system prompt (suggest + chat) so directive syntax
-/// is taught once, consistently, rather than drifting across call sites.
-/// Sourced from `frontend/components/editor/insertTemplates.ts` — the
-/// author-facing "Insert block" menu's own template strings are the
-/// authoritative syntax, not a re-derived description of it. Covers every
-/// directive the editor's own "Insert block" menu offers.
-const DIRECTIVE_REFERENCE: &str = r#"
-
-This site also supports ":::name ... :::" directive blocks for richer content beyond plain
-markdown. Use them where they genuinely fit, and preserve any that already exist in text you're
-editing rather than flattening them to plain markdown.
-
-General content directives (any post or wiki chapter):
-- :::callout "Title"
-  Body text.
-  ::: — a highlighted note/warning box
-- :::aside 🦀 "Title"
-  Body text.
-  ::: — a character/personal-note aside (emoji + display name)
-- :::quote "Attribution"
-  Quoted text.
-  ::: — a pull quote
-- :::details "Summary"
-  Hidden body.
-  ::: — a collapsible spoiler/details block
-- :::timeline
-  YEAR Title — description (one entry per line)
-  :::
-- :::cards
-  :::card color "name" "subtitle"
-  - bullet point
-  Description sentence.
-  :::
-  ::: — a grid of cards (color is one of: blue, teal, green, purple, amber, pink)
-- :::grid
-  :::gitem "Component"
-  What it does.
-  :::
-  ::: — a coverage grid of short item/description pairs
-- :::signals
-  :::signal "Decision"
-  Why it was made.
-  :::
-  ::: — a list of labeled design signals/decisions
-- :::accordion N "Phase title" "subtitle"
-  :::decision "Decision"
-  Reasoning.
-  :::
-  ::: — expandable phase sections, N is a 1-based step number
-- :::tabs
-  :::tab "Tab label"
-  :::concept micro "Concept name"
-  Explanation.
-  :::
-  :::
-  ::: — tabbed concept groups (micro is a short domain tag)
-- :::matrix
-  | From → To | Protocol | Notes |
-  |---|---|---|
-  | a → b | gRPC | note |
-  ::: — a markdown table wrapped as a "communication matrix"
-- :::stack
-  crate-or-tool | one-line role
-  ::: — a tech-stack list, one "name | role" per line
-- :::meta-pills
-  Label | Value
-  ::: — small labeled fact pills, one "label | value" per line
-- :::mermaid
-  graph TD
-    A[Client] --> B[Gateway]
-  ::: — a Mermaid diagram (any valid Mermaid syntax as the body)
-- :::diagram
-  <svg ...>...</svg>
-  ::: — a hand-authored inline SVG diagram
-- :::diagram-sequence
-  :::step "Step 1"
-  <svg ...>...</svg>
-  :::
-  :::step "Step 2"
-  <svg ...>...</svg>
-  :::
-  ::: — a multi-step, navigable diagram sequence (each step its own SVG)
-- :::section name here
-  ::: — a plain section-label divider (no title quoting, just the label text)
-
-"#;
+/// Shared across every AI system prompt (suggest, chat, compose) so directive syntax is taught once.
+/// It is generated from the render crate's catalogue, whose tests prove every example renders and every
+/// directive the renderer accepts has an entry, so it cannot drift from what the site understands.
+/// Built once: the order is fixed, which keeps a provider's prompt cache valid.
+fn directive_reference() -> &'static str {
+    static REFERENCE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    REFERENCE.get_or_init(|| {
+        format!(
+            "\n\n{}",
+            render::catalogue::prompt_reference(render::catalogue::Scope::Content)
+        )
+    })
+}

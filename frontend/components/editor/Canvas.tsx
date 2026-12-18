@@ -7,6 +7,8 @@ import { adminMetadata, postTags } from "../../lib/metadata";
 import { topicColor } from "../../lib/topic";
 import { aiSuggestion } from "./extensions/aiSuggestion";
 import { AI_ACTIONS, type AiAction } from "./FormatStrip";
+import { ComposeCard } from "./ComposeCard";
+import { SelectionTooltip } from "./SelectionTooltip";
 import { continueWriting, draftTags, fieldId, requestRewrite } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
 
@@ -364,6 +366,8 @@ export function Canvas({ session }: { session: EditorSession }) {
             </div>
           )}
           <EditorContent editor={editor} />
+          <SelectionTooltip session={session} column={column} />
+          <ComposeCard session={session} column={column} />
           <RewriteCard session={session} column={column} />
           <GhostActions session={session} column={column} />
           <TableActions session={session} column={column} />

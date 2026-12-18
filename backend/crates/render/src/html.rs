@@ -33,7 +33,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 9;
+pub const RENDERER_VERSION: i64 = 10;
 
 pub struct MarkdownRenderer {
     highlighter: Highlighter,
@@ -707,10 +707,16 @@ fn render_accordion(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
     )
 }
 
-/// `:::decision Title` / `:::signal Title` — the argument is free text, not structured,
-/// so it is used verbatim rather than tokenised.
+/// The title of a child block whose argument is free text (`:::decision Title`). It is used as
+/// written rather than tokenised, but surrounding quotes are dropped (the quoted form is what
+/// every other directive's title takes, so it is what writers reach for) and the text is escaped.
+fn free_text_title(arg: &str) -> String {
+    escape_html(arg.trim().trim_matches('"'))
+}
+
+/// `:::decision Title` / `:::signal Title`.
 fn render_decision_item(block: &Block, _diagnostics: &mut Vec<Diagnostic>) -> String {
-    let arg = block.arg.as_str();
+    let arg = free_text_title(&block.arg);
     let escaped_body = escape_html(&block.body);
     format!(
         r#"<div class="decision"><div class="decision-title">{arg}</div><p>{escaped_body}</p></div>"#
@@ -725,7 +731,7 @@ fn render_grid(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
 
 /// `:::gitem Service name` — free text argument.
 fn render_grid_item(block: &Block, _diagnostics: &mut Vec<Diagnostic>) -> String {
-    let arg = block.arg.as_str();
+    let arg = free_text_title(&block.arg);
     let escaped_body = escape_html(&block.body);
     format!(
         r#"<div class="cov-item"><div class="cov-service">{arg}</div><div class="cov-impl">{escaped_body}</div></div>"#
@@ -836,6 +842,12 @@ const DIRECTIVE_ICONS: [(&str, &str); 11] = [
         r#"<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>"#,
     ),
 ];
+
+/// The icon names a directive entry may use, for the catalogue's drift test.
+#[cfg(test)]
+pub(crate) fn directive_icon_names() -> impl Iterator<Item = &'static str> {
+    DIRECTIVE_ICONS.iter().map(|(key, _)| *key)
+}
 
 fn directive_icon(name: &str) -> Option<&'static str> {
     DIRECTIVE_ICONS
@@ -1687,6 +1699,20 @@ mod wikilink_tests {
 mod tests {
     use super::*;
     use crate::types::NoLinkTargets;
+
+    #[test]
+    fn a_quoted_title_on_a_free_text_child_loses_its_quotes_and_is_escaped() {
+        let source = ":::signals\n:::signal \"Cache <hot> & cold\"\nWhy.\n:::\n:::\n\n:::grid\n:::gitem \"Api\"\nWhat.\n:::\n:::";
+        let html = MarkdownRenderer::new().render(source, &NoLinkTargets).html;
+        assert!(
+            html.contains(r#"<div class="decision-title">Cache &lt;hot&gt; &amp; cold</div>"#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"<div class="cov-service">Api</div>"#),
+            "{html}"
+        );
+    }
 
     #[test]
     fn frames_each_table_in_one_wrapper() {

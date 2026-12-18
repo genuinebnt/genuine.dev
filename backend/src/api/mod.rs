@@ -181,6 +181,7 @@ fn api_routes() -> Router<AppState> {
             get(ai::get_embedding_settings).put(ai::put_embedding_settings),
         )
         .route("/admin/ai/suggest", post(ai::suggest))
+        .route("/admin/ai/compose", post(ai::compose))
         .route("/admin/ai/reindex", get(ai::index_status).post(ai::reindex))
         .route("/admin/ai/reindex/pause", post(ai::pause_reindex))
         .route(

@@ -219,6 +219,28 @@
 .ag-menu .mi.on{background:color-mix(in oklab,var(--vio) 10%,var(--panel));color:var(--fg);box-shadow:inset 3px 0 0 var(--vio)}
 .ag-menu .mi i{font-style:normal;font:600 11px var(--mono);color:var(--vio)}
 .ag-menu .mi small{font:500 10.5px var(--mono);color:var(--dim)}
+.ag-tip{display:inline-flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 18px 44px -22px var(--shadow);position:relative}
+.ag-tip button{white-space:nowrap;height:28px;padding:0 10px;border:0;border-radius:8px;background:none;font:600 12px var(--sans);color:var(--mut);display:inline-flex;align-items:center;gap:6px}
+.ag-tip button:hover,.ag-tip button.on{background:var(--inset);color:var(--fg)}
+.ag-tip button.ai{color:var(--vio)}
+.ag-tip i.vr{width:1px;height:16px;background:var(--line2);margin:0 3px}
+.ag-tip::after{content:"";position:absolute;left:24px;bottom:-5px;width:8px;height:8px;background:var(--panel);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+.ag-tip.ask{padding:4px 6px 4px 10px;gap:8px;width:100%;box-sizing:border-box}
+.ag-tip.ask input{flex:1;height:28px;border:0;background:none;font:400 13px var(--sans);color:var(--fg);outline:0}
+.ag-tip.ask kbd{font:500 10.5px var(--mono);color:var(--dim)}
+.ag-sel{background:color-mix(in oklab,var(--acc) 22%,transparent);border-radius:3px}
+.ag-cardx{display:grid;gap:10px;padding:12px 14px;border:1px solid color-mix(in oklab,var(--vio) 35%,var(--line2));border-radius:12px;background:color-mix(in oklab,var(--vio) 6%,var(--panel))}
+.ag-cardx .ph{display:flex;align-items:center;gap:8px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--vio)}
+.ag-cardx .ph .sp{flex:1}
+.ag-cardx .tp{font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border-radius:100px;border:1px solid color-mix(in oklab,var(--c) 40%,var(--line2));color:var(--c)}
+.ag-cardx .pv{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;background:var(--bg);max-height:220px;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+.ag-cardx .sub{margin:0;font-size:12px;color:var(--dim)}
+.ag-cardx .bar{height:3px;border-radius:3px;background:var(--line2);overflow:hidden}
+.ag-cardx .bar u{display:block;height:100%;width:38%;background:var(--vio);border-radius:3px;animation:ag-sweep 1.4s ease-in-out infinite}
+@keyframes ag-sweep{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+.ag-cardx .issue{font:500 12px var(--mono);color:var(--warn);display:grid;gap:2px}
+.ag-cardx .tw{display:flex;gap:8px;align-items:center}
+.ag-cardx .tw input{flex:1;height:28px;border:1px solid var(--line);border-radius:7px;background:var(--bg);padding:0 10px;font:400 12.5px var(--sans);color:var(--fg);outline:0}
 .ag-menu .mg{padding:8px 12px 4px;font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .ag-ln{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 14px;border-top:1px solid var(--line2);font-size:13px;color:var(--mut);line-height:1.5}
 .ag-ln:first-child{border-top:0}
@@ -1559,6 +1581,72 @@ let next = pack(ptr, tag.wrapping_add(1));</pre></div>
     </div>
     <p class="why">Full diagrams: <code>docs/AGENT-ARCHITECTURE.md</code> §13 to §16.</p>
   </section>
+
+  <!-- 36. editor selection tooltip and block composer -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · selection tooltip and block composer</div>
+    <h3>Select text and ask; describe a block and get it checked</h3>
+    <p class="why"><b>The tooltip floats over what you select.</b> <b>Ask</b> opens a one-line prompt for anything you can say about the selection. Rewrite, Shorten, Expand and Fix tone are the strip's actions, here where your eyes already are. <b>Make block</b> turns the selection into any directive the site has. Nothing is written into the draft until you press Accept.</p>
+    <div style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start">
+      <div style="display:grid;gap:22px">
+        <div class="mono cap">Resting</div>
+        <p class="px" style="font-size:15px;margin:0">The 16 spare high bits can hold a counter, so <span class="ag-sel">a recycled address no longer looks identical</span> to the old one.</p>
+        <div class="ag-tip" role="toolbar" aria-label="Assistant actions for the selection">
+          <button class="ai" type="button"><span class="ai-spark" style="width:13px;height:13px"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span>Ask</button><i class="vr"></i>
+          <button type="button">Rewrite</button><button type="button">Shorten</button><button type="button">Expand</button><button type="button">Fix tone</button><i class="vr"></i>
+          <button type="button">Make block ▾</button>
+        </div>
+      </div>
+      <div style="display:grid;gap:22px">
+        <div class="mono cap">Ask</div>
+        <p class="px" style="font-size:15px;margin:0">The 16 spare high bits can hold a counter, so <span class="ag-sel">a recycled address no longer looks identical</span> to the old one.</p>
+        <div class="ag-tip ask">
+          <span class="ai-spark" style="width:13px;height:13px;color:var(--vio)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span>
+          <input value="explain this for someone new to pointers" aria-label="Ask about the selection"><kbd>↵</kbd><kbd>esc</kbd>
+        </div>
+      </div>
+      <div style="display:grid;gap:22px">
+        <div class="mono cap">Make block</div>
+        <div class="ag-menu" role="menu" aria-label="Make the selection a block">
+          <div class="mg">Text</div>
+          <div class="mi on" role="menuitem"><i>!</i><span>Callout</span><small>warn, tip, note…</small></div>
+          <div class="mi" role="menuitem"><i>▸</i><span>Details</span><small>collapsed</small></div>
+          <div class="mi" role="menuitem"><i>"</i><span>Pull quote</span><small></small></div>
+          <div class="mg">Structure</div>
+          <div class="mi" role="menuitem"><i>◷</i><span>Timeline</span><small></small></div>
+          <div class="mi" role="menuitem"><i>▦</i><span>Matrix</span><small>table</small></div>
+          <div class="mi" role="menuitem"><i>▤</i><span>Cards</span><small></small></div>
+          <div class="mi" role="menuitem"><i>⟶</i><span>Mermaid diagram</span><small></small></div>
+          <div class="mi" role="menuitem"><i>…</i><span>Every directive</span><small>⇥</small></div>
+        </div>
+      </div>
+    </div>
+    <p class="why" style="margin-top:26px"><b>The card under the block shows what would be written, already checked.</b> The renderer has parsed it, so “verified” means no unknown directive, no unclosed block and no missing child. If the first answer had a problem the assistant was shown it and tried again, up to twice; whatever is left is listed, not hidden.</p>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;align-items:start">
+      <div class="ag-cardx">
+        <div class="ph"><span>✦ Insert block · after ¶ 14</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">verified</span></div>
+        <p class="sub">Uses callout · tried once</p>
+        <div class="pv"><div class="callout callout-warn"><div class="ctitle">5-level paging</div><p style="margin:0;font-size:14px">57 bits are used. A tag in the high bits breaks there, so mask before you dereference.</p></div></div>
+        <div class="tw"><input placeholder="Tweak it: shorter, less formal, add an example…" aria-label="Tweak"><button class="btn xs" type="button">Apply</button></div>
+        <div class="ai-acts"><button class="go" type="button">Accept <kbd style="background:none;border-color:currentColor;color:inherit">⌘↵</kbd></button><button type="button">Try again</button><button type="button">Discard</button></div>
+      </div>
+      <div class="ag-cardx">
+        <div class="ph"><span>✦ Replace selection</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">needs a look</span></div>
+        <p class="sub">Uses tabs · tried 3 times</p>
+        <div class="issue"><span>line 4: unknown directive `:::concept-card`</span><span>It was shown this and asked twice; it did not fix it.</span></div>
+        <div class="pv"><pre style="margin:0;font:12px var(--mono);color:var(--mut)">:::tabs\n:::tab "Mutex"\n…</pre></div>
+        <div class="ai-acts"><button type="button">Insert anyway</button><button class="go" type="button">Try again</button><button type="button">Discard</button></div>
+      </div>
+      <div class="ag-cardx">
+        <div class="ph"><span>✦ Insert block · after ¶ 14</span><span class="sp"></span><span class="cap">gemini-3.5-flash-lite</span></div>
+        <p class="sub" role="status">Writing “a comparison of mutex and rwlock for this section”</p>
+        <div class="bar" aria-hidden="true"><u></u></div>
+        <div class="ai-acts"><button type="button">Stop <kbd style="background:none;border-color:currentColor;color:inherit">esc</kbd></button></div>
+      </div>
+    </div>
+    <ul class="nt"><li>The same card serves the <code>/</code> menu (“Ask AI to write …” and the <code>/ai</code> actions for the block you are in), the Insert menu’s “Describe a block” and the tooltip.</li><li>If you edit the paragraph while it is thinking, Accept says “out of date” and offers Try again, as in the assistant tab.</li><li>Off until Settings → AI has a key and the feature switched on, like every other assistant control.</li></ul>
+  </section>
+
 
 </div>
 </div>
