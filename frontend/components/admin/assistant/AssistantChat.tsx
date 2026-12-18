@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { RunView } from "../../../lib/agent/reducer";
 import { useAssistantThread } from "./AssistantProvider";
+import ThreadList from "./ThreadList";
 import type { Turn } from "./useAssistant";
 
 const STARTERS = [
@@ -108,7 +109,7 @@ function Bot({ turn, onRetry, onDecide }: { turn: Extract<Turn, { role: "bot" }>
  * is the page's title bar; the panel brings its own and passes none.
  */
 export default function AssistantChat({ header, autoFocus = false }: { header?: ReactNode; autoFocus?: boolean }) {
-  const { turns, busy, send, stop, decide } = useAssistantThread();
+  const { turns, busy, send, stop, decide, historyOpen } = useAssistantThread();
   const [draft, setDraft] = useState("");
   const feed = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -136,8 +137,9 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
   };
 
   return (
-    <div className={`ag-cb${header ? "" : " bare"}`}>
+    <div className={`ag-cb${header ? "" : " bare"}${historyOpen ? " hist" : ""}`}>
       {header}
+      {historyOpen && <ThreadList />}
         <div
           className="fd"
           ref={feed}

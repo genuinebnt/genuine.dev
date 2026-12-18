@@ -1512,11 +1512,11 @@ and `agent_proposals` by `run_id`, so there is one source of truth.
 list loads in pages; sends are optimistic; the step lines and proposal cards come from the same stream the editor uses; thread search
 uses an index, not a scan.
 
-- [ ] P1 Migration for the new conversation and message columns; old chat keeps working until its replacement lands, then the old endpoint is deleted
+- [ ] P1 Migration for the new conversation and message columns; old chat keeps working until its replacement lands, then the old endpoint is deleted — partial, not ticked (2026-12-18): migration 0082 adds new tables `agent_threads` and `agent_thread_turns` instead of altering `ai_conversations`; the old ⌘K chat is untouched and not yet replaced, so the decision to alter or replace the old tables is still open
 - [ ] P1 Thread model in the API: send (starts or continues a run), stream with resumable event numbers, queue, stop; `ai/chat.rs` replaced, not kept beside it
 - [ ] P1 Editor assistant tab as a thread view: transcript, step lines, proposal cards, composer with mentions and modes
-- [ ] P1 Board approved: Assistant page, quick ask, composer states (running, queued, error, cap reached, offline)
-- [ ] P2 Assistant page: history list, search, pin, archive, rename, delete with undo, export
+- [ ] P1 Board approved: Assistant page, quick ask, composer states (running, queued, error, cap reached, offline) — partial, not ticked: drawn, owner approval not recorded; history is board section 38 (2026-12-18)
+- [ ] P2 Assistant page: history list, search, pin, archive, rename, delete with undo, export — partial, not ticked (2026-12-18): history list with search (title, question or answer, `ilike`, not full-text), pin, rename, archive with Undo and an Archived tab, built on the page and in the panel (board section 38); a follow-up remembers the thread's finished turns (last 12, ≤24 000 characters). NOT built: delete (Trash, §54), export, filter by post or series, paging past 200, full-text index
 - [ ] P2 Edit and resend, regenerate, branch navigator; context drawer with removable items and token meter
 - [ ] P2 ⌘K quick ask promoted to a thread; legacy conversations shown read-only in the list
 - [ ] P3 Slash commands from the action registry; attachments (image); handle chips; "this was wrong" to eval candidate

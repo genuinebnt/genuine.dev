@@ -43,7 +43,7 @@ export default function FloatingAssistant() {
   const press = useRef<{ pointer: Point; origin: Point; moved: boolean } | null>(null);
   const frame = useRef<number | null>(null);
   const opener = useRef<HTMLElement | null>(null);
-  const { busy, turns } = useAssistantThread();
+  const { busy, turns, thread, historyOpen, setHistoryOpen } = useAssistantThread();
 
   // What the owner left: state and place per browser.
   useEffect(() => {
@@ -211,8 +211,11 @@ export default function FloatingAssistant() {
               ⋮⋮
             </button>
             <Spark />
-            <b>Assistant</b>
+            <b className="ttl">{thread?.title ?? "Assistant"}</b>
             <span className="sp" />
+            <button type="button" className={historyOpen ? "on" : ""} aria-label="Conversations" aria-expanded={historyOpen} data-tip="Conversations" onClick={() => setHistoryOpen(!historyOpen)}>
+              ☰
+            </button>
             <button
               type="button"
               className={state.pinned ? "on" : ""}

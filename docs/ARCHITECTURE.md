@@ -162,6 +162,7 @@ erDiagram
     review_links ||--o{ review_comments : "collects"
     documents ||--o{ discover_question_asks : "nearest page of a reader's question (ADR-061)"
     agent_runs ||--o{ agent_run_steps : "one row per event, in order (ADR-110, migration 0080)"
+    agent_threads ||--o{ agent_thread_turns : "one row per question and answer, a turn is a run (migration 0082)"
 
     documents {
         uuid id PK

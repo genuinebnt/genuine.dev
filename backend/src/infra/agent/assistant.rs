@@ -194,12 +194,15 @@ pub struct Assistant {
 }
 
 impl Assistant {
-    /// The messages that open a run for `audience`'s `prompt`.
-    pub fn opening(audience: Audience, prompt: &str) -> Vec<Message> {
-        vec![
-            Message::text(Role::System, audience.system_prompt()),
-            Message::text(Role::User, prompt),
-        ]
+    /// The messages that open a run for `audience`'s `prompt`, after the `earlier` questions and answers of its thread.
+    pub fn opening(audience: Audience, earlier: &[(String, String)], prompt: &str) -> Vec<Message> {
+        let mut messages = vec![Message::text(Role::System, audience.system_prompt())];
+        for (question, answer) in earlier {
+            messages.push(Message::text(Role::User, question.as_str()));
+            messages.push(Message::text(Role::Assistant, answer.as_str()));
+        }
+        messages.push(Message::text(Role::User, prompt));
+        messages
     }
 }
 

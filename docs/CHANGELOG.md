@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent: conversations (history, follow-ups that remember)
+- Every assistant question now belongs to a conversation. Migration 0082 adds `agent_threads` and `agent_thread_turns` (new tables only; the run log stays the source of truth for what a run did, a turn keeps your question and the answer text). `POST /api/admin/agent/runs` takes an optional `thread`, returns its id in `x-thread-id`, and a follow-up sends the thread's last 12 finished turns (at most 24 000 characters, oldest dropped first) so the model remembers them. A stopped or failed turn is not replayed: half an answer would read as the assistant's own words.
+- New owner-only routes: list and search (`GET /admin/agent/threads?q=&archived=`), read one, and `PATCH` to rename, pin or archive. The access test now walks GET and PATCH routes as well as POST.
+- History on the Assistant page and in the floating panel: search across titles, questions and answers, pinned first, grouped by day, rename, archive with Undo and an Archived tab. Board section 38. Checked in a browser against a live model: a number told in turn one was remembered in turn three, reopened after a reload.
+- Not built: delete and Trash, export, filter by post, full-text index (search is `ilike`), edit and resend, branches. Plan §41 items stay unticked with notes.
+
 ## 2026-12-18 — Agent: floating assistant panel in the admin shell
 - A launcher (with a count of questions waiting for you) opens a compact or expanded panel above every admin page, from board section 31. Drag it by the grip, it settles against an edge within 24 px; pin it to keep it across pages, unpin and it returns to the launcher; ⌘⇧A opens or focuses, Esc minimises (not while a run is going), arrows move it, Home puts it back. On phones it is a bottom sheet. It hides itself when the assistant is off in Settings → AI, and on the Assistant page itself.
 - It shows the same thread as the Assistant page: the chat is one component (`AssistantChat`) over one thread held in the admin shell (`AssistantProvider`). The state machine is plain data in `lib/floating/panel.ts` (21 tests, including "restoring twice changes nothing", which a React dev remount exposed). `placement.ts` moved to the shared `lib/floating/`; the Companion imports it from there.

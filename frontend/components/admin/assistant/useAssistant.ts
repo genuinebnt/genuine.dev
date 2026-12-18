@@ -3,12 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AgentRefused, cancelRun, decideCall, sendToolResult, startRun } from "../../../lib/agent/client";
 import { emptyView, reduce, type Action, type RunView } from "../../../lib/agent/reducer";
+import { getThread, viewFromStored } from "../../../lib/agent/threads";
 
 export type Turn = { id: number; role: "me"; text: string } | { id: number; role: "bot"; prompt: string; view: RunView };
 
 /** The chat's state: the turns so far, and the one run that may be going. */
 export function useAssistant() {
   const [turns, setTurns] = useState<Turn[]>([]);
+  const [thread, setThread] = useState<{ id: string; title: string } | null>(null);
+  /** Counts up whenever the list of conversations changed, so an open list knows to load again. */
+  const [listVersion, setListVersion] = useState(0);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const threadId = useRef<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const nextId = useRef(1);
   const active = useRef<{ turn: number; run?: string } | null>(null);
@@ -33,7 +39,15 @@ export function useAssistant() {
       abort.current = controller;
       try {
         await startRun(
-          text,
+          {
+            prompt: text,
+            thread: threadId.current,
+            onThread: (id) => {
+              threadId.current = id;
+              setThread((current) => current ?? { id, title: text.split("\n")[0].slice(0, 80) });
+              setListVersion((n) => n + 1);
+            },
+          },
           (frame) => {
             if (frame.t === "started" && active.current) active.current.run = frame.run;
             apply(bot, frame);
@@ -57,6 +71,7 @@ export function useAssistant() {
       } finally {
         active.current = null;
         abort.current = null;
+        setListVersion((n) => n + 1);
       }
     },
     [apply],
@@ -82,6 +97,46 @@ export function useAssistant() {
   // Leaving the page closes the stream, which stops the run on the server.
   useEffect(() => () => abort.current?.abort(), []);
 
+  /** Starts a new conversation. Not while a run is going: that run belongs to this one. */
+  const newChat = useCallback(() => {
+    if (active.current) return;
+    threadId.current = null;
+    setThread(null);
+    setTurns([]);
+    setHistoryOpen(false);
+  }, []);
+
+  /** Shows a stored conversation; the next message continues it. */
+  const openThread = useCallback(async (id: string) => {
+    if (active.current) return;
+    const detail = await getThread(id);
+    if (active.current) return;
+    threadId.current = detail.id;
+    setThread({ id: detail.id, title: detail.title });
+    const loaded: Turn[] = detail.turns_list.flatMap((stored): Turn[] => {
+      const me = nextId.current++;
+      const bot = nextId.current++;
+      return [
+        { id: me, role: "me", text: stored.prompt },
+        { id: bot, role: "bot", prompt: stored.prompt, view: viewFromStored(stored) },
+      ];
+    });
+    setTurns(loaded);
+    setHistoryOpen(false);
+  }, []);
+
+  /** The open conversation was renamed, archived or removed elsewhere (the list). */
+  const changed = useCallback((id: string, title?: string, gone?: boolean) => {
+    if (threadId.current === id) {
+      if (gone) {
+        threadId.current = null;
+        setThread(null);
+        setTurns([]);
+      } else if (title) setThread({ id, title });
+    }
+    setListVersion((n) => n + 1);
+  }, []);
+
   const busy = turns.some((turn) => turn.role === "bot" && turn.view.status === "streaming");
-  return { turns, busy, send, stop, decide };
+  return { turns, busy, send, stop, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen };
 }

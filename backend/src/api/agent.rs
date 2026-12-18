@@ -10,10 +10,10 @@ use agent_runtime::hub::{DeliverError, Hub};
 use axum::Json;
 use axum::Router;
 use axum::body::{Body, Bytes};
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::Response;
-use axum::routing::post;
+use axum::routing::{get, post};
 use serde::Deserialize;
 use serde_json::Value;
 use sqlx::PgPool;
@@ -24,6 +24,7 @@ use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::domain::AiFeature;
 use crate::infra::agent::assistant::{self, Assistant, Audience};
+use crate::infra::agent::threads::{self, Ending, Patch};
 use crate::infra::ai_usage;
 
 const MAX_PROMPT_CHARS: usize = 4_000;
@@ -34,6 +35,8 @@ const START: &str = "/admin/agent/runs";
 const CANCEL: &str = "/admin/agent/runs/{id}/cancel";
 const DECISION: &str = "/admin/agent/runs/{id}/decision";
 const TOOL_RESULT: &str = "/admin/agent/runs/{id}/tool_result";
+const THREADS: &str = "/admin/agent/threads";
+const THREAD: &str = "/admin/agent/threads/{id}";
 
 /// The assistant's routes.
 pub fn routes() -> Router<AppState> {
@@ -42,11 +45,56 @@ pub fn routes() -> Router<AppState> {
         .route(CANCEL, post(cancel))
         .route(DECISION, post(decision))
         .route(TOOL_RESULT, post(tool_result))
+        .route(THREADS, get(list_threads))
+        .route(THREAD, get(show_thread).patch(update_thread))
 }
 
 #[derive(Deserialize)]
 pub struct StartReq {
     prompt: String,
+    /// The conversation to continue; a new one starts when it is left out.
+    thread: Option<Uuid>,
+}
+
+/// Names the conversation a run belongs to, so the client can continue it.
+const THREAD_HEADER: &str = "x-thread-id";
+
+/// Collects what a run says so the thread keeps the answer, and records how the turn ended. Dropped before the stream's
+/// last frame (the owner closed the tab, pressed Stop), it records the turn as stopped with what was said so far.
+struct TurnRecorder {
+    pool: PgPool,
+    run: Uuid,
+    said: String,
+    ended: bool,
+}
+
+impl TurnRecorder {
+    fn hear(&mut self, frame: &Frame) {
+        match frame {
+            Frame::Text { text } => self.said.push_str(text),
+            Frame::Finished { .. } => self.end(Ending::Finished),
+            Frame::Failed { .. } => self.end(Ending::Failed),
+            _ => {}
+        }
+    }
+
+    fn end(&mut self, ending: Ending) {
+        if std::mem::replace(&mut self.ended, true) {
+            return;
+        }
+        let (pool, run, said) = (self.pool.clone(), self.run, std::mem::take(&mut self.said));
+        tokio::spawn(async move {
+            if let Err(error) = threads::end_turn(&pool, run, &said, ending).await {
+                tracing::error!(%error, "a conversation turn could not be closed");
+            }
+        });
+    }
+}
+
+impl Drop for TurnRecorder {
+    fn drop(&mut self) {
+        self.end(Ending::Stopped);
+    }
 }
 
 /// Starts a run and streams it as lines of JSON, one [`Frame`] per line. Closing the connection stops the run.
@@ -70,12 +118,25 @@ pub async fn start(
     let Assistant { runtime, config } =
         assistant::assemble(&pool, &settings, Audience::Admin).await?;
 
+    let (thread, earlier) = match req.thread {
+        Some(thread) => {
+            if !threads::exists(&pool, thread).await? {
+                return Err(ApiError::NotFound);
+            }
+            (thread, threads::context(&pool, thread).await?)
+        }
+        None => (
+            threads::create(&pool, &threads::title_from(prompt)).await?,
+            Vec::new(),
+        ),
+    };
     let run = RunId(Uuid::now_v7());
+    threads::begin_turn(&pool, thread, run.0, prompt).await?;
     let watch = hub
         .launch(
             runtime,
             run,
-            Assistant::opening(Audience::Admin, prompt),
+            Assistant::opening(Audience::Admin, &earlier, prompt),
             config,
             |fault| {
                 tracing::error!(error = %fault, "an assistant run could not be driven");
@@ -84,12 +145,22 @@ pub async fn start(
         // A fresh time-ordered id cannot already be live.
         .ok_or(ApiError::Internal)?;
 
-    let lines = futures_util::stream::unfold(Some(watch), |state| async move {
-        let mut watch = state?;
+    let recorder = TurnRecorder {
+        pool: pool.clone(),
+        run: run.0,
+        said: String::new(),
+        ended: false,
+    };
+    let lines = futures_util::stream::unfold(Some((watch, recorder)), |state| async move {
+        let (mut watch, mut recorder) = state?;
         let frame = watch.next().await?;
+        recorder.hear(&frame);
         let last = matches!(frame, Frame::Finished { .. } | Frame::Failed { .. });
         let line = Bytes::from(frame.to_line());
-        Some((Ok::<_, Infallible>(line), (!last).then_some(watch)))
+        Some((
+            Ok::<_, Infallible>(line),
+            (!last).then_some((watch, recorder)),
+        ))
     });
 
     let mut response = Response::new(Body::from_stream(lines));
@@ -100,7 +171,74 @@ pub async fn start(
     );
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     headers.insert("x-accel-buffering", HeaderValue::from_static("no"));
+    if let Ok(value) = HeaderValue::from_str(&thread.to_string()) {
+        headers.insert(THREAD_HEADER, value);
+    }
     Ok(response)
+}
+
+#[derive(Deserialize)]
+pub struct ListQuery {
+    q: Option<String>,
+    #[serde(default)]
+    archived: bool,
+}
+
+/// The owner's conversations, pinned first, then latest first.
+pub async fn list_threads(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Query(query): Query<ListQuery>,
+) -> Result<Json<Vec<threads::ThreadRow>>, ApiError> {
+    Ok(Json(
+        threads::list(&pool, query.q.as_deref(), query.archived).await?,
+    ))
+}
+
+#[derive(serde::Serialize)]
+pub struct ThreadView {
+    #[serde(flatten)]
+    thread: threads::ThreadRow,
+    turns_list: Vec<threads::TurnRow>,
+}
+
+/// One conversation with all its turns.
+pub async fn show_thread(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<ThreadView>, ApiError> {
+    let (thread, turns_list) = threads::get(&pool, id).await?.ok_or(ApiError::NotFound)?;
+    Ok(Json(ThreadView { thread, turns_list }))
+}
+
+#[derive(Deserialize)]
+pub struct PatchReq {
+    title: Option<String>,
+    pinned: Option<bool>,
+    archived: Option<bool>,
+}
+
+/// Renames, pins or archives a conversation.
+pub async fn update_thread(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+    Json(req): Json<PatchReq>,
+) -> Result<StatusCode, ApiError> {
+    if req.title.as_deref().is_some_and(|t| t.trim().is_empty()) {
+        return Err(ApiError::BadRequest("a title must not be empty".into()));
+    }
+    let patch = Patch {
+        title: req.title,
+        pinned: req.pinned,
+        archived: req.archived,
+    };
+    if threads::update(&pool, id, patch).await? {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
 }
 
 fn delivered(result: Result<(), DeliverError>) -> Result<StatusCode, ApiError> {
@@ -186,17 +324,24 @@ pub async fn tool_result(
 #[cfg(test)]
 mod tests {
     use axum::body::Body;
-    use axum::http::{Request, StatusCode};
+    use axum::http::{Method, Request, StatusCode};
     use tower::ServiceExt;
 
     use super::*;
 
     const RUN: &str = "00000000-0000-0000-0000-000000000001";
 
-    fn paths() -> Vec<String> {
-        [START, CANCEL, DECISION, TOOL_RESULT]
-            .iter()
-            .map(|path| path.replace("{id}", RUN))
+    fn paths() -> Vec<(Method, String)> {
+        let posts = [START, CANCEL, DECISION, TOOL_RESULT].map(|p| (Method::POST, p));
+        let others = [
+            (Method::GET, THREADS),
+            (Method::GET, THREAD),
+            (Method::PATCH, THREAD),
+        ];
+        posts
+            .into_iter()
+            .chain(others)
+            .map(|(method, path)| (method, path.replace("{id}", RUN)))
             .collect()
     }
 
@@ -205,8 +350,11 @@ mod tests {
         routes().with_state(AppState::new(pool))
     }
 
-    async fn status(app: &Router, path: &str, token: Option<&str>) -> StatusCode {
-        let mut request = Request::post(path).header("content-type", "application/json");
+    async fn status(app: &Router, method: &Method, path: &str, token: Option<&str>) -> StatusCode {
+        let mut request = Request::builder()
+            .method(method.clone())
+            .uri(path)
+            .header("content-type", "application/json");
         if let Some(token) = token {
             request = request.header("authorization", format!("Bearer {token}"));
         }
@@ -221,16 +369,16 @@ mod tests {
     #[tokio::test]
     async fn every_assistant_route_refuses_a_request_without_a_valid_owner_token() {
         let app = app().await;
-        for path in paths() {
+        for (method, path) in paths() {
             assert_eq!(
-                status(&app, &path, None).await,
+                status(&app, &method, &path, None).await,
                 StatusCode::UNAUTHORIZED,
-                "{path} with no token"
+                "{method} {path} with no token"
             );
             assert_eq!(
-                status(&app, &path, Some("forged")).await,
+                status(&app, &method, &path, Some("forged")).await,
                 StatusCode::UNAUTHORIZED,
-                "{path} with a forged token"
+                "{method} {path} with a forged token"
             );
         }
     }

@@ -24,18 +24,24 @@ async function refusal(res: Response): Promise<AgentRefused> {
 }
 
 /**
- * Starts a run and hands each frame to `onFrame` as it arrives. Not retried on a network error: a second send would be a
+ * Starts a run (the next turn of `thread`, or of a new conversation) and hands each frame to `onFrame` as it arrives. Not retried on a network error: a second send would be a
  * second run. Aborting `signal` closes the stream, which tells the server to stop the run.
  */
-export async function startRun(prompt: string, onFrame: (frame: Frame) => void, signal: AbortSignal): Promise<void> {
+export async function startRun(
+  request: { prompt: string; thread: string | null; onThread: (thread: string) => void },
+  onFrame: (frame: Frame) => void,
+  signal: AbortSignal,
+): Promise<void> {
   const res = await fetch(`${API}/api/admin/agent/runs`, {
     method: "POST",
     headers: headers(),
-    body: JSON.stringify({ prompt }),
+    body: JSON.stringify({ prompt: request.prompt, thread: request.thread }),
     signal,
     cache: "no-store",
   });
   if (!res.ok || !res.body) throw await refusal(res);
+  const thread = res.headers.get("x-thread-id");
+  if (thread) request.onThread(thread);
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   for (;;) {

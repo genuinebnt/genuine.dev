@@ -1,17 +1,25 @@
 "use client";
 
 import AssistantChat from "./AssistantChat";
+import { useAssistantThread } from "./AssistantProvider";
 
-/** The Assistant page: the one thread, full width, with its title bar. */
+/** The Assistant page: the open conversation, full width, with its title bar and the history of the others. */
 export default function Assistant() {
+  const { thread, historyOpen, setHistoryOpen, newChat, busy, turns } = useAssistantThread();
   return (
     <div className="ag-page">
       <AssistantChat
         header={
           <div className="hd">
-            <b>Assistant</b>
+            <button type="button" className="hbtn" aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>
+              ☰ History
+            </button>
+            <b className="ttl">{thread?.title ?? "New chat"}</b>
             <span className="sp" />
             <span className="ag-cnt">Reads your published posts. It cannot change, publish or send anything.</span>
+            <button type="button" className="hbtn go" onClick={newChat} disabled={busy || turns.length === 0}>
+              New chat
+            </button>
           </div>
         }
       />

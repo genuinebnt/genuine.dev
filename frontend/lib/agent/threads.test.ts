@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { groupThreads, viewFromStored, type StoredTurn, type ThreadSummary } from "./threads";
+
+const thread = (id: string, updated_at: string, pinned = false): ThreadSummary => ({ id, title: id, pinned, archived: false, turns: 1, updated_at });
+
+describe("groupThreads", () => {
+  const now = new Date(2026, 11, 18, 15, 0);
+
+  it("puts pinned threads first whatever their age, then groups by the day of the last turn", () => {
+    const groups = groupThreads(
+      [
+        thread("old-pinned", new Date(2026, 10, 1).toISOString(), true),
+        thread("today", new Date(2026, 11, 18, 9, 0).toISOString()),
+        thread("yesterday", new Date(2026, 11, 17, 23, 0).toISOString()),
+        thread("this-week", new Date(2026, 11, 13, 12, 0).toISOString()),
+        thread("long-ago", new Date(2026, 8, 1).toISOString()),
+      ],
+      now,
+    );
+
+    expect(groups.map((g) => [g.label, g.threads.map((t) => t.id)])).toEqual([
+      ["Pinned", ["old-pinned"]],
+      ["Today", ["today"]],
+      ["Yesterday", ["yesterday"]],
+      ["Last 7 days", ["this-week"]],
+      ["Earlier", ["long-ago"]],
+    ]);
+  });
+
+  it("leaves out groups with nothing in them", () => {
+    expect(groupThreads([thread("a", new Date(2026, 11, 18, 1, 0).toISOString())], now).map((g) => g.label)).toEqual(["Today"]);
+  });
+});
+
+describe("viewFromStored", () => {
+  const stored = (status: StoredTurn["status"], answer: string | null): StoredTurn => ({ run_id: "r1", prompt: "q", answer, status, created_at: "2026-12-18T10:00:00Z" });
+
+  it("shows a finished turn as done with its answer", () => {
+    expect(viewFromStored(stored("finished", "hello"))).toMatchObject({ status: "done", text: "hello", runId: "r1" });
+  });
+
+  it("shows a turn cut off with the page as stopped, never as still going", () => {
+    expect(viewFromStored(stored("running", null))).toMatchObject({ status: "stopped", text: "" });
+    expect(viewFromStored(stored("stopped", "half"))).toMatchObject({ status: "stopped", text: "half" });
+  });
+
+  it("says a failed turn failed", () => {
+    expect(viewFromStored(stored("failed", "")).status).toBe("failed");
+  });
+});

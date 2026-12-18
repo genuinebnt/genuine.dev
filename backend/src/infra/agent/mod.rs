@@ -3,6 +3,7 @@
 
 pub mod assistant;
 pub mod site_pack;
+pub mod threads;
 
 use agent_model_rig::RigModel;
 use agent_store_postgres::{PgLedger, PgRunStore};

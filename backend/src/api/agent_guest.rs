@@ -114,7 +114,7 @@ pub async fn ask(
         .launch(
             runtime,
             run,
-            Assistant::opening(Audience::Guest, question),
+            Assistant::opening(Audience::Guest, &[], question),
             config,
             |fault| tracing::error!(error = %fault, "a guest run could not be driven"),
         )
