@@ -798,6 +798,20 @@
       position: relative;
       &::before { content: ""; position: absolute; inset-inline-start: 50%; inset-block-start: 50%; inline-size: max(100%, 44px); block-size: max(100%, 44px); translate: -50% -50%; }
     }
+    // Find and replace and the palette: the fields and rows are the size of a fingertip; the three toggles sit side by side, so they grow instead of overlapping hit areas.
+    .cpe-rep {
+      .fbar .ib { inline-size: 40px; block-size: 40px; }
+      .sin { block-size: 44px; }
+      .sin .tg button { inline-size: 36px; block-size: 36px; }
+      :is(.hit, .f) { min-block-size: 44px; }
+      .hit { align-items: center; }
+    }
+    .cpe-pal .r { block-size: 44px; }
+  }
+  .ed-ws :is(.cpe-steplist li button, .cpe-files button) { min-block-size: 44px; }
+  .ed-dialog {
+    .cpe-imp-files .f { min-block-size: 44px; .k-check { flex: 1; align-self: stretch; } }
+    .cpe-imp-clash button { min-block-size: 44px; padding-inline: 14px; }
   }
 }
 

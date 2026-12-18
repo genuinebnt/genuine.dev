@@ -109,10 +109,12 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
     setCodebaseUi({ importing: true });
   };
   const dropOnTree = (data: DataTransfer) => {
-    void sourceFromDrop(data).then(async (source) => {
-      if (!source || source.files.length === 0) return setProblem("Nothing to read in that drop. Drop a folder, a .zip or a .code-workspace.");
-      startImport({ source, analysis: await analyse(source, null) });
-    }, (e: unknown) => setProblem(e instanceof Error ? e.message : "That could not be read."));
+    void sourceFromDrop(data)
+      .then(async (source) => {
+        if (!source || source.files.length === 0) return setProblem("Nothing to read in that drop. Drop a folder, a .zip or a .code-workspace.");
+        startImport({ source, analysis: await analyse(source, null) });
+      })
+      .catch((e: unknown) => setProblem(e instanceof Error ? e.message : "That could not be read."));
   };
 
   /** Moves a file or folder into a folder (drag in the explorer, "Move to…" in the palette); tabs and the open file follow. */
@@ -243,6 +245,8 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
         className={`cpe cp${replacing ? " finding" : ""}`}
         contentEditable={false}
         onKeyDown={(event) => {
+          // The import dialog is a portal: React bubbles its keys here, and stopping them would keep Escape from reaching the dialog's own listener.
+          if (!event.currentTarget.contains(event.target as Node)) return;
           // The editor beneath must not act on keys typed here; undo and redo, which it would, are still its own.
           event.stopPropagation();
           const mod = event.metaKey || event.ctrlKey;

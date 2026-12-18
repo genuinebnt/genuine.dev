@@ -44,6 +44,7 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
     const turn = ++latest.current;
     if (!next || next.files.length === 0) {
       setError("Nothing to read there. Drop a folder, a .zip or a .code-workspace.");
+      setBusy(false);
       return;
     }
     setBusy(true);

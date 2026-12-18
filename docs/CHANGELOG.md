@@ -11,6 +11,7 @@ code changes both go here so the history is complete.
 - **`.code-workspace`** (`workspace.ts`, `jsonc.ts`): the folders it lists are offered and the chosen one becomes the project root.
 - **Zip reader** (`unzip.ts`): stored and deflated entries through `DecompressionStream`; unsafe names skipped, an entry that inflates far past its size refused, a repository zip's single wrapping folder taken off.
 - **Limits stay yours**: files are ticked in reading order only while they fit 24 files and 64 KB, documents start unticked, over the limit the button reads "Choose which to keep" and nothing is trimmed. Names that clash are asked about (keep both, replace, skip). One undo step.
+- Review pass (screenshots at 1300 and 390 px, dark and light): Esc closes the import dialog (the block's key handler no longer swallows keys that bubble from a portal); an empty drop no longer leaves the dialog on "Reading…"; a failed read after a drop shows its message; the palette scrolls the highlighted row into view; unticked replace hits reset when Match case, Whole word or Regex change; touch targets of the replace panel, palette, import dialog and Block tab lists are 44px on a coarse pointer.
 - Not built: import from a public GitHub address (the board marks it optional; it needs the server's GitHub client).
 
 ## 2026-12-18 — Code projects: steps list, find and replace, command palette, move by drag (step CP3d, part 2)
