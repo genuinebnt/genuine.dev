@@ -868,7 +868,16 @@ fn icon_svg(svg: &str) -> String {
 /// `:::icon-cards accent` tints the icons with the page accent, which is what
 /// separates a single "Currently" card from a list of equal-weight ones.
 fn render_icon_cards(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
-    let accent = block.arg.trim() == "accent";
+    let flag = block.arg.trim();
+    let accent = flag == "accent";
+    if !flag.is_empty() && !accent {
+        diagnostics.push(Diagnostic {
+            line: block.line,
+            message: format!(
+                "icon-cards takes no argument other than `accent`, so `{flag}` has no effect"
+            ),
+        });
+    }
     let mut cards = String::new();
 
     for (offset, raw) in block.body.lines().enumerate() {
@@ -2201,6 +2210,18 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         assert!(out.html.contains("Systems programming"));
         assert!(out.html.contains("Lock-free concurrency."));
         assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+    }
+
+    #[test]
+    fn an_unknown_icon_cards_flag_is_reported_instead_of_ignored() {
+        let md = ":::icon-cards blue\nclock | Now | Building.\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(
+            out.diagnostics
+                .iter()
+                .any(|d| d.message.contains("`blue` has no effect"))
+        );
+        assert!(!out.html.contains("is-accent"));
     }
 
     #[test]

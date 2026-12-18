@@ -18,7 +18,7 @@
   font-weight: 600;
 }
 // Comment moderation list (/admin/comments)
-.cm-list { padding: 4px 16px; gap: 0; }
+.cm-mod-list { padding: 4px 16px; gap: 0; }
 .cm-row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line2); }
 .cm-row:first-child { border-top: 0; }
 .cm-av { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--raise); border: 1px solid var(--line); font: 600 11px var(--mono); color: var(--mut); }

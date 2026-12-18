@@ -196,7 +196,8 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
 .k-ty { color: var(--ty); }
 .k-fn { color: var(--fn); }
 .k-str { color: var(--str); }
-.k-num { color: var(--num); }
+// `k-num` is also the kit's mono label (_kit.scss), so the number token only colours inside code.
+:is(pre, code) .k-num { color: var(--num); }
 .k-mac { color: var(--mac); }
 .k-lt { color: var(--lt); }
 .k-com { color: var(--com); font-style: italic; }

@@ -67,7 +67,7 @@ export default function AdminCommentsPage() {
           <p>Comments left on posts show up here for review, and ring the bell when they arrive.</p>
         </div>
       ) : (
-        <section className="ly-pn cm-list">
+        <section className="ly-pn cm-mod-list">
           {rows.map((c) => (
             <div key={c.id} className="cm-row">
               <span className="cm-av" aria-hidden>
