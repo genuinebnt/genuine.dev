@@ -4,6 +4,18 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-17 — Screenshot sweep: layout and code fixes
+Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in both themes and checked for console errors, failed requests and sideways overflow.
+- **A fence inside `:::details`, `:::callout`, `:::aside` or `:::quote` is now drawn as the code block** (filename, copy button, line numbers, scroll, run button). The body went through plain `markdown_to_html`, so it was a bare `<pre>` that ran past the card and was cut off at the screen edge. Bodies are parsed with the same directive parser as the page, so nested lines, run numbers and diagnostics stay the author's lines. `RENDERER_VERSION` 9 re-renders stored posts.
+- **Topic page's "Start with …" button** ends a long title in an ellipsis; it was clipped on both sides (`.k-btn-label`).
+- **Phone tier two** scrolls the current tab into view again once the counts and the mono font have widened the tabs; it only ran once, before they landed.
+- **Notifications tiles** no longer clip "SCHEDULED" and "AI BUDGET" on phones; **Settings > Appearance accent swatches** wrap instead of pushing the page sideways at 360 px.
+- **Post tables and the code-project tab strip** use `overscroll-behavior-x: contain`: with `contain` on both axes a sideways-only scroller swallowed the vertical wheel (`scrollChaining` test was red).
+- **`npm audit` was red** (critical `cross-spawn`, high `dompurify`, both transitive): `npm audit fix` bumped the lockfile only, patch-level (`dompurify`, `cross-spawn`, `typescript-eslint`, `semver`); lint, types, tests and build pass on it.
+- **Backend test `sample_content_and_backup`** expected the 25 sample posts to carry the article covers that `seed_covers` withdraws on every start (since 2026-11-02); it now asserts they start without one and that an owner's own pick survives a re-run. Master never reached it because its frontend job failed first.
+- **CI sandbox step** pulled both images with one `docker pull` call, which the runner's Docker now refuses; it pulls them one by one.
+- **Analytics > Server** reads the host uptime from seconds (`shortSpan`) instead of calling `Date.now()` in render (lint was red); the editor's command listener lists `setTypewriter`.
+
 ## 2026-12-18 — Code projects: the typed project model and command set (step CP3a)
 - **`lib/codeProject/model.ts`, `commands.ts`, `edit.ts`, `problems.ts`**: the pure model of a project (files, steps, entry, title) and every command the explorer, keyboard and agent will send: create, rename and move (rewriting step paths and the entry), duplicate, delete (removing the steps that name the file and saying so), set text (steps and markers follow inserted and deleted lines), language, markers, title, entry, import with skip, replace or rename, and add, edit, move and remove step. Same path and size rules as the renderer; a refused command changes nothing; a batch applies whole or not at all, so it is one undo entry.
 - **Checks**: `checkProject` lists what the renderer would report (steps past the end of their file or naming a missing one, markers past the end, limits) and each fixable row carries its Fix as a command.

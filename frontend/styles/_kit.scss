@@ -271,8 +271,10 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 .k-btn {
   height: 36px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   border-radius: 4px; border: 1px solid var(--line); background: none; color: var(--fg); font-size: 13px; font-weight: 500;
-  white-space: nowrap; text-decoration: none; cursor: pointer;
+  white-space: nowrap; text-decoration: none; cursor: pointer; max-width: 100%;
   transition: border-color 0.2s, background 0.2s, transform 0.2s var(--ease), box-shadow 0.25s;
+  // A label that can be longer than the screen (a post title) ends in an ellipsis instead of being clipped on both sides.
+  .k-btn-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   &:hover { border-color: var(--mut); transform: translateY(-1px); }
   &:active { transform: scale(0.98); }
   // The board's full-size `.btn`, for a page's main call to action.

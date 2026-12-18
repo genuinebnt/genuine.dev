@@ -257,7 +257,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     };
     window.addEventListener(EDITOR_COMMAND_EVENT, onCommand);
     return () => window.removeEventListener(EDITOR_COMMAND_EVENT, onCommand);
-  }, [session, persist, fields.status]);
+  }, [session, persist, fields.status, setTypewriter]);
 
   // ⌘K's "insert into the post" (utility answers and block templates).
   useEffect(() => {

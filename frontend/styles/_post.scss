@@ -203,7 +203,7 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
 
 // Tables and the other directive blocks, as the board draws them.
 .px .tbl-x {
-  margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; overflow-x: auto; overscroll-behavior: contain;
+  margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; overflow-x: auto; overscroll-behavior-x: contain;
   table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
   th { padding: 10px 16px; text-align: left; background: var(--panel); border-bottom: 1px solid var(--line2); font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
   td { padding: 10px 16px; border-bottom: 1px solid var(--line2); color: var(--mut); }

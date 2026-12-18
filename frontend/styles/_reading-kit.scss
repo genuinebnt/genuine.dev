@@ -645,7 +645,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 }
 .cp-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--inset); }
 .cp-tabs {
-  flex: none; height: 38px; display: flex; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; border-bottom: 1px solid var(--line2); background: var(--panel);
+  flex: none; height: 38px; display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-bottom: 1px solid var(--line2); background: var(--panel);
   &::-webkit-scrollbar { display: none; }
 }
 .cp-tab {

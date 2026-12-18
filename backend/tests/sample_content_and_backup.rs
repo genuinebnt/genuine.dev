@@ -307,7 +307,7 @@ async fn importing_into_a_database_with_writing_never_overwrites_it() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn sample_posts_get_a_cover_once_and_an_owner_edit_keeps_theirs() {
+async fn sample_posts_start_without_a_seeded_cover_and_an_owner_pick_survives_every_start() {
     let (pool, _server) = fresh_database().await;
     seed_control::apply_choice(&pool).await.unwrap();
     let covered = "select count(*) from documents \
@@ -318,21 +318,10 @@ async fn sample_posts_get_a_cover_once_and_an_owner_edit_keeps_theirs() {
     )
     .await;
     assert!(sample_posts >= 25);
-    assert_eq!(count(&pool, covered).await, 25);
+    // The article covers #154 gave them are withdrawn (`seed_covers`): a sample post uses its topic's animation.
+    assert_eq!(count(&pool, covered).await, 0);
 
-    // A deploy before the pick existed: strip a cover and its ledger key, and the next start restores it.
-    sqlx::query("update documents set metadata = metadata - 'cover' where slug = 'raft-leader-election-walkthrough'")
-        .execute(&pool)
-        .await
-        .unwrap();
-    sqlx::query("delete from seeded_items where key = 'cover:raft-leader-election-walkthrough'")
-        .execute(&pool)
-        .await
-        .unwrap();
-    seed_control::apply_choice(&pool).await.unwrap();
-    assert_eq!(count(&pool, covered).await, 25);
-
-    // The owner's own cover survives, and so does their post when their edit lands first.
+    // The owner picks a cover and the withdrawal runs again: it only removes the exact cover that was seeded.
     let repo = PgContentRepository::new(pool.clone());
     let mut edited = repo
         .get_by_slug(&slug("raft-leader-election-walkthrough"))
@@ -341,10 +330,12 @@ async fn sample_posts_get_a_cover_once_and_an_owner_edit_keeps_theirs() {
         .unwrap();
     edited.metadata["cover"] = json!({ "motif": "dist-quorum", "seed": 7 });
     repo.upsert(&edited).await.unwrap();
-    sqlx::query("delete from seeded_items where key = 'cover:raft-leader-election-walkthrough'")
-        .execute(&pool)
-        .await
-        .unwrap();
+    sqlx::query(
+        "delete from seeded_items where key = 'cover-withdrawn:raft-leader-election-walkthrough'",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
     seed_control::apply_choice(&pool).await.unwrap();
     let motif: String = sqlx::query_scalar("select metadata->'cover'->>'motif' from documents where slug = 'raft-leader-election-walkthrough'")
         .fetch_one(&pool)
