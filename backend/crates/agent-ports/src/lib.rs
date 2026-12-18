@@ -232,6 +232,78 @@ pub trait RunStore: Send + Sync {
     fn load(&self, run: RunId) -> impl Future<Output = Result<Vec<StepRecord>, StoreError>> + Send;
 }
 
+/// What a call with an effect came to, as the ledger keeps it so a retry can answer without running the effect again.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "result", rename_all = "snake_case")]
+pub enum Recorded {
+    /// The tool returned.
+    Ok {
+        /// What it returned.
+        output: ToolOutput,
+    },
+    /// The tool failed.
+    Err {
+        /// What kind of failure.
+        class: ToolErrorClass,
+        /// The description for the trace.
+        message: String,
+    },
+}
+
+impl From<&Result<ToolOutput, ToolError>> for Recorded {
+    fn from(result: &Result<ToolOutput, ToolError>) -> Self {
+        match result {
+            Ok(output) => Recorded::Ok {
+                output: output.clone(),
+            },
+            Err(error) => Recorded::Err {
+                class: error.class,
+                message: error.message.clone(),
+            },
+        }
+    }
+}
+
+impl From<Recorded> for Result<ToolOutput, ToolError> {
+    fn from(recorded: Recorded) -> Self {
+        match recorded {
+            Recorded::Ok { output } => Ok(output),
+            Recorded::Err { class, message } => Err(ToolError { class, message }),
+        }
+    }
+}
+
+/// What the ledger knew about a call when the driver asked to run it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Claim {
+    /// Nobody has tried it: the intent is now recorded and the effect may run.
+    Fresh,
+    /// It already finished: answer with what it came to and do not run it.
+    Done(Recorded),
+    /// An earlier attempt recorded the intent and never the result, so the effect may or may not have happened.
+    InDoubt,
+}
+
+/// Why a ledger operation failed.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("the ledger failed: {0}")]
+pub struct LedgerError(pub String);
+
+/// The side-effect ledger (plan §22): intent is written before an effect and the outcome after, so a retry, a resume or
+/// a replay never does the effect twice. Reads are not ledgered.
+pub trait Ledger: Send + Sync {
+    /// Records the intent to run `key` if it is new, and says what is known: [`Claim::Fresh`] to the one caller that
+    /// recorded it, and what happened since to every caller after.
+    fn claim<'a>(&'a self, key: &'a str) -> BoxFuture<'a, Result<Claim, LedgerError>>;
+
+    /// Records what `key` came to. Recording it again changes nothing.
+    fn finish<'a>(
+        &'a self,
+        key: &'a str,
+        outcome: &'a Recorded,
+    ) -> BoxFuture<'a, Result<(), LedgerError>>;
+}
+
 /// The answer to "may this model call go ahead?", asked before every model call (plan §13).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Admit {

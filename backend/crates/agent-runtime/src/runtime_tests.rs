@@ -17,8 +17,8 @@ use agent_ports::{
     ModelResponse, RunStore, Tool, ToolContext, ToolError, ToolOutput,
 };
 use agent_testkit::{
-    FakeClock, FnTool, InMemoryRunStore, RecordingSink, ScriptedAdmission, ScriptedInbox,
-    ScriptedModel, descriptor,
+    FakeClock, FnTool, InMemoryLedger, InMemoryRunStore, RecordingSink, ScriptedAdmission,
+    ScriptedInbox, ScriptedModel, descriptor,
 };
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -934,4 +934,121 @@ async fn a_tool_with_an_effect_that_was_in_flight_at_the_crash_is_not_run_again(
         tool_result_parts(&finished.messages)[0].1["error"],
         "unavailable"
     );
+}
+
+fn counting_effect(runs: &Arc<AtomicUsize>) -> Arc<dyn Tool> {
+    let seen = runs.clone();
+    Arc::new(FnTool::new(
+        descriptor("propose_edit", EffectClass::Propose, Site::Server),
+        move |_| {
+            seen.fetch_add(1, Ordering::SeqCst);
+            Ok(ToolOutput::content(json!({ "proposal": 1 })))
+        },
+    ))
+}
+
+#[tokio::test]
+async fn with_a_ledger_a_call_that_already_finished_answers_from_the_record_and_runs_once() {
+    let runs = Arc::new(AtomicUsize::new(0));
+    let ledger = Arc::new(InMemoryLedger::new());
+    let tools = tools(vec![counting_effect(&runs)]).with_ledger(ledger);
+    let runtime = runtime(
+        tools,
+        ScriptedModel::new([answer("done", vec![])]),
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+
+    let first = runtime
+        .run_tool(run_id(), call("c1", "propose_edit", json!({})))
+        .await;
+    let again = runtime
+        .run_tool(run_id(), call("c1", "propose_edit", json!({})))
+        .await;
+    let other = runtime
+        .run_tool(run_id(), call("c2", "propose_edit", json!({})))
+        .await;
+
+    assert_eq!(first.1, again.1, "the retry gets the recorded answer");
+    assert_eq!(
+        runs.load(Ordering::SeqCst),
+        2,
+        "c1 ran once and the other call ran on its own key"
+    );
+    assert!(other.1.is_ok());
+}
+
+#[tokio::test]
+async fn with_a_ledger_a_crash_after_the_intent_is_reported_as_in_doubt_not_repeated() {
+    let runs = Arc::new(AtomicUsize::new(0));
+    let ledger = Arc::new(InMemoryLedger::new());
+    ledger.leave_in_doubt(&format!("{}:c1", run_id()));
+    let tools = tools(vec![counting_effect(&runs)]).with_ledger(ledger);
+    let runtime = runtime(
+        tools,
+        ScriptedModel::new([]),
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+
+    let result = runtime
+        .run_tool(run_id(), call("c1", "propose_edit", json!({})))
+        .await;
+
+    assert_eq!(runs.load(Ordering::SeqCst), 0);
+    assert_eq!(
+        result.1.map_err(|e| e.class),
+        Err(ToolErrorClass::Unavailable)
+    );
+}
+
+#[tokio::test]
+async fn with_a_ledger_a_call_that_finished_before_the_crash_is_not_repeated_when_the_model_asks_again()
+ {
+    // The crash came after the tool finished and the ledger recorded it, but before the log got the result.
+    let store = Arc::new(InMemoryRunStore::new());
+    let runs = Arc::new(AtomicUsize::new(0));
+    let ledger = Arc::new(InMemoryLedger::new());
+    let first_tools = tools(vec![counting_effect(&runs)]).with_ledger(ledger.clone());
+    let config = config(&first_tools, Limits::default());
+    let first = runtime(
+        first_tools,
+        ScriptedModel::new([answer("", vec![call("c1", "propose_edit", json!({}))])]),
+        store.clone(),
+        ScriptedAdmission::default(),
+    );
+    // Run the effect through the ledger, then cut the first process off before it can log anything more.
+    let _ = first
+        .run_tool(run_id(), call("c1", "propose_edit", json!({})))
+        .await;
+    assert_eq!(runs.load(Ordering::SeqCst), 1);
+
+    let second_tools = tools(vec![counting_effect(&runs)]).with_ledger(ledger);
+    let second = runtime(
+        second_tools,
+        ScriptedModel::new([
+            answer("", vec![call("c1", "propose_edit", json!({}))]),
+            answer("done", vec![]),
+        ]),
+        store,
+        ScriptedAdmission::default(),
+    );
+    let finished = second
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("runs");
+
+    assert_eq!(
+        runs.load(Ordering::SeqCst),
+        1,
+        "the effect happened once across both processes"
+    );
+    assert_eq!(finished.run.state, RunState::Done);
+    assert_eq!(tool_result_parts(&finished.messages)[0].1["proposal"], 1);
 }

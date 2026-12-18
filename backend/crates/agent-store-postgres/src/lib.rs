@@ -8,11 +8,16 @@
 #![deny(missing_docs)]
 
 use agent_core::RunId;
-use agent_ports::{RunStore, StepRecord, StoreError};
+use agent_ports::{
+    BoxFuture, Claim, Ledger, LedgerError, Recorded, RunStore, StepRecord, StoreError,
+};
 use sqlx::PgPool;
 
 /// The SQL that creates the tables. A host adds it to its own numbered migrations.
 pub const MIGRATION_SQL: &str = include_str!("../migrations/0001_agent_runs.sql");
+
+/// The SQL for the ledger table, applied after [`MIGRATION_SQL`].
+pub const LEDGER_MIGRATION_SQL: &str = include_str!("../migrations/0002_agent_ledger.sql");
 
 /// The run log, over a connection pool the host owns.
 #[derive(Debug, Clone)]
@@ -115,5 +120,75 @@ impl RunStore for PgRunStore {
                 })
             })
             .collect()
+    }
+}
+
+/// The side-effect ledger in Postgres. One `insert … on conflict do nothing` decides who owns an intent, so two
+/// processes racing for one key get exactly one [`Claim::Fresh`].
+#[derive(Debug, Clone)]
+pub struct PgLedger {
+    pool: PgPool,
+}
+
+impl PgLedger {
+    /// A ledger using `pool`. The `agent_ledger` table must already exist.
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+}
+
+fn ledger_error(error: impl std::fmt::Display) -> LedgerError {
+    LedgerError(error.to_string())
+}
+
+impl Ledger for PgLedger {
+    fn claim<'a>(&'a self, key: &'a str) -> BoxFuture<'a, Result<Claim, LedgerError>> {
+        Box::pin(async move {
+            let inserted = sqlx::query(
+                "insert into agent_ledger (key) values ($1) on conflict (key) do nothing",
+            )
+            .bind(key)
+            .execute(&self.pool)
+            .await
+            .map_err(ledger_error)?;
+            if inserted.rows_affected() == 1 {
+                return Ok(Claim::Fresh);
+            }
+            let outcome: Option<serde_json::Value> =
+                sqlx::query_scalar("select outcome from agent_ledger where key = $1")
+                    .bind(key)
+                    .fetch_one(&self.pool)
+                    .await
+                    .map_err(ledger_error)?;
+            match outcome {
+                None => Ok(Claim::InDoubt),
+                Some(value) => {
+                    let recorded: Recorded = serde_json::from_value(value).map_err(ledger_error)?;
+                    Ok(Claim::Done(recorded))
+                }
+            }
+        })
+    }
+
+    fn finish<'a>(
+        &'a self,
+        key: &'a str,
+        outcome: &'a Recorded,
+    ) -> BoxFuture<'a, Result<(), LedgerError>> {
+        Box::pin(async move {
+            let value = serde_json::to_value(outcome).map_err(ledger_error)?;
+            // The first recorded outcome stands: a repeat matches no row.
+            sqlx::query(
+                "insert into agent_ledger (key, outcome, finished_at) values ($1, $2, now()) \
+                 on conflict (key) do update set outcome = excluded.outcome, finished_at = now() \
+                 where agent_ledger.outcome is null",
+            )
+            .bind(key)
+            .bind(value)
+            .execute(&self.pool)
+            .await
+            .map_err(ledger_error)?;
+            Ok(())
+        })
     }
 }

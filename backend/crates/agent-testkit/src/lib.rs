@@ -12,9 +12,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use agent_core::{Effect, RunId, ToolDescriptor};
 use agent_ports::{
-    Admission, Admit, BoxFuture, ChunkSink, Clock, Inbound, Inbox, ModelError, ModelPort,
-    ModelRequest, ModelResponse, RunStore, StepRecord, StoreError, Tool, ToolContext, ToolError,
-    ToolOutput,
+    Admission, Admit, BoxFuture, ChunkSink, Claim, Clock, Inbound, Inbox, Ledger, LedgerError,
+    ModelError, ModelPort, ModelRequest, ModelResponse, Recorded, RunStore, StepRecord, StoreError,
+    Tool, ToolContext, ToolError, ToolOutput,
 };
 use serde_json::Value;
 
@@ -97,6 +97,64 @@ impl ModelPort for ScriptedModel {
                     message: "the scripted model ran out of answers".into(),
                 }),
             }
+        })
+    }
+}
+
+/// A ledger in memory with the semantics every backend must share (see [`conformance::ledger_conformance`]).
+#[derive(Debug, Default)]
+pub struct InMemoryLedger {
+    entries: Mutex<BTreeMap<String, Option<Recorded>>>,
+}
+
+impl InMemoryLedger {
+    /// An empty ledger.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Records an intent without a result, as a crash between the intent and the effect's end leaves it.
+    pub fn leave_in_doubt(&self, key: &str) {
+        if let Ok(mut entries) = self.entries.lock() {
+            entries.entry(key.to_owned()).or_insert(None);
+        }
+    }
+}
+
+impl Ledger for InMemoryLedger {
+    fn claim<'a>(&'a self, key: &'a str) -> BoxFuture<'a, Result<Claim, LedgerError>> {
+        Box::pin(async move {
+            let mut entries = self
+                .entries
+                .lock()
+                .map_err(|_| LedgerError("lock poisoned".into()))?;
+            Ok(match entries.get(key) {
+                None => {
+                    entries.insert(key.to_owned(), None);
+                    Claim::Fresh
+                }
+                Some(None) => Claim::InDoubt,
+                Some(Some(recorded)) => Claim::Done(recorded.clone()),
+            })
+        })
+    }
+
+    fn finish<'a>(
+        &'a self,
+        key: &'a str,
+        outcome: &'a Recorded,
+    ) -> BoxFuture<'a, Result<(), LedgerError>> {
+        Box::pin(async move {
+            let mut entries = self
+                .entries
+                .lock()
+                .map_err(|_| LedgerError("lock poisoned".into()))?;
+            // The first recorded outcome stands: a repeat changes nothing.
+            let entry = entries.entry(key.to_owned()).or_insert(None);
+            if entry.is_none() {
+                *entry = Some(outcome.clone());
+            }
+            Ok(())
         })
     }
 }
@@ -282,6 +340,11 @@ mod tests {
     #[tokio::test]
     async fn the_in_memory_store_passes_the_run_store_conformance_suite() {
         conformance::run_store_conformance(&InMemoryRunStore::new()).await;
+    }
+
+    #[tokio::test]
+    async fn the_in_memory_ledger_passes_the_ledger_conformance_suite() {
+        conformance::ledger_conformance(&InMemoryLedger::new()).await;
     }
 
     #[tokio::test]

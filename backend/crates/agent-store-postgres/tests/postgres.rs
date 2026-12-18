@@ -12,7 +12,7 @@ use agent_core::{
 };
 use agent_ports::{ModelResponse, RunStore, StepRecord, StoreError, Tool, ToolOutput};
 use agent_runtime::{Runtime, Tools};
-use agent_store_postgres::{MIGRATION_SQL, PgRunStore};
+use agent_store_postgres::{LEDGER_MIGRATION_SQL, MIGRATION_SQL, PgLedger, PgRunStore};
 use agent_testkit::{
     FakeClock, FnTool, RecordingSink, ScriptedAdmission, ScriptedInbox, ScriptedModel, conformance,
     descriptor,
@@ -21,7 +21,7 @@ use sqlx::{Connection, PgConnection, PgPool};
 use uuid::Uuid;
 
 /// A database of its own with the agent tables, and whatever keeps its server alive.
-async fn fresh_store() -> (PgRunStore, Option<Box<dyn std::any::Any>>) {
+async fn fresh_pool() -> (PgPool, Option<Box<dyn std::any::Any>>) {
     let (server_url, keep_alive): (String, Option<Box<dyn std::any::Any>>) =
         match std::env::var("TEST_DATABASE_SERVER_URL") {
             Ok(url) => (url, None),
@@ -65,7 +65,45 @@ async fn fresh_store() -> (PgRunStore, Option<Box<dyn std::any::Any>>) {
         .execute(&pool)
         .await
         .expect("apply the migration");
+    sqlx::raw_sql(LEDGER_MIGRATION_SQL)
+        .execute(&pool)
+        .await
+        .expect("apply the ledger migration");
+    (pool, keep_alive)
+}
+
+async fn fresh_store() -> (PgRunStore, Option<Box<dyn std::any::Any>>) {
+    let (pool, keep_alive) = fresh_pool().await;
     (PgRunStore::new(pool), keep_alive)
+}
+
+#[tokio::test]
+async fn the_postgres_ledger_passes_the_ledger_conformance_suite() {
+    let (pool, _server) = fresh_pool().await;
+    conformance::ledger_conformance(&PgLedger::new(pool)).await;
+}
+
+#[tokio::test]
+async fn two_processes_racing_for_one_key_get_one_fresh_and_one_in_doubt() {
+    use agent_ports::{Claim, Ledger};
+    let (pool, _server) = fresh_pool().await;
+    let a = PgLedger::new(pool.clone());
+    let b = PgLedger::new(pool);
+    let (first, second) = tokio::join!(a.claim("race:1"), b.claim("race:1"));
+    let outcomes = [first, second];
+    assert_eq!(
+        outcomes.iter().filter(|o| **o == Ok(Claim::Fresh)).count(),
+        1,
+        "{outcomes:?}"
+    );
+    assert_eq!(
+        outcomes
+            .iter()
+            .filter(|o| **o == Ok(Claim::InDoubt))
+            .count(),
+        1,
+        "{outcomes:?}"
+    );
 }
 
 #[tokio::test]

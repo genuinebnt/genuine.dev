@@ -495,9 +495,10 @@ absent (run it). It covers creating a proposal, proposing a memory, external fet
 GitHub PR and any MCP call that writes. Accept and reject are idempotent by state check plus an idempotency header. Reads
 are not ledgered.
 
-- [ ] P1 `agent_ledger` with unique key; driver wrapper for effectful tools
+- [x] P1 `agent_ledger` with unique key; driver wrapper for effectful tools (2026-12-18: port `Ledger` (`claim`, `finish`) in `agent-ports`; `Tools::with_ledger` puts it in front of every `Keyed` tool in `agent-runtime`; `InMemoryLedger` and a shared conformance suite in the testkit; `PgLedger` and table `agent_ledger` (crate migration 0002, host migration 0081, equality test); the assistant is wired with it. Conformance passes on memory and on real Postgres, plus a two-process race gives one Fresh and one InDoubt)
 - [ ] P1 Accept and reject idempotent endpoints
 - [ ] P1 Test: retrying a step twice creates one proposal; crash after intent, before done, reconciles
+  - *2026-12-18 partial, not ticked:* retrying a call twice runs its effect once, and a call that finished before the crash is answered from the ledger (runtime tests). A crash after the intent and before done is reported to the model as in doubt and never repeated; the plan's "reconciles" (asking the tool whether the effect happened and finishing the row) is not built, because no tool with an effect exists yet to reconcile with.
 - [ ] P5 Ledger for external and MCP writes
 
 ## 23. Backpressure and resource quotas

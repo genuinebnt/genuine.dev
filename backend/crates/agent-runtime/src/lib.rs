@@ -22,8 +22,9 @@ use agent_core::{
     ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome, step,
 };
 use agent_ports::{
-    Admission, Admit, BoxFuture, ChunkSink, Clock, Inbound, Inbox, ModelPort, ModelRequest,
-    RunStore, StepRecord, StoreError, Tool, ToolContext, ToolError, ToolOutput,
+    Admission, Admit, BoxFuture, ChunkSink, Claim, Clock, Inbound, Inbox, Ledger, ModelPort,
+    ModelRequest, Recorded, RunStore, StepRecord, StoreError, Tool, ToolContext, ToolError,
+    ToolOutput,
 };
 use std::panic::AssertUnwindSafe;
 
@@ -35,6 +36,7 @@ use serde_json::json;
 pub struct Tools {
     by_name: BTreeMap<ToolName, Arc<dyn Tool>>,
     registry: Registry,
+    ledger: Option<Arc<dyn Ledger>>,
 }
 
 impl Tools {
@@ -48,7 +50,20 @@ impl Tools {
             .into_iter()
             .map(|tool| (tool.descriptor().name.clone(), tool))
             .collect();
-        Ok(Self { by_name, registry })
+        Ok(Self {
+            by_name,
+            registry,
+            ledger: None,
+        })
+    }
+
+    /// Puts the side-effect ledger in front of every tool with an effect: a retry, a resume or a replay then answers
+    /// from what was recorded instead of doing the effect again (plan §22). Without one, a call with an effect that was
+    /// in flight at a crash is reported as interrupted and never run a second time.
+    #[must_use]
+    pub fn with_ledger(mut self, ledger: Arc<dyn Ledger>) -> Self {
+        self.ledger = Some(ledger);
+        self
     }
 
     /// The registry to put in the run's `Config`.
@@ -184,7 +199,12 @@ where
                 }
             }
         }
-        let interrupted = interrupted_calls(&run, config);
+        let interrupted = if self.tools.ledger.is_some() {
+            // The ledger decides per call when it is run, so nothing is set aside here.
+            Vec::new()
+        } else {
+            interrupted_calls(&run, config)
+        };
         let queue = outstanding(&run, last_model_call, &interrupted);
         let mut state = State {
             run,
@@ -439,6 +459,41 @@ where
                 call: call.id.clone(),
                 idempotency_key: format!("{run}:{}", call.id.as_str()),
             };
+            let ledgered = match (&self.tools.ledger, descriptor.idempotency) {
+                (Some(ledger), Idempotency::Keyed) => Some(ledger),
+                _ => None,
+            };
+            if let Some(ledger) = ledgered {
+                match ledger.claim(&context.idempotency_key).await {
+                    Ok(Claim::Fresh) => {}
+                    Ok(Claim::Done(recorded)) => return (call, recorded.into()),
+                    Ok(Claim::InDoubt) => {
+                        return (
+                            call,
+                            Err(ToolError {
+                                class: ToolErrorClass::Unavailable,
+                                message: format!(
+                                    "{} was interrupted before its result was recorded and has an effect, so it was not run again",
+                                    descriptor.name
+                                ),
+                            }),
+                        );
+                    }
+                    Err(error) => {
+                        return (
+                            call,
+                            Err(ToolError {
+                                class: ToolErrorClass::Unavailable,
+                                message: format!(
+                                    "{} was not run because the ledger could not be reached: {error}",
+                                    descriptor.name
+                                ),
+                            }),
+                        );
+                    }
+                }
+            }
+            let key = context.idempotency_key.clone();
             let limit = Duration::from_millis(u64::from(descriptor.timeout_ms));
             // A tool that panics must fail its own call, not the run or the request around it.
             let guarded = AssertUnwindSafe(tool.call(context, call.args.clone())).catch_unwind();
@@ -456,6 +511,11 @@ where
                     ),
                 }),
             };
+            if let Some(ledger) = ledgered {
+                // If this write fails the effect is done but unrecorded; the next attempt finds it in doubt and
+                // says so instead of repeating it.
+                let _ = ledger.finish(&key, &Recorded::from(&result)).await;
+            }
             (call, result)
         })
     }

@@ -216,7 +216,8 @@ pub async fn assemble(
         site_pack::tools(pool).map_err(|error| config_error("tools", error))?,
         RESERVED_VERBS,
     )
-    .map_err(|error| config_error("tools", error))?;
+    .map_err(|error| config_error("tools", error))?
+    .with_ledger(Arc::new(super::ledger(pool.clone())));
     let pack = PackManifest::from_toml(site_pack::PACK_TOML)
         .map_err(|error| config_error("pack", error))?;
     let packs = PackSet::compose(vec![pack], &site_pack::provided_capabilities())

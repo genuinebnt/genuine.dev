@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent: the side-effect ledger (plan §22)
+- New port `Ledger` (`claim`, `finish`): the intent is recorded before a call with an effect runs and its outcome after, so a retry gets the recorded answer, and an intent with no outcome after a crash is reported to the model as in doubt and never run a second time. `Tools::with_ledger` applies it to every tool whose descriptor is `Keyed`; reads are not ledgered. Without a ledger the old behaviour stays (an interrupted call with an effect is not repeated).
+- Adapters: `InMemoryLedger` in the testkit and `PgLedger` over table `agent_ledger` (migration 0081, a copy of the crate's SQL with an equality test). One shared conformance suite holds both; a race between two processes gives one Fresh and one InDoubt. The assistant is wired with it, though its two tools are reads, so nothing is ledgered yet.
+- Not built: reconciling an in-doubt call by asking its tool, and the accept/reject idempotency header.
+
 ## 2026-12-18 — Guests' helper: a public, read-only assistant route and the Audiences panel
 - `POST /api/agent/guest/ask` runs the read-only `reader` spec under the guest caps (4 steps, 5 cents, published-post tools only). The visitor streams only answer text and `done` or a plain error; run ids, tool calls and costs stay on the server. It answers to the Companion switch and the monthly cap, with a burst guard (6 a minute) and the owner's hourly allowance per visitor.
 - Settings → AI gets "Who the assistant is on for": You (the assistant switch) and Guests (the Companion switch), plus questions per hour per visitor (1 to 200, default 20, stored in `ai_features`, older stored settings keep the default). Board section 37.

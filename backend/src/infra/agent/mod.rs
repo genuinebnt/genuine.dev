@@ -5,7 +5,7 @@ pub mod assistant;
 pub mod site_pack;
 
 use agent_model_rig::RigModel;
-use agent_store_postgres::PgRunStore;
+use agent_store_postgres::{PgLedger, PgRunStore};
 use sqlx::PgPool;
 
 use crate::domain::AiSettings;
@@ -30,6 +30,11 @@ pub fn run_store(pool: PgPool) -> PgRunStore {
     PgRunStore::new(pool)
 }
 
+/// Where calls with an effect are recorded so a retry cannot repeat them: the table migration 0081 created.
+pub fn ledger(pool: PgPool) -> PgLedger {
+    PgLedger::new(pool)
+}
+
 #[cfg(test)]
 mod tests {
     /// The crate ships its tables as `MIGRATION_SQL`; the app applies a numbered copy. They must not drift, or a crate
@@ -38,5 +43,11 @@ mod tests {
     fn the_run_log_migration_matches_the_crates_own_sql() {
         let app_copy = include_str!("../../../migrations/0080_agent_runs.sql");
         assert_eq!(app_copy, agent_store_postgres::MIGRATION_SQL);
+    }
+
+    #[test]
+    fn the_ledger_migration_matches_the_crates_own_sql() {
+        let app_copy = include_str!("../../../migrations/0081_agent_ledger.sql");
+        assert_eq!(app_copy, agent_store_postgres::LEDGER_MIGRATION_SQL);
     }
 }
