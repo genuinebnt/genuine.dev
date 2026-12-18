@@ -2407,3 +2407,64 @@ Asked on 2026-12-18. Findings, sources and verdicts are in [AGENT-REFERENCES.md]
 - [ ] P2 Conformance suites for the budget gate and the inbox, run by every adapter (R8)
 - [ ] P3 `cargo-deny`, `cargo-semver-checks` on importable crates, `cargo-mutants` on `agent-core`, `cargo-nextest`, `cargo doc` with warnings denied, in CI if the runner has them (§3 of AGENT-REFERENCES.md)
 - [ ] P3 Read `autoagents-core`, `adk-kernel` and `graph-flow` in depth and extend AGENT-REFERENCES.md; read the OpenAI Agents SDK and LangGraph pages that gave no detail
+
+## 60. A tool for every admin operation, and the features after
+
+Asked on 2026-12-18 (in the code-viewer thread, passed on): there should be tools for every current endpoint so the assistant can do everything an admin can, planned together with extra features once the AI integration is complete. This section is the plan; nothing in it is built. It was written from the router as it stands (`backend/src/api/mod.rs`, counted by a script, not from memory).
+
+**The inventory.** The router has 139 operations under `/admin` (58 reads, 81 writes) in about 40 route groups, plus the owner-only `/auth/me`. Counts by group (reads / writes): AI settings, usage, conversations and reindex 22 (8 / 14); documents 12 (7 / 5); series 7 (2 / 5); publish to GitHub 6 (3 / 3); backup 6 (3 / 3); ideas 5 (1 / 4); newsletter 5 (3 / 2); review links and changes 8 (3 / 5); analytics 5 (4 / 1); security 4 (3 / 1); grammar 5 (1 / 4); library 4 (2 / 2); notifications 4 (2 / 2); tags, redirects, sample content, guestbook, glossary, writing goal, media, comments 3 or fewer each; single operations for theme, fonts, layout, navigation, profile, topics, featured, preview, upload, import, links check, wiki reorder, calendar, health, errors, deploys and restore drills.
+
+**Decision 1: one catalogue, enforced by a test.** A table in the host lists every admin operation: method, path, tool name (`<group>.<verb>`), tier, effect class, a one-line description for the model, an input schema, the sentence the owner reads on an Allow card, and an idempotency rule. A test walks the real router (as `every_assistant_route_refuses...` already does) and fails when an `/admin` route is neither in the catalogue nor listed as excluded with a reason. A new endpoint therefore cannot ship without the assistant either covering it or being told no.
+
+**Decision 2: tools call the real endpoint, not a copy of it.** Two ways to run a tool: extract each handler's logic into a use-case function that both HTTP and tools call (right in the long run, the "known gap" in ARCHITECTURE §13, large), or dispatch inside the process through the same router with an identity that says "the owner, through the assistant, run N". Recommended now: dispatch through the router. Validation, rate limits, the change log and every future fix apply to both paths with no second implementation, and parity is the test. Extract use-case functions per group later, when a group is touched anyway. Not dispatchable, so handled separately: the notifications WebSocket (never a tool), file upload and the EPUB download (client tools that hand over a handle, §12).
+
+**Decision 3: tiers, and what stays prepare-only.**
+
+| Tier | Which operations | How the tool behaves |
+|---|---|---|
+| T0 | The 58 reads | Run freely, results capped and offloaded to handles (§11) |
+| T1 | Creating and editing drafts, series, ideas, glossary, redirects, tag renames, social text, review links, comment and guestbook moderation notes | The tool writes a **proposal** or a draft; nothing existing is overwritten; Accept in the chat or on the page |
+| T2 | Preferences that are easy to undo: theme, fonts, layout, navigation, profile, featured, grammar words and rules, writing goal, saved views, calendar slots | Owner's Allow card the first time per run (setting "turn on and tell me" later), recorded in the action journal with an inverse entry so Undo works (§56) |
+| T3 | Anything outward or hard to reverse: change a document's lifecycle (publish, schedule, retire), delete (documents, series, media, comments, guestbook, ideas), newsletter test and send, GitHub publish and sync, deploys, backup run, restore and import, switching sample content | The tool exists only as a **prepared action**: it validates, renders exactly what will happen ("Publishes “X” at 09:00 to the site and the feed"), and waits. Only the owner's press performs the single named call, once, with an idempotency key |
+| Never | Password change, AI provider keys and settings that reveal them, security release and rate-limit release, restore of a backup over live data, anything that changes who can sign in | No tool. The assistant can explain the page and link to it |
+
+The standing decision (2026-12-13) was that publish, schedule, delete and send are prepare-only, with the agent filling the dialog and the owner pressing the final button. The request above can be read as lifting that. The recommended reading keeps the rule and moves the press: a T3 tool prepares, and the **Allow card in the chat is the owner's press**, so "do everything an admin can" is true for the work and the last step is still a person's. This is the one open decision; a card was posted with it.
+
+**Decision 4: the model never sees 139 tools at once.** Each run gets the tools its AgentSpec names plus a search tool (`tools.find`, §27); toolsets by group (Writing, Series, Site look, Newsletter, Analytics, Operations) are what a spec lists. A run sees about eight to twelve tools; the rest are found by describing the job.
+
+**Decision 5: safety that comes with write tools.**
+- Text that readers wrote (comments, guestbook, review comments, newsletter replies) is returned as "from outside" data; after a run has read any, T2 and T3 tools in that run need a fresh owner Allow even if a setting would have skipped it (the untrusted-context rule in `agent-core` policy).
+- Every write is attributed ("by the assistant, run N") in the change log and the action journal; a per-run cap on writes and a per-day cap on T2 and T3 cards; a stagnation or error loop stops the run.
+- Each tool has a recorded-response dry run for its tests, and each T1 to T3 tool has a test that it cannot be called by the guest audience (the pack is not given to it, as `memory` already is not).
+
+**Decision 6: schemas.** The catalogue's input schemas come from the request types where they exist (`schemars`, already used for the wire contract) and are written by hand for the rest; a drift test compares each schema with what the handler accepts by feeding it the schema's own example.
+
+**Build order** (each batch ends with a live run against a real model and ticks only what that run showed):
+1. The catalogue, its router test, dispatch, the 58 read tools and `tools.find`.
+2. T1: documents, series, ideas, glossary, redirects, tags, review links, moderation.
+3. T2 with the action journal's inverse entries and Undo.
+4. T3 as prepared actions with Allow cards, one group at a time (documents first), each with its own idempotency test.
+5. Toolsets, spec defaults per audience, the Library's Tools page showing coverage (which operations have a tool, which are excluded and why).
+
+**Extra features once this is complete**, in the order recommended (all prepare-only where they reach outward; none needs a new kind of power):
+1. **Weekly review**: what to publish, what is stale, what readers asked, as one inbox of proposals.
+2. **Broken-link and stale-fact repair**: the link checker and freshness signals turned into proposed edits.
+3. **Series planner**: from ideas and analytics to a series plan and drafts.
+4. **Social and newsletter copy** for each post, prepared for sending, never sent.
+5. **Comment and guestbook triage**: group, draft replies, flag spam; the owner sends.
+6. **Content refresh**: use reader analytics to propose where a post loses people and what to change.
+7. **Metadata care**: tags, summaries, cover choice, redirects after a rename, in one reviewable batch.
+8. **"Do this for me" macros**: a saved sequence of tool calls (§45 workflows) such as publish checklist.
+9. **Explain and audit**: why a setting does what it does, what changed this week, what the assistant did (from the journal).
+Voice, dictation and listening stay out of scope.
+
+**Checklist**
+- [ ] P3 Admin operation catalogue in the host with the router test (every `/admin` route covered or excluded with a reason)
+- [ ] P3 In-process dispatch with an assistant identity, attribution in the change log and journal; excluded operations listed
+- [ ] P3 The 58 read tools, offloaded results, `tools.find` and toolsets by group; live run answering questions from several groups
+- [ ] P3 T1 write tools as proposals for documents, series, ideas, glossary, redirects, tags, review links and moderation
+- [ ] P4 T2 preference tools with Allow card, journal inverse entry and Undo
+- [ ] P4 T3 prepared actions with Allow cards and idempotency, documents first; guest-audience test for every write tool
+- [ ] P4 Untrusted-context rule applied to the new tools (reader-written text forces a fresh Allow)
+- [ ] P5 Library "Tools" page showing coverage and exclusions
+- [ ] P5 Extras 1 to 9 in order, each with a board section first
