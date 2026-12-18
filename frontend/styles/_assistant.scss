@@ -1,0 +1,82 @@
+// The assistant's chat screen, ported from docs/redesign/Agent.dc.html ("30. chatbot screen"). The rules are the board's own;
+// only the page frame at the end is new (the board fixes the chat at 1140px for the picture, the page fills the window).
+.ag-run{display:grid;gap:0;border:1px solid var(--line2);border-radius:12px;background:var(--bg);overflow:hidden}
+.ag-run .rh{display:flex;align-items:center;gap:8px;padding:9px 12px;font:500 11.5px var(--mono);color:var(--dim)}
+.ag-run .rh b{color:var(--fg);font-weight:600}
+.ag-run .rh .sp{flex:1}
+.ag-run .st{width:auto;height:auto;border:0;border-radius:0;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:28px;padding:0 12px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--mut)}
+.ag-run .st i{width:14px;height:14px;border-radius:50%;display:grid;place-items:center;font:700 8px var(--mono);font-style:normal;color:var(--on-acc);background:var(--grn)}
+.ag-run .st i.run{background:var(--vio)}
+.ag-run .st small{font:500 11px var(--mono);color:var(--dim)}
+.ag-prop{display:grid;gap:8px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
+.ag-prop .ph{display:flex;align-items:center;gap:8px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.ag-prop .ph .sp{flex:1}
+.ag-prop p{margin:0;font-size:13px;line-height:1.55;color:var(--mut)}
+.ag-prop .why{font-size:12px;color:var(--dim)}
+.ag-prop.stale{opacity:.7}
+.ag-tw{display:flex;gap:8px;align-items:center}
+.ag-cnt{font:500 11px var(--mono);color:var(--dim)}.ag-cnt.ok{color:var(--grn)}.ag-cnt.no{color:var(--bad)}
+.ag-cb{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:1140px;border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--bg);min-width:0}
+.ag-cb .hd{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;border-bottom:1px solid var(--line2);background:var(--panel)}
+.ag-cb .hd b{font-size:14px;font-weight:600;color:var(--fg)}
+.ag-cb .hd .sp{flex:1}
+.ag-cb .fd{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:22px 0 8px;display:grid;gap:20px;align-content:start;position:relative}
+.ag-cb .fd::-webkit-scrollbar{display:none}
+.ag-cb .col{width:min(720px,100% - 40px);margin:0 auto;display:grid;gap:20px}
+.ag-cb .day{justify-self:center;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.ag-cb .me{justify-self:end;max-width:78%;padding:10px 14px;border-radius:16px 16px 4px 16px;background:var(--raise);color:var(--fg);font-size:14px;line-height:1.6}
+.ag-cb .me .at{display:inline-flex;align-items:center;height:20px;padding:0 7px;margin:0 2px;border-radius:6px;background:color-mix(in oklab,var(--vio) 14%,var(--raise));color:var(--vio);font:600 11.5px var(--mono)}
+.ag-cb .bot{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:start}
+.ag-cb .bot .av{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:color-mix(in oklab,var(--vio) 14%,var(--panel));color:var(--vio)}
+.ag-cb .bot .tx{display:grid;gap:10px;min-width:0;font-size:14px;line-height:1.7;color:var(--mut)}
+.ag-cb .bot .tx p{margin:0}
+.ag-cb .bot .tx b{color:var(--fg);font-weight:600}
+.ag-cb .bot .tx ol{margin:0;padding-left:20px;display:grid;gap:4px}
+.ag-cb .bot .tx ol li::marker{color:var(--vio);font-family:var(--mono)}
+.ag-cb .code{border:1px solid var(--line2);border-radius:10px;background:var(--inset);overflow:hidden}
+.ag-cb .code .ch{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border-bottom:1px solid var(--line2);font:500 11px var(--mono);color:var(--dim)}
+.ag-cb .code .ch .sp{flex:1}
+.ag-cb .code pre{margin:0;padding:10px 12px;font:500 12.5px/1.65 var(--code);color:var(--fg);overflow:hidden;white-space:pre}
+.ag-cb .code pre i{font-style:normal;color:var(--vio)}
+.ag-cb .code pre s{text-decoration:none;color:var(--dim)}
+.ag-cb .srcs{display:flex;flex-wrap:wrap;gap:6px}
+.ag-cb .acts{display:flex;align-items:center;gap:4px;margin-top:-2px}
+.ag-cb .acts .k-btn{color:var(--dim)}
+.ag-cb .acts .ag-cnt{margin-left:6px}
+.ag-cb .caret{display:inline-block;width:7px;height:15px;margin-left:2px;vertical-align:-2px;border-radius:2px;background:var(--vio);animation:ag-blink 1s steps(2,jump-none) infinite}
+.ag-cb .err{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid color-mix(in oklab,var(--bad) 40%,var(--line2));border-radius:10px;background:color-mix(in oklab,var(--bad) 6%,var(--bg));font-size:13px;color:var(--mut)}
+.ag-cb .jump{position:sticky;bottom:6px;justify-self:center;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font:600 11.5px var(--mono);color:var(--mut);box-shadow:0 10px 24px -12px var(--shadow)}
+.ag-cb .cmp{padding:6px 0 14px}
+.ag-cb .box{width:min(720px,100% - 40px);margin:0 auto;display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 18px 40px -26px var(--shadow)}
+.ag-cb .box textarea{width:100%;height:44px;min-height:0;padding:0;border:0;background:transparent;font:400 14px/1.6 var(--sans);color:var(--fg);resize:none;outline:0}
+.ag-cb .box .tb{display:flex;align-items:center;gap:8px;font:500 11px var(--mono);color:var(--dim)}
+.ag-cb .box .tb .sp{flex:1}
+.ag-cb .box .att{display:flex;gap:6px;flex-wrap:wrap}
+.ag-cb .send{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--vio);color:var(--on-acc)}
+.ag-cb .send.stop{background:var(--raise);color:var(--fg);border:1px solid var(--line)}
+.ag-cb .fine{text-align:center;font:500 11px var(--mono);color:var(--dim);padding-top:6px}
+.ag-cb .wel{width:min(720px,100% - 40px);margin:0 auto;display:grid;gap:8px;text-align:center;padding-top:56px}
+.ag-cb .wel h4{margin:0;font-size:28px;font-weight:800;letter-spacing:-.03em;color:var(--fg)}
+.ag-cb .wel p{margin:0;font-size:14px;color:var(--mut);line-height:1.6}
+.ag-cb .wel .ai-spark{justify-self:center;width:34px;height:34px;color:var(--vio)}
+.ag-cb .sug{width:min(720px,100% - 40px);margin:18px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ag-cb .sug button{display:grid;gap:4px;text-align:left;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);color:var(--mut);font-size:12.5px;line-height:1.5}
+.ag-cb .sug button b{color:var(--fg);font-size:13.5px;font-weight:600}
+.ag-cb .sug button:hover{background:var(--raise)}
+.ag-cb .rec{width:min(720px,100% - 40px);margin:18px auto 0;display:grid;gap:2px}
+.ag-cb .rec .ag-cnt{padding:0 2px 6px}
+.ag-cb .rec button{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;color:var(--mut);font-size:13px;text-align:left}
+.ag-cb .rec button:hover{background:var(--raise)}
+.ag-cb .rec button span:last-child{margin-left:auto;font:500 11px var(--mono);color:var(--dim)}
+.ag-page { padding: 18px 20px 0; }
+.ag-page .ag-cb { height: calc(100dvh - 150px); min-height: 460px; }
+.ag-page .ag-cb .box textarea { font-family: var(--sans); }
+.ag-cb .send { border: 0; cursor: pointer; }
+.ag-cb .send:disabled { opacity: 0.45; cursor: not-allowed; }
+.ag-cb .sug button, .ag-cb .rec button { border-width: 1px; cursor: pointer; }
+.ag-cb .me { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ag-cb .bot .tx .answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+// On a phone the header, the tab strip and the bottom bar take about 240px; the chat fills what is left and drops the hint.
+@media (max-width: 640px) { .ag-page { padding: 0; } .ag-page .ag-cb { border-radius: 0; border-inline: 0; height: calc(100dvh - 250px); min-height: 380px; } .ag-page .ag-cb .hd .ag-cnt { display: none; } }
+.ai-spark{display:inline-block;width:14px;height:14px;color:var(--vio)}
+.ag-cb .fd { grid-template-columns: minmax(0, 1fr); }

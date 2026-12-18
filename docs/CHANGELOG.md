@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent: first chat screen (`/admin/assistant`)
+- Ported the board's "chatbot screen" rules into `styles/_assistant.scss` and built the first slice: header, centred column, your message right and the assistant left with a run line (steps and cost), the streaming caret, Stop (button and esc), Retry on an error, a "needs your yes" card for calls awaiting permission, a "↓ Latest" pill, the empty state with two starters, and a phone layout. Command palette entry "Assistant".
+- A browser call-through against a mock API showed streaming, done, and the server's refusal text, at 1280 px and 390 px. The mock stood in for the server, so nothing here has run against a real provider.
+- Left out for now (each is a board item): history, modes, attachments, mentions, queued messages, proposal cards, formatted answers.
+
 ## 2026-12-18 — Agent: browser library (`frontend/lib/agent/`)
 - `wire.ts` (frame, effect, run types), `stream.ts` (newline-delimited frames, tolerant of split chunks and of kinds a newer server adds), `reducer.ts` (what a screen shows: text, calls waiting for the owner or this browser, refused tools, paused vs stopped vs failed, dropped connection), `client.ts` (start with no retry, cancel, decision, tool result).
 - A Vitest test reads the committed JSON Schema and fails if the frame kinds, effects, run states or version differ from `wire.ts`. 16 tests. No screen uses the library yet.
