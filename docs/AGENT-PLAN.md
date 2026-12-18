@@ -265,6 +265,7 @@ exported through the existing Prometheus metrics (`axum-prometheus`, Grafana in 
 - [ ] P0 Measure real latency, cost and overhead for a realistic run; write targets into baseline files
 - [ ] P0 Check provider client construction per request, pgvector version and iterative scans, cache invalidation on tool-set change
 - [ ] P1 B1, B2, B3, B5, B8 with baselines and a CI gate
+  - *2026-12-18 partial, not ticked:* B1 exists as two `divan` benches with allocation counts (`agent-core/benches/reducer.rs`, `agent-runtime/benches/hooks.rs`) and its numbers are in [perf/agent-b1-reducer-and-hooks.md](perf/agent-b1-reducer-and-hooks.md): about 0.55 µs per reducer event against the 1 ms budget. No committed baseline, no CI gate, and B2, B3, B5, B8 do not exist yet.
 - [ ] P1 Unbuffered stream verified through API, Caddy and browser (test, not assumption)
 - [ ] P1 Long-lived provider client, connection pre-warm, write-behind step log
 - [ ] P1 Per-step telemetry (TTFT, tokens per second, cache ratio, overhead) and Prometheus metrics
@@ -2312,6 +2313,7 @@ Ordered by how often they pay in a program that waits on a network model, and by
 - [ ] P0 `uname -m` on the VM; a flamegraph and an allocation count of one fake-provider run; first baseline files with machine class and toolchain recorded
 - [ ] P1 `profile.profiling` (release plus debug info, no strip) and the recipes in `docs/perf/README.md` (cargo flamegraph, samply, tokio-console, dhat, heaptrack, EXPLAIN ANALYZE, Chromium trace)
 - [ ] P1 Benchmark harness: `divan` wall-time benches with a baseline-compare script that exits 1 beyond the margin (median of 5); instruction-count benches for B1, B3, B11 if Valgrind is available on the runner, otherwise recorded as unavailable
+  - *2026-12-18 partial, not ticked:* the benches exist (see B1 above); the baseline-compare script is not written. Valgrind is not installed in the build sandbox, so instruction counts are recorded as unavailable here. The first profile-driven change was made and recorded: the scrubber's clean-result path went from 5.3 µs to 1.2 µs by looking before cloning (§57.1 loop).
 - [ ] P1 Allocation-count tests for the reducer step, a tool dispatch and a streamed chunk, with exact numbers
 - [ ] P1 Per-stage timings as spans and histograms on the Prometheus endpoint; slow runs keep the full trace; sampling rules; B16 measures the cost
 - [ ] P1 Admin-only memory summary endpoint from the governor's counters (no on-demand profiler endpoint)

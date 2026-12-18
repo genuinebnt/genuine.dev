@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent: first benchmarks (B1) and one profile-driven fix
+- `divan` benches with allocation counts: the reducer and policy (`agent-core/benches/reducer.rs`) and the hooks (`agent-runtime/benches/hooks.rs`). A whole typical run through the state machine is about 4.5 µs (0.55 µs per event, 111 allocations), a policy decision 18 ns, against a 1 ms per-step budget. Numbers, machine and caveats in `docs/perf/agent-b1-reducer-and-hooks.md`.
+- The allocation counts showed the scrubber cloning every string (102 allocations on a clean result). It now looks first and copies only when it finds a secret: the common case went from 5.3 µs to 1.2 µs.
+- Not built: committed baselines and a CI regression gate, and every other benchmark in plan §8.
+
 ## 2026-12-18 — Agent: deterministic tool hooks and a secret scrubber (plan §26, §24)
 - `agent-runtime::hooks`: `Hook` with `before_tool` (allow or block) and `after_tool` (deliver, revise or withhold), registered in code with `Tools::with_hooks`; the model cannot add or remove them and a hook can see only the call or result in front of it, so none can change role, policy or limits. When hooks disagree the most restrictive answer wins whatever the registration order (checked over all 120 orderings of five hooks).
 - Built-ins: `Scrubber` masks known secret values anywhere in a tool result (secrets under eight characters are ignored), `LengthLimit` withholds a result with too much text. The assistant registers the scrubber with the provider key: a test shows a secret a tool returns reaches neither the model nor the stored log.

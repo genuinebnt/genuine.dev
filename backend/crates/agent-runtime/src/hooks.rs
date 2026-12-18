@@ -133,45 +133,38 @@ impl Scrubber {
         }
     }
 
-    fn scrub(&self, value: &Value) -> Option<Value> {
+    /// Whether any string in `value` holds a secret. Looks only, so the common case, a clean result, allocates nothing.
+    fn holds_secret(&self, value: &Value) -> bool {
+        match value {
+            Value::String(text) => self
+                .secrets
+                .iter()
+                .any(|secret| text.contains(secret.as_str())),
+            Value::Array(items) => items.iter().any(|item| self.holds_secret(item)),
+            Value::Object(map) => map.values().any(|item| self.holds_secret(item)),
+            _ => false,
+        }
+    }
+
+    /// A copy of `value` with every secret masked.
+    fn masked(&self, value: &Value) -> Value {
         match value {
             Value::String(text) => {
                 let mut masked = text.clone();
                 for secret in &self.secrets {
                     masked = masked.replace(secret.as_str(), MASK);
                 }
-                (masked != *text).then_some(Value::String(masked))
+                Value::String(masked)
             }
             Value::Array(items) => {
-                let scrubbed: Vec<Option<Value>> =
-                    items.iter().map(|item| self.scrub(item)).collect();
-                scrubbed.iter().any(Option::is_some).then(|| {
-                    Value::Array(
-                        items
-                            .iter()
-                            .zip(scrubbed)
-                            .map(|(item, new)| new.unwrap_or_else(|| item.clone()))
-                            .collect(),
-                    )
-                })
+                Value::Array(items.iter().map(|item| self.masked(item)).collect())
             }
-            Value::Object(map) => {
-                let scrubbed: Vec<(&String, Option<Value>)> = map
-                    .iter()
-                    .map(|(key, item)| (key, self.scrub(item)))
-                    .collect();
-                scrubbed.iter().any(|(_, new)| new.is_some()).then(|| {
-                    Value::Object(
-                        map.iter()
-                            .zip(scrubbed)
-                            .map(|((key, item), (_, new))| {
-                                (key.clone(), new.unwrap_or_else(|| item.clone()))
-                            })
-                            .collect(),
-                    )
-                })
-            }
-            _ => None,
+            Value::Object(map) => Value::Object(
+                map.iter()
+                    .map(|(key, item)| (key.clone(), self.masked(item)))
+                    .collect(),
+            ),
+            other => other.clone(),
         }
     }
 }
@@ -182,8 +175,11 @@ impl Hook for Scrubber {
     }
 
     fn after_tool(&self, _call: &ToolCall, result: &Value) -> Delivery {
-        self.scrub(result)
-            .map_or(Delivery::Deliver, Delivery::Revise)
+        if self.holds_secret(result) {
+            Delivery::Revise(self.masked(result))
+        } else {
+            Delivery::Deliver
+        }
     }
 }
 
