@@ -72,6 +72,8 @@ not a runtime surprise (§36 rule 2).
 | **Prompts and instructions** | Versioned prompt segments (system, style, task) the host provides through a prompt source; owner-editable ones are data with versions | Segment hashing for the prompt cache; lint for unknown placeholders (§36, §54) | planned |
 | **MCP servers** | Mounted as a pack with an allowlist and pinned schemas | Changed schema disables the tool until approved (§36) | planned (P5) |
 
+**Who may do it is the host's call, and in genuine.dev only an admin may.** The crates know agent roles, never people: a host builds outside events (`Inbound`) only after authenticating its own admin, so no event can carry an identity (plan §58.5).
+
 **Rules that never bend, whatever a host registers:** a spec cannot raise its own tier ceiling (the host policy caps it); a tool absent from
 every pack a spec lists does not exist for that agent; nothing registers an effect that publishes, schedules, deletes, sends or deploys, so
 those stay prepare-only with the owner pressing the final button (§0, §31).

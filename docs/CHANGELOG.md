@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent: owner decisions on sandboxed tools and admin-only edits (plan §58)
+- **Rung 9 adopted:** the assistant may write sandboxed WASM tools (no network, declared host functions, fuel and memory caps, source and capabilities shown, off until turned on). Moved from P6 to P3.
+- **Admin only:** every way the assistant's work becomes real needs an authenticated admin; identity stays with the host, one admin check serves every agent route, and a test lists the routes (§58.5).
+
 ## 2026-12-18 — Agent build, batch 5: `agent-example-host` (plan §33)
 - **A second host that is not a blog:** a notes app with one pack (search, read, propose an edit), one spec and the host's caps, run end to end through registry, pack composition, spec compile and the runtime by a test that uses only public items. It is the walkthrough for anyone using the crates and the proof they carry no host assumptions; a second test shows the registry refusing a `publish_*` tool.
 

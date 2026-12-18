@@ -655,7 +655,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Presence board approved; banner, ring, streamed edits, reduced-motion path (§32)
 - [ ] Performance: unbuffered stream, warm client, write-behind log, telemetry, B1 B2 B3 B5 B8 gates (§8)
 - [ ] Reference review actions (§59): ordered-message queue, duplicate-key refusal, hook precedence, invariants doc, give_up, wire-attempt cap, agentskills.io format
-- [ ] Extension ladder (§58): rungs 1 to 8 with approval and undo, change brief and validator, web vetting pipeline; rung 9 only on the owner's decision
+- [ ] Extension ladder (§58): rungs 1 to 9 with approval and undo, change brief and validator, web vetting pipeline, sandboxed tools (adopted, early); admin-only edits (§58.5)
 - [ ] Profiling and benchmark method: baselines with margins, allocation-count tests, `profile.profiling`, `docs/perf/` recipes, per-stage telemetry, flamegraph and numbers recorded (§57)
 - [ ] Reusable crates: `agent-core`, `agent-ports`, `agent-runtime`, `agent-spec`, `agent-pack`, `agent-testkit`, adapters; dependency check, host-word test, example host, wire-type export (§33)
 - [ ] AgentSpec and packs for `writer`, `reader`, `reviewer`; startup capability check; compiled specs behind `arc-swap` (§36)
@@ -2304,7 +2304,7 @@ Asked on 2026-12-18: the assistant should be smart enough to build new workflows
 | 6. **Domain pack, data part** | Draft the skills, specs, evals, golden traces and manifest of a new domain from existing tools (for example "series planning") | Rows and TOML under the same checks as specs | Preview, eval run, permission summary | Turn the pack off | P5 |
 | 7. **Anything that needs code**: a new tool, a new field in the wire contract, a new directive primitive, a new setting or screen, a detector | Write a **change brief** (below) and, if you click, **prepare** the pull request | A development agent builds it on a branch; CI is the gate; you review and merge | The pull request | Revert the pull request | P5 brief, P6 agent-opened |
 | 8. **Plugin, skill, MCP server or API found on the web** | Search, **vet** (below), and propose; never install or run | Becomes rung 2 (an instruction-only skill rewritten as text), rung 3, or a mounted server with pinned schemas (§36) | Domain, licence and tool list shown; each tool switched on one by one | Unmount, one click | P5 |
-| 9. **Sandboxed tool written by the assistant** (optional) | Write a small tool as a WASM module that runs with no network and declared capabilities | Not in the app's process; runs only in the runner service, results are data | Code shown, capabilities listed, tests passed, your yes | Turn off, delete | P6, **needs your decision** |
+| 9. **Sandboxed tool written by the assistant** | Write a small tool as a WASM module that runs with no network and declared capabilities | Not in the app's process; runs only in the runner service, results are data | Code shown, capabilities listed, tests passed, **an admin's** yes | Turn off, delete | P3 (owner chose early) |
 
 ### 58.1 What it may never do on any rung
 
@@ -2327,11 +2327,19 @@ Search results are data (§54). Before the assistant may even propose one, a **f
 
 Nothing from this pipeline is trusted because of where it came from, and a model never decides that a check passed: each check is code with tests, including an adversarial set of malicious skills and servers (§46).
 
-### 58.4 Rung 9: a sandboxed tool the assistant writes (optional, needs your decision)
+### 58.4 Rung 9: a sandboxed tool the assistant writes (adopted by the owner 2026-12-18, build early)
 
-This is the only way it could "build a new tool" without a code review round trip, and it is the one place where the assistant would author code that runs. It is **not adopted**. If you choose it: the module is WebAssembly built by a fixed toolchain in the runner service (never in the API), runs under a WASM runtime with **no network, no filesystem, a memory cap and a fuel limit**, can only call the host functions its manifest declares (for example `read_post`, which goes through the normal policy, ledger and tier checks), returns data the model reads like any tool result, is limited to effect class `Read` or `Propose`, ships with tests that must pass in the sandbox before it is offered, and is shown to you as source plus a capability list before you turn it on. It reuses the sandbox decisions of §12 (the runner is the only thing with the Docker socket) and the WASM-tool idea from AutoAgents (§3.1 of AGENT-COMPANION.md). Risks: a new attack surface (runtime escapes, resource exhaustion), a toolchain to maintain, and a longer path to a quality bar than a reviewed pull request.
+This is the only way it can "build a new tool" without a code review round trip, and it is the one place where the assistant authors code that runs. **The owner chose "yes, build it early" on 2026-12-18**, so it moves from P6 to right after the harness, Postgres store and proposal flow work (P3), still off until the owner turns it on. The shape: the module is WebAssembly built by a fixed toolchain in the runner service (never in the API), runs under a WASM runtime with **no network, no filesystem, a memory cap and a fuel limit**, can only call the host functions its manifest declares (for example `read_post`, which goes through the normal policy, ledger and tier checks), returns data the model reads like any tool result, is limited to effect class `Read` or `Propose`, ships with tests that must pass in the sandbox before it is offered, and is shown to you as source plus a capability list before you turn it on. It reuses the sandbox decisions of §12 (the runner is the only thing with the Docker socket) and the WASM-tool idea from AutoAgents (§3.1 of AGENT-COMPANION.md). Risks: a new attack surface (runtime escapes, resource exhaustion), a toolchain to maintain, and a longer path to a quality bar than a reviewed pull request.
+
+### 58.5 Only an admin can change anything (owner, 2026-12-18)
+
+"Only admin is allowed to make any edits." Every way the assistant's work becomes real needs an authenticated **admin**: accepting or applying a proposal, answering an owner request inside a run, turning on or editing a skill, prompt, workflow, toolset, spec, custom block or sandboxed tool, approving a pull-request brief, mounting or changing an MCP server, changing a setting, and starting any run that has a `Propose` or `External` tool. A reader, a commenter, the public Companion and an unauthenticated caller can do none of these.
+
+How it is held. The harness has agent roles, not people; **who a person is stays with the host**. Outside events (`Inbound::OwnerDecision`, a client tool result, a budget raise, Cancel) are only ever built by the host's HTTP adapter after it has checked the admin session, and the run's policy and role come from the host's table, so no event can carry an identity or raise a role. The public Companion route keeps its own read-only role with no `Propose` or `External` tool. Today there is a single admin (the owner), which is also today's JWT admin check, so no new permission system is built; the check lives in one function every agent route calls, and a test lists every agent route and fails if one skips it.
 
 **Checklist**
+- [ ] P1 One admin check used by every agent route (`/api/admin/agent/...`); a test enumerates the router and fails if an agent route lacks it
+- [ ] P1 Test: a non-admin token and a missing token are refused on start, stream, tool result, decision, cancel, accept and every settings route; the public Companion can reach no `Propose` or `External` tool
 - [ ] P1 Registry entry and tool-descriptor validators callable without a build (feeds rung 7 and §43); table tests
 - [ ] P3 One lookup table "can the assistant build this?" in the owner guide (§50), generated from this section
 - [ ] P4 Rungs 1 to 5 with preview, dry run, versions and rollback (§43, §45, §54); test that no rung can raise its own ceiling or add a permission
@@ -2340,7 +2348,7 @@ This is the only way it could "build a new tool" without a code review round tri
 - [ ] P5 Rung 6: domain pack drafts (skills, specs, evals, golden traces, manifest) under the spec checks; "turn off the pack" test
 - [ ] P5 Web vetting pipeline (provenance, pin, static scan, capability summary, sandbox trial, rewrite as own skill); adversarial set of malicious skills and servers in CI; test that a changed hash disables the item
 - [ ] P6 Agent-opened pull request through a development agent from a brief; CI checks the brief's tests are present
-- [ ] P6 Rung 9 only if you choose it: WASM runtime in the runner, manifest and host-function allowlist, fuel and memory caps, escape and exhaustion tests, source-and-capabilities review screen
+- [ ] P3 Rung 9 (adopted): WASM runtime in the runner, manifest and host-function allowlist, fuel and memory caps, escape and exhaustion tests, source-and-capabilities review screen; admin-only (§58.5)
 
 ## 59. What established harnesses taught us (reference review)
 
