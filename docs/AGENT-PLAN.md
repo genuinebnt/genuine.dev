@@ -2156,8 +2156,8 @@ Asked on 2026-12-18: an agent that reviews screenshots and fixes coding and layo
 **Where it shows.** A "Screens" page in the Library lists runs with a grid of screenshots, findings on top, filters by severity and screen, and a "Create fix PR" button (prepare only). It can also run on a schedule as a workflow (§45), nightly against the latest build, and report in the inbox.
 
 **Checklist**
-- [ ] P3 Detector library (overflow, clipping, viewport, tap target, contrast, console, duplicate class, raw colour) as a CI script usable without a model; findings JSON format
-- [ ] P3 Screenshot matrix runner (sizes, themes, states) on the existing parity harness; crop and annotate
+- [x] P3 Detector library (overflow, clipping, viewport, tap target, contrast, console, duplicate class, raw colour) as a CI script usable without a model; findings JSON format — 2026-12-18: `frontend/parity/review/` (`detectors.mjs` in-page, `source.mjs` stylesheets, `findings.mjs` format v1 with grouping by cause); golden self-test `npm run review:selftest` (18 checks: each known bug caught, a clean page raises nothing) runs in the parity job. Also added missing-label, missing-alt, collapsed-box, layout-shift. First real run on the seeded app found, among tap targets, two genuine stylesheet clashes (`.cm-list` in `_admin`/`_post`, `.k-num` in `_kit`/`_post`)
+- [ ] P3 Screenshot matrix runner (sizes, themes, states) on the existing parity harness; crop and annotate — 2026-12-18: sizes, themes, crop and annotate are built and ran against the real seeded app (`npm run review`, `--target app|boards`, writes `review-out/findings.json`); NOT done: the empty/loaded/error states a board draws, screens that need a keypress or steps, signed-in screens were not run (no passphrase in the sandbox run)
 - [ ] P4 Vision review step with cited evidence; grouping by root cause; a golden set of known bugs as an eval
 - [ ] P4 Content fixes as editor proposals; board fixes as a prepared pull request
 - [ ] P5 Bug brief generator and "Create fix PR" (prepare only); re-render and compare loop with a three-round limit

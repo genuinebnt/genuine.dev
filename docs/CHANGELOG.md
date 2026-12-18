@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Review agent: deterministic detectors and the screenshot matrix (`frontend/parity/review/`)
+- A model-free review library (plan §55): in-page detectors (sideways overflow, off-screen parts, clipped text, collapsed boxes, small tap targets on touch widths, images and controls with no name or alt), axe contrast, console errors, failed requests and layout shift from the runner, and stylesheet detectors (a class set differently in two files, raw colours outside the token file). Findings share one JSON format and are grouped by root cause, so one wrong class on six screens is one finding.
+- `npm run review` renders each screen at 1440, 768 and 390 px in both themes, writes `review-out/findings.json`, a full screenshot per screen and an annotated crop per finding. `--target boards` reviews `docs/redesign` directly (no server). It exits 1 on any error unless `--report-only`.
+- `npm run review:selftest` is the golden set: a page of known bugs must raise each one and a clean page none. It runs in CI's parity job. A first run against the seeded app found real stylesheet clashes (`.cm-list`, `.k-num`) and many tap targets under 44 px; none are fixed here (the agent writes briefs, plan §55).
+- Not built yet: the board's empty/loaded/error states, the vision step, bug briefs, the Screens page.
+
 ## 2026-12-18 — Gemini as a model provider, and a live check of the model adapter
 - New provider kind `gemini` (key from `GEMINI_API_KEY` or the stored key), in Settings → AI beside Anthropic and OpenAI. The embedding side already had Gemini.
 - `agent-model-rig` gained two ignored live tests (`tests/live.rs`, run with `-- --ignored`, they read the key from the environment and are skipped in CI). Run once against Gemini: a plain question streamed its whole answer with token counts, and a tool question came back as a `site.list_recent` call with its arguments, so the `.` to `-` tool-name round trip works with a real provider. The host routes, database and screen have not been run against a live model yet.

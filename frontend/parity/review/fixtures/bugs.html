@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Known bugs</title>
+<style>
+  body { margin: 0; font: 16px sans-serif; }
+  .wide { width: 900px; height: 20px; background: #ccc; }
+  .left { position: relative; left: -60px; width: 100px; height: 20px; background: #ddd; }
+  .clip { width: 60px; overflow: hidden; white-space: nowrap; }
+  .tiny { width: 20px; height: 20px; display: inline-block; }
+  .gone { height: 0; width: 0; overflow: hidden; }
+</style></head>
+<body>
+  <div class="wide" id="a">wide</div>
+  <div class="left" id="b">left</div>
+  <div class="clip" id="c">A long sentence that does not fit and says nothing about it</div>
+  <button class="tiny" id="d">x</button>
+  <img id="e" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="10" height="10">
+  <button id="f"></button>
+  <span id="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Skip to content label</span>
+  <input id="g" type="text" placeholder="Search">
+  <div class="gone" id="h">Hidden message</div>
+</body></html>

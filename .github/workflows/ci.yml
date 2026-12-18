@@ -253,6 +253,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run smoke
         working-directory: frontend
+      - name: Review detectors still catch the known bugs
+        if: ${{ !cancelled() }}
+        run: npm run review:selftest
+        working-directory: frontend
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Clean</title>
+<style>
+  body { margin: 0; font: 16px sans-serif; }
+  .row { width: 100%; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .scroller { overflow-x: auto; width: 300px; }
+  .scroller > div { width: 900px; }
+  button, a.btn, input { min-width: 48px; min-height: 48px; }
+</style></head>
+<body>
+  <p>A paragraph with <a href="/inline">an inline link</a> that is small but sits in a sentence.</p>
+  <div class="row">A long line that is cut with an ellipsis so the reader knows it is cut, and it keeps going and going on</div>
+  <div class="scroller"><div>A wide strip inside its own scroller</div></div>
+  <button>Save</button>
+  <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" width="10" height="10">
+  <label for="q">Search</label><input id="q" type="text">
+</body></html>
