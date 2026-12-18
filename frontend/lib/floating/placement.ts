@@ -1,6 +1,6 @@
-// Where the reading pill sits and where its bar and panel open. The reader can put the pill anywhere in the
-// viewport; the position is remembered per browser as a share of the free range, so a different window size
-// keeps it in the same relative place and never off screen.
+// Geometry for anything that floats and can be dragged: where it sits, how a position is remembered as a share of the free range so a
+// different window size never loses it, and where attached bars and panels open. The reading Companion (this file's first user) and
+// the assistant panel both use it. Storage here is the Companion's; the assistant keeps its own state (`lib/floating/panel.ts`).
 
 export type Point = { x: number; y: number };
 export type Size = { width: number; height: number };

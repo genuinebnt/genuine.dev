@@ -14,7 +14,7 @@ import {
   type Point,
   type Size,
   type Viewport,
-} from "../../lib/companion/placement";
+} from "../../lib/floating/placement";
 import { motionIsReduced } from "../../lib/motion";
 
 /** How long the pill takes to glide back to its default corner. A duration, so it feels the same at any refresh rate. */

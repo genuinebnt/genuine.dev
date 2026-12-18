@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent: floating assistant panel in the admin shell
+- A launcher (with a count of questions waiting for you) opens a compact or expanded panel above every admin page, from board section 31. Drag it by the grip, it settles against an edge within 24 px; pin it to keep it across pages, unpin and it returns to the launcher; ⌘⇧A opens or focuses, Esc minimises (not while a run is going), arrows move it, Home puts it back. On phones it is a bottom sheet. It hides itself when the assistant is off in Settings → AI, and on the Assistant page itself.
+- It shows the same thread as the Assistant page: the chat is one component (`AssistantChat`) over one thread held in the admin shell (`AssistantProvider`). The state machine is plain data in `lib/floating/panel.ts` (21 tests, including "restoring twice changes nothing", which a React dev remount exposed). `placement.ts` moved to the shared `lib/floating/`; the Companion imports it from there.
+- Moves with `transform` only. Checked in a browser against a live model, dark and light at 1440 px and at 390 px.
+- Not built: docked state, resize, sheet drag to 90%, context providers and "Ask about this" (plan §52 items stay unticked with notes).
+
 ## 2026-12-18 — Agent: first benchmarks (B1) and one profile-driven fix
 - `divan` benches with allocation counts: the reducer and policy (`agent-core/benches/reducer.rs`) and the hooks (`agent-runtime/benches/hooks.rs`). A whole typical run through the state machine is about 4.5 µs (0.55 µs per event, 111 allocations), a policy decision 18 ns, against a 1 ms per-step budget. Numbers, machine and caveats in `docs/perf/agent-b1-reducer-and-hooks.md`.
 - The allocation counts showed the scrubber cloning every string (102 allocations on a clean result). It now looks first and copies only when it finds a secret: the common case went from 5.3 µs to 1.2 µs.
