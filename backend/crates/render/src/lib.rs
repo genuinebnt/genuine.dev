@@ -7,6 +7,7 @@ pub mod directive;
 pub mod editor;
 mod highlight;
 mod html;
+pub mod project;
 mod types;
 pub mod uploads;
 

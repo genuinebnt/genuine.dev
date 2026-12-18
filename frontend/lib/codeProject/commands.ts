@@ -102,7 +102,7 @@ function checkLimits(files: readonly CodeFile[]): void {
   if (projectBytes({ files }) > MAX_BYTES) refuse("OverLimit", `A project holds at most ${MAX_BYTES / 1024} KB of source`);
 }
 
-function nextStepId(steps: readonly CodeStep[]): string {
+export function nextStepId(steps: readonly CodeStep[]): string {
   const highest = steps.reduce((max, step) => Math.max(max, Number(/^s(\d+)$/.exec(step.id)?.[1] ?? 0)), 0);
   return `s${highest + 1}`;
 }

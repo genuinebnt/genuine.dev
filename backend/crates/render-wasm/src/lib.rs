@@ -15,6 +15,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use render::editor::{from_wire, parse_markdown, to_markdown};
+use render::project::{ProjectData, parse_project, write_project};
 use render::{Diagnostic, LinkTarget, LinkTargets, MarkdownRenderer, Renderer, WikiLinkRef};
 use serde::{Deserialize, Serialize};
 
@@ -161,10 +162,69 @@ unsafe fn take_input(pointer: *mut u8, len: usize, capacity: usize) -> String {
         .unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned())
 }
 
+/// A `:::codebase` block's Markdown → its project as JSON (`{project, problems}`), or `null` when
+/// the text holds no such block. `problems` lists what the form could not keep; when it is not
+/// empty the editor offers the block's source only.
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn codebase_parse(pointer: *mut u8, len: usize, capacity: usize) {
+    let source = unsafe { take_input(pointer, len, capacity) };
+    write_json(&parse_project(&source));
+}
+
+/// A project as JSON → the block's Markdown. An empty reply means the JSON was not a project,
+/// which the host treats as a failed edit rather than an empty block.
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn codebase_write(pointer: *mut u8, len: usize, capacity: usize) {
+    let json = unsafe { take_input(pointer, len, capacity) };
+    let markdown = serde_json::from_str::<ProjectData>(&json)
+        .map(|project| write_project(&project))
+        .unwrap_or_default();
+    write_bytes(markdown.into_bytes());
+}
+
 fn write_json<T: Serialize + ?Sized>(value: &T) {
     write_bytes(serde_json::to_vec(value).unwrap_or_default());
 }
 
 fn write_bytes(bytes: Vec<u8>) {
     OUTPUT.with_borrow_mut(|output| *output = bytes);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Calls an operation the way the host does: request in through `alloc`, reply out through `output_ptr`.
+    fn call(operation: unsafe extern "C" fn(*mut u8, usize, usize), request: &str) -> String {
+        let pointer = alloc(request.len());
+        unsafe {
+            std::ptr::copy_nonoverlapping(request.as_ptr(), pointer, request.len());
+            operation(pointer, request.len(), request.len());
+            String::from_utf8(std::slice::from_raw_parts(output_ptr(), output_len()).to_vec())
+                .unwrap()
+        }
+    }
+
+    const BLOCK: &str = ":::codebase \"t\"\n```rust filename=\"a.rs\" run=\"true\"\nfn main() {}\n```\n:::step a.rs 1\nStart.\n:::\n:::";
+
+    #[test]
+    fn a_project_goes_out_as_json_and_comes_back_as_the_same_block() {
+        let reply = call(codebase_parse, BLOCK);
+        let parsed: serde_json::Value = serde_json::from_str(&reply).unwrap();
+        assert_eq!(parsed["problems"], serde_json::json!([]));
+        assert_eq!(parsed["project"]["entry"], "a.rs");
+        assert_eq!(call(codebase_write, &parsed["project"].to_string()), BLOCK);
+    }
+
+    #[test]
+    fn text_with_no_project_is_null_and_bad_json_writes_nothing() {
+        assert_eq!(call(codebase_parse, "just prose"), "null");
+        assert_eq!(call(codebase_write, "{\"nope\":1}"), "");
+    }
 }

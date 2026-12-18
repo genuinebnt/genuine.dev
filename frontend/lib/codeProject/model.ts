@@ -17,6 +17,8 @@ export interface CodeFile {
   readonly highlight: readonly LineRange[];
   readonly ins: readonly LineRange[];
   readonly del: readonly LineRange[];
+  /** Other `key="value"` attributes of the fence (`wrap`, `linenos`), kept as written so editing never drops them. */
+  readonly extra: string;
 }
 
 /** One walkthrough step: a file, the lines it points at (none: the whole file) and the sentence the reader sees. */
@@ -40,7 +42,7 @@ export interface CodeProject {
 export const EMPTY_PROJECT: CodeProject = { title: "", files: [], steps: [], entry: null };
 
 export function newFile(path: string, code = "", language = ""): CodeFile {
-  return { path, language, code: normalizeCode(code), highlight: [], ins: [], del: [] };
+  return { path, language, code: normalizeCode(code), highlight: [], ins: [], del: [], extra: "" };
 }
 
 /** Line endings as `\n`, no final newline: what the page keeps and the codec writes. */
