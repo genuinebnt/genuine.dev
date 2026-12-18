@@ -959,3 +959,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) { .ed-dialog .cpe-imp-meter .bar u { transition: none; } }
+
+// The bubble over a selection in the code area: add a step on the lines, or light them.
+.ed-ws .nv-codebase .cpe .cpe-bub {
+  position: absolute; z-index: 3; inset-inline-start: 56px; display: flex; align-items: center; block-size: 34px; padding-inline: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 24px 60px -20px var(--shadow);
+  button { block-size: 26px; padding-inline: 9px; border-radius: 8px; white-space: nowrap; font: 600 12px var(--sans); color: var(--fg); &:hover { background: var(--raise); } &:focus-visible { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: -2px; } }
+  i { inline-size: 1px; block-size: 16px; background: var(--line); }
+}

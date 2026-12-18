@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Code projects: the selection bubble (CP3d, last part)
+- Selecting lines in the code area shows the board's bubble (`cpe-bub`): **+ Step from lines a–b** and **Highlight** (or **Remove highlight** when the lines are already lit; `toggleLines` in `ranges.ts` merges and splits ranges). It sits above the first line, below the last when that would leave the area. One undo step each.
+
 ## 2026-12-18 — Code projects: import a folder, zip or workspace (step CP4)
 - **Import a project** (`ImportDialog.tsx`; the explorer's `Import…` button, the palette, the Block tab, or a folder or `.zip` dropped on the explorer): two steps as on the board. Everything is read in the browser; nothing is uploaded, and only ticked files reach the post's Markdown.
 - **What is left out is always shown** (`lib/codeProject/importScan.ts`): `.git`, dependency and build folders (`node_modules`, `target`, `dist`, `.venv` and the like, not opened when dropped), anything the root `.gitignore` names (`gitignore.ts`), lockfiles, images and binaries (by extension, and a NUL byte at read time), git and editor settings files, and files over 32 KB, each as a chip with its count. `.vscode/` and `.env*` are never imported and the dialog says so.

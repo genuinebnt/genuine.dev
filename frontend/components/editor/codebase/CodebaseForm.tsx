@@ -11,7 +11,7 @@ import { baseName, fileLineCount, findFile, folderOf, MAX_BYTES, MAX_FILES, path
 import { analyse, type Analysis } from "../../../lib/codeProject/importAnalyse";
 import { sourceFromDrop, type ImportSource } from "../../../lib/codeProject/importRead";
 import { buildZip, copyAllText, zipFileName } from "../../../lib/codeProject/zip";
-import { rangesLabel } from "../../../lib/codeProject/ranges";
+import { rangesLabel, toggleLines } from "../../../lib/codeProject/ranges";
 import type { PaletteAction } from "../../../lib/codeProject/palette";
 import { stepFromLines, stepIdAt } from "../../../lib/codeProject/steps";
 import type { TreeRow } from "../../../lib/codeProject/tree";
@@ -334,6 +334,8 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
                   onUndo={undo}
                   onRedo={redo}
                   onChord={chord}
+                  onStepFromLines={addStep}
+                  onHighlight={(from, to) => dispatch({ type: "setFileMarkers", path: file.path, markers: { highlight: toggleLines(file.highlight, from, to) } })}
                   language={languageFor(file.path, file.language)}
                   marks={{ highlight: file.highlight, ins: file.ins, del: file.del, lit: step?.file === file.path ? step.ranges : [] }}
                 />
