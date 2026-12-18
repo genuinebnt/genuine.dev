@@ -1,5 +1,8 @@
 //! How a second app uses the harness: compose, compile, run. Public API only.
 
+// An integration test file is not `cfg(test)` to clippy, so its helpers need the allowance the test functions get.
+#![allow(clippy::expect_used)]
+
 use std::sync::Arc;
 
 use agent_core::{Config, DetectorConfig, Policy, RunId, RunState};
