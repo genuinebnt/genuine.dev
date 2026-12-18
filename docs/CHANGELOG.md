@@ -4,6 +4,19 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Code projects: steps list, find and replace, command palette, move by drag (step CP3d, part 2)
+- **Steps list** in the Block tab (`StepList`): click picks a step, drag a row (or Alt+Up/Down on it) reorders, and the picked step stays picked at its new place (`indexAfterMove`, `stepIdAt`; the block stores no ids, so they are numbered by position again after each move). **+ Step from lines** (also ⌘⇧S) adds a step on the lines selected in the code area (`lib/codeProject/steps.ts`).
+- **Find and replace in the project** (⌘⇧H or the Replace button; `lib/codeProject/replace.ts`, `ReplacePanel.tsx`): the reader's find panel in the explorer's place with a second field, Aa, whole word and regular-expression toggles, a checkbox per hit and the change drawn in place (`$1`, `$&`, `$<name>` in regular expression mode). Applying is one list of `setFileText` commands, so one undo entry; a replacement stays on its line (a line break is refused) so steps and markers never move. A hit whose line changed since the search is skipped.
+- **Command palette** (⌘⇧P or the Commands button; `lib/codeProject/palette.ts`, `CommandPalette.tsx`): the typed commands that the state allows, grouped Steps, Files, Project, plus every file when searching. New file, Rename and Move to ask for the name in the same box, starting at the open file's folder. Download as zip and Copy all reuse the reader's zip.
+- **Move by drag in the explorer** (`canDropInto`): drag a file or folder onto a folder, or onto the project name for the top; never a folder into itself. Tabs and the open file follow.
+- **Checks**: a message that names a file opens that file (and the step it belongs to).
+- Closing the palette or the find panel puts the keyboard back in the code area, so the next shortcut still reaches the block.
+
+## 2026-12-18 — Code projects: templates, colours in the editor (step CP3d, part 1)
+- **New code project** (`components/editor/codebase/TemplateDialog.tsx`, `lib/codeProject/templates.ts`): "Code project" is in the slash menu and the Insert menu and opens six starting points (Rust binary, Rust library and test, Python, Go, Node, blank) that use only the standard library; the block is written by the codec and inserted with its entry marked and one step. A blank project asks for its first file's name. Tests check every template passes the project's own checks.
+- **Colour while editing** (`lib/codeProject/highlight.ts`): the code area draws lowlight's highlighted lines behind a transparent text area, so typing shows the language's colours; the language is the fence token, else the file's extension. Markers (`hl`, `ins`, `del`) and the lines of the picked step are drawn in place, the reader's own colours. The token colours moved into one mixin shared with the editor's code block.
+- Insert items gained a `codebase` kind next to `markdown` and `image`.
+
 ## 2026-12-18 — Phone: Graph at full width, search closes by touch
 - **Graph canvas was 300px wide on a 390px phone** (`_reading-kit.scss`): the minifier folds the 1100px rule `.ly-lay, .ly-lay:has(> .rail)` into `:is(...)`, which weighs as much as its heaviest part and beat the plain `.ly-lay` single-column rule at 900px, so a layout without a rail kept a 300px column. The 900px rule is now one `:is()` of its own, with a comment saying why.
 - **Zoom controls spilled out of their pill** (`_graph.scss`): the pill reserved room for the minimap, which phones hide; it now centres on the canvas and uses its width.

@@ -1,16 +1,22 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { languageFor } from "../../../lib/codeProject/highlight";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { showUndoToast } from "../../../lib/toast";
 import { nextStepId, stepsThatNameAny, type ProjectCommand } from "../../../lib/codeProject/commands";
 import { CLOSED_UI, setCodebaseUi, useCodebaseUi } from "../../../lib/codeProject/editorUi";
 import { baseName, fileLineCount, findFile, folderOf, MAX_BYTES, MAX_FILES, pathProblem, projectBytes, type CodeProject } from "../../../lib/codeProject/model";
+import { buildZip, copyAllText, zipFileName } from "../../../lib/codeProject/zip";
 import { rangesLabel } from "../../../lib/codeProject/ranges";
+import type { PaletteAction } from "../../../lib/codeProject/palette";
+import { stepFromLines, stepIdAt } from "../../../lib/codeProject/steps";
 import type { TreeRow } from "../../../lib/codeProject/tree";
 import { CodeArea } from "./CodeArea";
 import { FileTree } from "./FileTree";
+import { CommandPalette } from "./CommandPalette";
+import { ReplacePanel } from "./ReplacePanel";
 import { TitleField } from "./TitleField";
 import type { RunResult } from "./useCodebase";
 
@@ -32,6 +38,8 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
   const [folders, setFolders] = useState<readonly string[]>([]);
   const [tabs, setTabs] = useState<readonly string[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
+  const [replacing, setReplacing] = useState(false);
+  const [palette, setPalette] = useState(false);
 
   const activePath = findFile(project, ui.activePath ?? "")?.path ?? project.entry ?? project.files[0]?.path ?? null;
   const file = activePath ? findFile(project, activePath) : undefined;
@@ -42,6 +50,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
   const step = project.steps.find((s) => s.id === ui.stepId);
 
   useEffect(() => () => setCodebaseUi(CLOSED_UI), []);
+
 
   const stepCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -82,6 +91,18 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
       return !problem;
     }
     if (!dispatch({ type: "renameEntry", path, to })) return false;
+    setTabs(openTabs.map((t) => follow(t, path, to)));
+    if (activePath) {
+      setCodebaseUi({ activePath: follow(activePath, path, to) });
+      reveal(follow(activePath, path, to));
+    }
+    setFolders(folders.map((f) => follow(f, path, to)));
+    return true;
+  };
+  /** Moves a file or folder into a folder (drag in the explorer, "Move to…" in the palette); tabs and the open file follow. */
+  const moveInto = (path: string, toFolder: string): boolean => {
+    if (!dispatch({ type: "moveEntries", paths: [path], toFolder })) return false;
+    const to = toFolder === "" ? baseName(path) : `${toFolder}/${baseName(path)}`;
     setTabs(openTabs.map((t) => follow(t, path, to)));
     if (activePath) {
       setCodebaseUi({ activePath: follow(activePath, path, to) });
@@ -136,12 +157,61 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
   };
 
   const addStep = () => {
-    if (!file) return;
-    const { fromLine, toLine } = ui.cursor;
-    const lines = fileLineCount(file);
-    const ranges = [[Math.min(fromLine, lines), Math.min(toLine, lines)] as const];
-    const id = nextStepId(project.steps);
-    if (dispatch({ type: "addStep", id, file: file.path, ranges, text: "Describe what happens here." })) setCodebaseUi({ stepId: id });
+    const command = file ? stepFromLines(project, file.path, ui.cursor) : null;
+    if (command && dispatch(command)) setCodebaseUi({ stepId: stepIdAt(project.steps.length) });
+  };
+
+  const download = () => {
+    // The page keeps each file without its final newline; a file on disk should end with one.
+    const zip = buildZip(zipFileName(project.title).replace(/\.zip$/, ""), project.files.map((f) => ({ path: f.path, content: `${f.code}\n` })));
+    const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: "application/zip" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = zipFileName(project.title);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const runPalette = (action: Exclude<PaletteAction, { kind: "prompt" }>) => {
+    switch (action.kind) {
+      case "openFile":
+        open(action.path);
+        break;
+      case "goToStep": {
+        const target = project.steps.find((s) => s.id === action.id);
+        if (target) {
+          setCodebaseUi({ stepId: target.id });
+          open(target.file);
+        }
+        break;
+      }
+      case "stepFromLines":
+        addStep();
+        break;
+      case "command":
+        dispatch(action.command);
+        break;
+      case "replace":
+        setReplacing(true);
+        break;
+      case "download":
+        download();
+        break;
+      case "copyAll":
+        void navigator.clipboard.writeText(copyAllText(project.files.map((f) => ({ path: f.path, content: f.code })))).then(() => showUndoToast("Copied all files", undo), () => setProblem("Could not copy"));
+        break;
+    }
+  };
+
+  /** The block's own Ctrl/⌘+Shift keys; says whether `key` was one of them. */
+  const chord = (key: string): boolean => {
+    if (key === "h") setReplacing(true);
+    else if (key === "p") setPalette(true);
+    else if (key === "s" && file) addStep();
+    else return false;
+    return true;
   };
 
   const bytes = projectBytes(project);
@@ -151,13 +221,17 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
   return (
     <NodeViewWrapper className="nv-dir nv-codebase" data-drag-handle="">
       <div
-        className="cpe cp"
+        className={`cpe cp${replacing ? " finding" : ""}`}
         contentEditable={false}
         onKeyDown={(event) => {
           // The editor beneath must not act on keys typed here; undo and redo, which it would, are still its own.
           event.stopPropagation();
           const mod = event.metaKey || event.ctrlKey;
           const key = event.key.toLowerCase();
+          if (mod && event.shiftKey && chord(key)) {
+            event.preventDefault();
+            return;
+          }
           if (!mod || (key !== "z" && key !== "y")) return;
           if (event.target instanceof HTMLInputElement && event.target.classList.contains("cpe-path-in")) return;
           event.preventDefault();
@@ -177,12 +251,26 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
           <span className="cpe-pill">{project.files.length} {project.files.length === 1 ? "file" : "files"}</span>
           {entry && <span className="cpe-pill run">▶ {entry}</span>}
           <span className="sp" />
+          <button type="button" className="k-btn xs ghost" aria-label="Command palette" aria-pressed={palette} data-tip={`Commands (${/Mac/.test(navigator.platform) ? "⌘⇧P" : "Ctrl+Shift+P"})`} onClick={() => setPalette(!palette)}>Commands</button>
+          <button type="button" className="k-btn xs ghost" aria-label="Find and replace" aria-pressed={replacing} data-tip={`Find and replace (${/Mac/.test(navigator.platform) ? "⌘⇧H" : "Ctrl+Shift+H"})`} onClick={() => setReplacing(!replacing)}>Replace</button>
           <button type="button" className="k-btn xs ghost" aria-label="Delete block" data-tip="Delete block" onClick={() => {
             const pos = getPos();
             if (typeof pos === "number") editor.chain().focus().deleteRange({ from: pos, to: pos + node.nodeSize }).run();
           }}>⌫</button>
         </div>
         <div className="cp-body">
+          {replacing && (
+            <ReplacePanel
+              project={project}
+              onClose={() => setReplacing(false)}
+              onOpenFile={open}
+              onApply={(commands, count, files) => {
+                if (!dispatch(commands)) return false;
+                showUndoToast(`Replaced ${count} ${count === 1 ? "hit" : "hits"} in ${files} ${files === 1 ? "file" : "files"}`, undo);
+                return true;
+              }}
+            />
+          )}
           <div className="cp-tree">
             <FileTree
               project={project}
@@ -195,6 +283,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
               onRename={rename}
               onDelete={deleteRow}
               onSetEntry={(path) => dispatch({ type: "setEntry", path })}
+              onMove={moveInto}
               onAdd={addFile}
             />
           </div>
@@ -219,6 +308,9 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
                   onCursor={(cursor) => setCodebaseUi({ cursor })}
                   onUndo={undo}
                   onRedo={redo}
+                  onChord={chord}
+                  language={languageFor(file.path, file.language)}
+                  marks={{ highlight: file.highlight, ins: file.ins, del: file.del, lit: step?.file === file.path ? step.ranges : [] }}
                 />
               </>
             ) : (
@@ -249,6 +341,21 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
             </div>
           </div>
         </div>
+        {palette && (
+          <CommandPalette
+            project={project}
+            activePath={activePath}
+            onClose={() => setPalette(false)}
+            onAction={runPalette}
+            onCommand={(command) => {
+              if (command.type === "renameEntry") return rename(command.path, command.to);
+              if (command.type === "moveEntries") return moveInto(command.paths[0], command.toFolder);
+              if (!dispatch(command)) return false;
+              if (command.type === "createFile") open(command.path);
+              return true;
+            }}
+          />
+        )}
         <div className="cpe-status" role="status">
           <span>{file ? (file.language || baseName(file.path).split(".").pop()) : "—"}</span>
           {file && <span>{fileLineCount(file)} lines</span>}
