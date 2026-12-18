@@ -1559,9 +1559,9 @@ The owner first asked for admin, viewers and "users", then corrected it: **"Ther
 **Settings.** Section 15 shows the two audiences as rows with a switch, what each can do in one line, and that audience's caps (monthly share, per-IP limit, answer cache). Turning Guests off hides the helper on the site at once; turning Admin off is refused while a run is active unless it is stopped first. All changes are audited (§42 rules).
 
 **Checklist**
-- [ ] P1 `Audience` enum (admin, guest) and `AgentSettings.audiences` with validation: guest caps cannot exceed T0 and `Read`; tests
+- [ ] P1 `Audience` enum (admin, guest) and `AgentSettings.audiences` with validation: guest caps cannot exceed T0 and `Read`; tests (2026-12-18: `Audience` and its caps exist in `infra/agent/assistant.rs` with tests; the `AgentSettings.audiences` setting is not built)
 - [ ] P1 Edge mapping: a valid admin session is admin, everything else is a guest; test that an expired or forged token is a guest and gets no admin tool
-- [ ] P1 `reader` spec and pack (published-content reads only); test that its compiled policy contains no `Propose` or `External` tool and that compile refuses a guest spec above the guest caps
+- [x] P1 `reader` spec and pack (published-content reads only); test that its compiled policy contains no `Propose` or `External` tool and that compile refuses a guest spec above the guest caps (2026-12-18: spec `reader` reuses the `site` pack, whose tools are published-only reads; `HostCaps.max_effect` leaves out any tool above Read and lists it; 5 tests. No public route uses it yet)
 - [ ] P2 Guest limits: own monthly share, per-IP and per-session limits, answer cache, no memory; test that a guest run never reads draft or admin data
 - [ ] P2 **Board first:** Audiences section (two rows, caps) on `Agent.dc.html`, approved before the settings screen is built
 - [ ] P2 Settings section 15 ported from the board; the Companion switch and Audiences stay consistent (one source of truth)

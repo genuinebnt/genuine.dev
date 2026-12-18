@@ -54,6 +54,7 @@ pub fn provided_capabilities() -> std::collections::BTreeSet<String> {
 pub fn host_caps() -> HostCaps {
     HostCaps {
         max_tier: Tier::T1,
+        max_effect: EffectClass::Propose,
         limits: Limits::default(),
     }
 }

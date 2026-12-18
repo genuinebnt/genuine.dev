@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent: audiences in code (admin and guest)
+- `HostCaps` gained `max_effect`: a tool whose effect class is above it is left out of the compiled policy and listed in `excluded_by_effect`, whatever its tier. The guest caps are tier T0 and Read, so a guest can never be handed a proposing or outward-reaching tool.
+- `Audience::{Admin, Guest}` with their caps and specs (`assistant`, `reader`); the guest spec has smaller limits (4 steps, 20k tokens, 5 cents, 60 s) and no memory. A guest spec asking for more than the guest caps is refused at compile time. No public route uses the guest spec yet; the signed-in routes always build the admin one.
+
 ## 2026-12-18 — Agent: the assistant's routes, first tools and live-run hub
 - **Wire contract 0.2.0:** a `Frame` type is the stream's line: `started`, `text`, `effect`, `finished` (with the run) or `failed`.
 - **`agent-runtime::hub`:** live runs by id. A later request delivers an answer or Stop to a running run; when the request watching the stream goes away the run is cancelled; a run id can be live once. Four tests.

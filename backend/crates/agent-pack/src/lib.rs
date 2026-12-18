@@ -203,6 +203,9 @@ impl PackSet {
 pub struct HostCaps {
     /// The highest tier any spec may have.
     pub max_tier: Tier,
+    /// The strongest effect class any tool of any spec may have. A tool above it is left out and listed, whatever its
+    /// tier, so an audience that may only read can never be handed a tool that proposes or reaches outside.
+    pub max_effect: EffectClass,
     /// The largest limits any spec may have, and the defaults a spec that says nothing gets.
     pub limits: Limits,
 }
@@ -267,6 +270,8 @@ pub struct CompiledSpec {
     pub role_policy: RolePolicy,
     /// Tools left out because they need a higher tier than its ceiling, so the owner can see why they are missing.
     pub excluded_by_tier: BTreeSet<ToolName>,
+    /// Tools left out because their effect class is above what the host allows this audience.
+    pub excluded_by_effect: BTreeSet<ToolName>,
     /// Its model route.
     pub route: Route,
     /// Skills it may load.
@@ -327,8 +332,11 @@ pub fn compile(
 
     let mut role_policy = RolePolicy::default();
     let mut excluded_by_tier = BTreeSet::new();
+    let mut excluded_by_effect = BTreeSet::new();
     for (tool_name, tool) in candidates {
-        if tool.tier > spec.tier_ceiling {
+        if tool.effect > caps.max_effect {
+            excluded_by_effect.insert(tool_name);
+        } else if tool.tier > spec.tier_ceiling {
             excluded_by_tier.insert(tool_name);
         } else {
             role_policy.allowed_effects.insert(tool.effect);
@@ -346,6 +354,7 @@ pub fn compile(
         output_tokens: spec.limits.output_tokens,
         role_policy,
         excluded_by_tier,
+        excluded_by_effect,
         route: spec.route.clone(),
         skills: spec.skills.clone(),
         must_pass: spec.must_pass.clone(),

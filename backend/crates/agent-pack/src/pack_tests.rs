@@ -40,6 +40,7 @@ fn provided(items: &[&str]) -> BTreeSet<String> {
 fn caps() -> HostCaps {
     HostCaps {
         max_tier: Tier::T2,
+        max_effect: EffectClass::External,
         limits: Limits::default(),
     }
 }
@@ -94,6 +95,35 @@ fn a_tool_above_the_specs_ceiling_is_left_out_and_listed() {
         .map(ToolName::as_str)
         .collect();
     assert_eq!(left_out, ["editor.propose_edit"]);
+}
+
+#[test]
+fn a_host_that_only_allows_reads_never_gets_a_proposing_or_reaching_tool_even_at_a_high_tier() {
+    let read_only = HostCaps {
+        max_effect: EffectClass::Read,
+        ..caps()
+    };
+    let text = format!("{SPEC}tools_extra = [\"web.fetch_url\"]\n");
+
+    let compiled = compile(&spec(&text), &packs(), &read_only).expect("compiles");
+
+    let allowed: Vec<_> = compiled
+        .role_policy
+        .allowed_tools
+        .iter()
+        .map(ToolName::as_str)
+        .collect();
+    assert_eq!(allowed, ["editor.get_draft"]);
+    assert_eq!(
+        compiled.role_policy.allowed_effects,
+        [EffectClass::Read].into()
+    );
+    let left_out: Vec<_> = compiled
+        .excluded_by_effect
+        .iter()
+        .map(ToolName::as_str)
+        .collect();
+    assert_eq!(left_out, ["editor.propose_edit", "web.fetch_url"]);
 }
 
 #[test]

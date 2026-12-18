@@ -23,7 +23,7 @@ use super::ai::load;
 use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::domain::AiFeature;
-use crate::infra::agent::assistant::{self, Assistant};
+use crate::infra::agent::assistant::{self, Assistant, Audience};
 use crate::infra::ai_usage;
 
 const MAX_PROMPT_CHARS: usize = 4_000;
@@ -67,7 +67,8 @@ pub async fn start(
     }
     ai_usage::admit(&pool, AiFeature::Agent).await?;
     let settings = load(&pool).await?;
-    let Assistant { runtime, config } = assistant::assemble(&pool, &settings).await?;
+    let Assistant { runtime, config } =
+        assistant::assemble(&pool, &settings, Audience::Admin).await?;
 
     let run = RunId(Uuid::now_v7());
     let watch = hub
