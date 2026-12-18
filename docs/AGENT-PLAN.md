@@ -145,7 +145,7 @@ pruning), except runs the owner pins. Stored text is secret-scrubbed first (§24
 safety check applies as usual. Repository tests use `testcontainers` like `repo_integration.rs`.
 
 - [ ] P1 Migrations: `agent_runs`, `agent_steps`, `agent_artifacts`, `agent_proposals`
-- [ ] P1 `RunStore` Postgres adapter + integration tests (append, fold, resume, unique seq)
+- [x] P1 `RunStore` Postgres adapter + integration tests (append, fold, resume, unique seq) (2026-12-18: `agent-store-postgres`, 3 tests on real Postgres 16: conformance suite, racing writers get one success and one DuplicateSeq, a run started on one runtime resumes on a new one; the host migration copy is still to do)
 - [ ] P1 Retention job in the scheduler
 - [ ] P2 `agent_memories`
 - [ ] P4 `agent_cache`, `agent_eval_*`
@@ -2378,7 +2378,7 @@ Asked on 2026-12-18. Findings, sources and verdicts are in [AGENT-REFERENCES.md]
 
 - [x] Tool panics fail only their own call (Swiftide R1); test in `agent-runtime` (2026-12-18)
 - [x] On resume, a tool with an effect and no recorded result is not run again, and the model is told (ADK ledger R5, interim until §22); test in `agent-runtime` (2026-12-18)
-- [x] Conformance suite for `RunStore`, run by the in-memory store (ADK R8); the Postgres adapter must run it too (2026-12-18)
+- [x] Conformance suite for `RunStore`, run by the in-memory store (ADK R8); the Postgres adapter must run it too (2026-12-18; Postgres adapter runs it, 2026-12-18)
 - [x] Clippy denies `unwrap`, `expect`, `panic`, `todo`, `dbg!` in non-test agent code, with `clippy.toml` allowing them in tests (2026-12-18)
 - [ ] P1 Queue a message that arrives mid-step and deliver it only at a step boundary; test: no user turn between a tool call and its result (R2)
 - [ ] P1 Refuse tool-call arguments with duplicate keys in the provider adapter; one parsed value is hashed, authorised, logged and run (R4)

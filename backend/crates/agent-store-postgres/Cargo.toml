@@ -1,0 +1,32 @@
+[package]
+name = "agent-store-postgres"
+version = "0.1.0"
+edition = "2024"
+description = "Postgres adapter for the agent harness's run log (the RunStore port)."
+publish = false
+
+# Adapter layer (docs/AGENT-PLAN.md §33): the only place the run log meets sqlx.
+[dependencies]
+agent-core = { path = "../agent-core" }
+agent-ports = { path = "../agent-ports" }
+serde_json = "1"
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "json", "uuid"] }
+uuid = "1"
+
+[dev-dependencies]
+agent-runtime = { path = "../agent-runtime" }
+agent-testkit = { path = "../agent-testkit" }
+testcontainers = "0.28"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+uuid = { version = "1", features = ["v7"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+dbg_macro = "deny"

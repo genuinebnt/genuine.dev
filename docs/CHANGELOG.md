@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent: Postgres run store (`agent-store-postgres`)
+- New adapter crate implementing the `RunStore` port on sqlx: tables `agent_runs` and `agent_run_steps` (primary key run and seq), one transactional insert that accepts only the next sequence number, so racing writers get `DuplicateSeq` and skipped numbers get `Gap` without a read-then-write window.
+- Tests against real Postgres 16: the shared conformance suite, two writers racing for one sequence number, and a run started on one runtime and resumed by a new one. They use `TEST_DATABASE_SERVER_URL`, else a `postgres:17` container.
+- `scripts/check-agent-crates.py` has an `adapter` layer (may use sqlx, not axum, rig or an HTTP client). The host migration (0080, a copy of the crate's SQL) is not written yet.
+
 ## 2026-12-18 — Agent: audiences, admin and guests (plan §42.1)
 - **Admin and guests only:** the assistant is built for the admin and for guests (a read-only reader helper). The owner confirmed there is no other login, which matches the code (one admin, everyone else anonymous), so no third audience exists. Each audience has its own caps in code, a Settings section is planned, and the board comes first.
 
