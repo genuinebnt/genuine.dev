@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent: browser library (`frontend/lib/agent/`)
+- `wire.ts` (frame, effect, run types), `stream.ts` (newline-delimited frames, tolerant of split chunks and of kinds a newer server adds), `reducer.ts` (what a screen shows: text, calls waiting for the owner or this browser, refused tools, paused vs stopped vs failed, dropped connection), `client.ts` (start with no retry, cancel, decision, tool result).
+- A Vitest test reads the committed JSON Schema and fails if the frame kinds, effects, run states or version differ from `wire.ts`. 16 tests. No screen uses the library yet.
+
 ## 2026-12-18 — Agent: audiences in code (admin and guest)
 - `HostCaps` gained `max_effect`: a tool whose effect class is above it is left out of the compiled policy and listed in `excluded_by_effect`, whatever its tier. The guest caps are tier T0 and Read, so a guest can never be handed a proposing or outward-reaching tool.
 - `Audience::{Admin, Guest}` with their caps and specs (`assistant`, `reader`); the guest spec has smaller limits (4 steps, 20k tokens, 5 cents, 60 s) and no memory. A guest spec asking for more than the guest caps is refused at compile time. No public route uses the guest spec yet; the signed-in routes always build the admin one.

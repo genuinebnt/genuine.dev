@@ -1,0 +1,62 @@
+/**
+ * The assistant's stream as the server sends it: one JSON line per frame. These types follow
+ * `backend/crates/agent-core/contract/agent-wire.schema.json`; `wire.test.ts` fails when the contract and this file disagree.
+ */
+
+export const CONTRACT_VERSION = "0.2.0";
+
+export type Site = "server" | "client";
+
+export type ToolCall = { id: string; tool: string; args: unknown };
+
+export type Effect =
+  | { effect: "call_model"; step: number; nudge?: unknown }
+  | { effect: "run_tool"; call: ToolCall; site: Site }
+  | { effect: "request_owner"; call: ToolCall }
+  | { effect: "report_denied"; call: ToolCall; reason: string }
+  | { effect: "suspend" }
+  | { effect: "stop"; reason: unknown }
+  | { effect: "finish" }
+  | { effect: "fail"; class: string };
+
+export type StopReason = { rule: string; [more: string]: unknown };
+
+export type Failure = { kind: "stopped"; reason: StopReason } | { kind: "model"; class: string };
+
+export type RunState =
+  | { state: "queued" | "running" | "awaiting_client_tool" | "awaiting_owner" | "budget_stopped" | "done" | "cancelled" }
+  | ({ state: "failed" } & Failure);
+
+export type Usage = { input_tokens: number; output_tokens: number; cost_micros: number };
+
+export type Run = { id: string; state: RunState; steps: number; usage: Usage; [more: string]: unknown };
+
+export type Frame =
+  | { t: "started"; run: string; contract: string }
+  | { t: "text"; text: string }
+  | { t: "effect"; effect: Effect }
+  | { t: "finished"; run: Run }
+  | { t: "failed"; message: string };
+
+/** Every value the contract allows for a frame's `t`, an effect's `effect` and a run state's `state`. */
+export const FRAME_KINDS = ["started", "text", "effect", "finished", "failed"] as const;
+export const EFFECT_KINDS = [
+  "call_model",
+  "run_tool",
+  "request_owner",
+  "report_denied",
+  "suspend",
+  "stop",
+  "finish",
+  "fail",
+] as const;
+export const RUN_STATES = [
+  "queued",
+  "running",
+  "awaiting_client_tool",
+  "awaiting_owner",
+  "budget_stopped",
+  "done",
+  "failed",
+  "cancelled",
+] as const;

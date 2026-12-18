@@ -121,8 +121,8 @@ Postgres full-text search. Reader helper has no server memory.
    Anthropic's Claude Agent SDK and the listed Python frameworks are not used (AGENT-COMPANION.md §3).
 
 - [x] P1 `ModelPort` over `rig`, with Anthropic and OpenAI-compatible adapters matching today's provider settings (2026-12-18: `agent-model-rig` tested on rig's scripted model; `infra/agent::model_from_settings` reuses the existing provider, key and base-URL checks; NOT yet run against a live provider)
-- [ ] P1 Wire types exported as JSON Schema; frontend types generated from it; CI fails on drift
-- [ ] P1 `frontend/lib/agent/` stream decoder and run reducer with Vitest
+- [ ] P1 Wire types exported as JSON Schema; frontend types generated from it; CI fails on drift (2026-12-18: schema export and its drift check are done; the frontend types are hand-written and a Vitest test fails when frame kinds, effects, run states or the version differ from the schema; field-level generation is not done)
+- [x] P1 `frontend/lib/agent/` stream decoder and run reducer with Vitest (2026-12-18: `wire.ts`, `stream.ts`, `reducer.ts`, `client.ts`; 16 tests; tsc and eslint clean; no screen uses it yet)
 - [ ] P5 `rmcp` server (see §21)
 
 ## 7. Persistence
