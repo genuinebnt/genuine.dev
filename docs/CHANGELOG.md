@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent: model adapter (`agent-model-rig`)
+- `RigModel` implements `ModelPort` on rig-core: one streamed provider call per step, text forwarded to the sink as it arrives, tool calls and usage read from the folded reply. rig never runs a tool or loops; the harness owns the loop.
+- Tool names: providers accept only `[A-Za-z0-9_-]`, the harness names tools `<pack>.<tool>`; `.` is swapped for `-` on the way out and back on the way in (lossless, since harness names never contain `-`).
+- Failures are classified (rate limited with the provider's wait, auth, context too long, refused, transient, unknown) so the driver's retry and stop rules can act on them. Cost uses the provider's own figure, else the host's `Pricing`.
+- The app builds the model with `infra::agent::model_from_settings` (same provider settings, key lookup and base-URL check as the other AI features) and the store with `run_store`.
+- Five tests on rig's scripted model check what is sent (preamble, dash names, paired tool result, max tokens) and what is read back. `scripts/check-agent-crates.py` has per-adapter layers (a model adapter may use rig, not sqlx or axum).
+
 ## 2026-12-18 — Agent: app migration and the Assistant switch
 - Migration `0080_agent_runs.sql` (additive: `agent_runs`, `agent_run_steps`) is a copy of the adapter crate's SQL; a host test fails if the two drift. ER diagram updated.
 - `AiFeature::Agent` (stable key `agent`): opt-in like the Reading companion, so it stays off until the owner switches it on in Settings → AI, where it has a row. Nothing calls it yet; the HTTP route comes next.

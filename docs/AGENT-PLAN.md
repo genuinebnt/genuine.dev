@@ -120,7 +120,7 @@ Postgres full-text search. Reader helper has no server memory.
 3. **Outward SDK:** the MCP server (P5). That is the only public integration surface; there is no Python or TypeScript SDK to maintain.
    Anthropic's Claude Agent SDK and the listed Python frameworks are not used (AGENT-COMPANION.md §3).
 
-- [ ] P1 `ModelPort` over `rig`, with Anthropic and OpenAI-compatible adapters matching today's provider settings
+- [x] P1 `ModelPort` over `rig`, with Anthropic and OpenAI-compatible adapters matching today's provider settings (2026-12-18: `agent-model-rig` tested on rig's scripted model; `infra/agent::model_from_settings` reuses the existing provider, key and base-URL checks; NOT yet run against a live provider)
 - [ ] P1 Wire types exported as JSON Schema; frontend types generated from it; CI fails on drift
 - [ ] P1 `frontend/lib/agent/` stream decoder and run reducer with Vitest
 - [ ] P5 `rmcp` server (see §21)
@@ -872,7 +872,7 @@ crate's migrations run beside the host's without colliding with the "never fill 
 - [ ] P1 Create `agent-core`, `agent-ports`, `agent-runtime`, `agent-testkit` as workspace members with the dependency table encoded in `Cargo.toml` and `deny.toml` (2026-12-18: `agent-core`, `agent-ports`, `agent-runtime`, `agent-spec`, `agent-pack`, `agent-testkit` created; the table lives in `scripts/check-agent-crates.py`; `agent-runtime` and `deny.toml` still open)
 - [x] P1 `scripts/check-agent-crates.py` wired into CI; host-word test; `forbid(unsafe_code)`, `deny(missing_docs)` (2026-12-18: script checks the layer table, banned dependencies and host words; CI step "Agent crate boundaries")
 - [x] P1 `agent-example-host` with three tools, in CI, public API only (2026-12-18: a notes app; `tests/walkthrough.rs` composes a pack, compiles a spec against host caps and runs the agent end to end; it runs in CI through `cargo test --workspace`)
-- [ ] P1 `agent-model-rig`, `agent-store-postgres`, `agent-http-axum` as separate crates; genuine.dev's `infra/agent` is only wiring and genuine tools
+- [ ] P1 `agent-model-rig`, `agent-store-postgres`, `agent-http-axum` as separate crates (2026-12-18: first two done, `agent-http-axum` not yet); genuine.dev's `infra/agent` is only wiring and genuine tools
 - [ ] P1 Wire types exported as JSON Schema; TypeScript generated; drift check in CI (2026-12-18: schema export, committed `contract/agent-wire.schema.json` and the drift test in CI done; TypeScript generation still open)
 - [ ] P1 B11 benchmark with baseline
 - [ ] P2 `agent-memory-pgvector`; memory and retrieval tests through the port with the testkit fake and the real adapter

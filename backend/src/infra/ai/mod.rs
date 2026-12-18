@@ -116,7 +116,7 @@ async fn validate_resolved_base_url(raw: &str) -> Result<(), AppError> {
 /// The configured provider's completion model, erased to the completion
 /// operation so one agent builder serves every provider. OpenAI-compatible
 /// endpoints get their resolved address re-checked first (SSRF guard).
-async fn completion_model(
+pub(crate) async fn completion_model(
     settings: &AiSettings,
     api_key: String,
 ) -> Result<DynModel<Completion>, AppError> {

@@ -28,7 +28,8 @@ ALLOWED = {
     "agent-ports": ("application", {"agent-core"}),
     "agent-runtime": ("application", {"agent-core", "agent-ports"}),
     "agent-testkit": ("support", {"agent-core", "agent-ports"}),
-    "agent-store-postgres": ("adapter", {"agent-core", "agent-ports"}),
+    "agent-store-postgres": ("store-adapter", {"agent-core", "agent-ports"}),
+    "agent-model-rig": ("model-adapter", {"agent-core", "agent-ports"}),
     "agent-example-host": (
         "example",
         {"agent-core", "agent-ports", "agent-spec", "agent-pack", "agent-runtime", "agent-testkit"},
@@ -42,7 +43,8 @@ BANNED = {
     "support": {"sqlx", "axum", "rig-core", "rig-agent", "reqwest"},
     "example": {"sqlx", "axum", "rig-core", "rig-agent", "reqwest"},
     # An adapter owns one outside technology; it must not reach for a second one.
-    "adapter": {"axum", "rig-core", "rig-agent", "reqwest"},
+    "store-adapter": {"axum", "rig-core", "rig-agent", "reqwest"},
+    "model-adapter": {"sqlx", "axum", "rig-agent"},
 }
 
 HOST_CRATES = {"genuine-dev", "genuine-render", "genuine-render-wasm", "genuine-runner"}

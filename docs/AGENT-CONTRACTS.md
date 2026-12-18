@@ -17,7 +17,7 @@ Dependencies point inward. `scripts/check-agent-crates.py` fails CI when they do
 | Application | `agent-runtime` | Run driver: carries out effects, budget gate before every model call, side-by-side server tools with timeout and size cap, owner and client waits, Stop at any moment, wall-clock limit, resume from the log. Hooks, quotas and ledger still to come | core, ports | built, 17 tests (§4, §13) |
 | Domain | `agent-spec` | `AgentSpec` (TOML), validation, limits over the host's defaults | core | built, 5 tests (§36) |
 | Domain | `agent-pack` | Pack manifests, composition (capability and clash checks), registry cross-check, `compile` of a spec against the host's caps | core, spec | built, 10 tests (§36) |
-| Adapters | `agent-model-rig`, `agent-store-postgres`, `agent-http-axum` | The only crates that may name sqlx, axum, rig or an HTTP client | ports, core | `agent-store-postgres` built; the other two planned |
+| Adapters | `agent-model-rig`, `agent-store-postgres`, `agent-http-axum` | The only crates that may name sqlx, axum, rig or an HTTP client | ports, core | `agent-store-postgres` and `agent-model-rig` built; `agent-http-axum` planned |
 | Example | `agent-example-host` | A tiny notes app: one pack of three tools, one spec, host caps; its walkthrough test runs an agent end to end through the public API | everything | built, 2 tests |
 
 **Banned on purpose.** The domain crate may not depend on a database, web framework, model SDK, HTTP client, async runtime or thread pool,
