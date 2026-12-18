@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent: skills and prompt segments as registrable content (plan §3, §36, §54)
+- Ports `SkillSource` and `PromptSource` hand the library raw named texts; the library ships none. `agent-spec` reads and checks them: a skill needs strict front matter (name, description, optional tools), a size under 16 KB, a Verification section and only tools the host registered; a prompt segment has a kind (system, style, task) and `{{placeholders}}` that must be ones the host provides. Every problem in a text is reported at once, and each text carries a content-hash version a run can record.
+- `agent-runtime::catalogue` loads and checks every entry at startup and refuses to start on any problem, naming all of them (a name that disagrees with its file, a duplicate, an unknown tool or placeholder). Prompts compose in a fixed order (system, style, task, then by name) so the same choice gives the same text for the prompt cache.
+- The notes example host registers a skill and two segments through `InMemorySource`, as the proof that none of this knows what a blog is.
+- Not built: the `load_skill` tool, genuine.dev's own skills (`voice`, `editor-review`), and owner-editable versions in the database.
+
 ## 2026-12-18 — Agent: the side-effect ledger (plan §22)
 - New port `Ledger` (`claim`, `finish`): the intent is recorded before a call with an effect runs and its outcome after, so a retry gets the recorded answer, and an intent with no outcome after a crash is reported to the model as in doubt and never run a second time. `Tools::with_ledger` applies it to every tool whose descriptor is `Keyed`; reads are not ledgered. Without a ledger the old behaviour stays (an interrupted call with an effect is not repeated).
 - Adapters: `InMemoryLedger` in the testkit and `PgLedger` over table `agent_ledger` (migration 0081, a copy of the crate's SQL with an equality test). One shared conformance suite holds both; a race between two processes gives one Fresh and one InDoubt. The assistant is wired with it, though its two tools are reads, so nothing is ledgered yet.

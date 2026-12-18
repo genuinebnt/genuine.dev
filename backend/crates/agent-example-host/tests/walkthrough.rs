@@ -8,13 +8,16 @@ use std::sync::Arc;
 use agent_core::{Config, DetectorConfig, Policy, RunId, RunState};
 use agent_core::{Message, Role, ToolCall, Usage};
 use agent_example_host::{
-    RESERVED_VERBS, agent_spec, host_caps, pack_manifest, provided_capabilities, tools,
+    PROMPT_PLACEHOLDERS, PROMPT_SEGMENTS, RESERVED_VERBS, SKILL_TEXT, agent_spec, host_caps,
+    pack_manifest, provided_capabilities, tools,
 };
 use agent_pack::{PackSet, compile};
 use agent_ports::{ModelResponse, Tool};
+use agent_runtime::catalogue::{PromptCatalogue, SkillCatalogue};
 use agent_runtime::{Runtime, Tools};
 use agent_testkit::{
-    FakeClock, InMemoryRunStore, RecordingSink, ScriptedAdmission, ScriptedInbox, ScriptedModel,
+    FakeClock, InMemoryRunStore, InMemorySource, RecordingSink, ScriptedAdmission, ScriptedInbox,
+    ScriptedModel,
 };
 use serde_json::json;
 use uuid::Uuid;
@@ -117,4 +120,42 @@ fn the_host_cannot_register_a_tool_that_publishes() {
         |_| Ok(agent_ports::ToolOutput::content(json!({}))),
     ));
     assert!(Tools::new(vec![publish], RESERVED_VERBS).is_err());
+}
+
+#[tokio::test]
+async fn the_notes_app_registers_a_skill_and_prompt_segments_through_the_sources() {
+    let (list, _proposals) = tools();
+    let tools: Tools = Tools::new(list, RESERVED_VERBS).expect("tools register");
+    let registered: std::collections::BTreeSet<String> = tools
+        .registry()
+        .iter()
+        .map(|tool| tool.name.as_str().to_owned())
+        .collect();
+
+    let skills = SkillCatalogue::load(
+        &InMemorySource::with([("tidy-notes", SKILL_TEXT)]),
+        &registered,
+    )
+    .await
+    .expect("the skill names only tools the host registered");
+    assert_eq!(skills.listing().len(), 1);
+
+    let placeholders: std::collections::BTreeSet<&str> =
+        PROMPT_PLACEHOLDERS.iter().copied().collect();
+    let prompts = PromptCatalogue::load(
+        &InMemorySource::with(PROMPT_SEGMENTS.iter().copied()),
+        &placeholders,
+    )
+    .await
+    .expect("segments load");
+    let text = prompts
+        .compose(
+            &["terse", "base"],
+            &std::collections::BTreeMap::from([("owner", "Sam")]),
+        )
+        .expect("composes");
+    assert_eq!(
+        text,
+        "You tidy notes for Sam. You can read and propose; you cannot delete.\n\nAnswer in one sentence."
+    );
 }

@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+pub mod catalogue;
 pub mod hub;
 
 use std::collections::{BTreeMap, VecDeque};

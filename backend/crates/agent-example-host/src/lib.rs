@@ -42,6 +42,21 @@ limits = { steps = 6 }
 stop = ["budget", "stagnation", "owner_cancel"]
 "#;
 
+/// The skill the notes app registers: instructions only, naming the tools it expects.
+pub const SKILL_TEXT: &str = "---\nname: tidy-notes\ndescription: How to tidy a note without changing what it says.\ntools: [notes.read, notes.propose_edit]\n---\n# Tidy notes\n\n## Process\nRead the note, then propose the smallest edit that fixes the mess.\n\n## Verification\nThe proposal changes layout and typos, never meaning.\n";
+
+/// The prompt segments the notes app registers, as `(name, text)`.
+pub const PROMPT_SEGMENTS: &[(&str, &str)] = &[
+    (
+        "base",
+        "---\nkind: system\n---\nYou tidy notes for {{owner}}. You can read and propose; you cannot delete.",
+    ),
+    ("terse", "---\nkind: style\n---\nAnswer in one sentence."),
+];
+
+/// The placeholders the notes app fills into its prompts.
+pub const PROMPT_PLACEHOLDERS: &[&str] = &["owner"];
+
 /// Verbs no tool name may start with: the host never gives an agent these.
 pub const RESERVED_VERBS: &[&str] = &["publish", "delete", "send", "deploy"];
 

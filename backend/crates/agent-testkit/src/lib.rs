@@ -13,8 +13,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use agent_core::{Effect, RunId, ToolDescriptor};
 use agent_ports::{
     Admission, Admit, BoxFuture, ChunkSink, Claim, Clock, Inbound, Inbox, Ledger, LedgerError,
-    ModelError, ModelPort, ModelRequest, ModelResponse, Recorded, RunStore, StepRecord, StoreError,
-    Tool, ToolContext, ToolError, ToolOutput,
+    ModelError, ModelPort, ModelRequest, ModelResponse, PromptSource, Recorded, RunStore,
+    SkillSource, SourceError, SourceItem, StepRecord, StoreError, Tool, ToolContext, ToolError,
+    ToolOutput,
 };
 use serde_json::Value;
 
@@ -98,6 +99,56 @@ impl ModelPort for ScriptedModel {
                 }),
             }
         })
+    }
+}
+
+/// Skills or prompt segments held in memory, for tests and examples.
+#[derive(Debug, Default, Clone)]
+pub struct InMemorySource {
+    items: Vec<SourceItem>,
+    failure: Option<String>,
+}
+
+impl InMemorySource {
+    /// A source holding `(name, text)` pairs.
+    pub fn with<'a>(items: impl IntoIterator<Item = (&'a str, &'a str)>) -> Self {
+        Self {
+            items: items
+                .into_iter()
+                .map(|(name, text)| SourceItem {
+                    name: name.to_owned(),
+                    text: text.to_owned(),
+                })
+                .collect(),
+            failure: None,
+        }
+    }
+
+    /// A source that cannot be read.
+    pub fn failing(reason: &str) -> Self {
+        Self {
+            items: Vec::new(),
+            failure: Some(reason.to_owned()),
+        }
+    }
+
+    fn read(&self) -> Result<Vec<SourceItem>, SourceError> {
+        match &self.failure {
+            Some(reason) => Err(SourceError(reason.clone())),
+            None => Ok(self.items.clone()),
+        }
+    }
+}
+
+impl SkillSource for InMemorySource {
+    fn list(&self) -> BoxFuture<'_, Result<Vec<SourceItem>, SourceError>> {
+        Box::pin(async move { self.read() })
+    }
+}
+
+impl PromptSource for InMemorySource {
+    fn list(&self) -> BoxFuture<'_, Result<Vec<SourceItem>, SourceError>> {
+        Box::pin(async move { self.read() })
     }
 }
 

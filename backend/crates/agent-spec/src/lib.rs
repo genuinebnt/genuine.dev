@@ -8,6 +8,10 @@
 use std::collections::BTreeSet;
 use std::fmt;
 
+pub mod prompt;
+pub mod skill;
+mod text;
+
 use agent_core::{IdError, Limits, RoleId, ToolName};
 use serde::{Deserialize, Serialize};
 

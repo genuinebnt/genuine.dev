@@ -1123,7 +1123,7 @@ servers as packs. Every registration is validated at startup and a conflict or m
 planned is tabulated in [AGENT-CONTRACTS.md](AGENT-CONTRACTS.md) §4.
 
 - [x] P1 Tools in `Registry::build` (duplicates, reserved verbs, zero limits rejected) and roles in `Policy`/`RolePolicy` with default deny; tests in `agent-core`
-- [ ] P1 `SkillSource` and `PromptSource` ports in `agent-ports`, with lint (front matter, size, referenced tools exist, unknown placeholders) in `agent-spec`; fakes in the testkit
+- [x] P1 `SkillSource` and `PromptSource` ports in `agent-ports`, with lint (front matter, size, referenced tools exist, unknown placeholders) in `agent-spec`; fakes in the testkit (2026-12-18: ports return raw `SourceItem`s; `agent-spec::skill::Skill::parse` (front matter strict, size, description, Verification section, tools checked against the registry) and `agent-spec::prompt::PromptSegment` (kind, `{{placeholders}}` checked against what the host provides, render, content-hash version); `agent-runtime::catalogue` loads and checks every entry at startup and names all problems; `InMemorySource` in the testkit; the example host registers a skill and two segments. `agent-runtime` now depends on `agent-spec`, allowed in the layer checker. 16 spec tests, 6 catalogue tests, 1 walkthrough test. The `load_skill` tool and the host's own skills are the next P1 items, not built)
 - [ ] P1 Host-registered roles and instructions loaded from data (spec plus policy table), with an owner-editable, versioned instruction segment (§42, §54)
 
 **Where things live.** `agent-spec`, `agent-pack` (domain, no IO); reusable packs as `agent-pack-*` crates; genuine.dev's domain

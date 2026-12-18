@@ -232,6 +232,32 @@ pub trait RunStore: Send + Sync {
     fn load(&self, run: RunId) -> impl Future<Output = Result<Vec<StepRecord>, StoreError>> + Send;
 }
 
+/// One named text a host keeps: a `SKILL.md` or a prompt segment, exactly as written.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceItem {
+    /// The name the host registers it under (a file name, a row key).
+    pub name: String,
+    /// The text, unparsed. `agent-spec` reads and checks it.
+    pub text: String,
+}
+
+/// A source could not be read.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("the source could not be read: {0}")]
+pub struct SourceError(pub String);
+
+/// Where a host keeps its skills (files in the repository, rows in a database). The library ships none.
+pub trait SkillSource: Send + Sync {
+    /// Every skill the host has, as written.
+    fn list(&self) -> BoxFuture<'_, Result<Vec<SourceItem>, SourceError>>;
+}
+
+/// Where a host keeps its prompt segments, versioned and possibly edited by the owner. The library ships none.
+pub trait PromptSource: Send + Sync {
+    /// Every segment the host has, as written.
+    fn list(&self) -> BoxFuture<'_, Result<Vec<SourceItem>, SourceError>>;
+}
+
 /// What a call with an effect came to, as the ledger keeps it so a retry can answer without running the effect again.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "result", rename_all = "snake_case")]
