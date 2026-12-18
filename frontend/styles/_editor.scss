@@ -775,6 +775,9 @@
   .ed-ws .nv-codebase .cpe {
     > .cp-body { block-size: auto; }
     .cp-tree { display: block; max-block-size: 220px; border-inline-end: 0; border-block-end: 1px solid var(--line2); }
+    // Find and replace takes the explorer's place here too, above the code, at a height that leaves the code in view.
+    &.finding .cp-tree { display: none; }
+    .cpe-rep { max-block-size: 340px; border-inline-end: 0; border-block-end: 1px solid var(--line2); }
     .cp-main { min-block-size: 300px; }
     .cp-tabs, .cpe-status { display: flex !important; }
     .cpe-title { inline-size: 100%; min-inline-size: 0; }
