@@ -87,7 +87,7 @@ fn check_max_len(field: &str, value: &str, max: usize) -> Result<(), ApiError> {
 
 const KEY: &str = "ai_settings";
 
-async fn load(pool: &PgPool) -> Result<AiSettings, ApiError> {
+pub(in crate::api) async fn load(pool: &PgPool) -> Result<AiSettings, ApiError> {
     let Some(value) = PgSiteSettingsRepository::new(pool.clone()).get(KEY).await? else {
         return Ok(AiSettings::default_unconfigured());
     };

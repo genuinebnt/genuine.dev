@@ -5,6 +5,8 @@ use std::sync::Arc;
 use axum::extract::FromRef;
 use sqlx::PgPool;
 
+use agent_runtime::hub::Hub as AgentHub;
+
 use crate::infra::ai::reindex::Reindexer;
 use crate::infra::analytics::RequestLogWriter;
 use crate::infra::analytics_live::LiveHub;
@@ -42,6 +44,8 @@ pub struct AppState {
     /// `None` when `DEPLOY_AGENT_TOKEN` is unset: the Deploy panel then says the agent is not set up.
     pub deploy_agent: Option<DeployAgentClient>,
     pub deploy_dispatch: Option<GithubDeployTrigger>,
+    /// The assistant's runs that are live in this process.
+    pub agent_hub: AgentHub,
 }
 
 impl AppState {
@@ -70,7 +74,14 @@ impl AppState {
             github_publisher,
             deploy_agent: DeployAgentClient::from_env(),
             deploy_dispatch: GithubDeployTrigger::from_env(),
+            agent_hub: AgentHub::new(),
         }
+    }
+}
+
+impl FromRef<AppState> for AgentHub {
+    fn from_ref(state: &AppState) -> AgentHub {
+        state.agent_hub.clone()
     }
 }
 

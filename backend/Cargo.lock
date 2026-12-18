@@ -3233,7 +3233,12 @@ dependencies = [
 name = "genuine-dev"
 version = "0.1.0"
 dependencies = [
+ "agent-core",
  "agent-model-rig",
+ "agent-pack",
+ "agent-ports",
+ "agent-runtime",
+ "agent-spec",
  "agent-store-postgres",
  "argon2",
  "axum",

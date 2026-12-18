@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent: the assistant's routes, first tools and live-run hub
+- **Wire contract 0.2.0:** a `Frame` type is the stream's line: `started`, `text`, `effect`, `finished` (with the run) or `failed`.
+- **`agent-runtime::hub`:** live runs by id. A later request delivers an answer or Stop to a running run; when the request watching the stream goes away the run is cancelled; a run id can be live once. Four tests.
+- **Routes (owner only):** `POST /api/admin/agent/runs` (streams frames), `…/{id}/cancel`, `…/{id}/decision`, `…/{id}/tool_result`. Each handler takes the owner check first; a test sends no token and a forged one to every route.
+- **First tools:** pack `site` with `site.list_recent` and `site.search`, both read-only over published posts (they reuse the repository calls the Cmd+K chat uses). The admin's `assistant` spec reaches only these, step limit 8.
+- **Budget:** `MeteredModel` writes every model call to the AI usage log as it happens and `HostAdmission` asks the Assistant switch and monthly cap before each call, so a run's own spend counts against the cap while it runs.
+- Nothing in the browser calls these routes yet, and no run has been made against a live provider.
+
 ## 2026-12-18 — Agent: model adapter (`agent-model-rig`)
 - `RigModel` implements `ModelPort` on rig-core: one streamed provider call per step, text forwarded to the sink as it arrives, tool calls and usage read from the folded reply. rig never runs a tool or loops; the harness owns the loop.
 - Tool names: providers accept only `[A-Za-z0-9_-]`, the harness names tools `<pack>.<tool>`; `.` is swapped for `-` on the way out and back on the way in (lossless, since harness names never contain `-`).

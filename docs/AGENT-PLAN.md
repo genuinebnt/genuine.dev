@@ -87,9 +87,9 @@ driver in `backend/src/infra/agent/driver.rs`; HTTP in `backend/src/api/agent/`.
 - [ ] P0 Read ADK-Rust, Swiftide and AutoAgents as design references (checkpoints, pause and resume, guardrails, evals, WASM tool sandbox); record in ADR-110 what we take and what we reject. The harness is built in-house (AGENT-COMPANION.md §3.1)
 - [x] P0 Spike (read-only, 2026-12-17): `rig-agent` 0.46 **can** pause (step-driven, serializable `AgentRun`, `resume`) and takes cache markers (`CachePoint`); the planned fallback is not needed. Details and what is still unverified: [AGENT-SPIKE.md](AGENT-SPIKE.md)
 - [x] P1 `crates/agent` with reducer, states, effects; workspace member; no infra dependencies (2026-12-18: `agent-core`, 68 tests, batch 1 on `claude/project-thread-8641av`)
-- [ ] P1 Driver, NDJSON stream (same pattern as `companion.rs`), `POST …/tool_result`, `POST …/cancel`
+- [x] P1 Driver, NDJSON stream (same pattern as `companion.rs`), `POST …/tool_result`, `POST …/cancel` (2026-12-18: `api/agent.rs` start, cancel, decision, tool_result; `agent-runtime::hub` tests: stream order, Stop by id, client leaving cancels, one live id; NOT yet run against a live provider)
 - [x] P1 State-machine tests: legal and illegal transitions, resume, cancel at every state (2026-12-18: 25 table tests plus a proptest of 512 sequences in `agent-core/src/run_tests.rs`)
-- [ ] P1 `AiFeature::Agent` in `domain/ai_features.rs`, switch in Settings → AI, `CallKind::Feature(Agent)` in usage (2026-12-18: variant, opt-in default off, test and Settings → AI row done; `CallKind` is wired with the HTTP route)
+- [ ] P1 `AiFeature::Agent` in `domain/ai_features.rs`, switch in Settings → AI, `CallKind::Feature(Agent)` in usage (2026-12-18: variant, opt-in default off, test and Settings → AI row done; `CallKind::Feature(Agent)` is written for every model call by `MeteredModel`)
 - [ ] P4 Role-specific prompts and registries (see §10)
 
 ## 5. Memory
@@ -2360,7 +2360,7 @@ This is the only way it can "build a new tool" without a code review round trip,
 How it is held. The harness has agent roles, not people; **who a person is stays with the host**. Outside events (`Inbound::OwnerDecision`, a client tool result, a budget raise, Cancel) are only ever built by the host's HTTP adapter after it has checked the admin session, and the run's policy and role come from the host's table, so no event can carry an identity or raise a role. The public Companion route keeps its own read-only role with no `Propose` or `External` tool. Today there is a single admin (the owner), which is also today's JWT admin check, so no new permission system is built; the check lives in one function every agent route calls, and a test lists every agent route and fails if one skips it.
 
 **Checklist**
-- [ ] P1 One admin check used by every agent route (`/api/admin/agent/...`); a test enumerates the router and fails if an agent route lacks it
+- [ ] P1 One admin check used by every agent route (`/api/admin/agent/...`); a test enumerates the router and fails if an agent route lacks it (2026-12-18: every handler takes `AuthUser` first and a test posts to the four routes with no and a forged token; axum cannot list its routes, so a new route must be added to the test list by hand: not the enumerating test the item asks for)
 - [ ] P1 Test: a non-admin token and a missing token are refused on start, stream, tool result, decision, cancel, accept and every settings route; the public Companion can reach no `Propose` or `External` tool
 - [ ] P1 Registry entry and tool-descriptor validators callable without a build (feeds rung 7 and §43); table tests
 - [ ] P3 One lookup table "can the assistant build this?" in the owner guide (§50), generated from this section

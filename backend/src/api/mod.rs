@@ -1,6 +1,7 @@
 //! HTTP/JSON API (inbound adapter) — maps requests to the application layer.
 
 mod admin;
+mod agent;
 mod ai;
 mod analytics;
 mod analytics_live;
@@ -393,4 +394,5 @@ fn api_routes() -> Router<AppState> {
             "/newsletter/topics/{token}/{topic}",
             post(newsletter::set_topics),
         )
+        .merge(agent::routes())
 }

@@ -1,6 +1,9 @@
 //! The assistant's wiring into this app (docs/AGENT-PLAN.md §33): the harness itself lives in the `agent-*` crates, and
 //! only what is specific to genuine.dev (its tools, its settings, its database) belongs here.
 
+pub mod assistant;
+pub mod site_pack;
+
 use agent_model_rig::RigModel;
 use agent_store_postgres::PgRunStore;
 use sqlx::PgPool;
