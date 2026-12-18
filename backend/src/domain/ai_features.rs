@@ -34,10 +34,13 @@ pub enum AiFeature {
     Companion,
     /// Draft replies to reader comments and guestbook notes, for the owner to edit and send.
     Reply,
+    /// The assistant (docs/AGENT-PLAN.md): runs that read, propose and prepare on the owner's behalf. Opt-in, because a
+    /// run can make many model calls from one request.
+    Agent,
 }
 
 impl AiFeature {
-    pub const ALL: [AiFeature; 8] = [
+    pub const ALL: [AiFeature; 9] = [
         AiFeature::Rewrite,
         AiFeature::Continue,
         AiFeature::Ask,
@@ -46,6 +49,7 @@ impl AiFeature {
         AiFeature::Brief,
         AiFeature::Companion,
         AiFeature::Reply,
+        AiFeature::Agent,
     ];
 
     /// The stable name stored in `ai_calls.feature`.
@@ -59,13 +63,14 @@ impl AiFeature {
             AiFeature::Brief => "brief",
             AiFeature::Companion => "companion",
             AiFeature::Reply => "reply",
+            AiFeature::Agent => "agent",
         }
     }
 
     /// Whether the owner has to switch it on: it stays off until then, even for a stored
     /// setting that predates it.
     pub fn opt_in(self) -> bool {
-        self == AiFeature::Companion
+        matches!(self, AiFeature::Companion | AiFeature::Agent)
     }
 }
 
@@ -216,6 +221,19 @@ mod tests {
             ..AiFeatures::default()
         };
         assert_eq!(on.admit(AiFeature::Companion, 0.0), Ok(()));
+    }
+
+    #[test]
+    fn the_assistant_stays_off_until_the_owner_enables_it() {
+        assert_eq!(
+            AiFeatures::default().admit(AiFeature::Agent, 0.0),
+            Err(AiRefusal::FeatureOff(AiFeature::Agent))
+        );
+        let on = AiFeatures {
+            enabled_opt_in: BTreeSet::from([AiFeature::Agent]),
+            ..AiFeatures::default()
+        };
+        assert_eq!(on.admit(AiFeature::Agent, 0.0), Ok(()));
     }
 
     #[test]

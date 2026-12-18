@@ -61,6 +61,13 @@ export const FEATURE_COPY: Record<
     readersSee: false,
     usageLabel: "Reply drafts",
   },
+  agent: {
+    title: "Assistant",
+    detail: "Runs that read, propose and prepare for you to apply; it never publishes, deletes or sends. Off until you switch it on; it spends from the cap below.",
+    where: "admin · every page",
+    readersSee: false,
+    usageLabel: "Assistant",
+  },
 };
 
 /** Dollars as the Usage panel shows them: cents under a dollar, two decimals above. */

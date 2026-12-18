@@ -89,7 +89,7 @@ driver in `backend/src/infra/agent/driver.rs`; HTTP in `backend/src/api/agent/`.
 - [x] P1 `crates/agent` with reducer, states, effects; workspace member; no infra dependencies (2026-12-18: `agent-core`, 68 tests, batch 1 on `claude/project-thread-8641av`)
 - [ ] P1 Driver, NDJSON stream (same pattern as `companion.rs`), `POST …/tool_result`, `POST …/cancel`
 - [x] P1 State-machine tests: legal and illegal transitions, resume, cancel at every state (2026-12-18: 25 table tests plus a proptest of 512 sequences in `agent-core/src/run_tests.rs`)
-- [ ] P1 `AiFeature::Agent` in `domain/ai_features.rs`, switch in Settings → AI, `CallKind::Feature(Agent)` in usage
+- [ ] P1 `AiFeature::Agent` in `domain/ai_features.rs`, switch in Settings → AI, `CallKind::Feature(Agent)` in usage (2026-12-18: variant, opt-in default off, test and Settings → AI row done; `CallKind` is wired with the HTTP route)
 - [ ] P4 Role-specific prompts and registries (see §10)
 
 ## 5. Memory
@@ -150,7 +150,7 @@ safety check applies as usual. Repository tests use `testcontainers` like `repo_
 - [ ] P2 `agent_memories`
 - [ ] P4 `agent_cache`, `agent_eval_*`
 - [ ] P1 `agent_ledger`
-- [ ] P1 `docs/ARCHITECTURE.md` ER diagram updated in the same change as each migration
+- [ ] P1 `docs/ARCHITECTURE.md` ER diagram updated in the same change as each migration (2026-12-18: `agent_runs`, `agent_run_steps` done; keep doing it per migration)
 
 ## 8. Performance
 

@@ -211,7 +211,7 @@ export const adminPutEmbeddingSettings = (settings: EmbeddingSettingsUpdate) =>
   authed("/api/admin/ai/embedding-settings", { method: "PUT", body: JSON.stringify(settings) });
 
 /** A switchable place AI shows up; mirrors `domain::AiFeature`. */
-export type AiFeature = "rewrite" | "continue" | "ask" | "passages" | "analytics" | "brief" | "companion" | "reply";
+export type AiFeature = "rewrite" | "continue" | "ask" | "passages" | "analytics" | "brief" | "companion" | "reply" | "agent";
 
 /** One card of the Library's "This week" brief. */
 export interface BriefCard {

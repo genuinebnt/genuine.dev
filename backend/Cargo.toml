@@ -29,6 +29,7 @@ path = "src/bin/healthcheck.rs"
 [dependencies]
 genuine-render = { path = "crates/render" }
 genuine-runner = { path = "crates/runner" }
+agent-store-postgres = { path = "crates/agent-store-postgres" }
 axum = { version = "0.8", features = ["multipart", "ws"] }
 moka = { version = "0.12", features = ["future"] }
 tokio = { version = "1", features = [

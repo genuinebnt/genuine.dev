@@ -3220,6 +3220,7 @@ dependencies = [
 name = "genuine-dev"
 version = "0.1.0"
 dependencies = [
+ "agent-store-postgres",
  "argon2",
  "axum",
  "axum-prometheus",

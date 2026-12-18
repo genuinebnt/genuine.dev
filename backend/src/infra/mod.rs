@@ -1,5 +1,6 @@
 //! Outbound adapters (implement the application's ports against real systems).
 
+pub mod agent;
 pub mod ai;
 pub mod ai_chat;
 pub mod ai_usage;

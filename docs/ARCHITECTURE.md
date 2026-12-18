@@ -161,6 +161,7 @@ erDiagram
     documents ||--o{ review_links : "shared for review (ADR-058)"
     review_links ||--o{ review_comments : "collects"
     documents ||--o{ discover_question_asks : "nearest page of a reader's question (ADR-061)"
+    agent_runs ||--o{ agent_run_steps : "one row per event, in order (ADR-110, migration 0080)"
 
     documents {
         uuid id PK
