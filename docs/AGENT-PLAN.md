@@ -869,7 +869,7 @@ checked first, with a licence chosen then (open question).
 crate's migrations run beside the host's without colliding with the "never fill gaps" rule (fallback: the crate exposes SQL files and the host copies them into its numbered migrations); which schema-export route (`schemars` for JSON Schema, then generate TypeScript) fits the existing build.
 
 - [x] P0 Two of the three questions answered by reading sources (migrator isolation possible; async traits: generic ports plus boxed futures only for registries); schema export still open (AGENT-SPIKE.md)
-- [ ] P1 Create `agent-core`, `agent-ports`, `agent-runtime`, `agent-testkit` as workspace members with the dependency table encoded in `Cargo.toml` and `deny.toml` (2026-12-18: `agent-core`, `agent-ports`, `agent-testkit` created; the table lives in `scripts/check-agent-crates.py`; `agent-runtime` and `deny.toml` still open)
+- [ ] P1 Create `agent-core`, `agent-ports`, `agent-runtime`, `agent-testkit` as workspace members with the dependency table encoded in `Cargo.toml` and `deny.toml` (2026-12-18: `agent-core`, `agent-ports`, `agent-runtime`, `agent-spec`, `agent-pack`, `agent-testkit` created; the table lives in `scripts/check-agent-crates.py`; `agent-runtime` and `deny.toml` still open)
 - [x] P1 `scripts/check-agent-crates.py` wired into CI; host-word test; `forbid(unsafe_code)`, `deny(missing_docs)` (2026-12-18: script checks the layer table, banned dependencies and host words; CI step "Agent crate boundaries")
 - [ ] P1 `agent-example-host` with three tools, in CI, public API only
 - [ ] P1 `agent-model-rig`, `agent-store-postgres`, `agent-http-axum` as separate crates; genuine.dev's `infra/agent` is only wiring and genuine tools
@@ -1094,6 +1094,8 @@ memory = { read = ["global", "document"], propose = true }
 must_pass = ["directive_lint", "no_unsupported_claims"]
 ```
 
+**What the code accepts today** (`agent-spec`, 2026-12-18): unknown fields are refused; `stop` must contain `budget` and `owner_cancel` (a spec cannot opt out of its budget or of Stop); limits may be `steps`, `tokens` (whole run), `output_tokens` (one answer), `cost_cents`, `wall_seconds`, `parallel_tools`, and anything left out takes the host's default; a tool in a pack is named `<pack>.<tool>` and the manifest declares its tier and effect class, which must match the host's registry at startup; a spec asking for a tier or a limit above the host's caps is refused, not clamped.
+
 **Safety rules that make this safe to extend**
 
 1. **Allowlist only.** A spec names what it may use; a tool in no pack it lists does not exist for that agent.
@@ -1125,9 +1127,9 @@ packs in `backend/src/infra/agent/packs/<domain>/` with `pack.toml`, `specs/*.to
 screen is on the Agent board.
 
 - [x] P0 Decided: TOML for specs (owner took the recommendation, 2026-12-17); the schema-export round trip still needs a check
-- [ ] P1 `agent-spec`: types, loader, validation, compiled form; `agent-pack`: manifest, capability graph, conflict check; both with table tests
+- [ ] P1 `agent-spec`: types, loader, validation, compiled form; `agent-pack`: manifest, capability graph, conflict check; both with table tests (2026-12-18, partly: `agent-spec` types, TOML loader, validation, 5 tests; `agent-pack` manifest, composition with capability and conflict checks, registry cross-check, and `compile` against host caps, 10 tests. Two deviations from the text above, made on purpose: the compiled form lives in `agent-pack` because resolving a spec needs the packs, and `agent-spec` may not depend on `agent-pack`; and it is a plain immutable value, without pre-parsed schemas or prompt segments yet, so the item stays open)
 - [ ] P1 Specs for `writer`, `reader`, `reviewer`; pack `editor` and pack `corpus` (the P1 tools of §2) moved onto the pack format
-- [ ] P1 CI job: load every spec, resolve packs and tools, ceiling check, golden traces; startup refuses on a missing capability
+- [ ] P1 CI job: load every spec, resolve packs and tools, ceiling check, golden traces; startup refuses on a missing capability (2026-12-18: `PackSet::compose` refuses a missing capability or a clash and `compile` enforces the ceiling and caps, both tested; the CI job that loads the host's real specs and the golden traces are open)
 - [ ] P1 `arc-swap` for specs, policy table and kill switches
 - [ ] P2 Pack `memory`; spec `curator` (proposes memories, never writes)
 - [ ] P3 Domain packs `design`, `directives`, `seo`, `repurpose`, `ui`; spec `designer`; the Packs and Agents screen (settings) on the board

@@ -15,7 +15,8 @@ Dependencies point inward. `scripts/check-agent-crates.py` fails CI when they do
 | Application | `agent-ports` | Traits for everything outside: model, tools, run store, clock, budget gate, outside-event inbox, stream sink | `agent-core` | built |
 | Support | `agent-testkit` | Fakes: clock, scripted model, in-memory store, scripted tools | core, ports | built, 7 tests |
 | Application | `agent-runtime` | Run driver: carries out effects, budget gate before every model call, side-by-side server tools with timeout and size cap, owner and client waits, Stop at any moment, wall-clock limit, resume from the log. Hooks, quotas and ledger still to come | core, ports | built, 17 tests (§4, §13) |
-| Domain | `agent-spec`, `agent-pack` | Declarative agents and tool bundles (§36) | core | planned |
+| Domain | `agent-spec` | `AgentSpec` (TOML), validation, limits over the host's defaults | core | built, 5 tests (§36) |
+| Domain | `agent-pack` | Pack manifests, composition (capability and clash checks), registry cross-check, `compile` of a spec against the host's caps | core, spec | built, 10 tests (§36) |
 | Adapters | `agent-model-rig`, `agent-store-postgres`, `agent-http-axum` | The only crates that may name sqlx, axum, rig or an HTTP client | ports, core | planned |
 | Example | `agent-example-host` | A tiny non-blog host that runs in CI | everything | planned |
 
@@ -65,8 +66,8 @@ not a runtime surprise (§36 rule 2).
 | **Roles and RBAC** | A `RolePolicy` per role in the `Policy` table: which tools, which effect classes, whether the owner must approve | `Policy::authorize`, default deny, in a fixed order that tests pin | built |
 | **Model** | An implementation of `ModelPort` | The scripted model in the testkit | port built, rig adapter planned |
 | **Storage** | An implementation of `RunStore` | The in-memory store in the testkit enforces ordering | port built, Postgres adapter planned |
-| **Agents** | An `AgentSpec` (TOML): role, route, allowed packs and tools, tier ceiling, limits, stop rules | CI loads every spec, resolves packs and tools, checks the ceiling against the host policy (§36) | planned (`agent-spec`) |
-| **Packs** | A `pack.toml` plus its tools: capabilities it needs, default tiers, tests | Composition at startup refuses on a missing capability or a name clash (§36) | planned (`agent-pack`) |
+| **Agents** | An `AgentSpec` (TOML): role, route, allowed packs and tools, tier ceiling, limits, stop rules | `AgentSpec::from_toml` validates; `compile` refuses a ceiling or limit above the host's caps and an unknown pack or tool | built (`agent-spec`, `agent-pack`); the CI job over the host's real specs is open |
+| **Packs** | A `pack.toml` plus its tools: capabilities it needs, tier and effect class per tool | `PackSet::compose` refuses a missing capability or a name clash; `check_against` refuses an effect class that differs from the host registry | built (`agent-pack`) |
 | **Skills** | `SKILL.md` files the host provides through a skill source | Lint: front matter, size, referenced tools exist (§31, §54) | planned |
 | **Prompts and instructions** | Versioned prompt segments (system, style, task) the host provides through a prompt source; owner-editable ones are data with versions | Segment hashing for the prompt cache; lint for unknown placeholders (§36, §54) | planned |
 | **MCP servers** | Mounted as a pack with an allowlist and pinned schemas | Changed schema disables the tool until approved (§36) | planned (P5) |

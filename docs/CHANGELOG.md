@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent build, batch 4: `agent-spec` and `agent-pack` (plan §36)
+- **`agent-spec`:** `AgentSpec` read from TOML with unknown fields refused; validation of names, duplicates, zero limits, and the rule that `stop` keeps `budget` and `owner_cancel`; `SpecLimits::over` fills gaps from the host's defaults. 5 tests.
+- **`agent-pack`:** `PackManifest` (tools named `<pack>.<tool>` with a tier and effect class), `PackSet::compose` (missing capability, duplicate pack), `check_against` (a pack cannot call a tool harmless when the host registry says otherwise), and `compile`, which turns a spec into an allowlist for the policy table and refuses a tier or limit above the host's caps. 10 tests.
+- Two deliberate differences from the plan text, both recorded in plan §36: the compiled form lives in `agent-pack`, and it is a plain value for now.
+
 ## 2026-12-18 — Agent: reference review, extension ladder, hardening (plan §58, §59)
 - **`docs/AGENT-REFERENCES.md` and plan §59:** crates.io source of `swiftide-agents`, `adk-harness`, `adk-guardrail` and `adk-skill` was read, plus the Claude Agent SDK hooks and Pydantic AI retries pages; 15 code findings and 4 documentation findings with a verdict each. Pages that gave no detail (OpenAI Agents SDK, LangGraph) are stated as not assessed.
 - **Adopted at once in `agent-runtime`:** a panicking tool fails only its own call; a tool with an effect that was in flight at a crash is not run again on resume (the model is told); both tested. **In `agent-testkit`:** a `RunStore` conformance suite that every backend must pass.

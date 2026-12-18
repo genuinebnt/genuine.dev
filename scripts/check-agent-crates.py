@@ -23,6 +23,8 @@ BACKEND = ROOT / "backend"
 # crate -> (layer, internal crates it may depend on)
 ALLOWED = {
     "agent-core": ("domain", set()),
+    "agent-spec": ("domain", {"agent-core"}),
+    "agent-pack": ("domain", {"agent-core", "agent-spec"}),
     "agent-ports": ("application", {"agent-core"}),
     "agent-runtime": ("application", {"agent-core", "agent-ports"}),
     "agent-testkit": ("support", {"agent-core", "agent-ports"}),
