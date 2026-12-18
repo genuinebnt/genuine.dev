@@ -1,17 +1,23 @@
 //! The AuthorTools import: a gist, a notebook or a Markdown file becomes a new draft.
 
 use axum::Json;
+use axum::body::Body;
 use axum::extract::State;
+use axum::http::header;
+use axum::response::Response;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::document_use_cases::{ImportDraft, SaveDocument};
-use crate::domain::{ImportedDraft, from_gist, from_markdown, from_notebook, gist_id};
+use crate::domain::{
+    ImportedDraft, from_gist, from_markdown, from_notebook, gist_id, repo_address,
+};
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::gist::fetch_gist;
+use crate::infra::github_zip::fetch_repo_zip;
 use crate::infra::links::load_slug_index;
 use crate::infra::notifications::NotificationHub;
 use crate::infra::repo::{PgMediaRepository, PgRevisionRepository};
@@ -82,4 +88,29 @@ async fn read_source(req: ImportReq) -> Result<ImportedDraft, ApiError> {
         }
         ImportReq::Markdown { name, content } => from_markdown(&name, &content)?,
     })
+}
+
+#[derive(Deserialize)]
+pub struct RepoZipReq {
+    address: String,
+}
+
+/// A public repository's archive for the code-project import, which reads and filters it in the browser like any
+/// zip the writer picks. `x-import-name` is the repository and `x-import-folder` the folder the address named
+/// (percent-encoded, empty for the whole repository), so the browser keeps only that folder.
+pub async fn repo_zip(_user: AuthUser, Json(req): Json<RepoZipReq>) -> Result<Response, ApiError> {
+    let address = repo_address(&req.address)?;
+    let zip = fetch_repo_zip(&address).await?;
+    let folder: String = url::form_urlencoded::byte_serialize(address.folder.as_bytes()).collect();
+    Response::builder()
+        .header(header::CONTENT_TYPE, "application/zip")
+        .header(header::CACHE_CONTROL, "no-store")
+        .header("x-import-name", address.repo.as_str())
+        .header("x-import-folder", folder)
+        .header(
+            header::ACCESS_CONTROL_EXPOSE_HEADERS,
+            "x-import-name, x-import-folder",
+        )
+        .body(Body::from(zip))
+        .map_err(|err| ApiError::BadRequest(format!("could not build the archive response: {err}")))
 }
