@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Phone: Graph at full width, search closes by touch
+- **Graph canvas was 300px wide on a 390px phone** (`_reading-kit.scss`): the minifier folds the 1100px rule `.ly-lay, .ly-lay:has(> .rail)` into `:is(...)`, which weighs as much as its heaviest part and beat the plain `.ly-lay` single-column rule at 900px, so a layout without a rail kept a 300px column. The 900px rule is now one `:is()` of its own, with a comment saying why.
+- **Zoom controls spilled out of their pill** (`_graph.scss`): the pill reserved room for the minimap, which phones hide; it now centres on the canvas and uses its width.
+- **Search could not be closed on a phone** (`SearchPalette.tsx`, `_search.scss`): `esc` was a label, not a control, and the palette fills the screen so there is no backdrop to tap. It is a real "Close search" button (an X, 44px, on phones), and the palette is sized to the visible height so results scroll above the keyboard rather than under it (`--sp-vv-height` from `visualViewport`).
+- **Smoke checks** (`smoke/run.mjs`) for both at 390px.
+
 ## 2026-12-18 — Code projects: review fixes for the block's form (CP3c)
 - **Title**: spaces could not be typed (the project keeps the title trimmed and the field showed that); the field now shows what was typed (`TitleField`).
 - **Limits**: a change the project refuses (over 64 KB) is taken back in the code area instead of staying on screen unsaved.

@@ -497,7 +497,9 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 }
 @media (max-width: 900px) {
   .ly-page { padding: 14px 16px 72px; }
-  .ly-lay, .ly-lay.two, .ly-lay:has(> .rail), .ly-lay.two:has(> .rail) { grid-template-columns: minmax(0, 1fr); }
+  // `:is()` on purpose: the minifier folds the 1100px rule above into `:is(.ly-lay, .ly-lay:has(> .rail))`, which weighs
+  // as much as its heaviest part. Listed as plain selectors, a layout without a rail (the Graph page) kept a 300px column on phones.
+  :is(.ly-lay, .ly-lay.two, .ly-lay:has(> .rail), .ly-lay.two:has(> .rail)) { grid-template-columns: minmax(0, 1fr); }
   .ly-lp, .ly-rp { position: static; }
   .ly-lp.rail { height: auto; max-height: 60vh; }
   .ly-tiles { margin-left: 0; width: 100%; > * { flex: 1 1 140px; } }
