@@ -5,6 +5,7 @@ import type { ProjectCommand } from "../../../lib/codeProject/commands";
 import { analyse, readPicked, type Analysis } from "../../../lib/codeProject/importAnalyse";
 import { clashingPaths, importCommands, titleFromSource, type Conflicts } from "../../../lib/codeProject/importPlan";
 import { budgetOf } from "../../../lib/codeProject/importScan";
+import { sourceFromGithub } from "../../../lib/codeProject/importRepo";
 import { sourceFromDirectoryInput, sourceFromDrop, sourceFromZip, type ImportSource } from "../../../lib/codeProject/importRead";
 import { MAX_BYTES, MAX_FILES, type CodeProject } from "../../../lib/codeProject/model";
 import { Checkbox } from "../../ui/Checkbox";
@@ -36,6 +37,7 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [address, setAddress] = useState("");
   const folderInput = useRef<HTMLInputElement>(null);
   const zipInput = useRef<HTMLInputElement>(null);
   const latest = useRef(0);
@@ -59,6 +61,21 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
       if (turn === latest.current) setError(e instanceof Error ? e.message : "That could not be read.");
     } finally {
       if (turn === latest.current) setBusy(false);
+    }
+  };
+
+  const readRepo = async () => {
+    const wanted = address.trim();
+    if (!wanted || busy) return;
+    const turn = latest.current + 1;
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await sourceFromGithub(wanted);
+      if (turn === latest.current + 1) await open(next);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The repository could not be read.");
+      setBusy(false);
     }
   };
 
@@ -124,6 +141,7 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
       }
     >
       {!analysis ? (
+        <>
         <div
           className={`cpe-imp-zone${over ? " over" : ""}`}
           onDragOver={(event) => { event.preventDefault(); setOver(true); }}
@@ -161,6 +179,32 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
             }}
           />
         </div>
+        <form
+          className="cpe-imp-from"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void readRepo();
+          }}
+        >
+          <label htmlFor="cpe-imp-repo">Or from a public GitHub repository</label>
+          <div className="row">
+            <input
+              id="cpe-imp-repo"
+              className="k-inp"
+              type="text"
+              inputMode="url"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="github.com/owner/repo, optionally with /tree/branch/folder"
+              value={address}
+              disabled={busy}
+              onChange={(event) => setAddress(event.target.value)}
+            />
+            <button type="submit" className="k-btn xs" disabled={busy || address.trim() === ""}>Read</button>
+          </div>
+          <span className="cap">Fetched through the server from GitHub; public repositories only, no sign-in.</span>
+        </form>
+        </>
       ) : (
         <div className="cpe-imp-review">
           <div className="cpe-imp-detect" aria-label="What was found">

@@ -661,6 +661,8 @@ Build order, one package per step, each merged before the next starts:
    runner's `Project` payload as a tar on stdin, the API's project lookup, the reader's header Run button, the "Readers can run it"
    switch in the block and Block tab; the Docker tests run in CI only (`--ignored`), so a real run waits for N1. See RUNNABLE-CODE.md.
 
+GitHub-address import (the board's optional part) is built too: see CODEBASE.md.
+
 Left out on purpose: crates and package installs in the runner, editing code in the reader, a diff step type (change markers
 cover it).
 

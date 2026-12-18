@@ -403,6 +403,75 @@ pub fn gist_id(input: &str) -> Result<String, DomainError> {
     Ok(id.to_lowercase())
 }
 
+/// A public GitHub repository named by the address a writer pastes into the code-project import.
+#[derive(Debug, PartialEq, Eq, Clone)]
+pub struct RepoAddress {
+    pub owner: String,
+    pub repo: String,
+    /// The branch, tag or commit of a `/tree/<ref>/…` address; `None` means the default branch.
+    pub reference: Option<String>,
+    /// The folder inside the repository, without slashes at either end; empty for the whole repository.
+    pub folder: String,
+}
+
+fn is_name(part: &str, extra: &[u8], max: usize) -> bool {
+    !part.is_empty()
+        && part.len() <= max
+        && part
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || extra.contains(&b))
+        && !part.starts_with('.')
+}
+
+/// `github.com/owner/repo`, optionally `/tree/<branch>/<folder>`, with or without the scheme or a `.git` suffix.
+/// Every part is checked against GitHub's own name rules before it reaches a URL, so the address can only ever
+/// name a repository on github.com. A branch name holding a slash is not understood: paste the repository address
+/// and pick the folder instead.
+pub fn repo_address(input: &str) -> Result<RepoAddress, DomainError> {
+    let refused = || {
+        DomainError::Validation(
+            "that is not a GitHub repository address; one looks like github.com/owner/repo"
+                .to_owned(),
+        )
+    };
+    let trimmed = input.trim();
+    let path = trimmed
+        .strip_prefix("https://")
+        .or_else(|| trimmed.strip_prefix("http://"))
+        .unwrap_or(trimmed);
+    let path = path.strip_prefix("www.").unwrap_or(path);
+    let path = path.strip_prefix("github.com/").ok_or_else(refused)?;
+    let path = path.split(['#', '?']).next().unwrap_or_default();
+    let mut parts = path.split('/').filter(|part| !part.is_empty());
+    let owner = parts.next().ok_or_else(refused)?;
+    let repo = parts.next().ok_or_else(refused)?;
+    let repo = repo.strip_suffix(".git").unwrap_or(repo);
+    if !is_name(owner, b"-", 39) || !is_name(repo, b"-_.", 100) {
+        return Err(refused());
+    }
+    let (reference, folder) = match parts.next() {
+        None => (None, String::new()),
+        Some("tree") => {
+            let reference = parts.next().ok_or_else(refused)?;
+            if !is_name(reference, b"-_.", 200) {
+                return Err(refused());
+            }
+            let folder: Vec<&str> = parts.collect();
+            if folder.iter().any(|part| *part == ".." || *part == ".") {
+                return Err(refused());
+            }
+            (Some(reference.to_owned()), folder.join("/"))
+        }
+        Some(_) => return Err(refused()),
+    };
+    Ok(RepoAddress {
+        owner: owner.to_owned(),
+        repo: repo.to_owned(),
+        reference,
+        folder,
+    })
+}
+
 /// Counts the blocks of a Markdown body for the import toast.
 pub fn count_blocks(body: &str) -> ImportCounts {
     let mut counts = ImportCounts::default();
@@ -458,6 +527,41 @@ mod tests {
             "9f3a1c",
         ] {
             assert_eq!(gist_id(input).unwrap(), "9f3a1c", "{input}");
+        }
+    }
+
+    #[test]
+    fn reads_a_repository_address_with_or_without_a_branch_and_folder() {
+        let whole = repo_address("https://github.com/rust-lang/rustlings.git").unwrap();
+        assert_eq!(
+            (whole.owner.as_str(), whole.repo.as_str()),
+            ("rust-lang", "rustlings")
+        );
+        assert_eq!(whole.reference, None);
+        assert_eq!(whole.folder, "");
+
+        let folder =
+            repo_address("github.com/genuinebnt/genuine.dev/tree/main/backend/crates/runner/?x=1")
+                .unwrap();
+        assert_eq!(folder.reference.as_deref(), Some("main"));
+        assert_eq!(folder.folder, "backend/crates/runner");
+    }
+
+    #[test]
+    fn refuses_an_address_that_cannot_name_a_public_repository() {
+        for input in [
+            "",
+            "github.com/owner",
+            "gitlab.com/owner/repo",
+            "https://evil.test/github.com/owner/repo",
+            "github.com/owner/repo/blob/main/a.rs",
+            "github.com/owner/repo/tree",
+            "github.com/owner/repo/tree/main/../secrets",
+            "github.com/-/..",
+            "github.com/own er/repo",
+            "github.com/owner/.hidden",
+        ] {
+            assert!(repo_address(input).is_err(), "{input}");
         }
     }
 
