@@ -21,6 +21,9 @@
 .mg svg{position:absolute;inset:0;width:100%;height:100%}
 .mg line{stroke:color-mix(in oklab,var(--mut) 35%,transparent);stroke-width:1.2}
 .mg line.hi{stroke:var(--fg);stroke-width:1.6}
+.rail-jump{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:1px solid color-mix(in oklab,var(--c,var(--vio)) 40%,var(--line));border-radius:12px;background:color-mix(in oklab,var(--c,var(--vio)) 8%,var(--panel));color:var(--fg);text-align:left}
+.rail-jump .rj-t{flex:1;min-width:0;display:grid;gap:2px}.rail-jump small{font:500 var(--fs-lab) var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}.rail-jump b{font-size:14.5px;font-weight:600}
+.rail-jump .rj-n{font:500 11.5px var(--mono);color:var(--dim)}.rail-jump svg{width:12px;height:12px;flex:none;color:var(--dim)}
 .mk2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 </style>
 </helmet>
@@ -79,6 +82,20 @@
       <section class="ly-pn"><h5 class="ly-pnh"><span>Top today</span></h5><div class="ly-kv" style="font-size: 12.5px"><div><span>Raft leader election</span><b>612</b></div><div><span>SSRF walkthrough</span><b>401</b></div><div><span>Lock-free queue</span><b>288</b></div></div></section>
       <section class="ly-pn"><h5 class="ly-pnh"><span>Live log</span><span class="ax-live"><i></i>15 s</span></h5><div class="ax-log"><div><em>200</em><span>GET /writing/raft</span><small>12 ms</small></div><div><em class="e4">404</em><span>GET /wp-login.php</span><small>1 ms</small></div><div><em class="e5">500</em><span>GET /api/discover</span><small>212 ms</small></div></div></section>
     </div>
+  </div></div>
+
+  <div class="phone"><div class="fx t-dark" style="height: 100%; position: relative">
+    <div class="mh"><b>Settings</b><span class="sp"></span><a class="btn go xs" href="Editor.dc.html" style="height: 32px">+ New</a></div>
+    <div class="mbody">
+      <button class="rail-jump" type="button" style="--c: var(--acc)" aria-expanded="false"><span class="rj-t"><small>Settings / Site</small><b>Appearance</b></span><span class="rj-n">15 sections</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button>
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Appearance</span></h5>
+        <div class="fld"><span class="lb">Default theme</span><button class="selbtn" type="button" style="width: 100%">genuine.dev<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div>
+        <div class="fld"><span class="lb">Reading font</span><button class="selbtn" type="button" style="width: 100%">Inter<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div>
+        <div class="fld"><span class="lb">Code font</span><button class="selbtn" type="button" style="width: 100%">Fira Code<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div>
+      </section>
+    </div>
+    <nav class="dock" aria-label="Admin areas"><a href="Library.dc.html" style="--c: var(--acc)" aria-label="Library"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 2.5h11v4h-11zM2.5 9.5h11v4h-11z"></path></svg><span class="lbl"><span><b>Library</b></span></span></a><a href="Analytics.dc.html" style="--c: var(--fnc)" aria-label="Analytics"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 13.5h11M4.5 11V7M8 11V3.5M11.5 11V8.5"></path></svg><span class="lbl"><span><b>Analytics</b></span></span></a><a class="on" href="Settings.dc.html" style="--c: var(--vio)" aria-label="Settings"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.9 1.5h2.2l.4 1.8 1.2.5 1.6-1 1.5 1.5-1 1.6.5 1.2 1.8.4v2.2l-1.8.4-.5 1.2 1 1.6-1.5 1.5-1.6-1-1.2.5-.4 1.8H6.9l-.4-1.8-1.2-.5-1.6 1-1.5-1.5 1-1.6-.5-1.2-1.8-.4V6.9l1.8-.4.5-1.2-1-1.6 1.5-1.5 1.6 1 1.2-.5zM8 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"></path></svg><span class="lbl"><span><b>Settings</b></span></span></a></nav>
   </div></div>
 </div>
 </x-dc>
