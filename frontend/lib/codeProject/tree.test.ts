@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newFile } from "./model";
-import { fileKind, treeRows } from "./tree";
+import { canDropInto, fileKind, treeRows } from "./tree";
 
 const project = (...paths: string[]) => ({ files: paths.map((path) => newFile(path)) });
 
@@ -41,5 +41,21 @@ describe("fileKind", () => {
     expect(fileKind("Makefile")).toBe("·");
     expect(fileKind(".gitignore")).toBe("·");
     expect(fileKind("a/b.typescript")).toBe("type");
+  });
+});
+
+describe("canDropInto", () => {
+  it("allows a file onto another folder or the top, not where it already is", () => {
+    expect(canDropInto("src/main.rs", "tests")).toBe(true);
+    expect(canDropInto("src/main.rs", "")).toBe(true);
+    expect(canDropInto("src/main.rs", "src")).toBe(false);
+    expect(canDropInto("Cargo.toml", "")).toBe(false);
+  });
+  it("never drops a folder into itself or inside itself", () => {
+    expect(canDropInto("src", "src")).toBe(false);
+    expect(canDropInto("src", "src/deep")).toBe(false);
+    expect(canDropInto("src/deep", "src")).toBe(false);
+    expect(canDropInto("src/deep", "tests")).toBe(true);
+    expect(canDropInto("src", "srcs")).toBe(true);
   });
 });

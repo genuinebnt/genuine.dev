@@ -8,9 +8,11 @@ pub mod budget;
 pub mod event;
 pub mod execute;
 pub mod language;
+pub mod project;
 pub mod sandbox;
 pub mod service;
 mod utf8;
 
 pub use event::{RunEvent, RunRequest};
 pub use language::Language;
+pub use project::{Project, ProjectFile};

@@ -493,9 +493,10 @@ mod properties {
             }
         }
 
-        /// Prose without fences passes through untouched: nothing dropped, nothing invented.
+        /// Prose without fences passes through untouched: nothing dropped, nothing invented. Backticks and tildes
+        /// are left out of the alphabet because three of them in a row is a code fence, not prose.
         #[test]
-        fn text_without_fences_is_kept_verbatim(lines in prop::collection::vec("[^:\\\\\n]{0,40}", 0..12)) {
+        fn text_without_fences_is_kept_verbatim(lines in prop::collection::vec("[^:\\\\\n`~]{0,40}", 0..12)) {
             let src = lines.join("\n");
             let (nodes, diagnostics) = parse(&src);
             let expected: String = src.lines().map(|line| format!("{line}\n")).collect();

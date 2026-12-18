@@ -145,6 +145,19 @@
   }
 }
 
+// The editor highlights with lowlight (highlight.js classes); the code block and the code project area share these colours.
+@mixin hljs-tokens {
+  .hljs-comment, .hljs-quote { color: var(--dim); font-style: italic; }
+  .hljs-string, .hljs-regexp { color: var(--grn); }
+  .hljs-number, .hljs-literal, .hljs-symbol { color: var(--warn); }
+  .hljs-keyword, .hljs-meta .hljs-keyword, .hljs-selector-tag { color: var(--vio); }
+  .hljs-title, .hljs-title.function_, .hljs-built_in, .hljs-type, .hljs-title.class_ { color: var(--fnc); }
+  .hljs-variable, .hljs-attr, .hljs-params { color: var(--fnc); }
+  .hljs-punctuation, .hljs-operator { color: var(--mut); }
+  .hljs-deletion { color: var(--bad); }
+  .hljs-addition { color: var(--grn); }
+}
+
 // ── left panels ─────────────────────────────────────────────────────────────
 .ed-ws .tree { font: 400 12.5px/1 var(--sans); }
 .ed-ws .tree .it {
@@ -337,15 +350,7 @@
   &.nolines pre { padding-left: 16px; }
   &.wrap pre code { overflow-wrap: anywhere; }
   pre code { font: inherit; background: none; padding: 0; }
-  .hljs-comment, .hljs-quote { color: var(--dim); font-style: italic; }
-  .hljs-string, .hljs-regexp { color: var(--grn); }
-  .hljs-number, .hljs-literal, .hljs-symbol { color: var(--warn); }
-  .hljs-keyword, .hljs-meta .hljs-keyword, .hljs-selector-tag { color: var(--vio); }
-  .hljs-title, .hljs-title.function_, .hljs-built_in, .hljs-type, .hljs-title.class_ { color: var(--fnc); }
-  .hljs-variable, .hljs-attr, .hljs-params { color: var(--fnc); }
-  .hljs-punctuation, .hljs-operator { color: var(--mut); }
-  .hljs-deletion { color: var(--bad); }
-  .hljs-addition { color: var(--grn); }
+  @include hljs-tokens;
 }
 .ed-ws .nv-dir {
   position: relative; margin: 22px 0;
@@ -730,6 +735,8 @@
   font: 500 11px var(--mono); transition: color 0.15s, border-color 0.15s;
   &:hover { color: var(--fg); border-color: var(--mut); }
 }
+.ed-ws .nv-codebase .cpe-add-row { display: flex; gap: 6px; .cpe-add { flex: 1; inline-size: auto; min-inline-size: 0; } }
+.ed-ws .cpe-import { margin-block-start: 8px; }
 .ed-ws .nv-codebase .cpe-hint { margin: 10px 2px 0; font: 400 11.5px/1.5 var(--sans); color: var(--dim); code { font: 500 11px var(--mono); color: var(--mut); } }
 .ed-ws .nv-codebase .cpe-steps {
   flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-block-start: 1px solid var(--line2); background: var(--panel);
@@ -770,6 +777,9 @@
   .ed-ws .nv-codebase .cpe {
     > .cp-body { block-size: auto; }
     .cp-tree { display: block; max-block-size: 220px; border-inline-end: 0; border-block-end: 1px solid var(--line2); }
+    // Find and replace takes the explorer's place here too, above the code, at a height that leaves the code in view.
+    &.finding .cp-tree { display: none; }
+    .cpe-rep { max-block-size: 340px; border-inline-end: 0; border-block-end: 1px solid var(--line2); }
     .cp-main { min-block-size: 300px; }
     .cp-tabs, .cpe-status { display: flex !important; }
     .cpe-title { inline-size: 100%; min-inline-size: 0; }
@@ -788,10 +798,25 @@
       position: relative;
       &::before { content: ""; position: absolute; inset-inline-start: 50%; inset-block-start: 50%; inline-size: max(100%, 44px); block-size: max(100%, 44px); translate: -50% -50%; }
     }
+    // Find and replace and the palette: the fields and rows are the size of a fingertip; the three toggles sit side by side, so they grow instead of overlapping hit areas.
+    .cpe-rep {
+      .fbar .ib { inline-size: 40px; block-size: 40px; }
+      .sin { block-size: 44px; }
+      .sin .tg button { inline-size: 36px; block-size: 36px; }
+      :is(.hit, .f) { min-block-size: 44px; }
+      .hit { align-items: center; }
+    }
+    .cpe-pal .r { block-size: 44px; }
+  }
+  .ed-ws :is(.cpe-steplist li button, .cpe-files button) { min-block-size: 44px; }
+  .ed-dialog {
+    .cpe-imp-files .f { min-block-size: 44px; .k-check { flex: 1; align-self: stretch; } }
+    .cpe-imp-clash button { min-block-size: 44px; padding-inline: 14px; }
   }
 }
 
 // ── code project, Block tab ─────────────────────────────────────────────────
+.ed-ws .cpe-step-lab { margin-block-end: -2px; font: 600 var(--fs-lab, 10.5px) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 .ed-ws .cpe-step { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--inset); }
 .ed-ws .cpe-step-row { display: flex; align-items: center; gap: 8px; .sp { flex: 1; } > :first-child:not(button) { flex: 1; min-inline-size: 0; } input { inline-size: 104px; flex: none; } }
 .ed-ws .cpe-step .k-btn.danger { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 45%, var(--line)); }
@@ -810,6 +835,134 @@
 }
 .ed-ws .cpe-checks {
   list-style: none; margin: 0; padding: 0; display: grid; gap: 8px;
-  li { display: flex; align-items: center; gap: 10px; font: 400 12.5px/1.5 var(--sans); color: var(--mut); span { flex: 1; min-inline-size: 0; } &.error { color: var(--bad); } &.warning { color: var(--warn); } }
+  li { display: flex; align-items: center; gap: 10px; font: 400 12.5px/1.5 var(--sans); color: var(--mut); span, .cpe-checklink { flex: 1; min-inline-size: 0; } .cpe-checklink { padding: 0; text-align: start; color: inherit; text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 40%, transparent); text-underline-offset: 3px; &:hover { text-decoration-color: currentColor; } &:focus-visible { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: 2px; border-radius: 3px; } } &.error { color: var(--bad); } &.warning { color: var(--warn); } }
 }
 .ed-ws .cpe-check.ok { font: 400 12.5px/1.5 var(--sans); color: var(--grn); }
+
+// ── code project templates ──────────────────────────────────────────────────
+.ed-dialog .cpe-esc { margin-inline-start: auto; font: 600 10px var(--mono); padding: 2px 7px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); }
+.ed-dialog .cpe-tpl {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  .t {
+    display: grid; gap: 6px; align-content: start; padding: 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); color: var(--fg); text-align: start; cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    &:hover { border-color: var(--line); }
+    &.on { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in oklab, var(--acc) 16%, transparent); }
+    i { font: 600 10px var(--mono); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; color: var(--vio); }
+    b { font-size: 13px; }
+    small { font: 500 11px var(--mono); color: var(--dim); }
+  }
+}
+.ed-dialog .cpe-tpl-fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+@media (max-width: 640px) { .ed-dialog .cpe-tpl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+// The code area draws the renderer's highlighted lines behind a transparent text area, so what is typed is what readers see.
+.ed-ws .nv-codebase .cpe {
+  .cpe-stack { position: relative; flex: 1; min-inline-size: 0; min-block-size: 0; display: flex; }
+  .cpe-hl {
+    position: absolute; inset: 0; margin: 0; padding-block: 2px 14px; padding-inline: 0 20px; overflow: hidden; pointer-events: none; font: inherit; color: var(--fg); white-space: pre; tab-size: 4;
+    .ln { display: block; min-inline-size: max-content; min-block-size: 1lh; padding-inline-start: 12px; transition: background 0.2s, box-shadow 0.2s; }
+    .ln.hl { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); }
+    .ln.add { background: var(--grn-bg); box-shadow: inset 3px 0 0 var(--grn); }
+    .ln.del { background: var(--bad-bg); box-shadow: inset 3px 0 0 var(--bad); }
+    .ln.foc { background: linear-gradient(90deg, color-mix(in oklab, var(--c) 18%, transparent), transparent 88%); box-shadow: inset 3px 0 0 var(--c); }
+    @include hljs-tokens;
+  }
+  textarea.cpe-ta {
+    position: relative; padding-inline-start: 12px; color: transparent; -webkit-text-fill-color: transparent; background: none;
+    &::selection { background: color-mix(in oklab, var(--acc) 35%, transparent); -webkit-text-fill-color: var(--fg); }
+  }
+}
+.ed-ws .cpe-steps-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; .k-btn { text-transform: none; letter-spacing: 0; } }
+.ed-ws .cpe-steplist {
+  // The board's list: one 30px row per step (number, narration, file and lines), the picked one marked, no boxes around each.
+  list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 2px;
+  li { border-radius: 6px; transition: background 0.15s, box-shadow 0.15s;
+    &:hover { background: var(--raise); }
+    &.on { background: var(--raise); box-shadow: inset 2px 0 0 var(--acc); }
+    &.over { box-shadow: 0 -2px 0 var(--vio); }
+    &[draggable="true"]:active { cursor: grabbing; }
+    button {
+      inline-size: 100%; block-size: 30px; display: grid; grid-template-columns: 12px 16px minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 0 8px; border: 0; background: none; color: var(--mut); text-align: start; cursor: pointer; font: 400 12.5px var(--sans);
+      i { font-style: normal; font-size: 11px; color: var(--dim); cursor: grab; }
+      .n { font: 600 10.5px var(--mono); color: var(--dim); }
+      .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
+      small { font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; }
+    }
+  }
+}
+
+// Find and replace in the project: the reader's find panel in the explorer's place, with a second field and a checkbox per hit.
+.ed-ws .nv-codebase .cpe .cpe-rep {
+  .fbar .ib { font: 600 15px/1 var(--sans); }
+  .cpe-rep-go { display: flex; flex: none; align-items: center; gap: 6px; padding: 0 8px 8px; }
+  .f { width: 100%; border: 0; background: none; cursor: pointer; text-align: start; &:hover { background: var(--raise); } }
+  .hit {
+    display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 8px; border-radius: 7px; cursor: pointer; font: 500 12px/1.5 var(--mono); color: var(--mut);
+    &:hover { background: var(--raise); }
+    inline-size: 100%; text-align: start;
+    &:focus-visible .ck { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: 1px; }
+    .ck { inline-size: 15px; block-size: 15px; margin-block-start: 2px; display: grid; place-items: center; border-radius: 4px; border: 1px solid var(--line); font-size: 9px; color: var(--on-acc); }
+    &[aria-checked="true"] .ck { background: var(--acc); border-color: var(--acc); }
+    .tx { min-inline-size: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+    del { color: var(--bad); text-decoration: none; background: var(--bad-bg); border-radius: 3px; padding-inline: 2px; }
+    ins { color: var(--grn); text-decoration: none; background: var(--grn-bg); border-radius: 3px; padding-inline: 2px; }
+    small { display: block; color: var(--dim); font-size: 11px; }
+  }
+}
+
+// Command palette: the reader's quick open box, over the block, with a prompt label for commands that need a name.
+.ed-ws .nv-codebase .cpe .cpe-pal {
+  .in { gap: 8px; }
+  .cpe-pal-lab { flex: none; font: 600 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--acc); white-space: nowrap; }
+  .r { cursor: pointer; }
+}
+
+// Dragging in the explorer: the folder a row would land in.
+.ed-ws .nv-codebase .cpe .tree {
+  .drop { background: color-mix(in oklab, var(--acc) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--acc) 60%, transparent); border-radius: 6px; }
+}
+
+// Import a project (board "Authoring · bring a VS Code project in").
+.ed-dialog {
+  .cpe-imp-step { font: 600 10.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); margin-inline-start: auto; }
+  .cpe-imp-cap { margin-inline-end: auto; font: 500 11.5px var(--sans); color: var(--dim); }
+  .cpe-imp-zone {
+    display: grid; justify-items: center; gap: 6px; padding: 32px 18px; border: 1px dashed var(--line); border-radius: 12px; text-align: center; color: var(--dim); font: 400 12.5px var(--sans); transition: border-color 0.15s, background 0.15s;
+    b { font-size: 14px; color: var(--fg); }
+    code { font: 500 11.5px var(--mono); }
+    .btns { display: flex; gap: 8px; margin-block-start: 8px; }
+    &.over { border-color: var(--acc); background: color-mix(in oklab, var(--acc) 8%, transparent); }
+  }
+  .cpe-imp-review { display: grid; gap: 16px; }
+  .cpe-imp-detect { display: grid; gap: 8px; }
+  .cpe-imp-detect .r {
+    display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: center; font: 400 12.5px/1.5 var(--sans); color: var(--mut);
+    i { font: 700 12px var(--mono); font-style: normal; color: var(--grn); &.n { color: var(--dim); } &.w { color: var(--warn); } }
+    code { font: 500 11.5px var(--mono); color: var(--fg); }
+    b { color: var(--fg); }
+  }
+  .cpe-imp-lab { margin-block-end: 6px; font: 600 var(--fs-lab, 10.5px) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  .cpe-imp-files {
+    display: grid; gap: 2px; max-block-size: 220px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; }
+    .f { display: flex; align-items: center; gap: 8px; padding: 2px 6px; border-radius: 6px; font: 500 12px var(--mono); &:hover { background: var(--raise); } &.off b { color: var(--dim); } small { margin-inline-start: auto; color: var(--dim); font-size: 11px; } }
+    .none { padding: 8px 6px; font: 400 12.5px var(--sans); color: var(--dim); }
+  }
+  .cpe-imp-skip { display: flex; flex-wrap: wrap; gap: 6px; .chip { padding: 3px 9px; border: 1px solid var(--line2); border-radius: 999px; font: 500 11px var(--mono); color: var(--mut); em { font-style: normal; color: var(--dim); margin-inline-start: 4px; } } }
+  .cpe-imp-clash {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 400 12.5px var(--sans); color: var(--mut);
+    button { padding: 3px 10px; border: 1px solid var(--line); background: none; border-radius: 999px; font: 500 11.5px var(--sans); color: var(--mut); &.on { border-color: var(--acc); color: var(--fg); background: color-mix(in oklab, var(--acc) 10%, transparent); } }
+  }
+  .cpe-imp-meter {
+    .bar { block-size: 6px; border-radius: 3px; background: var(--line2); overflow: hidden; u { display: block; block-size: 100%; background: var(--vio); transition: inline-size 0.3s linear; &.over { background: var(--bad); } } }
+    .t { display: flex; justify-content: space-between; margin-block-start: 6px; font: 500 11px var(--mono); color: var(--dim); .bad { color: var(--bad); } }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .ed-dialog .cpe-imp-meter .bar u { transition: none; } }
+
+// The bubble over a selection in the code area: add a step on the lines, or light them.
+.ed-ws .nv-codebase .cpe .cpe-bub {
+  position: absolute; z-index: 3; inset-inline-start: 56px; display: flex; align-items: center; block-size: 34px; padding-inline: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 24px 60px -20px var(--shadow);
+  button { block-size: 26px; padding-inline: 9px; border-radius: 8px; white-space: nowrap; font: 600 12px var(--sans); color: var(--fg); &:hover { background: var(--raise); } &:focus-visible { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: -2px; } }
+  i { inline-size: 1px; block-size: 16px; background: var(--line); }
+}

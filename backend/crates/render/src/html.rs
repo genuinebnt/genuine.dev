@@ -33,7 +33,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 10;
+pub const RENDERER_VERSION: i64 = 11;
 
 pub struct MarkdownRenderer {
     highlighter: Highlighter,
@@ -250,7 +250,7 @@ impl MarkdownRenderer {
                 Node::Text(text) => out.push_str(text),
                 Node::Directive(block) => {
                     let html = if block.name == "codebase" {
-                        self.render_codebase(block, diagnostics)
+                        self.render_codebase(block, code, diagnostics)
                     } else {
                         self.render_directive(block, code, diagnostics)
                     };
@@ -297,12 +297,14 @@ impl MarkdownRenderer {
 
 /// A fence found anywhere in the document, with its attributes and its place among the
 /// runnable ones.
-struct DocumentFence<'a> {
-    fenced: &'a FencedCode,
+pub(crate) struct DocumentFence<'a> {
+    pub(crate) fenced: &'a FencedCode,
     attrs: CodeFence,
+    /// The `:::codebase` block the fence is a file of, if it is one.
+    project: Option<&'a Block>,
     /// The Run button names its block by position among the runnable ones, which is how
-    /// `runnable_code_blocks` numbers them when the API looks the source up.
-    run_index: Option<usize>,
+    /// `runnable_sources` numbers them when the API looks the source up.
+    pub(crate) run_index: Option<usize>,
 }
 
 impl DocumentFence<'_> {
@@ -318,15 +320,16 @@ impl DocumentFence<'_> {
 
 /// Every fence in document order, nested ones included, numbering the runnable ones. A file of a
 /// `:::codebase` project is searchable like any fence but never runnable on its own: a project
-/// runs as a whole, and `mod queue;` means nothing without its sibling files.
+/// runs as a whole (`mod queue;` means nothing without its sibling files), so its entry fence carries
+/// the project's one place among the runnable blocks.
 fn document_code(nodes: &[Node]) -> Vec<DocumentFence<'_>> {
-    fn collect<'a>(nodes: &'a [Node], out: &mut Vec<(&'a FencedCode, bool)>) {
+    fn collect<'a>(nodes: &'a [Node], out: &mut Vec<(&'a FencedCode, Option<&'a Block>)>) {
         for node in nodes {
             match node {
-                Node::Code(fenced) => out.push((fenced, false)),
+                Node::Code(fenced) => out.push((fenced, None)),
                 Node::Directive(block) => {
-                    let in_project = block.name == "codebase";
-                    out.extend(block.code.iter().map(|fenced| (fenced, in_project)));
+                    let project = (block.name == "codebase").then_some(block);
+                    out.extend(block.code.iter().map(|fenced| (fenced, project)));
                 }
                 Node::Text(_) => {}
             }
@@ -338,15 +341,21 @@ fn document_code(nodes: &[Node]) -> Vec<DocumentFence<'_>> {
     let mut runnable = 0;
     fences
         .into_iter()
-        .map(|(fenced, in_project)| {
+        .map(|(fenced, project)| {
             let attrs = parse_code_fence(&fenced.info);
-            let run_index = (attrs.runnable && !in_project).then(|| {
+            let runs = match project {
+                None => attrs.runnable,
+                Some(block) => crate::codebase::project_run(block)
+                    .is_some_and(|run| run.entry_line == fenced.line),
+            };
+            let run_index = runs.then(|| {
                 runnable += 1;
                 runnable - 1
             });
             DocumentFence {
                 fenced,
                 attrs,
+                project,
                 run_index,
             }
         })
@@ -1521,12 +1530,41 @@ pub fn code_blocks(markdown: &str) -> Vec<CodeBlock> {
         .collect()
 }
 
-/// The fences marked `run="true"`, in document order, without rendering anything. The API
-/// runs one of these by its position, so a reader can only ever run code the author published.
-pub fn runnable_code_blocks(markdown: &str) -> Vec<CodeBlock> {
-    let mut blocks = code_blocks(markdown);
-    blocks.retain(|block| block.runnable);
-    blocks
+/// What the API can run: a lone code block, or a whole `:::codebase` project.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RunnableSource {
+    Block(CodeBlock),
+    Project(RunnableProject),
+}
+
+/// A project to run: every file and the entry, with the entry's language token.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunnableProject {
+    pub language: String,
+    pub entry: String,
+    /// Path and text of every file, in the project's order.
+    pub files: Vec<(String, String)>,
+}
+
+/// The runnable blocks and projects in document order, without rendering anything. The API runs one
+/// of these by its position (the Run button's `data-run`), so a reader can only ever run what the
+/// author published.
+pub fn runnable_sources(markdown: &str) -> Vec<RunnableSource> {
+    let (nodes, _) = directive::parse(markdown);
+    document_code(&nodes)
+        .iter()
+        .filter(|f| f.run_index.is_some())
+        .filter_map(|f| match f.project {
+            None => Some(RunnableSource::Block(f.code_block())),
+            Some(block) => crate::codebase::project_run(block).map(|run| {
+                RunnableSource::Project(RunnableProject {
+                    language: run.language,
+                    entry: run.entry,
+                    files: run.files,
+                })
+            }),
+        })
+        .collect()
 }
 
 fn line_range_attr(info: &str, key: &str) -> HashSet<usize> {
@@ -1846,9 +1884,9 @@ mod tests {
         let rendered = MarkdownRenderer::new().render(md, &crate::types::NoLinkTargets);
         assert!(rendered.html.contains(r#"data-run="0""#));
         assert!(rendered.html.contains(r#"data-run="1""#));
-        let runnable = runnable_code_blocks(md);
+        let runnable = runnable_sources(md);
         assert_eq!(runnable.len(), 2);
-        assert_eq!(runnable[1].code, "C");
+        assert_eq!(block_code(&runnable[1]), "C");
     }
 
     #[test]
@@ -1985,15 +2023,18 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     }
 
     #[test]
-    fn runnable_code_blocks_numbers_match_the_buttons_the_renderer_draws() {
+    fn runnable_sources_numbers_match_the_buttons_the_renderer_draws() {
         let md = "```rust\nlet skipped = 0;\n```\n\n```sh run=\"true\"\necho first\n```\n\n```py run=\"true\"\nprint('second')\n```";
-        let blocks = runnable_code_blocks(md);
+        let blocks = runnable_sources(md);
         assert_eq!(blocks.len(), 2);
+        let RunnableSource::Block(first) = &blocks[0] else {
+            panic!("a lone fence is a block")
+        };
         assert_eq!(
-            (blocks[0].language.as_str(), blocks[0].code.as_str()),
+            (first.language.as_str(), first.code.as_str()),
             ("sh", "echo first")
         );
-        assert_eq!(blocks[1].code, "print('second')");
+        assert_eq!(block_code(&blocks[1]), "print('second')");
     }
 
     #[test]
@@ -2020,7 +2061,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
             html.contains(r#"data-run="0""#) && html.contains(r#"data-run="1""#),
             "{html}"
         );
-        assert_eq!(runnable_code_blocks(md)[1].code, "print('second')");
+        assert_eq!(block_code(&runnable_sources(md)[1]), "print('second')");
     }
 
     #[test]
@@ -2395,6 +2436,61 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         let md = ":::diagram-sequence wide\n:::step\n<svg></svg>\n:::\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains(r#"class="pl pl-wide""#));
+    }
+    fn block_code(source: &RunnableSource) -> &str {
+        match source {
+            RunnableSource::Block(block) => &block.code,
+            RunnableSource::Project(_) => panic!("expected a lone block"),
+        }
+    }
+
+    const RUNNABLE_PROJECT: &str = concat!(
+        ":::codebase \"q\"\n",
+        "```rust filename=\"src/main.rs\" run=\"true\"\nmod queue;\nfn main() {}\n```\n",
+        "```rust filename=\"src/queue.rs\"\npub struct Queue;\n```\n",
+        ":::\n",
+    );
+
+    #[test]
+    fn a_project_runs_as_one_block_with_one_button_in_its_place() {
+        let md = format!(
+            "```py run=\"true\"\nprint(1)\n```\n\n{RUNNABLE_PROJECT}\n```sh run=\"true\"\necho 3\n```\n"
+        );
+        let html = MarkdownRenderer::new().render(&md, &NoLinkTargets).html;
+        assert_eq!(html.matches("data-run=").count(), 3, "{html}");
+        assert!(
+            html.contains(r#"class="k-btn go xs cp-run" data-run="1""#),
+            "{html}"
+        );
+        let sources = runnable_sources(&md);
+        assert_eq!(sources.len(), 3);
+        let RunnableSource::Project(project) = &sources[1] else {
+            panic!("the second runnable is the project")
+        };
+        assert_eq!(
+            (project.language.as_str(), project.entry.as_str()),
+            ("rust", "src/main.rs")
+        );
+        assert_eq!(project.files.len(), 2);
+        assert_eq!(block_code(&sources[2]), "echo 3");
+    }
+
+    #[test]
+    fn a_project_without_exactly_one_entry_is_not_runnable() {
+        let none = RUNNABLE_PROJECT.replace(" run=\"true\"", "");
+        let two = RUNNABLE_PROJECT.replace(
+            "filename=\"src/queue.rs\"",
+            "filename=\"src/queue.rs\" run=\"true\"",
+        );
+        for md in [none, two] {
+            assert!(runnable_sources(&md).is_empty(), "{md}");
+            assert!(
+                !MarkdownRenderer::new()
+                    .render(&md, &NoLinkTargets)
+                    .html
+                    .contains("data-run")
+            );
+        }
     }
 }
 

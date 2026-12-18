@@ -3,6 +3,9 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent } from "react";
 import { cursorAt, indentEdit, newlineEdit, type Cursor } from "../../../lib/codeProject/cursor";
 import { normalizeCode } from "../../../lib/codeProject/model";
+import { highlightLines } from "../../../lib/codeProject/highlight";
+import { inRanges, rangeLabel } from "../../../lib/codeProject/ranges";
+import { lineClasses, type LineMarks } from "../../../lib/codeProject/lineMarks";
 
 interface CodeAreaProps {
   /** The file's text as the document holds it. */
@@ -17,8 +20,16 @@ interface CodeAreaProps {
   onCursor: (cursor: Cursor) => void;
   onUndo: () => void;
   onRedo: () => void;
+  /** Ctrl or ⌘ with Shift and a letter the block owns (H, P, S); says whether it took the key. */
+  onChord: (key: string) => boolean;
   /** Where to put the cursor when the area opens; a step's first line. */
   focusLine?: number;
+  /** The language to colour the text in, or `null` for none. */
+  language: string | null;
+  marks: LineMarks;
+  /** The bubble over a selection: add a step on the lines, or light them. */
+  onStepFromLines: () => void;
+  onHighlight: (from: number, to: number) => void;
 }
 
 /**
@@ -29,14 +40,17 @@ interface CodeAreaProps {
  * for it loses the cursor. The document's own text wins whenever it changes to something this draft did
  * not make (an undo).
  */
-export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, focusLine }: CodeAreaProps) {
+export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onChord, focusLine, language, marks, onStepFromLines, onHighlight }: CodeAreaProps) {
   const hintId = useId();
   const [draft, setDraft] = useState({ text: code, doc: code });
   const ref = useRef<HTMLTextAreaElement>(null);
   const gutter = useRef<HTMLPreElement>(null);
+  const overlay = useRef<HTMLPreElement>(null);
   const pending = useRef<[number, number] | null>(null);
   const leaving = useRef(false);
   const lastSelection = useRef<[number, number]>([0, 0]);
+  // The selection's lines and where its bubble sits (px from the top of the area); null when nothing is selected.
+  const [bubble, setBubble] = useState<{ from: number; to: number; top: number } | null>(null);
 
   let text = draft.text;
   if (code !== draft.doc) {
@@ -89,7 +103,9 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, focu
   const report = (event: SyntheticEvent<HTMLTextAreaElement>) => {
     const area = event.currentTarget;
     lastSelection.current = [area.selectionStart, area.selectionEnd];
-    onCursor(cursorAt(area.value, area.selectionStart, area.selectionEnd));
+    const cursor = cursorAt(area.value, area.selectionStart, area.selectionEnd);
+    onCursor(cursor);
+    setBubble(area.selectionStart === area.selectionEnd ? null : placeBubble(area, cursor.fromLine, cursor.toLine));
   };
 
   const keys = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -97,7 +113,9 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, focu
     event.stopPropagation();
     const area = event.currentTarget;
     const mod = event.metaKey || event.ctrlKey;
-    if (mod && event.key.toLowerCase() === "z") {
+    if (mod && event.shiftKey && onChord(event.key.toLowerCase())) {
+      event.preventDefault();
+    } else if (mod && event.key.toLowerCase() === "z") {
       event.preventDefault();
       (event.shiftKey ? onRedo : onUndo)();
     } else if (mod && event.key.toLowerCase() === "y") {
@@ -119,7 +137,9 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, focu
     if (event.key !== "Escape" && event.key !== "Tab") leaving.current = false;
   };
 
-  const lines = text.split("\n").length;
+  const textLines = text.split("\n");
+  const lines = textLines.length;
+  const shown = highlightLines(text, language);
   return (
     <div className="cpe-code">
       <span id={hintId} className="cpe-sr">
@@ -127,6 +147,12 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, focu
       </span>
       <pre ref={gutter} className="cpe-gutter" aria-hidden="true">
         {Array.from({ length: lines }, (_, i) => i + 1).join("\n")}
+      </pre>
+      <div className="cpe-stack">
+      <pre ref={overlay} className="cpe-hl" aria-hidden="true">
+        {shown.map((html, i) => (
+          <span key={i} className={`ln ${lineClasses(i + 1, marks)}`} dangerouslySetInnerHTML={{ __html: html }} />
+        ))}
       </pre>
       <textarea
         ref={ref}
@@ -152,9 +178,31 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, focu
         onClick={report}
         onFocus={report}
         onScroll={(event) => {
-          if (gutter.current) gutter.current.scrollTop = event.currentTarget.scrollTop;
+          const { scrollTop, scrollLeft } = event.currentTarget;
+          setBubble((was) => (was ? placeBubble(event.currentTarget, was.from, was.to) : was));
+          if (gutter.current) gutter.current.scrollTop = scrollTop;
+          if (overlay.current) {
+            overlay.current.scrollTop = scrollTop;
+            overlay.current.scrollLeft = scrollLeft;
+          }
         }}
       />
+      {bubble && (
+        <div className="cpe-bub" role="toolbar" aria-label="Selection" style={{ insetBlockStart: bubble.top }} onMouseDown={(event) => event.preventDefault()}>
+          <button type="button" onClick={onStepFromLines}>＋ Step from lines {rangeLabel([bubble.from, bubble.to])}</button>
+          <i aria-hidden="true" />
+          <button type="button" onClick={() => onHighlight(bubble.from, bubble.to)}>{inRanges(bubble.from, marks.highlight) && inRanges(bubble.to, marks.highlight) ? "Remove highlight" : "Highlight"}</button>
+        </div>
+      )}
+      </div>
     </div>
   );
+}
+
+/** Where the selection's bubble goes: just above its first line, or below its last when the first is at the top edge. */
+function placeBubble(area: HTMLTextAreaElement, from: number, to: number): { from: number; to: number; top: number } {
+  const lineHeight = parseFloat(getComputedStyle(area).lineHeight) || 20;
+  const above = 2 + (from - 1) * lineHeight - area.scrollTop - 40;
+  const below = 2 + to * lineHeight - area.scrollTop + 6;
+  return { from, to, top: Math.round(above >= 0 ? above : below) };
 }

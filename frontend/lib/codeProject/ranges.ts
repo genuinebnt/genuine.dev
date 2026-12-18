@@ -30,3 +30,22 @@ export function rangesLabel(ranges: readonly LineRange[]): string {
 export function inRanges(line: number, ranges: readonly LineRange[]): boolean {
   return ranges.some(([from, to]) => line >= from && line <= to);
 }
+
+/** The ranges with lines `from` to `to` switched: all of them lit when any was dark, all of them dark when every one was lit. Neighbours merge. */
+export function toggleLines(ranges: readonly LineRange[], from: number, to: number): LineRange[] {
+  const lit = new Set<number>();
+  for (const [a, b] of ranges) for (let line = a; line <= b; line++) lit.add(line);
+  let allLit = true;
+  for (let line = from; line <= to; line++) if (!lit.has(line)) allLit = false;
+  for (let line = from; line <= to; line++) {
+    if (allLit) lit.delete(line);
+    else lit.add(line);
+  }
+  const out: [number, number][] = [];
+  for (const line of [...lit].sort((x, y) => x - y)) {
+    const last = out[out.length - 1];
+    if (last && last[1] === line - 1) last[1] = line;
+    else out.push([line, line]);
+  }
+  return out;
+}

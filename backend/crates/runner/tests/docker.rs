@@ -3,7 +3,7 @@
 
 use runner::execute::{DockerSandbox, Executor};
 use runner::sandbox::Limits;
-use runner::{Language, RunEvent, RunRequest};
+use runner::{Language, Project, ProjectFile, RunEvent, RunRequest};
 use tokio::sync::mpsc;
 
 struct Outcome {
@@ -16,11 +16,34 @@ struct Outcome {
 }
 
 async fn run(language: Language, code: &str) -> Outcome {
-    let (events, mut received) = mpsc::channel(64);
-    let request = RunRequest {
+    run_request(RunRequest {
         language,
         code: code.to_owned(),
-    };
+        project: None,
+    })
+    .await
+}
+
+async fn run_project(language: Language, entry: &str, files: &[(&str, &str)]) -> Outcome {
+    run_request(RunRequest {
+        language,
+        code: String::new(),
+        project: Some(Project {
+            entry: entry.to_owned(),
+            files: files
+                .iter()
+                .map(|(path, content)| ProjectFile {
+                    path: (*path).to_owned(),
+                    content: (*content).to_owned(),
+                })
+                .collect(),
+        }),
+    })
+    .await
+}
+
+async fn run_request(request: RunRequest) -> Outcome {
+    let (events, mut received) = mpsc::channel(64);
     let sandbox = DockerSandbox::new(Limits::default());
     let running = tokio::spawn(async move { sandbox.run(request, events).await });
 
@@ -116,4 +139,45 @@ async fn a_program_over_its_memory_limit_is_killed() {
     )
     .await;
     assert_eq!(outcome.exit_code, Some(137));
+}
+
+#[tokio::test]
+#[ignore = "needs Docker"]
+async fn runs_a_project_whose_entry_imports_a_sibling_file_in_a_folder() {
+    let outcome = run_project(
+        Language::Python,
+        "app/main.py",
+        &[
+            (
+                "app/main.py",
+                "from helper import greet\nprint(greet('project'))\n",
+            ),
+            (
+                "app/helper.py",
+                "def greet(name):\n    return 'hello ' + name\n",
+            ),
+        ],
+    )
+    .await;
+    assert_eq!(outcome.failure, None);
+    assert_eq!(outcome.stdout.trim(), "hello project");
+    assert_eq!(outcome.exit_code, Some(0));
+}
+
+#[tokio::test]
+#[ignore = "needs Docker"]
+async fn a_project_cannot_write_outside_the_tmpfs_or_reach_the_network() {
+    let outcome = run_project(
+        Language::Python,
+        "main.py",
+        &[(
+            "main.py",
+            "import socket\ntry:\n    socket.create_connection(('1.1.1.1', 53), timeout=2)\n    print('online')\nexcept OSError:\n    print('offline')\ntry:\n    open('/etc/x', 'w')\n    print('wrote')\nexcept OSError:\n    print('read-only')\n",
+        )],
+    )
+    .await;
+    assert_eq!(
+        outcome.stdout.split_whitespace().collect::<Vec<_>>(),
+        ["offline", "read-only"]
+    );
 }

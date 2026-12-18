@@ -16,6 +16,7 @@ import { insertTargetAt } from "../../lib/editor/composeTargets";
 import { continueWriting, fieldId, requestRewrite, runCheckAction } from "./aiTasks";
 import { Canvas } from "./Canvas";
 import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
+import { CodebaseTemplateDialog } from "./codebase/TemplateDialog";
 import { CompareDialog, FromNotesDialog, InsertMenu, MediaDialog, NewDocumentMenu, ShortcutSheet, Toasts } from "./Dialogs";
 import { PreviewPane } from "./PreviewPane";
 import { PublishDialog, takeJustPublished } from "./PublishDialog";
@@ -35,6 +36,7 @@ type Overlay =
   | { kind: "compare"; revision: RevisionDetail; label: string }
   | { kind: "shortcuts" }
   | { kind: "media"; mode: "upload" | "library" }
+  | { kind: "codebase" }
   | { kind: "insert"; anchor: HTMLElement }
   | { kind: "new"; anchor: HTMLElement }
   | { kind: "fromNotes" }
@@ -179,6 +181,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const insertItem = (item: InsertItem) => {
     setOverlay(null);
     if (item.insert.kind === "image") setOverlay({ kind: "media", mode: "upload" });
+    else if (item.insert.kind === "codebase") setOverlay({ kind: "codebase" });
     else insertMarkdown(item.insert.source);
   };
   /** Writes the block the owner described: the composer shows it as a card, checked, and inserts it on Accept. */
@@ -328,7 +331,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         />
       )}
 
-      {visual && !preview && <SlashMenu session={session} onImage={(mode) => setOverlay({ kind: "media", mode })} />}
+      {visual && !preview && <SlashMenu session={session} onImage={(mode) => setOverlay({ kind: "media", mode })} onCodebase={() => setOverlay({ kind: "codebase" })} />}
       {visual && !preview && <WikilinkMenu session={session} />}
       {overlay?.kind === "link" && <LinkPopover session={session} anchor={overlay.anchor} onClose={close} />}
       {overlay?.kind === "insert" && <InsertMenu anchor={overlay.anchor} onInsert={insertItem} onDescribe={describeBlock} onClose={close} />}
@@ -338,6 +341,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       {overlay?.kind === "compare" && <CompareDialog session={session} revision={overlay.revision} label={overlay.label} onClose={close} />}
       {overlay?.kind === "shortcuts" && <ShortcutSheet onClose={close} />}
       {overlay?.kind === "media" && <MediaDialog session={session} initialMode={overlay.mode} onClose={close} />}
+      {overlay?.kind === "codebase" && <CodebaseTemplateDialog session={session} onClose={close} />}
       <Toasts toasts={toasts} onDismiss={dismissToast} />
     </div>
   );

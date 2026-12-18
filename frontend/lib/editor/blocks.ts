@@ -144,7 +144,9 @@ export type InsertItem = {
   insert:
     | { kind: "markdown"; source: string }
     /** Opens the image picker instead of inserting text. */
-    | { kind: "image" };
+    | { kind: "image" }
+    /** Opens the code project templates; the project is written by the codec, not from a fixed text. */
+    | { kind: "codebase" };
 };
 
 /** The board's Insert menu: every genuine.dev template, grouped. */
@@ -260,6 +262,11 @@ export const INSERT_ITEMS: InsertItem[] = [
     id: "code", label: "Code block", hint: "highlighted, with a file name", keywords: "snippet fence",
     icon: "</>", group: "Media",
     insert: { kind: "markdown", source: '```rust filename="src/main.rs"\nfn main() {}\n```' },
+  },
+  {
+    id: "codebase", label: "Code project", hint: "several files with a walkthrough", keywords: "codebase files folder repo project multi file walkthrough",
+    icon: "{ }", tone: "var(--vio)", group: "Media",
+    insert: { kind: "codebase" },
   },
 ];
 

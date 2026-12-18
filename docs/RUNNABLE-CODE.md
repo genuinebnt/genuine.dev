@@ -15,7 +15,7 @@ browser ──POST /api/run {slug, block}──▶ API ──POST /run (bearer t
   block header) is runnable. Languages: Rust (on the **nightly** toolchain, so `#![feature(...)]` works), Python, JavaScript, Go, shell (`rs`, `py`, `js`, `golang`, `sh`, `bash`
   and the like are accepted). The renderer draws the button, numbering runnable blocks in document order.
 - **What runs.** The client sends only `{slug, block}`. The API looks up the page's *published* Markdown and takes the
-  source of that block (`render::runnable_code_blocks`). Nothing a reader types is ever executed, so the sandbox
+  source of that block (`render::runnable_sources`). Nothing a reader types is ever executed, so the sandbox
   cannot be used for code the author did not publish. (The board also says readers can edit and re-run; that is
   deliberately not built, see "Not built".)
 - **The runner** (`backend/crates/runner`, its own image and compose service) is the only component with the Docker
@@ -25,6 +25,28 @@ browser ──POST /api/run {slug, block}──▶ API ──POST /run (bearer t
 - **Streaming.** The runner emits one JSON object per line (`stdout`, `stderr`, `finished` or `failed`). The API
   relays the bytes untouched; Caddy flushes them (`flush_interval -1` on `/api/run`). Closing the page or pressing
   **■ Stop** drops the connection, and the runner kills the container.
+
+## Code projects (a whole project as one runnable unit)
+
+A `:::codebase` block with exactly one `run="true"` fence is **one runnable unit**: it counts once among the page's
+runnable blocks (its entry fence takes the project's place in the numbering) and its header carries the Run button
+(`data-run`, `.cp-run`). More than one entry, or none, means view only. The client still sends only `{slug, block}`.
+
+- **What runs.** `render::runnable_sources` yields `RunnableSource::Block` or `RunnableSource::Project`; the API turns a
+  project into a runner `Project { entry, files }` from the published Markdown, never from anything a reader typed.
+- **Payload.** The runner receives the files as one ustar archive on stdin (`runner::project`, `to_tar`), and the in-container
+  script is `mkdir /tmp/p && tar -x -f - -C /tmp/p && cd /tmp/p && <command for the entry>`. No file content or name reaches
+  a command line. Python, Node and shell run the entry with the tree as the working directory; Rust runs
+  `rustc --edition 2024 ./entry` (so `mod x;` finds its sibling files); Go uses `go run ./dir` when a `go.mod` is in the
+  project, else `go run ./entry`. Std only: `Cargo.toml` is displayed, never read.
+- **Validation (`Project::problem`, checked by the API and again by the runner).** 1 to 24 files, 64 KB in all, paths
+  of `[A-Za-z0-9._/-]` with no `..`, no empty segment, no duplicate, no file used as a folder, the entry among the files.
+- **Same sandbox.** The container flags, limits and threat model below are unchanged: the archive is extracted inside the
+  read-only-root container onto its tmpfs, as the unprivileged user, with no network. A path that tried to escape the
+  extraction directory is refused before any container starts.
+- **Editor.** The block header and the Block tab have a "Readers can run it" switch. On sets the entry to the open file (or
+  the first file the sandbox can run); off clears it. It is disabled with a reason when the project has no Rust, Python,
+  JavaScript, Go or Shell file (`lib/codeProject/runnable.ts`, mirroring `Language::from_fence_token`).
 
 ## Threat model
 
@@ -50,9 +72,10 @@ Assume a hostile reader with unlimited requests, who can make the published code
 
 - Unit tests (no Docker): the exact `docker run` flags per language (`sandbox.rs`: network none, read-only, caps
   dropped, no mounts or host namespaces, the script never contains the source), the service (401 without the secret,
-  400 oversize, 503 when full, NDJSON framing), UTF-8 chunking, block lookup in the API, fence parsing and rendering.
+  400 oversize, 503 when full, NDJSON framing), UTF-8 chunking, block lookup in the API, fence parsing and rendering,
+  and for projects the tar writer (extracted with the system `tar`), project validation and the project script.
 - `backend/crates/runner/tests/docker.rs` starts real containers and asserts the guarantees: no network, read-only
-  root, user 65534, time limit, output cap, memory kill. They are `#[ignore]` locally; CI runs them
+  root, user 65534, time limit, output cap, memory kill, and a Python project importing a sibling file. They are `#[ignore]` locally; CI runs them
   (`cargo test -p genuine-runner --test docker -- --ignored --test-threads=1`).
 
 ## Not built (decisions for the owner)
