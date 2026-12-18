@@ -652,7 +652,7 @@ Build order, one package per step, each merged before the next starts:
    (`editor/read.rs`, `write.rs`, `wire.rs`) and `DOCUMENT-GRAMMAR.md`, the explorer with context menu, drag, Move to…,
    rename and move rewriting step paths, undoable delete; steps that follow line edits and reorder by drag, find and replace in the project, templates, the command palette and Problems with fixes (board "Power features · the editor"). All actions are the typed command set in
    `lib/codeProject/commands` so the agent's tools (`docs/AGENT-PLAN.md`) share the same rules. Run the codec benchmark.
-5. **CP4 Import — M.** Folder, `.zip` and `.code-workspace` read in the browser with the skip rules and counts; suggested
+5. **CP4 Import — M.** (Done: folder, zip and workspace in a two-step dialog; the GitHub address is not built.) Folder, `.zip` and `.code-workspace` read in the browser with the skip rules and counts; suggested
    language and entry from manifests; never `.vscode/` or `.env*`. Optional public GitHub address through the server's GitHub
    client, with the same skip rules.
 6. **CP5 Run for projects — M.** Runner request `{language, files, entry}` on a stdin payload, same container flags and
@@ -869,6 +869,6 @@ R1 → R2, S1. R3 → P1, X1. D1, D2 → U3. D2 → U4 (compare view). U1 → U2
 - [ ] R1 · [ ] R2 · [ ] R3 · [ ] D1 · [ ] D2 · [x] A1 · [x] A2
 - [ ] U1 · [x] U2 · [x] U3 · [ ] U4 · [ ] U5 · [~] H1 (placeholders, dictionary, rule switches, ignore done; WASM move and Checks list UI open)
 - [x] V1 · [x] V2 · [x] P1 (view transitions skipped: no board; baselines come from the first CI run) · [x] C1 · [x] S1 · [x] X1 · [x] E1 · [x] Q1 (RTL: groundwork and lint only; full conversion waits for a second language, as planned) · [x] K1 · [x] N1 (gist/playground link waits on a board)
-- [x] CP0 · [x] CP1 · [x] CP2 · [x] CP2b · [ ] CP3 · [ ] CP4 · [ ] CP5 (code projects, 10e; design merged in #163 and #170)
+- [x] CP0 · [x] CP1 · [x] CP2 · [x] CP2b · [ ] CP3 · [x] CP4 · [ ] CP5 (code projects, 10e; design merged in #163 and #170)
 
 Acceptance for each package is the **Accept** line of its plan section (2.1-2.3, 3.1-3.3, 4.1-4.4, 5.x, 6.x, 11.8).

@@ -11,6 +11,7 @@ export type PaletteAction =
   | { readonly kind: "prompt"; readonly prompt: PromptKind }
   | { readonly kind: "command"; readonly command: ProjectCommand }
   | { readonly kind: "replace" }
+  | { readonly kind: "import" }
   | { readonly kind: "download" }
   | { readonly kind: "copyAll" };
 
@@ -48,6 +49,7 @@ export function paletteItems(project: CodeProject, activePath: string | null): P
     if (project.entry !== activePath) items.push({ id: "entry", group: "PROJECT", label: `Set ${baseName(activePath)} as entry`, action: { kind: "command", command: { type: "setEntry", path: activePath } } });
   }
   if (project.entry) items.push({ id: "no-entry", group: "PROJECT", label: "Clear the entry file", action: { kind: "command", command: { type: "setEntry", path: null } } });
+  items.push({ id: "import", group: "PROJECT", label: "Import a project…", action: { kind: "import" } });
   items.push({ id: "replace", group: "PROJECT", label: "Find and replace in project", keys: "⌘⇧H", action: { kind: "replace" } });
   if (project.files.length > 0) {
     items.push({ id: "download", group: "PROJECT", label: "Download as zip", action: { kind: "download" } });

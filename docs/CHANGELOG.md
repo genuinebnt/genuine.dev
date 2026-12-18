@@ -4,6 +4,15 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Code projects: import a folder, zip or workspace (step CP4)
+- **Import a project** (`ImportDialog.tsx`; the explorer's `Import…` button, the palette, the Block tab, or a folder or `.zip` dropped on the explorer): two steps as on the board. Everything is read in the browser; nothing is uploaded, and only ticked files reach the post's Markdown.
+- **What is left out is always shown** (`lib/codeProject/importScan.ts`): `.git`, dependency and build folders (`node_modules`, `target`, `dist`, `.venv` and the like, not opened when dropped), anything the root `.gitignore` names (`gitignore.ts`), lockfiles, images and binaries (by extension, and a NUL byte at read time), git and editor settings files, and files over 32 KB, each as a chip with its count. `.vscode/` and `.env*` are never imported and the dialog says so.
+- **Manifests only suggest** (`detect.ts`): the language and entry from `Cargo.toml`, `package.json` (`main`), `go.mod`, `pyproject.toml` or `main.py`, confirmed by `.vscode/launch.json` when it names the same file. The entry is marked only when the project has none; a project with no name takes the folder's.
+- **`.code-workspace`** (`workspace.ts`, `jsonc.ts`): the folders it lists are offered and the chosen one becomes the project root.
+- **Zip reader** (`unzip.ts`): stored and deflated entries through `DecompressionStream`; unsafe names skipped, an entry that inflates far past its size refused, a repository zip's single wrapping folder taken off.
+- **Limits stay yours**: files are ticked in reading order only while they fit 24 files and 64 KB, documents start unticked, over the limit the button reads "Choose which to keep" and nothing is trimmed. Names that clash are asked about (keep both, replace, skip). One undo step.
+- Not built: import from a public GitHub address (the board marks it optional; it needs the server's GitHub client).
+
 ## 2026-12-18 — Code projects: steps list, find and replace, command palette, move by drag (step CP3d, part 2)
 - **Steps list** in the Block tab (`StepList`): click picks a step, drag a row (or Alt+Up/Down on it) reorders, and the picked step stays picked at its new place (`indexAfterMove`, `stepIdAt`; the block stores no ids, so they are numbered by position again after each move). **+ Step from lines** (also ⌘⇧S) adds a step on the lines selected in the code area (`lib/codeProject/steps.ts`).
 - **Find and replace in the project** (⌘⇧H or the Replace button; `lib/codeProject/replace.ts`, `ReplacePanel.tsx`): the reader's find panel in the explorer's place with a second field, Aa, whole word and regular-expression toggles, a checkbox per hit and the change drawn in place (`$1`, `$&`, `$<name>` in regular expression mode). Applying is one list of `setFileText` commands, so one undo entry; a replacement stays on its line (a line break is refused) so steps and markers never move. A hit whose line changed since the search is skipped.

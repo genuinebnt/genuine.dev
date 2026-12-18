@@ -135,6 +135,7 @@ export function CodebaseInspector({ source, commit }: { source: string; commit: 
           ))}
         </ul>
         <span className="k-help">{project.files.length} of {MAX_FILES} files</span>
+        <button type="button" className="k-btn xs ghost cpe-import" onClick={() => setCodebaseUi({ importing: true })}>Import a folder or zip…</button>
       </div>
 
       <div className="k-fld">
