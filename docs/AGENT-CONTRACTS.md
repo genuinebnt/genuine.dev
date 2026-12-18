@@ -18,7 +18,7 @@ Dependencies point inward. `scripts/check-agent-crates.py` fails CI when they do
 | Domain | `agent-spec` | `AgentSpec` (TOML), validation, limits over the host's defaults | core | built, 5 tests (§36) |
 | Domain | `agent-pack` | Pack manifests, composition (capability and clash checks), registry cross-check, `compile` of a spec against the host's caps | core, spec | built, 10 tests (§36) |
 | Adapters | `agent-model-rig`, `agent-store-postgres`, `agent-http-axum` | The only crates that may name sqlx, axum, rig or an HTTP client | ports, core | planned |
-| Example | `agent-example-host` | A tiny non-blog host that runs in CI | everything | planned |
+| Example | `agent-example-host` | A tiny notes app: one pack of three tools, one spec, host caps; its walkthrough test runs an agent end to end through the public API | everything | built, 2 tests |
 
 **Banned on purpose.** The domain crate may not depend on a database, web framework, model SDK, HTTP client, async runtime or thread pool,
 even indirectly. The application layer may not depend on a database, web framework or model SDK. No agent crate may depend on genuine.dev's
@@ -78,6 +78,7 @@ those stay prepare-only with the owner pressing the final button (§0, §31).
 
 ## 5. Writing a second host
 
-The example host (`agent-example-host`, planned) is the walkthrough: a notes app that registers one read tool, one propose tool, one role and
-one spec, runs against the in-memory store and a scripted model in CI, and is the proof that nothing in the crates assumes a blog. Until it
-exists, the testkit's tests are the smallest working example of the ports.
+The example host (`backend/crates/agent-example-host`) is the walkthrough: a notes app with a pack of three tools (two reads, one proposal),
+one spec and the host's caps. Read `src/lib.rs` for what a host provides and `tests/walkthrough.rs` for the wiring: register tools, compose packs
+against the host's capabilities, check them against the registry, compile the spec, run. It runs in CI against the in-memory store and a
+scripted model, and is the proof that nothing in the crates assumes a blog.

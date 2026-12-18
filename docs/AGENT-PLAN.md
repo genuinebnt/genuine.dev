@@ -871,7 +871,7 @@ crate's migrations run beside the host's without colliding with the "never fill 
 - [x] P0 Two of the three questions answered by reading sources (migrator isolation possible; async traits: generic ports plus boxed futures only for registries); schema export still open (AGENT-SPIKE.md)
 - [ ] P1 Create `agent-core`, `agent-ports`, `agent-runtime`, `agent-testkit` as workspace members with the dependency table encoded in `Cargo.toml` and `deny.toml` (2026-12-18: `agent-core`, `agent-ports`, `agent-runtime`, `agent-spec`, `agent-pack`, `agent-testkit` created; the table lives in `scripts/check-agent-crates.py`; `agent-runtime` and `deny.toml` still open)
 - [x] P1 `scripts/check-agent-crates.py` wired into CI; host-word test; `forbid(unsafe_code)`, `deny(missing_docs)` (2026-12-18: script checks the layer table, banned dependencies and host words; CI step "Agent crate boundaries")
-- [ ] P1 `agent-example-host` with three tools, in CI, public API only
+- [x] P1 `agent-example-host` with three tools, in CI, public API only (2026-12-18: a notes app; `tests/walkthrough.rs` composes a pack, compiles a spec against host caps and runs the agent end to end; it runs in CI through `cargo test --workspace`)
 - [ ] P1 `agent-model-rig`, `agent-store-postgres`, `agent-http-axum` as separate crates; genuine.dev's `infra/agent` is only wiring and genuine tools
 - [ ] P1 Wire types exported as JSON Schema; TypeScript generated; drift check in CI (2026-12-18: schema export, committed `contract/agent-wire.schema.json` and the drift test in CI done; TypeScript generation still open)
 - [ ] P1 B11 benchmark with baseline

@@ -1,0 +1,31 @@
+[package]
+name = "agent-example-host"
+version = "0.1.0"
+edition = "2024"
+description = "A tiny notes app that uses the agent harness through its public API only: the walkthrough for a second host."
+publish = false
+
+# Example layer (docs/AGENT-PLAN.md §33): may use every harness crate, is used by no one, and has nothing of any real host in it.
+[dependencies]
+agent-core = { path = "../agent-core" }
+agent-pack = { path = "../agent-pack" }
+agent-ports = { path = "../agent-ports" }
+agent-spec = { path = "../agent-spec" }
+agent-testkit = { path = "../agent-testkit" }
+serde_json = "1"
+
+[dev-dependencies]
+agent-runtime = { path = "../agent-runtime" }
+tokio = { version = "1", features = ["rt", "macros"] }
+uuid = "1"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+dbg_macro = "deny"

@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent build, batch 5: `agent-example-host` (plan §33)
+- **A second host that is not a blog:** a notes app with one pack (search, read, propose an edit), one spec and the host's caps, run end to end through registry, pack composition, spec compile and the runtime by a test that uses only public items. It is the walkthrough for anyone using the crates and the proof they carry no host assumptions; a second test shows the registry refusing a `publish_*` tool.
+
 ## 2026-12-18 — Agent build, batch 4: `agent-spec` and `agent-pack` (plan §36)
 - **`agent-spec`:** `AgentSpec` read from TOML with unknown fields refused; validation of names, duplicates, zero limits, and the rule that `stop` keeps `budget` and `owner_cancel`; `SpecLimits::over` fills gaps from the host's defaults. 5 tests.
 - **`agent-pack`:** `PackManifest` (tools named `<pack>.<tool>` with a tier and effect class), `PackSet::compose` (missing capability, duplicate pack), `check_against` (a pack cannot call a tool harmless when the host registry says otherwise), and `compile`, which turns a spec into an allowlist for the policy table and refuses a tier or limit above the host's caps. 10 tests.

@@ -28,6 +28,10 @@ ALLOWED = {
     "agent-ports": ("application", {"agent-core"}),
     "agent-runtime": ("application", {"agent-core", "agent-ports"}),
     "agent-testkit": ("support", {"agent-core", "agent-ports"}),
+    "agent-example-host": (
+        "example",
+        {"agent-core", "agent-ports", "agent-spec", "agent-pack", "agent-runtime", "agent-testkit"},
+    ),
 }
 
 IO = {"sqlx", "axum", "hyper", "reqwest", "rig-core", "rig-agent", "tokio", "rayon", "tower", "tower-http"}
@@ -35,6 +39,7 @@ BANNED = {
     "domain": IO,
     "application": {"sqlx", "axum", "hyper", "reqwest", "rig-core", "rig-agent", "rayon", "tower", "tower-http"},
     "support": {"sqlx", "axum", "rig-core", "rig-agent", "reqwest"},
+    "example": {"sqlx", "axum", "rig-core", "rig-agent", "reqwest"},
 }
 
 HOST_CRATES = {"genuine-dev", "genuine-render", "genuine-render-wasm", "genuine-runner"}
