@@ -2,10 +2,12 @@
 //! search need out. No IO, so the API links it natively and the admin editor runs the same
 //! code as WASM (`crates/render-wasm`), which keeps the editor and the site rendering alike.
 
+mod codebase;
 pub mod directive;
 pub mod editor;
 mod highlight;
 mod html;
+pub mod project;
 mod types;
 pub mod uploads;
 

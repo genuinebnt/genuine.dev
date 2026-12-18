@@ -81,7 +81,8 @@ jobs:
       # real Docker daemon, so these tests are `#[ignore]`d locally and run here.
       - name: Sandbox tests (real containers)
         run: |
-          docker pull -q python:3.13-slim bash:5.2
+          # One image per call: `docker pull` takes a single name.
+          for image in python:3.13-slim bash:5.2; do docker pull -q "$image"; done
           cargo test --locked -p genuine-runner --test docker -- --ignored --test-threads=1
 
   # Advisories only change when the lockfile does, or over time; running on every backend commit would be waste.

@@ -33,7 +33,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 6;
+pub const RENDERER_VERSION: i64 = 9;
 
 pub struct MarkdownRenderer {
     highlighter: Highlighter,
@@ -62,6 +62,10 @@ impl Renderer for MarkdownRenderer {
         let code = document_code(&nodes);
         let code_blocks = code.iter().map(|f| f.code_block()).collect();
         let preprocessed = self.render_nodes(&nodes, &code, &mut diagnostics);
+        // A directive body is parsed a second time to render the fences inside it, so a problem in
+        // it can be reported by both passes.
+        let mut seen = HashSet::new();
+        diagnostics.retain(|d| seen.insert((d.line, d.message.clone())));
 
         let mut options = Options::default();
         options.extension.table = true;
@@ -245,7 +249,12 @@ impl MarkdownRenderer {
             match node {
                 Node::Text(text) => out.push_str(text),
                 Node::Directive(block) => {
-                    out.push_str(&render_directive(block, diagnostics));
+                    let html = if block.name == "codebase" {
+                        self.render_codebase(block, diagnostics)
+                    } else {
+                        self.render_directive(block, code, diagnostics)
+                    };
+                    out.push_str(&html);
                     out.push('\n');
                 }
                 Node::Code(fenced) => {
@@ -260,6 +269,29 @@ impl MarkdownRenderer {
             }
         }
         out
+    }
+
+    /// Renders a directive's body as markdown with its fences drawn as code blocks, the way a
+    /// fence in the page itself is. Plain `markdown_to_html` would leave a bare `<pre>`: no
+    /// filename, copy button, line numbers or sideways scroll.
+    fn render_markdown_body(
+        &self,
+        block: &Block,
+        code: &[DocumentFence<'_>],
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> String {
+        // The body is padded with the lines above it so every line number the parser reports is
+        // the line the author wrote, not a position inside the body.
+        let padded = format!("{}{}", "\n".repeat(block.line), block.body);
+        let (nodes, body_problems) = directive::parse(&padded);
+        diagnostics.extend(body_problems);
+        let with_code = self.render_nodes(&nodes, code, diagnostics);
+        let mut options = Options::default();
+        options.extension.table = true;
+        options.extension.strikethrough = true;
+        // The code blocks are HTML this renderer wrote, the same raw HTML the page itself passes through.
+        options.render.r#unsafe = true;
+        markdown_to_html(with_code.trim(), &options)
     }
 }
 
@@ -279,31 +311,36 @@ impl DocumentFence<'_> {
             language: self.attrs.language.clone(),
             filename: self.attrs.filename.clone(),
             code: self.fenced.body.clone(),
-            runnable: self.attrs.runnable,
+            runnable: self.run_index.is_some(),
         }
     }
 }
 
-/// Every fence in document order, nested ones included, numbering the runnable ones.
+/// Every fence in document order, nested ones included, numbering the runnable ones. A file of a
+/// `:::codebase` project is searchable like any fence but never runnable on its own: a project
+/// runs as a whole, and `mod queue;` means nothing without its sibling files.
 fn document_code(nodes: &[Node]) -> Vec<DocumentFence<'_>> {
-    fn collect<'a>(nodes: &'a [Node], out: &mut Vec<&'a FencedCode>) {
+    fn collect<'a>(nodes: &'a [Node], out: &mut Vec<(&'a FencedCode, bool)>) {
         for node in nodes {
             match node {
-                Node::Code(fenced) => out.push(fenced),
-                Node::Directive(block) => out.extend(block.code.iter()),
+                Node::Code(fenced) => out.push((fenced, false)),
+                Node::Directive(block) => {
+                    let in_project = block.name == "codebase";
+                    out.extend(block.code.iter().map(|fenced| (fenced, in_project)));
+                }
                 Node::Text(_) => {}
             }
         }
     }
     let mut fences = Vec::new();
     collect(nodes, &mut fences);
-    fences.sort_by_key(|f| f.line);
+    fences.sort_by_key(|(f, _)| f.line);
     let mut runnable = 0;
     fences
         .into_iter()
-        .map(|fenced| {
+        .map(|(fenced, in_project)| {
             let attrs = parse_code_fence(&fenced.info);
-            let run_index = attrs.runnable.then(|| {
+            let run_index = (attrs.runnable && !in_project).then(|| {
                 runnable += 1;
                 runnable - 1
             });
@@ -334,101 +371,6 @@ where
         .collect()
 }
 
-fn render_directive(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
-    let (name, arg, body, line) = (
-        block.name.as_str(),
-        block.arg.as_str(),
-        block.body.as_str(),
-        block.line,
-    );
-    match name {
-        "aside" => render_aside(block, diagnostics),
-        "callout" => render_callout(block, diagnostics),
-        "quote" => render_quote(arg, body),
-        "details" => render_details(arg, body),
-        "diagram" | "svg" => render_diagram(body),
-        "diagram-sequence" => render_diagram_sequence(block, diagnostics),
-        "stack" => render_stack(body),
-        "section" => format!(r#"<div class="section-label">{}</div>"#, escape_html(arg)),
-        "cards" => render_cards(block, diagnostics),
-        "matrix" => render_matrix(body),
-        "accordion" => render_accordion(block, diagnostics),
-        "grid" => render_grid(block, diagnostics),
-        "signals" => render_signals(block, diagnostics),
-        "tabs" => render_tabs(block, diagnostics),
-        "timeline" => render_timeline(body, line, diagnostics),
-        "icon-cards" => render_icon_cards(block, diagnostics),
-        "uses-section" => render_uses_section(block, diagnostics),
-        "now-status" => render_now_status(body),
-        "now-progress" => render_now_progress(body),
-        "now-chips" => render_now_chips(body),
-        "now-reading" => render_now_reading(body),
-        "eyebrow" => format!(r#"<div class="eyebrow">{}</div>"#, escape_html(arg)),
-        "meta-pills" => render_meta_pills(body),
-        "mermaid" => format!(
-            r#"<div class="mermaid-wrap"><pre class="mermaid">{}</pre></div>"#,
-            escape_html(body.trim())
-        ),
-        "math" => format!(
-            r#"<div class="math-block" data-math="display">{}</div>"#,
-            escape_html(body.trim())
-        ),
-        _ => {
-            // Unknown directive: the name is markup, not content, so only the body is kept (as
-            // ordinary markdown) and the diagnostic tells the editor what was dropped. A retired
-            // directive such as `:::home-divider` therefore leaves nothing on the page.
-            diagnostics.push(Diagnostic {
-                line,
-                message: format!("unknown directive `:::{name}` — only its body is rendered"),
-            });
-            body.to_owned()
-        }
-    }
-}
-
-/// `:::aside 🦀 "Ferris' hot tip"`
-/// Renders the character aside used for personality callouts.
-fn render_aside(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
-    let args = Args::parse(&block.arg, block.line, diagnostics);
-    let emoji = args.word(0).unwrap_or("🦀");
-    let title = match args.quoted(1) {
-        Some(quoted) => quoted.to_owned(),
-        None if args.len() > 1 => args.rest(1),
-        None => "Ferris' hot tip".to_owned(),
-    };
-    let body_html = markdown_to_html(block.body.trim(), &Options::default());
-    format!(
-        r#"<div class="aside"><div class="avatar">{emoji}</div><div><div class="who">{title}</div><div class="say">{body_html}</div></div></div>"#
-    )
-}
-
-/// `:::callout "Gotcha"` or, with a color family, `:::callout info "Heads up"`.
-/// A leading variant keyword picks the accent colour (the only signal — no icon,
-/// no label); absent → `warn` (the historical amber look).
-fn render_callout(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
-    const VARIANTS: [&str; 6] = ["note", "info", "tip", "warn", "danger", "success"];
-    let args = Args::parse(&block.arg, block.line, diagnostics);
-
-    // A leading variant keyword picks the accent; anything else is part of the title.
-    let variant = args
-        .word(0)
-        .filter(|w| VARIANTS.contains(w))
-        .unwrap_or("warn");
-    let skip = usize::from(args.word(0).is_some_and(|w| VARIANTS.contains(&w)));
-
-    // The title is the first quoted argument; a legacy leading icon token is ignored.
-    let title = match (0..args.len()).find_map(|i| args.quoted(i)) {
-        Some(quoted) => quoted.to_owned(),
-        None => args.rest(skip),
-    };
-    let body_html = markdown_to_html(block.body.trim(), &Options::default());
-    format!(
-        r#"<div class="callout callout-{variant}"><div class="ctitle">{icon}{title}</div>{body_html}</div>"#,
-        icon = callout_icon(variant),
-        title = escape_html(&title),
-    )
-}
-
 /// The small glyph before a callout's title, one per variant (the Post board's set).
 fn callout_icon(variant: &str) -> String {
     let paths = match variant {
@@ -442,39 +384,158 @@ fn callout_icon(variant: &str) -> String {
     )
 }
 
-/// `:::quote "Ada Lovelace — Notes, 1843"` — pull quote with optional attribution.
-/// Body is rendered as markdown so emphasis/links work inside the quote.
-fn render_quote(arg: &str, body: &str) -> String {
-    let attribution = arg.trim().trim_matches('"');
-    let inner = markdown_to_html(body.trim(), &Options::default());
-    let cite = if attribution.is_empty() {
-        String::new()
-    } else {
-        format!(
-            r#"<figcaption class="pullquote-cite">{}</figcaption>"#,
-            escape_html(attribution)
-        )
-    };
-    format!(r#"<figure class="pullquote"><blockquote>{inner}</blockquote>{cite}</figure>"#)
-}
+impl MarkdownRenderer {
+    fn render_directive(
+        &self,
+        block: &Block,
+        code: &[DocumentFence<'_>],
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> String {
+        let (name, arg, body, line) = (
+            block.name.as_str(),
+            block.arg.as_str(),
+            block.body.as_str(),
+            block.line,
+        );
+        match name {
+            "aside" => self.render_aside(block, code, diagnostics),
+            "callout" => self.render_callout(block, code, diagnostics),
+            "quote" => self.render_quote(block, code, diagnostics),
+            "details" => self.render_details(block, code, diagnostics),
+            "diagram" | "svg" => render_diagram(body),
+            "diagram-sequence" => render_diagram_sequence(block, diagnostics),
+            "stack" => render_stack(body),
+            "section" => format!(r#"<div class="section-label">{}</div>"#, escape_html(arg)),
+            "cards" => render_cards(block, diagnostics),
+            "matrix" => render_matrix(body),
+            "accordion" => render_accordion(block, diagnostics),
+            "grid" => render_grid(block, diagnostics),
+            "signals" => render_signals(block, diagnostics),
+            "tabs" => render_tabs(block, diagnostics),
+            "timeline" => render_timeline(body, line, diagnostics),
+            "icon-cards" => render_icon_cards(block, diagnostics),
+            "uses-section" => render_uses_section(block, diagnostics),
+            "now-status" => render_now_status(body),
+            "now-progress" => render_now_progress(body),
+            "now-chips" => render_now_chips(body),
+            "now-reading" => render_now_reading(body),
+            "eyebrow" => format!(r#"<div class="eyebrow">{}</div>"#, escape_html(arg)),
+            "meta-pills" => render_meta_pills(body),
+            "mermaid" => format!(
+                r#"<div class="mermaid-wrap"><pre class="mermaid">{}</pre></div>"#,
+                escape_html(body.trim())
+            ),
+            "math" => format!(
+                r#"<div class="math-block" data-math="display">{}</div>"#,
+                escape_html(body.trim())
+            ),
+            _ => {
+                // Unknown directive: the name is markup, not content, so only the body is kept (as
+                // ordinary markdown) and the diagnostic tells the editor what was dropped. A retired
+                // directive such as `:::home-divider` therefore leaves nothing on the page.
+                diagnostics.push(Diagnostic {
+                    line,
+                    message: format!("unknown directive `:::{name}` — only its body is rendered"),
+                });
+                body.to_owned()
+            }
+        }
+    }
 
-/// `:::details "Show the exploit"` — native `<details>` disclosure (no JS needed).
-/// Body is markdown; doubles as the spoiler primitive for CTF write-ups.
-fn render_details(arg: &str, body: &str) -> String {
-    let summary = arg.trim().trim_matches('"');
-    let summary = if summary.is_empty() {
-        "Details"
-    } else {
-        summary
-    };
-    let mut options = Options::default();
-    options.extension.table = true;
-    options.extension.strikethrough = true;
-    let inner = markdown_to_html(body.trim(), &options);
-    format!(
-        r#"<details class="details"><summary>{}</summary><div class="details-body">{inner}</div></details>"#,
-        escape_html(summary)
-    )
+    /// `:::aside 🦀 "Ferris' hot tip"`
+    /// Renders the character aside used for personality callouts.
+    fn render_aside(
+        &self,
+        block: &Block,
+        code: &[DocumentFence<'_>],
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> String {
+        let args = Args::parse(&block.arg, block.line, diagnostics);
+        let emoji = args.word(0).unwrap_or("🦀");
+        let title = match args.quoted(1) {
+            Some(quoted) => quoted.to_owned(),
+            None if args.len() > 1 => args.rest(1),
+            None => "Ferris' hot tip".to_owned(),
+        };
+        let body_html = self.render_markdown_body(block, code, diagnostics);
+        format!(
+            r#"<div class="aside"><div class="avatar">{emoji}</div><div><div class="who">{title}</div><div class="say">{body_html}</div></div></div>"#
+        )
+    }
+
+    /// `:::callout "Gotcha"` or, with a color family, `:::callout info "Heads up"`.
+    /// A leading variant keyword picks the accent colour (the only signal — no icon,
+    /// no label); absent → `warn` (the historical amber look).
+    fn render_callout(
+        &self,
+        block: &Block,
+        code: &[DocumentFence<'_>],
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> String {
+        const VARIANTS: [&str; 6] = ["note", "info", "tip", "warn", "danger", "success"];
+        let args = Args::parse(&block.arg, block.line, diagnostics);
+
+        // A leading variant keyword picks the accent; anything else is part of the title.
+        let variant = args
+            .word(0)
+            .filter(|w| VARIANTS.contains(w))
+            .unwrap_or("warn");
+        let skip = usize::from(args.word(0).is_some_and(|w| VARIANTS.contains(&w)));
+
+        // The title is the first quoted argument; a legacy leading icon token is ignored.
+        let title = match (0..args.len()).find_map(|i| args.quoted(i)) {
+            Some(quoted) => quoted.to_owned(),
+            None => args.rest(skip),
+        };
+        let body_html = self.render_markdown_body(block, code, diagnostics);
+        format!(
+            r#"<div class="callout callout-{variant}"><div class="ctitle">{icon}{title}</div>{body_html}</div>"#,
+            icon = callout_icon(variant),
+            title = escape_html(&title),
+        )
+    }
+
+    /// `:::quote "Ada Lovelace — Notes, 1843"` — pull quote with optional attribution.
+    /// Body is rendered as markdown so emphasis/links work inside the quote.
+    fn render_quote(
+        &self,
+        block: &Block,
+        code: &[DocumentFence<'_>],
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> String {
+        let attribution = block.arg.trim().trim_matches('"');
+        let inner = self.render_markdown_body(block, code, diagnostics);
+        let cite = if attribution.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<figcaption class="pullquote-cite">{}</figcaption>"#,
+                escape_html(attribution)
+            )
+        };
+        format!(r#"<figure class="pullquote"><blockquote>{inner}</blockquote>{cite}</figure>"#)
+    }
+
+    /// `:::details "Show the exploit"` — native `<details>` disclosure (no JS needed).
+    /// Body is markdown; doubles as the spoiler primitive for CTF write-ups.
+    fn render_details(
+        &self,
+        block: &Block,
+        code: &[DocumentFence<'_>],
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> String {
+        let summary = block.arg.trim().trim_matches('"');
+        let summary = if summary.is_empty() {
+            "Details"
+        } else {
+            summary
+        };
+        let inner = self.render_markdown_body(block, code, diagnostics);
+        format!(
+            r#"<details class="details"><summary>{}</summary><div class="details-body">{inner}</div></details>"#,
+            escape_html(summary)
+        )
+    }
 }
 
 /// Strips blank lines from hand-authored SVG so comrak keeps it as a single
@@ -1186,6 +1247,21 @@ fn render_meta_pills(body: &str) -> String {
 // ── Fenced code blocks (syntect) ──────────────────────────────────────────────
 
 impl MarkdownRenderer {
+    /// The numbered, highlighted lines of `code`, one `.ln` span each, ready to sit in a `<pre>`.
+    pub(crate) fn highlighted_lines(
+        &self,
+        code: &str,
+        language: &str,
+        marks: &LineMarks,
+    ) -> String {
+        self.highlighter
+            .lines(code, language)
+            .into_iter()
+            .enumerate()
+            .map(|(i, classed)| marks.line(i + 1, &classed))
+            .collect()
+    }
+
     fn render_code_block(&self, fence: CodeFence, code: &str, run_index: Option<usize>) -> String {
         let CodeFence {
             language,
@@ -1204,15 +1280,7 @@ impl MarkdownRenderer {
         let line_count = code.lines().count().max(1);
         let ln_width = line_count.to_string().len().max(2);
 
-        let mut pre = String::new();
-        for (i, classed) in self
-            .highlighter
-            .lines(code, &language)
-            .into_iter()
-            .enumerate()
-        {
-            pre.push_str(&marks.line(i + 1, &classed));
-        }
+        let pre = self.highlighted_lines(code, &language, &marks);
         let pre = pre.trim_end_matches('\n');
 
         code_block_shell(
@@ -1348,19 +1416,21 @@ fn code_block_shell(shell: CodeShell<'_>, copy_text: &str, pre: &str) -> String 
     )
 }
 
-/// Which lines of a fence the author marked: lit (`highlight=`), added (`ins=`), removed (`del=`).
+/// Which lines of a fence the author marked: lit (`highlight=`), added (`ins=`), removed (`del=`),
+/// and, inside a code project, the lines the opening walkthrough step points at (`focused`).
 #[derive(Default)]
-struct LineMarks {
-    highlighted: HashSet<usize>,
-    inserted: HashSet<usize>,
-    deleted: HashSet<usize>,
+pub(crate) struct LineMarks {
+    pub(crate) highlighted: HashSet<usize>,
+    pub(crate) inserted: HashSet<usize>,
+    pub(crate) deleted: HashSet<usize>,
+    pub(crate) focused: HashSet<usize>,
 }
 
 impl LineMarks {
     /// One source line as the page draws it. Added and removed lines carry a `+` or `−` in the
     /// gutter and hidden text for screen readers, so colour is never the only cue.
     fn line(&self, line_no: usize, text_html: &str) -> String {
-        let (class, sign, spoken) = if self.inserted.contains(&line_no) {
+        let (mark, sign, spoken) = if self.inserted.contains(&line_no) {
             (" add", "+", "added, ")
         } else if self.deleted.contains(&line_no) {
             (" del", "\u{2212}", "removed, ")
@@ -1368,6 +1438,11 @@ impl LineMarks {
             (" hl", "", "")
         } else {
             ("", "", "")
+        };
+        let focus = if self.focused.contains(&line_no) {
+            " foc"
+        } else {
+            ""
         };
         let gutter = if spoken.is_empty() {
             line_no.to_string()
@@ -1377,22 +1452,22 @@ impl LineMarks {
             )
         };
         format!(
-            r#"<span class="ln{class}" data-line="{line_no}"><span class="g">{gutter}</span><span class="tx">{text_html}</span></span>"#
+            r#"<span class="ln{focus}{mark}" data-line="{line_no}"><span class="g">{gutter}</span><span class="tx">{text_html}</span></span>"#
         )
     }
 }
 
-struct CodeFence {
-    language: String,
-    filename: Option<String>,
-    marks: LineMarks,
+pub(crate) struct CodeFence {
+    pub(crate) language: String,
+    pub(crate) filename: Option<String>,
+    pub(crate) marks: LineMarks,
     wrap: bool,
     line_numbers: bool,
-    runnable: bool,
+    pub(crate) runnable: bool,
 }
 
 /// Parse a fence info string: `rust filename="queue.rs" highlight="1,3-5" wrap="true" linenos="false"`.
-fn parse_code_fence(info: &str) -> CodeFence {
+pub(crate) fn parse_code_fence(info: &str) -> CodeFence {
     let language = info
         .split_whitespace()
         .next()
@@ -1407,6 +1482,7 @@ fn parse_code_fence(info: &str) -> CodeFence {
             highlighted: line_range_attr(info, "highlight"),
             inserted: line_range_attr(info, "ins"),
             deleted: line_range_attr(info, "del"),
+            ..LineMarks::default()
         },
         wrap: fence_attr(info, "wrap").as_deref() == Some("true"),
         // Line numbers are on by default; only an explicit `linenos="false"` hides them.
@@ -1482,11 +1558,11 @@ pub(crate) fn escape_html(s: &str) -> String {
 }
 
 /// HTML attribute value: escape + keep newlines off the wire as `&#10;`.
-fn encode_attr_value(s: &str) -> String {
+pub(crate) fn encode_attr_value(s: &str) -> String {
     escape_html(s).replace('\r', "").replace('\n', "&#10;")
 }
 
-fn slug_id(s: &str) -> String {
+pub(crate) fn slug_id(s: &str) -> String {
     s.to_lowercase()
         .chars()
         .map(|c| if c.is_alphanumeric() { c } else { '-' })
@@ -1883,6 +1959,47 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
             ("sh", "echo first")
         );
         assert_eq!(blocks[1].code, "print('second')");
+    }
+
+    #[test]
+    fn a_fence_inside_a_leaf_directive_is_drawn_as_a_code_block_not_a_bare_pre() {
+        for directive in [
+            "details \"More\"",
+            "callout info \"Note\"",
+            "aside \"Tip\"",
+            "quote \"Ada\"",
+        ] {
+            let md = format!(":::{directive}\nBefore.\n\n```rust\nfn main() {{}}\n```\n:::\n");
+            let html = MarkdownRenderer::new().render(&md, &NoLinkTargets).html;
+            assert!(html.contains(r#"class="cb"#), "{directive}: {html}");
+            assert!(html.contains("code-ln-col"), "{directive}: {html}");
+            assert!(!html.contains("<pre><code"), "{directive}: {html}");
+        }
+    }
+
+    #[test]
+    fn a_runnable_fence_inside_a_directive_keeps_its_place_among_the_runnable_ones() {
+        let md = "```sh run=\"true\"\necho first\n```\n\n:::details \"More\"\n```py run=\"true\"\nprint('second')\n```\n:::\n";
+        let html = MarkdownRenderer::new().render(md, &NoLinkTargets).html;
+        assert!(
+            html.contains(r#"data-run="0""#) && html.contains(r#"data-run="1""#),
+            "{html}"
+        );
+        assert_eq!(runnable_code_blocks(md)[1].code, "print('second')");
+    }
+
+    #[test]
+    fn a_problem_inside_a_directive_body_is_reported_once_on_its_own_line() {
+        let md = "Intro\n\n:::callout info \"Note\"\ntext\n:::nonsense\ninner\n:::\n:::\n";
+        let diagnostics = MarkdownRenderer::new()
+            .render(md, &NoLinkTargets)
+            .diagnostics;
+        let unknown: Vec<_> = diagnostics
+            .iter()
+            .filter(|d| d.message.contains("nonsense"))
+            .collect();
+        assert_eq!(unknown.len(), 1, "{diagnostics:?}");
+        assert_eq!(unknown[0].line, 5);
     }
 
     #[test]

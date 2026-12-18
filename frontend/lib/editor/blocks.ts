@@ -39,6 +39,7 @@ const DIRECTIVES: Record<string, { code: string; name: string }> = {
   stack: { code: "STK", name: "Tech stack" },
   cards: { code: "CRD", name: "Service cards" },
   math: { code: "∑", name: "Equation" },
+  codebase: { code: "CP", name: "Code project" },
 };
 
 const clip = (text: string, length = 48): string =>

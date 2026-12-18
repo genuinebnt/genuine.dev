@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { NodeViewContent, NodeViewWrapper, useEditorState, type NodeViewProps } from "@tiptap/react";
 import { CALLOUT_VARIANTS, type CalloutVariant } from "../../lib/editor/schema";
 import { parseLineRanges } from "../../lib/editor/blocks";
 import { loadedRenderer } from "../../lib/editor/renderWasm";
 import { describeBlock } from "../../lib/editor/blocks";
 import { isRunnableLanguage } from "../../lib/runCode";
-import { activateRenderedDoc } from "../DocInteractive";
+import { Rendered } from "./Rendered";
+import { CodebaseBlock } from "./codebase/CodebaseBlock";
 import { Popover } from "./Popover";
 
 /** The callout tones and the colour each is drawn in (Editor board, the callout's `.nv-bar`). */
@@ -218,23 +219,17 @@ export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps)
   );
 }
 
-/** HTML the site would show for a block's Markdown, with its scripts (diagrams, maths) running. */
-function Rendered({ markdown }: { markdown: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const html = useMemo(() => loadedRenderer().render(markdown).html, [markdown]);
-  useEffect(() => {
-    const root = ref.current;
-    return root ? activateRenderedDoc(root) : undefined;
-  }, [html]);
-  if (!html.trim()) return <div className="nv-render empty">Renders nothing yet</div>;
-  return <div ref={ref} className="nv-render px" style={{ maxWidth: "none" }} dangerouslySetInnerHTML={{ __html: html }} />;
-}
-
 /**
  * Any other `:::` directive: shown as the site renders it. Selected, its source opens below for
  * editing and the preview follows each keystroke (rendering is local, in WASM).
  */
-export function DirectiveView({ node, selected, updateAttributes, editor, getPos }: NodeViewProps) {
+export function DirectiveView(props: NodeViewProps) {
+  if (props.node.attrs.name !== "codebase") return <SourceDirectiveView {...props} />;
+  return <CodebaseBlock {...props} fallback={(notice) => <SourceDirectiveView {...props} notice={notice} />} />;
+}
+
+/** A directive edited as its source; `notice` says why, when the block has a form that cannot open it. */
+function SourceDirectiveView({ node, selected, updateAttributes, editor, getPos, notice }: NodeViewProps & { notice?: ReactNode }) {
   const [editing, setEditing] = useState(false);
   const source = String(node.attrs.source ?? "");
   const { name } = describeBlock(node);
@@ -262,6 +257,7 @@ export function DirectiveView({ node, selected, updateAttributes, editor, getPos
         </div>
       )}
       <div contentEditable={false}>
+        {selected && notice}
         <Rendered markdown={source} />
         {open && (
           <textarea

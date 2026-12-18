@@ -31,6 +31,9 @@ pub struct Block {
     /// Fenced code nested one level inside, in source order. A container such as `:::codebase`
     /// owns its files this way; a leaf directive ignores them and reads `body`.
     pub code: Vec<FencedCode>,
+    /// Prose between the nested blocks, which a container directive does not render. Kept so a
+    /// form editing the container can tell that it would lose something.
+    pub loose_text: String,
 }
 
 /// A fenced code block, parsed once so the renderer, the runner lookup and the container
@@ -192,6 +195,15 @@ fn parse_block(
         .collect::<Vec<_>>()
         .join("\n");
 
+    let loose_text = inner
+        .iter()
+        .filter_map(|n| match n {
+            Node::Text(text) if !text.trim().is_empty() => Some(text.trim()),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+
     Block {
         name: name.to_owned(),
         arg: arg.to_owned(),
@@ -214,6 +226,7 @@ fn parse_block(
                 Node::Text(_) | Node::Directive(_) => None,
             })
             .collect(),
+        loose_text,
     }
 }
 

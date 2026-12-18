@@ -165,6 +165,87 @@
 .cx-meter .t{display:flex;justify-content:space-between}
 .cbd .tbl-x{margin:0}.cbd .tbl-x td,.cbd .tbl-x th{padding:8px 12px;font-size:12.5px}
 .cbd kbd{font:500 11px var(--mono);border:1px solid var(--line2);border-radius:4px;padding:1px 6px;background:var(--inset);color:var(--dim)}
+
+/* power features (4e, 4f): static drawings made of the cp-* parts and folio tokens */
+.pw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
+.pw .box{display:grid;gap:10px;align-content:start;min-width:0}
+.pw .cap{font:600 var(--fs-lab) var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.pw .frame{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;min-width:0}
+.pw .frame.inset{background:var(--inset)}
+.pw .bar{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px 6px 14px;border-bottom:1px solid var(--line2);font:500 12px var(--mono);color:var(--dim)}
+.pw .bar b{font:700 13px var(--sans);color:var(--fg);letter-spacing:-.01em}
+.pw .bar .sp{flex:1}
+.pw .ib{width:26px;height:26px;display:grid;place-items:center;border-radius:6px;color:var(--dim)}.pw .ib.on{background:var(--raise);color:var(--fg)}
+.pw .ib svg{width:15px;height:15px}
+.pw .kbd{font:500 10.5px var(--mono);padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;color:var(--mut);background:var(--bg)}
+.pw .qo{position:absolute;left:50%;top:44px;transform:translateX(-50%);width:min(440px,86%);border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 24px 60px -20px var(--shadow);overflow:hidden;z-index:3}
+.pw .qo .in{display:flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-bottom:1px solid var(--line2);font:500 13px var(--mono);color:var(--fg)}
+.pw .qo .in i{width:1px;height:16px;background:var(--acc);animation:s-ping 1.2s steps(1) infinite}
+.pw .qo .grp{padding:8px 14px 4px;font:600 var(--fs-lab) var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.pw .qo .r{display:flex;align-items:center;gap:10px;height:32px;padding:0 14px;font:500 12.5px var(--mono);color:var(--mut)}
+.pw .qo .r.on{background:color-mix(in oklab,var(--acc) 10%,var(--raise));color:var(--fg)}
+.pw .qo .r mark,.pw .res mark{background:none;color:var(--acc);font-weight:700}
+.pw .qo .r small{margin-left:auto;font:500 11px var(--mono);color:var(--dim)}
+.pw .qo .ft{display:flex;gap:14px;padding:8px 14px;border-top:1px solid var(--line2);font:500 11px var(--mono);color:var(--dim)}
+.pw .sin{display:flex;align-items:center;gap:6px;height:32px;margin:8px;padding:0 6px 0 10px;border:1px solid var(--acc);border-radius:8px;background:var(--bg);font:500 12.5px var(--mono);color:var(--fg)}
+.pw .sin .tg{margin-left:auto;display:flex;gap:2px}
+.pw .sin .tg span{height:22px;min-width:22px;display:grid;place-items:center;border-radius:5px;font:600 11px var(--mono);color:var(--dim)}.pw .sin .tg span.on{background:var(--raise);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line)}
+.pw .res{display:grid;gap:2px;padding:0 8px 10px;font:500 12px var(--mono);color:var(--mut)}
+.pw .res .f{display:flex;align-items:center;gap:8px;height:28px;padding:0 6px;color:var(--fg)}.pw .res .f small{margin-left:auto;color:var(--dim);font:500 11px var(--mono)}
+.pw .res .m{display:flex;gap:10px;height:26px;align-items:center;padding:0 6px 0 22px;border-radius:5px;white-space:nowrap;overflow:hidden}
+.pw .res .m:hover,.pw .res .m.on{background:var(--raise)}
+.pw .res .m i{font-style:normal;color:var(--dim);width:22px;text-align:right;flex:none}
+.pw .chip{position:absolute;display:flex;align-items:center;gap:2px;height:34px;padding:0 4px;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:0 14px 30px -12px var(--shadow);font:600 12px var(--sans);color:var(--fg);z-index:3}
+.pw .chip span{height:26px;display:inline-flex;align-items:center;gap:6px;padding:0 9px;border-radius:7px}.pw .chip span:hover{background:var(--raise)}
+.pw .chip span svg{width:13px;height:13px;color:var(--dim)}
+.pw .code{padding:8px 0;font:400 var(--code-size,13.5px)/var(--code-lh,1.72) var(--code);color:var(--fg)}
+.pw .code .ln{display:flex;white-space:pre;padding-right:16px}
+.pw .code .ln .g{width:56px;flex:none;position:relative;text-align:right;padding-right:16px;color:var(--dim);opacity:.7}
+.pw .code .ln .g .fo{position:absolute;left:6px;top:0;width:14px;text-align:center;font-size:10px;opacity:0}
+.pw .code:hover .ln .g .fo,.pw .code .ln .g .fo.shown{opacity:1}
+.pw .code .ln.pick{background:color-mix(in oklab,var(--acc) 14%,transparent);box-shadow:inset 3px 0 0 var(--acc)}
+.pw .code .ln.add{background:var(--grn-bg);box-shadow:inset 3px 0 0 var(--grn)}.pw .code .ln.del{background:var(--bad-bg);box-shadow:inset 3px 0 0 var(--bad)}
+.pw .code .ln.fold .tx{color:var(--dim)}
+.pw .code .ln.fold .tx em{font-style:normal;padding:0 8px;margin-left:8px;border:1px solid var(--line);border-radius:5px;font:500 11px var(--mono);color:var(--mut);background:var(--raise)}
+.pw .menu{position:absolute;right:10px;top:42px;width:248px;display:grid;gap:2px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 24px 60px -20px var(--shadow);font:500 12.5px var(--sans);color:var(--mut);z-index:3}
+.pw .menu .o{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:7px}
+.pw .menu .o:hover{background:var(--raise)}.pw .menu .o b{font-weight:500;color:var(--fg)}
+.pw .menu .o .sw{margin-left:auto;width:28px;height:16px;border-radius:8px;background:var(--line);position:relative}.pw .menu .o .sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--mut)}
+.pw .menu .o .sw.on{background:var(--acc)}.pw .menu .o .sw.on::after{left:14px;background:var(--on-acc)}
+.pw .menu .o .seg{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}.pw .menu .o .seg span{padding:3px 9px;font:600 11px var(--mono);color:var(--dim)}.pw .menu .o .seg span.on{background:var(--raise);color:var(--fg)}
+.pw .menu .sep{height:1px;margin:4px 6px;background:var(--line2)}
+.pw .menu .o .sz{margin-left:auto;display:flex;align-items:center;gap:6px;font:500 11px var(--mono);color:var(--dim)}.pw .menu .o .sz u{text-decoration:none;display:grid;place-items:center;width:22px;height:22px;border-radius:5px;border:1px solid var(--line);color:var(--mut)}
+.pw .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pw .split>div+div{border-left:1px solid var(--line2)}
+.pw .split .pt{height:30px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--line2);font:500 11px var(--mono);color:var(--dim);background:var(--panel)}
+.pw .split .pt b{color:var(--mut);font-weight:500}.pw .split .pt .sp{flex:1}
+.pw .present{aspect-ratio:16/9;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--inset)}
+.pw .present .code{font-size:17px;line-height:1.75}
+.pw .refchip{display:inline-flex;align-items:center;gap:5px;padding:1px 8px;border-radius:6px;border:1px solid color-mix(in oklab,var(--c,var(--vio)) 40%,var(--line));background:color-mix(in oklab,var(--c,var(--vio)) 10%,transparent);font:500 12px var(--mono);color:var(--fg)}
+.pw .toast{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:12.5px;color:var(--mut)}
+.pw .toast b{color:var(--fg);font-weight:600}.pw .toast .u{margin-left:auto;color:var(--acc);font:600 12px var(--sans)}
+.pw .stp{display:grid;gap:6px;padding:10px}
+.pw .stp .s{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px;border:1px solid var(--line2);border-radius:10px;background:var(--bg)}
+.pw .stp .s.drag{border-color:var(--acc);box-shadow:0 10px 24px -12px var(--shadow);transform:translateX(6px)}
+.pw .stp .s .h{color:var(--dim);cursor:grab;font-size:13px;line-height:1.3}
+.pw .stp .s .t{font-size:12.5px;color:var(--mut);line-height:1.45}.pw .stp .s .t b{color:var(--fg);font-weight:600}
+.pw .stp .s .rf{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.pw .stp .s .rf span{font:500 11px var(--mono);padding:2px 7px;border-radius:5px;background:var(--raise);color:var(--mut)}
+.pw .stp .s .rf span.f{color:var(--grn);background:var(--grn-bg)}
+.pw .tpl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px}
+.pw .tpl .t{display:grid;gap:6px;align-content:start;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
+.pw .tpl .t.on{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in oklab,var(--acc) 16%,transparent)}
+.pw .tpl .t b{font-size:13px;color:var(--fg)}.pw .tpl .t small{font:500 11px var(--mono);color:var(--dim)}
+.pw .tpl .t i{font:600 10px var(--mono);font-style:normal;letter-spacing:.08em;color:var(--vio)}
+.pw .rep .pair{display:grid;gap:6px;margin:8px;padding:0}
+.pw .rep .pair .sin{margin:0;border-color:var(--line)}.pw .rep .pair .sin.on{border-color:var(--acc)}
+.pw .rep .hit{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start;padding:6px 8px;border-radius:7px;font:500 12px/1.5 var(--mono);color:var(--mut)}
+.pw .rep .hit .ck{width:15px;height:15px;margin-top:2px;border-radius:4px;border:1px solid var(--line);display:grid;place-items:center;font-size:9px;color:var(--on-acc)}.pw .rep .hit .ck.on{background:var(--acc);border-color:var(--acc)}
+.pw .rep .hit del{color:var(--bad);text-decoration:none;background:var(--bad-bg);border-radius:3px;padding:0 2px}.pw .rep .hit ins{color:var(--grn);text-decoration:none;background:var(--grn-bg);border-radius:3px;padding:0 2px}
+.pw .rep .hit small{display:block;color:var(--dim);font-size:11px}
+.pw .pal .r{display:flex;align-items:center;gap:10px;height:30px;padding:0 14px;font:500 12.5px var(--sans);color:var(--mut)}.pw .pal .r.on{background:color-mix(in oklab,var(--acc) 10%,var(--raise));color:var(--fg)}
+.pw .pal .r small{margin-left:auto;font:500 11px var(--mono);color:var(--dim)}
+.pw .pal .r em{font:600 10px var(--mono);font-style:normal;letter-spacing:.08em;color:var(--vio);width:48px}
 </style>
 </helmet>
 <div class="fx t-dark">
@@ -445,6 +526,91 @@
         <li><b>A step can walk through a change</b>: lit lines on a file that carries markers just show the diff inside the lit range. There is no separate diff step.</li>
         <li><b>Copy all</b> (header, before the download) copies every file as plain text under its path, each separated by a line of its name. <b>Download</b> builds a real zip of the files in the browser from the page's own text, with the project folder name as its root, so it works offline and costs the server nothing. Both buttons are icon buttons with tooltips and say what they did ("Copied all 4 files") in the live region.</li>
       </ul></div>
+    </div>
+  </section>
+
+
+  <!-- 4e. power features: the reader -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Power features · the reader (owner, 2026-12-18)</div>
+    <h3>Everything a reader of a real codebase reaches for, kept inside the block</h3>
+    <p class="why"><b>Inspired by VS Code, cut to what reading needs.</b> Every feature below is a view command on the same typed command set as the explorer (<span class="m">openQuickOpen</span>, <span class="m">searchProject</span>, <span class="m">selectLines</span>, <span class="m">setViewOption</span>, <span class="m">foldRange</span>, <span class="m">present</span>), so the keyboard, the buttons and the agent all drive one thing. None of it is saved in the post: it is the reader's own view, and the options persist in the browser. The header gains three icon buttons beside Copy all and Download: Find in project, View options, Present.</p>
+    <div class="pw">
+      <div class="box"><div class="cap">Quick open · ⌘P or Ctrl P, with the block focused</div>
+        <div class="frame inset" style="height: 300px"><div class="bar"><b>msqueue</b><span>code project · 4 files · rust</span><span class="sp"></span><span class="ib"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg></span><span class="ib"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h7M2.5 11.5h9"/></svg></span><span class="ib"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5H2.5V6M10 2.5h3.5V6M6 13.5H2.5V10M10 13.5h3.5V10"/></svg></span><span class="ib"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg></span></div>
+          <div class="code" style="opacity: .45"><div class="ln "><span class="g">1</span><span class="tx">use std::ptr::{self, null_mut};</span></div><div class="ln "><span class="g">2</span><span class="tx">use std::sync::atomic::{AtomicPtr, Ordering::*};</span></div><div class="ln "><span class="g">3</span><span class="tx"></span></div><div class="ln "><span class="g">4</span><span class="tx">struct Node&lt;T&gt; {</span></div></div>
+          <div class="qo"><div class="in">que<i></i></div><div class="grp">Files</div>
+            <div class="r on"><span style="color:var(--dim);width:22px">rs</span><span><mark>que</mark>ue.rs</span><small>src/ · 2 steps</small></div>
+            <div class="r"><span style="color:var(--dim);width:22px">rs</span><span>two_threads.rs</span><small>tests/ · <mark>qu</mark>eue in 3 lines</small></div>
+            <div class="grp">Recent</div><div class="r"><span style="color:var(--dim);width:22px">rs</span><span>main.rs</span><small>src/</small></div>
+            <div class="ft"><span><span class="kbd">↑</span> <span class="kbd">↓</span> move</span><span><span class="kbd">↵</span> open</span><span><span class="kbd">Esc</span> close</span></div></div></div>
+        <div class="cb-notes"><ul><li>A typeahead over paths, fuzzy and ranked by match, with the files used by steps and the ones just opened first. <span class="m">:23</span> after a name opens it at that line, and <span class="m">:23-28</span> lights the range.</li></ul></div></div>
+
+      <div class="box"><div class="cap">Find in project · ⌘⇧F</div>
+        <div class="frame" style="height: 300px"><div class="bar"><b>Find</b><span>5 results in 2 files</span><span class="sp"></span><span class="ib on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg></span></div>
+          <div class="sin"><span>Node</span><span class="tg"><span class="on" title="Match case">Aa</span><span title="Whole word">ab</span><span title="Regular expression">.*</span></span></div>
+          <div class="res"><div class="f"><span style="color:var(--dim)">rs</span> src/queue.rs <small>4</small></div>
+            <div class="m on"><i>4</i><span>struct <mark>Node</mark>&lt;T&gt; &#123;</span></div><div class="m"><i>6</i><span>next: AtomicPtr&lt;<mark>Node</mark>&lt;T&gt;&gt;,</span></div><div class="m"><i>16</i><span>let dummy = <mark>Node</mark>::boxed(None);</span></div><div class="m"><i>21</i><span>let node = <mark>Node</mark>::boxed(Some(value));</span></div>
+            <div class="f"><span style="color:var(--dim)">rs</span> tests/two_threads.rs <small>1</small></div><div class="m"><i>9</i><span>// every <mark>Node</mark> is freed once</span></div></div></div>
+        <div class="cb-notes"><ul><li>Replaces the file list while open (the list's own search icon). Case, whole word and regular expression, a count, grouped by file; Enter or a click opens the file and lights the line, and the matched text stays marked. Results cap at 200 with a note. Typeahead as you type, no Search button.</li></ul></div></div>
+
+      <div class="box"><div class="cap">Select lines · link to them · copy them</div>
+        <div class="frame inset" style="height: 250px"><div class="bar"><b>queue.rs</b><span>src › queue.rs</span><span class="sp"></span><span>Rust</span></div>
+          <div class="code"><div class="ln "><span class="g">21</span><span class="tx">let node = Node::boxed(Some(value));</span></div><div class="ln pick"><span class="g">22</span><span class="tx">loop {</span></div><div class="ln pick"><span class="g">23</span><span class="tx">    let tail = self.tail.load(Acquire);</span></div><div class="ln pick"><span class="g">24</span><span class="tx">    let next = unsafe &#123; (*tail).next.load(Acquire) &#125;;</span></div><div class="ln "><span class="g">25</span><span class="tx">    if !next.is_null() {</span></div><div class="ln "><span class="g">26</span><span class="tx">        self.help(tail, next);</span></div></div>
+          <div class="chip" style="left: 300px; top: 62px"><span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5a2.5 2.5 0 0 0 3.5 0l2-2a2.5 2.5 0 0 0-3.5-3.5l-.7.7M9.5 6.5a2.5 2.5 0 0 0-3.5 0l-2 2a2.5 2.5 0 0 0 3.5 3.5l.7-.7"/></svg>Copy link</span><span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg>Copy lines</span></div></div>
+        <div class="cb-notes"><ul><li>Click a line number to select it, Shift-click to extend, or drag down the gutter. A small chip offers <b>Copy link</b> (the deep link <span class="m">#msqueue:src/queue.rs:22-24</span>, which opens the file and lights those lines for anyone) and <b>Copy lines</b>. Esc or a click elsewhere clears it. Without script the number is a plain anchor.</li></ul></div></div>
+
+      <div class="box"><div class="cap">Fold · view options</div>
+        <div class="frame inset" style="height: 250px"><div class="bar"><b>queue.rs</b><span>src › queue.rs</span><span class="sp"></span><span class="ib"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg></span><span class="ib on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h7M2.5 11.5h9"/></svg></span><span class="ib"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5H2.5V6M10 2.5h3.5V6M6 13.5H2.5V10M10 13.5h3.5V10"/></svg></span></div>
+          <div class="code"><div class="ln "><span class="g"><span class="fo shown">▾</span>14</span><span class="tx">impl&lt;T&gt; Queue&lt;T&gt; &#123;</span></div><div class="ln fold"><span class="g"><span class="fo shown">▸</span>15</span><span class="tx">    pub fn new() -&gt; Self <em>⋯ 4 lines</em></span></div><div class="ln "><span class="g"><span class="fo shown">▾</span>20</span><span class="tx">    pub fn enqueue(&amp;self, value: T) &#123;</span></div><div class="ln "><span class="g">21</span><span class="tx">        let node = Node::boxed(Some(value));</span></div><div class="ln fold"><span class="g"><span class="fo shown">▸</span>22</span><span class="tx">        loop <em>⋯ 9 lines</em></span></div><div class="ln "><span class="g">31</span><span class="tx">    &#125;</span></div></div>
+          <div class="menu"><div class="o"><b>Wrap long lines</b><span class="sw"></span></div><div class="o"><b>Line numbers</b><span class="sw on"></span></div><div class="o"><b>Dim unlit lines</b><span class="sw on"></span></div><div class="sep"></div><div class="o"><b>Text size</b><span class="sz"><u>A−</u>100%<u>A+</u></span></div><div class="o"><b>Changes</b><span class="seg"><span class="on">Diff</span><span>Result</span></span></div></div></div>
+        <div class="cb-notes"><ul><li><b>Folding</b> by indentation: a chevron in the gutter on any line that opens a deeper block, <span class="m">⌘⌥[</span> and <span class="m">⌘⌥]</span> fold and unfold at the cursor line, the fold shows its line count, and a step or a search hit inside a fold unfolds it. Folds are the reader's view only.</li><li><b>View options</b> are the reader's own and remembered in the browser. <b>Dim unlit lines</b> is the "don't dim" switch the spec asked for. <b>Changes: Result</b> hides deleted lines and shows the file as it ends up, for readers who only want the final code.</li></ul></div></div>
+
+      <div class="box"><div class="cap">Side by side</div>
+        <div class="frame" style="height: 250px"><div class="bar"><b>msqueue</b><span>2 files side by side</span><span class="sp"></span><span class="ib on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M8 3v10"/></svg></span></div>
+          <div class="split"><div><div class="pt"><b>queue.rs</b><span class="sp"></span>step 2</div><div class="code" style="font-size:12px"><div class="ln pick"><span class="g">15</span><span class="tx">pub fn new() -&gt; Self &#123;</span></div><div class="ln pick"><span class="g">16</span><span class="tx">    let dummy = Node::boxed(None);</span></div><div class="ln "><span class="g">17</span><span class="tx">    Queue &#123; head: AtomicPtr::new(dummy), …</span></div><div class="ln "><span class="g">18</span><span class="tx">&#125;</span></div></div></div>
+          <div><div class="pt"><b>two_threads.rs</b><span class="sp"></span>diff</div><div class="code" style="font-size:12px"><div class="ln "><span class="g">1</span><span class="tx">fn two_threads() &#123;</span></div><div class="ln del"><span class="g">2</span><span class="tx">    let q = Queue::new();</span></div><div class="ln add"><span class="g">3</span><span class="tx">    let q = Arc::new(Queue::new());</span></div><div class="ln "><span class="g">4</span><span class="tx">&#125;</span></div></div></div></div></div>
+        <div class="cb-notes"><ul><li>Offered only when the block is wide enough for two readable panes (over 900 px of its own width, by the same container query). A tab's menu has <b>Open to the side</b>; steps keep lighting the file they name in whichever pane has it. On a phone there is no split.</li></ul></div></div>
+
+      <div class="box"><div class="cap">Present · fills the window</div>
+        <div class="frame present"><div class="bar"><b>msqueue</b><span>queue.rs · 4–7</span><span class="sp"></span><span class="kbd">Esc</span> close</div>
+          <div class="code" style="padding:14px 0 0"><div class="ln "><span class="g">3</span><span class="tx"></span></div><div class="ln pick"><span class="g">4</span><span class="tx">struct Node&lt;T&gt; &#123;</span></div><div class="ln pick"><span class="g">5</span><span class="tx">    value: Option&lt;T&gt;,</span></div><div class="ln pick"><span class="g">6</span><span class="tx">    next: AtomicPtr&lt;Node&lt;T&gt;&gt;,</span></div><div class="ln pick"><span class="g">7</span><span class="tx">&#125;</span></div></div>
+          <div style="padding:10px 16px 14px"><div class="pl-say" style="margin:0"><b>STEP 1</b><span>A node is a value and an atomic next pointer.</span></div></div></div>
+        <div class="cb-notes"><ul><li>One button makes the block fill the window (the browser's own fullscreen where allowed, else fixed to the viewport) with larger code, the file list folded away and the narration under the code: for reading along on a call or a stream. Arrows step, Esc leaves, focus returns to the Present button.</li>
+          <li><b>File references in a step are links.</b> Write <span class="refchip">queue.rs:23-28</span> in backticks in a step's text (a project path, optional lines) and it opens that file and lights those lines.</li></ul></div></div>
+    </div>
+  </section>
+
+  <!-- 4f. power features: the editor -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Power features · the editor (owner, 2026-12-18)</div>
+    <h3>An authoring surface that keeps a project and its story in step</h3>
+    <p class="why"><b>The author's hardest problem is drift:</b> edit a file and every step that points at lines in it is now wrong. These features exist to prevent that, and to make a project quick to start. Each is a command on the pure project model (<span class="m">addStep</span>, <span class="m">moveStep</span>, <span class="m">replaceInProject</span>, <span class="m">newProject(template)</span>), so undo, the keyboard and the agent's tools all share them.</p>
+    <div class="pw">
+      <div class="box"><div class="cap">Steps that follow edits</div>
+        <div class="frame"><div class="bar"><b>Steps</b><span>5 · drag to reorder</span><span class="sp"></span><span class="kbd">+ Step from lines</span></div>
+          <div class="stp"><div class="s"><span class="h">⠿</span><div class="t"><b>1</b> A node is a value and an atomic next pointer.<div class="rf"><span>queue.rs</span><span>4–7</span></div></div><span class="ib" style="color:var(--dim)">⋯</span></div>
+            <div class="s drag"><span class="h">⠿</span><div class="t"><b>2</b> new() builds one dummy node.<div class="rf"><span>queue.rs</span><span class="f">15–18 → 17–20 · followed your edit</span></div></div><span class="ib" style="color:var(--dim)">⋯</span></div>
+            <div class="s"><span class="h">⠿</span><div class="t"><b>3</b> Two producers share the queue.<div class="rf"><span>main.rs</span><span>6–9</span></div></div><span class="ib" style="color:var(--dim)">⋯</span></div></div>
+          <div style="padding:0 10px 10px"><div class="toast"><span>Inserted 2 lines in <b>queue.rs</b> above step 2.</span><span class="u">Steps moved with them · Undo</span></div></div></div>
+        <div class="cb-notes"><ul><li>Insert or delete lines in a file and every step below the edit has its ranges <b>shifted by the same amount</b> in the same undo entry. A step whose lines were deleted is flagged amber in Checks (not silently dropped), with a button to point it at the nearest lines. Steps drag to reorder; <b>Step from lines</b> is on the selection bubble.</li></ul></div></div>
+
+      <div class="box"><div class="cap">Find and replace in the project · ⌘⇧H</div>
+        <div class="frame rep"><div class="bar"><b>Replace</b><span>3 hits in 2 files</span><span class="sp"></span><span class="kbd">Replace 2 selected</span></div>
+          <div class="pair"><div class="sin on"><span>Node</span><span class="tg"><span class="on">Aa</span><span>ab</span><span>.*</span></span></div><div class="sin"><span>Cell</span></div></div>
+          <div class="res"><div class="hit"><span class="ck on">✓</span><span>struct <del>Node</del><ins>Cell</ins>&lt;T&gt; &#123;<small>src/queue.rs · 4</small></span></div><div class="hit"><span class="ck on">✓</span><span>next: AtomicPtr&lt;<del>Node</del><ins>Cell</ins>&lt;T&gt;&gt;,<small>src/queue.rs · 6</small></span></div><div class="hit"><span class="ck"></span><span>// every <del>Node</del><ins>Cell</ins> is freed once<small>tests/two_threads.rs · 9</small></span></div></div></div>
+        <div class="cb-notes"><ul><li>The same panel as Find with a second field, a checkbox per hit and the change drawn in place. Applying is one undo entry for the whole project, and steps follow line changes as above. Never touches the Markdown around the project.</li></ul></div></div>
+
+      <div class="box"><div class="cap">Start from a template</div>
+        <div class="frame"><div class="bar"><b>New code project</b><span class="sp"></span><span class="kbd">Esc</span></div>
+          <div class="tpl"><div class="t on"><i>RUST</i><b>Binary</b><small>Cargo.toml · src/main.rs</small></div><div class="t"><i>RUST</i><b>Library and test</b><small>src/lib.rs · tests/</small></div><div class="t"><i>PYTHON</i><b>Module</b><small>pkg/ · main.py</small></div><div class="t"><i>GO</i><b>Module</b><small>go.mod · main.go</small></div><div class="t"><i>NODE</i><b>Script</b><small>package.json · index.js</small></div><div class="t"><i>EMPTY</i><b>Blank</b><small>one file, your name</small></div></div></div>
+        <div class="cb-notes"><ul><li>Slash menu <b>Code project</b> opens this first: six starting points that run in the sandbox (std only), then the explorer with the entry already marked. A blank one asks for a first file name. From the snippet library (IMPROVEMENT-PLAN §10d) any saved file can be inserted too.</li></ul></div></div>
+
+      <div class="box"><div class="cap">Command palette · ⌘⇧P</div>
+        <div class="frame pal"><div class="bar"><b>Project</b><span>&gt; step</span><span class="sp"></span></div>
+          <div class="r on"><em>STEPS</em>Add step from selected lines<small>⌘⇧S</small></div><div class="r"><em>STEPS</em>Go to step…<small></small></div><div class="r"><em>FILES</em>New file here<small>⌘N</small></div><div class="r"><em>FILES</em>Move to…<small>⌘M</small></div><div class="r"><em>PROJECT</em>Set as entry<small></small></div><div class="r"><em>PROJECT</em>Download as zip<small></small></div><div class="r"><em>VIEW</em>Fold all · Unfold all<small></small></div></div>
+        <div class="cb-notes"><ul><li>Every command of the typed set, searchable by what it does, with its key. It lists only what is allowed in the current state, which is also what the planned agent is offered. In the reader it holds the view commands only.</li>
+          <li><b>Problems</b> (Checks) lists each diagnostic with its file and line; a click opens the file and the line, and fixable ones (missing <span class="m">filename=</span>, a step past the end of its file) carry a Fix button.</li></ul></div></div>
     </div>
   </section>
 

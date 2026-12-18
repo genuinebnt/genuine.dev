@@ -674,3 +674,142 @@
   .row b { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row span { font: 500 10.5px var(--mono); color: var(--dim); }
 }
+
+// ── code project block, edited in place ─────────────────────────────────────
+// docs/redesign/CodebaseBlock.dc.html "Authoring · the block in the editor". The frame, tree, tabs and
+// code font are the reader's (.cp-*, .tree in _reading-kit.scss); only what editing adds is drawn here.
+.ed-ws .nv-codebase .cpe {
+  margin: 8px 0; max-inline-size: none; overflow: visible; border: 2px solid var(--acc);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--acc) 12%, transparent), 0 24px 50px -30px var(--shadow);
+  > .cp-h { border-start-start-radius: 14px; border-start-end-radius: 14px; }
+  > .cp-body { overflow: hidden; }
+  > .cpe-status { border-end-start-radius: 14px; border-end-end-radius: 14px; }
+  .cpe-title { inline-size: min(220px, 40%); block-size: 30px; font: 600 13px var(--mono); }
+  textarea.cpe-ta {
+    display: block; flex: 1; min-inline-size: 0; min-block-size: 0; margin: 0; padding-block: 2px 14px; padding-inline: 0 20px; border: 0; border-radius: 0;
+    background: none; outline: 0; resize: none; font: inherit; color: var(--fg); white-space: pre; tab-size: 4; caret-color: var(--acc);
+    overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+  }
+}
+// The editor's selection ring and kind tag (.ed-selb) are drawn on a 6px box; this block's frame is rounder, so it draws the ring itself.
+.ed-ws .ProseMirror > .ed-selb:has(> .nv-codebase) { box-shadow: none; border-radius: 16px; }
+.cpe-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ed-ws .nv-codebase .cpe-pill {
+  flex: none; padding: 3px 9px; border: 1px solid var(--line); border-radius: 7px; font: 500 11px var(--mono); color: var(--mut); white-space: nowrap;
+  &.run { color: var(--grn); border-color: color-mix(in oklab, var(--grn) 45%, var(--line)); max-inline-size: 40%; overflow: hidden; text-overflow: ellipsis; }
+}
+.ed-ws .nv-codebase .cpe-code {
+  position: relative; flex: 1; min-block-size: 0; display: flex; font: 400 var(--code-size) / var(--code-lh) var(--mono-code);
+  &:has(.cpe-ta:focus-visible)::after { content: ""; position: absolute; inset: 0; border: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); pointer-events: none; }
+}
+.ed-ws .nv-codebase .cpe-gutter {
+  flex: none; inline-size: 46px; margin: 0; padding-block: 2px 14px; padding-inline-end: 16px; overflow: hidden; text-align: end; user-select: none;
+  font: inherit; color: var(--dim); opacity: 0.9;
+}
+.ed-ws .nv-codebase .cpe-row {
+  position: relative;
+  .acts {
+    position: absolute; inset-block: 0; inset-inline-end: 4px; display: none; align-items: center; gap: 2px;
+    button {
+      inline-size: 24px; block-size: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--dim); background: none; border: 0; padding: 0; cursor: pointer;
+      &:hover { background: var(--hover); color: var(--fg); }
+      &[aria-pressed="true"] { color: var(--grn); }
+      svg { inline-size: 14px; block-size: 14px; }
+    }
+  }
+  // The buttons take their own room, so a long name ends in an ellipsis before them instead of running under.
+  &:hover, &:focus-within { .acts { display: flex; } .it { padding-inline-end: 84px; } }
+}
+.ed-ws .nv-codebase .cpe-path-in {
+  inline-size: 100%; block-size: 30px; padding-block: 0; padding-inline: calc(8px + 14px * var(--lv, 0)) 8px; border: 1px solid var(--acc); border-radius: 6px; background: var(--inset);
+  font: 500 12.5px var(--mono); color: var(--fg); outline: 0;
+}
+.ed-ws .nv-codebase .cpe-add {
+  inline-size: 100%; block-size: 30px; margin-block-start: 8px; border: 1px dashed var(--line); border-radius: 6px; background: none; color: var(--dim); cursor: pointer;
+  font: 500 11px var(--mono); transition: color 0.15s, border-color 0.15s;
+  &:hover { color: var(--fg); border-color: var(--mut); }
+}
+.ed-ws .nv-codebase .cpe-hint { margin: 10px 2px 0; font: 400 11.5px/1.5 var(--sans); color: var(--dim); code { font: 500 11px var(--mono); color: var(--mut); } }
+.ed-ws .nv-codebase .cpe-steps {
+  flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-block-start: 1px solid var(--line2); background: var(--panel);
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+  .lab { flex: none; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+}
+.ed-ws .nv-codebase .cpe-chip {
+  flex: none; block-size: 26px; display: inline-flex; align-items: center; gap: 6px; padding-inline: 10px; border: 1px solid var(--line); border-radius: 13px; background: none;
+  font: 500 11px var(--mono); color: var(--mut); white-space: nowrap; cursor: pointer; transition: color 0.15s, border-color 0.15s, background 0.15s;
+  i { font-style: normal; color: var(--dim); }
+  &:hover { color: var(--fg); }
+  &.on { color: var(--fg); border-color: var(--vio); background: color-mix(in oklab, var(--vio) 14%, transparent); i { color: var(--vio); } }
+  &.add { border-style: dashed; }
+  &:disabled { opacity: 0.5; cursor: default; }
+}
+.ed-ws .nv-codebase .cpe-status {
+  block-size: 28px; flex: none; display: flex; align-items: center; gap: 18px; padding-inline: 14px; border-block-start: 1px solid var(--line2); background: var(--panel);
+  font: 400 11px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden;
+  .sp { flex: 1; }
+  .warn { color: var(--warn); }
+  .err { color: var(--bad); overflow: hidden; text-overflow: ellipsis; }
+}
+.ed-ws .nv-dir .cpe-notice {
+  margin-block-end: 10px; padding: 10px 14px; border: 1px solid color-mix(in oklab, var(--warn) 55%, var(--line)); border-radius: 10px; background: color-mix(in oklab, var(--warn) 8%, transparent);
+  font: 400 12.5px/1.6 var(--sans); color: var(--mut);
+  b { color: var(--fg); font-weight: 600; }
+  ul { margin: 4px 0; padding-inline-start: 18px; }
+}
+.ed-ws .nv-codebase .cpe .tree .it {
+  padding-block: 0; padding-inline: calc(8px + 14px * var(--lv, 0)) 8px;
+  .k { inline-size: 26px; }
+  .b { margin-inline-start: auto; }
+  &.dirit .k { font-size: 11px; color: var(--mut); }
+}
+// A narrow block (a phone, a side panel) keeps the explorer, stacked above the code: editing has no files sheet.
+@container cp (max-width: 640px) {
+  .ed-ws .nv-codebase .cpe {
+    > .cp-body { block-size: auto; }
+    .cp-tree { display: block; max-block-size: 220px; border-inline-end: 0; border-block-end: 1px solid var(--line2); }
+    .cp-main { min-block-size: 300px; }
+    .cp-tabs, .cpe-status { display: flex !important; }
+    .cpe-title { inline-size: 100%; min-inline-size: 0; }
+    // The kind tag sits across the frame's top edge; the first row starts below it.
+    .cp-h { flex-wrap: wrap; padding-block-start: 20px; }
+    .cpe-status { block-size: auto; min-block-size: 28px; flex-wrap: wrap; gap: 2px 14px; padding-block: 5px; white-space: normal; }
+  }
+}
+// Touch: the explorer's rows and buttons get the site's 44px hit area (see the coarse-pointer rule in _kit.scss).
+@media (pointer: coarse) {
+  .ed-ws .nv-codebase .cpe {
+    .tree .it { block-size: 40px; }
+    .cpe-row .acts button { inline-size: 36px; block-size: 36px; }
+    .cpe-row:is(:hover, :focus-within) .it { padding-inline-end: 124px; }
+    :is(.cpe-chip, .cp-tab .x, .cpe-add) {
+      position: relative;
+      &::before { content: ""; position: absolute; inset-inline-start: 50%; inset-block-start: 50%; inline-size: max(100%, 44px); block-size: max(100%, 44px); translate: -50% -50%; }
+    }
+  }
+}
+
+// ── code project, Block tab ─────────────────────────────────────────────────
+.ed-ws .cpe-step { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--inset); }
+.ed-ws .cpe-step-row { display: flex; align-items: center; gap: 8px; .sp { flex: 1; } > :first-child:not(button) { flex: 1; min-inline-size: 0; } input { inline-size: 104px; flex: none; } }
+.ed-ws .cpe-step .k-btn.danger { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 45%, var(--line)); }
+.ed-ws .k-inp.bad { border-color: var(--bad); }
+.ed-ws .cpe-meter { block-size: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; block-size: 100%; background: var(--vio); transition: inline-size 0.3s linear; &.over { background: var(--bad); } } }
+@media (prefers-reduced-motion: reduce) { .ed-ws .cpe-meter u { transition: none; } }
+.ed-ws .cpe-files {
+  list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px;
+  button {
+    inline-size: 100%; display: flex; align-items: center; gap: 8px; padding: 5px 6px; border: 0; border-radius: 6px; background: none; color: var(--mut); cursor: pointer; text-align: start;
+    font: 500 11.5px var(--mono); &:hover { background: var(--hover); } &.on { color: var(--fg); background: color-mix(in oklab, var(--acc) 10%, var(--raise)); }
+    .k { inline-size: 28px; flex: none; font-size: 9.5px; color: var(--dim); }
+    .t { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .n { flex: none; color: var(--dim); }
+  }
+}
+.ed-ws .cpe-checks {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 8px;
+  li { display: flex; align-items: center; gap: 10px; font: 400 12.5px/1.5 var(--sans); color: var(--mut); span { flex: 1; min-inline-size: 0; } &.error { color: var(--bad); } &.warning { color: var(--warn); } }
+}
+.ed-ws .cpe-check.ok { font: 400 12.5px/1.5 var(--sans); color: var(--grn); }

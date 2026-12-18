@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { newFile } from "./model";
+import { fileKind, treeRows } from "./tree";
+
+const project = (...paths: string[]) => ({ files: paths.map((path) => newFile(path)) });
+
+describe("treeRows", () => {
+  it("lists folders before files at every level, each in name order", () => {
+    const rows = treeRows(project("main.rs", "src/queue.rs", "Cargo.toml", "src/util/mod.rs", "tests/a.rs"));
+    expect(rows.map((r) => `${" ".repeat(r.level)}${r.kind === "dir" ? "/" : ""}${r.name}`)).toEqual([
+      "/src",
+      " /util",
+      "  mod.rs",
+      " queue.rs",
+      "/tests",
+      " a.rs",
+      "Cargo.toml",
+      "main.rs",
+    ]);
+  });
+
+  it("hides the children of a collapsed folder", () => {
+    const rows = treeRows(project("src/a.rs", "src/b/c.rs", "z.rs"), new Set(["src"]));
+    expect(rows.map((r) => r.path)).toEqual(["src", "z.rs"]);
+  });
+
+  it("holds an empty folder until a file lands in it", () => {
+    const rows = treeRows(project("a.rs"), new Set(), ["docs/img"]);
+    expect(rows.map((r) => r.path)).toEqual(["docs", "docs/img", "a.rs"]);
+  });
+
+  it("sorts numbers by value, so file10 follows file2", () => {
+    expect(treeRows(project("file10.rs", "file2.rs")).map((r) => r.name)).toEqual(["file2.rs", "file10.rs"]);
+  });
+});
+
+describe("fileKind", () => {
+  it("tags a file by its extension, a dotfile or bare name by a dot", () => {
+    expect(fileKind("src/main.rs")).toBe("rs");
+    expect(fileKind("Cargo.toml")).toBe("toml");
+    expect(fileKind("Makefile")).toBe("·");
+    expect(fileKind(".gitignore")).toBe("·");
+    expect(fileKind("a/b.typescript")).toBe("type");
+  });
+});

@@ -640,13 +640,17 @@ Build order, one package per step, each merged before the next starts:
    as long as its opener. Bodies of leaf directives (callout, details) must still highlight fences inside them. No visible
    change to existing posts: the render snapshot tests and the codec benchmark must stay green. This is the prerequisite for
    everything below.
-3. **CP2 `:::codebase` rendering and the reader — L.** Directive, diagnostics (missing step file, lines out of range, more
+3. **CP2 `:::codebase` rendering and the reader — L (done 2026-12-18, #188).** Directive, diagnostics (missing step file, lines out of range, more
    than one entry, limits), server-rendered default view, `lib/codeProject/` state machine with Vitest tests wired by
    `DocInteractive`, the `cp-*` styles, phone Files sheet, keyboard and screen-reader behaviour, Copy all and Download zip.
    Check that feeds, EPUB and print show the files stacked.
-4. **CP3 Editor node and Project panel — L.** TipTap `codebase`, `codeFile` and `codeStep` nodes, codec change
+3b. **CP2b Reader power features — L. (done)** Quick open (⌘P), find in project (⌘⇧F), line selection with Copy link and Copy lines,
+   folding, view options (wrap, line numbers, dim unlit lines, text size, Diff or Result), Present, file references in steps as links,
+   side by side on wide blocks. All view-only, remembered in the browser, each a view command on `lib/codeProject/`. Boards:
+   `Codebase.dc.html` "Power features · the reader". Checklist in `docs/redesign/CODEBASE.md` ("Power features").
+4. **CP3 Editor node and Project panel — L.** (CP3a pure model, commands and Checks: done. CP3b codec: done, as a Rust model-to-Markdown codec behind two WASM operations with the block staying a directive atom (ADR-111 addendum), not new ProseMirror nodes. CP3c the block's form: done (the explorer with inline new, rename and delete, tabs, a code area with line numbers, indent and auto-indent, the steps strip, and the Block tab with title, step details, file sizes and Checks with Fix; the "Readers can run it" switch and the drop zone come with CP5 and CP4). Next: CP3d move and drag in the explorer, find and replace, templates, the command palette, "Step from lines", highlighting while editing.) TipTap `codebase`, `codeFile` and `codeStep` nodes, codec change
    (`editor/read.rs`, `write.rs`, `wire.rs`) and `DOCUMENT-GRAMMAR.md`, the explorer with context menu, drag, Move to…,
-   rename and move rewriting step paths, undoable delete. All actions are the typed command set in
+   rename and move rewriting step paths, undoable delete; steps that follow line edits and reorder by drag, find and replace in the project, templates, the command palette and Problems with fixes (board "Power features · the editor"). All actions are the typed command set in
    `lib/codeProject/commands` so the agent's tools (`docs/AGENT-PLAN.md`) share the same rules. Run the codec benchmark.
 5. **CP4 Import — M.** Folder, `.zip` and `.code-workspace` read in the browser with the skip rules and counts; suggested
    language and entry from manifests; never `.vscode/` or `.env*`. Optional public GitHub address through the server's GitHub
@@ -865,6 +869,6 @@ R1 → R2, S1. R3 → P1, X1. D1, D2 → U3. D2 → U4 (compare view). U1 → U2
 - [ ] R1 · [ ] R2 · [ ] R3 · [ ] D1 · [ ] D2 · [x] A1 · [x] A2
 - [ ] U1 · [x] U2 · [x] U3 · [ ] U4 · [ ] U5 · [~] H1 (placeholders, dictionary, rule switches, ignore done; WASM move and Checks list UI open)
 - [x] V1 · [x] V2 · [x] P1 (view transitions skipped: no board; baselines come from the first CI run) · [x] C1 · [x] S1 · [x] X1 · [x] E1 · [x] Q1 (RTL: groundwork and lint only; full conversion waits for a second language, as planned) · [x] K1 · [x] N1 (gist/playground link waits on a board)
-- [x] CP0 · [x] CP1 · [ ] CP2 · [ ] CP3 · [ ] CP4 · [ ] CP5 (code projects, 10e; design merged in #163 and #170)
+- [x] CP0 · [x] CP1 · [x] CP2 · [x] CP2b · [ ] CP3 · [ ] CP4 · [ ] CP5 (code projects, 10e; design merged in #163 and #170)
 
 Acceptance for each package is the **Accept** line of its plan section (2.1-2.3, 3.1-3.3, 4.1-4.4, 5.x, 6.x, 11.8).

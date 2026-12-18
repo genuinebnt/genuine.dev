@@ -497,7 +497,9 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 }
 @media (max-width: 900px) {
   .ly-page { padding: 14px 16px 72px; }
-  .ly-lay, .ly-lay.two, .ly-lay:has(> .rail), .ly-lay.two:has(> .rail) { grid-template-columns: minmax(0, 1fr); }
+  // `:is()` on purpose: the minifier folds the 1100px rule above into `:is(.ly-lay, .ly-lay:has(> .rail))`, which weighs
+  // as much as its heaviest part. Listed as plain selectors, a layout without a rail (the Graph page) kept a 300px column on phones.
+  :is(.ly-lay, .ly-lay.two, .ly-lay:has(> .rail), .ly-lay.two:has(> .rail)) { grid-template-columns: minmax(0, 1fr); }
   .ly-lp, .ly-rp { position: static; }
   .ly-lp.rail { height: auto; max-height: 60vh; }
   .ly-tiles { margin-left: 0; width: 100%; > * { flex: 1 1 140px; } }
@@ -573,3 +575,343 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 @media (prefers-reduced-motion: reduce) {
   .k-ping, .k-rv, .k-marq > div { animation: none; }
 }
+
+// ── code project (:::codebase) ──────────────────────────────────────────────
+// docs/redesign/CodebaseBlock.dc.html, one-to-one. The tree, status line and sheet are the workspace
+// parts (.tree .it, .statusb, .sheet/.scrim) and the walkthrough is the Post board's player
+// (.pl-say, .pl-ctl, .pl-ticks in _post.scss); only the frame is new. Every file is in the markup
+// (hidden="until-found" off screen); without script they stack as ordinary code and the steps read as a list.
+.cp {
+  --c: var(--vio); position: relative; container: cp / inline-size; margin: 28px 0; max-width: 1040px;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden;
+  [hidden]:not([hidden="until-found"]) { display: none !important; }
+}
+// The block's own buttons start from nothing; each part below draws what it needs.
+.cp :where(button) { appearance: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.cp-path .cb-cp {
+  height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 1px solid var(--line2); border-radius: 4px;
+  font: 500 11px var(--mono); color: var(--dim); transition: color 0.15s, border-color 0.15s;
+  &:hover { color: var(--fg); border-color: var(--line); }
+  &.ok { color: var(--grn); border-color: color-mix(in oklab, var(--grn) 45%, var(--line2)); }
+}
+.cp-h {
+  display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 7px 10px 7px 16px; border-bottom: 1px solid var(--line2);
+  b { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lab { white-space: nowrap; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  .sp { flex: 1; }
+}
+.cp-x {
+  width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; color: var(--dim); cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  &:hover { background: var(--raise); color: var(--fg); }
+  svg { width: 15px; height: 15px; }
+}
+// The header's icon buttons say what they do in the board's tooltip (`.hinted`); it is not a site part yet, so it lives here.
+.cp-h .cp-x[data-tip] {
+  position: relative;
+  &::after {
+    content: attr(data-tip); position: absolute; z-index: 30; right: 0; top: calc(100% + 8px); width: max-content; max-width: 260px; padding: 8px 10px;
+    border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); box-shadow: 0 10px 30px -12px var(--shadow);
+    font: 500 12px/1.45 var(--sans); letter-spacing: 0; text-transform: none; white-space: normal; opacity: 0; transform: translateY(-3px); pointer-events: none;
+    transition: opacity 0.12s, transform 0.12s;
+  }
+  &:hover::after, &:focus-visible::after { opacity: 1; transform: none; }
+  &[aria-expanded="true"]::after { display: none; }
+}
+.cp-body {
+  display: grid; grid-template-columns: var(--tw, 224px) minmax(0, 1fr); height: var(--h, 440px);
+  transition: grid-template-columns 0.35s var(--ease);
+}
+.cp.solo .cp-body { grid-template-columns: minmax(0, 1fr); }
+.cp.solo .cp-tree, .cp.solo .cp-sheet, .cp.solo .cp-fb { display: none; }
+.cp-tree {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 8px; border-right: 1px solid var(--line2); background: var(--panel);
+  &::-webkit-scrollbar { display: none; }
+}
+.cp .tree {
+  font: 400 12.5px/1 var(--sans);
+  .it {
+    display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px 0 calc(8px + 14px * var(--lv, 0)); border-radius: 6px; color: var(--mut);
+    white-space: nowrap; width: 100%; text-align: left; transition: background 0.15s; overflow: hidden;
+    &:hover { background: var(--raise); }
+    &.on { background: color-mix(in oklab, var(--acc) 10%, var(--raise)); color: var(--fg); }
+    &:focus-visible { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: -2px; }
+    .k { width: 26px; flex: none; font: 600 9.5px var(--mono); color: var(--dim); letter-spacing: 0.04em; }
+    .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .b { margin-left: auto; flex: none; font: 500 10.5px var(--mono); color: var(--dim); em { font-style: normal; color: var(--grn); } }
+  }
+  .dir {
+    color: var(--dim); font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; height: 28px; line-height: 28px;
+    padding: 0 8px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+}
+.cp-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--inset); }
+.cp-tabs {
+  flex: none; height: 38px; display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-bottom: 1px solid var(--line2); background: var(--panel);
+  &::-webkit-scrollbar { display: none; }
+}
+.cp-tab {
+  position: relative; flex: none; display: flex; align-items: center; border-right: 1px solid var(--line2); font: 500 12px var(--mono); color: var(--dim);
+  transition: color 0.15s, background 0.15s;
+  > button:first-child { height: 100%; padding: 0 4px 0 14px; color: inherit; font: inherit; cursor: pointer; &:focus-visible { outline-offset: -2px; } }
+  &:hover { color: var(--mut); }
+  &.on { color: var(--fg); background: var(--inset); box-shadow: 0 1px 0 var(--inset); }
+  &.on::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 2px; background: var(--c); }
+  .x {
+    width: 22px; height: 22px; margin: 0 6px 0 2px; border-radius: 5px; display: grid; place-items: center; color: var(--dim); opacity: 0; cursor: pointer;
+    transition: opacity 0.15s, background 0.15s, color 0.15s;
+    &:hover { background: var(--raise); color: var(--fg); }
+  }
+  &:hover .x, &.on .x, .x:focus-visible { opacity: 1; }
+}
+// Sticky, so the Files button stays at the left edge while the tabs scroll sideways under it.
+.cp-fb {
+  display: none; position: sticky; left: 0; z-index: 1; flex: none; width: 44px; place-items: center; border-right: 1px solid var(--line2); background: var(--panel);
+  color: var(--mut); cursor: pointer; svg { width: 16px; height: 16px; }
+}
+.cp-file:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.cp-file[hidden] { flex: 0 0 0; min-height: 0; }
+.cp-path {
+  flex: none; height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 16px; font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden;
+  b { font-weight: 500; color: var(--mut); }
+  // On a narrow block the folder crumbs give way, so the file name and Copy stay.
+  > :first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  > :not(:first-child) { flex: none; }
+  > .sp { flex: 1; }
+}
+.cp-code {
+  position: relative; flex: 1; min-height: 0; margin: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 2px 0 14px;
+  font: 400 var(--code-size) / var(--code-lh) var(--mono-code); color: var(--fg); background: none; border: 0; outline-offset: -2px;
+  &::-webkit-scrollbar { display: none; }
+  .ln { display: flex; min-width: max-content; padding-right: 20px; white-space: pre; transition: opacity 0.3s, background 0.3s, box-shadow 0.3s; }
+  .ln .g { width: 46px; flex: none; position: relative; text-align: right; padding-right: 16px; color: var(--dim); opacity: 0.7; user-select: none; }
+  .ln.hl { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); }
+  .ln.add { background: var(--grn-bg); box-shadow: inset 3px 0 0 var(--grn); }
+  .ln.del { background: var(--bad-bg); box-shadow: inset 3px 0 0 var(--bad); .tx { opacity: 0.75; } }
+  .ln .g .sg { position: absolute; left: 8px; font-weight: 700; }
+  .ln.add .g .sg { color: var(--grn); }
+  .ln.del .g .sg { color: var(--bad); }
+  .ln .g .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  // The step's lines: the rest dims to half, the lit ones get the player's gradient and a bar in the block's colour.
+  &.lit .ln { opacity: 0.5; }
+  &.lit .ln.foc {
+    opacity: 1; background: linear-gradient(90deg, color-mix(in oklab, var(--c) 18%, transparent), transparent 88%); box-shadow: inset 3px 0 0 var(--c);
+  }
+}
+.cp-empty { flex: 1; display: grid; place-content: center; gap: 6px; padding: 24px; text-align: center; color: var(--dim); font-size: 13px; b { color: var(--mut); font-size: 14px; } }
+.cp-narr {
+  border-top: 1px solid var(--line2); background: var(--panel); outline-offset: -2px;
+  .pl-say { margin: 12px 16px 0; }
+  [data-cp-say] { min-width: 0; overflow-wrap: anywhere; }
+  .where { margin-left: auto; flex: none; font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; }
+  .where[data-away] { color: var(--acc); cursor: pointer; }
+  .where[data-away]:focus-visible { outline: 2px solid var(--c); outline-offset: 3px; border-radius: 4px; }
+  .pl-ctl { padding: 10px 16px 6px; }
+  .spd {
+    height: 34px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line2); font: 600 11px var(--mono); color: var(--dim);
+  }
+  .pl-ticks { padding: 2px 16px 12px; }
+  .pl-keys kbd { font: 500 11px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px; background: var(--inset); color: var(--dim); }
+}
+.cp-steps { margin: 0; padding: 12px 16px 14px 36px; color: var(--mut); font-size: 14px; line-height: 1.6; li + li { margin-top: 6px; } }
+.cp .statusb {
+  height: 28px; display: flex; align-items: center; gap: 18px; padding: 0 14px; border-top: 1px solid var(--line2); background: var(--panel);
+  font: 400 11px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; b { color: var(--mut); font-weight: 500; }
+  .sp { flex: 1; }
+}
+.cp-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cp-sheet { display: none; }
+
+// ── power features (CP2b): docs/redesign/Codebase.dc.html "Power features · the reader", one-to-one ──
+// View options are classes on the block (set from the reader's own settings), so they never touch the markup.
+.cp-code { font-size: calc(var(--code-size) * var(--cp-zoom, 1)); }
+.cp.wrap .cp-code .ln { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; .tx { flex: 1; min-width: 0; } }
+.cp.no-ln .cp-code .ln .g { display: none; }
+.cp.no-dim .cp-code.lit .ln { opacity: 1; }
+.cp.result .cp-code .ln.del { display: none !important; }
+.cp.result .cp-code .ln.add { background: none; box-shadow: none; .g .sg { display: none; } }
+// The browser's own highlight marks the matched text of a search result without touching the tokens.
+::highlight(cp-hit) { background: color-mix(in oklab, var(--acc) 38%, transparent); color: inherit; }
+
+.cp-code .ln.pick { background: color-mix(in oklab, var(--acc) 14%, transparent); box-shadow: inset 3px 0 0 var(--acc); }
+.cp-code.lit .ln.pick { opacity: 1; }
+.cp-code .ln .g { cursor: pointer; }
+.cp-code .ln .g .fo {
+  position: absolute; inset-inline-start: 6px; top: 0; width: 14px; height: 100%; display: grid; place-items: center; font-size: 10px; color: var(--dim); opacity: 0; cursor: pointer;
+  transition: opacity 0.15s;
+}
+.cp-code:hover .ln .g .fo, .cp-code .ln .g .fo.shown { opacity: 1; }
+.cp-code .ln.fold .tx { color: var(--dim); }
+.cp-code .ln .fc {
+  margin-inline-start: 8px; padding: 0 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--raise); color: var(--mut); font: 500 11px var(--mono); cursor: pointer;
+  &:hover { color: var(--fg); }
+}
+.cp-file { position: relative; }
+.cp-chip {
+  position: absolute; z-index: 3; display: flex; align-items: center; gap: 2px; height: 34px; padding: 0 4px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel); box-shadow: 0 14px 30px -12px var(--shadow); font: 600 12px var(--sans); color: var(--fg); white-space: nowrap;
+  button { height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border-radius: 7px; transition: background 0.15s; &:hover { background: var(--raise); } &:focus-visible { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: -2px; } svg { width: 13px; height: 13px; color: var(--dim); } }
+}
+// A file reference in a step's text (`queue.rs:23-28`): a small link chip, the board's `.refchip`.
+.cp .refchip {
+  display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; text-decoration: none; color: var(--fg);
+  border: 1px solid color-mix(in oklab, var(--vio) 40%, var(--line)); background: color-mix(in oklab, var(--vio) 10%, transparent); transition: background 0.15s;
+  code { padding: 0; border: 0; background: none; font: 500 12px var(--mono); color: inherit; }
+  &:hover { background: color-mix(in oklab, var(--vio) 20%, transparent); }
+}
+
+// Quick open and the view options float over the block; find replaces the file list.
+.cp .qo, .cp .cp-menu {
+  position: absolute; z-index: 6; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 24px 60px -20px var(--shadow); overflow: hidden;
+}
+.cp .qo {
+  inset-inline: 0; margin-inline: auto; top: 52px; width: min(440px, 86%); display: flex; flex-direction: column; max-height: calc(100% - 68px);
+  .in { display: flex; align-items: center; height: 42px; flex: none; padding: 0 14px; border-bottom: 1px solid var(--line2); }
+  input { width: 100%; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--fg); font: 500 13px var(--mono); caret-color: var(--acc); &::placeholder { color: var(--dim); } }
+  .list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 4px; &::-webkit-scrollbar { display: none; } }
+  .grp { padding: 8px 14px 4px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  .r {
+    display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 14px; font: 500 12.5px var(--mono); color: var(--mut); cursor: pointer; white-space: nowrap;
+    &.on { background: color-mix(in oklab, var(--acc) 10%, var(--raise)); color: var(--fg); }
+    .ext { width: 28px; flex: none; color: var(--dim); }
+    .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    mark { background: none; color: var(--acc); font-weight: 700; }
+    small { margin-inline-start: auto; padding-inline-start: 12px; min-width: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; font: 500 11px var(--mono); color: var(--dim); }
+  }
+  .none { padding: 14px; font: 500 12px var(--mono); color: var(--dim); }
+  .ft { display: flex; flex: none; gap: 14px; padding: 8px 14px; border-top: 1px solid var(--line2); font: 500 11px var(--mono); color: var(--dim); }
+  kbd { font: 500 10.5px var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--bg); color: var(--mut); }
+}
+.cp .cp-findp {
+  grid-column: 1; grid-row: 1; min-height: 0; display: flex; flex-direction: column; border-inline-end: 1px solid var(--line2); background: var(--panel);
+  .fbar { display: flex; align-items: center; gap: 8px; flex: none; min-height: 40px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line2); font: 500 12px var(--mono); color: var(--dim); b { font: 700 13px var(--sans); color: var(--fg); } .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; } .sp { display: none; } }
+  .ib { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; background: var(--raise); color: var(--fg); svg { width: 15px; height: 15px; } }
+  .sin {
+    display: flex; align-items: center; gap: 6px; flex: none; height: 32px; margin: 8px; padding: 0 6px 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+    &:focus-within { border-color: var(--acc); }
+    input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--fg); font: 500 12.5px var(--mono); caret-color: var(--acc); &::placeholder { color: var(--dim); } }
+    .tg { display: flex; gap: 2px; button { height: 22px; min-width: 22px; border-radius: 5px; font: 600 11px var(--mono); color: var(--dim); &.on, &[aria-pressed="true"] { background: var(--raise); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); } } }
+  }
+  .res { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: grid; align-content: start; gap: 2px; padding: 0 8px 10px; font: 500 12px var(--mono); color: var(--mut); &::-webkit-scrollbar { display: none; } }
+  .f { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 6px; color: var(--fg); white-space: nowrap; overflow: hidden; small { margin-inline-start: auto; flex: none; color: var(--dim); font: 500 11px var(--mono); } .ext { flex: none; color: var(--dim); } }
+  .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .m {
+    display: flex; gap: 10px; height: 26px; align-items: center; padding: 0 6px 0 22px; border-radius: 5px; white-space: nowrap; overflow: hidden; cursor: pointer;
+    &:hover, &.on { background: var(--raise); }
+    i { font-style: normal; color: var(--dim); width: 28px; text-align: end; flex: none; }
+    mark { background: none; color: var(--acc); font-weight: 700; }
+  }
+  .none { padding: 8px 6px; color: var(--dim); }
+}
+.cp.finding .cp-tree { display: none; }
+.cp .cp-menu {
+  inset-inline-end: 10px; top: 46px; width: 248px; display: grid; gap: 2px; padding: 6px; font: 500 12.5px var(--sans); color: var(--mut);
+  .o { display: flex; align-items: center; gap: 10px; width: 100%; height: 32px; padding: 0 10px; border-radius: 7px; text-align: start; transition: background 0.15s; &:is(button):hover { background: var(--raise); } b { font-weight: 500; color: var(--fg); } }
+  .sw { margin-inline-start: auto; width: 28px; height: 16px; border-radius: 8px; background: var(--line); position: relative; transition: background 0.15s; &::after { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--mut); transition: inset-inline-start 0.15s; } &.on { background: var(--acc); &::after { inset-inline-start: 14px; background: var(--on-acc); } } }
+  .seg { margin-inline-start: auto; display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; button { padding: 3px 9px; font: 600 11px var(--mono); color: var(--dim); &.on, &[aria-pressed="true"] { background: var(--raise); color: var(--fg); } } }
+  .sz { margin-inline-start: auto; display: flex; align-items: center; gap: 6px; font: 500 11px var(--mono); color: var(--dim); button { display: grid; place-items: center; min-width: 26px; height: 22px; padding: 0 4px; border-radius: 5px; border: 1px solid var(--line); color: var(--mut); &:disabled { opacity: 0.4; cursor: default; } } }
+  .sep { height: 1px; margin: 4px 6px; background: var(--line2); }
+  button:focus-visible { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: -2px; }
+  &.cp-ctx { width: 200px; }
+}
+.cp .cp-ctx .o[role="menuitem"] { cursor: pointer; &:hover { background: var(--raise); } }
+
+// The header's present-only parts and the side pane's close are hidden until needed.
+.cp-pwhere, .cp-leave, .cp-sidex { display: none; }
+.cp-leave { align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; font: 500 12px var(--sans); color: var(--mut); kbd { font: 500 10.5px var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--bg); color: var(--mut); } }
+
+// Side by side: only where the block itself is wide enough for two readable panes.
+.cp-split { display: none; }
+// A pane chosen while the block was wide stays hidden once it narrows, rather than stacking under the first.
+@container cp (max-width: 900px) { .cp-file[data-side] { display: none !important; } }
+@container cp (min-width: 901px) {
+  .cp:not(.solo) .cp-h .cp-split { display: grid; }
+  .cp-main.split {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+    .cp-tabs { grid-column: 1 / -1; }
+    .cp-file:not([hidden]) { grid-row: 2; min-width: 0; }
+    .cp-file[data-side] { grid-column: 2; border-inline-start: 1px solid var(--line2); .cp-sidex { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; font-size: 14px; color: var(--dim); &:hover { background: var(--raise); color: var(--fg); } } }
+    .cp-file:not([hidden]):not([data-side]) { grid-column: 1; }
+    .cp-empty { grid-column: 1 / -1; }
+  }
+}
+
+// Present: the block fills the window, the code is larger, the walkthrough sits under it.
+:root.cp-presenting { overflow: hidden; }
+.cp.present {
+  position: fixed; inset: 0; z-index: 90; max-width: none; margin: 0; border: 0; border-radius: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; background: var(--inset);
+  .cp-h .cp-x { display: none !important; }
+  .cp-h .cp-leave { display: inline-flex; }
+  .cp-h .cp-pwhere { display: inline; font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cp-h .lab { display: none; }
+  .cp-h b { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cp-h .sp { order: 5; }
+  .cp-h .cp-leave { order: 6; }
+  .cp-body { height: auto; grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .cp-tree, .cp-tabs, .statusb, .cp-findp, .cp-sheet { display: none !important; }
+  .cp-main.split { display: flex; }
+  .cp-file[data-side] { display: none !important; }
+  .cp-code { font-size: calc(var(--code-size) * var(--cp-zoom, 1) * 1.25); padding: 14px 0; }
+  .cp-path { display: none; }
+  .cp-narr { .cp-steps { display: none; } .pl-say { font-size: 17px; } }
+}
+.cp:fullscreen { max-width: none; margin: 0; border-radius: 0; }
+
+// Without script, in print and in feeds: every file stacked as ordinary code, the steps as a list, none of the controls.
+// The default (tabbed) view is the markup's own, so nothing shifts when scripts attach.
+@mixin cp-stacked {
+  .cp-tree, .cp-tabs, .cp-sheet, .cp-empty, .cp-h .cp-x, .cp-leave, .cp-pwhere, .cp-sidex, .cp-chip, .qo, .cp-menu, .cp-findp, .fo, .fc, .cb-cp, .statusb, .cp-narr :is(.pl-say, .pl-ctl, .pl-ticks) { display: none !important; }
+  .cp-body { display: block; height: auto; }
+  .cp-main { display: block; }
+  .cp-file { display: block !important; content-visibility: visible !important; border-top: 1px solid var(--line2); &:first-child { border-top: 0; } }
+  .cp-code { max-height: none; overflow-x: auto; &.lit .ln { opacity: 1; } }
+  .cp-steps { display: block; }
+}
+.cp-steps { display: none; }
+@media (scripting: none) { .cp { @include cp-stacked; } }
+
+@keyframes cp-up { from { transform: translateY(100%); } }
+@keyframes cp-fade { from { opacity: 0; } }
+.cp-sheet {
+  .scrim { position: absolute; inset: 0; z-index: 3; background: oklch(0 0 0 / 0.45); }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; max-height: 72%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+    padding: 10px 12px 22px; border-radius: 20px 20px 0 0; border-top: 1px solid var(--line); background: var(--panel); box-shadow: 0 -30px 60px -30px var(--shadow);
+    &::-webkit-scrollbar { display: none; }
+    .grab { width: 38px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
+  }
+  .tree .it { height: 44px; font-size: 14px; }
+}
+.cp.sheet-open .sheet { animation: cp-up 0.3s var(--ease); }
+.cp.sheet-open .scrim { animation: cp-fade 0.3s; }
+
+// The block answers to its own width, not the window's, so it also folds up inside a narrow column or a side panel.
+@container cp (max-width: 640px) {
+  .cp-body { grid-template-columns: minmax(0, 1fr); height: var(--hn, 360px); }
+  .cp-tree { display: none; }
+  .cp-fb { display: grid; }
+  .cp-h { padding-left: 14px; .lab { display: none; } }
+  .cp-code .ln .g { width: 34px; padding-right: 10px; }
+  .cp-tab > button:first-child { padding-left: 12px; }
+  .cp-path { padding-left: 12px; }
+  .cp-narr {
+    .pl-say { flex-wrap: wrap; margin: 10px 12px 0; }
+    .where { flex-basis: 100%; margin-left: 0; text-align: left; }
+    .pl-ctl { padding: 10px 12px 4px; gap: 6px; button { height: 40px; padding: 0 12px; } }
+    .pl-keys { display: none; }
+    .pl-ticks { padding: 2px 12px 12px; }
+  }
+  .cp-narr .spd { display: none; }
+  // Find takes the whole block on a phone, since the file list is not beside the code here either.
+  .cp.finding .cp-main { display: none; }
+  .cp .cp-findp { border-inline-end: 0; }
+  .cp .statusb .wide { display: none; }
+  .cp.sheet-open .cp-sheet { display: block; }
+}
+html[data-motion="reduce"] .cp :is([data-act="play"], .spd) { display: none; }
+@media (prefers-reduced-motion: reduce) { .cp :is([data-act="play"], .spd) { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .cp *, .cp *::before, .cp *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+html[data-motion="reduce"] .cp *, html[data-motion="reduce"] .cp *::before, html[data-motion="reduce"] .cp *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+@media print { .cp { @include cp-stacked; .cp-code { overflow: visible; } } }

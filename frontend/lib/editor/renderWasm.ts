@@ -31,6 +31,16 @@ export type Rendered = {
 
 export type LinkTarget = { slug: string; href: string; title: string };
 
+/** A `:::codebase` block as the module sends it; `lib/codeProject/codec.ts` turns it into the editor's model. */
+export type CodebaseWire = {
+  title: string;
+  files: { path: string; language: string; code: string; highlight: [number, number][]; ins: [number, number][]; del: [number, number][]; extra: string }[];
+  steps: { file: string; ranges: [number, number][]; text: string }[];
+  entry: string | null;
+};
+
+export type ParsedCodebaseWire = { project: CodebaseWire; problems: string[] };
+
 export type Renderer = {
   /** Markdown → the editor's document. */
   parse(markdown: string): JSONContent;
@@ -41,6 +51,11 @@ export type Renderer = {
   render(markdown: string): Rendered;
   /** The pages `[[wikilinks]]` resolve to, until set again. */
   setLinkTargets(targets: LinkTarget[]): void;
+  /** A `:::codebase` block's Markdown → its project, or `null` when the text holds none. `problems`
+   *  lists what the form could not keep; then the editor offers the source only. */
+  parseCodebase(source: string): ParsedCodebaseWire | null;
+  /** A project → the block's Markdown. Throws if the module refused it, which is a bug. */
+  writeCodebase(project: CodebaseWire): string;
 };
 
 type Exports = {
@@ -52,9 +67,11 @@ type Exports = {
   serialize(ptr: number, len: number, capacity: number): void;
   render(ptr: number, len: number, capacity: number): void;
   set_link_targets(ptr: number, len: number, capacity: number): void;
+  codebase_parse(ptr: number, len: number, capacity: number): void;
+  codebase_write(ptr: number, len: number, capacity: number): void;
 };
 
-type Operation = "parse" | "serialize" | "render" | "set_link_targets";
+type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -85,6 +102,12 @@ export function rendererFromInstance(instance: WebAssembly.Instance): Renderer {
     },
     render: (markdown) => JSON.parse(call("render", markdown)) as Rendered,
     setLinkTargets: (targets) => void call("set_link_targets", JSON.stringify(targets)),
+    parseCodebase: (source) => JSON.parse(call("codebase_parse", source)) as ParsedCodebaseWire | null,
+    writeCodebase: (project) => {
+      const markdown = call("codebase_write", JSON.stringify(project));
+      if (markdown === "") throw new Error("The renderer couldn't read the code project.");
+      return markdown;
+    },
   };
 }
 
