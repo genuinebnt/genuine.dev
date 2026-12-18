@@ -31,6 +31,7 @@ import { FEATURE_COPY, formatCost, monthName, testFailureReason } from "../../..
 const PROVIDERS: { value: AiProviderKind; label: string }[] = [
   { value: "anthropic", label: "Anthropic" },
   { value: "openai", label: "OpenAI" },
+  { value: "gemini", label: "Gemini" },
   { value: "openai-compatible", label: "Compatible" },
 ];
 

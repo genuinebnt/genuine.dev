@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Gemini as a model provider, and a live check of the model adapter
+- New provider kind `gemini` (key from `GEMINI_API_KEY` or the stored key), in Settings → AI beside Anthropic and OpenAI. The embedding side already had Gemini.
+- `agent-model-rig` gained two ignored live tests (`tests/live.rs`, run with `-- --ignored`, they read the key from the environment and are skipped in CI). Run once against Gemini: a plain question streamed its whole answer with token counts, and a tool question came back as a `site.list_recent` call with its arguments, so the `.` to `-` tool-name round trip works with a real provider. The host routes, database and screen have not been run against a live model yet.
+
 ## 2026-12-18 — Agent: first chat screen (`/admin/assistant`)
 - Ported the board's "chatbot screen" rules into `styles/_assistant.scss` and built the first slice: header, centred column, your message right and the assistant left with a run line (steps and cost), the streaming caret, Stop (button and esc), Retry on an error, a "needs your yes" card for calls awaiting permission, a "↓ Latest" pill, the empty state with two starters, and a phone layout. Command palette entry "Assistant".
 - A browser call-through against a mock API showed streaming, done, and the server's refusal text, at 1280 px and 390 px. The mock stood in for the server, so nothing here has run against a real provider.

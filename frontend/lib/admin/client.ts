@@ -161,7 +161,7 @@ export async function adminGrammarSetRule(rule: string, enabled: boolean): Promi
   });
 }
 
-export type AiProviderKind = "anthropic" | "openai" | "openai-compatible";
+export type AiProviderKind = "anthropic" | "openai" | "gemini" | "openai-compatible";
 
 /** What `GET` returns — the key is masked (`"sk-...ab12"`), never the real value. */
 export interface AiSettingsView {
