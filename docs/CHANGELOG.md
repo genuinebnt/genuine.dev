@@ -16,6 +16,11 @@ code changes both go here so the history is complete.
 - **New code project** (`components/editor/codebase/TemplateDialog.tsx`, `lib/codeProject/templates.ts`): "Code project" is in the slash menu and the Insert menu and opens six starting points (Rust binary, Rust library and test, Python, Go, Node, blank) that use only the standard library; the block is written by the codec and inserted with its entry marked and one step. A blank project asks for its first file's name. Tests check every template passes the project's own checks.
 - **Colour while editing** (`lib/codeProject/highlight.ts`): the code area draws lowlight's highlighted lines behind a transparent text area, so typing shows the language's colours; the language is the fence token, else the file's extension. Markers (`hl`, `ins`, `del`) and the lines of the picked step are drawn in place, the reader's own colours. The token colours moved into one mixin shared with the editor's code block.
 - Insert items gained a `codebase` kind next to `markdown` and `image`.
+## 2026-12-18 — Phone: Graph at full width, search closes by touch
+- **Graph canvas was 300px wide on a 390px phone** (`_reading-kit.scss`): the minifier folds the 1100px rule `.ly-lay, .ly-lay:has(> .rail)` into `:is(...)`, which weighs as much as its heaviest part and beat the plain `.ly-lay` single-column rule at 900px, so a layout without a rail kept a 300px column. The 900px rule is now one `:is()` of its own, with a comment saying why.
+- **Zoom controls spilled out of their pill** (`_graph.scss`): the pill reserved room for the minimap, which phones hide; it now centres on the canvas and uses its width.
+- **Search could not be closed on a phone** (`SearchPalette.tsx`, `_search.scss`): `esc` was a label, not a control, and the palette fills the screen so there is no backdrop to tap. It is a real "Close search" button (an X, 44px, on phones), and the palette is sized to the visible height so results scroll above the keyboard rather than under it (`--sp-vv-height` from `visualViewport`).
+- **Smoke checks** (`smoke/run.mjs`) for both at 390px.
 
 ## 2026-12-18 — Code projects: review fixes for the block's form (CP3c)
 - **Title**: spaces could not be typed (the project keeps the title trimmed and the field showed that); the field now shows what was typed (`TitleField`).
