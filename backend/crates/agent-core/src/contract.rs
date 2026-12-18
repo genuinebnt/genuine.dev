@@ -5,12 +5,12 @@
 //! app) is generated from the same source and a type change cannot go unnoticed.
 
 /// Bumped when the wire shape changes. A removed or retyped field is a major bump; an added optional field is a minor one.
-pub const CONTRACT_VERSION: &str = "0.1.0";
+pub const CONTRACT_VERSION: &str = "0.2.0";
 
 #[cfg(feature = "schema")]
 mod export {
     use super::CONTRACT_VERSION;
-    use crate::{Effect, Event, Limits, Message, Policy, Run, StopReason, ToolDescriptor};
+    use crate::{Effect, Event, Frame, Limits, Message, Policy, Run, StopReason, ToolDescriptor};
     use schemars::generate::SchemaSettings;
     use serde_json::{Value, json};
 
@@ -20,6 +20,7 @@ mod export {
         let roots = [
             ("Event", generator.subschema_for::<Event>()),
             ("Effect", generator.subschema_for::<Effect>()),
+            ("Frame", generator.subschema_for::<Frame>()),
             ("Run", generator.subschema_for::<Run>()),
             ("Message", generator.subschema_for::<Message>()),
             ("Policy", generator.subschema_for::<Policy>()),

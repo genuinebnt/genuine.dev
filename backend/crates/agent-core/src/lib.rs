@@ -8,6 +8,7 @@
 
 pub mod contract;
 pub mod event;
+pub mod frame;
 pub mod hash;
 pub mod ids;
 pub mod message;
@@ -22,6 +23,7 @@ mod run_tests;
 
 pub use contract::CONTRACT_VERSION;
 pub use event::{Effect, ErrorClass, Event, Nudge, ToolCall, ToolErrorClass, ToolOutcome};
+pub use frame::Frame;
 pub use ids::{CallId, IdError, Ref, RoleId, RunId, ToolName};
 pub use message::{Message, Part, Role};
 pub use policy::{Decision, DenyReason, Policy, PolicyInput, RolePolicy};

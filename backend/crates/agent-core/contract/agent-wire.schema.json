@@ -596,6 +596,106 @@
         }
       ]
     },
+    "Frame": {
+      "description": "One piece of a run's live stream. The first frame is always `Started` and the last is `Finished` or `Failed`, so a\nclient that sees the stream end without one knows the connection dropped, not the run.",
+      "oneOf": [
+        {
+          "description": "The run exists; the client needs its id to answer or cancel it.",
+          "properties": {
+            "contract": {
+              "description": "The wire contract version the server speaks.",
+              "type": "string"
+            },
+            "run": {
+              "$ref": "#/$defs/RunId",
+              "description": "The run."
+            },
+            "t": {
+              "const": "started",
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "run",
+            "contract"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A piece of the answer.",
+          "properties": {
+            "t": {
+              "const": "text",
+              "type": "string"
+            },
+            "text": {
+              "description": "The text.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Something the driver is doing that a client may need to act on: a client tool to run, a call awaiting permission.",
+          "properties": {
+            "effect": {
+              "$ref": "#/$defs/Effect",
+              "description": "What."
+            },
+            "t": {
+              "const": "effect",
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "effect"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The run ended or paused; `run.state` says which.",
+          "properties": {
+            "run": {
+              "$ref": "#/$defs/Run",
+              "description": "The run as it stands."
+            },
+            "t": {
+              "const": "finished",
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "run"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The run could not be driven (a fault of the host, not an outcome of the run).",
+          "properties": {
+            "message": {
+              "description": "A sentence for the owner; details stay in the server log.",
+              "type": "string"
+            },
+            "t": {
+              "const": "failed",
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "message"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Idempotency": {
       "description": "How safe it is to run a tool twice with the same arguments.",
       "oneOf": [
@@ -1493,6 +1593,9 @@
     "Event": {
       "$ref": "#/$defs/Event"
     },
+    "Frame": {
+      "$ref": "#/$defs/Frame"
+    },
     "Limits": {
       "$ref": "#/$defs/Limits"
     },
@@ -1513,5 +1616,5 @@
     }
   },
   "title": "agent-wire",
-  "version": "0.1.0"
+  "version": "0.2.0"
 }
