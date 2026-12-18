@@ -2,6 +2,7 @@
 
 mod admin;
 mod agent;
+mod agent_guest;
 mod ai;
 mod analytics;
 mod analytics_live;
@@ -396,4 +397,5 @@ fn api_routes() -> Router<AppState> {
             post(newsletter::set_topics),
         )
         .merge(agent::routes())
+        .merge(agent_guest::routes())
 }

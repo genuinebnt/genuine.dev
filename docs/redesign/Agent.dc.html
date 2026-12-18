@@ -1647,6 +1647,23 @@ let next = pack(ptr, tag.wrapping_add(1));</pre></div>
     <ul class="nt"><li>The same card serves the <code>/</code> menu (“Ask AI to write …” and the <code>/ai</code> actions for the block you are in), the Insert menu’s “Describe a block” and the tooltip.</li><li>If you edit the paragraph while it is thinking, Accept says “out of date” and offers Try again, as in the assistant tab.</li><li>Off until Settings → AI has a key and the feature switched on, like every other assistant control.</li></ul>
   </section>
 
+  <section class="w2">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · Audiences</div>
+    <h3>Who the assistant is on for: you, and guests</h3>
+    <p class="why"><b>There are two audiences because there are two kinds of visitor:</b> the signed-in owner and everyone else. No third one exists until accounts do. Guests get a <b>read-only reader helper</b>: it answers from published posts, cannot write, has no memory, and spends from its own small limits. Its switch is the same switch as the Companion’s AI parts in <b>Where AI shows up</b>, so the two can never disagree.</p>
+    <div class="ly-pn ag-set">
+      <div class="row"><div><b>You (admin)</b><span class="d">The writing and site assistant: runs, proposals, library. Needs the Assistant switch above. Only you can change anything.</span></div><span class="sw on"><span class="tr0"></span></span></div>
+      <div class="row"><div><b>Guests</b><span class="d">A helper on the public site. Read-only, published posts only, no memory. Public, so it stays off until you switch it on.</span></div><span class="sw"><span class="tr0"></span></span></div>
+      <span class="lab" style="padding-top:6px">Guest limits</span>
+      <div class="ag-caps" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="fld"><label for="au-h">Questions per hour, per visitor</label><input id="au-h" class="inp mono" value="20"></div>
+        <div class="fld"><label>Steps per question</label><input class="inp mono" value="4" disabled></div>
+        <div class="fld"><label>Cents per question</label><input class="inp mono" value="5" disabled></div>
+      </div>
+      <span class="help">Guest spend counts against the monthly cap in Budget. The per-question limits are fixed in code and cannot be raised here; a guest can never be given a tool that writes.</span>
+    </div>
+    <ul class="nt"><li>Turning Guests off hides the helper on the site at once. A visitor who is over a limit sees a plain message and the posts still read normally.</li><li>Section 15 of the settings map. Built as a panel on Settings → AI, next to the other switches.</li></ul>
+  </section>
 
 </div>
 </div>

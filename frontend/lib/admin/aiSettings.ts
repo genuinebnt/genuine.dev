@@ -90,3 +90,14 @@ export function testFailureReason(error: unknown): string {
   }
   return "Couldn't reach the provider. Check the key, the model name and, for a compatible server, the base URL.";
 }
+
+/** The most questions an hour the server accepts for one visitor of the guests' helper. */
+export const MAX_GUEST_PER_HOUR = 200;
+
+/** The hourly allowance typed into the Guests row: a whole number from 1 to the maximum, or null. */
+export function parseGuestPerHour(text: string): number | null {
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  return value >= 1 && value <= MAX_GUEST_PER_HOUR ? value : null;
+}

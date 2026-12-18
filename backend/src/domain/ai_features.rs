@@ -85,6 +85,15 @@ fn default_true() -> bool {
     true
 }
 
+/// Questions one visitor may put to the guests' helper in an hour.
+pub const DEFAULT_GUEST_PER_HOUR: u32 = 20;
+/// The highest hourly allowance the form accepts.
+pub const MAX_GUEST_PER_HOUR: u32 = 200;
+
+fn default_guest_per_hour() -> u32 {
+    DEFAULT_GUEST_PER_HOUR
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AiFeatures {
     /// Features switched off. Stored as the exceptions so a feature added later is on
@@ -100,6 +109,9 @@ pub struct AiFeatures {
     /// Selection edits send only the selected block, not the surrounding draft.
     #[serde(default = "default_true")]
     pub selection_only: bool,
+    /// How many questions one visitor may ask the guests' helper per hour (Settings → AI → Audiences).
+    #[serde(default = "default_guest_per_hour")]
+    pub guest_per_ip_per_hour: u32,
 }
 
 impl Default for AiFeatures {
@@ -109,6 +121,7 @@ impl Default for AiFeatures {
             enabled_opt_in: BTreeSet::new(),
             monthly_cap_cents: default_cap_cents(),
             selection_only: true,
+            guest_per_ip_per_hour: DEFAULT_GUEST_PER_HOUR,
         }
     }
 }
@@ -138,6 +151,11 @@ impl AiFeatures {
             return Err(DomainError::Validation(format!(
                 "the monthly cap can be at most ${}",
                 MAX_MONTHLY_CAP_CENTS / 100
+            )));
+        }
+        if !(1..=MAX_GUEST_PER_HOUR).contains(&self.guest_per_ip_per_hour) {
+            return Err(DomainError::Validation(format!(
+                "guests may ask between 1 and {MAX_GUEST_PER_HOUR} questions an hour"
             )));
         }
         Ok(())
@@ -190,6 +208,25 @@ impl AiFeatures {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_guest_allowance_must_be_a_real_hourly_number() {
+        for hourly in [0, MAX_GUEST_PER_HOUR + 1] {
+            let features = AiFeatures {
+                guest_per_ip_per_hour: hourly,
+                ..AiFeatures::default()
+            };
+            assert!(features.validate().is_err(), "{hourly}");
+        }
+        assert!(AiFeatures::default().validate().is_ok());
+    }
+
+    #[test]
+    fn settings_stored_before_the_guest_allowance_existed_get_the_default() {
+        let stored = serde_json::json!({ "monthly_cap_cents": 500 });
+        let features: AiFeatures = serde_json::from_value(stored).expect("old shape");
+        assert_eq!(features.guest_per_ip_per_hour, DEFAULT_GUEST_PER_HOUR);
+    }
 
     #[test]
     fn admits_an_enabled_feature_under_the_cap() {

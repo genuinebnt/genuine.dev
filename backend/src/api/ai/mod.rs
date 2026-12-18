@@ -52,7 +52,7 @@ use crate::infra::repo::PgSiteSettingsRepository;
 /// `reindex` in particular re-embeds the whole corpus. Keyed by IP (same
 /// convention as the public rate-limited endpoints) rather than a fixed key,
 /// so one runaway client/tab doesn't starve a legitimate second session.
-fn check_ai_rate_limit(
+pub(in crate::api) fn check_ai_rate_limit(
     limiter: &RateLimiter,
     headers: &HeaderMap,
     bucket: &str,
@@ -77,7 +77,7 @@ const MAX_CONTEXT_LEN: usize = 20_000;
 const MAX_CHAT_MESSAGE_LEN: usize = 8_000;
 const MAX_TITLE_LEN: usize = 500;
 
-fn check_max_len(field: &str, value: &str, max: usize) -> Result<(), ApiError> {
+pub(in crate::api) fn check_max_len(field: &str, value: &str, max: usize) -> Result<(), ApiError> {
     if value.chars().count() > max {
         Err(ApiError::BadRequest(format!(
             "{field} must be at most {max} characters"

@@ -255,6 +255,8 @@ export interface AiFeaturesView {
   features: { feature: AiFeature; on: boolean }[];
   monthly_cap_cents: number;
   selection_only: boolean;
+  /** Questions one visitor may ask the guests' helper per hour. */
+  guest_per_ip_per_hour: number;
 }
 
 export const adminGetAiFeatures = async (): Promise<AiFeaturesView> =>

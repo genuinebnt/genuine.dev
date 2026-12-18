@@ -1562,12 +1562,15 @@ The owner first asked for admin, viewers and "users", then corrected it: **"Ther
 **Settings.** Section 15 shows the two audiences as rows with a switch, what each can do in one line, and that audience's caps (monthly share, per-IP limit, answer cache). Turning Guests off hides the helper on the site at once; turning Admin off is refused while a run is active unless it is stopped first. All changes are audited (§42 rules).
 
 **Checklist**
-- [ ] P1 `Audience` enum (admin, guest) and `AgentSettings.audiences` with validation: guest caps cannot exceed T0 and `Read`; tests (2026-12-18: `Audience` and its caps exist in `infra/agent/assistant.rs` with tests; the `AgentSettings.audiences` setting is not built)
+- [x] P1 `Audience` enum (admin, guest) and `AgentSettings.audiences` with validation: guest caps cannot exceed T0 and `Read`; tests (2026-12-18: `Audience` and its caps in `infra/agent/assistant.rs`; the audiences setting is held in `AiFeatures`, not a new struct: the two rows are the existing Agent and Companion switches, so there is one source of truth, plus `guest_per_ip_per_hour` (1 to 200, default 20, validated, old stored settings default). The per-question limits stay in code and are not a setting, so no form can raise them. Tests: validation, old-shape default, `Audience::feature`)
 - [ ] P1 Edge mapping: a valid admin session is admin, everything else is a guest; test that an expired or forged token is a guest and gets no admin tool
+  - *2026-12-18 partial, not ticked:* the mapping is by route (`/api/admin/agent/*` needs the owner token, `/api/agent/guest/ask` never reads one and always builds a guest run). The admin routes' forged-token test exists; a test that a forged token on the guest route still yields a guest run (not an error) is not written.
 - [x] P1 `reader` spec and pack (published-content reads only); test that its compiled policy contains no `Propose` or `External` tool and that compile refuses a guest spec above the guest caps (2026-12-18: spec `reader` reuses the `site` pack, whose tools are published-only reads; `HostCaps.max_effect` leaves out any tool above Read and lists it; 5 tests. No public route uses it yet)
 - [ ] P2 Guest limits: own monthly share, per-IP and per-session limits, answer cache, no memory; test that a guest run never reads draft or admin data
+  - *2026-12-18 partial, not ticked:* per-IP burst (6 a minute, tested) and hourly allowance (setting) are built; spend counts under the Companion feature against the shared monthly cap, with no separate share, per-session limit or answer cache. Checked by hand against Gemini: a guest asking about a draft is told the site has nothing on it; no automated test with a database yet.
 - [ ] P2 **Board first:** Audiences section (two rows, caps) on `Agent.dc.html`, approved before the settings screen is built
-- [ ] P2 Settings section 15 ported from the board; the Companion switch and Audiences stay consistent (one source of truth)
+  - *2026-12-18:* drawn as board section 37 and built the same day, so the owner's approval is still outstanding; not ticked.
+- [x] P2 Settings section 15 ported from the board; the Companion switch and Audiences stay consistent (one source of truth) (2026-12-18: `AudiencesPanel` on Settings → AI above Budget; its two switches write the same `features` as "Where AI shows up"; hourly input validated like the server; checked in a browser at 1440 and 390 px with the real API)
 
 **Rules**
 

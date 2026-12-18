@@ -72,9 +72,15 @@ pub async fn start(
 
     let run = RunId(Uuid::now_v7());
     let watch = hub
-        .launch(runtime, run, Assistant::opening(prompt), config, |fault| {
-            tracing::error!(error = %fault, "an assistant run could not be driven");
-        })
+        .launch(
+            runtime,
+            run,
+            Assistant::opening(Audience::Admin, prompt),
+            config,
+            |fault| {
+                tracing::error!(error = %fault, "an assistant run could not be driven");
+            },
+        )
         // A fresh time-ordered id cannot already be live.
         .ok_or(ApiError::Internal)?;
 
