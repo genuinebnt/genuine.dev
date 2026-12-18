@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { languageFor } from "../../../lib/codeProject/highlight";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { showUndoToast } from "../../../lib/toast";
@@ -42,6 +43,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
   const step = project.steps.find((s) => s.id === ui.stepId);
 
   useEffect(() => () => setCodebaseUi(CLOSED_UI), []);
+
 
   const stepCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -219,6 +221,8 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
                   onCursor={(cursor) => setCodebaseUi({ cursor })}
                   onUndo={undo}
                   onRedo={redo}
+                  language={languageFor(file.path, file.language)}
+                  marks={{ highlight: file.highlight, ins: file.ins, del: file.del, lit: step?.file === file.path ? step.ranges : [] }}
                 />
               </>
             ) : (

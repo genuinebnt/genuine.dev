@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Code projects: templates, colours in the editor (step CP3d, part 1)
+- **New code project** (`components/editor/codebase/TemplateDialog.tsx`, `lib/codeProject/templates.ts`): "Code project" is in the slash menu and the Insert menu and opens six starting points (Rust binary, Rust library and test, Python, Go, Node, blank) that use only the standard library; the block is written by the codec and inserted with its entry marked and one step. A blank project asks for its first file's name. Tests check every template passes the project's own checks.
+- **Colour while editing** (`lib/codeProject/highlight.ts`): the code area draws lowlight's highlighted lines behind a transparent text area, so typing shows the language's colours; the language is the fence token, else the file's extension. Markers (`hl`, `ins`, `del`) and the lines of the picked step are drawn in place, the reader's own colours. The token colours moved into one mixin shared with the editor's code block.
+- Insert items gained a `codebase` kind next to `markdown` and `image`.
+
 ## 2026-12-18 — Code projects: review fixes for the block's form (CP3c)
 - **Title**: spaces could not be typed (the project keeps the title trimmed and the field showed that); the field now shows what was typed (`TitleField`).
 - **Limits**: a change the project refuses (over 64 KB) is taken back in the code area instead of staying on screen unsaved.

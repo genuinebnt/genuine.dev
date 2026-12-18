@@ -145,6 +145,19 @@
   }
 }
 
+// The editor highlights with lowlight (highlight.js classes); the code block and the code project area share these colours.
+@mixin hljs-tokens {
+  .hljs-comment, .hljs-quote { color: var(--dim); font-style: italic; }
+  .hljs-string, .hljs-regexp { color: var(--grn); }
+  .hljs-number, .hljs-literal, .hljs-symbol { color: var(--warn); }
+  .hljs-keyword, .hljs-meta .hljs-keyword, .hljs-selector-tag { color: var(--vio); }
+  .hljs-title, .hljs-title.function_, .hljs-built_in, .hljs-type, .hljs-title.class_ { color: var(--fnc); }
+  .hljs-variable, .hljs-attr, .hljs-params { color: var(--fnc); }
+  .hljs-punctuation, .hljs-operator { color: var(--mut); }
+  .hljs-deletion { color: var(--bad); }
+  .hljs-addition { color: var(--grn); }
+}
+
 // ── left panels ─────────────────────────────────────────────────────────────
 .ed-ws .tree { font: 400 12.5px/1 var(--sans); }
 .ed-ws .tree .it {
@@ -337,15 +350,7 @@
   &.nolines pre { padding-left: 16px; }
   &.wrap pre code { overflow-wrap: anywhere; }
   pre code { font: inherit; background: none; padding: 0; }
-  .hljs-comment, .hljs-quote { color: var(--dim); font-style: italic; }
-  .hljs-string, .hljs-regexp { color: var(--grn); }
-  .hljs-number, .hljs-literal, .hljs-symbol { color: var(--warn); }
-  .hljs-keyword, .hljs-meta .hljs-keyword, .hljs-selector-tag { color: var(--vio); }
-  .hljs-title, .hljs-title.function_, .hljs-built_in, .hljs-type, .hljs-title.class_ { color: var(--fnc); }
-  .hljs-variable, .hljs-attr, .hljs-params { color: var(--fnc); }
-  .hljs-punctuation, .hljs-operator { color: var(--mut); }
-  .hljs-deletion { color: var(--bad); }
-  .hljs-addition { color: var(--grn); }
+  @include hljs-tokens;
 }
 .ed-ws .nv-dir {
   position: relative; margin: 22px 0;
@@ -813,3 +818,38 @@
   li { display: flex; align-items: center; gap: 10px; font: 400 12.5px/1.5 var(--sans); color: var(--mut); span { flex: 1; min-inline-size: 0; } &.error { color: var(--bad); } &.warning { color: var(--warn); } }
 }
 .ed-ws .cpe-check.ok { font: 400 12.5px/1.5 var(--sans); color: var(--grn); }
+
+// ── code project templates ──────────────────────────────────────────────────
+.ed-dialog .cpe-esc { margin-inline-start: auto; font: 600 10px var(--mono); padding: 2px 7px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); }
+.ed-dialog .cpe-tpl {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  .t {
+    display: grid; gap: 6px; align-content: start; padding: 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); color: var(--fg); text-align: start; cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    &:hover { border-color: var(--line); }
+    &.on { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in oklab, var(--acc) 16%, transparent); }
+    i { font: 600 10px var(--mono); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; color: var(--vio); }
+    b { font-size: 13px; }
+    small { font: 500 11px var(--mono); color: var(--dim); }
+  }
+}
+.ed-dialog .cpe-tpl-fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+@media (max-width: 640px) { .ed-dialog .cpe-tpl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+// The code area draws the renderer's highlighted lines behind a transparent text area, so what is typed is what readers see.
+.ed-ws .nv-codebase .cpe {
+  .cpe-stack { position: relative; flex: 1; min-inline-size: 0; min-block-size: 0; display: flex; }
+  .cpe-hl {
+    position: absolute; inset: 0; margin: 0; padding-block: 2px 14px; padding-inline: 0 20px; overflow: hidden; pointer-events: none; font: inherit; color: var(--fg); white-space: pre; tab-size: 4;
+    .ln { display: block; min-inline-size: max-content; min-block-size: 1lh; padding-inline-start: 12px; transition: background 0.2s, box-shadow 0.2s; }
+    .ln.hl { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); }
+    .ln.add { background: var(--grn-bg); box-shadow: inset 3px 0 0 var(--grn); }
+    .ln.del { background: var(--bad-bg); box-shadow: inset 3px 0 0 var(--bad); }
+    .ln.foc { background: linear-gradient(90deg, color-mix(in oklab, var(--c) 18%, transparent), transparent 88%); box-shadow: inset 3px 0 0 var(--c); }
+    @include hljs-tokens;
+  }
+  textarea.cpe-ta {
+    position: relative; padding-inline-start: 12px; color: transparent; -webkit-text-fill-color: transparent; background: none;
+    &::selection { background: color-mix(in oklab, var(--acc) 35%, transparent); -webkit-text-fill-color: var(--fg); }
+  }
+}

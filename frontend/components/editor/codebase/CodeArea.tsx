@@ -3,6 +3,8 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent } from "react";
 import { cursorAt, indentEdit, newlineEdit, type Cursor } from "../../../lib/codeProject/cursor";
 import { normalizeCode } from "../../../lib/codeProject/model";
+import { highlightLines } from "../../../lib/codeProject/highlight";
+import { lineClasses, type LineMarks } from "../../../lib/codeProject/lineMarks";
 
 interface CodeAreaProps {
   /** The file's text as the document holds it. */
@@ -19,6 +21,9 @@ interface CodeAreaProps {
   onRedo: () => void;
   /** Where to put the cursor when the area opens; a step's first line. */
   focusLine?: number;
+  /** The language to colour the text in, or `null` for none. */
+  language: string | null;
+  marks: LineMarks;
 }
 
 /**
@@ -29,11 +34,12 @@ interface CodeAreaProps {
  * for it loses the cursor. The document's own text wins whenever it changes to something this draft did
  * not make (an undo).
  */
-export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, focusLine }: CodeAreaProps) {
+export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, focusLine, language, marks }: CodeAreaProps) {
   const hintId = useId();
   const [draft, setDraft] = useState({ text: code, doc: code });
   const ref = useRef<HTMLTextAreaElement>(null);
   const gutter = useRef<HTMLPreElement>(null);
+  const overlay = useRef<HTMLPreElement>(null);
   const pending = useRef<[number, number] | null>(null);
   const leaving = useRef(false);
   const lastSelection = useRef<[number, number]>([0, 0]);
@@ -119,7 +125,9 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, focu
     if (event.key !== "Escape" && event.key !== "Tab") leaving.current = false;
   };
 
-  const lines = text.split("\n").length;
+  const textLines = text.split("\n");
+  const lines = textLines.length;
+  const shown = highlightLines(text, language);
   return (
     <div className="cpe-code">
       <span id={hintId} className="cpe-sr">
@@ -127,6 +135,12 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, focu
       </span>
       <pre ref={gutter} className="cpe-gutter" aria-hidden="true">
         {Array.from({ length: lines }, (_, i) => i + 1).join("\n")}
+      </pre>
+      <div className="cpe-stack">
+      <pre ref={overlay} className="cpe-hl" aria-hidden="true">
+        {shown.map((html, i) => (
+          <span key={i} className={`ln ${lineClasses(i + 1, marks)}`} dangerouslySetInnerHTML={{ __html: html }} />
+        ))}
       </pre>
       <textarea
         ref={ref}
@@ -152,9 +166,15 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, focu
         onClick={report}
         onFocus={report}
         onScroll={(event) => {
-          if (gutter.current) gutter.current.scrollTop = event.currentTarget.scrollTop;
+          const { scrollTop, scrollLeft } = event.currentTarget;
+          if (gutter.current) gutter.current.scrollTop = scrollTop;
+          if (overlay.current) {
+            overlay.current.scrollTop = scrollTop;
+            overlay.current.scrollLeft = scrollLeft;
+          }
         }}
       />
+      </div>
     </div>
   );
 }
