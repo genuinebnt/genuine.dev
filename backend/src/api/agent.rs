@@ -24,6 +24,7 @@ use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::domain::AiFeature;
 use crate::infra::agent::assistant::{self, Assistant, Audience};
+use crate::infra::agent::memory;
 use crate::infra::agent::threads::{self, Ending, Patch};
 use crate::infra::ai_usage;
 
@@ -37,6 +38,8 @@ const DECISION: &str = "/admin/agent/runs/{id}/decision";
 const TOOL_RESULT: &str = "/admin/agent/runs/{id}/tool_result";
 const THREADS: &str = "/admin/agent/threads";
 const THREAD: &str = "/admin/agent/threads/{id}";
+const MEMORIES: &str = "/admin/agent/memories";
+const MEMORY: &str = "/admin/agent/memories/{id}";
 
 /// The assistant's routes.
 pub fn routes() -> Router<AppState> {
@@ -47,6 +50,8 @@ pub fn routes() -> Router<AppState> {
         .route(TOOL_RESULT, post(tool_result))
         .route(THREADS, get(list_threads))
         .route(THREAD, get(show_thread).patch(update_thread))
+        .route(MEMORIES, get(list_memories).post(add_memory))
+        .route(MEMORY, axum::routing::patch(update_memory))
 }
 
 #[derive(Deserialize)]
@@ -130,13 +135,14 @@ pub async fn start(
             Vec::new(),
         ),
     };
+    let notes = memory::as_notes(&memory::recall(&pool, prompt, &[]).await?);
     let run = RunId(Uuid::now_v7());
     threads::begin_turn(&pool, thread, run.0, prompt).await?;
     let watch = hub
         .launch(
             runtime,
             run,
-            Assistant::opening(Audience::Admin, &earlier, prompt),
+            Assistant::opening(Audience::Admin, notes.as_deref(), &earlier, prompt),
             config,
             |fault| {
                 tracing::error!(error = %fault, "an assistant run could not be driven");
@@ -238,6 +244,69 @@ pub async fn update_thread(
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::NotFound)
+    }
+}
+
+#[derive(Deserialize)]
+pub struct MemoryListQuery {
+    q: Option<String>,
+    #[serde(default)]
+    trashed: bool,
+}
+
+/// What the assistant has been asked to remember.
+pub async fn list_memories(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Query(query): Query<MemoryListQuery>,
+) -> Result<Json<Vec<memory::Memory>>, ApiError> {
+    Ok(Json(
+        memory::list(&pool, query.q.as_deref(), query.trashed).await?,
+    ))
+}
+
+#[derive(Deserialize)]
+pub struct AddMemoryReq {
+    body: String,
+    #[serde(default)]
+    always: bool,
+}
+
+/// The owner adds a memory by hand.
+pub async fn add_memory(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(req): Json<AddMemoryReq>,
+) -> Result<StatusCode, ApiError> {
+    match memory::keep(&pool, &req.body, req.always, None).await? {
+        Ok(_) => Ok(StatusCode::CREATED),
+        Err(refusal) => Err(ApiError::BadRequest(refusal.to_string())),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct MemoryPatchReq {
+    body: Option<String>,
+    always: Option<bool>,
+    trashed: Option<bool>,
+}
+
+/// Edits, pins or trashes (and restores) a memory.
+pub async fn update_memory(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+    Json(req): Json<MemoryPatchReq>,
+) -> Result<StatusCode, ApiError> {
+    let patch = memory::Patch {
+        body: req.body,
+        always: req.always,
+        trashed: req.trashed,
+    };
+    match memory::update(&pool, id, patch).await? {
+        Ok(true) => Ok(StatusCode::NO_CONTENT),
+        Ok(false) => Err(ApiError::NotFound),
+        Err(refusal) => Err(ApiError::BadRequest(refusal.to_string())),
     }
 }
 

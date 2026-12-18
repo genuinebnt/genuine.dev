@@ -2,6 +2,8 @@
 //! only what is specific to genuine.dev (its tools, its settings, its database) belongs here.
 
 pub mod assistant;
+pub mod memory;
+pub mod memory_pack;
 pub mod site_pack;
 pub mod threads;
 

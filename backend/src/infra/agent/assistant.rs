@@ -16,7 +16,7 @@ use agent_spec::{AgentSpec, Tier};
 use agent_store_postgres::PgRunStore;
 use sqlx::PgPool;
 
-use super::site_pack;
+use super::{memory_pack, site_pack};
 use crate::app::ports::AiUsage;
 use crate::domain::{AiFeature, AiSettings};
 use crate::error::AppError;
@@ -36,16 +36,17 @@ pub enum Audience {
     Guest,
 }
 
-/// The admin's assistant: reads the published site, nothing else yet.
+/// The admin's assistant: reads the published site and may propose notes to remember, each one needing the owner's yes.
 const ADMIN_SPEC_TOML: &str = r#"
 name = "assistant"
 version = 1
 role = "assistant"
 route = { primary = "balanced" }
-packs = ["site"]
-tier_ceiling = "T0"
+packs = ["site", "memory"]
+tier_ceiling = "T1"
 limits = { steps = 8 }
 stop = ["budget", "stagnation", "owner_cancel"]
+memory = { read = ["global"], propose = true }
 "#;
 
 /// The guests' helper: published posts only, a few steps, a small budget, no memory.
@@ -87,8 +88,8 @@ impl Audience {
     pub fn caps(self) -> HostCaps {
         match self {
             Audience::Admin => HostCaps {
-                max_tier: Tier::T0,
-                max_effect: EffectClass::Read,
+                max_tier: Tier::T1,
+                max_effect: EffectClass::Propose,
                 limits: Limits::default(),
             },
             Audience::Guest => HostCaps {
@@ -194,9 +195,18 @@ pub struct Assistant {
 }
 
 impl Assistant {
-    /// The messages that open a run for `audience`'s `prompt`, after the `earlier` questions and answers of its thread.
-    pub fn opening(audience: Audience, earlier: &[(String, String)], prompt: &str) -> Vec<Message> {
+    /// The messages that open a run for `audience`'s `prompt`: the system prompt, the `notes` the owner asked it to keep in
+    /// mind, then the `earlier` questions and answers of its thread.
+    pub fn opening(
+        audience: Audience,
+        notes: Option<&str>,
+        earlier: &[(String, String)],
+        prompt: &str,
+    ) -> Vec<Message> {
         let mut messages = vec![Message::text(Role::System, audience.system_prompt())];
+        if let Some(notes) = notes {
+            messages.push(Message::text(Role::System, notes));
+        }
         for (question, answer) in earlier {
             messages.push(Message::text(Role::User, question.as_str()));
             messages.push(Message::text(Role::Assistant, answer.as_str()));
@@ -210,6 +220,27 @@ fn config_error(what: &str, error: impl std::fmt::Display) -> AppError {
     AppError::Config(format!("the assistant's {what} is invalid: {error}"))
 }
 
+/// The tools an audience is given. A guest's helper gets the site's read tools and nothing else: no memory.
+fn tool_list(
+    pool: &PgPool,
+    audience: Audience,
+) -> Result<Vec<Arc<dyn agent_ports::Tool>>, agent_core::IdError> {
+    let mut tools = site_pack::tools(pool)?;
+    if audience == Audience::Admin {
+        tools.extend(memory_pack::tools(pool)?);
+    }
+    Ok(tools)
+}
+
+/// The manifests that describe those tools, so the registry and the packs can be checked against each other.
+fn pack_set(audience: Audience) -> Result<PackSet, agent_pack::PackError> {
+    let mut manifests = vec![PackManifest::from_toml(site_pack::PACK_TOML)?];
+    if audience == Audience::Admin {
+        manifests.push(PackManifest::from_toml(memory_pack::PACK_TOML)?);
+    }
+    PackSet::compose(manifests, &site_pack::provided_capabilities())
+}
+
 /// Builds the assistant from the app's tools and the provider settings.
 pub async fn assemble(
     pool: &PgPool,
@@ -218,17 +249,14 @@ pub async fn assemble(
 ) -> Result<Assistant, AppError> {
     let model = super::model_from_settings(settings).await?;
     let tools = Tools::new(
-        site_pack::tools(pool).map_err(|error| config_error("tools", error))?,
+        tool_list(pool, audience).map_err(|error| config_error("tools", error))?,
         RESERVED_VERBS,
     )
     .map_err(|error| config_error("tools", error))?
     .with_ledger(Arc::new(super::ledger(pool.clone())))
     // The provider key is the secret this host holds; no tool result may carry it to the model or the log (plan §24).
     .with_hooks(Hooks::new().with(Arc::new(Scrubber::new(resolve_api_key(settings)))));
-    let pack = PackManifest::from_toml(site_pack::PACK_TOML)
-        .map_err(|error| config_error("pack", error))?;
-    let packs = PackSet::compose(vec![pack], &site_pack::provided_capabilities())
-        .map_err(|error| config_error("packs", error))?;
+    let packs = pack_set(audience).map_err(|error| config_error("packs", error))?;
     packs
         .check_against(tools.registry())
         .map_err(|error| config_error("packs", error))?;
@@ -270,17 +298,16 @@ mod tests {
     use super::*;
 
     fn packs() -> PackSet {
-        let pack = PackManifest::from_toml(site_pack::PACK_TOML).expect("manifest");
-        PackSet::compose(vec![pack], &site_pack::provided_capabilities()).expect("packs")
+        pack_set(Audience::Admin).expect("packs")
     }
 
     fn compiled(audience: Audience) -> agent_pack::CompiledSpec {
         let spec = AgentSpec::from_toml(audience.spec_toml()).expect("spec");
-        compile(&spec, &packs(), &audience.caps()).expect("compiles")
+        compile(&spec, &pack_set(audience).expect("packs"), &audience.caps()).expect("compiles")
     }
 
     #[test]
-    fn each_audience_compiles_and_reaches_only_the_site_tools() {
+    fn each_audience_compiles_and_only_the_admin_reaches_memory() {
         for audience in [Audience::Admin, Audience::Guest] {
             let compiled = compiled(audience);
             let allowed: Vec<_> = compiled
@@ -289,11 +316,13 @@ mod tests {
                 .iter()
                 .map(|tool| tool.as_str())
                 .collect();
-            assert_eq!(allowed, ["site.list_recent", "site.search"], "{audience:?}");
+            let reaches_memory = allowed.contains(&"memory.remember");
+            assert_eq!(reaches_memory, audience == Audience::Admin, "{audience:?}");
+            assert!(allowed.contains(&"site.list_recent") && allowed.contains(&"site.search"));
             assert_eq!(
-                compiled.role_policy.allowed_effects,
-                [EffectClass::Read].into(),
-                "{audience:?} may only read"
+                allowed.len(),
+                if reaches_memory { 3 } else { 2 },
+                "{audience:?}"
             );
         }
         assert_eq!(compiled(Audience::Admin).limits.max_steps, 8);
@@ -307,6 +336,33 @@ mod tests {
         assert!(guest.limits.max_cost_micros < admin.limits.max_cost_micros);
         assert!(guest.limits.max_tokens < admin.limits.max_tokens);
         assert!(guest.memory.read.is_empty() && !guest.memory.propose);
+        assert!(admin.memory.propose);
+    }
+
+    #[test]
+    fn a_guest_spec_that_names_the_memory_pack_is_still_not_given_its_tool() {
+        let text = GUEST_SPEC_TOML.replace("packs = [\"site\"]", "packs = [\"site\", \"memory\"]");
+        let spec = AgentSpec::from_toml(&text).expect("spec parses");
+        let compiled = compile(&spec, &packs(), &Audience::Guest.caps()).expect("compiles");
+        assert!(
+            !compiled
+                .role_policy
+                .allowed_tools
+                .iter()
+                .any(|tool| tool.as_str() == "memory.remember")
+        );
+    }
+
+    #[tokio::test]
+    async fn remembering_always_asks_the_owner() {
+        let tools = memory_pack::tools(
+            &PgPool::connect_lazy("postgres://nobody@127.0.0.1:1/none").expect("a lazy pool"),
+        )
+        .expect("tools");
+        let descriptor = tools[0].descriptor();
+        assert!(descriptor.requires_owner);
+        assert_eq!(descriptor.effect, EffectClass::Propose);
+        assert_eq!(descriptor.idempotency, agent_core::Idempotency::Keyed);
     }
 
     #[test]
