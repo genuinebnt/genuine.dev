@@ -6,7 +6,7 @@ type Cleanup = () => void;
 /**
  * Wires every Run button in `root`. The button's `data-run` is the block's position among the
  * page's runnable blocks; the server runs the published source of that block, so `slug` is
- * all it needs. Without a slug (a draft preview) pressing Run explains that it needs publishing.
+ * all it needs. A code project is one runnable unit: its header button runs the entry with every file. Without a slug (a draft preview) pressing Run explains that it needs publishing.
  */
 export function activateRunnableBlocks(root: HTMLElement, slug: string | undefined): Cleanup {
   const running = new Map<HTMLButtonElement, AbortController>();
@@ -16,7 +16,7 @@ export function activateRunnableBlocks(root: HTMLElement, slug: string | undefin
     const live = running.get(button);
     if (live) return live.abort();
     const block = Number(button.dataset.run);
-    const frame = button.closest<HTMLElement>(".cb");
+    const frame = button.closest<HTMLElement>(".cb, .cp");
     if (!frame || !Number.isInteger(block)) return;
     void run(button, frame, block);
   };

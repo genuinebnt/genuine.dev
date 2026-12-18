@@ -91,7 +91,13 @@ impl Executor for DockerSandbox {
         }
 
         let name = format!("sandbox-{}", Uuid::new_v4().simple());
-        let args = docker_run_args(language, &image, &name, &self.limits);
+        let args = docker_run_args(
+            language,
+            &image,
+            &name,
+            &self.limits,
+            request.project.as_ref(),
+        );
         let mut child = match Command::new("docker")
             .args(&args)
             .stdin(Stdio::piped())
@@ -133,7 +139,10 @@ impl Executor for DockerSandbox {
             true,
         );
         if let Some(mut stdin) = child.stdin.take() {
-            let code = request.code.into_bytes();
+            let code = match &request.project {
+                Some(project) => project.to_tar(),
+                None => request.code.into_bytes(),
+            };
             // Dropping stdin afterwards is the end-of-file `cat` waits for.
             tokio::spawn(async move {
                 let _ = stdin.write_all(&code).await;

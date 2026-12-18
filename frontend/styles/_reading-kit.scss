@@ -600,6 +600,15 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   .lab { white-space: nowrap; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
   .sp { flex: 1; }
 }
+// A project's Run, in the header (Codebase board, "Run for projects"); its output is the single block's `.out` panel under the body.
+.cp-h .cp-run { height: 26px; flex: none; }
+.cp > .out {
+  padding: 10px 16px; border-block-start: 1px solid var(--line2); background: var(--panel); font: 400 12px/1.7 var(--mono-code); color: var(--mut);
+  max-block-size: 260px; overflow-y: auto; overscroll-behavior: contain;
+  .st { &.ok { color: var(--grn); } &.err { color: var(--bad); } &.meta { color: var(--dim); } }
+  .o { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .o .err { color: var(--bad); }
+}
 .cp-x {
   width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; color: var(--dim); cursor: pointer;
   transition: background 0.15s, color 0.15s;
@@ -860,7 +869,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 // Without script, in print and in feeds: every file stacked as ordinary code, the steps as a list, none of the controls.
 // The default (tabbed) view is the markup's own, so nothing shifts when scripts attach.
 @mixin cp-stacked {
-  .cp-tree, .cp-tabs, .cp-sheet, .cp-empty, .cp-h .cp-x, .cp-leave, .cp-pwhere, .cp-sidex, .cp-chip, .qo, .cp-menu, .cp-findp, .fo, .fc, .cb-cp, .statusb, .cp-narr :is(.pl-say, .pl-ctl, .pl-ticks) { display: none !important; }
+  .cp-tree, .cp-tabs, .cp-sheet, .cp-empty, .cp-h .cp-x, .cp-run, .cp > .out, .cp-leave, .cp-pwhere, .cp-sidex, .cp-chip, .qo, .cp-menu, .cp-findp, .fo, .fc, .cb-cp, .statusb, .cp-narr :is(.pl-say, .pl-ctl, .pl-ticks) { display: none !important; }
   .cp-body { display: block; height: auto; }
   .cp-main { display: block; }
   .cp-file { display: block !important; content-visibility: visible !important; border-top: 1px solid var(--line2); &:first-child { border-top: 0; } }

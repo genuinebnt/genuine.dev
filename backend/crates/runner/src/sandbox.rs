@@ -5,6 +5,7 @@
 //! there is nothing to quote or inject.
 
 use crate::language::Language;
+use crate::project::Project;
 
 /// Limits that do not depend on the language.
 #[derive(Debug, Clone)]
@@ -39,6 +40,7 @@ pub fn docker_run_args(
     image: &str,
     name: &str,
     limits: &Limits,
+    project: Option<&Project>,
 ) -> Vec<String> {
     let spec = language.spec();
     let mut args: Vec<String> = [
@@ -98,10 +100,15 @@ pub fn docker_run_args(
     args.extend(["--entrypoint", "sh"].map(str::to_owned));
     args.push(image.to_owned());
     args.push("-c".to_owned());
-    args.push(format!(
-        "cat > /tmp/{} && {}",
-        spec.source_file, spec.command
-    ));
+    args.push(match project {
+        // A project arrives as a tar on stdin and is unpacked under the tmpfs, so no file name is ever
+        // part of the arguments except the entry, whose characters `Project::problem` limits.
+        Some(project) => format!(
+            "mkdir /tmp/p && tar -x -f - -C /tmp/p && cd /tmp/p && {}",
+            language.project_command(&project.entry, project.entry_dir())
+        ),
+        None => format!("cat > /tmp/{} && {}", spec.source_file, spec.command),
+    });
     args
 }
 
@@ -110,7 +117,7 @@ mod tests {
     use super::*;
 
     fn args_for(language: Language) -> Vec<String> {
-        docker_run_args(language, "img:1", "sandbox-1", &Limits::default())
+        docker_run_args(language, "img:1", "sandbox-1", &Limits::default(), None)
     }
 
     fn has_pair(args: &[String], flag: &str, value: &str) -> bool {
@@ -165,6 +172,31 @@ mod tests {
             }
             assert!(!has_pair(&args, "--network", "host"));
         }
+    }
+
+    #[test]
+    fn a_project_is_unpacked_from_stdin_and_started_from_its_entry() {
+        let project = Project {
+            entry: "src/main.rs".to_owned(),
+            files: vec![crate::project::ProjectFile {
+                path: "src/main.rs".to_owned(),
+                content: "fn main() { println!(\"SECRET\"); }".to_owned(),
+            }],
+        };
+        let args = docker_run_args(
+            Language::Rust,
+            "img:1",
+            "sandbox-1",
+            &Limits::default(),
+            Some(&project),
+        );
+        let script = args.last().expect("script");
+        assert_eq!(
+            script,
+            "mkdir /tmp/p && tar -x -f - -C /tmp/p && cd /tmp/p && rustc --edition 2024 -o /tmp/main ./src/main.rs && exec /tmp/main"
+        );
+        assert!(!args.iter().any(|a| a.contains("SECRET")));
+        assert!(has_pair(&args, "--network", "none"));
     }
 
     #[test]

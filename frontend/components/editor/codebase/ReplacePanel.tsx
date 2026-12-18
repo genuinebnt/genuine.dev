@@ -59,10 +59,15 @@ export function ReplacePanel({ project, onClose, onOpenFile, onApply }: ReplaceP
   const previews = previewReplacements(result.hits, query, options, replacement);
   const problem = replacementProblem(replacement);
   const chosen = previews.filter((r) => !skipped.has(hitKey(r.hit.file, r.hit.line, r.hit.start)));
+  const everySelected = chosen.length === previews.length;
   const fileCount = new Set(previews.map((r) => r.hit.file)).size;
 
   const toggle = (key: string) => setSkipped((was) => { const next = new Set(was); if (!next.delete(key)) next.add(key); return next; });
-  const flip = (name: keyof SearchOptions) => setOptions((was) => ({ ...was, [name]: !was[name] }));
+  // The same line and column can be a different match under other options, so an unticked hit does not carry over.
+  const flip = (name: keyof SearchOptions) => {
+    setOptions((was) => ({ ...was, [name]: !was[name] }));
+    setSkipped(new Set());
+  };
 
   const apply = () => {
     if (chosen.length === 0 || problem) return;
@@ -112,11 +117,11 @@ export function ReplacePanel({ project, onClose, onOpenFile, onApply }: ReplaceP
       {problem && <div className="none" role="alert">{problem}</div>}
       <div className="cpe-rep-go">
         <button type="button" className="k-btn xs" disabled={chosen.length === 0 || !!problem} onClick={apply}>
-          Replace {chosen.length === previews.length && previews.length > 0 ? "all" : chosen.length} {chosen.length === previews.length && previews.length > 0 ? "" : "selected"}
+          {everySelected ? "Replace all" : `Replace ${chosen.length} selected`}
         </button>
         {previews.length > 0 && (
-          <button type="button" className="k-btn xs ghost" onClick={() => setSkipped(chosen.length === previews.length ? new Set(previews.map((r) => hitKey(r.hit.file, r.hit.line, r.hit.start))) : new Set())}>
-            {chosen.length === previews.length ? "Select none" : "Select all"}
+          <button type="button" className="k-btn xs ghost" onClick={() => setSkipped(everySelected ? new Set(previews.map((r) => hitKey(r.hit.file, r.hit.line, r.hit.start))) : new Set())}>
+            {everySelected ? "Select none" : "Select all"}
           </button>
         )}
       </div>

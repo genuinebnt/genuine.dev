@@ -20,6 +20,10 @@ interface FileTreeProps {
   onSetEntry: (path: string | null) => void;
   /** Moves a file or folder into a folder (`""` is the top); says whether it took effect. */
   onMove: (path: string, toFolder: string) => boolean;
+  /** The writer asked to import a folder or zip, by the button. */
+  onImport: () => void;
+  /** Something from outside the page (a folder, a zip) was dropped on the list. */
+  onDropFiles: (data: DataTransfer) => void;
   /** Returns the path of the row the new entry shows as, or `null` when it was refused. */
   onAdd: (path: string) => string | null;
 }
@@ -37,7 +41,7 @@ const icon = (d: string) => (
  * The block's explorer. A path typed with slashes makes the folders; a folder is only its files, so it
  * has no entry of its own in the Markdown. Rows: Enter opens, F2 renames, Delete removes, arrows move.
  */
-export function FileTree({ project, activePath, collapsed, folders, stepCounts, onOpen, onToggle, onRename, onDelete, onSetEntry, onMove, onAdd }: FileTreeProps) {
+export function FileTree({ project, activePath, collapsed, folders, stepCounts, onOpen, onToggle, onRename, onDelete, onSetEntry, onMove, onImport, onDropFiles, onAdd }: FileTreeProps) {
   const rows = treeRows(project, collapsed, folders);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -108,7 +112,15 @@ export function FileTree({ project, activePath, collapsed, folders, stepCounts, 
   };
 
   return (
-    <div className="tree cpe-tree" ref={root} role="tree" aria-label="Project files" onPointerDown={() => setWanted(null)} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(null); }}>
+    <div className="tree cpe-tree" ref={root} role="tree" aria-label="Project files" onPointerDown={() => setWanted(null)} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(null); }}
+      onDragOver={(event) => { if (dragged === null && event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
+      onDrop={(event) => {
+        // Rows handle their own drops; this catches a folder or zip dropped from outside anywhere on the list.
+        if (dragged !== null || !event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        onDropFiles(event.dataTransfer);
+      }}
+    >
       <div className={`dir${over === "" ? " drop" : ""}`} {...dropOn("")}>{project.title || "project"}</div>
       {rows.map((row) =>
         renaming === row.path ? (
@@ -198,9 +210,14 @@ export function FileTree({ project, activePath, collapsed, folders, stepCounts, 
           }}
         />
       ) : (
-        <button type="button" className="cpe-add" data-path={ADD} onClick={() => setAdding(true)}>
-          + File
-        </button>
+        <div className="cpe-add-row">
+          <button type="button" className="cpe-add" data-path={ADD} onClick={() => setAdding(true)}>
+            + File
+          </button>
+          <button type="button" className="cpe-add" data-tip="Import a folder or zip, or drop one here" onClick={onImport}>
+            Import…
+          </button>
+        </div>
       )}
       {project.files.length === 0 && !adding && <p className="cpe-hint">Type a path such as <code>src/util/mod.rs</code> and the folders appear.</p>}
     </div>

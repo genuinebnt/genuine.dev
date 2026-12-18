@@ -49,6 +49,11 @@ export function CommandPalette({ project, activePath, onClose, onAction, onComma
   const rows = filterPalette(paletteItems(project, activePath), query);
   const current = Math.min(active, Math.max(0, rows.length - 1));
 
+  // Arrowing past the visible rows would otherwise leave the highlighted one out of sight.
+  useEffect(() => {
+    document.getElementById(`cpe-pal-${current}`)?.scrollIntoView({ block: "nearest" });
+  }, [current]);
+
   const choose = (index: number) => {
     const item = rows[index];
     if (!item) return;

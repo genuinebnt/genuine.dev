@@ -44,6 +44,8 @@ const LANGUAGES: [(&str, &str, &str); 17] = [
 ];
 
 struct ProjectFile<'a> {
+    /// The line of the file's fence in the page, which is how the entry is told apart from the rest.
+    line: usize,
     path: String,
     /// The fence's language token, or the one the extension implies.
     language: String,
@@ -65,6 +67,7 @@ impl MarkdownRenderer {
     pub(crate) fn render_codebase(
         &self,
         block: &Block,
+        code: &[crate::html::DocumentFence<'_>],
         diagnostics: &mut Vec<Diagnostic>,
     ) -> String {
         let args = Args::parse(&block.arg, block.line, diagnostics);
@@ -146,6 +149,16 @@ impl MarkdownRenderer {
         );
         let current_name = escape_html(&language_name(&files[current]));
         let current_lines = lines_label(files[current].line_count);
+        // The project runs as a whole, so its one Run button names the project's place among the runnable blocks.
+        let run_button = project_run(block)
+            .and_then(|run| {
+                code.iter()
+                    .find(|f| f.fenced.line == run.entry_line)
+                    .and_then(|f| f.run_index)
+            })
+            .map_or_else(String::new, |index| {
+                format!(r#"<button type="button" class="k-btn go xs cp-run" data-run="{index}">▶ Run</button>"#)
+            });
         let entry_label = entry.map_or_else(String::new, |i| {
             format!(
                 r#"<span class="sp"></span><span>entry <b>{}</b></span>"#,
@@ -157,7 +170,7 @@ impl MarkdownRenderer {
             concat!(
                 r#"<figure class="cp{solo}" id="{id}" data-cp="idle" data-title="{title_attr}" aria-label="{aria}">"#,
                 r#"<div class="cp-h"><b>{title_html}</b><span class="lab">code project · {count} file{plural}{language_label}</span><span class="sp"></span>"#,
-                r#"<span class="cp-pwhere" data-cp-pwhere></span>{find}{view}{split}{present}{copy_all}{zip}<button class="cp-leave" type="button" aria-label="Leave present mode"><kbd>Esc</kbd> close</button></div>"#,
+                r#"<span class="cp-pwhere" data-cp-pwhere></span>{run_button}{find}{view}{split}{present}{copy_all}{zip}<button class="cp-leave" type="button" aria-label="Leave present mode"><kbd>Esc</kbd> close</button></div>"#,
                 r#"<div class="cp-body"><nav class="cp-tree tree" role="tree" aria-label="Files"><div class="dir">{title_html}</div>{tree}</nav>"#,
                 r#"<div class="cp-main"><div class="cp-tabs" role="tablist" aria-label="Open files">{files_button}{tabs}</div>{panels}"#,
                 r#"<div class="cp-empty" hidden><b>No file open</b><span>Pick one from the file list.</span></div></div></div>"#,
@@ -175,6 +188,7 @@ impl MarkdownRenderer {
             count = files.len(),
             plural = if files.len() == 1 { "" } else { "s" },
             language_label = language_label,
+            run_button = run_button,
             find = FIND_BUTTON,
             view = VIEW_BUTTON,
             split = SPLIT_BUTTON,
@@ -282,6 +296,7 @@ fn collect_files<'a>(block: &'a Block, diagnostics: &mut Vec<Diagnostic>) -> Vec
         };
         let code = fence.body.trim_end_matches('\n');
         files.push(ProjectFile {
+            line: fence.line,
             line_count: code.lines().count().max(1),
             path,
             language,
@@ -291,6 +306,36 @@ fn collect_files<'a>(block: &'a Block, diagnostics: &mut Vec<Diagnostic>) -> Vec
         });
     }
     files
+}
+
+/// A project that can be run: its files and the one entry, as the sandbox needs them. `None` unless exactly
+/// one file survives validation marked `run="true"`; the renderer's Run button and the API both go
+/// through here, so they always agree on which projects are runnable.
+pub(crate) struct ProjectRun {
+    /// The line of the entry's fence, which carries the project's place among the runnable blocks.
+    pub entry_line: usize,
+    pub entry: String,
+    /// The entry's language token (`rust`, `py`), from its fence or its file extension.
+    pub language: String,
+    pub files: Vec<(String, String)>,
+}
+
+pub(crate) fn project_run(block: &Block) -> Option<ProjectRun> {
+    let files = collect_files(block, &mut Vec::new());
+    let mut entries = files.iter().filter(|f| f.entry);
+    let entry = entries.next()?;
+    if entries.next().is_some() {
+        return None;
+    }
+    Some(ProjectRun {
+        entry_line: entry.line,
+        entry: entry.path.clone(),
+        language: entry.language.clone(),
+        files: files
+            .iter()
+            .map(|f| (f.path.clone(), f.code.to_owned()))
+            .collect(),
+    })
 }
 
 fn report_entries(files: &[ProjectFile<'_>], block: &Block, diagnostics: &mut Vec<Diagnostic>) {
@@ -797,12 +842,13 @@ mod tests {
     }
 
     #[test]
-    fn project_files_are_not_individually_runnable_and_are_searchable() {
+    fn a_project_runs_as_a_whole_through_its_entry_and_its_files_are_searchable() {
         let out = render(PROJECT);
-        assert!(!out.html.contains("data-run"), "{}", out.html);
+        assert_eq!(out.html.matches("data-run").count(), 1, "{}", out.html);
         assert_eq!(out.code_blocks.len(), 3);
-        assert!(out.code_blocks.iter().all(|b| !b.runnable));
-        assert!(crate::runnable_code_blocks(PROJECT).is_empty());
+        // Only the entry fence stands for the project among the runnable blocks; no file runs alone.
+        assert_eq!(out.code_blocks.iter().filter(|b| b.runnable).count(), 1);
+        assert_eq!(crate::runnable_sources(PROJECT).len(), 1);
     }
 
     #[test]

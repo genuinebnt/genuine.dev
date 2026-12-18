@@ -8,13 +8,17 @@ import { showUndoToast } from "../../../lib/toast";
 import { nextStepId, stepsThatNameAny, type ProjectCommand } from "../../../lib/codeProject/commands";
 import { CLOSED_UI, setCodebaseUi, useCodebaseUi } from "../../../lib/codeProject/editorUi";
 import { baseName, fileLineCount, findFile, folderOf, MAX_BYTES, MAX_FILES, pathProblem, projectBytes, type CodeProject } from "../../../lib/codeProject/model";
+import { analyse, type Analysis } from "../../../lib/codeProject/importAnalyse";
+import { sourceFromDrop, type ImportSource } from "../../../lib/codeProject/importRead";
 import { buildZip, copyAllText, zipFileName } from "../../../lib/codeProject/zip";
-import { rangesLabel } from "../../../lib/codeProject/ranges";
+import { rangesLabel, toggleLines } from "../../../lib/codeProject/ranges";
 import type { PaletteAction } from "../../../lib/codeProject/palette";
+import { runBlocker, suggestedEntry } from "../../../lib/codeProject/runnable";
 import { stepFromLines, stepIdAt } from "../../../lib/codeProject/steps";
 import type { TreeRow } from "../../../lib/codeProject/tree";
 import { CodeArea } from "./CodeArea";
 import { FileTree } from "./FileTree";
+import { ImportDialog } from "./ImportDialog";
 import { CommandPalette } from "./CommandPalette";
 import { ReplacePanel } from "./ReplacePanel";
 import { TitleField } from "./TitleField";
@@ -40,6 +44,8 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
   const [problem, setProblem] = useState<string | null>(null);
   const [replacing, setReplacing] = useState(false);
   const [palette, setPalette] = useState(false);
+  // A folder or zip dropped on the explorer, already read, for the dialog to open at its review.
+  const [dropped, setDropped] = useState<{ source: ImportSource; analysis: Analysis } | null>(null);
 
   const activePath = findFile(project, ui.activePath ?? "")?.path ?? project.entry ?? project.files[0]?.path ?? null;
   const file = activePath ? findFile(project, activePath) : undefined;
@@ -99,6 +105,19 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
     setFolders(folders.map((f) => follow(f, path, to)));
     return true;
   };
+  const startImport = (initial: { source: ImportSource; analysis: Analysis } | null) => {
+    setDropped(initial);
+    setCodebaseUi({ importing: true });
+  };
+  const dropOnTree = (data: DataTransfer) => {
+    void sourceFromDrop(data)
+      .then(async (source) => {
+        if (!source || source.files.length === 0) return setProblem("Nothing to read in that drop. Drop a folder, a .zip or a .code-workspace.");
+        startImport({ source, analysis: await analyse(source, null) });
+      })
+      .catch((e: unknown) => setProblem(e instanceof Error ? e.message : "That could not be read."));
+  };
+
   /** Moves a file or folder into a folder (drag in the explorer, "Move to…" in the palette); tabs and the open file follow. */
   const moveInto = (path: string, toFolder: string): boolean => {
     if (!dispatch({ type: "moveEntries", paths: [path], toFolder })) return false;
@@ -196,6 +215,9 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
       case "replace":
         setReplacing(true);
         break;
+      case "import":
+        startImport(null);
+        break;
       case "download":
         download();
         break;
@@ -224,6 +246,8 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
         className={`cpe cp${replacing ? " finding" : ""}`}
         contentEditable={false}
         onKeyDown={(event) => {
+          // The import dialog is a portal: React bubbles its keys here, and stopping them would keep Escape from reaching the dialog's own listener.
+          if (!event.currentTarget.contains(event.target as Node)) return;
           // The editor beneath must not act on keys typed here; undo and redo, which it would, are still its own.
           event.stopPropagation();
           const mod = event.metaKey || event.ctrlKey;
@@ -251,6 +275,18 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
           <span className="cpe-pill">{project.files.length} {project.files.length === 1 ? "file" : "files"}</span>
           {entry && <span className="cpe-pill run">▶ {entry}</span>}
           <span className="sp" />
+          <button
+            type="button"
+            role="switch"
+            aria-checked={entry !== null}
+            className="k-switch"
+            disabled={runBlocker(project) !== null}
+            data-tip={runBlocker(project) ?? undefined}
+            onClick={() => dispatch({ type: "setEntry", path: entry === null ? suggestedEntry(project, activePath) : null })}
+          >
+            <span className="k-track" />
+            Readers can run it
+          </button>
           <button type="button" className="k-btn xs ghost" aria-label="Command palette" aria-pressed={palette} data-tip={`Commands (${/Mac/.test(navigator.platform) ? "⌘⇧P" : "Ctrl+Shift+P"})`} onClick={() => setPalette(!palette)}>Commands</button>
           <button type="button" className="k-btn xs ghost" aria-label="Find and replace" aria-pressed={replacing} data-tip={`Find and replace (${/Mac/.test(navigator.platform) ? "⌘⇧H" : "Ctrl+Shift+H"})`} onClick={() => setReplacing(!replacing)}>Replace</button>
           <button type="button" className="k-btn xs ghost" aria-label="Delete block" data-tip="Delete block" onClick={() => {
@@ -284,6 +320,8 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
               onDelete={deleteRow}
               onSetEntry={(path) => dispatch({ type: "setEntry", path })}
               onMove={moveInto}
+              onImport={() => startImport(null)}
+              onDropFiles={dropOnTree}
               onAdd={addFile}
             />
           </div>
@@ -309,6 +347,8 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
                   onUndo={undo}
                   onRedo={redo}
                   onChord={chord}
+                  onStepFromLines={addStep}
+                  onHighlight={(from, to) => dispatch({ type: "setFileMarkers", path: file.path, markers: { highlight: toggleLines(file.highlight, from, to) } })}
                   language={languageFor(file.path, file.language)}
                   marks={{ highlight: file.highlight, ins: file.ins, del: file.del, lit: step?.file === file.path ? step.ranges : [] }}
                 />
@@ -341,6 +381,21 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
             </div>
           </div>
         </div>
+        {ui.importing && (
+          <ImportDialog
+            project={project}
+            initial={dropped}
+            onClose={() => { setDropped(null); setCodebaseUi({ importing: false }); }}
+            onImport={(commands, notes) => {
+              if (!dispatch(commands)) return false;
+              const added = commands[0].type === "importFiles" ? commands[0].files.length : 0;
+              showUndoToast(`Imported ${added} file${added === 1 ? "" : "s"}${notes.length > 0 ? `. ${notes.join(". ")}` : ""}`, undo);
+              const first = commands[0].type === "importFiles" ? commands[0].files[0]?.path : undefined;
+              if (first) open(first);
+              return true;
+            }}
+          />
+        )}
         {palette && (
           <CommandPalette
             project={project}

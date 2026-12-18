@@ -5,6 +5,7 @@ import { Select } from "@/components/ui/Select";
 import { setCodebaseUi, useCodebaseUi } from "../../../lib/codeProject/editorUi";
 import { baseName, byteLength, findFile, MAX_BYTES, MAX_FILES, projectBytes, type CodeStep } from "../../../lib/codeProject/model";
 import { checkProject } from "../../../lib/codeProject/problems";
+import { canRunFile, runBlocker, suggestedEntry } from "../../../lib/codeProject/runnable";
 import { parseRanges, rangesLabel, type LineRange } from "../../../lib/codeProject/ranges";
 import { indexAfterMove, stepFromLines, stepIdAt } from "../../../lib/codeProject/steps";
 import { fileKind } from "../../../lib/codeProject/tree";
@@ -117,6 +118,31 @@ export function CodebaseInspector({ source, commit }: { source: string; commit: 
       </div>
 
       <div className="k-fld">
+        <span className="k-fld-l">Run</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={project.entry !== null}
+          className="k-switch"
+          disabled={runBlocker(project) !== null}
+          onClick={() => dispatch({ type: "setEntry", path: project.entry === null ? suggestedEntry(project, ui.activePath) : null })}
+        >
+          <span className="k-track" />
+          Readers can run it
+        </button>
+        {project.entry !== null && (
+          <Select
+            ariaLabel="Entry file"
+            mono
+            value={project.entry}
+            options={project.files.filter(canRunFile).map((file) => ({ value: file.path, label: `entry · ${file.path}` }))}
+            onChange={(path) => dispatch({ type: "setEntry", path })}
+          />
+        )}
+        <span className="k-help">{runBlocker(project) ?? "Runs in a sandbox with no network. A reader's edits are never run, only what you published."}</span>
+      </div>
+
+      <div className="k-fld">
         <span className="k-fld-l">
           Files · {size(bytes)} of {MAX_BYTES / 1024} KB
         </span>
@@ -135,6 +161,7 @@ export function CodebaseInspector({ source, commit }: { source: string; commit: 
           ))}
         </ul>
         <span className="k-help">{project.files.length} of {MAX_FILES} files</span>
+        <button type="button" className="k-btn xs ghost cpe-import" onClick={() => setCodebaseUi({ importing: true })}>Import a folder or zip…</button>
       </div>
 
       <div className="k-fld">
