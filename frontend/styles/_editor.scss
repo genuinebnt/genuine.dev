@@ -853,3 +853,38 @@
     &::selection { background: color-mix(in oklab, var(--acc) 35%, transparent); -webkit-text-fill-color: var(--fg); }
   }
 }
+.ed-ws .cpe-steps-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; .k-btn { text-transform: none; letter-spacing: 0; } }
+.ed-ws .cpe-steplist {
+  list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px;
+  li { border: 1px solid var(--line); border-radius: 10px; background: var(--inset); transition: border-color 0.15s, box-shadow 0.15s;
+    &.on { border-color: var(--acc); }
+    &.over { box-shadow: 0 -2px 0 var(--vio); }
+    &[draggable="true"]:active { cursor: grabbing; }
+    button {
+      inline-size: 100%; display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 4px 8px; align-items: baseline; padding: 8px 10px; border: 0; background: none; color: var(--mut); text-align: start; cursor: pointer; font: 400 12.5px/1.4 var(--sans);
+      i { font-style: normal; color: var(--dim); cursor: grab; }
+      .n { font: 600 11px var(--mono); color: var(--fg); }
+      .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
+      small { grid-column: 3; font: 500 10.5px var(--mono); color: var(--dim); }
+    }
+  }
+}
+
+// Find and replace in the project: the reader's find panel in the explorer's place, with a second field and a checkbox per hit.
+.ed-ws .nv-codebase .cpe .cpe-rep {
+  .fbar .ib { font: 600 15px/1 var(--sans); }
+  .cpe-rep-go { display: flex; flex: none; align-items: center; gap: 6px; padding: 0 8px 8px; }
+  .f { width: 100%; border: 0; background: none; cursor: pointer; text-align: start; &:hover { background: var(--raise); } }
+  .hit {
+    display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 8px; border-radius: 7px; cursor: pointer; font: 500 12px/1.5 var(--mono); color: var(--mut);
+    &:hover { background: var(--raise); }
+    input { position: absolute; opacity: 0; pointer-events: none; }
+    &:has(input:focus-visible) .ck { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: 1px; }
+    .ck { inline-size: 15px; block-size: 15px; margin-block-start: 2px; display: grid; place-items: center; border-radius: 4px; border: 1px solid var(--line); font-size: 9px; color: var(--on-acc); }
+    &:has(input:checked) .ck { background: var(--acc); border-color: var(--acc); }
+    .tx { min-inline-size: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+    del { color: var(--bad); text-decoration: none; background: var(--bad-bg); border-radius: 3px; padding-inline: 2px; }
+    ins { color: var(--grn); text-decoration: none; background: var(--grn-bg); border-radius: 3px; padding-inline: 2px; }
+    small { display: block; color: var(--dim); font-size: 11px; }
+  }
+}

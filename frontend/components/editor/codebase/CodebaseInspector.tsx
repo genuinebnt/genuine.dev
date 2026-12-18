@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import { Select } from "@/components/ui/Select";
 import { setCodebaseUi, useCodebaseUi } from "../../../lib/codeProject/editorUi";
-import { byteLength, findFile, MAX_BYTES, MAX_FILES, projectBytes } from "../../../lib/codeProject/model";
+import { baseName, byteLength, findFile, MAX_BYTES, MAX_FILES, projectBytes, type CodeStep } from "../../../lib/codeProject/model";
 import { checkProject } from "../../../lib/codeProject/problems";
 import { parseRanges, rangesLabel, type LineRange } from "../../../lib/codeProject/ranges";
+import { indexAfterMove, stepFromLines, stepIdAt } from "../../../lib/codeProject/steps";
 import { fileKind } from "../../../lib/codeProject/tree";
 import { TitleField } from "./TitleField";
 import { useCodebase } from "./useCodebase";
@@ -34,6 +35,16 @@ export function CodebaseInspector({ source, commit }: { source: string; commit: 
     setProblem(result.ok ? null : result.error.message);
     return result.ok;
   };
+  const moveStep = (id: string, from: number, to: number) => {
+    if (!dispatch({ type: "moveStep", id, index: to })) return;
+    // The block holds no step ids, so they are numbered by position again; the picked step is named by where it lands.
+    if (stepIndex >= 0) setCodebaseUi({ stepId: stepIdAt(indexAfterMove(stepIndex, from, to)) });
+  };
+  const addStepFromLines = () => {
+    const path = ui.activePath ?? project.entry ?? project.files[0]?.path;
+    const command = path ? stepFromLines(project, path, ui.cursor) : null;
+    if (command && dispatch(command)) setCodebaseUi({ stepId: stepIdAt(project.steps.length), activePath: path });
+  };
   const narrationRefused = step !== undefined && refusedNarration === step.id;
   const stepFile = step ? findFile(project, step.file) : undefined;
 
@@ -45,7 +56,18 @@ export function CodebaseInspector({ source, commit }: { source: string; commit: 
       </div>
 
       <div className="k-fld">
-        <span className="k-fld-l">{step ? `Step ${stepIndex + 1} of ${project.steps.length}` : `Steps · ${project.steps.length}`}</span>
+        <span className="k-fld-l cpe-steps-head">
+          {step ? `Step ${stepIndex + 1} of ${project.steps.length}` : `Steps · ${project.steps.length}`}
+          <button type="button" className="k-btn xs" disabled={project.files.length === 0} onClick={addStepFromLines}>
+            + Step from lines
+          </button>
+        </span>
+        <StepList
+          steps={project.steps}
+          pickedId={step?.id ?? null}
+          onPick={(id, file) => setCodebaseUi({ stepId: id, activePath: file })}
+          onMove={(from, to) => moveStep(project.steps[from].id, from, to)}
+        />
         {step && stepFile ? (
           <div className="cpe-step">
             <div className="cpe-step-row">
@@ -74,8 +96,8 @@ export function CodebaseInspector({ source, commit }: { source: string; commit: 
               }}
             />
             <div className="cpe-step-row">
-              <button type="button" className="k-btn xs ghost" aria-label="Move the step earlier" disabled={stepIndex === 0} onClick={() => dispatch({ type: "moveStep", id: step.id, index: stepIndex - 1 })}>↑</button>
-              <button type="button" className="k-btn xs ghost" aria-label="Move the step later" disabled={stepIndex === project.steps.length - 1} onClick={() => dispatch({ type: "moveStep", id: step.id, index: stepIndex + 1 })}>↓</button>
+              <button type="button" className="k-btn xs ghost" aria-label="Move the step earlier" disabled={stepIndex === 0} onClick={() => moveStep(step.id, stepIndex, stepIndex - 1)}>↑</button>
+              <button type="button" className="k-btn xs ghost" aria-label="Move the step later" disabled={stepIndex === project.steps.length - 1} onClick={() => moveStep(step.id, stepIndex, stepIndex + 1)}>↓</button>
               <span className="sp" />
               <button
                 type="button"
@@ -168,5 +190,67 @@ function StepLines({ initial, onCommit }: { initial: string; onCommit: (ranges: 
         if (event.key === "Enter") apply();
       }}
     />
+  );
+}
+
+/** The walkthrough in order: click picks a step, drag (or Alt+arrow on a row) reorders. */
+function StepList({ steps, pickedId, onPick, onMove }: { steps: readonly CodeStep[]; pickedId: string | null; onPick: (id: string, file: string) => void; onMove: (from: number, to: number) => void }) {
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [over, setOver] = useState<number | null>(null);
+  if (steps.length === 0) return null;
+  return (
+    <ol className="cpe-steplist" aria-label="Walkthrough steps">
+      {steps.map((s, i) => (
+        <li
+          key={s.id}
+          className={`${s.id === pickedId ? "on " : ""}${over === i && dragging !== null && dragging !== i ? "over" : ""}`}
+          draggable
+          onDragStart={(event) => {
+            setDragging(i);
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", String(i));
+          }}
+          onDragOver={(event) => {
+            if (dragging === null) return;
+            event.preventDefault();
+            setOver(i);
+          }}
+          onDragLeave={() => setOver((was) => (was === i ? null : was))}
+          onDrop={(event) => {
+            event.preventDefault();
+            if (dragging !== null && dragging !== i) onMove(dragging, i);
+            setDragging(null);
+            setOver(null);
+          }}
+          onDragEnd={() => {
+            setDragging(null);
+            setOver(null);
+          }}
+        >
+          <button
+            type="button"
+            aria-pressed={s.id === pickedId}
+            onClick={() => onPick(s.id, s.file)}
+            onKeyDown={(event) => {
+              event.stopPropagation();
+              if (event.altKey && event.key === "ArrowUp" && i > 0) {
+                event.preventDefault();
+                onMove(i, i - 1);
+              } else if (event.altKey && event.key === "ArrowDown" && i < steps.length - 1) {
+                event.preventDefault();
+                onMove(i, i + 1);
+              }
+            }}
+          >
+            <i aria-hidden="true">⠿</i>
+            <span className="n">{i + 1}</span>
+            <span className="t">{s.text}</span>
+            <small>
+              {baseName(s.file)} {rangesLabel(s.ranges)}
+            </small>
+          </button>
+        </li>
+      ))}
+    </ol>
   );
 }

@@ -9,9 +9,11 @@ import { nextStepId, stepsThatNameAny, type ProjectCommand } from "../../../lib/
 import { CLOSED_UI, setCodebaseUi, useCodebaseUi } from "../../../lib/codeProject/editorUi";
 import { baseName, fileLineCount, findFile, folderOf, MAX_BYTES, MAX_FILES, pathProblem, projectBytes, type CodeProject } from "../../../lib/codeProject/model";
 import { rangesLabel } from "../../../lib/codeProject/ranges";
+import { stepFromLines, stepIdAt } from "../../../lib/codeProject/steps";
 import type { TreeRow } from "../../../lib/codeProject/tree";
 import { CodeArea } from "./CodeArea";
 import { FileTree } from "./FileTree";
+import { ReplacePanel } from "./ReplacePanel";
 import { TitleField } from "./TitleField";
 import type { RunResult } from "./useCodebase";
 
@@ -33,6 +35,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
   const [folders, setFolders] = useState<readonly string[]>([]);
   const [tabs, setTabs] = useState<readonly string[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
+  const [replacing, setReplacing] = useState(false);
 
   const activePath = findFile(project, ui.activePath ?? "")?.path ?? project.entry ?? project.files[0]?.path ?? null;
   const file = activePath ? findFile(project, activePath) : undefined;
@@ -138,12 +141,8 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
   };
 
   const addStep = () => {
-    if (!file) return;
-    const { fromLine, toLine } = ui.cursor;
-    const lines = fileLineCount(file);
-    const ranges = [[Math.min(fromLine, lines), Math.min(toLine, lines)] as const];
-    const id = nextStepId(project.steps);
-    if (dispatch({ type: "addStep", id, file: file.path, ranges, text: "Describe what happens here." })) setCodebaseUi({ stepId: id });
+    const command = file ? stepFromLines(project, file.path, ui.cursor) : null;
+    if (command && dispatch(command)) setCodebaseUi({ stepId: stepIdAt(project.steps.length) });
   };
 
   const bytes = projectBytes(project);
@@ -153,13 +152,18 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
   return (
     <NodeViewWrapper className="nv-dir nv-codebase" data-drag-handle="">
       <div
-        className="cpe cp"
+        className={`cpe cp${replacing ? " finding" : ""}`}
         contentEditable={false}
         onKeyDown={(event) => {
           // The editor beneath must not act on keys typed here; undo and redo, which it would, are still its own.
           event.stopPropagation();
           const mod = event.metaKey || event.ctrlKey;
           const key = event.key.toLowerCase();
+          if (mod && event.shiftKey && key === "h") {
+            event.preventDefault();
+            setReplacing(true);
+            return;
+          }
           if (!mod || (key !== "z" && key !== "y")) return;
           if (event.target instanceof HTMLInputElement && event.target.classList.contains("cpe-path-in")) return;
           event.preventDefault();
@@ -179,12 +183,25 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
           <span className="cpe-pill">{project.files.length} {project.files.length === 1 ? "file" : "files"}</span>
           {entry && <span className="cpe-pill run">▶ {entry}</span>}
           <span className="sp" />
+          <button type="button" className="k-btn xs ghost" aria-label="Find and replace" aria-pressed={replacing} data-tip={`Find and replace (${/Mac/.test(navigator.platform) ? "⌘⇧H" : "Ctrl+Shift+H"})`} onClick={() => setReplacing(!replacing)}>Replace</button>
           <button type="button" className="k-btn xs ghost" aria-label="Delete block" data-tip="Delete block" onClick={() => {
             const pos = getPos();
             if (typeof pos === "number") editor.chain().focus().deleteRange({ from: pos, to: pos + node.nodeSize }).run();
           }}>⌫</button>
         </div>
         <div className="cp-body">
+          {replacing && (
+            <ReplacePanel
+              project={project}
+              onClose={() => setReplacing(false)}
+              onOpenFile={open}
+              onApply={(commands, count, files) => {
+                if (!dispatch(commands)) return false;
+                showUndoToast(`Replaced ${count} ${count === 1 ? "hit" : "hits"} in ${files} ${files === 1 ? "file" : "files"}`, undo);
+                return true;
+              }}
+            />
+          )}
           <div className="cp-tree">
             <FileTree
               project={project}
@@ -221,6 +238,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
                   onCursor={(cursor) => setCodebaseUi({ cursor })}
                   onUndo={undo}
                   onRedo={redo}
+                  onReplace={() => setReplacing(true)}
                   language={languageFor(file.path, file.language)}
                   marks={{ highlight: file.highlight, ins: file.ins, del: file.del, lit: step?.file === file.path ? step.ranges : [] }}
                 />
