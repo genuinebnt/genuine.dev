@@ -45,6 +45,27 @@ const checks = [
     await page.keyboard.press("Escape");
     await page.getByRole("dialog", { name: "Search" }).waitFor({ state: "detached", timeout: 5000 });
   }],
+  ["the search palette at 390px closes from its own button, with no keyboard", async (page) => {
+    await page.goto(base + "/");
+    await page.evaluate(() => window.dispatchEvent(new Event("open-cmdk")));
+    const dialog = page.getByRole("dialog", { name: "Search" });
+    await dialog.waitFor({ timeout: 5000 });
+    const box = await dialog.getByRole("button", { name: "Close search" }).boundingBox();
+    assert(box && box.width >= 44 && box.height >= 44, `close button is ${box?.width}x${box?.height}, under the 44px touch target`);
+    await dialog.getByRole("button", { name: "Close search" }).tap();
+    await dialog.waitFor({ state: "detached", timeout: 5000 });
+  }],
+  ["the graph at 390px fills the page width and keeps its controls inside the canvas", async (page) => {
+    await page.goto(base + "/graph");
+    const canvas = page.locator(".gr-wrap");
+    await canvas.waitFor({ timeout: 10000 });
+    const frame = await canvas.boundingBox();
+    assert(frame && frame.width >= PHONE.width - 40, `the graph canvas is ${frame?.width}px wide on a ${PHONE.width}px screen`);
+    const controls = await page.locator(".gr-ctl").boundingBox();
+    assert(controls && controls.x >= frame.x && controls.x + controls.width <= frame.x + frame.width, "the zoom controls spill out of the canvas");
+    const buttons = await page.locator(".gr-ctl button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().right));
+    assert(buttons.every((right) => right <= controls.x + controls.width), "a zoom control sits outside its pill");
+  }],
   ["page size and high contrast persist across a reload", async (page) => {
     await page.goto(base + "/");
     await page.keyboard.press("Control+Shift+L");

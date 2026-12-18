@@ -154,6 +154,8 @@
 @media (max-width: 900px) {
   .gr-wrap { height: 520px; min-height: 0; }
   .gr-legend, .gr-keys, .gmini { display: none; }
+  // The minimap's room is not needed once it is hidden: the controls centre on the canvas and may use its width.
+  .gr-ctl { inset-inline-start: 50%; max-width: calc(100% - 24px); }
   .gr-lay > .ly-cp { order: -1; }
 
   // The left column is a drawer opened from the bar above the page (anneal's pattern).

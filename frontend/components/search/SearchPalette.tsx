@@ -64,6 +64,14 @@ function withSearchMarks(href: string, typed: string): string {
   return `${href}${href.includes("?") ? "&" : "?"}hl=${encodeURIComponent(typed.trim())}`;
 }
 
+function CloseIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+      <path d="M4 4l8 8M12 4l-8 8" />
+    </svg>
+  );
+}
+
 function SearchIcon() {
   return (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
@@ -282,6 +290,21 @@ export default function SearchPalette() {
     inputRef.current?.focus();
   }, [state.open, pathname]);
 
+  // A phone's keyboard shrinks the visual viewport but not `100dvh` (iOS), so the palette is sized by the
+  // visible height: its results scroll above the keyboard instead of hiding under it.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!state.open || !viewport) return;
+    const root = document.documentElement.style;
+    const update = () => root.setProperty("--sp-vv-height", `${viewport.height}px`);
+    update();
+    viewport.addEventListener("resize", update);
+    return () => {
+      viewport.removeEventListener("resize", update);
+      root.removeProperty("--sp-vv-height");
+    };
+  }, [state.open]);
+
   // Pages read are the palette's "Recent" before anything is typed, however the reader got there.
   useEffect(() => {
     const slug = readableSlug(pathname);
@@ -482,7 +505,10 @@ export default function SearchPalette() {
             spellCheck={false}
           />
           <span className="sp-ct">{countText}</span>
-          <kbd>esc</kbd>
+          <button type="button" className="sp-x" aria-label="Close search" onClick={close}>
+            <kbd>esc</kbd>
+            <CloseIcon />
+          </button>
         </div>
         <div className="sp-scope" role="tablist" aria-label="Search in">
           {tabs.map((tab) => (
