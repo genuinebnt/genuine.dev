@@ -222,11 +222,21 @@ export default function Header() {
   // A page that picks its view itself (the wiki's Recently changed) names its tab; otherwise the URL decides.
   const current = tabs.find((tab) => tab.label === place?.tab) ?? activeTab(tabs, pathname);
 
-  // On a phone tier two scrolls sideways; keep the current tab in view.
+  // On a phone tier two scrolls sideways; keep the current tab in view. Counts arrive after the first paint and the
+  // mono font swaps in later, and both widen the tabs, so the tab is revealed again once each has landed.
+  const tabsSignature = tabs.map((tab) => `${tab.label}:${tab.count ?? ""}`).join("|");
   useEffect(() => {
     if (!window.matchMedia(PHONE_QUERY).matches) return;
-    document.querySelector(".hd-t2 .hd-tabs a.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [current?.href]);
+    let stale = false;
+    const reveal = () => {
+      if (!stale) document.querySelector(".hd-t2 .hd-tabs a.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    };
+    reveal();
+    void document.fonts.ready.then(reveal);
+    return () => {
+      stale = true;
+    };
+  }, [current?.href, tabsSignature]);
 
   const pills: AreaPill[] = admin
     ? (Object.keys(ADMIN_AREAS) as AdminArea[]).map((id) => ({

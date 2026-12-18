@@ -70,7 +70,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
         <div className="topic-hero-acts">
           {next ? (
             <Link className="k-btn go" href={postPath(next.slug)}>
-              {readCount > 0 ? "Continue" : "Start"} with {next.title}
+              <span className="k-btn-label">{readCount > 0 ? "Continue" : "Start"} with {next.title}</span>
             </Link>
           ) : (
             <Link className="k-btn go" href={writingHref}>

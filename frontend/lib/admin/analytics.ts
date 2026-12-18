@@ -215,13 +215,18 @@ export function formatBytes(bytes: number): string {
   return `${value < 10 && unit > 0 ? value.toFixed(1).replace(/\.0$/, "") : Math.round(value)} ${BYTE_UNITS[unit]}`;
 }
 
-/** "2 d", "5 h", "12 min": how long ago `since` was, rounded down to its largest unit. */
-export function shortDuration(since: Date, now: Date): string {
-  const minutes = Math.max(0, Math.floor((now.getTime() - since.getTime()) / 60_000));
+/** "2 d", "5 h", "12 min": a span of time rounded down to its largest unit. */
+export function shortSpan(milliseconds: number): string {
+  const minutes = Math.max(0, Math.floor(milliseconds / 60_000));
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours} h`;
   return `${Math.floor(hours / 24)} d`;
+}
+
+/** How long ago `since` was, as `shortSpan`. */
+export function shortDuration(since: Date, now: Date): string {
+  return shortSpan(now.getTime() - since.getTime());
 }
 
 /** A topic key as a label: "distributed" → "Distributed". */

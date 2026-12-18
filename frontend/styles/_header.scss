@@ -200,7 +200,7 @@ html.focus-mode .hd-prog { opacity: 0; }
   small { flex: none; font: 500 10px var(--mono); color: var(--dim); }
 }
 .thp-acs {
-  display: flex; gap: 8px;
+  display: flex; flex-wrap: wrap; gap: 10px 8px;
   button {
     width: 28px; height: 28px; border-radius: 50%; background: var(--sw);
     box-shadow: inset 0 0 0 2px color-mix(in oklab, #000 18%, transparent);
