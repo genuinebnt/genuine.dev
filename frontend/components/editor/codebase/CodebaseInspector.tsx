@@ -57,7 +57,7 @@ export function CodebaseInspector({ source, commit }: { source: string; commit: 
 
       <div className="k-fld">
         <span className="k-fld-l cpe-steps-head">
-          {step ? `Step ${stepIndex + 1} of ${project.steps.length}` : `Steps · ${project.steps.length}`}
+          Steps · {project.steps.length}
           <button type="button" className="k-btn xs" disabled={project.files.length === 0} onClick={addStepFromLines}>
             + Step from lines
           </button>
@@ -70,6 +70,7 @@ export function CodebaseInspector({ source, commit }: { source: string; commit: 
         />
         {step && stepFile ? (
           <div className="cpe-step">
+            <span className="cpe-step-lab">Step {stepIndex + 1} of {project.steps.length}</span>
             <div className="cpe-step-row">
               <Select
                 ariaLabel="File the step points at"
