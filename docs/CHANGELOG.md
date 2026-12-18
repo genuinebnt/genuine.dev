@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Agent: deterministic tool hooks and a secret scrubber (plan §26, §24)
+- `agent-runtime::hooks`: `Hook` with `before_tool` (allow or block) and `after_tool` (deliver, revise or withhold), registered in code with `Tools::with_hooks`; the model cannot add or remove them and a hook can see only the call or result in front of it, so none can change role, policy or limits. When hooks disagree the most restrictive answer wins whatever the registration order (checked over all 120 orderings of five hooks).
+- Built-ins: `Scrubber` masks known secret values anywhere in a tool result (secrets under eight characters are ignored), `LengthLimit` withholds a result with too much text. The assistant registers the scrubber with the provider key: a test shows a secret a tool returns reaches neither the model nor the stored log.
+- Not built: before-model, after-model, on-proposal and on-stop points, an audit hook, a log record for each hook decision, scrubbing of model text and traces.
+
 ## 2026-12-18 — Agent: skills and prompt segments as registrable content (plan §3, §36, §54)
 - Ports `SkillSource` and `PromptSource` hand the library raw named texts; the library ships none. `agent-spec` reads and checks them: a skill needs strict front matter (name, description, optional tools), a size under 16 KB, a Verification section and only tools the host registered; a prompt segment has a kind (system, style, task) and `{{placeholders}}` that must be ones the host provides. Every problem in a text is reported at once, and each text carries a content-hash version a run can record.
 - `agent-runtime::catalogue` loads and checks every entry at startup and refuses to start on any problem, naming all of them (a name that disagrees with its file, a duplicate, an unknown tool or placeholder). Prompts compose in a fixed order (system, style, task, then by name) so the same choice gives the same text for the prompt cache.

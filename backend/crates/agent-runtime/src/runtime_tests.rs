@@ -1052,3 +1052,104 @@ async fn with_a_ledger_a_call_that_finished_before_the_crash_is_not_repeated_whe
     assert_eq!(finished.run.state, RunState::Done);
     assert_eq!(tool_result_parts(&finished.messages)[0].1["proposal"], 1);
 }
+
+#[tokio::test]
+async fn a_hook_that_blocks_stops_the_tool_from_running_and_the_model_hears_why() {
+    struct NoSearching;
+    impl crate::hooks::Hook for NoSearching {
+        fn name(&self) -> &str {
+            "no-search"
+        }
+        fn before_tool(&self, _call: &ToolCall) -> crate::hooks::Gate {
+            crate::hooks::Gate::Block("searching is off today".into())
+        }
+    }
+    let runs = Arc::new(AtomicUsize::new(0));
+    let seen = runs.clone();
+    let tool: Arc<dyn Tool> = Arc::new(FnTool::new(
+        descriptor("read_post", EffectClass::Read, Site::Server),
+        move |_| {
+            seen.fetch_add(1, Ordering::SeqCst);
+            Ok(ToolOutput::content(json!({})))
+        },
+    ));
+    let tools =
+        tools(vec![tool]).with_hooks(crate::hooks::Hooks::new().with(Arc::new(NoSearching)));
+    let config = config(&tools, Limits::default());
+    let runtime = runtime(
+        tools,
+        ScriptedModel::new([
+            answer("", vec![call("c1", "read_post", json!({}))]),
+            answer("done", vec![]),
+        ]),
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("runs");
+
+    assert_eq!(runs.load(Ordering::SeqCst), 0, "the tool never ran");
+    let result = tool_result_parts(&finished.messages)[0].1.clone();
+    assert!(
+        result["message"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("no-search: searching is off today"),
+        "{result}"
+    );
+}
+
+#[tokio::test]
+async fn the_scrubber_keeps_a_secret_out_of_what_the_model_and_the_log_receive() {
+    let tool: Arc<dyn Tool> = Arc::new(FnTool::new(
+        descriptor("read_post", EffectClass::Read, Site::Server),
+        |_| {
+            Ok(ToolOutput::content(
+                json!({"text": "the key is sk-live-12345678"}),
+            ))
+        },
+    ));
+    let hooks = crate::hooks::Hooks::new().with(Arc::new(crate::hooks::Scrubber::new([
+        "sk-live-12345678".to_owned(),
+    ])));
+    let tools = tools(vec![tool]).with_hooks(hooks);
+    let config = config(&tools, Limits::default());
+    let store = Arc::new(InMemoryRunStore::new());
+    let runtime = runtime(
+        tools,
+        ScriptedModel::new([
+            answer("", vec![call("c1", "read_post", json!({}))]),
+            answer("done", vec![]),
+        ]),
+        store.clone(),
+        ScriptedAdmission::default(),
+    );
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("runs");
+
+    let result = tool_result_parts(&finished.messages)[0].1.clone();
+    assert_eq!(result["text"], "the key is [secret]");
+    let logged = serde_json::to_string(&store.load(run_id()).await.expect("log")).expect("json");
+    assert!(
+        !logged.contains("sk-live-12345678"),
+        "the secret reached the log"
+    );
+}

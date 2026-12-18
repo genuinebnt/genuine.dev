@@ -10,6 +10,7 @@ use agent_ports::{
     Admission, Admit, BoxFuture, ChunkSink, Clock, ModelError, ModelPort, ModelRequest,
     ModelResponse,
 };
+use agent_runtime::hooks::{Hooks, Scrubber};
 use agent_runtime::{Runtime, Tools};
 use agent_spec::{AgentSpec, Tier};
 use agent_store_postgres::PgRunStore;
@@ -19,6 +20,7 @@ use super::site_pack;
 use crate::app::ports::AiUsage;
 use crate::domain::{AiFeature, AiSettings};
 use crate::error::AppError;
+use crate::infra::ai::resolve_api_key;
 use crate::infra::ai_usage::{self, CallKind};
 
 /// Verbs no tool name may start with: the app never gives the assistant these (docs/AGENT-COMPANION.md §8).
@@ -217,7 +219,9 @@ pub async fn assemble(
         RESERVED_VERBS,
     )
     .map_err(|error| config_error("tools", error))?
-    .with_ledger(Arc::new(super::ledger(pool.clone())));
+    .with_ledger(Arc::new(super::ledger(pool.clone())))
+    // The provider key is the secret this host holds; no tool result may carry it to the model or the log (plan §24).
+    .with_hooks(Hooks::new().with(Arc::new(Scrubber::new(resolve_api_key(settings)))));
     let pack = PackManifest::from_toml(site_pack::PACK_TOML)
         .map_err(|error| config_error("pack", error))?;
     let packs = PackSet::compose(vec![pack], &site_pack::provided_capabilities())

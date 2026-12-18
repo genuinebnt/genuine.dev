@@ -533,6 +533,7 @@ agent can ask for.
 policy (§13) knows a run has seen it, so proposals made after it carry that provenance on the card.
 
 - [ ] P1 Scrubber hook on stored steps and traces (provider key is the first secret)
+  - *2026-12-18 partial, not ticked:* the scrubber runs on tool results before they reach the model and the log (test: a secret returned by a tool is in neither); model text, user messages, traces and the Settings → AI trace view are not scrubbed yet, and there is no multi-pattern matcher (it is a plain replace, fine for a handful of secrets).
 - [ ] P1 Test corpus: known key formats, split across chunks, in tool results; zero leaks in stored steps
 - [ ] P5 `CredentialBroker` port and adapter over sealed settings; per-tool scopes
 - [ ] P5 MCP server tokens: hashed, scoped, expiring, revocable, shown once
@@ -577,6 +578,7 @@ truncate, validate, audit, count). The model cannot add or remove them. **Errors
 Retries are safe because of the ledger (§22).
 
 - [ ] P1 Hook points and registration; scrub, truncate, audit hooks
+  - *2026-12-18 partial, not ticked:* `agent-runtime::hooks` has the `Hook` trait with two points, `before_tool` (allow or block) and `after_tool` (deliver, revise or withhold), registered with `Tools::with_hooks`; built-ins `Scrubber` (masks known secrets in any string of a result) and `LengthLimit` (withholds an over-long result; it withholds rather than truncates). No before-model, after-model, on-proposal or on-stop points and no audit hook yet. The assistant registers the scrubber with the provider key.
 - [ ] P1 Error classes, retry policy, repair limit
 - [ ] P1 Test: retries use the ledger; repair stops after two tries
 - [ ] P4 Fallback model per role
@@ -2392,6 +2394,7 @@ Asked on 2026-12-18. Findings, sources and verdicts are in [AGENT-REFERENCES.md]
 - [ ] P1 Log-consistency check on resume: refuse a log with a result for a call that was never made (R3)
 - [ ] P1 Test that no event or hook result can change role, policy or limits (R6)
 - [ ] P1 Hook results combine by "most restrictive wins" in a fixed order; property test over every ordering; a once-per-batch hook point; every hook mutation is written to the log (D1, R15)
+  - *2026-12-18 partial, not ticked:* a block beats allow and a withhold beats a revision, with reasons sorted so the message cannot depend on registration order; an exhaustive test over all 120 orderings of five hooks (not a random property test) checks the verdicts agree. No once-per-batch point, and hook decisions are shown to the model as data but have no log record of their own.
 - [ ] P1 Result seam on tool hooks: deliver, revise or withhold; warning level for low severity; Luhn-checked card numbers in the scrubber (R11)
 - [ ] P1 `docs/AGENT-INVARIANTS.md`: numbered invariants, each citing the test that proves it; a CI script fails when a cited test is missing (R9)
 - [ ] P1 `give_up(reason)` built-in result with its own stop reason (R14)

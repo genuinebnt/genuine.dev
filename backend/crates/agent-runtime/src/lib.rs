@@ -8,6 +8,7 @@
 #![deny(missing_docs)]
 
 pub mod catalogue;
+pub mod hooks;
 pub mod hub;
 
 use std::collections::{BTreeMap, VecDeque};
@@ -38,6 +39,7 @@ pub struct Tools {
     by_name: BTreeMap<ToolName, Arc<dyn Tool>>,
     registry: Registry,
     ledger: Option<Arc<dyn Ledger>>,
+    hooks: hooks::Hooks,
 }
 
 impl Tools {
@@ -55,7 +57,15 @@ impl Tools {
             by_name,
             registry,
             ledger: None,
+            hooks: hooks::Hooks::new(),
         })
+    }
+
+    /// Registers the deterministic hooks that run around every server tool call (plan §26).
+    #[must_use]
+    pub fn with_hooks(mut self, hooks: hooks::Hooks) -> Self {
+        self.hooks = hooks;
+        self
     }
 
     /// Puts the side-effect ledger in front of every tool with an effect: a retry, a resume or a replay then answers
@@ -455,6 +465,16 @@ where
                 return (call, Err(error));
             };
             let descriptor = tool.descriptor();
+            if let hooks::Gate::Block(reason) = self.tools.hooks.before_tool(&call) {
+                let error = ToolError {
+                    class: ToolErrorClass::Failed,
+                    message: format!(
+                        "{} was blocked by a hook ({reason}), so it did not run",
+                        call.tool
+                    ),
+                };
+                return (call, Err(error));
+            }
             let context = ToolContext {
                 run,
                 call: call.id.clone(),
@@ -499,7 +519,20 @@ where
             // A tool that panics must fail its own call, not the run or the request around it.
             let guarded = AssertUnwindSafe(tool.call(context, call.args.clone())).catch_unwind();
             let result = match tokio::time::timeout(limit, guarded).await {
-                Ok(Ok(result)) => result.and_then(|output| within_cap(output, descriptor)),
+                Ok(Ok(result)) => result
+                    .and_then(|output| within_cap(output, descriptor))
+                    .and_then(|output| {
+                        self.tools
+                            .hooks
+                            .after_tool(&call, output)
+                            .map_err(|reason| ToolError {
+                                class: ToolErrorClass::Failed,
+                                message: format!(
+                                    "the result of {} was withheld by a hook ({reason})",
+                                    call.tool
+                                ),
+                            })
+                    }),
                 Ok(Err(_panic)) => Err(ToolError {
                     class: ToolErrorClass::Failed,
                     message: format!("{} panicked", call.tool),
