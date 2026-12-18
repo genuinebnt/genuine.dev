@@ -42,8 +42,8 @@ async fn run<E: Executor>(
     if !is_authorized(&headers, &state.token) {
         return refuse(StatusCode::UNAUTHORIZED, "unauthorized");
     }
-    if request.code.trim().is_empty() || request.code.len() > state.max_code_bytes {
-        return refuse(StatusCode::BAD_REQUEST, "code is empty or too long");
+    if let Some(message) = request_problem(&request, state.max_code_bytes) {
+        return refuse(StatusCode::BAD_REQUEST, message);
     }
     let Ok(slot) = state.slots.clone().try_acquire_owned() else {
         return refuse(
@@ -71,6 +71,19 @@ async fn run<E: Executor>(
         Body::from_stream(lines),
     )
         .into_response()
+}
+
+/// Why a request cannot run: a block needs some source within the limit; a project needs files that
+/// pass `Project::problem` and no loose `code` beside them.
+fn request_problem(request: &RunRequest, max_code_bytes: usize) -> Option<&'static str> {
+    match &request.project {
+        Some(_) if !request.code.is_empty() => Some("send either code or a project, not both"),
+        Some(project) => project.problem(),
+        None if request.code.trim().is_empty() || request.code.len() > max_code_bytes => {
+            Some("code is empty or too long")
+        }
+        None => None,
+    }
 }
 
 fn refuse(status: StatusCode, message: &str) -> Response {
@@ -230,5 +243,29 @@ mod tests {
         assert!(constant_time_eq(b"abc", b"abc"));
         assert!(!constant_time_eq(b"abc", b"abd"));
         assert!(!constant_time_eq(b"abc", b"abcd"));
+    }
+
+    #[test]
+    fn a_request_is_either_code_or_a_project_and_a_project_must_be_sound() {
+        let project = |entry: &str| crate::project::Project {
+            entry: entry.to_owned(),
+            files: vec![crate::project::ProjectFile {
+                path: "main.py".to_owned(),
+                content: "print(1)".to_owned(),
+            }],
+        };
+        let request = |code: &str, project: Option<crate::project::Project>| RunRequest {
+            language: crate::language::Language::Python,
+            code: code.to_owned(),
+            project,
+        };
+        assert_eq!(request_problem(&request("print(1)", None), 100), None);
+        assert!(request_problem(&request("", None), 100).is_some());
+        assert_eq!(
+            request_problem(&request("", Some(project("main.py"))), 100),
+            None
+        );
+        assert!(request_problem(&request("print(1)", Some(project("main.py"))), 100).is_some());
+        assert!(request_problem(&request("", Some(project("../main.py"))), 100).is_some());
     }
 }

@@ -8,8 +8,8 @@ use axum::body::Body;
 use axum::extract::State;
 use axum::http::{HeaderMap, header};
 use axum::response::Response;
-use render::runnable_code_blocks;
-use runner::{Language, RunRequest};
+use render::{RunnableSource, runnable_sources};
+use runner::{Language, Project, ProjectFile, RunRequest};
 use serde::Deserialize;
 
 use crate::api::ApiError;
@@ -78,16 +78,47 @@ pub async fn run_block(
         .map_err(|_| ApiError::Internal)
 }
 
-/// The code to run for the `block`-th runnable block of `markdown`.
+/// What to run for the `block`-th runnable block or project of `markdown`.
 fn request_for_block(markdown: &str, block: usize) -> Result<RunRequest, ApiError> {
-    let blocks = runnable_code_blocks(markdown);
-    let block = blocks.into_iter().nth(block).ok_or(ApiError::NotFound)?;
-    let language = Language::from_fence_token(&block.language)
-        .ok_or_else(|| ApiError::BadRequest(format!("{} blocks can't be run", block.language)))?;
-    Ok(RunRequest {
-        language,
-        code: block.code,
-    })
+    let source = runnable_sources(markdown)
+        .into_iter()
+        .nth(block)
+        .ok_or(ApiError::NotFound)?;
+    match source {
+        RunnableSource::Block(block) => {
+            let language = Language::from_fence_token(&block.language).ok_or_else(|| {
+                ApiError::BadRequest(format!("{} blocks can't be run", block.language))
+            })?;
+            Ok(RunRequest {
+                language,
+                code: block.code,
+                project: None,
+            })
+        }
+        RunnableSource::Project(project) => {
+            let language = Language::from_fence_token(&project.language).ok_or_else(|| {
+                ApiError::BadRequest(format!("{} projects can't be run", project.language))
+            })?;
+            let project = Project {
+                entry: project.entry,
+                files: project
+                    .files
+                    .into_iter()
+                    .map(|(path, content)| ProjectFile { path, content })
+                    .collect(),
+            };
+            if let Some(problem) = project.problem() {
+                return Err(ApiError::BadRequest(format!(
+                    "This project can't be run: {problem}."
+                )));
+            }
+            Ok(RunRequest {
+                language,
+                code: String::new(),
+                project: Some(project),
+            })
+        }
+    }
 }
 
 #[cfg(test)]
@@ -101,6 +132,37 @@ mod tests {
         let request = request_for_block(PAGE, 0).expect("runnable");
         assert_eq!(request.language, Language::Python);
         assert_eq!(request.code, "print('first')");
+    }
+
+    const WITH_PROJECT: &str = concat!(
+        "```py run=\"true\"\nprint('first')\n```\n\n",
+        ":::codebase \"q\"\n",
+        "```py filename=\"app/main.py\" run=\"true\"\nfrom helper import f\n```\n",
+        "```py filename=\"app/helper.py\"\ndef f(): pass\n```\n",
+        ":::\n",
+    );
+
+    #[test]
+    fn a_project_counts_once_and_runs_with_all_its_files() {
+        let request = request_for_block(WITH_PROJECT, 1).expect("runnable");
+        assert_eq!(request.language, Language::Python);
+        assert!(request.code.is_empty());
+        let project = request.project.expect("a project request");
+        assert_eq!(project.entry, "app/main.py");
+        assert_eq!(project.files.len(), 2);
+        assert!(matches!(
+            request_for_block(WITH_PROJECT, 2),
+            Err(ApiError::NotFound)
+        ));
+    }
+
+    #[test]
+    fn a_project_in_an_unsupported_language_is_refused() {
+        let md = ":::codebase \"q\"\n```sql filename=\"a.sql\" run=\"true\"\nselect 1\n```\n```sql filename=\"b.sql\"\nselect 2\n```\n:::\n";
+        assert!(matches!(
+            request_for_block(md, 0),
+            Err(ApiError::BadRequest(_))
+        ));
     }
 
     #[test]

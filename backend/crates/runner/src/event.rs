@@ -3,12 +3,16 @@
 use serde::{Deserialize, Serialize};
 
 use crate::language::Language;
+use crate::project::Project;
 
 /// What to run. The API fills it from a published post, never from a reader's keystrokes.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RunRequest {
     pub language: Language,
+    /// A single block's source. Empty for a project, which carries its files in `project`.
     pub code: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<Project>,
 }
 
 /// One line of the NDJSON response. `Finished` or `Failed` always comes last.

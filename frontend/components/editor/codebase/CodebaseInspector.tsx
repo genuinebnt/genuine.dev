@@ -5,6 +5,7 @@ import { Select } from "@/components/ui/Select";
 import { setCodebaseUi, useCodebaseUi } from "../../../lib/codeProject/editorUi";
 import { baseName, byteLength, findFile, MAX_BYTES, MAX_FILES, projectBytes, type CodeStep } from "../../../lib/codeProject/model";
 import { checkProject } from "../../../lib/codeProject/problems";
+import { canRunFile, runBlocker, suggestedEntry } from "../../../lib/codeProject/runnable";
 import { parseRanges, rangesLabel, type LineRange } from "../../../lib/codeProject/ranges";
 import { indexAfterMove, stepFromLines, stepIdAt } from "../../../lib/codeProject/steps";
 import { fileKind } from "../../../lib/codeProject/tree";
@@ -114,6 +115,31 @@ export function CodebaseInspector({ source, commit }: { source: string; commit: 
         ) : (
           <span className="k-help">Pick a step under the code, or select lines and add one. Each step points readers at lines and says what to look at.</span>
         )}
+      </div>
+
+      <div className="k-fld">
+        <span className="k-fld-l">Run</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={project.entry !== null}
+          className="k-switch"
+          disabled={runBlocker(project) !== null}
+          onClick={() => dispatch({ type: "setEntry", path: project.entry === null ? suggestedEntry(project, ui.activePath) : null })}
+        >
+          <span className="k-track" />
+          Readers can run it
+        </button>
+        {project.entry !== null && (
+          <Select
+            ariaLabel="Entry file"
+            mono
+            value={project.entry}
+            options={project.files.filter(canRunFile).map((file) => ({ value: file.path, label: `entry · ${file.path}` }))}
+            onChange={(path) => dispatch({ type: "setEntry", path })}
+          />
+        )}
+        <span className="k-help">{runBlocker(project) ?? "Runs in a sandbox with no network. A reader's edits are never run, only what you published."}</span>
       </div>
 
       <div className="k-fld">

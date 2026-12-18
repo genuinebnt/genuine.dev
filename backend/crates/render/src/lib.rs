@@ -11,7 +11,10 @@ pub mod project;
 mod types;
 pub mod uploads;
 
-pub use html::{MarkdownRenderer, RENDERER_VERSION, code_blocks, runnable_code_blocks};
+pub use html::{
+    MarkdownRenderer, RENDERER_VERSION, RunnableProject, RunnableSource, code_blocks,
+    runnable_sources,
+};
 pub use types::{
     CodeBlock, Diagnostic, LinkTarget, LinkTargets, NoLinkTargets, Rendered, Renderer, WikiLinkRef,
 };

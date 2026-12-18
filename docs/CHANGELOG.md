@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-18 — Code projects: Run for projects (step CP5)
+- **A project runs as one unit.** `render::runnable_sources` (replaces `runnable_code_blocks`) gives `Block` or `Project`; a `:::codebase` with exactly one `run="true"` file counts once among runnable blocks and draws a `▶ Run` button in its header (`data-run`, `.cp-run`). More than one entry, or none, is view only. `RENDERER_VERSION` is 10, so stored HTML is redrawn.
+- **Runner.** `RunRequest` may carry `project { entry, files }` (code xor project); the files go in as a ustar archive on stdin (`runner::project`, validated: 1–24 files, 64 KB, `[A-Za-z0-9._/-]`, no `..`, no duplicates, entry present) and the script extracts it onto the container's tmpfs and runs the entry (Rust with `rustc --edition 2024`, Python, Node, shell, Go with or without `go.mod`). Same container flags and limits as a single block. Unit tests: tar extracted with system `tar`, validation, the script per language, the service refusing a request with both or neither; two Docker tests (`#[ignore]`, CI runs them).
+- **API.** `POST /api/run {slug, block}` resolves a project from the published Markdown; an unsupported language or invalid project answers 400 "This project can't be run: …".
+- **Reader and editor.** `activateRunnableBlocks` finds the frame with `.cb, .cp`; the output panel is styled under `.cp`. "Readers can run it" is a switch in the block header and the Block tab (`lib/codeProject/runnable.ts`, with an Entry select), disabled with a reason when no file is a runnable language.
+- Docs: RUNNABLE-CODE.md "Code projects", IMPROVEMENT-PLAN CP5 ticked, CODEBASE.md. A real run needs the owner to enable the runner (N1); not run against Docker here.
+
 ## 2026-12-18 — Code projects: the selection bubble (CP3d, last part)
 - Selecting lines in the code area shows the board's bubble (`cpe-bub`): **+ Step from lines a–b** and **Highlight** (or **Remove highlight** when the lines are already lit; `toggleLines` in `ranges.ts` merges and splits ranges). It sits above the first line, below the last when that would leave the area. One undo step each.
 

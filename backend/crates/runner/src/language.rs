@@ -105,6 +105,24 @@ impl Language {
         }
     }
 
+    /// The shell command that runs a project from its unpacked folder (the working directory), starting at
+    /// `entry`. Paths are `./`-prefixed so a name that starts with `-` is never read as an option, and
+    /// they hold only `[A-Za-z0-9._/-]` (checked by `Project::problem`), so nothing needs quoting.
+    pub fn project_command(self, entry: &str, entry_dir: &str) -> String {
+        match self {
+            Language::Rust => {
+                format!("rustc --edition 2024 -o /tmp/main ./{entry} && exec /tmp/main")
+            }
+            Language::Python => format!("exec python3 ./{entry}"),
+            Language::JavaScript => format!("exec node ./{entry}"),
+            // With a go.mod the folder is a package; without one only the entry file is compiled.
+            Language::Go => format!(
+                "if [ -f go.mod ]; then exec go run ./{entry_dir}; else exec go run ./{entry}; fi"
+            ),
+            Language::Shell => format!("exec bash ./{entry}"),
+        }
+    }
+
     /// The image to run this language in: the environment's pin if set, else the default.
     pub fn image(self) -> String {
         let spec = self.spec();
@@ -131,6 +149,23 @@ mod tests {
         for token in ["", "sql", "c", "ruby", "powershell", "dockerfile"] {
             assert_eq!(Language::from_fence_token(token), None, "{token}");
         }
+    }
+
+    #[test]
+    fn a_project_starts_from_its_entry_with_relative_paths() {
+        assert_eq!(
+            Language::Rust.project_command("src/main.rs", "src"),
+            "rustc --edition 2024 -o /tmp/main ./src/main.rs && exec /tmp/main"
+        );
+        assert_eq!(
+            Language::Python.project_command("main.py", "."),
+            "exec python3 ./main.py"
+        );
+        assert!(
+            Language::Go
+                .project_command("cmd/x/main.go", "cmd/x")
+                .contains("go run ./cmd/x")
+        );
     }
 
     #[test]

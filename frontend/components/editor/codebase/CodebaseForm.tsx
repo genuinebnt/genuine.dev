@@ -13,6 +13,7 @@ import { sourceFromDrop, type ImportSource } from "../../../lib/codeProject/impo
 import { buildZip, copyAllText, zipFileName } from "../../../lib/codeProject/zip";
 import { rangesLabel, toggleLines } from "../../../lib/codeProject/ranges";
 import type { PaletteAction } from "../../../lib/codeProject/palette";
+import { runBlocker, suggestedEntry } from "../../../lib/codeProject/runnable";
 import { stepFromLines, stepIdAt } from "../../../lib/codeProject/steps";
 import type { TreeRow } from "../../../lib/codeProject/tree";
 import { CodeArea } from "./CodeArea";
@@ -274,6 +275,18 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
           <span className="cpe-pill">{project.files.length} {project.files.length === 1 ? "file" : "files"}</span>
           {entry && <span className="cpe-pill run">▶ {entry}</span>}
           <span className="sp" />
+          <button
+            type="button"
+            role="switch"
+            aria-checked={entry !== null}
+            className="k-switch"
+            disabled={runBlocker(project) !== null}
+            data-tip={runBlocker(project) ?? undefined}
+            onClick={() => dispatch({ type: "setEntry", path: entry === null ? suggestedEntry(project, activePath) : null })}
+          >
+            <span className="k-track" />
+            Readers can run it
+          </button>
           <button type="button" className="k-btn xs ghost" aria-label="Command palette" aria-pressed={palette} data-tip={`Commands (${/Mac/.test(navigator.platform) ? "⌘⇧P" : "Ctrl+Shift+P"})`} onClick={() => setPalette(!palette)}>Commands</button>
           <button type="button" className="k-btn xs ghost" aria-label="Find and replace" aria-pressed={replacing} data-tip={`Find and replace (${/Mac/.test(navigator.platform) ? "⌘⇧H" : "Ctrl+Shift+H"})`} onClick={() => setReplacing(!replacing)}>Replace</button>
           <button type="button" className="k-btn xs ghost" aria-label="Delete block" data-tip="Delete block" onClick={() => {
