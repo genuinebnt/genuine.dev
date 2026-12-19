@@ -2769,6 +2769,7 @@ Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract th
 11. A path prefix covers whole segments (`/notes` never covers `/notes-admin`), and a path template is plain segments and whole `{name}` segments only: no `%`, `?`, `#`, `\`, `//`, `.` or `..`.
 12. Agent names are unique and a role belongs to one audience, because a host keys its policy table by role.
 13. Secrets, model routes and prompt placeholders are granted per audience by the host (ADR-115): a connector can only serve audiences allowed to spend its secret, an agent can only use routes granted to its audience, and a prompt open to an audience can only use placeholders the host fills for it.
+14. An MCP tool is the schema that was approved (ADR-116): the contract's pin, the tool's `input_schema` and the server's schema at connect time must hash the same, or the tool does not exist.
 
 **Seams: what is swappable by contract, by port, or not yet.**
 
@@ -2789,8 +2790,8 @@ Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract th
 
 **Review (2026-12-19, asked by the owner).** Checked against the code on master 19e5365. Fixed in the same change as this paragraph (ADR-114): the four holes behind rules 9 to 11 (host tools and foreign pack tools open to any audience, host memory scopes readable by any audience, requests with no caller, mid-segment prefixes) and the duplicate agent and shared role checks. B17 after the fix: 3 tools 10.9 µs, 100 tools 310 µs, one call 572 ns and 15 allocations (one more: the audience). Left open, in order of risk:
 1. ~~Secrets and model routes per audience~~ done (ADR-115): `HostBindings.secrets`, `routes` and `placeholders` are name → audiences; a connector, agent or prompt that reaches one for an audience the host did not grant stops the load.
-2. **MCP pins are not tied to the declared schema.** `schema_sha256` is never compared with the tool's `input_schema`, which is what the model sees and what arguments are checked against. Proposed: the MCP client hashes the server's canonical schema at connect and the contract's `input_schema` must hash the same (or an `mcp` tool takes its schema from the pin).
-3. **Versioning and migration.** `format` must equal `agent-domain/1` and every part refuses unknown fields, so any new field breaks every older reader, and nothing checks that `version` goes up on reload. Proposed: read `agent-domain/1.N` (minor additions), one `migrate` step per major, and a reload refused when `version` is not above the live one.
+2. ~~MCP pins not tied to the declared schema~~ done (ADR-116): `schema_sha256(&schema)` is SHA-256 of the canonical JSON; an `mcp` tool's `input_schema` must hash to its pin, and `PinnedTool::approves(&server_schema)` is what the connector client calls at connect and on every change.
+3. ~~Versioning and migration~~ done (ADR-116): `format` is `agent-domain/<major>.<minor>`; `from_json` checks it before reading any field, so a contract for a newer reader says so instead of failing on an unknown field; every minor of major 1 up to the reader's is read, a new major carries one migration from the one before (none yet).
 4. **Hot reload.** `Domain` is immutable and nothing diffs two versions (tools removed while runs that use them are live). Proposed: `Domain::diff(&old)` for the Packs screen, swap with `arc-swap`, live runs keep their compiled spec (they already record `spec_hash`).
 5. **Quotas.** `runs` has live-run caps only; no per-audience tokens, cost or calls per day. Proposed: `runs.quota` per audience, applied by admission.
 6. **Missing parts.** `wasm` binding (§58 rung 9), `trigger` and `workflow` (§45), the client action registry for `client` tools, the connector and MCP clients themselves. `max_response_bytes`, `per_minute` and `max_concurrent` are data only until the connector client applies them.
@@ -2806,4 +2807,4 @@ Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract th
 - [ ] `wasm` binding for sandboxed functions (§58 rung 9); `trigger` and `workflow` parts of the contract (§45)
 - [ ] CI gate for B17 against a committed baseline
 - [x] Opus review of the schema for gaps, expandability and pluggability (2026-12-19, "Review" above; holes fixed, ADR-114)
-- [ ] Review items above (secrets, routes and placeholders per audience are done, ADR-115)
+- [ ] Review items above (done: secrets, routes, placeholders per audience ADR-115; MCP pin and format versions ADR-116)

@@ -200,6 +200,57 @@ fn unknown_fields_and_other_formats_are_refused() {
     assert!(DomainContract::from_json(&value.to_string()).is_err());
 }
 
+mod versions {
+    use super::*;
+
+    fn read(format: &str) -> Result<DomainContract, DomainError> {
+        let mut value = contract();
+        value["format"] = json!(format);
+        DomainContract::from_json(&value.to_string())
+    }
+
+    #[test]
+    fn every_minor_of_the_readers_major_up_to_its_own_is_read() {
+        for format in ["agent-domain/1", "agent-domain/1.0", "agent-domain/1.1"] {
+            assert!(read(format).is_ok(), "{format}");
+        }
+    }
+
+    #[test]
+    fn a_newer_format_is_told_so_plainly_not_as_an_unknown_field() {
+        let mut value = contract();
+        value["format"] = json!("agent-domain/1.9");
+        value["quantum"] = json!({ "a": "field from the future" });
+        let error = DomainContract::from_json(&value.to_string()).expect_err("refused");
+        assert!(
+            error.problems[0].contains("newer than this reader"),
+            "{error}"
+        );
+        assert_eq!(error.domain, "notes");
+        let error = read("agent-domain/2").expect_err("refused");
+        assert!(
+            error.problems[0].contains("newer than this reader"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn a_format_that_is_not_one_is_refused_with_what_was_expected() {
+        for bad in [
+            "notes/1",
+            "agent-domain/",
+            "agent-domain/x.1",
+            "agent-domain/1.y",
+            "agent-domain/0",
+        ] {
+            let error = read(bad).expect_err(bad);
+            assert!(!error.problems.is_empty(), "{bad}");
+        }
+        let error = DomainContract::from_json("{ \"domain\": \"notes\" }").expect_err("no format");
+        assert!(error.problems[0].contains("no `format`"));
+    }
+}
+
 #[test]
 fn a_tool_named_outside_the_domain_is_refused() {
     let mut value = contract();
@@ -634,6 +685,10 @@ mod outside {
         host
     }
 
+    fn paper_schema() -> Value {
+        json!({ "type": "object", "properties": { "doi": { "type": "string" } } })
+    }
+
     fn outside_contract() -> Value {
         let mut value = contract();
         value["connectors"] = json!([
@@ -641,14 +696,14 @@ mod outside {
               "audiences": ["admin"], "allow_paths": ["/works"], "timeout_ms": 8000, "per_minute": 30 },
             { "name": "papers", "kind": "mcp", "url": "https://api.crossref.org/mcp",
               "auth": { "kind": "bearer", "secret": "CROSSREF_TOKEN" }, "audiences": ["admin"],
-              "pinned_tools": [{ "name": "lookup", "schema_sha256": "a".repeat(64) }] }
+              "pinned_tools": [{ "name": "lookup", "schema_sha256": schema_sha256(&paper_schema()) }] }
         ]);
         value["tools"].as_array_mut().expect("array").extend([
             json!({ "name": "notes.lookup_paper", "description": "Find a paper", "tier": "T0", "effect": "external",
                     "audiences": ["admin"], "input_schema": { "type": "object", "properties": { "q": { "type": "string" } } },
                     "bind": { "kind": "connector", "connector": "crossref", "verb": "read", "path": "/works", "query": ["q"] } }),
             json!({ "name": "notes.paper_mcp", "description": "Ask the paper server", "tier": "T0", "effect": "external",
-                    "audiences": ["admin"], "input_schema": { "type": "object", "properties": { "doi": { "type": "string" } } },
+                    "audiences": ["admin"], "input_schema": paper_schema(),
                     "bind": { "kind": "mcp", "connector": "papers", "tool": "lookup" } }),
         ]);
         value
@@ -746,6 +801,32 @@ mod outside {
         let mut value = outside_contract();
         value["tools"][3]["bind"]["path"] = json!("/admin");
         assert!(found(&value).iter().any(|p| p.contains("allow_paths")));
+    }
+
+    #[test]
+    fn an_mcp_tool_must_declare_the_schema_that_was_pinned() {
+        let mut value = outside_contract();
+        value["tools"][4]["input_schema"]["properties"]["doi"] = json!({ "type": "integer" });
+        let problems = found(&value);
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains("notes.paper_mcp") && p.contains("pinned")),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn a_pin_approves_the_schema_it_was_made_from_whatever_the_key_order_and_no_other() {
+        let pin = PinnedTool {
+            name: "lookup".into(),
+            schema_sha256: schema_sha256(&paper_schema()),
+        };
+        let reordered = json!({ "properties": { "doi": { "type": "string" } }, "type": "object" });
+        assert!(pin.approves(&reordered));
+        let widened = json!({ "type": "object", "properties": { "doi": { "type": "string" }, "url": { "type": "string" } } });
+        assert!(!pin.approves(&widened));
+        assert_eq!(pin.schema_sha256.len(), 64);
     }
 
     #[test]
