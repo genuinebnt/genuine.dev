@@ -83,6 +83,7 @@
       "$ref": "#/$defs/RunPolicy",
       "default": {
         "max_live": {},
+        "quota": {},
         "resume_on_boot": null,
         "retention_days": null
       }
@@ -816,6 +817,53 @@
         "audiences"
       ]
     },
+    "Quota": {
+      "description": "What one audience may use in a day, and how fast it may call tools. A field left out is not limited by this contract.\nThe host applies it in its admission step and may carry a ceiling of its own (see [`AudienceCaps::quota`]).",
+      "type": "object",
+      "properties": {
+        "cost_micros_per_day": {
+          "description": "The most that may be spent in a day, in millionths of a dollar.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "default": null,
+          "minimum": 0
+        },
+        "runs_per_day": {
+          "description": "The most runs started in a day.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        },
+        "tokens_per_day": {
+          "description": "The most tokens (input plus output) used in a day.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "default": null,
+          "minimum": 0
+        },
+        "tool_calls_per_minute": {
+          "description": "The most tool calls a minute, across the audience's runs.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
     "RoleId": {
       "description": "Names a role (a kind of helper, such as `writer` or `reviewer`). Lowercase letters, digits, `-` and `_`.",
       "type": "string",
@@ -854,6 +902,14 @@
             "type": "integer",
             "format": "uint32",
             "minimum": 0
+          },
+          "default": {}
+        },
+        "quota": {
+          "description": "What each audience may use in a day (format 1.1). The host's own ceiling for the audience still applies; a contract\ncan set a lower limit, never a higher one.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Quota"
           },
           "default": {}
         },

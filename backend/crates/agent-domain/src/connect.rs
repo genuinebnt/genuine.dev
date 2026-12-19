@@ -262,6 +262,24 @@ pub(crate) fn check_runs(
     problems: &mut Vec<String>,
 ) {
     let runs = &contract.runs;
+    for (audience, quota) in &runs.quota {
+        let what = format!("runs: quota for `{audience}`");
+        let Some(caps) = limits.get(audience) else {
+            problems.push(format!("{what}: the host does not serve this audience"));
+            continue;
+        };
+        if quota.is_unlimited() {
+            problems.push(format!("{what} sets no limit"));
+        }
+        for field in quota.zeroed() {
+            problems.push(format!("{what}: {field} must be more than zero"));
+        }
+        for field in quota.above(&caps.quota) {
+            problems.push(format!(
+                "{what}: {field} is above the host's ceiling; a contract can only lower it"
+            ));
+        }
+    }
     if runs.retention_days == Some(0) {
         problems.push("runs: retention_days must be more than zero".into());
     }

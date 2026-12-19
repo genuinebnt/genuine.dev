@@ -29,6 +29,7 @@ fn audiences() -> BTreeMap<String, AudienceCaps> {
                 max_tier: Tier::T1,
                 max_effect: EffectClass::Propose,
                 limits: agent_core::Limits::default(),
+                quota: Quota::default(),
             },
         ),
         (
@@ -37,6 +38,7 @@ fn audiences() -> BTreeMap<String, AudienceCaps> {
                 max_tier: Tier::T0,
                 max_effect: EffectClass::Read,
                 limits: agent_core::Limits::default(),
+                quota: Quota::default(),
             },
         ),
     ]
@@ -1306,6 +1308,172 @@ mod hardening {
             found
                 .iter()
                 .any(|p| p.contains("role `tidy` is already used")),
+            "{found:?}"
+        );
+    }
+}
+
+mod reload {
+    use super::*;
+
+    fn next_version(edit: impl FnOnce(&mut Value)) -> Domain {
+        let mut value = contract();
+        value["version"] = json!(2);
+        edit(&mut value);
+        load(&value).expect("assembles")
+    }
+
+    #[test]
+    fn a_reload_says_what_was_added_removed_and_changed() {
+        let live = load(&contract()).expect("assembles");
+        let next = next_version(|value| {
+            value["tools"][0]["description"] = json!("Find notes by title");
+            value["tools"].as_array_mut().expect("array").remove(2);
+            value["skills"][0]["tools"] = json!(["notes.read"]);
+            value["prompts"].as_array_mut().expect("array").push(json!({
+                "name": "style", "kind": "style", "text": "Be brief.", "audiences": ["admin"]
+            }));
+        });
+        let diff = next.diff(&live);
+        assert_eq!(diff.tools.changed, vec!["notes.search"]);
+        assert_eq!(diff.tools.removed, vec!["notes.propose_edit"]);
+        assert_eq!(diff.prompts.added, vec!["style"]);
+        assert_eq!(diff.skills.changed, vec!["tidy-notes"]);
+        assert!(diff.agents.is_empty());
+        assert_eq!((diff.from_version, diff.to_version), (1, 2));
+        assert!(!diff.is_empty());
+    }
+
+    #[test]
+    fn narrowing_who_may_have_a_tool_counts_as_a_change_even_when_the_tool_is_the_same() {
+        let live = load(&contract()).expect("assembles");
+        let next = next_version(|value| {
+            value["policy"] = json!({ "audiences": { "admin": { "deny_tools": ["notes.read"] } } });
+            value["skills"] = json!([]);
+            value["agents"][0]["spec"]["skills"] = json!([]);
+        });
+        let diff = next.diff(&live);
+        assert_eq!(diff.tools.changed, vec!["notes.read"]);
+        assert!(diff.settings_changed);
+    }
+
+    #[test]
+    fn a_domain_diffed_with_itself_is_empty() {
+        let live = load(&contract()).expect("assembles");
+        assert!(load(&contract()).expect("assembles").diff(&live).is_empty());
+    }
+
+    #[test]
+    fn a_stale_or_foreign_contract_may_not_replace_the_live_one() {
+        let handle = DomainHandle::new(load(&contract()).expect("assembles"));
+        let error = handle
+            .reload(load(&contract()).expect("assembles"))
+            .expect_err("same version");
+        assert!(error.problems[0].contains("does not go above"), "{error}");
+        let mut other = contract();
+        other["domain"] = json!("recipes");
+        other["version"] = json!(9);
+        other["tools"] = json!([]);
+        other["agents"] = json!([]);
+        other["skills"] = json!([]);
+        let error = handle
+            .reload(load(&other).expect("assembles"))
+            .expect_err("other domain");
+        assert!(
+            error.problems[0].contains("live domain is `notes`"),
+            "{error}"
+        );
+        assert_eq!(handle.current().version, 1);
+    }
+
+    #[test]
+    fn a_run_that_began_before_a_reload_keeps_the_domain_it_began_with() {
+        let handle = DomainHandle::new(load(&contract()).expect("assembles"));
+        let running = handle.current();
+        let diff = handle
+            .reload(next_version(|value| {
+                value["tools"].as_array_mut().expect("array").remove(1);
+                value["skills"] = json!([]);
+                value["agents"][0]["spec"]["skills"] = json!([]);
+            }))
+            .expect("reloads");
+        assert_eq!(diff.tools.removed, vec!["notes.read"]);
+        assert_eq!(running.tools_for("admin").len(), 3);
+        assert_eq!(handle.current().tools_for("admin").len(), 2);
+    }
+}
+
+mod quotas {
+    use super::*;
+
+    fn with_quota(quota: Value) -> Value {
+        let mut value = contract();
+        value["runs"] = json!({ "quota": { "guest": quota } });
+        value
+    }
+
+    fn host_with_ceiling() -> HostBindings {
+        let mut host = host();
+        host.audiences.get_mut("guest").expect("guest").quota = Quota {
+            runs_per_day: Some(50),
+            tokens_per_day: Some(200_000),
+            ..Quota::default()
+        };
+        host
+    }
+
+    fn found_under(host: &HostBindings, value: &Value) -> Vec<String> {
+        DomainContract::from_json(&value.to_string())
+            .and_then(|c| c.assemble(host))
+            .err()
+            .map(|e| e.problems)
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn a_contract_may_lower_the_hosts_ceiling_and_the_domain_reports_the_tighter_of_the_two() {
+        let host = host_with_ceiling();
+        let value = with_quota(json!({ "runs_per_day": 10, "cost_micros_per_day": 500_000 }));
+        let domain = DomainContract::from_json(&value.to_string())
+            .and_then(|c| c.assemble(&host))
+            .expect("assembles");
+        let guest = domain.quota_for("guest");
+        assert_eq!(guest.runs_per_day, Some(10));
+        assert_eq!(guest.tokens_per_day, Some(200_000));
+        assert_eq!(guest.cost_micros_per_day, Some(500_000));
+        assert!(domain.quota_for("admin").is_unlimited());
+    }
+
+    #[test]
+    fn a_contract_cannot_raise_the_hosts_ceiling() {
+        let found = found_under(
+            &host_with_ceiling(),
+            &with_quota(json!({ "runs_per_day": 500 })),
+        );
+        assert!(
+            found
+                .iter()
+                .any(|p| p.contains("runs_per_day") && p.contains("above the host's ceiling")),
+            "{found:?}"
+        );
+    }
+
+    #[test]
+    fn a_quota_names_a_served_audience_sets_something_and_never_zero() {
+        let mut value = contract();
+        value["runs"] = json!({ "quota": { "visitor": { "runs_per_day": 3 }, "guest": {}, "admin": { "tokens_per_day": 0 } } });
+        let found = found_under(&host(), &value);
+        assert!(found.iter().any(|p| p.contains("visitor")), "{found:?}");
+        assert!(
+            found
+                .iter()
+                .any(|p| p.contains("`guest`") && p.contains("sets no limit")),
+            "{found:?}"
+        );
+        assert!(
+            found
+                .iter()
+                .any(|p| p.contains("tokens_per_day must be more than zero")),
             "{found:?}"
         );
     }

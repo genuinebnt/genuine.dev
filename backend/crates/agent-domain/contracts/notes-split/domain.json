@@ -1,5 +1,5 @@
 {
-  "format": "agent-domain/1",
+  "format": "agent-domain/1.1",
   "domain": "notes",
   "version": 1,
   "description": "Search, read and propose edits to notes",
