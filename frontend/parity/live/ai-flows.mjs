@@ -89,6 +89,26 @@ await step("selection tooltip: Ask", async () => {
   await owner.waitForSelector(".ed-aicard", { timeout: 60_000 });
 });
 
+await step("slash: /ai <sentence>", async () => {
+  await owner.goto(`${BASE}/admin/edit/${SLUG}`);
+  await owner.waitForSelector(".ProseMirror", { timeout: 60_000 });
+  await paragraph().click();
+  await owner.keyboard.press("End");
+  await owner.keyboard.press("Enter");
+  await owner.keyboard.type("/ai a warning callout that fsync is not free", { delay: 20 });
+  await owner.waitForTimeout(800);
+  await owner.keyboard.press("Enter");
+  await owner.waitForSelector(".ed-aicard", { timeout: 60_000 });
+});
+await step("selection tooltip: Make block", async () => {
+  await owner.goto(`${BASE}/admin/edit/${SLUG}`);
+  await owner.waitForSelector(".ProseMirror", { timeout: 60_000 });
+  await paragraph().click({ clickCount: 3 });
+  await owner.locator(".ag-tip").getByRole("button", { name: /Make block/ }).click();
+  await owner.locator('.ag-tip [role="menuitem"]').first().click();
+  await owner.waitForSelector(".ed-aicard", { timeout: 60_000 });
+});
+
 await step("assistant page: short question", async () => {
   await owner.goto(`${BASE}/admin/assistant`);
   await owner.locator("textarea").first().fill("What did I write recently?");
