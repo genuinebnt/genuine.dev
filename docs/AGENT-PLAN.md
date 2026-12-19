@@ -2459,12 +2459,37 @@ The standing decision (2026-12-13) was that publish, schedule, delete and send a
 Voice, dictation and listening stay out of scope.
 
 **Checklist**
-- [ ] P3 Admin operation catalogue in the host with the router test (every `/admin` route covered or excluded with a reason)
-- [ ] P3 In-process dispatch with an assistant identity, attribution in the change log and journal; excluded operations listed
-- [ ] P3 The 58 read tools, offloaded results, `tools.find` and toolsets by group; live run answering questions from several groups
+- [x] P3 Admin operation catalogue in the host with the router test (every `/admin` route covered or excluded with a reason) — `infra/agent/admin_ops.rs`, 2026-12-19: 52 reads, 66 planned writes with their tier, 21 excluded with reasons; the test parses the router's source (axum cannot list routes) and fails on an unclassified or stale entry
+- [ ] P3 In-process dispatch with an assistant identity, attribution in the change log and journal; excluded operations listed — partial, not ticked (2026-12-19): reads dispatch through the app's own router as the owner (`RouterDispatch` in `api/agent.rs`, GET only); excluded operations are listed; no separate assistant identity or attribution yet (reads change nothing, so it matters from batch 2)
+- [ ] P3 The 58 read tools, offloaded results, `tools.find` and toolsets by group; live run answering questions from several groups — partial, not ticked (2026-12-19): 52 of the 58 reads (6 excluded: keys, sockets, outside reaches) behind two tools, `admin.find` and `admin.read`, so the prompt stays small (this replaces per-operation tools and `tools.find` for reads); large results are cut to 16 KB and say so, not offloaded to handles; live run against Gemini answered drafts, series progress and a post's 7-day figures from three groups. No toolsets by group yet
 - [ ] P3 T1 write tools as proposals for documents, series, ideas, glossary, redirects, tags, review links and moderation
 - [ ] P4 T2 preference tools with Allow card, journal inverse entry and Undo
 - [ ] P4 T3 prepared actions with Allow cards and idempotency, documents first; guest-audience test for every write tool
 - [ ] P4 Untrusted-context rule applied to the new tools (reader-written text forces a fresh Allow)
 - [ ] P5 Library "Tools" page showing coverage and exclusions
 - [ ] P5 Extras 1 to 9 in order, each with a board section first
+
+## 61. Tools for a technical blog, beyond the admin catalogue
+
+Asked on 2026-12-19 (owner, planning thread "Plan missing AI features"): add tools and APIs that make the agentic flow richer. The owner said "Add" to the seven tools first proposed, then asked for more; the last three below were added on the same day. Each tool arrives as a pack manifest with its tier and effect (§36) and goes through the same budget gate, hooks, secret scrubber and Allow rules as every other tool. None posts, publishes or sends anything. Today the host registers `site.list_recent`, `site.search`, `memory.remember`, `admin.find` and `admin.read`.
+
+| Tool | What it does | Source | Tier and effect | Phase | Notes |
+|---|---|---|---|---|---|
+| `grammar.check` | Runs Harper on a passage and returns issues with spans, so the agent can fix them as proposals | Local, `infra/grammar.rs` | T0 read | P1 | Free and offline. Respects the owner's dictionary and disabled rules |
+| `package.info` | Latest version, MSRV or engines, release date, yanked flag and docs link for a crate or npm package | crates.io, docs.rs, npm registry | T0 read, network | P2 | Cached per package for a day. Feeds W3 claims (version numbers) and X9 version watch |
+| `vuln.check` | Known advisories for a package and version named in a post or a code block | OSV.dev API | T0 read, network | P2 | Flags a post that recommends a vulnerable version. Shown with the advisory id and link, never as a verdict without one |
+| `docs.lookup` | The signature and stability of a Rust or npm API item a snippet uses, to catch renamed or removed APIs | docs.rs, std docs, package type definitions | T0 read, network | P3 | Pairs with `rust.check`; the card quotes the doc it checked |
+| `rust.check` | Runs `cargo check`, `clippy`, `rustfmt --check` or `miri` on a snippet or code project | Runner | exec | P4 | Sandboxed, no network, std-only like W4. Needs the runner environment |
+| `bench.run` | Runs a micro-benchmark twice in the runner and reports a range, so a performance claim in a post has evidence | Runner | exec | P4 | Noisy on a shared 2 vCPU VM: report ranges and the machine, never a single number. Quota-limited |
+| `asm.view` | Assembly for a snippet at a chosen optimisation level, for performance posts | Compiler Explorer API | T0 read, network | P3 | Off until the owner turns it on; the snippet leaves the server, so the secret scrubber runs first |
+| `paper.lookup` | Fills a paper reference from an arXiv id or DOI: title, authors, year, venue, link | arXiv API, Crossref | T0 read, network | P2 | Feeds the references block (ADR-112). Proposes the reference; the owner accepts |
+| `browser.support` | Whether a web feature is Baseline, and since when | `web-features` data, bundled | T0 read | P2 | Offline; updated with dependency bumps |
+| `search.queries` | Which search queries bring readers to each post, with clicks and position | Google Search Console API | T0 read, network | P4 | Needs the owner's sign-in and an owner decision. Aggregated data only, no reader identity. Feeds W6 metadata and the demand-gaps idea |
+
+Checklist (tick only after a live run, plan §0):
+
+- [ ] P1 `grammar.check` in the `site` pack (or a `writing` pack), with a test on the grammar corpus
+- [ ] P2 `package.info`, `vuln.check`, `paper.lookup`, `browser.support`: hardened fetch, per-host allowlist, cache, size cap, timeout; eval cases for wrong or missing packages
+- [ ] P3 `docs.lookup`, `asm.view` (owner switch, scrubber before send)
+- [ ] P4 `rust.check`, `bench.run` through the runner with quotas; `search.queries` after the owner decides on Search Console
+- [ ] Library Tools page lists each with its source, tier and whether it is on

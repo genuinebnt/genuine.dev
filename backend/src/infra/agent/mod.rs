@@ -1,6 +1,8 @@
 //! The assistant's wiring into this app (docs/AGENT-PLAN.md §33): the harness itself lives in the `agent-*` crates, and
 //! only what is specific to genuine.dev (its tools, its settings, its database) belongs here.
 
+pub mod admin_ops;
+pub mod admin_pack;
 pub mod assistant;
 pub mod memory;
 pub mod memory_pack;

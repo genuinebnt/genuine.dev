@@ -107,7 +107,7 @@ pub async fn ask(
     ai_usage::admit(&pool, Audience::Guest.feature()).await?;
     let settings = load(&pool).await?;
     let Assistant { runtime, config } =
-        assistant::assemble(&pool, &settings, Audience::Guest).await?;
+        assistant::assemble(&pool, &settings, Audience::Guest, None).await?;
 
     let run = RunId(Uuid::now_v7());
     let watch = hub

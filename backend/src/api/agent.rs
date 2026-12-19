@@ -23,6 +23,7 @@ use super::ai::load;
 use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::domain::AiFeature;
+use crate::infra::agent::admin_pack::AdminDispatch;
 use crate::infra::agent::assistant::{self, Assistant, Audience};
 use crate::infra::agent::memory;
 use crate::infra::agent::threads::{self, Ending, Patch};
@@ -102,11 +103,57 @@ impl Drop for TurnRecorder {
     }
 }
 
+/// Runs the assistant's admin reads through the app's own router, as the owner who started the run: the same handlers,
+/// checks and errors as the admin pages, and no second implementation to drift (plan §60, decision 2). Reads only: it has no
+/// way to send anything but GET.
+pub struct RouterDispatch {
+    router: Router,
+    token: String,
+}
+
+/// The most of one response the assistant reads before cutting it down.
+const MAX_DISPATCH_BODY: usize = 1024 * 1024;
+
+impl RouterDispatch {
+    fn for_owner(
+        state: &AppState,
+        user: &AuthUser,
+    ) -> Result<std::sync::Arc<dyn AdminDispatch>, ApiError> {
+        let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
+        Ok(std::sync::Arc::new(Self {
+            router: super::router().with_state(state.clone()),
+            token,
+        }))
+    }
+}
+
+impl AdminDispatch for RouterDispatch {
+    fn get(&self, uri: String) -> agent_ports::BoxFuture<'_, Result<(u16, Value), String>> {
+        Box::pin(async move {
+            use tower::ServiceExt;
+            let request = axum::http::Request::get(&uri)
+                .header(header::AUTHORIZATION, format!("Bearer {}", self.token))
+                .body(Body::empty())
+                .map_err(|error| error.to_string())?;
+            // The router's error type is `Infallible`: a failing handler is a response, not an error.
+            let Ok(response) = self.router.clone().oneshot(request).await;
+            let status = response.status().as_u16();
+            let bytes = axum::body::to_bytes(response.into_body(), MAX_DISPATCH_BODY)
+                .await
+                .map_err(|_| "the response was too large to read".to_owned())?;
+            let body = serde_json::from_slice(&bytes)
+                .unwrap_or_else(|_| Value::String(String::from_utf8_lossy(&bytes).into_owned()));
+            Ok((status, body))
+        })
+    }
+}
+
 /// Starts a run and streams it as lines of JSON, one [`Frame`] per line. Closing the connection stops the run.
 pub async fn start(
-    _user: AuthUser,
+    user: AuthUser,
     State(pool): State<PgPool>,
     State(hub): State<Hub>,
+    State(state): State<AppState>,
     Json(req): Json<StartReq>,
 ) -> Result<Response, ApiError> {
     let prompt = req.prompt.trim();
@@ -120,8 +167,13 @@ pub async fn start(
     }
     ai_usage::admit(&pool, AiFeature::Agent).await?;
     let settings = load(&pool).await?;
-    let Assistant { runtime, config } =
-        assistant::assemble(&pool, &settings, Audience::Admin).await?;
+    let Assistant { runtime, config } = assistant::assemble(
+        &pool,
+        &settings,
+        Audience::Admin,
+        Some(RouterDispatch::for_owner(&state, &user)?),
+    )
+    .await?;
 
     let (thread, earlier) = match req.thread {
         Some(thread) => {

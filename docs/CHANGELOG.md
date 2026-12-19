@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent: the assistant reads everything the admin pages read (plan §60 batch 1)
+- `infra/agent/admin_ops.rs`: every `/admin` operation in the router has a decision for the assistant: 52 reads it can run, 66 writes planned with their tier, 21 never (keys, credentials, password, sockets, restore over live), each with a reason. A test reads the router's source and fails when an operation is unclassified, listed twice or no longer exists.
+- Two tools, `admin.find` (which reads match a few words) and `admin.read` (run one by name), so the prompt holds two tools instead of 52. Reads run through the app's own router as the owner who started the run (`RouterDispatch`, GET only), so they get the same handlers, checks and errors as the pages. Path parameters may only hold slug characters, so a value cannot reach another route; unknown query parameters are refused with the accepted list; results over 16 KB are shortened and say so.
+- The admin assistant's step limit went from 8 to 12 (find, read, read again). Guests are never given the admin pack.
+- Live run against Gemini: "how many drafts and scheduled posts", "which series is furthest from done" and "how did my most-read post do over 7 days" each answered from the right reads.
+- Plan §61 added from the planning thread: ten more tools for a technical blog (grammar, packages, advisories, docs, rust checks, benches, assembly, papers, browser support, search queries). Planning only.
+
 ## 2026-12-19 — Agent: Memory page and the Remember card
 - `/admin/assistant/memory` (board section 39): add a note by hand, edit it, pin it as "always", move it to Trash and restore it, search with suggestions, see how often each note was used. The chat's Allow card for `memory.remember` now shows the exact note with "Remember" and "Not now" instead of a bare tool name (`describeCall`, tested).
 - Checked in a browser against a live model: asked to remember a preference, the card showed the note, Remember kept it, it appeared on the page, trash and restore worked, and a new chat used it (both notes counted a use). Light and 390 px checked.
