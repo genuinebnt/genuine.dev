@@ -75,8 +75,11 @@ fn host(dispatch: Arc<Notes>) -> HostBindings {
     ]
     .into();
     let mut host = HostBindings::new(dispatch, audiences);
-    host.read_prefixes = vec!["/notes".into()];
-    host.write_paths = vec!["/notes/proposals".into()];
+    host.reads = vec![agent_domain::PathGrant::under("/notes", ["admin", "guest"])];
+    host.writes = vec![agent_domain::PathGrant::exact(
+        "/notes/proposals",
+        ["admin"],
+    )];
     host.max_effect = EffectClass::External;
     host.allowed_origins = vec!["https://api.crossref.org".into()];
     host.memory_scopes = [(

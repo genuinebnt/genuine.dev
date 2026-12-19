@@ -14,8 +14,7 @@ use agent_runtime::{Runtime, Tools};
 use agent_store_postgres::PgRunStore;
 use sqlx::PgPool;
 
-use super::admin_pack::AdminDispatch;
-use super::domains::AgentDomains;
+use super::domains::Roster;
 use crate::app::ports::AiUsage;
 use crate::domain::{AiFeature, AiSettings};
 use crate::error::AppError;
@@ -164,17 +163,14 @@ fn config_error(what: &str, error: impl std::fmt::Display) -> AppError {
     AppError::Config(format!("the assistant's {what} is invalid: {error}"))
 }
 
-/// Builds the assistant for `audience` from the contracts and the provider settings.
-/// `admin` reads the admin endpoints as the owner; a guest's helper is given one that refuses.
+/// Builds the assistant for `audience` from its roster (what the contracts give that audience) and the provider settings.
 pub async fn assemble(
     pool: &PgPool,
     settings: &AiSettings,
-    domains: &AgentDomains,
     audience: Audience,
-    admin: Arc<dyn AdminDispatch>,
+    roster: Roster,
 ) -> Result<Assistant, AppError> {
     let model = super::model_from_settings(settings).await?;
-    let roster = domains.roster(pool, admin, audience)?;
     let tools = Tools::new(roster.tools, RESERVED_VERBS)
         .map_err(|error| config_error("tools", error))?
         .with_ledger(Arc::new(super::ledger(pool.clone())))

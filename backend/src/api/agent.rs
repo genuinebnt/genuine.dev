@@ -23,7 +23,6 @@ use super::ai::load;
 use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::domain::AiFeature;
-use crate::infra::agent::admin_pack::AdminDispatch;
 use crate::infra::agent::assistant::{self, Audience};
 use crate::infra::agent::memory;
 use crate::infra::agent::run_index;
@@ -65,6 +64,8 @@ pub struct StartReq {
     prompt: String,
     /// The conversation to continue; a new one starts when it is left out.
     thread: Option<Uuid>,
+    /// The admin agent to run, by name; the owner's default assistant when left out. Agents come from the contracts.
+    agent: Option<String>,
 }
 
 /// Names the conversation a run belongs to, so the client can continue it.
@@ -103,48 +104,9 @@ impl TurnRecorder {
     }
 }
 
-/// Runs the assistant's admin reads through the app's own router, as the owner who started the run: the same handlers,
-/// checks and errors as the admin pages, and no second implementation to drift (plan §60, decision 2). Reads only: it has no
-/// way to send anything but GET.
-pub struct RouterDispatch {
-    router: Router,
-    token: String,
-}
-
-/// The most of one response the assistant reads before cutting it down.
-const MAX_DISPATCH_BODY: usize = 1024 * 1024;
-
-impl RouterDispatch {
-    fn for_owner(
-        state: &AppState,
-        user: &AuthUser,
-    ) -> Result<std::sync::Arc<dyn AdminDispatch>, ApiError> {
-        let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
-        Ok(std::sync::Arc::new(Self {
-            router: super::router().with_state(state.clone()),
-            token,
-        }))
-    }
-}
-
-impl AdminDispatch for RouterDispatch {
-    fn get(&self, uri: String) -> agent_ports::BoxFuture<'_, Result<(u16, Value), String>> {
-        Box::pin(async move {
-            use tower::ServiceExt;
-            let request = axum::http::Request::get(&uri)
-                .header(header::AUTHORIZATION, format!("Bearer {}", self.token))
-                .body(Body::empty())
-                .map_err(|error| error.to_string())?;
-            // The router's error type is `Infallible`: a failing handler is a response, not an error.
-            let Ok(response) = self.router.clone().oneshot(request).await;
-            let status = response.status().as_u16();
-            let bytes = axum::body::to_bytes(response.into_body(), MAX_DISPATCH_BODY)
-                .await
-                .map_err(|_| "the response was too large to read".to_owned())?;
-            let body = serde_json::from_slice(&bytes)
-                .unwrap_or_else(|_| Value::String(String::from_utf8_lossy(&bytes).into_owned()));
-            Ok((status, body))
-        })
+impl Drop for TurnRecorder {
+    fn drop(&mut self) {
+        self.end(Ending::Stopped);
     }
 }
 
@@ -173,14 +135,17 @@ pub async fn start(
     let prompt = checked_prompt(&req.prompt)?;
     ai_usage::admit(&pool, AiFeature::Agent).await?;
     let settings = load(&pool).await?;
-    let assistant = assistant::assemble(
-        &pool,
-        &settings,
-        &state.agent_domains,
-        Audience::Admin,
-        RouterDispatch::for_owner(&state, &user)?,
-    )
-    .await?;
+    let domains = &state.agent_domains;
+    if let Some(agent) = req.agent.as_deref()
+        && !domains.has_agent(Audience::Admin, agent)
+    {
+        return Err(ApiError::BadRequest(format!(
+            "there is no assistant agent called `{agent}`"
+        )));
+    }
+    let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
+    let roster = domains.owner_roster(&pool, domains.owner_port(token), req.agent.as_deref())?;
+    let assistant = assistant::assemble(&pool, &settings, Audience::Admin, roster).await?;
 
     let (thread, earlier) = match req.thread {
         Some(thread) => {
@@ -198,7 +163,14 @@ pub async fn start(
         &memory::recall(&pool, super::ai::leading_chars(prompt, 1_000), &[]).await?,
     );
     let run = RunId(Uuid::now_v7());
-    run_index::register(&pool, run.0, run_index::Audience::Admin, Some(user.user_id)).await?;
+    run_index::register(
+        &pool,
+        run.0,
+        run_index::Audience::Admin,
+        Some(user.user_id),
+        req.agent.as_deref(),
+    )
+    .await?;
     threads::begin_turn(&pool, thread, run.0, prompt).await?;
     let watch = hub
         .launch(
@@ -271,14 +243,12 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
             let owner = AuthUser {
                 user_id: run.owner_id,
             };
-            let assistant = assistant::assemble(
-                pool,
-                &settings,
-                &state.agent_domains,
-                Audience::Admin,
-                RouterDispatch::for_owner(state, &owner)?,
-            )
-            .await?;
+            let token = super::auth::encode_jwt(owner.user_id).map_err(|_| ApiError::Internal)?;
+            let domains = &state.agent_domains;
+            // It goes on as the agent it began with; one that has gone from the contracts closes the run as interrupted.
+            let roster =
+                domains.owner_roster(pool, domains.owner_port(token), run.agent.as_deref())?;
+            let assistant = assistant::assemble(pool, &settings, Audience::Admin, roster).await?;
             state
                 .agent_hub
                 .resume(assistant.runtime, RunId(id), assistant.config, |fault| {
