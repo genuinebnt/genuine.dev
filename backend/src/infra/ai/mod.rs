@@ -15,6 +15,7 @@ use rig_agent::streaming::{Item, StreamEvent};
 use rig_agent::{Agent, AgentBuilder};
 use rig_core::DynModel;
 use rig_core::completion::Message;
+use rig_core::error::ErrorReport;
 use rig_core::operation::Completion;
 use rig_core::providers::{anthropic, gemini, openai};
 use sqlx::PgPool;
@@ -74,6 +75,26 @@ fn split_request(req: AiRequest) -> (String, Vec<Message>, Message) {
 /// expected/transient — not a bug — so it gets its own variant
 /// (`AiRateLimited`), which the web edge maps to "wait and retry" (429)
 /// instead of the generic `Ai` error's "something is broken" (502).
+/// How long the provider asked to wait before asking again, when the failure was a rate limit.
+fn rate_limit_wait(err: &PromptError) -> Option<std::time::Duration> {
+    let report = match err {
+        PromptError::Provider(provider_error) => ErrorReport::from(provider_error),
+        PromptError::Report(report) => report.clone(),
+        _ => return None,
+    };
+    if report.http_status != Some(429) {
+        return None;
+    }
+    let asked = report
+        .retry_after(std::time::SystemTime::now())
+        .unwrap_or(RATE_LIMIT_DEFAULT_WAIT);
+    Some(asked.min(RATE_LIMIT_MAX_WAIT))
+}
+
+/// A free provider key is limited per minute; one short wait often clears it, a long one is better told to the owner.
+const RATE_LIMIT_DEFAULT_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
+const RATE_LIMIT_MAX_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
+
 fn map_prompt_error(provider: &str, err: PromptError) -> AppError {
     let status = match &err {
         PromptError::Provider(provider_error) => provider_error.provider_response_status(),
@@ -193,16 +214,33 @@ async fn run(
     let (preamble, history, prompt) = split_request(req);
     let model = completion_model(settings, api_key).await?;
     let agent = build_agent(model, &preamble, max_tokens, tools);
-    agent
-        .prompt(prompt)
-        .history(history)
-        .max_turns(4)
-        .await
-        .map(|response| Completed {
-            usage: usage_of(&response.usage),
-            text: response.output(),
-        })
-        .map_err(|e| map_prompt_error(provider_name(settings), e))
+    let mut waited = false;
+    loop {
+        let result = agent
+            .prompt(prompt.clone())
+            .history(history.clone())
+            .max_turns(4)
+            .await;
+        match result {
+            Ok(response) => {
+                return Ok(Completed {
+                    usage: usage_of(&response.usage),
+                    text: response.output(),
+                });
+            }
+            Err(err) => match rate_limit_wait(&err) {
+                Some(wait) if !waited => {
+                    waited = true;
+                    tracing::warn!(
+                        wait_ms = wait.as_millis() as u64,
+                        "the AI provider rate-limited the request; trying once more"
+                    );
+                    tokio::time::sleep(wait).await;
+                }
+                _ => return Err(map_prompt_error(provider_name(settings), err)),
+            },
+        }
+    }
 }
 
 /// Resolves the `base_url` to pass to the OpenAI client builder — only

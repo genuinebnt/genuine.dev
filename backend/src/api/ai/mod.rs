@@ -121,6 +121,14 @@ pub struct SourceRef {
 /// provider's input limit however long the request is.
 const MAX_SEARCH_QUERY_CHARS: usize = 1_000;
 
+/// The draft around a field task is only background ("do not repeat it back"), and the editor sends all of it.
+/// A long post (a 24-minute read is over 30,000 characters) used to be refused outright, which failed every
+/// title, summary, tag and tighten request on exactly the posts that need them most. The start of the draft
+/// carries its title, outline and voice, so that is what is kept.
+pub(in crate::api) fn fit_context(context: &str) -> &str {
+    leading_chars(context, MAX_CONTEXT_LEN)
+}
+
 /// The start of `text`, at most `max` characters, cut on a character boundary.
 pub(in crate::api) fn leading_chars(text: &str, max: usize) -> &str {
     text.char_indices()
@@ -267,6 +275,13 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn a_long_draft_is_cut_to_the_context_window_not_refused() {
+        let long = "word ".repeat(10_000);
+        assert_eq!(fit_context(&long).chars().count(), MAX_CONTEXT_LEN);
+        assert_eq!(fit_context("short"), "short");
     }
 
     #[test]

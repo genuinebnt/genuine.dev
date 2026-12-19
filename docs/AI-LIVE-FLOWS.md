@@ -11,6 +11,7 @@ Nothing here runs in CI: it spends provider money. Record what was run in the PR
 | "instruction must be at most 4000 characters" on opening any post | The cover picker sent all 349 cover options (33,000 characters) as the *instruction*, on every editor open | Tests used short instructions; the cover call only runs in the browser |
 | Settings "Test" button failed with a 502 on Gemini | The test asked for 4 tokens and Gemini 3 spends them on thinking before it writes a word | The fake model has no thinking |
 | "AI took too long" with no cause | Cloudflare answers 524 after 100 s of silence, and the editor can only guess | No test crossed a gateway |
+| Titles, summary, tags and tighten failed on long posts (found by reading the limits, then checked live on 47k characters) | The draft sent as background was refused above 20,000 characters | Tests used 12,000-character drafts |
 | "prompt must be at most 4000 characters" in the assistant chat | A pasted section is longer than the limit | Tests sent one-line prompts |
 
 ## Run it

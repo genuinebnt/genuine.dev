@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — AI: long posts and free-key rate limits
+- Fix: editor field tasks (titles, summary, tags, tighten, continue) refused any draft over 20,000 characters with a 400, and a 24-minute read is over 30,000. The draft sent as background is now cut to the window (`fit_context`) instead of refused. Checked live with a 47,000-character draft.
+- Rate limits (the owner's Gemini key is a free one): a model call that fails before it has said anything with a 429 or a provider hiccup is waited out and tried again, twice in an agent run (`MODEL_RETRIES`, waits what the provider asked for, at most 20 s, Stop still works while waiting) and once in the single-shot AI calls (at most 15 s). Tests `a_rate_limit_before_any_text_is_waited_out_and_tried_again` and `a_rate_limit_that_does_not_clear_ends_the_run_after_two_retries`.
+
 ## 2026-12-19 — AI fixes found by running the flows live, and runs that survive a restart
 - Fix: "instruction must be at most 4000 characters" came from the cover picker, which put all 349 cover options (33,000 characters) in the instruction every time a post opened in the editor. The options now travel with the article (`COVER_OPTIONS`) and the instruction is short (`lib/cover/ai.ts`, test `keeps the instruction short`).
 - Fix: Settings > AI "Test" asked for 4 tokens; Gemini 3 spends them thinking and failed with `finish_reason=Length`. It now allows 64.

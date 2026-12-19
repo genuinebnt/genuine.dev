@@ -13,8 +13,8 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use super::{
-    MAX_CONTEXT_LEN, MAX_DOCUMENT_LEN, MAX_INSTRUCTION_LEN, check_ai_rate_limit, check_max_len,
-    directive_reference, load, retrieve_context,
+    MAX_DOCUMENT_LEN, MAX_INSTRUCTION_LEN, check_ai_rate_limit, check_max_len, directive_reference,
+    load, retrieve_context,
 };
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
@@ -134,9 +134,6 @@ pub async fn suggest(
     check_ai_rate_limit(&limiter, &headers, "suggest", 30, Duration::from_secs(60))?;
     check_max_len("text", &req.text, MAX_DOCUMENT_LEN)?;
     check_max_len("instruction", &req.instruction, MAX_INSTRUCTION_LEN)?;
-    if let Some(context) = req.context.as_deref() {
-        check_max_len("context", context, MAX_CONTEXT_LEN)?;
-    }
     let settings = load(&pool).await?;
     let generating = req.text.trim().is_empty();
     let mode = if generating {
@@ -155,7 +152,7 @@ pub async fn suggest(
     // draft around it; the other modes are about the whole draft by definition.
     let context = match mode {
         SuggestMode::EditSnippet if features.selection_only => None,
-        _ => req.context.as_deref(),
+        _ => req.context.as_deref().map(super::fit_context),
     };
 
     let mut user_content = String::new();
