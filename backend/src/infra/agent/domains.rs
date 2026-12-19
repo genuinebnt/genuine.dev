@@ -441,7 +441,8 @@ fn host_bindings(
     };
     let site = site_pack::tools(pool).map_err(|error| config_error("tools", error))?;
     let memory = memory_pack::tools(pool).map_err(|error| config_error("tools", error))?;
-    let docs = docs_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
+    let docs = docs_pack::tools(port.clone(), pool.clone())
+        .map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),

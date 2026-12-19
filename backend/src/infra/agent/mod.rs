@@ -7,6 +7,7 @@ pub mod assistant;
 pub mod dir_files;
 pub mod docs_pack;
 pub mod domains;
+pub mod journal;
 pub mod memory;
 pub mod memory_pack;
 pub mod reader_context;

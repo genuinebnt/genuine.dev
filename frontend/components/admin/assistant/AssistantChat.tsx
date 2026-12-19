@@ -6,6 +6,7 @@ import { useAssistantThread } from "./AssistantProvider";
 import { describeCall } from "../../../lib/agent/memory";
 import ThreadList from "./ThreadList";
 import AnswerBody from "./AnswerBody";
+import Changes from "./Changes";
 import type { Turn } from "./useAssistant";
 
 const STARTERS = [
@@ -106,6 +107,7 @@ function Bot({ turn, onRetry, onDecide }: { turn: Extract<Turn, { role: "bot" }>
         {view.denied.length > 0 && (
           <p className="ag-cnt">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>
         )}
+        {view.runId && view.status !== "streaming" && <Changes run={view.runId} />}
         {ENDINGS[view.status] && <p className="ag-cnt">{ENDINGS[view.status]}</p>}
         {view.status === "failed" && (
           <div className="err">

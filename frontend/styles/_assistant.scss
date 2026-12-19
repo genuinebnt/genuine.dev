@@ -208,3 +208,15 @@
 .ag-prop .quote{margin:0;padding:8px 10px;border-inline-start:2px solid var(--vio);background:var(--raise);border-start-end-radius:8px;border-end-end-radius:8px;font-size:13.5px;line-height:1.55;color:var(--fg);overflow-wrap:anywhere}
 
 @media (prefers-reduced-motion:reduce){.ag-cb .caret,.ag-ans.streaming > :last-child::after{animation:none}}
+
+/* What a run changed, with Undo and Redo (board 34). */
+.ag-hs{display:grid;gap:0;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--bg)}
+.ag-hs .g{padding:8px 12px;background:var(--inset);font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:8px}
+.ag-hs .g .sp{flex:1}
+.ag-hs .e{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;min-block-size:38px;padding:4px 12px;border-block-start:1px solid var(--line2);font-size:13px;color:var(--mut)}
+.ag-hs .e b{color:var(--fg);font-weight:600;overflow-wrap:anywhere}
+.ag-hs .e small{display:block;font:500 11px var(--mono);color:var(--dim);overflow-wrap:anywhere}
+.ag-hs .e .ag-sv{margin-block-start:0}
+.ag-hs .e.undone{opacity:.7}
+.ag-hs .e.undone b{text-decoration:line-through}
+.ag-hs .e.cf{background:color-mix(in oklab,var(--warn) 7%,transparent)}

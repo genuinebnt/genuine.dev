@@ -2221,11 +2221,11 @@ Live regions are polite for status and assertive only for failures that need you
 **Budgets.** Undo of a typical run applies in under 300 ms and is one transaction; resume after a restart begins within 10 s of the API being healthy; the journal adds under 1 ms to an accepted edit; a notification appears within 1 s of its event.
 
 **Checklist**
-- [ ] P1 `action_journal` migration and write path inside the accept transaction; undo as an inverse entry with compare-and-set and idempotency key; tests: undo then redo restores bytes, a later edit blocks the overwrite, a crash mid-undo is safe
+- [ ] (partial 2026-12-20: migration 0087, one tool (`docs.replace_text`), undo/redo as inverse rows with compare-and-set, a later edit blocks the overwrite, tested on Postgres and live; NOT yet: the write inside the same transaction as the save, an idempotency key on undo, crash-mid-undo test, other tools) P1 `action_journal` migration and write path inside the accept transaction; undo as an inverse entry with compare-and-set and idempotency key; tests: undo then redo restores bytes, a later edit blocks the overwrite, a crash mid-undo is safe
 - [ ] P1 Message catalogue type, the first entries and the three-part test; toast, inline, banner components on the `k-*` kit
 - [ ] P1 Worker lease, drain on deploy, `interrupted` state and auto-resume (max 3); test: kill the API mid-step, restart, the step is not repeated
 - [ ] P1 Retry policy per layer, circuit breaker, "same failure three times" stop; tests for what is never retried
-- [ ] P2 What-changed panel (journal UI), Undo to here, Undo what applies, retention setting and compaction
+- [ ] (partial 2026-12-20: a "What changed" list under each answer with Undo and Redo per change; NOT yet Undo run, Undo to here, Undo what applies, retention, a page of its own) P2 What-changed panel (journal UI), Undo to here, Undo what applies, retention setting and compaction
 - [ ] P2 Notification routing, inbox item per run updated in place, quiet hours, live-region rules
 - [ ] P2 Context provider and "Ask the assistant" entry on posts list, calendar, ideas and series, comments, media
 - [ ] P3 Journal for non-document targets (metadata, settings previews are never changed by the assistant, calendar slots you confirmed)
