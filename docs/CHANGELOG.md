@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Plan: what applies from the owner's two feature lists (IMPROVEMENT-PLAN §10g)
+- Ten reader and editor items with a checklist: `:::trace` (a recorded agent run in a post), synced tabs, numbered code annotations, citations in Companion answers, token footprint, per-block source toggle, `:::` autocomplete, wrap blocks in a directive, insert lines from a GitHub file, lightbox view transitions. Lists what is already built or planned and what is left out and why. Agent items go to AGENT-PLAN §63 on the agent branch.
+
 ## 2026-12-19 — Plan: editor ideas (IMPROVEMENT-PLAN §10f)
 - Six editor ideas from the owner's AI and editor planning go into a new §10f with a checklist: paste a table, language on paste, ⌘J go to heading, section stats in the Outline, compare any two revisions, sidenotes. Planning only.
 - §10d now says which of its items shipped (code diff markers, as CP0); the agent-side ideas and the code review of the agent build go into AGENT-PLAN §61 and §62 on the agent branch.
