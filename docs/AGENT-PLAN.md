@@ -2493,3 +2493,82 @@ Checklist (tick only after a live run, plan §0):
 - [ ] P3 `docs.lookup`, `asm.view` (owner switch, scrubber before send)
 - [ ] P4 `rust.check`, `bench.run` through the runner with quotas; `search.queries` after the owner decides on Search Console
 - [ ] Library Tools page lists each with its source, tier and whether it is on
+
+## 62. Code review of the core workflow, and the ideas of 2026-12-19
+
+Asked on 2026-12-19 (owner, planning thread "Plan missing AI features"): review the core agentic workflow and add architecture changes, review fixes, bug fixes and missing core or extensibility features, then add every idea from that morning's planning to this plan with checklists. Reviewed at branch commit 8beb51d: `agent-runtime` (`lib.rs`, `hub.rs`), `agent-ports`, migration 0080, `api/agent.rs`, `api/agent_guest.rs`, `infra/agent/{assistant,threads,admin_ops}.rs`. `agent-core`'s state machine was read for its contract, not line by line.
+
+What is already right and should stay: the pure state machine with the driver doing effects; one log row per event with its messages; the budget gate before every model call; tool panics, timeouts and size caps isolated per call; the ledger for keyed effects; admin reads through the real router with a never-list; separate guest limits.
+
+### 62.1 Bugs
+
+| # | Finding | Where | Fix |
+|---|---|---|---|
+| B1 | A model call has no timeout, and the wall-clock limit is only checked between steps, so a stalled provider hangs the run until Stop. The guest's 60 s cap can be exceeded the same way | `agent-runtime/src/lib.rs` `model_step` (select on the call and the inbox only); `wall_clock_wait` is only in `drive`'s outer select; `agent-model-rig` has no timeout | Race the call against the run's wall-clock deadline and an idle timeout (no chunk for N s ends it as `ModelFailed { Timeout }`). The §53 stall notice needs the same idle signal |
+| B2 | Closing the tab, or the phone leaving the app, cancels the run | `hub.rs` `CancelOnDrop` on `Watch`; `api/agent.rs` "Closing the connection stops the run" | Detach runs from requests (62.2 A1). Stop becomes an explicit action only |
+| B3 | Nothing ever calls `Runtime::resume`: after a crash or a deploy, unfinished runs stay unfinished, and `agent_runs` has no column to find them | `api/`, `infra/agent/`, migration 0080 | Run index (A2), resume on boot and drain on deploy (A3) |
+| B4 | Failures are swallowed: a ledger `finish` error (`let _ =`) and a client event the run refuses (`.ok()`) leave no trace, and a wrong or late `tool_result` or decision still returns 204 | `lib.rs` `run_tool` and `drive`; `api/agent.rs` `delivered` | Log both with the run id; let the driver answer a refused inbound so the route returns 409 with the reason |
+| B5 | The frame channel is unbounded, so a slow client grows server memory without limit (256 MB budget) | `hub.rs` `mpsc::unbounded_channel` | Bounded channel; coalesce consecutive text chunks when it is full |
+| B6 | The guest helper is not told which post the reader is on, so it cannot replace the Companion as planned | `api/agent_guest.rs` `ask` builds the opening from the question alone | Take slug and selection like `/api/ai/companion`; the server reads the post itself; scope `site.search` to published posts |
+| B7 | Tool arguments are not checked against the tool's `input_schema`; every tool parses its own | `lib.rs` `run_tool` passes `call.args` straight to `tool.call` | Validate once in the runtime, before hooks, and return a model-readable error (§25) |
+| B8 | Nothing limits how many runs are live at once on a 2 vCPU, 4 GB VM | `hub.rs`, `api/agent*.rs` | A cap per audience; over it, 429 with Retry-After and a message from the catalogue |
+
+### 62.2 Architecture changes
+
+- **A1 Runs outlive requests.** The hub owns each run as a background task. Frames fan out to any number of watchers; `GET /api/agent/runs/{id}/events?after=<seq>` replays from the step log, then follows live. Reconnect, phone app switching, C3 "keep working", the launcher ring and the inbox all depend on this.
+- **A2 Run index (additive).** New columns on `agent_runs`: audience, thread id, state, started and ended times, steps, cost. Gives resume-on-boot, run lists, `run_stats` for ETA ranges (§53) and the retention job something to select by.
+- **A3 Resume and drain (§56).** On boot, resume runs that are not terminal and were not stopped by the owner; on deploy, stop accepting runs, let live ones reach a step boundary, then exit. Uses the worker lease already planned.
+- **A4 Richer `ToolContext`.** Add a cancellation token (tools stop on Stop), a progress sink (the §53 heartbeat every 5 s from a running step) and a read-only view of the remaining budget.
+- **A5 Model router port.** One `ModelPort` per runtime today. A router chooses the model per role and step (a small model for classifying, the main one for writing, a vision model for W20), with fallback on a provider fault. Plan §18 wants this; do it before more call sites appear.
+- **A6 Taint tracking before admin writes.** `admin.read` already returns public text (comments, guestbook notes) to the owner's agent. Mark tool results that carry outside text; a tainted value cannot become the argument of a T2 or T3 tool without the owner's card. Moves the §44 taint idea from P5 to before §60 writes.
+- **A7 Follow-ups remember findings.** Threads keep only answer text, so a follow-up cannot see what the tools found. Keep a short per-turn record of tool results (or handles to them) and summarise old turns instead of dropping them at 24 000 characters.
+- **A8 Guest data retention.** Guest questions are stored in `agent_run_steps` with no end date. The planned retention job goes live before guests do.
+
+### 62.3 Missing core and extensibility features
+
+- **C1 Child runs.** The runtime cannot start a sub-run. W1 Tweak, the verifier role (§16) and sub-agents (§18) all need one: same log, parent id, a share of the parent's budget.
+- **C2 Structured partial events.** `ChunkSink` carries text and effects only. Proposals streamed as they form, partial results (C4) and progress need typed partial frames in the wire contract.
+- **C3 Model hooks.** Hooks run around tools only; add before and after the model call (prompt scrubbing, output checks), as already listed in the build's to-do.
+- **C4 Run events out.** Publish run started, needs owner, finished and failed to the `domain_events` outbox, so the inbox, notifications and workflows (§45) react without polling.
+- **C5 Record and replay.** Cassettes of model and tool calls in the testkit (§44, starred), so a bug reproduces exactly and CI needs no provider.
+- **C6 MCP packs.** Mount an MCP server as a pack (§36), with `rmcp`, behind the same tiers.
+
+### 62.4 Ideas from the 2026-12-19 planning
+
+Assistant windows:
+- Answers rendered through the site renderer in safe mode (owner decided: before the merge), with Copy and source chips. (2026-12-19, 43a5402: rendering, sanitizer and Copy done, see §41 note; source chips not built.)
+- Code blocks in answers: language and file name, Insert into draft, Run (owner only), diff colours, fold after 20 lines.
+- Accessibility and layout fixes: `role="log"` and `aria-live` on the transcript, caret stops under reduced motion, logical CSS in `_assistant.scss` and `_editor-assistant.scss`, composer above the iOS keyboard, Send key per board 30, sweep in light, reduced motion and 390 px. (2026-12-19, 43a5402: log role, aria-live, reduced-motion caret and logical CSS done; iOS keyboard, Send key and the full sweep not done.)
+
+Run experience:
+- The Allow card shows the exact effect: the diff, the post title or the recipients.
+- Keyboard for decisions: ⌘⏎ Allow, Esc Refuse, J and K between waiting cards.
+- Review waiting: one pass through every waiting card, each still its own press.
+- Context meter with "summarise and continue" near the limit.
+
+Overlaps to retire before the merge: old chat (`ai/chat.rs`), `/api/ai/companion`, `/admin/ai/suggest`.
+
+Writer and reader:
+- Change note drafted from the revision diff when a published post is edited.
+- Metadata card run over every existing post as one batch, revision first.
+- Ask about this code: guest helper scoped to the code project step being read.
+- Reader questions become proposed clarifications, no identity kept.
+- Demand gaps: zero-result searches and unanswered guest questions become idea garden entries.
+
+### 62.5 Checklist
+
+- [ ] B1 model-call deadline and idle timeout, with a test using a model fake that never answers
+- [ ] B2 and A1 runs detached from requests; reconnect route replaying from the log; test that a dropped watcher leaves the run going
+- [ ] B3, A2 and A3 run index migration (next free number, additive), resume on boot, drain on deploy; test a run interrupted mid-tool
+- [ ] B4 refused inbound answered with 409 and logged; ledger write failures logged
+- [ ] B5 bounded frame channel with text coalescing
+- [ ] B6 guest helper takes slug and selection; Companion switched to it; `companion.rs` deleted
+- [ ] B7 argument validation against `input_schema` in the runtime
+- [ ] B8 live-run cap per audience with 429 and a catalogue message
+- [ ] A4 `ToolContext` with cancel, progress and budget
+- [ ] A5 model router port with per-role choice and fallback
+- [ ] A6 taint marks on outside text; tainted arguments need the owner's card; adversarial test
+- [ ] A7 per-turn tool findings in threads; summarise instead of drop
+- [ ] A8 retention job before guests go live
+- [ ] C1 child runs; C2 typed partial frames (contract bump); C3 model hooks; C4 run events to the outbox; C5 cassettes; C6 MCP packs
+- [ ] 62.4 items, each ticked where its own section lives (§41, §52, §53, §60) or here

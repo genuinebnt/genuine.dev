@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent plan §62: review of the core workflow, and the morning's ideas
+- From the planning thread's code review at 8beb51d: eight bugs (B1 no model-call timeout, B2 closing the tab stops the run, B3 nothing resumes runs, B4 swallowed failures, B5 unbounded frame channel, B6 guest helper has no post context, B7 no argument validation, B8 no live-run cap), architecture changes A1-A8, core gaps C1-C6, the 2026-12-19 ideas, and a checklist. Planning only.
+
 ## 2026-12-19 — Agent: answers render like a post, safely
 - Assistant answers go through the site's own renderer (the WebAssembly build the editor loads), so Markdown, directives, tables and code blocks look as they do on the site. Code is highlighted with lowlight and keeps Copy; Run is removed because a chat has no page to run on. Until the renderer loads, the answer shows as plain text.
 - Model text is sanitized as a stranger's (`lib/agent/answer.ts`, DOMPurify): no images, media, frames, forms, styles or SVG references, because each could load a URL carrying what the model read; links open in a new tab with `noopener`. jsdom added as a dev dependency for the sanitizer tests.
