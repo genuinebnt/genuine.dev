@@ -280,7 +280,10 @@ impl DomainContract {
                         *verb,
                         path,
                         query,
-                        Target::Connector(connector.clone()),
+                        Target::Connector {
+                            domain: self.domain.clone(),
+                            connector: connector.clone(),
+                        },
                     ))))
                 }
                 Binding::Mcp { connector, tool } => {
@@ -308,6 +311,7 @@ impl DomainContract {
                         tool,
                         &[],
                         Target::Mcp {
+                            domain: self.domain.clone(),
                             connector: connector.clone(),
                             tool: tool.clone(),
                         },

@@ -923,11 +923,18 @@ mod outside {
             .await
             .expect("answers");
         let seen = spy.0.lock().expect("lock");
-        assert_eq!(seen[0].target, Target::Connector("crossref".into()));
+        assert_eq!(
+            seen[0].target,
+            Target::Connector {
+                domain: "notes".into(),
+                connector: "crossref".into()
+            }
+        );
         assert_eq!(seen[0].path, "/works");
         assert_eq!(
             seen[1].target,
             Target::Mcp {
+                domain: "notes".into(),
                 connector: "papers".into(),
                 tool: "lookup".into()
             }

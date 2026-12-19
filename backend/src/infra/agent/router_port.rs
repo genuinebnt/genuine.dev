@@ -256,7 +256,10 @@ mod tests {
         assert!(starting.contains("starting"));
         let owner = RouterPort::owner(attached(), "owner".to_owned());
         let mut outside = read("admin", "/open");
-        outside.target = Target::Connector("papers".to_owned());
+        outside.target = Target::Connector {
+            domain: "notes".to_owned(),
+            connector: "papers".to_owned(),
+        };
         assert!(owner.send(outside).await.is_err());
     }
 }
