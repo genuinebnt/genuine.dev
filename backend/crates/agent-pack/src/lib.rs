@@ -108,7 +108,8 @@ impl PackManifest {
         Ok(manifest)
     }
 
-    fn validate(&self) -> Result<(), PackError> {
+    /// Checks the name, that every tool is inside the pack's namespace, and that none repeats.
+    pub fn validate(&self) -> Result<(), PackError> {
         let bad_name = |source| PackError::BadName {
             name: self.name.clone(),
             source,

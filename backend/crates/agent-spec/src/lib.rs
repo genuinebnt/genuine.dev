@@ -51,6 +51,7 @@ pub enum SpecError {
 /// How much an agent may do, as a rank. Tier 0 only looks; each higher tier adds power. The host says which rank
 /// each tool has and which rank a spec may reach.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub enum Tier {
     /// Looks only.
     T0,
@@ -64,6 +65,7 @@ pub enum Tier {
 
 /// Rules that end a run. A spec must keep the first and last: it cannot opt out of its budget or of Stop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum StopRule {
     /// The step, time, token and cost limits.
@@ -86,6 +88,7 @@ impl fmt::Display for StopRule {
 
 /// Which model the agent uses: a named route the host defines, and fallbacks tried in order.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Route {
     /// The first choice.
@@ -97,6 +100,7 @@ pub struct Route {
 
 /// What a spec asks to be limited to. Anything left out takes the host's default.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct SpecLimits {
     /// Most model calls in a run.
@@ -148,6 +152,7 @@ impl SpecLimits {
 
 /// What an agent may remember: which scopes it reads, and whether it may propose new memories (never write them).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct MemoryAccess {
     /// Scopes it may read.
@@ -160,6 +165,7 @@ pub struct MemoryAccess {
 
 /// A declarative agent.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct AgentSpec {
     /// Its name.

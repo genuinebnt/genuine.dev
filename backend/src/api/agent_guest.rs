@@ -190,6 +190,9 @@ pub async fn ask(
                 "The helper is answering a lot of questions right now. Try again in a minute."
                     .into(),
             ),
+            LaunchError::Draining => {
+                ApiError::Unavailable("The server is restarting. Try again in a minute.".into())
+            }
             LaunchError::Duplicate => ApiError::Internal,
         })?;
 

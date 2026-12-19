@@ -209,6 +209,9 @@ pub async fn start(
                 "The assistant is already working on {} requests. Try again when one finishes.",
                 hub.live_runs()
             )),
+            LaunchError::Draining => {
+                ApiError::Unavailable("The server is restarting. Try again in a minute.".into())
+            }
             // A fresh time-ordered id cannot already be known.
             LaunchError::Duplicate => ApiError::Internal,
         })?;

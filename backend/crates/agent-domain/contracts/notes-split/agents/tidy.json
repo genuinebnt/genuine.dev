@@ -1,0 +1,23 @@
+{
+  "audience": "admin",
+  "spec": {
+    "name": "tidy",
+    "version": 1,
+    "role": "tidy",
+    "route": {
+      "primary": "balanced"
+    },
+    "packs": [
+      "notes"
+    ],
+    "tier_ceiling": "T1",
+    "limits": {
+      "steps": 6
+    },
+    "stop": [
+      "budget",
+      "stagnation",
+      "owner_cancel"
+    ]
+  }
+}

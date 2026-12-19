@@ -1083,7 +1083,7 @@ come in domains**. This is also what makes the crates reusable (§33): another a
 - **MCP.** Not a separate system: an **MCP server mounted as a pack** (inbound tools), and **chosen packs exposed as an MCP server**
   (outbound). Same registry, same policy, same ledger.
 
-**Formats.** An AgentSpec is a TOML file (comments allowed, Rust-native, schema exported as JSON Schema so editors validate it); a
+**Formats.** A whole domain is also one JSON contract (§66, `agent-domain`). An AgentSpec is a TOML file (comments allowed, Rust-native, schema exported as JSON Schema so editors validate it); a
 pack has a `pack.toml` manifest. Skills stay `SKILL.md`. Example spec, to show the shape:
 
 ```toml
@@ -2733,3 +2733,62 @@ Asked on 2026-12-19 (owner): "detecting references and adding related or relevan
 - [ ] E1 field-level diffs on every admin form through §60 tools; E2 many at once
 - [ ] Board: Make it visual with side-by-side layouts
 - [ ] C1 conversion matrix in the catalogue, shape-only conversions without a model; C2 Make it visual; C3 visual pass; C4 meaning check; C5 split into a series
+
+## 66. A domain is one JSON contract, and every seam can be swapped (2026-12-19)
+
+Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract that lets the agent read the tools available, roles, skills, prompts, and just works", "generic and pluggable through and through and high performance both", "RBAC and guardrails are defined by contract: a non admin or guest will never be able to run or invoke any tool that admin only can do", "it can also link to paths containing prompts, skills, tools and functions", "schema can also speak about memory, runs, external urls and connectors, MCP". This section is the answer. Built as crate `agent-domain` (application layer, no IO) with its JSON Schema at `backend/crates/agent-domain/contracts/agent-domain.schema.json` and two checked-in examples (`notes.domain.json`, one file; `notes-split/`, a contract that includes files).
+
+**What was already data before this** (§36): pack manifests, agent specs, skills (`SKILL.md`), prompt segments and the startup check against the host's caps. **What was missing:** a tool still needed a Rust `Tool`, the formats were TOML and text in four places, and nothing tied an audience to a tool, skill or prompt.
+
+**The contract (`agent-domain/1`).** One JSON file, `deny_unknown_fields` everywhere, read by `DomainContract::from_json` (inline) or `DomainContract::load` (follows `include` to files through a `Files` port) and checked by `assemble` against what the host provides. Every problem is listed at once.
+
+| Part | What it says | Checked against |
+|---|---|---|
+| `tools` | name, schema, tier, effect, **audiences (required)**, `bind` | host effect ceiling, audience limits, host read prefixes and write paths |
+| `bind` | `endpoint` (host route, by data), `connector` (web API), `mcp` (pinned MCP tool), `client` (a browser action), `host` (a Rust tool the host registered) | one rule per kind, below |
+| `agents` | an `AgentSpec` and the **audience** it serves | audience tier ceiling, model routes the host defines, memory scopes, skills and tools it names |
+| `skills`, `prompts` | text or files, each with **audiences (required)** | skill's expected tools must be usable by every audience the skill is open to |
+| `policy` | per audience: lower the tier or effect ceiling, `deny_tools`, `deny_skills`, `deny_prompts` (name or `prefix*`) | can only take away, never widen the host |
+| `connectors` | web API (`allow_paths`) or MCP server (`pinned_tools` with schema hashes); `https` only, origin on the host's list, secret *named* never given, timeouts and rates | host origins and secrets; audience must be allowed to reach outside |
+| `memory.scopes` | name, who reads, who may propose, retention | host scopes (no shadowing); agents' `memory.read`/`propose` |
+| `runs` | resume on boot, retention, live runs per audience | known audiences, positive numbers; the host applies and may cap |
+| `include` | files or folders (`tools/`, `agents/`, `skills/`, `prompts/`) | plain relative paths only (no `..`, no absolute, no links out) |
+| `needs`, `meta` | capabilities the host must have; free notes | host `provided` set |
+
+**RBAC rules (all enforced by tests, not by convention).**
+1. Nothing is open by omission: `audiences` is required on every tool, skill and prompt, and an empty list or an audience the host does not serve is an error.
+2. An audience can only have a tool within its own limits: a tool above the audience's tier or effect ceiling, listed for that audience, stops the load. Guests (read, T0) can never be given a proposing or outside-reaching tool.
+3. A skill is open to an audience only if every contract tool it expects is usable by that audience, so no skill points a guest at a tool it cannot use.
+4. An agent that names a tool or skill outright (`tools_extra`, `skills`) that its audience may not have stops the load; a tool that only comes with a pack is left out for that audience and listed (`excluded_by_audience`).
+5. The compiled role policy of an agent holds only tools its audience may use, so the runtime refuses any other call by default-deny. Test: a guest model asking for admin tools gets refusals and nothing reaches the host.
+6. The contract's `policy` wins over a tool's own list and can only lower the host's limits.
+7. Connector and MCP tools must have effect `external`, only for audiences the connector serves, only paths in `allow_paths` or tools pinned by hash. What an outside server returns is wrapped `{untrusted_external: true, data}`: data, never instructions.
+8. Nothing in the format can name publish, delete, send or deploy: there is no effect class for them, and reserved verbs stay refused by the registry.
+
+**Seams: what is swappable by contract, by port, or not yet.**
+
+| Seam | Today | How it is swapped |
+|---|---|---|
+| Tools, agents, skills, prompts, roles | by contract (this section) | edit JSON; host reloads |
+| Audiences and RBAC | by contract, within host limits | `audiences`, `policy` |
+| Outside servers and MCP | by contract (declared, validated); the host's connector client is built per host | `connectors`, `bind` |
+| Memory scopes, run settings | by contract (declared, validated); host applies | `memory`, `runs` |
+| Models | port `ModelPort` (rig adapter, scripted fake); agents name host-defined routes, now checked | add a route in host config; new adapter = a crate |
+| Run storage | port `RunStore` (Postgres adapter, in-memory) | new adapter = a crate |
+| Admission, clock, ledger, skill and prompt sources | ports | host supplies |
+| Transport | wire contract `agent-wire.schema.json` + frames; axum NDJSON adapter | any adapter that speaks the frames |
+| UI actions | `client` binding declares them; the action registry in the browser is not built yet (§33 frontend action layer) | contract + client registry |
+| Functions in code | `host` binding (Rust) now; sandboxed WASM lane planned (§58 rung 9, owner: admin-only edits) | a `wasm` binding later |
+
+**Performance (B17, `cargo bench -p agent-domain --bench contract`, 2026-12-19, sandbox).** Reading and assembling a 3-tool contract: median 9 µs. A 100-tool contract: median 254 µs (about 4 800 allocations, 600 KB), done once at boot or reload, never per request. One call of a data-driven tool through the dispatch port (building the request, one await, wrapping the result): median 586 ns and 14 allocations, about the cost of a coded tool's argument handling. A CI gate with a committed baseline is not set yet (same state as B1).
+
+**Checklist.**
+- [x] `agent-domain` crate: contract types, `assemble`, `load` with `include`, `Files` port, data-driven endpoint, connector, MCP and client tools, audiences on every part, policy, connectors, memory, runs; 42 unit tests and a run-through test of a guest and an admin agent; JSON Schema checked in and tested for drift (2026-12-19)
+- [x] B17 bench with numbers (above)
+- [ ] Host wiring in genuine.dev: load `backend/src/infra/agent/domains/*/domain.json` at boot, a `Dispatch` over the router (reads now; the write verb stores a proposal, §60 T1), the `agent-domain` check in CI (`scripts/check-agent-crates.py` knows the crate)
+- [ ] Move the built-in `site`, `memory` and `admin` packs onto contracts (the admin table is already data)
+- [ ] Connector clients: HTTPS fetcher with origin check, secrets, limits and the untrusted wrapper; MCP client with pinned-schema approval (§36 rule 4)
+- [ ] Hot reload of a contract with `arc-swap` (§36 rule 6); Packs and Agents screen (board first)
+- [ ] `wasm` binding for sandboxed functions (§58 rung 9); `trigger` and `workflow` parts of the contract (§45)
+- [ ] CI gate for B17 against a committed baseline
+- [ ] Opus review of the schema for gaps, expandability and pluggability (asked by the owner; run by the coordinator after merge)

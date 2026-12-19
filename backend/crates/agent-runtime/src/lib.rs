@@ -667,7 +667,8 @@ fn interrupted_calls(run: &Run, config: &Config) -> Vec<ToolCall> {
         .collect()
 }
 
-/// What still has to happen after replaying a log: a model call in flight, and server tools without a result.
+/// What still has to happen after replaying a log: a model call in flight, server tools without a result, and the
+/// questions put to the client or the owner that nobody has answered.
 fn outstanding(
     run: &Run,
     last_model_call: Option<Effect>,
@@ -684,11 +685,22 @@ fn outstanding(
         }));
     }
     for pending in run.pending.values() {
-        if pending.waiting == Waiting::Server && !interrupted.contains(&pending.call) {
-            effects.push_back(Effect::RunTool {
+        match pending.waiting {
+            Waiting::Server if !interrupted.contains(&pending.call) => {
+                effects.push_back(Effect::RunTool {
+                    call: pending.call.clone(),
+                    site: Site::Server,
+                });
+            }
+            // The client or the owner was asked before the run was lost; whoever is watching now has to be asked again.
+            Waiting::Client => effects.push_back(Effect::RunTool {
                 call: pending.call.clone(),
-                site: Site::Server,
-            });
+                site: Site::Client,
+            }),
+            Waiting::Owner => effects.push_back(Effect::RequestOwner {
+                call: pending.call.clone(),
+            }),
+            Waiting::Server => {}
         }
     }
     effects

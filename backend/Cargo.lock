@@ -33,6 +33,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "agent-domain"
+version = "0.1.0"
+dependencies = [
+ "agent-core",
+ "agent-pack",
+ "agent-ports",
+ "agent-runtime",
+ "agent-spec",
+ "agent-testkit",
+ "divan",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "agent-example-host"
 version = "0.1.0"
 dependencies = [
@@ -104,6 +123,7 @@ name = "agent-spec"
 version = "0.1.0"
 dependencies = [
  "agent-core",
+ "schemars 1.2.3",
  "serde",
  "serde_json",
  "thiserror 2.0.21",

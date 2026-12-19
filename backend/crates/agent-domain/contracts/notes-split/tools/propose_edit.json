@@ -1,0 +1,29 @@
+{
+  "name": "notes.propose_edit",
+  "description": "Propose a new text for a note; the owner decides",
+  "tier": "T1",
+  "effect": "propose",
+  "audiences": [
+    "admin"
+  ],
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "text"
+    ]
+  },
+  "bind": {
+    "kind": "endpoint",
+    "verb": "write",
+    "path": "/notes/proposals"
+  }
+}

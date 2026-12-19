@@ -7,6 +7,7 @@
 //! Every frame a run sends is kept until shortly after it ends, so a watcher can join late and read from any frame on.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -45,6 +46,9 @@ pub enum LaunchError {
     /// The hub already has as many live runs as it allows.
     #[error("too many runs are live")]
     Busy,
+    /// The process is shutting down and takes no new runs (plan §62 A3).
+    #[error("the hub is draining")]
+    Draining,
 }
 
 /// Every frame a run has sent, in order, whether more can come, and the calls it is waiting for someone to answer.
@@ -114,6 +118,7 @@ fn lock(runs: &Runs) -> MutexGuard<'_, HashMap<RunId, Entry>> {
 pub struct Hub {
     runs: Arc<Runs>,
     max_live: usize,
+    draining: Arc<AtomicBool>,
 }
 
 impl Default for Hub {
@@ -134,12 +139,24 @@ impl Hub {
         Self {
             runs: Arc::default(),
             max_live,
+            draining: Arc::default(),
         }
     }
 
     /// How many runs are live.
     pub fn live_runs(&self) -> usize {
         live_count(&lock(&self.runs))
+    }
+
+    /// Stops taking new runs and waits up to `patience` for the live ones to end. Whatever is still live afterwards is
+    /// left to the host's resume on the next boot. Returns how many runs were still live.
+    pub async fn drain(&self, patience: Duration) -> usize {
+        self.draining.store(true, Ordering::SeqCst);
+        let deadline = tokio::time::Instant::now() + patience;
+        while self.live_runs() > 0 && tokio::time::Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        self.live_runs()
     }
 
     /// Delivers an outside event to a live run. An answer is taken once, and only for a call the run asked about.
@@ -179,6 +196,9 @@ impl Hub {
 
     fn register(&self, run: RunId) -> Result<(HubInbox, Arc<Shared>), LaunchError> {
         let (sender, receiver) = mpsc::channel(INBOX_DEPTH);
+        if self.draining.load(Ordering::SeqCst) {
+            return Err(LaunchError::Draining);
+        }
         let mut runs = lock(&self.runs);
         if runs.contains_key(&run) {
             return Err(LaunchError::Duplicate);
@@ -230,6 +250,41 @@ impl Hub {
         A: Admission + 'static,
         C: Clock + 'static,
     {
+        self.spawn(runtime, id, Some(opening), config, on_fault)
+    }
+
+    /// Carries on a run from its log, after a restart (plan §62 B3). Its frames begin again here: a watcher that saw the
+    /// earlier ones reads the conversation back from the host's record instead.
+    pub fn resume<M, S, A, C>(
+        &self,
+        runtime: Arc<Runtime<M, S, A, C>>,
+        id: RunId,
+        config: Config,
+        on_fault: impl FnOnce(&DriverError) + Send + 'static,
+    ) -> Result<Watch, LaunchError>
+    where
+        M: ModelPort + 'static,
+        S: RunStore + 'static,
+        A: Admission + 'static,
+        C: Clock + 'static,
+    {
+        self.spawn(runtime, id, None, config, on_fault)
+    }
+
+    fn spawn<M, S, A, C>(
+        &self,
+        runtime: Arc<Runtime<M, S, A, C>>,
+        id: RunId,
+        opening: Option<Vec<Message>>,
+        config: Config,
+        on_fault: impl FnOnce(&DriverError) + Send + 'static,
+    ) -> Result<Watch, LaunchError>
+    where
+        M: ModelPort + 'static,
+        S: RunStore + 'static,
+        A: Admission + 'static,
+        C: Clock + 'static,
+    {
         let (mut inbox, shared) = self.register(id)?;
         let mut sink = FrameSink {
             shared: shared.clone(),
@@ -239,10 +294,15 @@ impl Hub {
             contract: CONTRACT_VERSION.to_owned(),
         });
         tokio::spawn(async move {
-            let last = match runtime
-                .start(id, opening, &config, &mut inbox, &mut sink)
-                .await
-            {
+            let driven = match opening {
+                Some(opening) => {
+                    runtime
+                        .start(id, opening, &config, &mut inbox, &mut sink)
+                        .await
+                }
+                None => runtime.resume(id, &config, &mut inbox, &mut sink).await,
+            };
+            let last = match driven {
                 Ok(finished) => Frame::Finished { run: finished.run },
                 Err(error) => {
                     // The cause may name internals: the owner gets a sentence, the host's hook gets the rest.

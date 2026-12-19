@@ -1,0 +1,43 @@
+{
+  "format": "agent-domain/1",
+  "domain": "notes",
+  "version": 1,
+  "description": "Search, read and propose edits to notes",
+  "needs": [
+    "notes_store"
+  ],
+  "include": {
+    "tools": [
+      "tools/"
+    ],
+    "agents": [
+      "agents/"
+    ],
+    "skills": [
+      {
+        "path": "skills/",
+        "audiences": [
+          "admin"
+        ]
+      }
+    ],
+    "prompts": [
+      {
+        "path": "prompts/",
+        "audiences": [
+          "admin",
+          "guest"
+        ]
+      }
+    ]
+  },
+  "policy": {
+    "audiences": {
+      "guest": {
+        "deny_tools": [
+          "notes.propose*"
+        ]
+      }
+    }
+  }
+}

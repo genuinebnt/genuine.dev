@@ -1,0 +1,248 @@
+{
+  "format": "agent-domain/1",
+  "domain": "notes",
+  "version": 1,
+  "description": "Search, read and propose edits to notes",
+  "needs": [
+    "notes_store"
+  ],
+  "tools": [
+    {
+      "name": "notes.search",
+      "description": "Find notes by a few words",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin",
+        "guest"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string"
+          }
+        }
+      },
+      "bind": {
+        "kind": "endpoint",
+        "verb": "read",
+        "path": "/notes",
+        "query": [
+          "q"
+        ]
+      }
+    },
+    {
+      "name": "notes.read",
+      "description": "Read one note",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "bind": {
+        "kind": "endpoint",
+        "verb": "read",
+        "path": "/notes/{id}"
+      }
+    },
+    {
+      "name": "notes.propose_edit",
+      "description": "Propose a new text for a note; the owner decides",
+      "tier": "T1",
+      "effect": "propose",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ]
+      },
+      "bind": {
+        "kind": "endpoint",
+        "verb": "write",
+        "path": "/notes/proposals"
+      }
+    },
+    {
+      "name": "notes.lookup_paper",
+      "description": "Find a paper by a few words, to cite in a note",
+      "tier": "T0",
+      "effect": "external",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "integer"
+          }
+        }
+      },
+      "bind": {
+        "kind": "connector",
+        "connector": "crossref",
+        "verb": "read",
+        "path": "/works",
+        "query": [
+          "rows"
+        ]
+      }
+    }
+  ],
+  "agents": [
+    {
+      "audience": "admin",
+      "spec": {
+        "name": "tidy",
+        "version": 1,
+        "role": "tidy",
+        "route": {
+          "primary": "balanced"
+        },
+        "packs": [
+          "notes"
+        ],
+        "tier_ceiling": "T1",
+        "limits": {
+          "steps": 6
+        },
+        "stop": [
+          "budget",
+          "stagnation",
+          "owner_cancel"
+        ],
+        "memory": {
+          "read": [
+            "notes-style"
+          ],
+          "propose": true
+        }
+      }
+    },
+    {
+      "audience": "guest",
+      "spec": {
+        "name": "finder",
+        "version": 1,
+        "role": "finder",
+        "route": {
+          "primary": "small"
+        },
+        "packs": [
+          "notes"
+        ],
+        "tier_ceiling": "T0",
+        "stop": [
+          "budget",
+          "stagnation",
+          "owner_cancel"
+        ]
+      }
+    }
+  ],
+  "skills": [
+    {
+      "name": "tidy-notes",
+      "description": "How to tidy a note without changing what it says",
+      "tools": [
+        "notes.read",
+        "notes.propose_edit"
+      ],
+      "body": "# Tidy notes\n\n## Process\nRead the note, then propose the smallest edit that fixes the mess.\n\n## Verification\nThe proposal changes layout and typos, never meaning.\n",
+      "audiences": [
+        "admin"
+      ]
+    }
+  ],
+  "prompts": [
+    {
+      "name": "base",
+      "kind": "system",
+      "text": "You tidy notes for {{owner}}. You can read and propose; you cannot delete.",
+      "audiences": [
+        "admin",
+        "guest"
+      ]
+    }
+  ],
+  "policy": {
+    "audiences": {
+      "guest": {
+        "deny_tools": [
+          "notes.propose*"
+        ]
+      }
+    }
+  },
+  "meta": {
+    "author": "example",
+    "note": "The checked-in example; see agent-domain.schema.json"
+  },
+  "connectors": [
+    {
+      "name": "crossref",
+      "kind": "http",
+      "url": "https://api.crossref.org/works",
+      "auth": {
+        "kind": "none"
+      },
+      "audiences": [
+        "admin"
+      ],
+      "allow_paths": [
+        "/works"
+      ],
+      "timeout_ms": 8000,
+      "max_response_bytes": 65536,
+      "per_minute": 30
+    }
+  ],
+  "memory": {
+    "scopes": [
+      {
+        "name": "notes-style",
+        "description": "How the owner likes notes to be written",
+        "read": [
+          "admin"
+        ],
+        "propose": [
+          "admin"
+        ],
+        "retention_days": 365
+      }
+    ]
+  },
+  "runs": {
+    "resume_on_boot": true,
+    "retention_days": 30,
+    "max_live": {
+      "admin": 4,
+      "guest": 6
+    }
+  }
+}
