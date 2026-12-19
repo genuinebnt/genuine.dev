@@ -289,14 +289,17 @@ async fn run_chat_turn(
         content: m.content,
     }));
 
-    let completed = ai::chat_complete_with_tools(
-        &settings,
-        pool,
-        AiRequest {
-            messages,
-            max_tokens: CHAT_MAX_TOKENS,
-        },
-    )
+    let completed = super::within_budget(super::REQUEST_BUDGET, async {
+        Ok(ai::chat_complete_with_tools(
+            &settings,
+            pool,
+            AiRequest {
+                messages,
+                max_tokens: CHAT_MAX_TOKENS,
+            },
+        )
+        .await?)
+    })
     .await?;
     ai_usage::record(
         pool,

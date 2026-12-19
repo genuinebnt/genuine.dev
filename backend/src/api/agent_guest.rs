@@ -33,6 +33,7 @@ use crate::infra::agent::assistant::{self, Assistant, Audience};
 use crate::infra::agent::reader_context::{
     self, MAX_HEADING_LEN, MAX_QUESTION_LEN, MAX_SELECTION_LEN, ReaderRequest, Task,
 };
+use crate::infra::agent::run_index;
 use crate::infra::ai::resolve_api_key;
 use crate::infra::ai_usage;
 use crate::infra::cache::SharedContentRepo;
@@ -177,6 +178,7 @@ pub async fn ask(
         assistant::assemble(&pool, &settings, Audience::Guest, None).await?;
 
     let run = RunId(Uuid::now_v7());
+    run_index::register(&pool, run.0, run_index::Audience::Guest, None).await?;
     let watch = hub
         .launch(
             runtime,
@@ -196,6 +198,9 @@ pub async fn ask(
             LaunchError::Duplicate => ApiError::Internal,
         })?;
 
+    if let Some(tap) = hub.watch(run, 0) {
+        tokio::spawn(run_index::follow(pool.clone(), tap, run.0));
+    }
     let lines = futures_util::stream::unfold(Some(watch), |state| async move {
         let mut watch = state?;
         loop {

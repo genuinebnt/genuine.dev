@@ -175,6 +175,18 @@ pub async fn end_turn(
     Ok(())
 }
 
+/// At start-up, nothing is live yet: every turn still marked running, other than those about to be carried on, was cut off
+/// by a stop and is closed as stopped with whatever answer it has.
+pub async fn stop_unfinished_except(pool: &PgPool, keep: &[Uuid]) -> Result<u64, AppError> {
+    let done = sqlx::query(
+        "update agent_thread_turns set status = 'stopped' where status = 'running' and not (run_id = any($1))",
+    )
+    .bind(keep)
+    .execute(pool)
+    .await?;
+    Ok(done.rows_affected())
+}
+
 /// Escapes `%`, `_` and `\` so a search for them finds them.
 fn like_pattern(query: &str) -> String {
     let mut out = String::from("%");

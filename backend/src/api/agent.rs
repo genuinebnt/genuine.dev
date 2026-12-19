@@ -26,10 +26,13 @@ use crate::domain::AiFeature;
 use crate::infra::agent::admin_pack::AdminDispatch;
 use crate::infra::agent::assistant::{self, Assistant, Audience};
 use crate::infra::agent::memory;
+use crate::infra::agent::run_index;
 use crate::infra::agent::threads::{self, Ending, Patch};
 use crate::infra::ai_usage;
 
-const MAX_PROMPT_CHARS: usize = 4_000;
+/// Long enough for a pasted section or brief (the editor's own instruction limit is the same);
+/// 4,000 refused a paragraph pasted into the chat with "prompt must be at most 4000 characters".
+const MAX_PROMPT_CHARS: usize = 20_000;
 
 // The paths of every assistant route. The access test below posts to each one without a valid owner token, so a new
 // route belongs here and in `paths()`.
@@ -68,8 +71,8 @@ pub struct StartReq {
 const THREAD_HEADER: &str = "x-thread-id";
 
 /// Collects what a run says so the thread keeps the answer, and records how the turn ended. It watches the run on its own,
-/// apart from any browser, so the turn is recorded whether or not anyone is still looking; dropped before the last frame
-/// (the server is shutting down) it records the turn as stopped with what was said so far.
+/// apart from any browser, so the turn is recorded whether or not anyone is still looking. Dropped before the last frame
+/// (the server is stopping) it records nothing: the turn stays running and the next start carries the run on (§62 B3).
 struct TurnRecorder {
     pool: PgPool,
     run: Uuid,
@@ -97,12 +100,6 @@ impl TurnRecorder {
                 tracing::error!(%error, "a conversation turn could not be closed");
             }
         });
-    }
-}
-
-impl Drop for TurnRecorder {
-    fn drop(&mut self) {
-        self.end(Ending::Stopped);
     }
 }
 
@@ -152,15 +149,8 @@ impl AdminDispatch for RouterDispatch {
 }
 
 /// Starts a run and streams it as lines of JSON, one [`Frame`] per line. Closing the connection leaves the run going:
-/// Stop is its own request, and [`events`] picks the stream up again.
-pub async fn start(
-    user: AuthUser,
-    State(pool): State<PgPool>,
-    State(hub): State<Hub>,
-    State(state): State<AppState>,
-    Json(req): Json<StartReq>,
-) -> Result<Response, ApiError> {
-    let prompt = req.prompt.trim();
+fn checked_prompt(raw: &str) -> Result<&str, ApiError> {
+    let prompt = raw.trim();
     if prompt.is_empty() {
         return Err(ApiError::BadRequest("prompt must not be empty".into()));
     }
@@ -169,6 +159,18 @@ pub async fn start(
             "prompt must be at most {MAX_PROMPT_CHARS} characters"
         )));
     }
+    Ok(prompt)
+}
+
+/// Stop is its own request, and [`events`] picks the stream up again.
+pub async fn start(
+    user: AuthUser,
+    State(pool): State<PgPool>,
+    State(hub): State<Hub>,
+    State(state): State<AppState>,
+    Json(req): Json<StartReq>,
+) -> Result<Response, ApiError> {
+    let prompt = checked_prompt(&req.prompt)?;
     ai_usage::admit(&pool, AiFeature::Agent).await?;
     let settings = load(&pool).await?;
     let Assistant { runtime, config } = assistant::assemble(
@@ -191,8 +193,11 @@ pub async fn start(
             Vec::new(),
         ),
     };
-    let notes = memory::as_notes(&memory::recall(&pool, prompt, &[]).await?);
+    let notes = memory::as_notes(
+        &memory::recall(&pool, super::ai::leading_chars(prompt, 1_000), &[]).await?,
+    );
     let run = RunId(Uuid::now_v7());
+    run_index::register(&pool, run.0, run_index::Audience::Admin, Some(user.user_id)).await?;
     threads::begin_turn(&pool, thread, run.0, prompt).await?;
     let watch = hub
         .launch(
@@ -215,15 +220,85 @@ pub async fn start(
             // A fresh time-ordered id cannot already be known.
             LaunchError::Duplicate => ApiError::Internal,
         })?;
-    if let Some(tap) = hub.watch(run, 0) {
-        tokio::spawn(record_turn(tap, pool.clone(), run.0));
-    }
+    follow_run(&hub, &pool, run);
 
     let mut response = frame_stream(watch);
     if let Ok(value) = HeaderValue::from_str(&thread.to_string()) {
         response.headers_mut().insert(THREAD_HEADER, value);
     }
     Ok(response)
+}
+
+/// Keeps the turn's answer and the run index's ending, each from its own watch so neither depends on a browser.
+fn follow_run(hub: &Hub, pool: &PgPool, run: RunId) {
+    if let Some(tap) = hub.watch(run, 0) {
+        tokio::spawn(record_turn(tap, pool.clone(), run.0));
+    }
+    if let Some(tap) = hub.watch(run, 0) {
+        tokio::spawn(run_index::follow(pool.clone(), tap, run.0));
+    }
+}
+
+/// At start-up, carries on the owner's runs a stop cut off (plan §62 B3): each is claimed once, so a second process
+/// starting at the same moment leaves it alone, then driven from its log in the owner's hub. A run the assistant can no
+/// longer take (switched off, capped, no key) is closed as interrupted. Failures are logged; start-up goes on.
+pub async fn resume_unfinished(state: AppState) {
+    if let Err(error) = resume_all(&state).await {
+        tracing::error!(?error, "unfinished assistant runs could not be carried on");
+    }
+}
+
+async fn resume_all(state: &AppState) -> Result<(), ApiError> {
+    let pool = &state.pool;
+    let runs = run_index::unfinished(pool).await?;
+    let keep: Vec<Uuid> = runs.iter().map(|run| run.id).collect();
+    let closed = threads::stop_unfinished_except(pool, &keep).await?;
+    if closed > 0 {
+        tracing::info!(closed, "closed conversation turns a stop cut off");
+    }
+    if runs.is_empty() {
+        return Ok(());
+    }
+    let settings = load(pool).await?;
+    for run in runs {
+        if !run_index::claim(pool, &run).await? {
+            continue;
+        }
+        let id = run.id;
+        let resumed = async {
+            ai_usage::admit(pool, AiFeature::Agent).await?;
+            let owner = AuthUser {
+                user_id: run.owner_id,
+            };
+            let Assistant { runtime, config } = assistant::assemble(
+                pool,
+                &settings,
+                Audience::Admin,
+                Some(RouterDispatch::for_owner(state, &owner)?),
+            )
+            .await?;
+            state
+                .agent_hub
+                .resume(runtime, RunId(id), config, |fault| {
+                    tracing::error!(error = %fault, "a resumed assistant run could not be driven");
+                })
+                .map_err(|_| ApiError::Internal)?;
+            Ok::<_, ApiError>(())
+        }
+        .await;
+        match resumed {
+            Ok(()) => {
+                tracing::info!(run = %id, "carried on an assistant run after a restart");
+                follow_run(&state.agent_hub, pool, RunId(id));
+            }
+            Err(error) => {
+                tracing::warn!(run = %id, ?error, "an unfinished assistant run was closed instead of carried on");
+                run_index::finish(pool, id, "interrupted").await?;
+                threads::end_turn(pool, id, "", Ending::Stopped).await?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Follows a run to its end and keeps the answer in its conversation.
@@ -493,6 +568,15 @@ pub async fn tool_result(
 
 #[cfg(test)]
 mod tests {
+    use super::{MAX_PROMPT_CHARS, checked_prompt};
+
+    #[test]
+    fn a_pasted_section_is_a_valid_prompt_and_a_flood_is_not() {
+        assert!(checked_prompt(&"a".repeat(9_000)).is_ok());
+        assert!(checked_prompt(&"a".repeat(MAX_PROMPT_CHARS + 1)).is_err());
+        assert!(checked_prompt("   ").is_err());
+    }
+
     use axum::body::Body;
     use axum::http::{Method, Request, StatusCode};
     use tower::ServiceExt;

@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { CoverArt } from "../../components/cover/CoverArt";
 import { MOTIF_DRAWS } from "../../components/cover/motifs";
-import { COVER_INSTRUCTION, parseCoverAnswer } from "./ai";
+import { COVER_INSTRUCTION, COVER_OPTIONS, parseCoverAnswer } from "./ai";
 import { COVER_LIBRARY } from "./library";
 import { hashText, parseCover } from "./schema";
 import { RETIRED_MOTIFS } from "./library";
@@ -134,7 +134,14 @@ describe("parseCoverAnswer", () => {
     expect(parseCoverAnswer('{"motif":"sec-scan","seed":1,"why":"<b>bold</b>"}')?.reason).not.toMatch(/[<>]/);
   });
 
-  it("lists every catalogue animation in the instruction", () => {
-    for (const { id } of COVER_LIBRARY) expect(COVER_INSTRUCTION).toContain(id);
+  it("lists every catalogue animation in the options sent with the article", () => {
+    for (const { id } of COVER_LIBRARY) expect(COVER_OPTIONS).toContain(id);
+  });
+
+  it("keeps the instruction short: the server refuses a long one and the options are data", () => {
+    // 349 options once made the instruction 33,000 characters, so every post opened in the editor failed
+    // with "instruction must be at most N characters".
+    expect(COVER_INSTRUCTION.length).toBeLessThan(1_500);
+    expect(COVER_OPTIONS.length).toBeGreaterThan(20_000);
   });
 });
