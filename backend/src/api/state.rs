@@ -75,7 +75,8 @@ impl AppState {
         let github_publisher = GithubPublisher::new(pool.clone(), content_repo.clone());
         // The contracts are embedded in the binary and a test builds them, so a failure here is a broken build.
         let agent_domains = Arc::new(
-            AgentDomains::built_in(&pool).expect("the built-in agent contracts are accepted"),
+            AgentDomains::load(&pool, &crate::config::agent_domain_settings())
+                .expect("the built-in agent contracts are accepted"),
         );
         Self {
             pool,

@@ -51,8 +51,8 @@ fn both() -> std::collections::BTreeSet<String> {
 
 fn host() -> HostBindings {
     let mut host = HostBindings::new(Arc::new(Echo), audiences());
-    host.read_prefixes = vec!["/notes".into()];
-    host.write_paths = vec!["/notes/proposals".into()];
+    host.reads = vec![PathGrant::under("/notes", ["admin", "guest"])];
+    host.writes = vec![PathGrant::exact("/notes/proposals", ["admin"])];
     host.max_effect = EffectClass::Propose;
     host.provided = ["notes_store".to_owned()].into();
     host.placeholders = [("owner".to_owned(), both())].into();
@@ -127,14 +127,45 @@ fn a_contract_with_everything_in_order_assembles() {
 }
 
 #[test]
-fn a_reading_tool_outside_the_hosts_read_prefixes_is_refused() {
+fn a_reading_tool_outside_the_hosts_read_grants_is_refused() {
     let mut value = contract();
     value["tools"][0]["bind"]["path"] = json!("/admin/settings");
     assert!(
         problems(&value)
             .iter()
-            .any(|p| p.contains("not under a prefix"))
+            .any(|p| p.contains("not one the host lets tools read"))
     );
+}
+
+#[test]
+fn a_tool_open_to_guests_cannot_read_a_path_granted_to_the_owner_only() {
+    let mut host = host();
+    host.reads = vec![PathGrant::under("/notes", ["admin"])];
+    let found = DomainContract::from_json(&contract().to_string())
+        .expect("parses")
+        .assemble(&host)
+        .err()
+        .map(|e| e.problems)
+        .unwrap_or_default();
+    assert!(
+        found
+            .iter()
+            .any(|p| p.contains("notes.search") && p.contains("for `guest`")),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn an_exact_read_grant_does_not_open_the_routes_beneath_it() {
+    let mut host = host();
+    host.reads = vec![PathGrant::exact("/notes", ["admin", "guest"])];
+    let found = DomainContract::from_json(&contract().to_string())
+        .expect("parses")
+        .assemble(&host)
+        .err()
+        .map(|e| e.problems)
+        .unwrap_or_default();
+    assert!(found.iter().any(|p| p.contains("notes.read")), "{found:?}");
 }
 
 #[test]
@@ -892,11 +923,18 @@ mod outside {
             .await
             .expect("answers");
         let seen = spy.0.lock().expect("lock");
-        assert_eq!(seen[0].target, Target::Connector("crossref".into()));
+        assert_eq!(
+            seen[0].target,
+            Target::Connector {
+                domain: "notes".into(),
+                connector: "crossref".into()
+            }
+        );
         assert_eq!(seen[0].path, "/works");
         assert_eq!(
             seen[1].target,
             Target::Mcp {
+                domain: "notes".into(),
                 connector: "papers".into(),
                 tool: "lookup".into()
             }
@@ -1151,7 +1189,7 @@ mod hardening {
         assert!(
             problems(&value)
                 .iter()
-                .any(|p| p.contains("not under a prefix"))
+                .any(|p| p.contains("not one the host lets tools read"))
         );
         for bad in [
             "/notes/%2e%2e/admin",

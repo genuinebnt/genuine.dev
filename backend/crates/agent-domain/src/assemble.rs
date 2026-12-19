@@ -280,7 +280,10 @@ impl DomainContract {
                         *verb,
                         path,
                         query,
-                        Target::Connector(connector.clone()),
+                        Target::Connector {
+                            domain: self.domain.clone(),
+                            connector: connector.clone(),
+                        },
                     ))))
                 }
                 Binding::Mcp { connector, tool } => {
@@ -308,6 +311,7 @@ impl DomainContract {
                         tool,
                         &[],
                         Target::Mcp {
+                            domain: self.domain.clone(),
                             connector: connector.clone(),
                             tool: tool.clone(),
                         },
@@ -331,7 +335,7 @@ impl DomainContract {
                     })))
                 }
                 Binding::Endpoint { verb, path, query } => {
-                    if let Err(found) = check_endpoint(decl, *verb, path, query, host) {
+                    if let Err(found) = check_endpoint(decl, *verb, path, query, &open, host) {
                         problems.extend(found.into_iter().map(|p| format!("{name}: {p}")));
                     }
                     Some(Built::PerAudience(Box::new(endpoint(

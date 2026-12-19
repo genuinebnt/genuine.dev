@@ -7,6 +7,16 @@ code changes both go here so the history is complete.
 ## 2026-12-19 — AI: long posts and free-key rate limits
 - Fix: editor field tasks (titles, summary, tags, tighten, continue) refused any draft over 20,000 characters with a 400, and a 24-minute read is over 30,000. The draft sent as background is now cut to the window (`fit_context`) instead of refused. Checked live with a 47,000-character draft.
 - Rate limits (the owner's Gemini key is a free one): a model call that fails before it has said anything with a 429 or a provider hiccup is waited out and tried again, twice in an agent run (`MODEL_RETRIES`, waits what the provider asked for, at most 20 s, Stop still works while waiting) and once in the single-shot AI calls (at most 15 s). Tests `a_rate_limit_before_any_text_is_waited_out_and_tried_again` and `a_rate_limit_that_does_not_clear_ends_the_run_after_two_retries`.
+## 2026-12-19 — Agent: connector and MCP clients (ADR-121)
+- New crate `agent-connect` (layer `connector-adapter` in `scripts/check-agent-crates.py`): web API client and MCP client over streamable HTTP behind the contract's `Dispatch`. https only, no redirects, `allow_paths`, secret in one header, time and size caps, concurrency and per-minute limits, pinned MCP schemas checked against the server at connect. 12 tests against real local servers.
+- `Target::Connector`/`Target::Mcp` carry the domain. genuine.dev: `AGENT_ALLOWED_ORIGINS`, `AGENT_SECRET_<NAME>` (owner only); the owner's audience may use connectors (`max_effect` external).
+- The agent check no longer reads the HTTP verb `POST` as the host's word "post".
+
+## 2026-12-19 — Agent: per-audience route grants, the router port, extra contracts from a folder (ADR-120)
+- `agent-domain`: `HostBindings.read_prefixes`/`write_paths` replaced by `reads`/`writes` (`PathGrant`, exact or prefix, per audience); a tool open to an audience nobody granted its path is refused with the audience named.
+- genuine.dev: `RouterPort` (owner token or none, one audience each) replaces `RouterDispatch` and is both the contract `Dispatch` and the admin pack's dispatcher; `LateRouter` attached in `server.rs`. Public reads and every admin READS template are granted by exact path.
+- Migration 0085 adds `agent_runs.agent` (nullable), so a restart carries a run on as the agent it started as.
+- `AGENT_DOMAINS_DIR`: extra contracts read at boot through `DirFiles` (confined to the contract's folder); a broken one is logged and skipped. `POST /api/admin/agent` accepts `agent` to run any admin agent of a loaded contract.
 
 ## 2026-12-19 — AI fixes found by running the flows live, and runs that survive a restart
 - Fix: "instruction must be at most 4000 characters" came from the cover picker, which put all 349 cover options (33,000 characters) in the instruction every time a post opened in the editor. The options now travel with the article (`COVER_OPTIONS`) and the instruction is short (`lib/cover/ai.ts`, test `keeps the instruction short`).

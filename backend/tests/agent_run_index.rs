@@ -38,11 +38,11 @@ async fn a_restart_carries_on_only_the_owners_runs_that_have_begun_and_were_not_
         Uuid::now_v7(),
     );
     for run in [mine, empty, done, tired] {
-        run_index::register(&pool, run, Audience::Admin, Some(owner))
+        run_index::register(&pool, run, Audience::Admin, Some(owner), None)
             .await
             .expect("register");
     }
-    run_index::register(&pool, guest, Audience::Guest, None)
+    run_index::register(&pool, guest, Audience::Guest, None, None)
         .await
         .expect("register");
     for run in [mine, guest, done, tired] {
@@ -71,7 +71,7 @@ async fn a_restart_carries_on_only_the_owners_runs_that_have_begun_and_were_not_
 async fn only_one_process_can_claim_a_run_and_a_first_ending_is_kept() {
     let (pool, _keep) = fresh_database().await;
     let run = Uuid::now_v7();
-    run_index::register(&pool, run, Audience::Admin, Some(Uuid::now_v7()))
+    run_index::register(&pool, run, Audience::Admin, Some(Uuid::now_v7()), None)
         .await
         .expect("register");
     step(&pool, run).await;

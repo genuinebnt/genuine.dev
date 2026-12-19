@@ -27,6 +27,8 @@ ALLOWED = {
     "agent-pack": ("domain", {"agent-core", "agent-spec"}),
     "agent-ports": ("application", {"agent-core"}),
     "agent-domain": ("application", {"agent-core", "agent-pack", "agent-ports", "agent-spec"}),
+    # The one place that talks to servers outside the app; it answers `agent-domain`'s dispatch port for connector targets.
+    "agent-connect": ("connector-adapter", {"agent-core", "agent-domain", "agent-ports"}),
     "agent-runtime": ("application", {"agent-core", "agent-ports", "agent-spec"}),
     "agent-testkit": ("support", {"agent-core", "agent-ports"}),
     "agent-store-postgres": ("store-adapter", {"agent-core", "agent-ports"}),
@@ -46,10 +48,13 @@ BANNED = {
     # An adapter owns one outside technology; it must not reach for a second one.
     "store-adapter": {"axum", "rig-core", "rig-agent", "reqwest"},
     "model-adapter": {"sqlx", "axum", "rig-agent"},
+    "connector-adapter": {"sqlx", "axum", "rig-core", "rig-agent"},
 }
 
 HOST_CRATES = {"genuine-dev", "genuine-render", "genuine-render-wasm", "genuine-runner"}
-HOST_WORDS = re.compile(r"\b(genuine|blog|blogs|post|posts|slug|slugs|editor|newsletter)\b", re.IGNORECASE)
+# `POST` in capitals is the HTTP method, not the host's posts.
+HOST_WORDS = re.compile(r"\b(genuine|blog|blogs|slug|slugs|editor|newsletter)\b", re.IGNORECASE)
+HOST_POSTS = re.compile(r"\b(post|posts|Post|Posts)\b")
 
 
 def metadata():
@@ -94,7 +99,7 @@ def check_host_words(crate_dir, name):
         if path.name.endswith("_tests.rs") or path.name == "tests.rs":
             continue
         for number, line in enumerate(non_test_source(path), start=1):
-            match = HOST_WORDS.search(line)
+            match = HOST_WORDS.search(line) or HOST_POSTS.search(line)
             if match:
                 relative = path.relative_to(ROOT)
                 problems.append(f"{name}: host word '{match.group(0)}' at {relative}:{number}: {line.strip()}")

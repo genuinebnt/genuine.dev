@@ -72,10 +72,17 @@ pub enum Binding {
 pub enum Target {
     /// The host itself.
     Host,
-    /// A web API the contract declared, by connector name.
-    Connector(String),
+    /// A web API a contract declared. Connector names belong to their domain, so two domains may each have a `search`.
+    Connector {
+        /// The domain that declared it.
+        domain: String,
+        /// The connector's name.
+        connector: String,
+    },
     /// A tool of a declared MCP server.
     Mcp {
+        /// The domain that declared it.
+        domain: String,
         /// The connector's name.
         connector: String,
         /// The tool on the server; the request's body holds its arguments.

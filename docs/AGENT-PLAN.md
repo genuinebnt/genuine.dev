@@ -2773,6 +2773,8 @@ Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract th
 15. A reload is checked, not trusted (ADR-117): the same domain at a higher version, built and checked completely before it is swapped in, so a broken or stale file leaves the live contract in place.
 16. A contract can only lower an audience's quota (ADR-117), like its limits: the host's ceiling wins.
 17. A cache is part of an audience's tool instance, never a shared table (ADR-119): only reads, never a call that needs the owner's yes, never an error, and a reload empties it.
+18. A connector call goes out only through `agent-connect` (ADR-121): the contract names an origin and a secret and the host decides whether either exists. Secrets belong to the owner's audience in genuine.dev, and an MCP tool whose schema stopped matching its pin is off until the pin is changed.
+19. A route is granted to audiences, not to the contract (ADR-120): `HostBindings.reads` and `writes` are `PathGrant`s, and a tool is accepted only if every audience it is open to has a grant covering its path. The owner's reads are granted by the exact templates of the admin table, never by a broad prefix.
 
 **Seams: what is swappable by contract, by port, or not yet.**
 
@@ -2804,9 +2806,10 @@ Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract th
 - [x] `agent-domain` crate: contract types, `assemble`, `load` with `include`, `Files` port, data-driven endpoint, connector, MCP and client tools, audiences on every part, policy, connectors, memory, runs; 42 unit tests and a run-through test of a guest and an admin agent; JSON Schema checked in and tested for drift (2026-12-19)
 - [x] B17 bench with numbers (above)
 - [x] Host wiring in genuine.dev (ADR-118): `backend/src/infra/agent/domains/*/domain.json` read at boot and checked on every run; both routes use it
-- [ ] Host wiring, still to do: a `Dispatch` over the router for data-driven tools (reads now; the write verb stores a proposal, §60 T1), loading extra contracts from a folder, the `agent-domain` check in CI (`scripts/check-agent-crates.py` knows the crate)
+- [x] Router `Dispatch` for data-driven tools and extra contracts loaded from `AGENT_DOMAINS_DIR` (ADR-120); the owner may start any admin agent of a loaded contract by name
+- [ ] Host wiring, still to do: the write verb storing a proposal (§60 T1), the `agent-domain` check in CI (`scripts/check-agent-crates.py` knows the crate)
 - [x] Built-in `site`, `memory` and `admin` packs described by contracts (ADR-118); their code stays behind `host` bindings, since they read the database and the admin table directly
-- [ ] Connector clients: HTTPS fetcher with origin check, secrets, limits and the untrusted wrapper; MCP client with pinned-schema approval (§36 rule 4)
+- [x] Connector clients (ADR-121): the `agent-connect` crate (web API and MCP over streamable HTTP; https only, no redirects, allow_paths, secret in one header, size and time caps, calls at once and a minute, pinned MCP schemas) wired in genuine.dev through `AGENT_ALLOWED_ORIGINS` and `AGENT_SECRET_<NAME>`
 - [ ] Hot reload of a contract with `arc-swap` (§36 rule 6); Packs and Agents screen (board first)
 - [ ] `wasm` binding for sandboxed functions (§58 rung 9); `trigger` and `workflow` parts of the contract (§45)
 - [ ] CI gate for B17 against a committed baseline
