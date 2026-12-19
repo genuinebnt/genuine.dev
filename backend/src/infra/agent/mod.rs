@@ -6,6 +6,7 @@ pub mod admin_pack;
 pub mod assistant;
 pub mod memory;
 pub mod memory_pack;
+pub mod reader_context;
 pub mod site_pack;
 pub mod threads;
 

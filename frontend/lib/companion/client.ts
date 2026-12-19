@@ -6,7 +6,7 @@ export type CompanionState = "off" | "ready" | "paused";
 /** Whether the companion can answer right now; "off" when the API can't be reached too, so the AI parts stay hidden. */
 export async function fetchCompanionState(): Promise<CompanionState> {
   try {
-    const res = await fetch(`${API}/api/ai/companion`, { cache: "no-store" });
+    const res = await fetch(`${API}/api/agent/guest/status`, { cache: "no-store" });
     if (!res.ok) return "off";
     return ((await res.json()) as { state: CompanionState }).state;
   } catch {
@@ -41,9 +41,9 @@ async function refusal(res: Response): Promise<CompanionRefused> {
   return new CompanionRefused("failed", "The companion couldn't answer. Try again in a moment.");
 }
 
-/** Sends a request and hands each streamed event to `onEvent` as it arrives. Throws [`CompanionRefused`] before the first one. */
+/** Sends a request to the guests' helper (the companion's engine) and hands each streamed event to `onEvent` as it arrives. Throws [`CompanionRefused`] before the first one. */
 export async function streamCompanion(request: CompanionRequest, onEvent: (event: StreamEvent) => void, signal: AbortSignal) {
-  const res = await fetch(`${API}/api/ai/companion`, {
+  const res = await fetch(`${API}/api/agent/guest/ask`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(request),

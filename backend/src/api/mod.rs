@@ -376,10 +376,6 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/notifications/ws", get(notifications::ws))
         .route("/glossary", get(glossary::list))
         .route("/guestbook", get(guestbook::list).post(guestbook::leave))
-        .route(
-            "/ai/companion",
-            get(ai::companion_status).post(ai::ask_companion),
-        )
         .route("/newsletter/issues", get(newsletter::issues))
         .route("/newsletter/options", get(newsletter::options))
         .route("/newsletter/subscribe", post(newsletter::subscribe))

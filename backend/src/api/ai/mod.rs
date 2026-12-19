@@ -12,7 +12,6 @@ mod analytics;
 mod brief;
 mod budget;
 mod chat;
-mod companion;
 mod compose;
 mod reply;
 mod settings;
@@ -25,7 +24,6 @@ pub use chat::{
     add_message, create_conversation, delete_conversation, get_conversation, list_conversations,
     regenerate_last,
 };
-pub use companion::{ask as ask_companion, status as companion_status};
 pub use compose::compose;
 pub use reply::draft as draft_reply;
 pub use settings::{

@@ -2546,7 +2546,7 @@ Run experience:
 - Review waiting: one pass through every waiting card, each still its own press.
 - Context meter with "summarise and continue" near the limit.
 
-Overlaps to retire before the merge: old chat (`ai/chat.rs`), `/api/ai/companion`, `/admin/ai/suggest`.
+Overlaps to retire: old chat (`ai/chat.rs`), `/admin/ai/suggest`. (`/api/ai/companion` retired 2026-12-19.)
 
 Writer and reader:
 - Change note drafted from the revision diff when a published post is edited.
@@ -2562,7 +2562,7 @@ Writer and reader:
 - [ ] B3, A2 and A3 run index migration (next free number, additive), resume on boot, drain on deploy; test a run interrupted mid-tool
 - [x] B4 refused inbound answered with 409 and logged; ledger write failures logged (2026-12-19: the hub knows which calls a run is waiting for; a stray or repeated answer gets 409; the driver logs a refused event; ledger `finish` errors logged)
 - [x] B5 bounded frame channel with text coalescing (2026-12-19, done another way: no per-watcher channel at all; watchers keep their own place in the run's one frame list, so memory is bounded by the run's own limits and a slow client costs nothing)
-- [ ] B6 guest helper takes slug and selection; Companion switched to it; `companion.rs` deleted
+- [x] B6 guest helper takes slug and selection; Companion switched to it; `companion.rs` deleted (2026-12-19: `infra/agent/reader_context.rs`, `GET /agent/guest/status`, tests `a_request_about_a_post_must_carry_what_its_task_needs` and 6 in reader_context; live run not yet done)
 - [x] B7 argument validation against `input_schema` in the runtime (2026-12-19: `agent_core::args::check`, the JSON Schema subset tool schemas use; runs before hooks; the model gets `InvalidInput` with the path, e.g. `args.query: expected string, got a number`)
 - [x] B8 live-run cap per audience with 429 and a catalogue message (2026-12-19: `Hub::with_limit`; owner 4, guests 6 in separate hubs; 429 with a sentence)
 - [ ] A4 `ToolContext` with cancel, progress and budget
