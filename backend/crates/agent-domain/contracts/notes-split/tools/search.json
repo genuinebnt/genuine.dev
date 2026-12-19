@@ -22,5 +22,8 @@
     "query": [
       "q"
     ]
+  },
+  "cache": {
+    "ttl_seconds": 30
   }
 }

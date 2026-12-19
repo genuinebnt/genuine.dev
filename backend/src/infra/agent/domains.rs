@@ -36,12 +36,16 @@ fn config_error(what: &str, error: impl std::fmt::Display) -> AppError {
     AppError::Config(format!("the assistant's {what} is invalid: {error}"))
 }
 
-/// The contracts, read once at boot.
+/// The contracts, read once at boot, and the guests' roster built from them.
 pub struct AgentDomains {
     contracts: Vec<DomainContract>,
+    /// Built once, so its tool caches (the site's reads) are shared by every visitor's run. The owner's roster is built per
+    /// run because its admin tools hold that request's dispatcher, so its caches last one run.
+    guest: Roster,
 }
 
 /// What one run of one audience is built from.
+#[derive(Clone)]
 pub struct Roster {
     /// The tools to register: exactly those the audience may use.
     pub tools: Vec<Arc<dyn Tool>>,
@@ -54,71 +58,85 @@ pub struct Roster {
 }
 
 impl AgentDomains {
-    /// Reads the built-in contracts. A contract that does not read is a mistake in the build, so this fails startup.
-    pub fn built_in() -> Result<Self, AppError> {
-        let contracts = BUILT_IN
+    /// Reads the built-in contracts and builds the guests' roster. A contract that does not read or is not accepted is a
+    /// mistake in the build, so this fails startup.
+    pub fn built_in(pool: &PgPool) -> Result<Self, AppError> {
+        let contracts: Vec<DomainContract> = BUILT_IN
             .iter()
             .map(|text| DomainContract::from_json(text))
             .collect::<Result<_, _>>()
             .map_err(|error| config_error("contracts", error))?;
-        Ok(Self { contracts })
+        let guest = build(&contracts, pool, Arc::new(NoAdminAccess), Audience::Guest)?;
+        Ok(Self { contracts, guest })
     }
 
-    /// Checks the contracts against what this app allows and builds what `audience`'s assistant runs with. `admin` reads
-    /// the admin endpoints as the owner; a guest is given one that refuses, though no guest tool ever reaches it.
+    /// What `audience`'s assistant runs with. `admin` reads the admin endpoints as the owner; it is not used for a guest, whose
+    /// roster was built at boot with one that refuses.
     pub fn roster(
         &self,
         pool: &PgPool,
         admin: Arc<dyn AdminDispatch>,
         audience: Audience,
     ) -> Result<Roster, AppError> {
-        let host = host_bindings(pool, admin)?;
-        let domains: Vec<Domain> = self
-            .contracts
-            .iter()
-            .map(|contract| contract.assemble(&host))
-            .collect::<Result<_, _>>()
-            .map_err(|error| config_error("contracts", error))?;
-        let name = audience.name();
-        let tools = domains
-            .iter()
-            .flat_map(|domain| domain.tools_for(name).iter().cloned())
-            .collect();
-        let packs = PackSet::compose(
-            domains
-                .iter()
-                .map(|domain| domain.manifest_for(name))
-                .collect(),
-            &host.provided,
-        )
-        .map_err(|error| config_error("packs", error))?;
-        let agent = audience.agent_name();
-        let owner = domains
-            .iter()
-            .find(|domain| domain.agents.iter().any(|decl| decl.spec.name == agent))
-            .ok_or_else(|| config_error("agents", format!("no domain has the agent `{agent}`")))?;
-        let compiled = owner
-            .compile(agent, &packs)
-            .map_err(|error| config_error("agent", error))?;
-        let mut segments = Vec::new();
-        for segment in domains
-            .iter()
-            .flat_map(|domain| domain.prompts_for(name))
-            .filter(|segment| segment.kind == SegmentKind::System)
-        {
-            segments.push(
-                segment
-                    .render(&BTreeMap::new())
-                    .map_err(|error| config_error("prompts", error))?,
-            );
+        match audience {
+            Audience::Guest => Ok(self.guest.clone()),
+            Audience::Admin => build(&self.contracts, pool, admin, audience),
         }
-        Ok(Roster {
-            tools,
-            packs,
-            agent: compiled.spec,
-            system_prompt: segments.join("\n\n"),
-        })
     }
+}
+
+/// Checks the contracts against what this app allows and builds what `audience`'s assistant runs with.
+fn build(
+    contracts: &[DomainContract],
+    pool: &PgPool,
+    admin: Arc<dyn AdminDispatch>,
+    audience: Audience,
+) -> Result<Roster, AppError> {
+    let host = host_bindings(pool, admin)?;
+    let domains: Vec<Domain> = contracts
+        .iter()
+        .map(|contract| contract.assemble(&host))
+        .collect::<Result<_, _>>()
+        .map_err(|error| config_error("contracts", error))?;
+    let name = audience.name();
+    let tools = domains
+        .iter()
+        .flat_map(|domain| domain.tools_for(name).iter().cloned())
+        .collect();
+    let packs = PackSet::compose(
+        domains
+            .iter()
+            .map(|domain| domain.manifest_for(name))
+            .collect(),
+        &host.provided,
+    )
+    .map_err(|error| config_error("packs", error))?;
+    let agent = audience.agent_name();
+    let owner = domains
+        .iter()
+        .find(|domain| domain.agents.iter().any(|decl| decl.spec.name == agent))
+        .ok_or_else(|| config_error("agents", format!("no domain has the agent `{agent}`")))?;
+    let compiled = owner
+        .compile(agent, &packs)
+        .map_err(|error| config_error("agent", error))?;
+    let mut segments = Vec::new();
+    for segment in domains
+        .iter()
+        .flat_map(|domain| domain.prompts_for(name))
+        .filter(|segment| segment.kind == SegmentKind::System)
+    {
+        segments.push(
+            segment
+                .render(&BTreeMap::new())
+                .map_err(|error| config_error("prompts", error))?,
+        );
+    }
+    Ok(Roster {
+        tools,
+        packs,
+        agent: compiled.spec,
+        system_prompt: segments.join("\n\n"),
+    })
 }
 
 /// What the app allows contracts to do.
@@ -234,7 +252,7 @@ mod tests {
     }
 
     fn roster(audience: Audience) -> Roster {
-        AgentDomains::built_in()
+        AgentDomains::built_in(&lazy_pool())
             .expect("the contracts read")
             .roster(&lazy_pool(), Arc::new(NoAdminAccess), audience)
             .expect("the contracts are accepted")
@@ -281,6 +299,40 @@ mod tests {
         };
         assert_eq!(registered(&admin).len(), 5);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
+    }
+
+    #[tokio::test]
+    async fn every_visitor_run_shares_the_guest_tools_and_so_their_caches() {
+        let pool = lazy_pool();
+        let domains = AgentDomains::built_in(&pool).expect("the contracts read");
+        let first = domains
+            .roster(&pool, Arc::new(NoAdminAccess), Audience::Guest)
+            .expect("roster");
+        let second = domains
+            .roster(&pool, Arc::new(NoAdminAccess), Audience::Guest)
+            .expect("roster");
+        assert!(
+            first
+                .tools
+                .iter()
+                .zip(&second.tools)
+                .all(|(a, b)| Arc::ptr_eq(a, b)),
+            "a visitor's run got its own copy of the tools, so nothing would be shared"
+        );
+        let owners = domains
+            .roster(&pool, Arc::new(NoAdminAccess), Audience::Admin)
+            .expect("roster");
+        let owners_again = domains
+            .roster(&pool, Arc::new(NoAdminAccess), Audience::Admin)
+            .expect("roster");
+        assert!(
+            !owners
+                .tools
+                .iter()
+                .zip(&owners_again.tools)
+                .any(|(a, b)| Arc::ptr_eq(a, b)),
+            "the owner's tools hold that run's dispatcher and must not be shared between runs"
+        );
     }
 
     #[tokio::test]

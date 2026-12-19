@@ -73,6 +73,10 @@ impl AppState {
             PgSiteSettingsRepository::new(pool.clone()),
         ));
         let github_publisher = GithubPublisher::new(pool.clone(), content_repo.clone());
+        // The contracts are embedded in the binary and a test builds them, so a failure here is a broken build.
+        let agent_domains = Arc::new(
+            AgentDomains::built_in(&pool).expect("the built-in agent contracts are accepted"),
+        );
         Self {
             pool,
             notifications: NotificationHub::new(),
@@ -91,10 +95,7 @@ impl AppState {
             deploy_dispatch: GithubDeployTrigger::from_env(),
             agent_hub: AgentHub::with_limit(OWNER_LIVE_RUNS),
             guest_hub: GuestHub(AgentHub::with_limit(GUEST_LIVE_RUNS)),
-            // The contracts are embedded in the binary and a test reads them, so a failure here is a broken build.
-            agent_domains: Arc::new(
-                AgentDomains::built_in().expect("the built-in agent contracts read"),
-            ),
+            agent_domains,
         }
     }
 }

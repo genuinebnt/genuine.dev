@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent: cached reads, set in the contract (ADR-119)
+- `tools[].cache` (format 1.2): `ttl_seconds`, `scope` (`audience` or `run`), `max_entries`. Per-audience caches inside each tool instance, reads only, errors never kept, `Domain::cache_stats`, `HostBindings.clock`. Eight new tests (76 in all) and bench `one_cached_call`.
+- genuine.dev: `site.list_recent` caches 30 s and `site.search` 60 s; the guests' roster is built once at boot (`AgentDomains::built_in(&pool)`) so visitors share the caches. The notes example now caches `notes.search`.
+
 ## 2026-12-19 — Agent: the assistants run from JSON contracts (ADR-118)
 - New `backend/src/infra/agent/domains/` with four contracts (`site`, `memory`, `admin`, `assistant`) and `infra/agent/domains.rs`, the host's side: audience limits, routes, memory scope and which coded tool each audience may have. `assistant::assemble` now takes the contracts and an admin dispatcher (a guest's refuses everything) and gets tools, packs, the compiled agent and the system prompt from `AgentDomains::roster`.
 - Removed: the two agent spec TOML strings, the two system prompt strings, the `PACK_TOML` of the site, memory and admin packs, `tool_list`, `pack_set`, `Audience::caps` as `HostCaps`, and their tests (rewritten against the contracts in `domains.rs`, 8 tests). `AppState.agent_domains` holds the parsed contracts. `agent-domain` is a dependency of the app.
