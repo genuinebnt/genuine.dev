@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent: secrets, routes and placeholders per audience (ADR-115)
+- `HostBindings.secrets`, `routes` and `placeholders` map each name to the audiences the host grants it. A connector may serve only audiences allowed to spend its secret, an agent may use only routes granted to its audience, and a prompt open to an audience may use only placeholders the host fills for it. Three new tests (52 in all).
+
 ## 2026-12-19 — Agent: domain contract review, RBAC holes closed (ADR-114)
 - Review of the merged `agent-domain` crate for gaps, expandability and pluggability. Fixed: a contract could describe a host's coded tool as weaker than it is (effect, owner's yes, tier) and open it to any audience; an agent could get any tool of the host's other packs whatever its audience; data-driven requests reached the host with no caller; a guest agent could read the host's memory scopes (the owner's `global`) by naming them; read prefixes and connector `allow_paths` matched mid-segment (`/notes` covered `/notes-admin`); duplicate agent names and one role shared by two audiences went unnoticed.
 - API: `HostTool { tool, tier, audiences }` in `HostBindings.host_tools`; `other_tools` is now name → audiences; `memory_scopes` is name → `HostScope { read, propose }`; `Request.audience`; `Domain::tools_for(audience)` returns a slice built for that audience and replaces `Domain::tools`; new `Domain::manifest_for(audience)`. Seven new tests (49 in all), walkthrough registers per audience. B17: 3 tools 10.9 µs, 100 tools 310 µs, one call 572 ns.

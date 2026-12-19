@@ -87,8 +87,13 @@ fn host(dispatch: Arc<Notes>) -> HostBindings {
     )]
     .into();
     host.provided = ["notes_store".to_owned()].into();
-    host.placeholders = ["owner".to_owned()].into();
-    host.routes = ["balanced".to_owned(), "small".to_owned()].into();
+    let both: std::collections::BTreeSet<String> = ["admin".to_owned(), "guest".to_owned()].into();
+    host.placeholders = [("owner".to_owned(), both.clone())].into();
+    host.routes = [
+        ("balanced".to_owned(), both.clone()),
+        ("small".to_owned(), both),
+    ]
+    .into();
     host
 }
 
