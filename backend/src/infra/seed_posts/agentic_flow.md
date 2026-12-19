@@ -1,7 +1,7 @@
-Every question you ask the assistant crosses five layers and ends in one answer. This is the map of those layers as they are built today, one request followed through them, and the few states a run can be in. It is checked against the code on the build branch, not against the plan.
+Every question you ask the assistant crosses five layers and ends in one answer. This is the map of those layers as they are built today, one request followed through them, and the few states a run can be in. It is checked against the code on master, not against the plan.
 
 :::callout info "Status"
-All of this is on the build branch (`claude/project-thread-8641av`) and is not on master yet. A solid outline is built. A dashed outline is planned and nothing draws on it yet.
+All of this merged to master with the assistant's first version. The assistant stays off until it is switched on in Settings → AI. A solid outline is built. A dashed outline is planned and nothing draws on it yet.
 :::
 
 ## The layers
@@ -118,7 +118,7 @@ The harness is a set of `agent-*` crates under `backend/crates`, and it knows no
 <path d="M430 402 L410 402" fill="none" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#af1-e)" marker-start="url(#af1-e)"/>
 <path d="M635 402 L615 402" fill="none" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#af1-e)" marker-start="url(#af1-e)"/>
 <rect x="20" y="556" width="26" height="14" rx="4" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
-<text x="54" y="567" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">built on the build branch</text>
+<text x="54" y="567" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">built, on master</text>
 <rect x="230" y="556" width="26" height="14" rx="4" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4"/>
 <text x="264" y="567" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">planned, not built</text>
 </svg>
@@ -565,5 +565,5 @@ A run is always in exactly one state. The state machine moves it with nine kinds
 - **Library page:** memory clean-up, Trash, and the skills and prompts data.
 - **Visitor side:** the helper screen readers would use. The route exists; nothing in the reader calls it.
 - **Write tools:** the admin catalogue holds 52 reads, which the assistant reaches through `admin.find` and `admin.read`, and 66 write operations planned with a tier each. Today the assistant cannot change, publish, delete or send anything, and those verbs are reserved: no tool name may start with them.
-- **Older AI paths still routed beside the new one:** `/admin/ai/conversations`, `/api/ai/companion` and `/admin/ai/suggest`. They are due to be retired before the build merges.
+- **Older AI paths still routed beside the new one:** `/admin/ai/conversations`, `/api/ai/companion` and `/admin/ai/suggest`. They have not been retired yet.
 :::
