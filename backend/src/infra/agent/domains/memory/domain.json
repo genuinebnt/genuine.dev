@@ -1,0 +1,20 @@
+{
+  "format": "agent-domain/1.1",
+  "domain": "memory",
+  "version": 1,
+  "description": "Keep a note the owner asked for",
+  "tools": [
+    {
+      "name": "memory.remember",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}

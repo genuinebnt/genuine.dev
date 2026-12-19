@@ -30,6 +30,7 @@ path = "src/bin/healthcheck.rs"
 genuine-render = { path = "crates/render" }
 genuine-runner = { path = "crates/runner" }
 agent-core = { path = "crates/agent-core" }
+agent-domain = { path = "crates/agent-domain" }
 agent-model-rig = { path = "crates/agent-model-rig" }
 agent-pack = { path = "crates/agent-pack" }
 agent-ports = { path = "crates/agent-ports" }

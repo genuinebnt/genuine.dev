@@ -4,6 +4,7 @@
 pub mod admin_ops;
 pub mod admin_pack;
 pub mod assistant;
+pub mod domains;
 pub mod memory;
 pub mod memory_pack;
 pub mod reader_context;

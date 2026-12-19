@@ -1,0 +1,35 @@
+{
+  "format": "agent-domain/1.1",
+  "domain": "site",
+  "version": 1,
+  "description": "Look at the published site",
+  "needs": [
+    "content_read"
+  ],
+  "tools": [
+    {
+      "name": "site.list_recent",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin",
+        "guest"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "site.search",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin",
+        "guest"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}

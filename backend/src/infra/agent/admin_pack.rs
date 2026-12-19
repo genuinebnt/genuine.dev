@@ -13,18 +13,6 @@ use serde_json::{Map, Value, json};
 
 use super::admin_ops::{self, READS};
 
-/// The pack as the app registers it.
-pub const PACK_TOML: &str = r#"
-name = "admin"
-version = 1
-description = "Read what the admin pages read"
-needs = []
-tools = [
-  { name = "admin.find", tier = "T0", effect = "read" },
-  { name = "admin.read", tier = "T0", effect = "read" },
-]
-"#;
-
 /// How a tool reaches an endpoint: the host runs the request as the owner, through its own router, so a tool can never do
 /// more than the page could. Returns the status and the JSON body (a non-JSON body as a string).
 pub trait AdminDispatch: Send + Sync {
