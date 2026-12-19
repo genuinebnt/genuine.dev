@@ -102,6 +102,7 @@ impl Audience {
                     max_tokens: 20_000,
                     max_cost_micros: 50_000,
                     max_consecutive_tool_errors: 2,
+                    ..Limits::default()
                 },
             },
         }

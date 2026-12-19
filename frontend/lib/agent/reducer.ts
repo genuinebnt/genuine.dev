@@ -25,17 +25,40 @@ export const emptyView: RunView = { status: "idle", text: "", pending: [], denie
 
 export type Action = Frame | { t: "answered"; call: string } | { t: "connection_lost" };
 
-function finishedStatus(run: Run): RunView["status"] {
-  switch (run.state.state) {
+const MODEL_FAILURES: Record<string, string> = {
+  timeout: "The model stopped answering partway through. Retry, or try again in a minute.",
+  transient: "The model's service had a problem. Retry in a moment.",
+  rate_limited: "The model's service asked us to slow down. Retry in a minute.",
+  auth: "The model's key was refused. Check it in Settings → AI.",
+  context_too_long: "This conversation is too long for the model. Start a new chat.",
+  refused: "The model declined to answer this. Try rewording it.",
+};
+
+const RULE_STOPS: Record<string, string> = {
+  max_steps: "It used all its steps before finishing. Retry with a narrower question.",
+  wall_time: "It ran out of time before finishing. Retry, or ask something smaller.",
+  tokens: "It reached this run's size limit before finishing. Retry with a narrower question.",
+  cost: "It reached this run's spending limit before finishing. Retry with a narrower question.",
+  consecutive_tool_errors: "Its tools kept failing, so it stopped. Retry in a moment.",
+  stagnation: "It was going in circles, so it stopped. Try rewording the question.",
+};
+
+/** How a finished run reads on screen: the owner's own Stop is quiet, anything else says what happened and what to do. */
+function ending(run: Run): Pick<RunView, "status" | "error"> {
+  const state = run.state;
+  switch (state.state) {
     case "done":
-      return "done";
+      return { status: "done" };
     case "budget_stopped":
-      return "paused";
-    case "failed":
+      return { status: "paused" };
     case "cancelled":
-      return "stopped";
+      return { status: "stopped" };
+    case "failed":
+      if (state.kind === "model") return { status: "failed", error: MODEL_FAILURES[state.class] ?? "The model call failed. Retry." };
+      if (state.reason.rule === "cancelled") return { status: "stopped" };
+      return { status: "failed", error: RULE_STOPS[state.reason.rule] ?? "It stopped before finishing. Retry." };
     default:
-      return "streaming";
+      return { status: "streaming" };
   }
 }
 
@@ -68,7 +91,7 @@ export function reduce(view: RunView, action: Action): RunView {
     case "answered":
       return { ...view, pending: view.pending.filter((item) => item.call.id !== action.call) };
     case "finished":
-      return { ...view, run: action.run, pending: [], status: finishedStatus(action.run) };
+      return { ...view, run: action.run, pending: [], ...ending(action.run) };
     case "failed":
       return { ...view, status: "failed", pending: [], error: action.message };
     case "connection_lost":

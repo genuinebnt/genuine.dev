@@ -126,6 +126,7 @@ impl SpecLimits {
                 .cost_cents
                 .map_or(base.max_cost_micros, |c| u64::from(c) * 10_000),
             max_consecutive_tool_errors: base.max_consecutive_tool_errors,
+            max_model_idle_ms: base.max_model_idle_ms,
         }
     }
 

@@ -46,6 +46,14 @@ pub struct Limits {
     pub max_cost_micros: u64,
     /// How many tool calls in a row may fail before the run stops.
     pub max_consecutive_tool_errors: u32,
+    /// Longest a model call may go without sending anything, in milliseconds, before it counts as failed. A
+    /// provider that stalls would otherwise hold the run until the owner presses Stop.
+    #[serde(default = "default_model_idle_ms")]
+    pub max_model_idle_ms: u64,
+}
+
+fn default_model_idle_ms() -> u64 {
+    45_000
 }
 
 impl Default for Limits {
@@ -56,6 +64,7 @@ impl Default for Limits {
             max_tokens: 120_000,
             max_cost_micros: 500_000,
             max_consecutive_tool_errors: 3,
+            max_model_idle_ms: default_model_idle_ms(),
         }
     }
 }

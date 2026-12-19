@@ -2553,18 +2553,18 @@ Writer and reader:
 - Metadata card run over every existing post as one batch, revision first.
 - Ask about this code: guest helper scoped to the code project step being read.
 - Reader questions become proposed clarifications, no identity kept.
-- Demand gaps: zero-result searches and unanswered guest questions become idea garden entries.
+- Demand gaps: zero-result searches and unanswered guest questions become idea garden entries. (Already planned in §38, "Reader questions clustered into gaps"; not new.)
 
 ### 62.5 Checklist
 
-- [ ] B1 model-call deadline and idle timeout, with a test using a model fake that never answers
-- [ ] B2 and A1 runs detached from requests; reconnect route replaying from the log; test that a dropped watcher leaves the run going
+- [x] B1 model-call deadline and idle timeout, with a test using a model fake that never answers (2026-12-19: `Limits.max_model_idle_ms` default 45 s, `ErrorClass::Timeout`, wall clock raced during the call; tests: stalled provider, slow but steady provider, wall clock during a call; contract 0.3.0)
+- [x] B2 and A1 runs detached from requests; reconnect route replaying from the log; test that a dropped watcher leaves the run going (2026-12-19: the hub keeps every frame of a run until two minutes after it ends and any number of watchers read it; `GET /admin/agent/runs/{id}/events?after=n` replays from the hub, not the step log, so a reconnect after a restart still needs B3; the turn is recorded by its own watcher; the chat reconnects three times with backoff; Stop is only the cancel request)
 - [ ] B3, A2 and A3 run index migration (next free number, additive), resume on boot, drain on deploy; test a run interrupted mid-tool
-- [ ] B4 refused inbound answered with 409 and logged; ledger write failures logged
-- [ ] B5 bounded frame channel with text coalescing
+- [x] B4 refused inbound answered with 409 and logged; ledger write failures logged (2026-12-19: the hub knows which calls a run is waiting for; a stray or repeated answer gets 409; the driver logs a refused event; ledger `finish` errors logged)
+- [x] B5 bounded frame channel with text coalescing (2026-12-19, done another way: no per-watcher channel at all; watchers keep their own place in the run's one frame list, so memory is bounded by the run's own limits and a slow client costs nothing)
 - [ ] B6 guest helper takes slug and selection; Companion switched to it; `companion.rs` deleted
-- [ ] B7 argument validation against `input_schema` in the runtime
-- [ ] B8 live-run cap per audience with 429 and a catalogue message
+- [x] B7 argument validation against `input_schema` in the runtime (2026-12-19: `agent_core::args::check`, the JSON Schema subset tool schemas use; runs before hooks; the model gets `InvalidInput` with the path, e.g. `args.query: expected string, got a number`)
+- [x] B8 live-run cap per audience with 429 and a catalogue message (2026-12-19: `Hub::with_limit`; owner 4, guests 6 in separate hubs; 429 with a sentence)
 - [ ] A4 `ToolContext` with cancel, progress and budget
 - [ ] A5 model router port with per-role choice and fallback
 - [ ] A6 taint marks on outside text; tainted arguments need the owner's card; adversarial test
@@ -2572,3 +2572,43 @@ Writer and reader:
 - [ ] A8 retention job before guests go live
 - [ ] C1 child runs; C2 typed partial frames (contract bump); C3 model hooks; C4 run events to the outbox; C5 cassettes; C6 MCP packs
 - [ ] 62.4 items, each ticked where its own section lives (§41, §52, §53, §60) or here
+
+## 63. What applies from the owner's two feature checklists (2026-12-19)
+
+On 2026-12-19 the owner shared two lists, "Agentic workflow and harness architecture: complete feature checklist" and "Overengineered agentic blog: UI/UX, editor and AI co-authoring", and asked to add what applies. Each item was checked against this plan, IMPROVEMENT-PLAN and master's code. Reader and editor items that are not agent work went to IMPROVEMENT-PLAN §10g. This section holds the agent items only.
+
+### 63.1 New here
+
+| # | Item | What it means for this app | Phase |
+|---|---|---|---|
+| H1 | Run start deduplication | `POST /api/agent/runs` takes a client request key; a double tap, a retry or a reconnect never starts a second run or a second charge. Tools already have keys (§22); starts do not | P1 |
+| H2 | Working memory | A per-run structured notes object (`run.notes.set`, `run.notes.get`) outside the chat history, kept in the step log, so long runs track findings without rereading the transcript. Not long-term memory (§5) | P2 |
+| H3 | Failure-mode clustering | Failed and stopped runs are grouped by cause (model fault class, tool error class, stall, budget, refusal) into a small taxonomy; each new cluster proposes a regression eval case. Shown in the insights engine (§38) | P3 |
+| H4 | Prompt tuning from your choices | Offline, never live: from your accept and reject decisions, a job drafts a new prompt or skill version and scores it in shadow mode (§44) against the current one. You turn it on; nothing changes by itself | P4 |
+| H5 | Typed block operations | Tools that change the document by structure, addressed by text-quote anchors (§39 rejected stable ids in the Markdown): `doc.wrap_in_directive`, `doc.set_directive_args`, `doc.move_block`, `doc.split_section`. Each returns a W1 proposal, never a direct write | P2 |
+| H6 | Reader personas in review | W7's reviewer runs as three readers: a skimming senior engineer, a beginner, and an LLM scraper reading the Markdown twin. Extends §44 "common objections" | P4 |
+| H7 | A recorded run in a post | Export a finished run from history as a scrubbed, content-addressed snapshot; the `:::trace` block (IMPROVEMENT-PLAN §10g) shows it to readers. Export reuses the secret scrubber and strips memory notes | P3 |
+| H8 | Provenance in the wire contract | Each message part carries its trust source (system, owner, guest, outside text). Needed by §62 A6 taint tracking and by the trace block's provenance view. Contract minor bump | P2 |
+
+### 63.2 Already planned or built
+
+Hooks around tools (built; model hooks §62 C3), prompt registry and typed prompts (§35, §44), structured output (W9), provider failover (§62 A5), streaming events (built; typed partials §62 C2), run states, pause, resume and timeouts (built, plus §62 B1 to B3), durable checkpointing (step log, built), cancellation (built; tool cancel §62 A4), run branching (§15, §41), parallel tools (built), state machine (built), planning (C2), sub-agents and model routing (§18, §62 A5, C1), self-correction (verifier §16, W11 repair), memory scopes and clean-up (§5, §54), compaction (§11), prompt caching (§20), handles for big outputs (§12), loop and stall detection (built, §53), budgets (built), tiers and the Allow card (built), secret scrubbing (built), egress allowlist (hardened fetch), tamper-evident log (§44 hash chain), tracing and replay (§14, §62 C5), chaos and game days (§44), skill synthesis (§54). Blog side: block diff (W1), graph links (W5), prose to directive (compose built, W10), SVG and motion (W14, W15), walkthrough from commits (W13), run every block (W4), fact-check (W3), layered depth (§44).
+
+### 63.3 Left out, and why
+
+- Voice pair-reading and any audio or sound: the owner ruled out anything spoken or listened to.
+- A shared blackboard and multi-agent locking: one author, no parallel writing agents yet; revisit with child runs (§62 C1).
+- Workspace provisioning: the runner already gives each run a clean sandbox.
+- A client-side agent sandbox with the reader's own key or an in-browser model: a public cost and key-handling risk; the trace block replays recorded runs instead.
+- Per-visit depth rewriting: layered depth stays static and approved by the owner.
+
+### 63.4 Checklist
+
+- [ ] H1 request key on run start; test that a repeated start returns the same run
+- [ ] H2 run notes tools in the step log; test they survive resume
+- [ ] H3 failure clusters as an insight, each proposing an eval case
+- [ ] H4 offline prompt and skill drafts scored in shadow mode, owner turns them on
+- [ ] H5 typed block operations returning W1 proposals, with codec round-trip tests
+- [ ] H6 three reader personas in the W7 reviewer
+- [ ] H7 run export to a scrubbed snapshot for the `:::trace` block
+- [ ] H8 provenance on message parts, contract bump, used by A6 and the trace block

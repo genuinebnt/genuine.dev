@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use agent_core::{Frame, RunId, RunState};
-use agent_runtime::hub::Hub;
+use agent_runtime::hub::LaunchError;
 use axum::Json;
 use axum::Router;
 use axum::body::{Body, Bytes};
@@ -24,6 +24,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::ai::{check_ai_rate_limit, check_max_len, load};
+use super::state::GuestHub;
 use super::{ApiError, AppState};
 use crate::infra::agent::assistant::{self, Assistant, Audience};
 use crate::infra::ai_usage;
@@ -76,10 +77,10 @@ fn event_line(event: &Value) -> Bytes {
 }
 
 /// Streams a visitor's answer as lines of JSON: `{"t":"text"}` pieces, then `{"t":"done"}` or `{"t":"error"}`.
-/// Closing the connection stops the run.
+/// A visitor who leaves does not stop the run; its own time and cost limits end it.
 pub async fn ask(
     State(pool): State<PgPool>,
-    State(hub): State<Hub>,
+    State(GuestHub(hub)): State<GuestHub>,
     State(limiter): State<Arc<RateLimiter>>,
     headers: HeaderMap,
     Json(req): Json<AskReq>,
@@ -118,7 +119,13 @@ pub async fn ask(
             config,
             |fault| tracing::error!(error = %fault, "a guest run could not be driven"),
         )
-        .ok_or(ApiError::Internal)?;
+        .map_err(|error| match error {
+            LaunchError::Busy => ApiError::AiRateLimited(
+                "The helper is answering a lot of questions right now. Try again in a minute."
+                    .into(),
+            ),
+            LaunchError::Duplicate => ApiError::Internal,
+        })?;
 
     let lines = futures_util::stream::unfold(Some(watch), |state| async move {
         let mut watch = state?;

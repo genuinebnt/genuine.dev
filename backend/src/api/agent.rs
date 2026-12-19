@@ -6,7 +6,7 @@ use std::convert::Infallible;
 
 use agent_core::{CallId, Frame, RunId, ToolErrorClass};
 use agent_ports::{Inbound, ToolError, ToolOutput};
-use agent_runtime::hub::{DeliverError, Hub};
+use agent_runtime::hub::{DeliverError, Hub, LaunchError, Watch};
 use axum::Json;
 use axum::Router;
 use axum::body::{Body, Bytes};
@@ -37,6 +37,7 @@ const START: &str = "/admin/agent/runs";
 const CANCEL: &str = "/admin/agent/runs/{id}/cancel";
 const DECISION: &str = "/admin/agent/runs/{id}/decision";
 const TOOL_RESULT: &str = "/admin/agent/runs/{id}/tool_result";
+const EVENTS: &str = "/admin/agent/runs/{id}/events";
 const THREADS: &str = "/admin/agent/threads";
 const THREAD: &str = "/admin/agent/threads/{id}";
 const MEMORIES: &str = "/admin/agent/memories";
@@ -49,6 +50,7 @@ pub fn routes() -> Router<AppState> {
         .route(CANCEL, post(cancel))
         .route(DECISION, post(decision))
         .route(TOOL_RESULT, post(tool_result))
+        .route(EVENTS, get(events))
         .route(THREADS, get(list_threads))
         .route(THREAD, get(show_thread).patch(update_thread))
         .route(MEMORIES, get(list_memories).post(add_memory))
@@ -65,8 +67,9 @@ pub struct StartReq {
 /// Names the conversation a run belongs to, so the client can continue it.
 const THREAD_HEADER: &str = "x-thread-id";
 
-/// Collects what a run says so the thread keeps the answer, and records how the turn ended. Dropped before the stream's
-/// last frame (the owner closed the tab, pressed Stop), it records the turn as stopped with what was said so far.
+/// Collects what a run says so the thread keeps the answer, and records how the turn ended. It watches the run on its own,
+/// apart from any browser, so the turn is recorded whether or not anyone is still looking; dropped before the last frame
+/// (the server is shutting down) it records the turn as stopped with what was said so far.
 struct TurnRecorder {
     pool: PgPool,
     run: Uuid,
@@ -148,7 +151,8 @@ impl AdminDispatch for RouterDispatch {
     }
 }
 
-/// Starts a run and streams it as lines of JSON, one [`Frame`] per line. Closing the connection stops the run.
+/// Starts a run and streams it as lines of JSON, one [`Frame`] per line. Closing the connection leaves the run going:
+/// Stop is its own request, and [`events`] picks the stream up again.
 pub async fn start(
     user: AuthUser,
     State(pool): State<PgPool>,
@@ -200,27 +204,47 @@ pub async fn start(
                 tracing::error!(error = %fault, "an assistant run could not be driven");
             },
         )
-        // A fresh time-ordered id cannot already be live.
-        .ok_or(ApiError::Internal)?;
+        .map_err(|error| match error {
+            LaunchError::Busy => ApiError::AiRateLimited(format!(
+                "The assistant is already working on {} requests. Try again when one finishes.",
+                hub.live_runs()
+            )),
+            // A fresh time-ordered id cannot already be known.
+            LaunchError::Duplicate => ApiError::Internal,
+        })?;
+    if let Some(tap) = hub.watch(run, 0) {
+        tokio::spawn(record_turn(tap, pool.clone(), run.0));
+    }
 
-    let recorder = TurnRecorder {
-        pool: pool.clone(),
-        run: run.0,
+    let mut response = frame_stream(watch);
+    if let Ok(value) = HeaderValue::from_str(&thread.to_string()) {
+        response.headers_mut().insert(THREAD_HEADER, value);
+    }
+    Ok(response)
+}
+
+/// Follows a run to its end and keeps the answer in its conversation.
+async fn record_turn(mut watch: Watch, pool: PgPool, run: Uuid) {
+    let mut recorder = TurnRecorder {
+        pool,
+        run,
         said: String::new(),
         ended: false,
     };
-    let lines = futures_util::stream::unfold(Some((watch, recorder)), |state| async move {
-        let (mut watch, mut recorder) = state?;
-        let frame = watch.next().await?;
+    while let Some(frame) = watch.next().await {
         recorder.hear(&frame);
+    }
+}
+
+/// A run's frames from where `watch` stands, as lines of JSON, ending after the last frame.
+fn frame_stream(watch: Watch) -> Response {
+    let lines = futures_util::stream::unfold(Some(watch), |state| async move {
+        let mut watch = state?;
+        let frame = watch.next().await?;
         let last = matches!(frame, Frame::Finished { .. } | Frame::Failed { .. });
         let line = Bytes::from(frame.to_line());
-        Some((
-            Ok::<_, Infallible>(line),
-            (!last).then_some((watch, recorder)),
-        ))
+        Some((Ok::<_, Infallible>(line), (!last).then_some(watch)))
     });
-
     let mut response = Response::new(Body::from_stream(lines));
     let headers = response.headers_mut();
     headers.insert(
@@ -229,10 +253,28 @@ pub async fn start(
     );
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     headers.insert("x-accel-buffering", HeaderValue::from_static("no"));
-    if let Ok(value) = HeaderValue::from_str(&thread.to_string()) {
-        headers.insert(THREAD_HEADER, value);
-    }
-    Ok(response)
+    response
+}
+
+#[derive(Deserialize)]
+pub struct EventsQuery {
+    /// How many frames the client already has, counting from the run's first.
+    #[serde(default)]
+    after: usize,
+}
+
+/// Picks a run's stream up again from frame `after`: after a dropped connection, or when the phone comes back to the app.
+/// A run that ended more than two minutes ago is gone from here; its answer is in the conversation.
+pub async fn events(
+    _user: AuthUser,
+    State(hub): State<Hub>,
+    Path(run): Path<Uuid>,
+    Query(query): Query<EventsQuery>,
+) -> Result<Response, ApiError> {
+    let watch = hub
+        .watch(RunId(run), query.after)
+        .ok_or(ApiError::NotFound)?;
+    Ok(frame_stream(watch))
 }
 
 #[derive(Deserialize)]
@@ -369,6 +411,10 @@ fn delivered(result: Result<(), DeliverError>) -> Result<StatusCode, ApiError> {
         Err(DeliverError::Full) => Err(ApiError::BadRequest(
             "the run has too many unread answers".into(),
         )),
+        Err(DeliverError::NotWaiting) => Err(ApiError::Conflict(
+            "The assistant is not waiting for that answer: it was answered already or never asked."
+                .into(),
+        )),
     }
 }
 
@@ -455,6 +501,7 @@ mod tests {
     fn paths() -> Vec<(Method, String)> {
         let posts = [START, CANCEL, DECISION, TOOL_RESULT].map(|p| (Method::POST, p));
         let others = [
+            (Method::GET, EVENTS),
             (Method::GET, THREADS),
             (Method::GET, THREAD),
             (Method::PATCH, THREAD),

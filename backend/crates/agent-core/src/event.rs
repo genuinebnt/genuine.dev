@@ -46,6 +46,8 @@ pub enum ErrorClass {
     ContextTooLong,
     /// The model refused the request.
     Refused,
+    /// The provider stopped sending before the answer was complete.
+    Timeout,
     /// Anything else.
     Unknown,
 }

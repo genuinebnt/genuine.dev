@@ -410,6 +410,134 @@ impl ModelPort for HangingModel {
     }
 }
 
+/// A model that sends a chunk every `gap`, `chunks` times, then answers; a provider that is slow but alive.
+struct DripModel {
+    gap: Duration,
+    chunks: usize,
+}
+
+impl ModelPort for DripModel {
+    fn complete<'a>(
+        &'a self,
+        _request: ModelRequest,
+        sink: &'a mut dyn ChunkSink,
+    ) -> BoxFuture<'a, Result<ModelResponse, ModelError>> {
+        Box::pin(async move {
+            for _ in 0..self.chunks {
+                tokio::time::sleep(self.gap).await;
+                sink.text("more ");
+            }
+            answer("done", Vec::new())
+        })
+    }
+}
+
+fn hanging_runtime(
+    tools: Tools,
+    model: impl ModelPort,
+) -> Runtime<impl ModelPort, Arc<InMemoryRunStore>, ScriptedAdmission, TokioClock> {
+    Runtime {
+        model,
+        store: Arc::new(InMemoryRunStore::new()),
+        admission: ScriptedAdmission::default(),
+        clock: TokioClock(tokio::time::Instant::now()),
+        tools,
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_provider_that_stops_sending_fails_the_run_as_a_timeout() {
+    let tools = tools(vec![read_tool("read_post", json!({}))]);
+    let limits = Limits {
+        max_model_idle_ms: 5_000,
+        ..Limits::default()
+    };
+    let config = config(&tools, limits);
+    let runtime = hanging_runtime(tools, HangingModel);
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(
+        finished.run.state,
+        RunState::Failed(Failure::Model {
+            class: ErrorClass::Timeout
+        })
+    );
+    assert_eq!(runtime.clock.now_ms(), 5_000);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_slow_provider_that_keeps_sending_is_not_cut_off() {
+    let tools = tools(vec![read_tool("read_post", json!({}))]);
+    let limits = Limits {
+        max_model_idle_ms: 5_000,
+        ..Limits::default()
+    };
+    let config = config(&tools, limits);
+    let model = DripModel {
+        gap: Duration::from_secs(4),
+        chunks: 5,
+    };
+    let runtime = hanging_runtime(tools, model);
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done);
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_wall_clock_limit_ends_a_model_call_that_keeps_sending() {
+    let tools = tools(vec![read_tool("read_post", json!({}))]);
+    let limits = Limits {
+        max_wall_ms: 10_000,
+        max_model_idle_ms: 5_000,
+        ..Limits::default()
+    };
+    let config = config(&tools, limits);
+    let model = DripModel {
+        gap: Duration::from_secs(1),
+        chunks: 60,
+    };
+    let runtime = hanging_runtime(tools, model);
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(
+        finished.run.state,
+        RunState::Failed(Failure::Stopped {
+            reason: StopReason::WallTime
+        })
+    );
+    assert_eq!(runtime.clock.now_ms(), 10_000);
+}
+
 #[tokio::test]
 async fn stop_ends_the_run_even_while_the_model_is_still_thinking() {
     let tools = tools(vec![read_tool("read_post", json!({}))]);
@@ -837,6 +965,56 @@ async fn resuming_a_run_with_no_log_is_an_error() {
         .await;
 
     assert!(matches!(result, Err(DriverError::EmptyLog(_))));
+}
+
+#[tokio::test]
+async fn arguments_that_do_not_fit_the_schema_never_reach_the_tool_and_the_model_hears_why() {
+    let runs = Arc::new(AtomicUsize::new(0));
+    let counter = runs.clone();
+    let mut search = descriptor("search", EffectClass::Read, Site::Server);
+    search.input_schema = json!({
+        "type": "object",
+        "properties": { "query": { "type": "string" } },
+        "required": ["query"]
+    });
+    let tool: Arc<dyn Tool> = Arc::new(FnTool::new(search, move |_| {
+        counter.fetch_add(1, Ordering::SeqCst);
+        Ok(ToolOutput::content(json!({})))
+    }));
+    let tools = tools(vec![tool]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([
+        answer("", vec![call("c1", "search", json!({ "query": 7 }))]),
+        answer("sorry", vec![]),
+    ]);
+    let runtime = runtime(
+        tools,
+        model,
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(runs.load(Ordering::SeqCst), 0, "the tool never ran");
+    let results = tool_result_parts(&finished.messages);
+    assert_eq!(results.len(), 1);
+    let (_, content, is_error) = results[0];
+    assert!(is_error);
+    assert!(
+        content
+            .to_string()
+            .contains("args.query: expected string, got a number")
+    );
 }
 
 #[tokio::test]

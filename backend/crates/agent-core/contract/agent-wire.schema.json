@@ -326,6 +326,11 @@
           "type": "string"
         },
         {
+          "const": "timeout",
+          "description": "The provider stopped sending before the answer was complete.",
+          "type": "string"
+        },
+        {
           "const": "unknown",
           "description": "Anything else.",
           "type": "string"
@@ -722,6 +727,13 @@
         },
         "max_cost_micros": {
           "description": "Most the run may cost, in millionths of a dollar.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_model_idle_ms": {
+          "default": 45000,
+          "description": "Longest a model call may go without sending anything, in milliseconds, before it counts as failed. A\nprovider that stalls would otherwise hold the run until the owner presses Stop.",
           "format": "uint64",
           "minimum": 0,
           "type": "integer"
@@ -1616,5 +1628,5 @@
     }
   },
   "title": "agent-wire",
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

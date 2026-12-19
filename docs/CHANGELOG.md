@@ -4,6 +4,18 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent: review fixes before v1 (plan §62 B1, B2, B4, B5, B7, B8)
+- A model call now ends when the provider sends nothing for 45 s (`ErrorClass::Timeout`) or when the run's wall-clock limit passes, instead of hanging until Stop. Contract 0.3.0.
+- Runs belong to the hub, not the request: closing the tab or a phone switching apps leaves the run going. Every frame is kept until two minutes after the end; `GET /api/admin/agent/runs/{id}/events?after=n` picks the stream up again and the chat reconnects on its own. The conversation turn is recorded by its own watcher. Stop is only the cancel request.
+- No per-client channels: watchers read the run's one frame list at their own pace, so a slow client cannot grow memory.
+- An answer for a call the run is not waiting for (stray or repeated) gets 409; refused events and ledger write failures are logged.
+- Tool arguments are checked against the tool's schema before the tool runs (`agent_core::args`), and the model hears exactly what was wrong.
+- Live runs are capped: 4 for the owner, 6 for guests, in separate hubs; over the cap is a 429 with a sentence.
+- The chat now says what happened when the model or a limit ends a run (timeout, rate limit, key refused, out of time, going in circles) instead of "Stopped.".
+
+## 2026-12-19 — Agent plan §63: what applies from the owner's two checklists
+- Eight new harness items H1-H8 with a checklist, what the plan already covers, and what is left out and why (from the owner's harness checklist and blog/editor/co-authoring spec; the reader and editor part is IMPROVEMENT-PLAN §10g). §62.4 "Demand gaps" marked as already in §38. Planning only.
+
 ## 2026-12-19 — Agent plan §62: review of the core workflow, and the morning's ideas
 - From the planning thread's code review at 8beb51d: eight bugs (B1 no model-call timeout, B2 closing the tab stops the run, B3 nothing resumes runs, B4 swallowed failures, B5 unbounded frame channel, B6 guest helper has no post context, B7 no argument validation, B8 no live-run cap), architecture changes A1-A8, core gaps C1-C6, the 2026-12-19 ideas, and a checklist. Planning only.
 

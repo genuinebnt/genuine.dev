@@ -5,7 +5,7 @@
 //! app) is generated from the same source and a type change cannot go unnoticed.
 
 /// Bumped when the wire shape changes. A removed or retyped field is a major bump; an added optional field is a minor one.
-pub const CONTRACT_VERSION: &str = "0.2.0";
+pub const CONTRACT_VERSION: &str = "0.3.0";
 
 #[cfg(feature = "schema")]
 mod export {

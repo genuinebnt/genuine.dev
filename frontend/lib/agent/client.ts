@@ -23,9 +23,28 @@ async function refusal(res: Response): Promise<AgentRefused> {
   return new AgentRefused(res.status, body?.error ?? body?.message ?? fallback);
 }
 
+/** Hands each whole frame in `res` to `take`, until the stream ends or breaks. */
+async function pump(res: Response, take: (frame: Frame) => void): Promise<void> {
+  if (!res.body) return;
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    const { frames, rest } = takeFrames(buffer + value);
+    buffer = rest;
+    frames.forEach(take);
+  }
+}
+
+/** Waits before reconnect `attempt` (0, 1, 2): half a second, then one, then two. */
+const RECONNECT_DELAYS_MS = [500, 1_000, 2_000];
+
 /**
- * Starts a run (the next turn of `thread`, or of a new conversation) and hands each frame to `onFrame` as it arrives. Not retried on a network error: a second send would be a
- * second run. Aborting `signal` closes the stream, which tells the server to stop the run.
+ * Starts a run (the next turn of `thread`, or of a new conversation) and hands each frame to `onFrame` as it arrives. The
+ * start is not retried on a network error: a second send would be a second run. The run lives on the server, so when the
+ * stream breaks (a phone switching apps, a network blip) this picks it up again from the frame it had reached, a few
+ * times, before giving up. Aborting `signal` only stops listening: Stop is `cancelRun`.
  */
 export async function startRun(
   request: { prompt: string; thread: string | null; onThread: (thread: string) => void },
@@ -42,14 +61,36 @@ export async function startRun(
   if (!res.ok || !res.body) throw await refusal(res);
   const thread = res.headers.get("x-thread-id");
   if (thread) request.onThread(thread);
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    const { frames, rest } = takeFrames(buffer + value);
-    buffer = rest;
-    frames.forEach(onFrame);
+
+  let seen = 0;
+  let run: string | null = null;
+  let ended = false;
+  const take = (frame: Frame) => {
+    seen += 1;
+    if (frame.t === "started") run = frame.run;
+    if (frame.t === "finished" || frame.t === "failed") ended = true;
+    onFrame(frame);
+  };
+  try {
+    await pump(res, take);
+  } catch (error) {
+    if (signal.aborted || !run) throw error;
+  }
+  for (let attempt = 0; !ended && run && attempt < RECONNECT_DELAYS_MS.length; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, RECONNECT_DELAYS_MS[attempt]));
+    if (signal.aborted) return;
+    try {
+      const again = await fetch(`${API}/api/admin/agent/runs/${run}/events?after=${seen}`, { headers: headers(), signal, cache: "no-store" });
+      // Gone: the run ended a while ago, and its answer is in the conversation.
+      if (again.status === 404) return;
+      if (!again.ok) continue;
+      const before = seen;
+      await pump(again, take);
+      // A stream that brought something new earns a fresh set of attempts.
+      if (seen > before) attempt = -1;
+    } catch (error) {
+      if (signal.aborted) throw error;
+    }
   }
 }
 

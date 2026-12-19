@@ -79,9 +79,10 @@ export function useAssistant() {
 
   const stop = useCallback(() => {
     const run = active.current?.run;
-    // Tell the server first, so the run ends as "cancelled"; closing the stream alone also stops it, as a fallback.
-    if (run) void cancelRun(run).catch(() => undefined);
-    abort.current?.abort();
+    // The run lives on the server, so Stop is a request; the stream then brings the run's end. Before the run has an id,
+    // or if the server can't be told, stop listening at least.
+    if (run) void cancelRun(run).catch(() => abort.current?.abort());
+    else abort.current?.abort();
   }, []);
 
   const decide = useCallback(
@@ -94,7 +95,7 @@ export function useAssistant() {
     [apply],
   );
 
-  // Leaving the page closes the stream, which stops the run on the server.
+  // Leaving the admin closes the stream. The run finishes on the server and its answer is kept in the conversation.
   useEffect(() => () => abort.current?.abort(), []);
 
   /** Starts a new conversation. Not while a run is going: that run belongs to this one. */

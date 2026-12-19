@@ -1,20 +1,26 @@
-//! Live runs: how a run in progress receives answers and Stop from other requests, and shows its progress to the one
-//! request that is watching it.
+//! Live runs: how a run in progress receives answers and Stop from other requests, and shows its progress to whoever is
+//! watching it.
 //!
-//! A host keeps one [`Hub`]. Launching a run registers it, so a later request (the owner's Stop, a client tool's result)
-//! can reach it by id; when the watcher goes away the run is cancelled, because nobody is left to answer it.
+//! A host keeps one [`Hub`] per audience. Launching a run registers it, so a later request (the owner's Stop, a client
+//! tool's result, a reconnect) can reach it by id. A run belongs to the hub, not to the request that started it: closing
+//! the tab or a phone putting the app in the background leaves it running, and only Stop or a limit ends it (plan §62 A1).
+//! Every frame a run sends is kept until shortly after it ends, so a watcher can join late and read from any frame on.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
-use agent_core::{CONTRACT_VERSION, Config, Effect, Frame, Message, RunId};
+use agent_core::{CONTRACT_VERSION, CallId, Config, Effect, Frame, Message, RunId, Site};
 use agent_ports::{Admission, ChunkSink, Clock, Inbound, Inbox, ModelPort, RunStore};
-use tokio::sync::mpsc;
+use tokio::sync::{Notify, mpsc};
 
 use crate::{DriverError, Runtime};
 
 /// How many outside events may wait for one run. Answers and Stop are rare; a full queue means a client is misbehaving.
 const INBOX_DEPTH: usize = 32;
+
+/// How long an ended run's frames stay readable, for a watcher that reconnects just after the end.
+const KEEP_ENDED: Duration = Duration::from_secs(120);
 
 /// Why an outside event could not be delivered.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -25,61 +31,191 @@ pub enum DeliverError {
     /// The run has too many unread events.
     #[error("the run has too many unread events")]
     Full,
+    /// The run is not waiting for an answer to that call: it never asked, or it was answered already.
+    #[error("the run is not waiting for that answer")]
+    NotWaiting,
 }
 
-type Live = Mutex<HashMap<RunId, mpsc::Sender<Inbound>>>;
-
-fn lock(live: &Live) -> MutexGuard<'_, HashMap<RunId, mpsc::Sender<Inbound>>> {
-    // A panicking holder cannot leave the map half-edited (every edit is one insert or remove), so keep going.
-    live.lock().unwrap_or_else(PoisonError::into_inner)
+/// Why a run could not be launched.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum LaunchError {
+    /// A run with this id is already known to the hub.
+    #[error("a run with this id already exists")]
+    Duplicate,
+    /// The hub already has as many live runs as it allows.
+    #[error("too many runs are live")]
+    Busy,
 }
 
-/// The runs live in this process.
-#[derive(Clone, Default)]
+/// Every frame a run has sent, in order, whether more can come, and the calls it is waiting for someone to answer.
+#[derive(Default)]
+struct Feed {
+    frames: Vec<Frame>,
+    closed: bool,
+    waiting: HashSet<CallId>,
+}
+
+#[derive(Default)]
+struct Shared {
+    feed: Mutex<Feed>,
+    changed: Notify,
+}
+
+impl Shared {
+    fn feed(&self) -> MutexGuard<'_, Feed> {
+        // Every edit is one push or one flag, so a panicking holder cannot leave the feed half-edited.
+        self.feed.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn push(&self, frame: Frame) {
+        let mut feed = self.feed();
+        if let Frame::Effect {
+            effect:
+                Effect::RequestOwner { call }
+                | Effect::RunTool {
+                    call,
+                    site: Site::Client,
+                },
+        } = &frame
+        {
+            feed.waiting.insert(call.id.clone());
+        }
+        if !feed.closed {
+            feed.frames.push(frame);
+        }
+        drop(feed);
+        self.changed.notify_waiters();
+    }
+
+    fn close(&self, last: Frame) {
+        let mut feed = self.feed();
+        feed.frames.push(last);
+        feed.closed = true;
+        drop(feed);
+        self.changed.notify_waiters();
+    }
+}
+
+struct Entry {
+    /// `None` once the run has ended; its frames stay readable for [`KEEP_ENDED`].
+    inbox: Option<mpsc::Sender<Inbound>>,
+    shared: Arc<Shared>,
+}
+
+type Runs = Mutex<HashMap<RunId, Entry>>;
+
+fn lock(runs: &Runs) -> MutexGuard<'_, HashMap<RunId, Entry>> {
+    // A panicking holder cannot leave the map half-edited (every edit is one insert, update or remove), so keep going.
+    runs.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The runs of one audience in this process.
+#[derive(Clone)]
 pub struct Hub {
-    live: Arc<Live>,
+    runs: Arc<Runs>,
+    max_live: usize,
+}
+
+impl Default for Hub {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl Hub {
-    /// An empty hub.
+    /// A hub with no limit on live runs.
     pub fn new() -> Self {
-        Self::default()
+        Self::with_limit(usize::MAX)
+    }
+
+    /// A hub that refuses a launch while `max_live` runs are live, so a small server is never asked for more runs than it
+    /// can drive.
+    pub fn with_limit(max_live: usize) -> Self {
+        Self {
+            runs: Arc::default(),
+            max_live,
+        }
     }
 
     /// How many runs are live.
     pub fn live_runs(&self) -> usize {
-        lock(&self.live).len()
+        live_count(&lock(&self.runs))
     }
 
-    /// Delivers an outside event to a live run.
+    /// Delivers an outside event to a live run. An answer is taken once, and only for a call the run asked about.
     pub fn deliver(&self, run: RunId, event: Inbound) -> Result<(), DeliverError> {
-        let sender = lock(&self.live)
+        let (sender, shared) = lock(&self.runs)
             .get(&run)
-            .cloned()
+            .and_then(|entry| Some((entry.inbox.clone()?, entry.shared.clone())))
             .ok_or(DeliverError::NotLive)?;
+        if let Inbound::OwnerDecision { call, .. } | Inbound::ClientToolResult { call, .. } = &event
+            && !shared.feed().waiting.remove(call)
+        {
+            return Err(DeliverError::NotWaiting);
+        }
         sender.try_send(event).map_err(|error| match error {
-            mpsc::error::TrySendError::Full(_) => DeliverError::Full,
+            mpsc::error::TrySendError::Full(event) => {
+                // Not delivered, so the call is still waiting and the client may send it again.
+                if let Inbound::OwnerDecision { call, .. }
+                | Inbound::ClientToolResult { call, .. } = event
+                {
+                    shared.feed().waiting.insert(call);
+                }
+                DeliverError::Full
+            }
             mpsc::error::TrySendError::Closed(_) => DeliverError::NotLive,
         })
     }
 
-    fn register(&self, run: RunId) -> Option<HubInbox> {
-        let (sender, receiver) = mpsc::channel(INBOX_DEPTH);
-        let mut live = lock(&self.live);
-        if live.contains_key(&run) {
-            return None;
-        }
-        live.insert(run, sender);
-        Some(HubInbox {
-            receiver,
+    /// Watches a run from frame `after` on (0 for all of it): live, or ended within the last two minutes.
+    pub fn watch(&self, run: RunId, after: usize) -> Option<Watch> {
+        let shared = lock(&self.runs).get(&run)?.shared.clone();
+        Some(Watch {
             run,
-            hub: self.clone(),
+            shared,
+            at: after,
         })
     }
 
-    /// Starts `runtime` on `opening` in the background and returns what the watcher reads. `None` if a run with this id is
-    /// already live. Dropping the returned [`Watch`] cancels the run. `on_fault` receives a fault of the host or store, so
-    /// the host can log it; the watcher only sees a plain sentence.
+    fn register(&self, run: RunId) -> Result<(HubInbox, Arc<Shared>), LaunchError> {
+        let (sender, receiver) = mpsc::channel(INBOX_DEPTH);
+        let mut runs = lock(&self.runs);
+        if runs.contains_key(&run) {
+            return Err(LaunchError::Duplicate);
+        }
+        if live_count(&runs) >= self.max_live {
+            return Err(LaunchError::Busy);
+        }
+        let shared = Arc::new(Shared::default());
+        runs.insert(
+            run,
+            Entry {
+                inbox: Some(sender),
+                shared: shared.clone(),
+            },
+        );
+        let inbox = HubInbox {
+            receiver,
+            run,
+            hub: self.clone(),
+        };
+        Ok((inbox, shared))
+    }
+
+    fn ended(&self, run: RunId) {
+        if let Some(entry) = lock(&self.runs).get_mut(&run) {
+            entry.inbox = None;
+        }
+        let hub = self.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(KEEP_ENDED).await;
+            lock(&hub.runs).remove(&run);
+        });
+    }
+
+    /// Starts `runtime` on `opening` in the background and returns a watch from its first frame. The run keeps going when
+    /// the watch is dropped. `on_fault` receives a fault of the host or store, so the host can log it; watchers only see a
+    /// plain sentence.
     pub fn launch<M, S, A, C>(
         &self,
         runtime: Arc<Runtime<M, S, A, C>>,
@@ -87,19 +223,18 @@ impl Hub {
         opening: Vec<Message>,
         config: Config,
         on_fault: impl FnOnce(&DriverError) + Send + 'static,
-    ) -> Option<Watch>
+    ) -> Result<Watch, LaunchError>
     where
         M: ModelPort + 'static,
         S: RunStore + 'static,
         A: Admission + 'static,
         C: Clock + 'static,
     {
-        let mut inbox = self.register(id)?;
-        let (frames, receiver) = mpsc::unbounded_channel();
+        let (mut inbox, shared) = self.register(id)?;
         let mut sink = FrameSink {
-            frames: frames.clone(),
+            shared: shared.clone(),
         };
-        let _ = frames.send(Frame::Started {
+        shared.push(Frame::Started {
             run: id,
             contract: CONTRACT_VERSION.to_owned(),
         });
@@ -118,16 +253,18 @@ impl Hub {
                     }
                 }
             };
-            let _ = frames.send(last);
+            sink.shared.close(last);
         });
-        Some(Watch {
-            frames: receiver,
-            guard: CancelOnDrop {
-                hub: self.clone(),
-                run: id,
-            },
+        Ok(Watch {
+            run: id,
+            shared,
+            at: 0,
         })
     }
+}
+
+fn live_count(runs: &HashMap<RunId, Entry>) -> usize {
+    runs.values().filter(|entry| entry.inbox.is_some()).count()
 }
 
 /// A run's receiving end of [`Hub::deliver`].
@@ -145,18 +282,18 @@ impl Inbox for HubInbox {
 
 impl Drop for HubInbox {
     fn drop(&mut self) {
-        lock(&self.hub.live).remove(&self.run);
+        self.hub.ended(self.run);
     }
 }
 
 /// Turns what a run produces into frames.
 struct FrameSink {
-    frames: mpsc::UnboundedSender<Frame>,
+    shared: Arc<Shared>,
 }
 
 impl ChunkSink for FrameSink {
     fn text(&mut self, chunk: &str) {
-        let _ = self.frames.send(Frame::Text {
+        self.shared.push(Frame::Text {
             text: chunk.to_owned(),
         });
     }
@@ -170,40 +307,51 @@ impl ChunkSink for FrameSink {
                 | Effect::ReportDenied { .. }
                 | Effect::Suspend
         ) {
-            let _ = self.frames.send(Frame::Effect {
+            self.shared.push(Frame::Effect {
                 effect: effect.clone(),
             });
         }
     }
 }
 
-/// Cancels the run when dropped: the client that was watching has gone.
-struct CancelOnDrop {
-    hub: Hub,
-    run: RunId,
-}
-
-impl Drop for CancelOnDrop {
-    fn drop(&mut self) {
-        let _ = self.hub.deliver(self.run, Inbound::Cancel);
-    }
-}
-
-/// What one request reads while it watches a run.
+/// One reader of a run's frames. Readers never hold each other up: each keeps its own place in the run's one list, so a
+/// slow client costs no memory beyond the run's own frames.
 pub struct Watch {
-    frames: mpsc::UnboundedReceiver<Frame>,
-    guard: CancelOnDrop,
+    run: RunId,
+    shared: Arc<Shared>,
+    at: usize,
 }
 
 impl Watch {
     /// The run being watched.
     pub fn run(&self) -> RunId {
-        self.guard.run
+        self.run
+    }
+
+    /// How many frames this watch has read, counting from the run's first; a reconnect passes it as `after`.
+    pub fn position(&self) -> usize {
+        self.at
     }
 
     /// The next frame, or `None` after the last one.
     pub async fn next(&mut self) -> Option<Frame> {
-        self.frames.recv().await
+        loop {
+            let changed = self.shared.changed.notified();
+            tokio::pin!(changed);
+            // Registered before looking, so a frame pushed between the look and the wait still wakes this watch.
+            changed.as_mut().enable();
+            {
+                let feed = self.shared.feed();
+                if let Some(frame) = feed.frames.get(self.at) {
+                    self.at += 1;
+                    return Some(frame.clone());
+                }
+                if feed.closed {
+                    return None;
+                }
+            }
+            changed.await;
+        }
     }
 }
 

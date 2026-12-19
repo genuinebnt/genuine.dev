@@ -44,9 +44,21 @@ pub struct AppState {
     /// `None` when `DEPLOY_AGENT_TOKEN` is unset: the Deploy panel then says the agent is not set up.
     pub deploy_agent: Option<DeployAgentClient>,
     pub deploy_dispatch: Option<GithubDeployTrigger>,
-    /// The assistant's runs that are live in this process.
+    /// The owner's assistant runs that are live in this process.
     pub agent_hub: AgentHub,
+    /// The guests' helper runs, counted apart so visitors can never use up the owner's share.
+    pub guest_hub: GuestHub,
 }
+
+/// How many of the owner's runs may be live at once. Runs mostly wait on the provider, but each holds a conversation in
+/// memory and the server is 2 vCPU with 4 GB (plan §62 B8).
+const OWNER_LIVE_RUNS: usize = 4;
+/// How many guest runs may be live at once, across all visitors.
+const GUEST_LIVE_RUNS: usize = 6;
+
+/// The hub for guest runs; a type of its own so a handler cannot take the owner's hub by mistake.
+#[derive(Clone)]
+pub struct GuestHub(pub AgentHub);
 
 impl AppState {
     pub fn new(pool: PgPool) -> Self {
@@ -74,7 +86,8 @@ impl AppState {
             github_publisher,
             deploy_agent: DeployAgentClient::from_env(),
             deploy_dispatch: GithubDeployTrigger::from_env(),
-            agent_hub: AgentHub::new(),
+            agent_hub: AgentHub::with_limit(OWNER_LIVE_RUNS),
+            guest_hub: GuestHub(AgentHub::with_limit(GUEST_LIVE_RUNS)),
         }
     }
 }
@@ -82,6 +95,12 @@ impl AppState {
 impl FromRef<AppState> for AgentHub {
     fn from_ref(state: &AppState) -> AgentHub {
         state.agent_hub.clone()
+    }
+}
+
+impl FromRef<AppState> for GuestHub {
+    fn from_ref(state: &AppState) -> GuestHub {
+        state.guest_hub.clone()
     }
 }
 

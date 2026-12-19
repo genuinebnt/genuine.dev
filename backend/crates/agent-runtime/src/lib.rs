@@ -20,19 +20,20 @@ use agent_core::hash::hash_value;
 use agent_core::run::{Reject, Waiting};
 use agent_core::tool::{Registry, RegistryError, Site};
 use agent_core::{
-    CallId, Config, Event, Idempotency, Message, Part, Role, Run, RunId, RunState, ToolCall,
-    ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome, step,
+    CallId, Config, ErrorClass, Event, Idempotency, Message, Part, Role, Run, RunId, RunState,
+    ToolCall, ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome, step,
 };
 use agent_ports::{
-    Admission, Admit, BoxFuture, ChunkSink, Claim, Clock, Inbound, Inbox, Ledger, ModelPort,
-    ModelRequest, Recorded, RunStore, StepRecord, StoreError, Tool, ToolContext, ToolError,
-    ToolOutput,
+    Admission, Admit, BoxFuture, ChunkSink, Claim, Clock, Inbound, Inbox, Ledger, ModelError,
+    ModelPort, ModelRequest, ModelResponse, Recorded, RunStore, StepRecord, StoreError, Tool,
+    ToolContext, ToolError, ToolOutput,
 };
 use std::panic::AssertUnwindSafe;
 
 use futures_util::FutureExt;
 use futures_util::stream::{FuturesUnordered, StreamExt};
 use serde_json::json;
+use tokio::sync::Notify;
 
 /// The tools a host has registered: the descriptors the state machine reasons about and the code that runs them.
 pub struct Tools {
@@ -352,8 +353,11 @@ where
                     (Event::BudgetRaised { now_ms }, Vec::new())
                 }
             };
-            // A refusal here is a client answering something the run is not waiting for; it changes nothing.
-            self.apply(config, &mut state, event, messages).await?.ok();
+            // A refusal here is a client answering something the run is not waiting for; it changes nothing, but it is
+            // kept in the server log so a confused client can be found.
+            if let Err(reject) = self.apply(config, &mut state, event, messages).await? {
+                tracing::warn!(run = %state.run.id, %reject, "the run ignored an outside event it was not waiting for");
+            }
         }
         Ok(Finished {
             run: state.run,
@@ -402,13 +406,27 @@ where
             tools: offered.to_vec(),
         };
         let answer = {
-            let call = self.model.complete(request, sink);
+            let activity = Notify::new();
+            let mut watched = Watched {
+                inner: sink,
+                activity: &activity,
+            };
+            let call = self.model.complete(request, &mut watched);
             tokio::pin!(call);
+            let out_of_time = wall_clock_wait(config, &state.run, self.clock.now_ms());
+            tokio::pin!(out_of_time);
+            let idle = Duration::from_millis(config.limits.max_model_idle_ms.max(1));
             loop {
                 tokio::select! {
-                    result = &mut call => break Some(result),
+                    result = &mut call => break Answer::Done(result),
+                    () = &mut out_of_time => break Answer::OutOfTime,
+                    heard = tokio::time::timeout(idle, activity.notified()) => {
+                        if heard.is_err() {
+                            break Answer::Stalled;
+                        }
+                    }
                     inbound = inbox.next() => match inbound {
-                        None | Some(Inbound::Cancel) => break None,
+                        None | Some(Inbound::Cancel) => break Answer::Cancelled,
                         Some(other) => state.backlog.push_back(other),
                     }
                 }
@@ -416,18 +434,29 @@ where
         };
         let now_ms = self.clock.now_ms();
         match answer {
-            None => {
+            Answer::Cancelled => {
                 self.apply_own(config, state, Event::Cancel { now_ms }, Vec::new())
                     .await
             }
-            Some(Err(error)) => {
+            Answer::OutOfTime => {
+                self.apply_own(config, state, Event::Tick { now_ms }, Vec::new())
+                    .await
+            }
+            Answer::Stalled => {
+                let event = Event::ModelFailed {
+                    now_ms,
+                    class: ErrorClass::Timeout,
+                };
+                self.apply_own(config, state, event, Vec::new()).await
+            }
+            Answer::Done(Err(error)) => {
                 let event = Event::ModelFailed {
                     now_ms,
                     class: error.class,
                 };
                 self.apply_own(config, state, event, Vec::new()).await
             }
-            Some(Ok(response)) => {
+            Answer::Done(Ok(response)) => {
                 let mut parts = Vec::new();
                 if !response.text.is_empty() {
                     parts.push(Part::Text {
@@ -465,6 +494,13 @@ where
                 return (call, Err(error));
             };
             let descriptor = tool.descriptor();
+            if let Err(mismatch) = agent_core::args::check(&descriptor.input_schema, &call.args) {
+                let error = ToolError {
+                    class: ToolErrorClass::InvalidInput,
+                    message: format!("{} was not run: {mismatch}", call.tool),
+                };
+                return (call, Err(error));
+            }
             if let hooks::Gate::Block(reason) = self.tools.hooks.before_tool(&call) {
                 let error = ToolError {
                     class: ToolErrorClass::Failed,
@@ -548,7 +584,9 @@ where
             if let Some(ledger) = ledgered {
                 // If this write fails the effect is done but unrecorded; the next attempt finds it in doubt and
                 // says so instead of repeating it.
-                let _ = ledger.finish(&key, &Recorded::from(&result)).await;
+                if let Err(error) = ledger.finish(&key, &Recorded::from(&result)).await {
+                    tracing::error!(%run, call = ?call.id, %error, "a finished effect could not be recorded");
+                }
             }
             (call, result)
         })
@@ -672,6 +710,31 @@ fn nudge_text(nudge: &Nudge) -> String {
         "You seem to be going in circles ({:?}). Try a different approach, or finish with what you have.",
         nudge.pattern
     )
+}
+
+/// How a model call ended, as the driver saw it.
+enum Answer {
+    Done(Result<ModelResponse, ModelError>),
+    Cancelled,
+    OutOfTime,
+    Stalled,
+}
+
+/// Passes the answer on and marks that the provider is still sending, for the idle timeout.
+struct Watched<'a> {
+    inner: &'a mut dyn ChunkSink,
+    activity: &'a Notify,
+}
+
+impl ChunkSink for Watched<'_> {
+    fn text(&mut self, chunk: &str) {
+        self.activity.notify_one();
+        self.inner.text(chunk);
+    }
+
+    fn effect(&mut self, effect: &Effect) {
+        self.inner.effect(effect);
+    }
 }
 
 /// Resolves when the run has used its wall-clock time; never resolves while nothing can run out of it.
