@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent: answers render like a post, safely
+- Assistant answers go through the site's own renderer (the WebAssembly build the editor loads), so Markdown, directives, tables and code blocks look as they do on the site. Code is highlighted with lowlight and keeps Copy; Run is removed because a chat has no page to run on. Until the renderer loads, the answer shows as plain text.
+- Model text is sanitized as a stranger's (`lib/agent/answer.ts`, DOMPurify): no images, media, frames, forms, styles or SVG references, because each could load a URL carrying what the model read; links open in a new tab with `noopener`. jsdom added as a dev dependency for the sanitizer tests.
+- The transcript is a live region (`role="log"`, `aria-live="polite"`, `aria-busy` while streaming); the caret stops under reduced motion; `_assistant.scss` and `_editor-assistant.scss` now pass the logical-CSS check. The shared `hljs-tokens` mixin moved from `_editor.scss` to `_base.scss`.
+- Fixed: a wide code line widened the whole chat on phones (the chat's grid column now has `minmax(0, 1fr)`), and the board's `.bot .tx` grid rule caught the renderer's `.tx` code lines (now `.bot > .tx`).
+
 ## 2026-12-19 — Agent: the assistant reads everything the admin pages read (plan §60 batch 1)
 - `infra/agent/admin_ops.rs`: every `/admin` operation in the router has a decision for the assistant: 52 reads it can run, 66 writes planned with their tier, 21 never (keys, credentials, password, sockets, restore over live), each with a reason. A test reads the router's source and fails when an operation is unclassified, listed twice or no longer exists.
 - Two tools, `admin.find` (which reads match a few words) and `admin.read` (run one by name), so the prompt holds two tools instead of 52. Reads run through the app's own router as the owner who started the run (`RouterDispatch`, GET only), so they get the same handlers, checks and errors as the pages. Path parameters may only hold slug characters, so a value cannot reach another route; unknown query parameters are refused with the accepted list; results over 16 KB are shortened and say so.

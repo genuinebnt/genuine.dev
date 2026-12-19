@@ -189,7 +189,7 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
 }
 // Inline code (the board's `.px :not(pre) > code`): em-relative so the chip tracks the text around it. One rule for every
 // place rendered markdown or a change note can put it, so none falls back to the browser's monospace.
-:is(.px, .post-changes, .k-ai-body) :not(pre) > code {
+:is(.px, .post-changes, .k-ai-body, .ag-ans) :not(pre) > code {
   font: 500 0.84em var(--mono-code); color: var(--fg); background: var(--raise); padding: 2px 6px; border-radius: 4px;
 }
 .k-kw { color: var(--kw); }

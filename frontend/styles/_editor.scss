@@ -145,19 +145,6 @@
   }
 }
 
-// The editor highlights with lowlight (highlight.js classes); the code block and the code project area share these colours.
-@mixin hljs-tokens {
-  .hljs-comment, .hljs-quote { color: var(--dim); font-style: italic; }
-  .hljs-string, .hljs-regexp { color: var(--grn); }
-  .hljs-number, .hljs-literal, .hljs-symbol { color: var(--warn); }
-  .hljs-keyword, .hljs-meta .hljs-keyword, .hljs-selector-tag { color: var(--vio); }
-  .hljs-title, .hljs-title.function_, .hljs-built_in, .hljs-type, .hljs-title.class_ { color: var(--fnc); }
-  .hljs-variable, .hljs-attr, .hljs-params { color: var(--fnc); }
-  .hljs-punctuation, .hljs-operator { color: var(--mut); }
-  .hljs-deletion { color: var(--bad); }
-  .hljs-addition { color: var(--grn); }
-}
-
 // ── left panels ─────────────────────────────────────────────────────────────
 .ed-ws .tree { font: 400 12.5px/1 var(--sans); }
 .ed-ws .tree .it {

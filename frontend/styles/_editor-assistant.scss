@@ -13,8 +13,8 @@
   }
   i.vr { width: 1px; height: 16px; background: var(--line2); margin: 0 3px; }
   &::after {
-    content: ""; position: absolute; left: 24px; bottom: -5px; width: 8px; height: 8px; background: var(--panel);
-    border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg);
+    content: ""; position: absolute; inset-inline-start: 24px; bottom: -5px; width: 8px; height: 8px; background: var(--panel);
+    border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); /* physical: the two edges that form the arrow's point once rotated */
   }
   &.ask {
     padding: 4px 6px 4px 10px; gap: 8px; width: min(420px, 100%); box-sizing: border-box;
@@ -23,9 +23,9 @@
   }
   // The menu opens under the tooltip, over the selection it was made from.
   .ag-menu.mk {
-    position: absolute; left: 0; top: calc(100% + 12px); width: 300px; max-height: min(360px, 50vh); overflow-y: auto;
+    position: absolute; inset-inline-start: 0; top: calc(100% + 12px); width: 300px; max-height: min(360px, 50vh); overflow-y: auto;
     overscroll-behavior: contain; scrollbar-width: none; z-index: 2;
-    .mi { width: 100%; border: 0; background: none; text-align: left; cursor: pointer; font-family: var(--sans); &:hover { background: var(--inset); color: var(--fg); } }
+    .mi { width: 100%; border: 0; background: none; text-align: start; cursor: pointer; font-family: var(--sans); &:hover { background: var(--inset); color: var(--fg); } }
   }
 }
 

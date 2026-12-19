@@ -5,6 +5,7 @@ import type { RunView } from "../../../lib/agent/reducer";
 import { useAssistantThread } from "./AssistantProvider";
 import { describeCall } from "../../../lib/agent/memory";
 import ThreadList from "./ThreadList";
+import AnswerBody from "./AnswerBody";
 import type { Turn } from "./useAssistant";
 
 const STARTERS = [
@@ -64,12 +65,7 @@ function Bot({ turn, onRetry, onDecide }: { turn: Extract<Turn, { role: "bot" }>
       </span>
       <div className="tx">
         <RunLine view={view} />
-        {view.text && (
-          <p className="answer">
-            {view.text}
-            {view.status === "streaming" && <span className="caret" />}
-          </p>
-        )}
+        {view.text && <AnswerBody text={view.text} streaming={view.status === "streaming"} />}
         {!view.text && view.status === "streaming" && (
           <p>
             <span className="caret" />
@@ -148,6 +144,10 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
         <div
           className="fd"
           ref={feed}
+          role="log"
+          aria-live="polite"
+          aria-busy={busy}
+          aria-label="Conversation"
           onScroll={(event) => {
             const el = event.currentTarget;
             const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
