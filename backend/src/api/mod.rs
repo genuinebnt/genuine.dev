@@ -184,6 +184,8 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/ai/suggest", post(ai::suggest))
         .route("/admin/ai/compose", post(ai::compose))
+        .route("/admin/ai/review/sections", post(ai::review_sections))
+        .route("/admin/ai/review", post(ai::review))
         .route("/admin/ai/reindex", get(ai::index_status).post(ai::reindex))
         .route("/admin/ai/reindex/pause", post(ai::pause_reindex))
         .route(

@@ -576,6 +576,19 @@
 .ag-mx b{color:var(--fg);font:600 12.5px var(--sans);text-transform:none;letter-spacing:0}
 .ag-mx.th{min-height:32px;align-items:center;background:var(--inset);font:600 var(--fs-lab) var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 @media (max-width:1100px){.ag-mx{grid-template-columns:minmax(0,1fr)}}
+.ag-rv{display:grid;gap:8px}
+.ag-rv .row{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg)}
+.ag-rv .row .top{display:flex;align-items:center;gap:8px;font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.ag-rv .row .top .sp{flex:1}
+.ag-rv .row .ch{font:400 13px/1.6 var(--sans);color:var(--fg);overflow-wrap:anywhere}
+.ag-rv .row .ch del{background:var(--bad-bg);text-decoration:line-through;color:var(--mut);border-radius:2px}
+.ag-rv .row .ch ins{background:var(--grn-bg);text-decoration:none;border-radius:2px;box-shadow:inset 0 -1.5px 0 var(--grn)}
+.ag-rv .row .why{margin:0;font-size:12px;line-height:1.5;color:var(--mut)}
+.ag-rv .row .acts{display:flex;gap:6px}
+.ag-rv .row .acts button{height:26px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--mut);font:600 11.5px var(--sans)}
+.ag-rv .row .acts button.go{background:var(--vio);border-color:var(--vio);color:var(--on-acc)}
+.ag-rv .row.done{opacity:.55}
+.ag-rv .grp{display:flex;align-items:center;gap:8px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding-top:4px}
 </style>
 </helmet>
 <div class="fx t-dark">
@@ -1778,6 +1791,44 @@ let next = pack(ptr, tag.wrapping_add(1));</pre></div>
     </div>
   </section>
 
+
+  <!-- 37. review the whole draft -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · AI tab · Review the whole draft</div>
+    <h3>Read every section, fix word by word, nothing changes until you press Accept</h3>
+    <p class="why"><b>One chip, “Review the whole draft”, reads the post section by section</b> (never cutting through a code block or a directive) and lists what it finds as it goes. Each finding is the exact words, what to put there instead, and one sentence why. <b>Accept</b> rewrites just those words in the draft; <b>Show</b> scrolls to them with the change drawn in the text; <b>Dismiss</b> hides it. Facts, code and directives are checked as well as wording. The model cannot run your code, so a doubt is marked “not sure” rather than stated as a fact. The renderer’s own errors (an unknown directive, a block that never closes) come first and need no model.</p>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;align-items:start">
+      <div class="ag-cardx">
+        <div class="ph"><span>✦ Review · 3 of 8 sections</span><span class="sp"></span><span class="cap">gemini-3.5-flash-lite</span></div>
+        <p class="sub" role="status">Reading “Why the log is written first” · 11 findings so far</p>
+        <div class="bar" aria-hidden="true"><u></u></div>
+        <div class="ag-rv">
+          <div class="grp">Directives · 1</div>
+          <div class="row"><div class="top"><span class="tp" style="--c: var(--bad)">error</span><span>directive</span><span class="sp"></span><span>renderer</span></div><div class="ch"><del>:::icon-cards blue</del></div><p class="why">line 41: this directive takes no argument; the flag is ignored.</p><div class="acts"><button type="button">Show</button><button type="button">Dismiss</button></div></div>
+          <div class="grp">Code · 2</div>
+          <div class="row"><div class="top"><span class="tp" style="--c: var(--bad)">error</span><span>code</span><span class="sp"></span><span>§ 2</span></div><div class="ch">println!("{}", <del>v[4]</del><ins>v[3]</ins>);</div><p class="why">The loop pushes 0 to 3, so index 4 is out of bounds and panics.</p><div class="acts"><button class="go" type="button">Accept</button><button type="button">Show</button><button type="button">Dismiss</button></div></div>
+        </div>
+        <div class="ai-acts"><button type="button">Stop <kbd style="background:none;border-color:currentColor;color:inherit">esc</kbd></button></div>
+      </div>
+      <div class="ag-cardx">
+        <div class="ph"><span>✦ Review · done</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">14 findings</span></div>
+        <p class="sub">8 of 8 sections · 2 errors, 5 warnings, 7 nits · 1 section could not be read</p>
+        <div class="ag-rv">
+          <div class="grp">Facts · 3</div>
+          <div class="row"><div class="top"><span class="tp" style="--c: var(--warn)">not sure</span><span>fact</span><span class="sp"></span><span>§ 4</span></div><div class="ch">stored <del>on the stack and never reallocates</del><ins>on the heap and reallocates when full</ins></div><p class="why">A Vec keeps its buffer on the heap. I cannot check the version you cite.</p><div class="acts"><button class="go" type="button">Accept</button><button type="button">Show</button><button type="button">Dismiss</button></div></div>
+          <div class="grp">Wording · 7</div>
+          <div class="row done"><div class="top"><span class="tp" style="--c: var(--grn)">accepted</span><span>wording</span><span class="sp"></span><span>§ 2</span></div><div class="ch">and <del>teh</del><ins>the</ins> code is correct</div><p class="why">Typo.</p><div class="acts"><span class="why">⌘Z takes it back</span></div></div>
+        </div>
+        <div class="ai-acts"><button class="go" type="button">Accept all wording fixes (7)</button><button type="button">Read § 6 again</button><button type="button">Close</button></div>
+      </div>
+      <div class="ag-cardx">
+        <div class="ph"><span>✦ Review · done</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">clean</span></div>
+        <p class="sub">8 of 8 sections read. Nothing found: no wrong claim, no code error, every directive renders.</p>
+        <div class="ai-acts"><button type="button">Close</button></div>
+      </div>
+      <ul class="nt" style="align-self:start"><li><b>Each section is its own request,</b> two at a time, so a long post is read in full, findings appear as they arrive, and a rate-limited or failed section is asked again alone (“Read § 6 again”).</li><li><b>Findings are anchored by their exact words.</b> If the words have changed since, the row says “text changed” and Accept is off. If the words are in more than one place, Show picks the first one after the section’s heading.</li><li><b>A quote that is not in the section is dropped,</b> so the model cannot invent text. A fix it is unsure of has no replacement: the row explains and leaves the words alone.</li><li><b>Grammar and spelling stay with the underlines</b> already in the text (Harper). This pass adds facts, code, directives and clarity, and does not repeat them.</li><li>Uses the “Editor actions” share of the monthly cap; the cap is checked before each section. Needs the AI key and the feature switched on in Settings → AI.</li></ul>
+    </div>
+  </section>
 </div>
 </div>
 </x-dc>
