@@ -349,6 +349,38 @@ export async function adminAiCompose(req: AiComposeReq): Promise<AiComposeOut> {
   return res.json();
 }
 
+export type ReviewKind = "fact" | "code" | "directive" | "wording";
+export type ReviewSeverity = "error" | "warn" | "nit";
+
+/** One thing to change: the exact words, what to put there, and why. */
+export interface ReviewFinding {
+  kind: ReviewKind;
+  severity: ReviewSeverity;
+  quote: string;
+  /** `null` when the model could not give a fix it was sure of. */
+  replacement: string | null;
+  why: string;
+}
+
+export interface ReviewSection {
+  heading: string;
+  markdown: string;
+  /** What the renderer already objects to inside this section; no model involved. */
+  checks: ReviewFinding[];
+}
+
+/** Splits a draft for review (never inside a code fence or a directive) and runs the renderer's checks. */
+export async function adminReviewSections(document: string): Promise<{ outline: string; sections: ReviewSection[] }> {
+  const res = await authed("/api/admin/ai/review/sections", { method: "POST", body: JSON.stringify({ document }) });
+  return res.json();
+}
+
+/** The model's findings for one section. */
+export async function adminReviewSection(req: { title: string; outline: string; section: string }): Promise<{ findings: ReviewFinding[] }> {
+  const res = await authed("/api/admin/ai/review", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
 export const adminDelete = (slug: string) =>
   authed(`/api/admin/docs/${slug}`, { method: "DELETE" });
 

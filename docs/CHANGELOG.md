@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — AI: review the whole draft
+- Why: "check my post" was one chat message over part of the draft, answered in prose, with no per-word fixes and no look at code or directives. Owner: "can AI verify my post fully and provide per word suggestions else it's useless, including code and other directives".
+- New AI tab chip "Review the whole draft" (board section 37). `POST /api/admin/ai/review/sections` splits the draft at headings and, in long stretches, at blank lines, never inside a code fence or `:::` block, and returns the renderer's own complaints with the section they fall in (no model). `POST /api/admin/ai/review` reviews one section (facts, code, directives against the catalogue reference, wording) and returns findings as an exact quote, a replacement (or none when unsure), a kind and a severity. A quote that is not in the section is dropped, so the model cannot invent text.
+- The editor reads sections two at a time (free-key friendly), shows findings as they arrive, a failed section can be read again alone. Accept rewrites just those words (directive source included, through the find-and-replace code); Show draws the change in the text with the existing inline diff; Dismiss hides it; "Accept all wording fixes". A model finding that carries a fix replaces the renderer's bare complaint about the same words.
+- It cannot run code or browse: a doubt comes back as "not sure". Grammar and spelling stay with the Harper underlines.
+- Tests: 6 backend (splitter keeps fences and directives whole, quote validation, answer parsing), 7 vitest (placement after the section heading, replace just the quote, ordering, failed section read again, abort, renderer complaint folded into a model fix). Live: seeded errors found in a real Gemini run (wrong Vec claim, out-of-bounds index, wrong version, `teh`, bad `icon-cards` syntax) and accepted in the real editor.
+
 ## 2026-12-19 — AI: long drafts keep their start, headings and end
 - `fit_context` no longer keeps only the first 20,000 characters of a long draft for field tasks (titles, summary, tags, tighten, continue): it keeps the first 9,000, the headings of what is left out and the last 7,000, so the conclusion is seen too. Chosen over picking passages by embedding: it needs no model call, so it spends nothing on a free key and adds no latency. Tests: `a_long_draft_keeps_its_start_its_headings_and_its_end_within_the_window`, `trailing_chars_cuts_on_a_character_boundary`.
 

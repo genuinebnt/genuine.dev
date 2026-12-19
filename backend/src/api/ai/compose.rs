@@ -262,7 +262,7 @@ fn user_prompt(req: &ComposeReq) -> String {
 }
 
 /// Headings of a Markdown draft, indented by level, skipping anything inside a code fence.
-fn outline(document: &str) -> String {
+pub(super) fn outline(document: &str) -> String {
     let mut in_fence = false;
     let mut lines = Vec::new();
     for line in document.lines() {
@@ -326,7 +326,7 @@ fn unwrap_answer(answer: &str) -> String {
 }
 
 /// What the renderer objects to in `markdown`; an empty answer counts as a problem too.
-fn problems(markdown: &str) -> Vec<Diagnostic> {
+pub(super) fn problems(markdown: &str) -> Vec<Diagnostic> {
     if markdown.trim().is_empty() {
         return vec![Diagnostic {
             line: 1,

@@ -1,0 +1,490 @@
+//! A review of a whole draft, one section at a time.
+//!
+//! "Check my post" used to be one chat message over (part of) the draft, answered in prose.
+//! This splits the draft into sections that never cut through a code fence or a directive block,
+//! and asks the model about each section on its own request, so a long post is read in full, a
+//! slow or rate-limited section can be asked again alone, and the editor shows findings as they
+//! arrive. A finding is an exact quote and the text to put in its place, so each can be accepted
+//! one by one. What the renderer already knows (a directive it does not recognise, a block that
+//! never closes) comes back with the sections, with no model call.
+
+use std::sync::Arc;
+
+use axum::Json;
+use axum::extract::State;
+use axum::http::HeaderMap;
+use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
+
+use super::compose::{outline, problems};
+use super::{
+    MAX_DOCUMENT_LEN, check_ai_rate_limit, check_max_len, directive_reference, leading_chars, load,
+    within_budget,
+};
+use crate::api::ApiError;
+use crate::api::auth::AuthUser;
+use crate::app::ports::{AiMessage, AiRequest, Role};
+use crate::domain::AiFeature;
+use crate::infra::ai;
+use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ratelimit::RateLimiter;
+
+/// A section is cut at a blank line once it grows past this, unless that would split a fence or a directive.
+const SECTION_TARGET_CHARS: usize = 4_500;
+/// Quotes longer than this are not a word, a phrase or a line.
+const MAX_QUOTE_CHARS: usize = 400;
+const MAX_FINDINGS_PER_SECTION: usize = 40;
+/// Gemini 3 spends part of this on thinking before it writes the answer.
+const REVIEW_MAX_TOKENS: u32 = 8_192;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FindingKind {
+    Fact,
+    Code,
+    Directive,
+    Wording,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Severity {
+    Error,
+    Warn,
+    Nit,
+}
+
+/// One thing to change: the exact text, what to put there instead, and why.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Finding {
+    pub kind: FindingKind,
+    pub severity: Severity,
+    pub quote: String,
+    /// `None` when the model could not give a fix it was sure of.
+    pub replacement: Option<String>,
+    pub why: String,
+}
+
+#[derive(Serialize)]
+pub struct Section {
+    /// The nearest heading above (or at the start of) the section; empty before the first heading.
+    heading: String,
+    markdown: String,
+    /// Renderer complaints that fall inside this section.
+    checks: Vec<Finding>,
+}
+
+#[derive(Deserialize)]
+pub struct SectionsReq {
+    document: String,
+}
+
+#[derive(Serialize)]
+pub struct SectionsOut {
+    outline: String,
+    sections: Vec<Section>,
+}
+
+/// Splits the draft and runs the renderer's own checks over it. No model call.
+pub async fn sections(
+    _user: AuthUser,
+    Json(req): Json<SectionsReq>,
+) -> Result<Json<SectionsOut>, ApiError> {
+    check_max_len("document", &req.document, MAX_DOCUMENT_LEN)?;
+    let diagnostics = problems(&req.document);
+    let sections = split_sections(&req.document)
+        .into_iter()
+        .map(|part| {
+            let checks = diagnostics
+                .iter()
+                .filter(|d| (part.first_line..part.first_line + part.line_count).contains(&d.line))
+                .filter_map(|d| {
+                    let line = req.document.lines().nth(d.line - 1)?.trim();
+                    Some(Finding {
+                        kind: FindingKind::Directive,
+                        severity: Severity::Error,
+                        quote: leading_chars(line, MAX_QUOTE_CHARS).to_owned(),
+                        replacement: None,
+                        why: d.message.clone(),
+                    })
+                })
+                .collect();
+            Section {
+                heading: part.heading,
+                markdown: part.markdown,
+                checks,
+            }
+        })
+        .collect();
+    Ok(Json(SectionsOut {
+        outline: outline(&req.document),
+        sections,
+    }))
+}
+
+struct Part {
+    heading: String,
+    markdown: String,
+    /// 1-based line of the first line, and how many lines the part holds.
+    first_line: usize,
+    line_count: usize,
+}
+
+/// Cuts at headings and, in a long stretch, at blank lines, never inside a fence or a `:::` block.
+/// Joining the parts' markdown with newlines gives the draft back.
+fn split_sections(document: &str) -> Vec<Part> {
+    let mut parts: Vec<Part> = Vec::new();
+    let mut current: Vec<&str> = Vec::new();
+    let mut current_len = 0;
+    let mut start = 1;
+    let mut heading = String::new();
+    let mut part_heading = String::new();
+    let mut in_fence = false;
+    let mut depth = 0usize;
+
+    let flush = |parts: &mut Vec<Part>,
+                 current: &mut Vec<&str>,
+                 current_len: &mut usize,
+                 start: &mut usize,
+                 part_heading: &str| {
+        if current.iter().any(|l| !l.trim().is_empty()) {
+            parts.push(Part {
+                heading: part_heading.to_owned(),
+                markdown: current.join("\n"),
+                first_line: *start,
+                line_count: current.len(),
+            });
+        }
+        *start += current.len();
+        current.clear();
+        *current_len = 0;
+    };
+
+    for line in document.lines() {
+        let trimmed = line.trim_start();
+        let fence = trimmed.starts_with("```") || trimmed.starts_with("~~~");
+        let is_heading = !in_fence && depth == 0 && trimmed.starts_with('#') && {
+            let level = trimmed.chars().take_while(|c| *c == '#').count();
+            (1..=6).contains(&level) && trimmed[level..].starts_with(' ')
+        };
+        let safe = !in_fence && depth == 0;
+        let long_enough = current_len >= SECTION_TARGET_CHARS;
+        if (is_heading && long_enough) || (safe && long_enough && line.trim().is_empty()) {
+            flush(
+                &mut parts,
+                &mut current,
+                &mut current_len,
+                &mut start,
+                &part_heading,
+            );
+        }
+        if is_heading {
+            heading = trimmed.trim_start_matches('#').trim().to_owned();
+        }
+        if !line.trim().is_empty() && current.iter().all(|l| l.trim().is_empty()) {
+            part_heading = heading.clone();
+        }
+        if fence {
+            in_fence = !in_fence;
+        } else if !in_fence && trimmed.starts_with(":::") {
+            let rest = trimmed.trim_start_matches(':').trim();
+            if rest.is_empty() {
+                depth = depth.saturating_sub(1);
+            } else {
+                depth += 1;
+            }
+        }
+        current.push(line);
+        current_len += line.len() + 1;
+    }
+    flush(
+        &mut parts,
+        &mut current,
+        &mut current_len,
+        &mut start,
+        &part_heading,
+    );
+    parts
+}
+
+#[derive(Deserialize)]
+pub struct ReviewReq {
+    #[serde(default)]
+    title: String,
+    /// Headings of the whole post, from the sections call.
+    #[serde(default)]
+    outline: String,
+    section: String,
+}
+
+#[derive(Serialize)]
+pub struct ReviewOut {
+    findings: Vec<Finding>,
+}
+
+const SYSTEM_PROMPT: &str = "You are a meticulous technical editor reviewing ONE section of a \
+    blog post for its author. Check, in this order: (1) every factual and technical claim; \
+    (2) every code block: syntax errors, logic errors, wrong or non-existent API names, \
+    off-by-one mistakes, output the prose says but the code would not produce; (3) every \
+    ::: directive block against the directive reference below: unknown names, wrong or missing \
+    arguments, misuse; (4) typos, wrong words and sentences that are unclear or wrong. You cannot \
+    run code or browse: when you are not sure, say so in `why` and use severity \"warn\", never \
+    state a guess as fact. Report only real problems; do not praise, do not restyle correct text, \
+    do not repeat a problem. Answer with ONLY a JSON array (no prose, no fence). Each item: \
+    {\"kind\": \"fact\" | \"code\" | \"directive\" | \"wording\", \"severity\": \"error\" | \"warn\" | \"nit\", \
+    \"quote\": text copied EXACTLY from the section, the SMALLEST span that has to \
+    change (the wrong word or a few words around it, one line of code; never a whole sentence \
+    when one word is wrong), written as plain text without markdown symbols such as ** _ or \
+    backticks, \"replacement\": the exact text to put in the quote's place, or null when you \
+    cannot give a fix you are sure of, \"why\": one short sentence}. Report every separate \
+    problem as its own item, never two fixes in one item, and fix only what that item names. \
+    Never quote text that is not in the section. When the section has no problems, answer [].";
+
+pub async fn review(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(req): Json<ReviewReq>,
+) -> Result<Json<ReviewOut>, ApiError> {
+    check_ai_rate_limit(
+        &limiter,
+        &headers,
+        "review",
+        120,
+        std::time::Duration::from_secs(60),
+    )?;
+    check_max_len("section", &req.section, MAX_DOCUMENT_LEN)?;
+    if req.section.trim().is_empty() {
+        return Ok(Json(ReviewOut {
+            findings: Vec::new(),
+        }));
+    }
+    let settings = Arc::new(load(&pool).await?);
+    ai_usage::admit(&pool, AiFeature::Rewrite).await?;
+
+    let messages = vec![
+        AiMessage {
+            role: Role::System,
+            content: format!("{SYSTEM_PROMPT}{}", directive_reference()),
+        },
+        AiMessage {
+            role: Role::User,
+            content: user_prompt(&req),
+        },
+    ];
+    let completed = within_budget(super::REQUEST_BUDGET, async {
+        Ok(ai::complete(
+            &settings,
+            AiRequest {
+                messages,
+                max_tokens: REVIEW_MAX_TOKENS,
+            },
+        )
+        .await?)
+    })
+    .await?;
+    ai_usage::record(
+        &pool,
+        CallKind::Feature(AiFeature::Rewrite),
+        "review section",
+        &completed.usage,
+    )
+    .await;
+
+    let findings = parse_findings(&completed.text, &req.section).ok_or_else(|| {
+        ApiError::AiProvider(
+            "The review answer could not be read. Ask again for this section.".to_owned(),
+        )
+    })?;
+    Ok(Json(ReviewOut { findings }))
+}
+
+fn user_prompt(req: &ReviewReq) -> String {
+    let mut out = String::new();
+    if !req.title.trim().is_empty() {
+        out.push_str(&format!("Post title: {}\n", req.title.trim()));
+    }
+    if !req.outline.trim().is_empty() {
+        out.push_str(&format!(
+            "Outline of the whole post:\n{}\n",
+            req.outline.trim()
+        ));
+    }
+    out.push_str(&format!(
+        "\nThe section to review:\n---\n{}\n---\n",
+        req.section.trim_end()
+    ));
+    out
+}
+
+#[derive(Deserialize)]
+struct RawFinding {
+    kind: FindingKind,
+    #[serde(default = "default_severity")]
+    severity: Severity,
+    quote: String,
+    #[serde(default)]
+    replacement: Option<String>,
+    #[serde(default)]
+    why: String,
+}
+
+fn default_severity() -> Severity {
+    Severity::Warn
+}
+
+/// The model's findings that are real: the quote is in the section (the model does not get to invent
+/// text), the replacement changes something, and nothing repeats. `None` when no JSON array was found.
+fn parse_findings(answer: &str, section: &str) -> Option<Vec<Finding>> {
+    let start = answer.find('[')?;
+    let end = answer.rfind(']')?;
+    if end < start {
+        return None;
+    }
+    let raw: Vec<RawFinding> = serde_json::from_str(&answer[start..=end]).ok()?;
+    let haystack = plain(section);
+    let mut findings: Vec<Finding> = Vec::new();
+    for item in raw {
+        let quote = item.quote.trim().to_owned();
+        let needle = plain(&quote);
+        if needle.is_empty()
+            || quote.chars().count() > MAX_QUOTE_CHARS
+            || !haystack.contains(&needle)
+        {
+            continue;
+        }
+        let replacement = item
+            .replacement
+            .map(|r| r.trim_end().to_owned())
+            .filter(|r| r.trim() != quote);
+        if findings
+            .iter()
+            .any(|f| f.quote == quote && f.replacement == replacement)
+        {
+            continue;
+        }
+        findings.push(Finding {
+            kind: item.kind,
+            severity: item.severity,
+            quote,
+            replacement,
+            why: item.why.trim().to_owned(),
+        });
+        if findings.len() == MAX_FINDINGS_PER_SECTION {
+            break;
+        }
+    }
+    Some(findings)
+}
+
+/// Text with the markdown marks a quote leaves out removed and whitespace collapsed, so a quote can be
+/// matched against the source it was read from.
+fn plain(text: &str) -> String {
+    text.chars()
+        .filter(|c| !matches!(c, '*' | '_' | '`'))
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn joined(parts: &[Part]) -> String {
+        parts
+            .iter()
+            .map(|p| p.markdown.as_str())
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    #[test]
+    fn a_short_post_is_one_section_and_nothing_is_lost() {
+        let doc = "# Title\n\nintro\n\n## One\n\ntext\n\n## Two\n\nmore";
+        let parts = split_sections(doc);
+        assert_eq!(parts.len(), 1);
+        assert_eq!(joined(&parts), doc);
+    }
+
+    #[test]
+    fn a_long_post_is_cut_at_headings_and_never_inside_a_fence_or_directive() {
+        let filler = "word ".repeat(1_100);
+        let doc = format!(
+            "# T\n\n{filler}\n\n## A\n\n```rust\nfn main() {{\n\n    // blank line above\n}}\n```\n\n{filler}\n\n:::callout note\n\n{filler}\n\n:::\n\n## B\n\n{filler}\n\n{filler}"
+        );
+        let parts = split_sections(&doc);
+        assert!(parts.len() > 2, "{} parts", parts.len());
+        for part in &parts {
+            assert_eq!(
+                part.markdown.matches("```").count() % 2,
+                0,
+                "a fence was split"
+            );
+            let opens = part
+                .markdown
+                .lines()
+                .filter(|l| l.starts_with(":::") && l.len() > 3)
+                .count();
+            let closes = part.markdown.lines().filter(|l| l.trim() == ":::").count();
+            assert_eq!(opens, closes, "a directive was split");
+        }
+        let lines = |text: &str| -> Vec<String> {
+            text.lines()
+                .filter(|l| !l.trim().is_empty())
+                .map(str::to_owned)
+                .collect()
+        };
+        assert_eq!(
+            lines(&joined(&parts)),
+            lines(&doc),
+            "no line was lost or reordered"
+        );
+        assert!(joined(&parts).contains("// blank line above"));
+    }
+
+    #[test]
+    fn a_section_knows_its_heading_and_its_lines() {
+        let filler = "word ".repeat(1_000);
+        let doc = format!("# T\n\n{filler}\n\n## Second\n\ntext\n");
+        let parts = split_sections(&doc);
+        assert_eq!(parts.last().map(|p| p.heading.as_str()), Some("Second"));
+        assert_eq!(parts[0].first_line, 1);
+    }
+
+    #[test]
+    fn findings_quoting_text_that_is_not_in_the_section_are_dropped() {
+        let section = "The `Vec` grows by **doubling** when full.";
+        let answer = r#"Here: [
+          {"kind":"fact","severity":"warn","quote":"grows by doubling","replacement":"grows geometrically","why":"amortised, not always 2x"},
+          {"kind":"fact","severity":"error","quote":"a sentence the post never says","replacement":"x","why":"invented"},
+          {"kind":"wording","severity":"nit","quote":"when full","replacement":"when full","why":"no change"}
+        ]"#;
+        let found = parse_findings(answer, section).expect("array");
+        assert_eq!(found.len(), 2);
+        assert_eq!(found[0].quote, "grows by doubling");
+        assert_eq!(
+            found[1].replacement, None,
+            "an unchanged replacement is no fix"
+        );
+    }
+
+    #[test]
+    fn an_answer_with_no_array_is_unreadable_and_an_empty_array_is_a_clean_section() {
+        assert!(parse_findings("I found nothing.", "text").is_none());
+        assert_eq!(parse_findings("[]", "text").expect("array").len(), 0);
+    }
+
+    #[test]
+    fn the_renderer_checks_come_back_with_the_section_they_fall_in() {
+        let doc = "# T\n\nintro\n\n:::not-a-directive\ntext\n:::\n";
+        let diagnostics = problems(doc);
+        let parts = split_sections(doc);
+        assert_eq!(parts.len(), 1);
+        assert!(diagnostics.iter().all(|d| {
+            (parts[0].first_line..parts[0].first_line + parts[0].line_count).contains(&d.line)
+        }));
+    }
+}

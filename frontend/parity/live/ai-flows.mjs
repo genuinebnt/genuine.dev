@@ -71,6 +71,20 @@ for (const chip of ["Suggest 3 titles", "Write the summary", "Posts to link", "C
   });
 }
 
+await step("AI tab: Review the whole draft", async () => {
+  await owner.getByRole("button", { name: "Review the whole draft", exact: true }).click();
+  await owner.getByText(/Review · done/).waitFor({ timeout: 240_000 });
+  // Every section is read, and a finding that can be placed is accepted into the draft.
+  const accept = owner.locator(".ag-rv .row button.go:not([disabled])").first();
+  if (await accept.count()) {
+    const before = await owner.locator(".ProseMirror").innerText();
+    await accept.click();
+    await owner.waitForTimeout(500);
+    if (before === (await owner.locator(".ProseMirror").innerText())) throw new Error("Accept did not change the draft");
+    await owner.keyboard.press("Control+z");
+  }
+});
+
 const paragraph = () => owner.locator(".ProseMirror p", { hasText: process.env.PARAGRAPH ?? "A database promises" }).first();
 await step("selection tooltip: Shorten", async () => {
   await owner.goto(`${BASE}/admin/edit/${SLUG}`);

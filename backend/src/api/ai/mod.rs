@@ -14,6 +14,7 @@ mod budget;
 mod chat;
 mod compose;
 mod reply;
+mod review;
 mod settings;
 mod suggest;
 
@@ -26,6 +27,7 @@ pub use chat::{
 };
 pub use compose::compose;
 pub use reply::draft as draft_reply;
+pub use review::{review, sections as review_sections};
 pub use settings::{
     get_embedding_settings, get_settings, index_status, pause_reindex, put_embedding_settings,
     put_settings, reembed_document, reindex,
