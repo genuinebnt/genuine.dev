@@ -138,11 +138,13 @@ pub struct Assistant {
 }
 
 impl Assistant {
-    /// The messages that open a run: the audience's system prompt, the `notes` the owner asked it to keep in mind, then the
-    /// `earlier` questions and answers of its thread, then the `prompt`.
+    /// The messages that open a run: the audience's system prompt, the `notes` the owner asked it to keep in mind, the
+    /// `earlier` questions and answers of its thread, then the `prompt`, with the `open_work` the owner has in front of them
+    /// (a draft in the editor) ahead of it in the same message: background for this turn, never stored in the thread.
     pub fn opening(
         &self,
         notes: Option<&str>,
+        open_work: Option<&str>,
         earlier: &[(String, String)],
         prompt: &str,
     ) -> Vec<Message> {
@@ -154,8 +156,22 @@ impl Assistant {
             messages.push(Message::text(Role::User, question.as_str()));
             messages.push(Message::text(Role::Assistant, answer.as_str()));
         }
-        messages.push(Message::text(Role::User, prompt));
+        // In the question's own message: every system message becomes part of the preamble (agent-model-rig), where a long
+        // thread's earlier answers would outweigh it, and "this draft" must mean the one that is open now.
+        let question = question_with(open_work, prompt);
+        messages.push(Message::text(Role::User, question));
         messages
+    }
+}
+
+/// The question as the model reads it: with what the owner has open ahead of it, when there is something.
+fn question_with(open_work: Option<&str>, prompt: &str) -> String {
+    match open_work.filter(|work| !work.trim().is_empty()) {
+        Some(work) => format!(
+            "The owner has this open in front of them right now (background for the question below; \"this draft\" means it; do not repeat it back):\n---\n{}\n---\n\nQuestion: {prompt}",
+            work.trim()
+        ),
+        None => prompt.to_owned(),
     }
 }
 
@@ -209,4 +225,22 @@ pub async fn assemble(
         config,
         system_prompt: roster.system_prompt,
     })
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::question_with;
+
+    #[test]
+    fn what_is_open_comes_ahead_of_the_question_in_the_same_message() {
+        let text = question_with(Some("  # Rust vectors\n\nbody  "), "What is wrong with it?");
+        assert!(text.contains("---\n# Rust vectors\n\nbody\n---"));
+        assert!(text.ends_with("Question: What is wrong with it?"));
+    }
+
+    #[test]
+    fn nothing_open_leaves_the_question_alone() {
+        assert_eq!(question_with(None, "hi"), "hi");
+        assert_eq!(question_with(Some("  \n "), "hi"), "hi");
+    }
 }

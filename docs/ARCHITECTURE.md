@@ -526,10 +526,10 @@ logs every AI call's tokens and cost, which is what the cap is checked against
 (migration `0024`). Every key above is read through
 `CachedSiteSettingsRepository` (in-process moka cache in front of the Postgres
 repo, invalidated on write) rather than hitting Postgres per request.
-`ai_conversations`/`ai_messages` hold
-persistent Cmd+K AI chat history — single-owner admin, so no per-user scoping,
-just one flat recency-ordered conversation list; deleting a conversation
-cascades its messages (migration `0012`). Further post-MVP tables
+`ai_conversations`/`ai_messages` held
+the old Cmd+K AI chat history (migration `0012`); since 2026-12-19 the chats run as
+assistant turns and migration `0086` copied those conversations into `agent_threads`,
+so the two tables are no longer read. Further post-MVP tables
 (`link_previews`, …) attach without reshaping the above — see ROADMAP §4/§11.
 
 `Kind::Wiki` documents (nested GitBook-style books, e.g. security-research

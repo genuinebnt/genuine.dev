@@ -1515,6 +1515,7 @@ uses an index, not a scan.
 
 - [ ] P1 Migration for the new conversation and message columns; old chat keeps working until its replacement lands, then the old endpoint is deleted — partial, not ticked (2026-12-18): migration 0082 adds new tables `agent_threads` and `agent_thread_turns` instead of altering `ai_conversations`; the old ⌘K chat is untouched and not yet replaced, so the decision to alter or replace the old tables is still open
 - [ ] P1 Thread model in the API: send (starts or continues a run), stream with resumable event numbers, queue, stop; `ai/chat.rs` replaced, not kept beside it
+  - *2026-12-19 partial, not ticked:* send, stream, resume and stop are built; `ai/chat.rs` is deleted and the editor AI tab and ⌘K ask run as thread turns (the open draft rides along as background), old conversations copied by migration 0086. Queueing a second message while one runs is not built.
 - [ ] P1 Editor assistant tab as a thread view: transcript, step lines, proposal cards, composer with mentions and modes
 - [ ] P1 Board approved: Assistant page, quick ask, composer states (running, queued, error, cap reached, offline) — partial, not ticked: drawn, owner approval not recorded; history is board section 38 (2026-12-18)
 - [ ] P2 Assistant page: history list, search, pin, archive, rename, delete with undo, export — partial, not ticked (2026-12-18): history list with search (title, question or answer, `ilike`, not full-text), pin, rename, archive with Undo and an Archived tab, built on the page and in the panel (board section 38); a follow-up remembers the thread's finished turns (last 12, ≤24 000 characters). NOT built: delete (Trash, §54), export, filter by post or series, paging past 200, full-text index
@@ -2547,7 +2548,7 @@ Run experience:
 - Review waiting: one pass through every waiting card, each still its own press.
 - Context meter with "summarise and continue" near the limit.
 
-Overlaps to retire: old chat (`ai/chat.rs`), `/admin/ai/suggest`. (`/api/ai/companion` retired 2026-12-19.)
+Overlaps to retire: `/admin/ai/suggest`, which waits for the W1 block diff (§64 S1). (`/api/ai/companion` and the old chat `ai/chat.rs` retired 2026-12-19: ⌘K and the editor AI tab run as assistant turns, old conversations copied into threads by migration 0086.)
 
 Writer and reader:
 - Change note drafted from the revision diff when a published post is edited.

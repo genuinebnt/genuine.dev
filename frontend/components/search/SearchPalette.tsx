@@ -258,7 +258,7 @@ export default function SearchPalette() {
   }, [tools, hashed, state.query]);
   // A leading `>` is the commands scope typed from the keyboard.
   const scope: Scope = intent.commandsOnly ? "cmd" : state.scope;
-  const askGate = useAiGate("ask", signedIn);
+  const askGate = useAiGate("agent", signedIn);
   const scopes: Scope[] = askGate.ready ? ["all", "post", "wiki", "code", "cmd", "ask"] : ["all", "post", "wiki", "code", "cmd"];
   // The Ask tab stays visible to the owner while AI can't answer, disabled with the reason.
   const tabs: Scope[] = signedIn ? [...scopes.filter((tab) => tab !== "ask"), "ask"] : scopes;
@@ -539,7 +539,7 @@ export default function SearchPalette() {
         )}
 
         {asking ? (
-          <AskPanel question={question} hrefOf={(slug) => documents.find((d) => d.slug === slug)?.href} onClose={close} />
+          <AskPanel question={question} onClose={close} />
         ) : (
           <div className="sp-main">
             <ul id="sp-results" role="listbox" aria-label="Results">
@@ -615,7 +615,7 @@ export default function SearchPalette() {
                 <li role="presentation">
                   <div className="k-empty sp-none">
                     <h4>Nothing on that yet</h4>
-                    <p>{askGate.ready ? "Try a broader word, or ask: the answer cites the closest paragraphs it can find." : "Try a broader word."}</p>
+                    <p>{askGate.ready ? "Try a broader word, or ask: the assistant searches your posts to answer." : "Try a broader word."}</p>
                     <div style={{ display: "flex", gap: 8 }}>
                       {askGate.ready && (
                         <button type="button" className="k-btn" style={{ color: "var(--vio)" }} onClick={() => dispatch({ type: "scope", scope: "ask" })}>

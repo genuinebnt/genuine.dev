@@ -32,7 +32,7 @@ const NOT_A_CHANGE: &[&str] = &[
     "/api/admin/analytics/ask",
     "/api/admin/docs",
 ];
-const NOT_A_CHANGE_PREFIXES: &[&str] = &["/api/admin/notifications", "/api/admin/ai/conversations"];
+const NOT_A_CHANGE_PREFIXES: &[&str] = &["/api/admin/notifications"];
 /// Host scripts that report with the ops token instead of a signed-in owner.
 const OPS_ACTIONS: &[&str] = &[
     "/api/ops/backups",

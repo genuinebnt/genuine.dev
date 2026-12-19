@@ -185,7 +185,7 @@ pub async fn ask(
         .launch(
             assistant.runtime.clone(),
             run,
-            assistant.opening(reading.as_deref(), &[], &prompt),
+            assistant.opening(reading.as_deref(), None, &[], &prompt),
             assistant.config.clone(),
             |fault| tracing::error!(error = %fault, "a guest run could not be driven"),
         )

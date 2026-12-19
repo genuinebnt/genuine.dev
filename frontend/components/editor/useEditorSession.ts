@@ -4,11 +4,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 import { useRouter } from "next/navigation";
 import { useEditor, type JSONContent } from "@tiptap/react";
 import {
-  adminAddAiMessage,
   adminAiSuggest,
   adminChangeLifecycle,
   adminCheckLinks,
-  adminCreateAiConversation,
   adminDuplicate,
   adminList,
   adminListSeries,
@@ -20,6 +18,7 @@ import type { AiDocContext, LinkState } from "../../lib/admin/client";
 import type { AdminItem, EditDoc } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { useComposer } from "./useComposer";
+import { askAssistant } from "../../lib/agent/ask";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
 import { buildDocMetadata, fieldsFromDoc, seriesFromFields, toList, type EditorFields } from "../../lib/editor/formState";
@@ -65,6 +64,9 @@ export type Toast = {
 
 /** One message in the AI tab's conversation. */
 export type ChatTurn = { role: "me" | "ai"; text: string; sources?: { title: string; slug: string }[] };
+
+/** What the assistant is told is open: the title, then the draft. Sent with every message, never stored in the conversation. */
+const draftAsContext = (doc: { title: string; body: string }) => `Title: ${doc.title}\n\n${doc.body}`;
 
 const AUTOSAVE_DELAY_MS = 2500;
 const LOCAL_AUTOSAVE_MS = 8000;
@@ -192,7 +194,7 @@ export function useEditorSession(initial: EditDoc) {
     [renderer, editor],
   );
 
-  /** The document as the AI chat's context: sent with every message, never stored. */
+  /** The document as the AI's context: sent with every message, never stored. */
   const docContext = useCallback(() => {
     const current = fieldsRef.current;
     return {
@@ -492,12 +494,9 @@ export function useEditorSession(initial: EditDoc) {
       setChat((turns) => [...turns, { role: "me", text: shown }]);
       setChatBusy(true);
       try {
-        const reply = conversation.current
-          ? await adminAddAiMessage(conversation.current, message, docContext())
-          : await adminCreateAiConversation(message, docContext());
-        conversation.current = reply.id;
-        const last = reply.messages.at(-1);
-        if (last?.role === "assistant") setChat((turns) => [...turns, { role: "ai", text: last.content, sources: last.sources }]);
+        const answer = await askAssistant(message, { thread: conversation.current, context: draftAsContext(docContext()) });
+        conversation.current = answer.thread;
+        setChat((turns) => [...turns, { role: "ai", text: answer.text }]);
       } catch (error) {
         aiFailed(error);
       } finally {

@@ -469,47 +469,6 @@ pub trait SiteSettingsRepository {
     async fn put(&self, key: &str, value: &JsonValue) -> Result<(), AppError>;
 }
 
-// ── AI chat (Cmd+K persistent conversations) ──────────────────────────────────────
-
-#[derive(Debug, Clone, sqlx::FromRow)]
-pub struct ConversationRow {
-    pub id: Uuid,
-    pub title: String,
-    pub created_at: OffsetDateTime,
-    pub updated_at: OffsetDateTime,
-}
-
-#[derive(Debug, Clone, sqlx::FromRow)]
-pub struct MessageRow {
-    pub id: Uuid,
-    pub conversation_id: Uuid,
-    /// Raw DB representation (`"system"`/`"user"`/`"assistant"`) — converted
-    /// to/from `app::ports::Role` at the API layer, which is where a bad
-    /// stored value would actually need to be handled as a real error.
-    pub role: String,
-    pub content: String,
-    pub created_at: OffsetDateTime,
-}
-
-#[allow(async_fn_in_trait)]
-pub trait AiChatRepository {
-    async fn create_conversation(&self, title: &str) -> Result<ConversationRow, AppError>;
-    async fn get_conversation(&self, id: Uuid) -> Result<Option<ConversationRow>, AppError>;
-    async fn list_conversations(&self, limit: i64) -> Result<Vec<ConversationRow>, AppError>;
-    async fn delete_conversation(&self, id: Uuid) -> Result<(), AppError>;
-    async fn delete_message(&self, id: Uuid) -> Result<(), AppError>;
-    async fn list_messages(&self, conversation_id: Uuid) -> Result<Vec<MessageRow>, AppError>;
-    /// Appends a message and bumps the conversation's `updated_at` in one
-    /// transaction — a message is never added without the parent conversation
-    /// needing to re-sort to the top of the recency-ordered list.
-    async fn append_message(
-        &self,
-        conversation_id: Uuid,
-        role: &str,
-        content: &str,
-    ) -> Result<MessageRow, AppError>;
-}
-
 // ── Analytics (the Analytics board's read side; request capture and pruning stay
 // free functions in `infra::analytics`, out of this port's scope) ──
 
