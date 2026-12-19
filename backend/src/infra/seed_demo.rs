@@ -31,6 +31,7 @@ use crate::infra::seed_control;
 const LOCKFREE_SLUG: &str = "writing-a-lock-free-queue-from-scratch";
 const DRAFT_SLUG: &str = "pacelc-in-practice";
 const SCHEDULED_SLUG: &str = "oauth-redirect-bugs";
+const AGENTIC_FLOW_SLUG: &str = "how-the-assistant-works";
 
 /// Adds whichever demo blocks this database has never had.
 pub async fn seed_demo(pool: &PgPool) -> Result<(), AppError> {
@@ -53,6 +54,7 @@ pub async fn seed_demo(pool: &PgPool) -> Result<(), AppError> {
     once(pool, "demo:til", seed_til(pool)).await?;
     once(pool, "demo:runnable-til", seed_runnable_til(pool)).await?;
     once(pool, "demo:figure-til", seed_figure_til(pool)).await?;
+    once(pool, "demo:agentic-flow-post", seed_agentic_flow_post(pool)).await?;
     Ok(())
 }
 
@@ -110,6 +112,24 @@ async fn seed_documents(pool: &PgPool) -> Result<(), AppError> {
         Lifecycle::Scheduled {
             at: next_weekday_at(now, Weekday::Thursday, 10),
         },
+    )
+    .await
+}
+
+/// A draft that maps how the assistant is built today, drawn with the diagram
+/// blocks, so the owner can review the architecture in the Library before it is
+/// published. The text lives in its own file because the diagrams are long.
+async fn seed_agentic_flow_post(pool: &PgPool) -> Result<(), AppError> {
+    let repo = PgContentRepository::new(pool.clone());
+    create_unpublished(
+        &repo,
+        &MarkdownRenderer::new(),
+        AGENTIC_FLOW_SLUG,
+        "How the assistant works, as built today",
+        "The layers, one request followed through them, and the states of a run, checked against the code.",
+        include_str!("seed_posts/agentic_flow.md"),
+        json!({ "glyph": "ask → plan\ntool → answer", "topic": "rust", "tags": ["ai", "architecture"] }),
+        Lifecycle::Draft,
     )
     .await
 }
@@ -726,4 +746,25 @@ async fn insert_til(
     })
     .await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The post is long hand-drawn SVG inside directives; a stray `:::` or an unclosed step would silently turn a
+    /// diagram into plain text, so the renderer's diagnostics must stay empty.
+    #[test]
+    fn the_agentic_flow_post_renders_its_diagrams_without_diagnostics() {
+        let rendered = MarkdownRenderer::new()
+            .render(include_str!("seed_posts/agentic_flow.md"), &NoLinkTargets);
+
+        assert!(
+            rendered.diagnostics.is_empty(),
+            "{:?}",
+            rendered.diagnostics
+        );
+        assert_eq!(rendered.html.matches(r#"class="diagram-wrap""#).count(), 2);
+        assert_eq!(rendered.html.matches("data-count=\"7\"").count(), 1);
+    }
 }
