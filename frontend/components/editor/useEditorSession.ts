@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 import { useRouter } from "next/navigation";
 import { useEditor, type JSONContent } from "@tiptap/react";
 import {
-  adminAiSuggest,
+  adminAiCompose,
   adminChangeLifecycle,
   adminCheckLinks,
   adminDuplicate,
@@ -66,6 +66,9 @@ export type Toast = {
 export type ChatTurn = { role: "me" | "ai"; text: string; sources?: { title: string; slug: string }[] };
 
 /** What the assistant is told is open: the title, then the draft. Sent with every message, never stored in the conversation. */
+/** The server ignores the document metadata for a plain-text task; the field is still required. */
+const emptyMeta = { title: "", summary: "", tags: [] as string[], kind: "", series: "" };
+
 const draftAsContext = (doc: { title: string; body: string }) => `Title: ${doc.title}\n\n${doc.body}`;
 
 const AUTOSAVE_DELAY_MS = 2500;
@@ -468,8 +471,16 @@ export function useEditorSession(initial: EditDoc) {
   // ── AI ──
   const ask = useCallback(
     async (instruction: string, text: string): Promise<string> => {
-      const { suggestion } = await adminAiSuggest({ text, instruction, context: markdown() });
-      return suggestion.trim();
+      const { markdown: answer } = await adminAiCompose({
+        instruction,
+        selection: text,
+        before: "",
+        after: "",
+        document: markdown(),
+        meta: emptyMeta,
+        text_only: true,
+      });
+      return answer.trim();
     },
     [markdown],
   );

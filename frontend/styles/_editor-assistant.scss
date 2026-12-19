@@ -62,6 +62,11 @@
     input { flex: 1; min-width: 0; height: 28px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); padding: 0 10px; font: 400 12.5px var(--sans); color: var(--fg); outline: 0; &:focus { border-color: var(--vio); } }
   }
 }
+// The rewrite card's Tweak row (board section 11): same field as the compose card's.
+.ed-ws .ed-aicard .tw {
+  display: flex; gap: 8px; align-items: center; margin-top: 8px;
+  input { flex: 1; min-width: 0; height: 28px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); padding: 0 10px; font: 400 12.5px var(--sans); color: var(--fg); outline: 0; &:focus { border-color: var(--vio); } }
+}
 // The Review card's list of findings (board section 37): the exact words struck through, what replaces them, and why.
 .ed-ws .ag-cardx .ag-rv {
   display: grid; gap: 8px;
@@ -87,7 +92,7 @@
 
 // `.ed-ws button` resets border and padding with the same specificity as the kit's `.k-ai-acts button` and loads
 // later, so the kit's bordered AI buttons came out as bare text inside the editor. This puts them back.
-.ed-ws .k-ai-acts button, .ed-ws .ag-cardx .tw button {
+.ed-ws .k-ai-acts button, .ed-ws .ag-cardx .tw button, .ed-ws .ed-aicard .tw button {
   height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; font: 600 11.5px var(--sans); color: var(--fg);
   transition: border-color 0.15s, transform 0.15s var(--ease);
   &:hover:not(:disabled) { border-color: var(--vio); transform: translateY(-1px); }

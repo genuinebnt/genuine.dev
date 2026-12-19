@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Rewrites show only the changed words; `/admin/ai/suggest` is gone; related posts no longer crash
+- Why: the last old AI path. AGENT-PLAN §64 S1 / W1: a rewrite should be read and decided word by word, not a struck paragraph followed by a new one.
+- Selection actions (Rewrite, Shorten, Expand, Fix tone) draw a word-level diff in the text: only the words that change are struck and added (`lib/editor/wordDiff.ts`, `diffDecorations` in `extensions/aiSuggestion.ts`). The card has Accept (⌘↵), Reject and a Tweak field ("plainer"): each tweak asks again from the original text with all tweaks so far. One paragraph at a time; several blocks and the side-by-side view are not built.
+- `POST /api/admin/ai/suggest` and `api/ai/suggest.rs` are deleted. Its plain-text jobs (title ideas, summary, alt text, tags, tighten a section, continue a paragraph, a draft from notes) call `POST /api/admin/ai/compose` with `text_only: true`: one answer, no directive reference, no site retrieval, no repair rounds; same admission, usage log and "send only the selected block" setting. `session.ask` in the editor uses it.
+- Fix (found by the live run): `get_vector_neighbours` returned NULL for "same series" when the neighbour was in a series and the post asked about was in none, so every post page answered 500 once embeddings existed (after the owner's reindex). Now `coalesce(..., false)`. Test `tests/related_posts.rs` (real Postgres) failed before the fix.
+- Tests: word diff (6), decorations over split text nodes (2), compose text prompt (1), related posts (1). `ai-flows.mjs` now asserts the diff is word-level and drives Tweak and Reject.
+
 ## 2026-12-19 — The editor and ⌘K chats run as assistant turns; the old chat is gone
 - Why: AGENT-PLAN §41 decided chat and run history are one thing, and the old chat (`ai/chat.rs`, `ai_conversations`) lived beside the assistant's threads. Owner: "ok do it" to retiring it.
 - The editor AI tab's chips and ask box and ⌘K's ✦ Ask now start assistant runs (`lib/agent/ask.ts`, `askAssistant`). `POST /api/admin/agent/runs` takes an optional `context` (the open draft): background for that turn, in the same message as the question so "this draft" means the open one even in a long thread, cut to the context window, kept out of the conversation. The assistant can also search the site with its own tools; answers no longer carry source chips.

@@ -342,7 +342,6 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/grammar/words", "T2"),
     ("DELETE", "/admin/grammar/words/{word}", "T2"),
     ("PUT", "/admin/grammar/rules/{rule}", "T2"),
-    ("POST", "/admin/ai/suggest", "T1"),
     ("POST", "/admin/ai/compose", "T1"),
     ("POST", "/admin/ai/review/sections", "T0"),
     ("POST", "/admin/ai/review", "T0"),

@@ -100,7 +100,20 @@ await step("selection tooltip: Shorten", async () => {
   await owner.waitForSelector(".ProseMirror", { timeout: 60_000 });
   await paragraph().click({ clickCount: 3 });
   await owner.locator(".ag-tip").getByRole("button", { name: /Shorten/ }).first().click();
-  await owner.waitForTimeout(10_000);
+  await owner.waitForSelector(".ed-aicard", { timeout: 90_000 });
+  // The change is drawn as words: some struck, some added, and not the whole paragraph struck.
+  const struck = await owner.locator(".ProseMirror .ai-del").allTextContents();
+  const added = await owner.locator(".ProseMirror .ai-ins").count();
+  const whole = (await paragraph().textContent()) ?? "";
+  if (!struck.length || !added) throw new Error("the rewrite showed no word-level change");
+  if (struck.join("").length >= whole.length * 0.95) throw new Error("the whole paragraph was struck, not just the changed words");
+  // Tweak asks again from the original and replaces the card's answer.
+  const heading = await owner.locator(".ed-aicard .h").first().textContent();
+  await owner.getByLabel("Tweak this block").fill("much plainer");
+  await owner.keyboard.press("Enter");
+  await owner.waitForFunction((before) => document.querySelector(".ed-aicard .h")?.textContent?.includes("tweaked") && document.querySelector(".ed-aicard .h")?.textContent !== before, heading, { timeout: 90_000 });
+  await owner.getByRole("button", { name: "Reject" }).click();
+  await owner.waitForSelector(".ed-aicard", { state: "detached", timeout: 5_000 });
 });
 await step("selection tooltip: Ask", async () => {
   await owner.goto(`${BASE}/admin/edit/${SLUG}`);

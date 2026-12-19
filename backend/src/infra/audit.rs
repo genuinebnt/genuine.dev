@@ -23,7 +23,6 @@ use crate::infra::ratelimit::client_ip;
 const NOT_A_CHANGE: &[&str] = &[
     "/api/admin/preview",
     "/api/admin/grammar-check",
-    "/api/admin/ai/suggest",
     "/api/admin/ai/compose",
     "/api/admin/ai/review",
     "/api/admin/ai/review/sections",

@@ -305,26 +305,6 @@ export const adminReindex = async (changedOnly: boolean): Promise<ReindexProgres
 
 export const adminPauseReindex = () => authed("/api/admin/ai/reindex/pause", { method: "POST" });
 
-export interface AiSuggestReq {
-  text: string;
-  instruction: string;
-  /** Surrounding document text, for the AI to stay consistent with — not the
-   *  whole-site awareness the Cmd+K hub gets later, just the doc being edited. */
-  context?: string;
-  /** True when `text` is the entire document, not a selected snippet — changes
-   *  the backend's system prompt (must preserve untouched sections verbatim)
-   *  and token budget (a whole document needs far more room than a snippet). */
-  whole_document?: boolean;
-}
-
-export async function adminAiSuggest(req: AiSuggestReq): Promise<{ suggestion: string }> {
-  const res = await authed("/api/admin/ai/suggest", {
-    method: "POST",
-    body: JSON.stringify(req),
-  });
-  return res.json();
-}
-
 /** What the block composer is told about the draft; the server adds the directive reference and site excerpts. */
 export interface AiComposeReq {
   instruction: string;
@@ -334,6 +314,8 @@ export interface AiComposeReq {
   after: string;
   document: string;
   meta: { title: string; summary: string; tags: string[]; kind: string; series: string };
+  /** A task on plain text (summary, alt text, tags, a draft from notes): one answer, no block checks. `selection` is the material. */
+  text_only?: boolean;
 }
 
 export interface AiComposeOut {

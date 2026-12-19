@@ -31,7 +31,7 @@ Nothing here runs in CI: it spends provider money. Record what was run in the PR
 - [x] AI tab: Suggest 3 titles, Write the summary, Posts to link, Check the code claims, Suggest an outline, Tighten section, Continue writing
 - [x] ⌘K Ask: the assistant answers (agent run), earlier conversations listed (2026-12-19)
 - [x] AI tab: Review the whole draft (every section read, one finding accepted into the draft, then undone; 2026-12-19)
-- [x] Selection tooltip: Shorten (and the other rewrites), Ask and Make block (both end in the block composer card)
+- [x] Selection tooltip: Shorten (a word-level diff, then Tweak and Reject), Ask and Make block (both end in the block composer card)
 - [x] Slash menu: `/ai <sentence>` ends in the composer card
 - [x] Assistant page: a short question, then a 9,000-character paste
 - [x] Floating panel
