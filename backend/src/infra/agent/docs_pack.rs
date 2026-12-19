@@ -20,20 +20,21 @@ use sqlx::PgPool;
 use super::admin_ops::safe_segment;
 use super::admin_pack::AdminDispatch;
 use super::journal;
+use super::undo::Reversal;
 
 const TIMEOUT_MS: u32 = 20_000;
 const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
 /// The longest passage or replacement one call may carry; a larger change is a rewrite for the editor's block diff.
 const MAX_TEXT_CHARS: usize = 4_000;
 
-fn invalid(message: impl Into<String>) -> ToolError {
+pub(super) fn invalid(message: impl Into<String>) -> ToolError {
     ToolError {
         class: ToolErrorClass::InvalidInput,
         message: message.into(),
     }
 }
 
-fn failed(message: impl Into<String>) -> ToolError {
+pub(super) fn failed(message: impl Into<String>) -> ToolError {
     ToolError {
         class: ToolErrorClass::Failed,
         message: message.into(),
@@ -219,57 +220,36 @@ pub async fn change_draft(
     }
 }
 
-/// How taking a change back ended.
-#[derive(Debug)]
-pub enum Undo {
-    /// The words are back; this is the row that records it, which Redo takes back again.
-    Done(Box<journal::Entry>),
-    /// Somebody already took this change back.
-    AlreadyUndone,
-    /// The passage was not touched, and why.
-    Refused(String),
-}
-
-/// Takes a journaled change back: the words that were put in are swapped for the words that were there. It looks for the
-/// put-in words exactly once, so a passage the owner has edited since is refused rather than overwritten.
-pub async fn undo(
+/// Swaps a journaled change's put-in words for the words that were there. It looks for the put-in words exactly once, so a
+/// passage the owner has edited since is refused rather than overwritten.
+pub async fn reverse(
     dispatch: &dyn AdminDispatch,
-    pool: &PgPool,
     entry: &journal::Entry,
-) -> Result<Undo, ToolError> {
-    if entry.state != "applied" {
-        return Ok(Undo::AlreadyUndone);
-    }
+) -> Result<Reversal, ToolError> {
     let text = |side: &Value| side.get("text").and_then(Value::as_str).map(str::to_owned);
     let (Some(put_in), Some(was)) = (text(&entry.after), text(&entry.before)) else {
-        return Ok(Undo::Refused(
+        return Ok(Reversal::Refused(
             "this change was not written down in a way that can be taken back".to_owned(),
         ));
     };
     if put_in.trim().is_empty() {
-        return Ok(Undo::Refused(
-            "that change removed words, so there is nowhere to put them back; restore them from the draft's revision history".to_owned(),
+        return Ok(Reversal::Refused(
+            "that change removed words, so there is nowhere to put them back; restore them from the draft's revision history"
+                .to_owned(),
         ));
     }
     // The audit actor column is short: the run id alone fits, and the journal route's own audit row says it was an undo.
     let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
     match change_draft(dispatch, &entry.target_id, &put_in, &was, run).await {
-        Ok(_) => {}
+        Ok(_) => Ok(Reversal::Reversed { target: None }),
         // Not the model's to retry: the owner is told what is in the way and nothing was overwritten.
         Err(error) if error.class == ToolErrorClass::InvalidInput => {
-            return Ok(Undo::Refused(format!(
+            Ok(Reversal::Refused(format!(
                 "{}. Nothing was changed.",
                 error.message.trim_end_matches('.')
-            )));
+            )))
         }
-        Err(error) => return Err(error),
-    }
-    match journal::mark_undone(pool, entry).await {
-        Ok(Some(inverse)) => Ok(Undo::Done(Box::new(inverse))),
-        Ok(None) => Ok(Undo::AlreadyUndone),
-        Err(error) => Err(failed(format!(
-            "the change was taken back but could not be written down: {error}"
-        ))),
+        Err(error) => Err(error),
     }
 }
 
@@ -374,6 +354,7 @@ pub fn tools(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::infra::agent::admin_pack::WriteVerb;
     use agent_core::{CallId, RunId};
     use std::sync::Mutex;
 
@@ -435,14 +416,15 @@ mod tests {
             Box::pin(async move { Ok((200, doc)) })
         }
 
-        fn post(
+        fn write(
             &self,
+            _verb: WriteVerb,
             uri: String,
-            body: Value,
+            body: Option<Value>,
             run: String,
         ) -> BoxFuture<'_, Result<(u16, Value), String>> {
             if let Ok(mut saved) = self.saved.lock() {
-                saved.push((uri, body, run));
+                saved.push((uri, body.unwrap_or(Value::Null), run));
             }
             Box::pin(async { Ok((200, json!({}))) })
         }

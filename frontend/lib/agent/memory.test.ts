@@ -23,6 +23,12 @@ describe("describeCall", () => {
     expect(describeCall({ id: "c1", tool: "memory.remember", args: { text: "x", always: true } }).title).toBe("Remember this for every request");
   });
 
+  it("words an idea being added, with its fields on separate lines", () => {
+    const described = describeCall({ id: "c4", tool: "ideas.add", args: { title: " Lock-free queues ", topic: "databases", note: "ABA first" } });
+    expect(described).toMatchObject({ title: "Add an idea", allow: "Add the idea", refuse: "Leave it" });
+    expect(described.detail).toBe("Title: Lock-free queues\nTopic: databases\nNote: ABA first");
+  });
+
   it("falls back to the tool's name for any other call", () => {
     expect(describeCall({ id: "c2", tool: "docs.delete", args: {} })).toMatchObject({ detail: "docs.delete", allow: "Allow", refuse: "Refuse" });
   });

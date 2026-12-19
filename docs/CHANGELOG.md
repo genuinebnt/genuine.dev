@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — The assistant can add and change ideas, with Undo
+- Why: AGENT-PLAN §60 batch 2, second write tool group (T1). Ideas are additive and easy to reverse, so they are the next safe step after draft passages.
+- `ideas.add` and `ideas.update` (pack `ideas`, contract `domains/ideas/domain.json`, tier T1, need the owner's yes on the Allow card). They go through the calendar's own routes (`POST`/`PUT /admin/ideas`), are checked with the domain's own `IdeaDraft` rules before the card is shown (a request the lane would refuse never reaches the owner), and write the action journal.
+- Undo is shared now: `infra/agent/undo.rs` claims the row once, asks the tool's own `reverse` (docs or ideas) to put things back, and writes the inverse. An added idea is removed, an update put back; an idea the owner edited since is refused ("Nothing was changed"). Redo of a removed idea re-adds it under a NEW id, and the chain follows the new id (`mark_undone` takes the new target).
+- `AdminDispatch` gained `write(verb, uri, body, run)` (POST, PUT, DELETE); `post` is a provided method over it.
+- UI: Allow card words for both tools (fields on separate lines), What changed labels ("Added idea “…”", "Changed the note of “…”"). The assistant's prompt mentions the tools.
+- Tests: three Postgres tests in `tests/assistant_undo.rs` (add, undo, redo with a new id, undo again; update undone but an edited idea left alone; preflight refusals), journal label tests, `describeCall`. `ai-flows.mjs` adds an idea through the Allow card, Undoes and Redoes it (passed live on Gemini).
+
 ## 2026-12-20 — Every change the assistant makes to a draft can be undone, and redone
 - Why: AGENT-PLAN §56 (action journal), first slice. The owner allows a change on the Allow card; now there is an Undo for it that survives a reload.
 - Migration `0087` adds `action_journal` (additive): one row per change with the words before and after (`{"text": …}`), `state` (`applied` | `undone`) and `parent_id`. `docs.replace_text` writes a row after it saves; a journal that cannot be written is logged and never fails the change.

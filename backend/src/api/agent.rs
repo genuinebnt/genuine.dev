@@ -24,11 +24,11 @@ use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::domain::AiFeature;
 use crate::infra::agent::assistant::{self, Audience};
-use crate::infra::agent::docs_pack::{self, Undo};
 use crate::infra::agent::journal;
 use crate::infra::agent::memory;
 use crate::infra::agent::run_index;
 use crate::infra::agent::threads::{self, Ending, Patch};
+use crate::infra::agent::undo::{self, Undo};
 use crate::infra::ai_usage;
 
 /// Long enough for a pasted section or brief (the editor's own instruction limit is the same);
@@ -459,7 +459,7 @@ pub async fn undo_change(
         .ok_or(ApiError::NotFound)?;
     let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
     let port = state.agent_domains.owner_port(token);
-    match docs_pack::undo(&*port, &pool, &entry).await {
+    match undo::undo(&*port, &pool, &entry).await {
         Ok(Undo::Done(inverse)) => Ok(Json(*inverse)),
         Ok(Undo::AlreadyUndone) => Err(ApiError::Conflict(
             "that change was already taken back".to_owned(),

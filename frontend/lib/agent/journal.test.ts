@@ -48,4 +48,19 @@ describe("changesOf", () => {
     expect(change.label.length).toBeLessThan(90);
     expect(change.label).toContain("…");
   });
+
+  it("describes an added idea, an edit with the parts that changed, and keeps Undo for both", () => {
+    const idea = (title: string, note: string) => ({ title, topic: "databases", target_date: null, note });
+    const add: JournalEntry = { ...row("a", null, "", ""), tool: "ideas.add", target_kind: "idea", before: { idea: null }, after: { idea: idea("Lock-free queues", "") } };
+    const edit: JournalEntry = {
+      ...row("b", null, "", ""),
+      tool: "ideas.update",
+      target_kind: "idea",
+      before: { idea: idea("Lock-free queues", "") },
+      after: { idea: idea("Lock-free queues", "Start with the ABA problem") },
+    };
+    const [added, edited] = changesOf([add, edit]);
+    expect(added).toMatchObject({ label: "Added idea “Lock-free queues”", canUndo: true });
+    expect(edited).toMatchObject({ label: "Changed the note of “Lock-free queues”", canUndo: true });
+  });
 });

@@ -181,6 +181,26 @@ await step("assistant page: change a draft passage, Allow card is the press", as
   await owner.locator(".ag-hs").getByRole("button", { name: "Undo" }).waitFor({ timeout: 30_000 });
   if (!(await read()).includes(replacement)) throw new Error("Redo did not put the change back");
 });
+await step("assistant page: add an idea, Allow, then Undo", async () => {
+  const title = `Lock-free queue idea ${Date.now() % 100000}`;
+  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  const titles = async () => ((await (await fetch(`${API}/api/admin/ideas`, { headers: { authorization: `Bearer ${login.token}` } })).json()).ideas ?? []).map((idea) => idea.title);
+  await owner.goto(`${BASE}/admin/assistant`);
+  await owner.locator("textarea").first().fill(`Add an idea to my ideas lane titled "${title}" with the note "Start with the ABA problem". Use ideas.add.`);
+  await owner.keyboard.press("Control+Enter");
+  await owner.locator(".ag-prop").first().waitFor({ timeout: 120_000 });
+  if ((await titles()).includes(title)) throw new Error("the idea was added before the owner allowed it");
+  await owner.getByRole("button", { name: "Add the idea" }).click();
+  await owner.waitForFunction(() => !document.querySelector(".ag-prop"), null, { timeout: 120_000 });
+  await owner.locator(".ag-hs").first().waitFor({ timeout: 60_000 });
+  if (!(await titles()).includes(title)) throw new Error("allowing the idea did not add it");
+  await owner.locator(".ag-hs").getByRole("button", { name: "Undo" }).click();
+  await owner.locator(".ag-hs").getByRole("button", { name: "Redo" }).waitFor({ timeout: 30_000 });
+  if ((await titles()).includes(title)) throw new Error("Undo did not remove the idea");
+  await owner.locator(".ag-hs").getByRole("button", { name: "Redo" }).click();
+  await owner.locator(".ag-hs").getByRole("button", { name: "Undo" }).waitFor({ timeout: 30_000 });
+  if (!(await titles()).includes(title)) throw new Error("Redo did not put the idea back");
+});
 await step("assistant page: 9,000-character paste", async () => {
   await owner.locator("textarea").first().fill(`Check the technical claims in this text:\n\n${"A write-ahead log is appended before pages are flushed. ".repeat(170)}`);
   await owner.keyboard.press("Control+Enter");
