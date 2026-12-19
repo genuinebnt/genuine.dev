@@ -9,13 +9,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 
+use agent_connect::{Connectors, Options, Secrets};
 use agent_core::{EffectClass, Limits};
 use agent_domain::{
-    AudienceCaps, Domain, DomainContract, HostBindings, HostScope, HostTool, Loaded, PathGrant,
-    Quota,
+    AudienceCaps, Dispatch, Domain, DomainContract, HostBindings, HostScope, HostTool, Loaded,
+    PathGrant, Quota, Request, Response, Target,
 };
 use agent_pack::{CompiledSpec, PackSet};
-use agent_ports::Tool;
+use agent_ports::{BoxFuture, Tool};
 use agent_spec::Tier;
 use agent_spec::prompt::SegmentKind;
 use sqlx::PgPool;
@@ -60,10 +61,47 @@ fn config_error(what: &str, error: impl std::fmt::Display) -> AppError {
     AppError::Config(format!("the assistant's {what} is invalid: {error}"))
 }
 
+/// What the owner set for the contracts beyond the built-in ones.
+#[derive(Debug, Default, Clone)]
+pub struct DomainSettings {
+    /// A folder of extra contracts, one subfolder each.
+    pub extra_dir: Option<std::path::PathBuf>,
+    /// The origins a connector may point at; nothing outside is reachable.
+    pub allowed_origins: Vec<String>,
+    /// The secrets a connector may name, by name. Only the owner's connectors may spend them.
+    pub secrets: std::collections::BTreeMap<String, String>,
+    /// Lets a connector use plain `http`; for tests against a local server only.
+    pub allow_plain_http: bool,
+}
+
+/// What every build of a roster shares: the clients that reach outside servers, and what the owner allowed them.
+#[derive(Clone)]
+struct Shared {
+    outside: Arc<Connectors>,
+    origins: Vec<String>,
+    secret_names: BTreeSet<String>,
+}
+
+/// Sends a request to the app's own router or to a connector client, by where it is for.
+struct HostDispatch {
+    router: Arc<RouterPort>,
+    outside: Arc<Connectors>,
+}
+
+impl Dispatch for HostDispatch {
+    fn send(&self, request: Request) -> BoxFuture<'_, Result<Response, String>> {
+        match request.target {
+            Target::Host => self.router.send(request),
+            _ => self.outside.send(request),
+        }
+    }
+}
+
 /// The contracts, read once at boot, and the guests' roster built from them.
 pub struct AgentDomains {
     contracts: Vec<Loaded>,
     router: LateRouter,
+    shared: Shared,
     /// Built once, so its tool caches (the site's reads) are shared by every visitor's run. The owner's roster is built per
     /// run because its admin tools hold that request's port, so its caches last one run.
     guest: Roster,
@@ -88,7 +126,7 @@ impl AgentDomains {
     /// Reads the built-in contracts, then any extra ones in `extra_dir` (one folder each, holding a `domain.json`), and
     /// builds the guests' roster. A built-in that is not accepted is a mistake in the build, so this fails startup. An extra
     /// contract is the owner's: one that is not accepted is logged and left out, and the others keep running.
-    pub fn load(pool: &PgPool, extra_dir: Option<&Path>) -> Result<Self, AppError> {
+    pub fn load(pool: &PgPool, settings: &DomainSettings) -> Result<Self, AppError> {
         let mut contracts: Vec<Loaded> = BUILT_IN
             .iter()
             .map(|text| {
@@ -101,11 +139,32 @@ impl AgentDomains {
             .collect::<Result<_, _>>()
             .map_err(|error| config_error("contracts", error))?;
         let router = LateRouter::default();
+        let secrets = Secrets::new(settings.secrets.clone());
+        let shared = Shared {
+            outside: Arc::new(
+                Connectors::new(
+                    secrets.clone(),
+                    Options {
+                        allow_plain_http: settings.allow_plain_http,
+                    },
+                )
+                .map_err(|error| config_error("connectors", error))?,
+            ),
+            origins: settings.allowed_origins.clone(),
+            secret_names: secrets.names().map(str::to_owned).collect(),
+        };
         let guest_port = Arc::new(RouterPort::visitor(router.clone()));
-        build(&contracts, pool, guest_port.clone(), Audience::Guest, None)
-            .map_err(|error| config_error("contracts", error))?;
+        build(
+            &contracts,
+            pool,
+            guest_port.clone(),
+            &shared,
+            Audience::Guest,
+            None,
+        )
+        .map_err(|error| config_error("contracts", error))?;
         let mut refused = Vec::new();
-        if let Some(dir) = extra_dir {
+        if let Some(dir) = settings.extra_dir.as_deref() {
             for (name, loaded) in read_folder(dir, &mut refused) {
                 if let Some(clash) = clash(&contracts, &loaded) {
                     refused.push((name, clash));
@@ -118,7 +177,8 @@ impl AgentDomains {
                     [Audience::Guest, Audience::Admin]
                         .into_iter()
                         .try_for_each(|audience| {
-                            build(&with, pool, guest_port.clone(), audience, None).map(|_| ())
+                            build(&with, pool, guest_port.clone(), &shared, audience, None)
+                                .map(|_| ())
                         });
                 match tried {
                     Ok(()) => contracts = with,
@@ -129,11 +189,21 @@ impl AgentDomains {
         for (name, why) in &refused {
             tracing::error!(domain = %name, %why, "an agent contract was not accepted and is left out");
         }
-        let guest = build(&contracts, pool, guest_port, Audience::Guest, None)
+        let guest = build(&contracts, pool, guest_port, &shared, Audience::Guest, None)
             .map_err(|error| config_error("contracts", error))?;
+        shared
+            .outside
+            .register(contracts.iter().map(|loaded| {
+                (
+                    loaded.contract.domain.as_str(),
+                    loaded.contract.connectors.as_slice(),
+                )
+            }))
+            .map_err(|why| AppError::Config(why.to_owned()))?;
         Ok(Self {
             contracts,
             router,
+            shared,
             guest,
             refused,
         })
@@ -180,8 +250,15 @@ impl AgentDomains {
         port: Arc<RouterPort>,
         agent: Option<&str>,
     ) -> Result<Roster, AppError> {
-        build(&self.contracts, pool, port, Audience::Admin, agent)
-            .map_err(|error| config_error("contracts", error))
+        build(
+            &self.contracts,
+            pool,
+            port,
+            &self.shared,
+            Audience::Admin,
+            agent,
+        )
+        .map_err(|error| config_error("contracts", error))
     }
 }
 
@@ -249,10 +326,11 @@ fn build(
     contracts: &[Loaded],
     pool: &PgPool,
     port: Arc<RouterPort>,
+    shared: &Shared,
     audience: Audience,
     agent: Option<&str>,
 ) -> Result<Roster, String> {
-    let host = host_bindings(pool, port).map_err(|error| error.to_string())?;
+    let host = host_bindings(pool, port, shared).map_err(|error| error.to_string())?;
     let domains: Vec<Domain> = contracts
         .iter()
         .map(|loaded| loaded.assemble(&host))
@@ -305,8 +383,23 @@ fn build(
 }
 
 /// What the app allows contracts to do.
-fn host_bindings(pool: &PgPool, port: Arc<RouterPort>) -> Result<HostBindings, AppError> {
-    let mut host = HostBindings::new(port.clone(), Audience::all_caps());
+fn host_bindings(
+    pool: &PgPool,
+    port: Arc<RouterPort>,
+    shared: &Shared,
+) -> Result<HostBindings, AppError> {
+    let dispatch = Arc::new(HostDispatch {
+        router: port.clone(),
+        outside: shared.outside.clone(),
+    });
+    let mut host = HostBindings::new(dispatch, Audience::all_caps());
+    host.allowed_origins = shared.origins.clone();
+    // A secret is the owner's: a visitor's connector can never spend one.
+    host.secrets = shared
+        .secret_names
+        .iter()
+        .map(|name| (name.clone(), audiences(&["admin"])))
+        .collect();
     host.reads = PUBLIC_READS
         .iter()
         .map(|path| PathGrant::exact(*path, ["admin", "guest"]))
@@ -317,7 +410,9 @@ fn host_bindings(pool: &PgPool, port: Arc<RouterPort>) -> Result<HostBindings, A
                 .map(|op| PathGrant::exact(op.path, ["admin"])),
         )
         .collect();
-    host.max_effect = EffectClass::Propose;
+    // The owner's tools may reach outside through a declared connector; the runtime still refuses an outside call once
+    // untrusted text is in the run, and a visitor's audience below cannot.
+    host.max_effect = EffectClass::External;
     host.provided = site_pack::provided_capabilities();
     host.routes = [
         ("balanced".to_owned(), audiences(&["admin"])),
@@ -374,7 +469,7 @@ impl Audience {
         match self {
             Audience::Admin => AudienceCaps {
                 max_tier: Tier::T1,
-                max_effect: EffectClass::Propose,
+                max_effect: EffectClass::External,
                 limits: Limits::default(),
                 quota: Quota::default(),
             },
@@ -408,7 +503,8 @@ mod tests {
     }
 
     fn roster(audience: Audience) -> Roster {
-        let domains = AgentDomains::load(&lazy_pool(), None).expect("the contracts read");
+        let domains = AgentDomains::load(&lazy_pool(), &DomainSettings::default())
+            .expect("the contracts read");
         let port = domains.owner_port("token".to_owned());
         match audience {
             Audience::Guest => domains.guest_roster(),
@@ -464,7 +560,8 @@ mod tests {
     #[tokio::test]
     async fn every_visitor_run_shares_the_guest_tools_and_so_their_caches() {
         let pool = lazy_pool();
-        let domains = AgentDomains::load(&pool, None).expect("the contracts read");
+        let domains =
+            AgentDomains::load(&pool, &DomainSettings::default()).expect("the contracts read");
         let first = domains.guest_roster();
         let second = domains.guest_roster();
         assert!(
@@ -527,6 +624,30 @@ mod tests {
         assert!(guest.contains("visitor") && !guest.contains("memory.remember"));
     }
 
+    fn settings_for(dir: &Path) -> DomainSettings {
+        DomainSettings {
+            extra_dir: Some(dir.to_path_buf()),
+            ..DomainSettings::default()
+        }
+    }
+
+    /// What the app allows, with no outside servers and no secrets.
+    fn test_host() -> HostBindings {
+        let shared = Shared {
+            outside: Arc::new(
+                Connectors::new(Secrets::default(), Options::default()).expect("clients"),
+            ),
+            origins: Vec::new(),
+            secret_names: BTreeSet::new(),
+        };
+        host_bindings(
+            &lazy_pool(),
+            Arc::new(RouterPort::visitor(LateRouter::default())),
+            &shared,
+        )
+        .expect("host")
+    }
+
     /// The assistant contract with the guest's agent changed by `edit`, assembled with the other built-in domains.
     fn guest_agent_edited(edit: impl FnOnce(&mut Value)) -> Result<Vec<Domain>, Vec<String>> {
         let mut texts: Vec<Value> = BUILT_IN
@@ -534,11 +655,7 @@ mod tests {
             .map(|text| serde_json::from_str(text).expect("json"))
             .collect();
         edit(&mut texts[3]["agents"][1]["spec"]);
-        let host = host_bindings(
-            &lazy_pool(),
-            Arc::new(RouterPort::visitor(LateRouter::default())),
-        )
-        .expect("host");
+        let host = test_host();
         texts
             .iter()
             .map(|value| {
@@ -554,11 +671,7 @@ mod tests {
     async fn a_guest_agent_that_names_the_memory_pack_is_still_not_given_its_tool() {
         let domains = guest_agent_edited(|spec| spec["packs"] = json!(["site", "memory", "admin"]))
             .expect("assembles: packs are a request, not a grant");
-        let host = host_bindings(
-            &lazy_pool(),
-            Arc::new(RouterPort::visitor(LateRouter::default())),
-        )
-        .expect("host");
+        let host = test_host();
         let packs = PackSet::compose(
             domains
                 .iter()
@@ -654,7 +767,7 @@ mod tests {
             "good",
             &[("recent", extra("/posts", json!(["admin", "guest"])))],
         );
-        let domains = AgentDomains::load(&lazy_pool(), Some(&dir)).expect("loads");
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
         assert!(domains.refused().is_empty(), "{:?}", domains.refused());
         assert!(domains.has_agent(Audience::Admin, "recent_helper"));
         assert!(!domains.has_agent(Audience::Guest, "recent_helper"));
@@ -684,7 +797,7 @@ mod tests {
                 }),
             ],
         );
-        let domains = AgentDomains::load(&lazy_pool(), Some(&dir)).expect("loads");
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
         assert_eq!(domains.refused().len(), 1);
         assert_eq!(domains.refused()[0].0, "recent");
         assert!(
@@ -703,7 +816,98 @@ mod tests {
         let mut taken = extra("/posts", json!(["admin"]));
         taken["agents"][0]["spec"]["name"] = json!("assistant");
         let dir = folder_with("taken", &[("recent", taken)]);
-        let domains = AgentDomains::load(&lazy_pool(), Some(&dir)).expect("loads");
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
         assert_eq!(domains.refused().len(), 1, "{:?}", domains.refused());
+    }
+
+    /// An extra contract with one web API connector and one tool bound to it.
+    fn with_connector(audiences: Value, auth: Value) -> Value {
+        let mut contract = extra("/posts", json!(["admin"]));
+        contract["tools"][0] = json!({
+            "name": "recent.lookup", "description": "Look a paper up.", "tier": "T1", "effect": "external",
+            "audiences": ["admin"], "input_schema": { "type": "object", "properties": {} },
+            "bind": { "kind": "connector", "connector": "papers", "verb": "read", "path": "/works" }
+        });
+        contract["connectors"] = json!([{
+            "name": "papers", "kind": "http", "url": "https://api.example.org", "auth": auth,
+            "audiences": audiences, "allow_paths": ["/works"]
+        }]);
+        contract
+    }
+
+    fn settings_with(dir: &Path, origins: &[&str], secrets: &[(&str, &str)]) -> DomainSettings {
+        DomainSettings {
+            allowed_origins: origins.iter().map(|o| (*o).to_owned()).collect(),
+            secrets: secrets
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect(),
+            ..settings_for(dir)
+        }
+    }
+
+    #[tokio::test]
+    async fn a_connector_is_reached_only_on_an_origin_the_owner_allowed() {
+        let dir = folder_with(
+            "origin",
+            &[(
+                "recent",
+                with_connector(json!(["admin"]), json!({ "kind": "none" })),
+            )],
+        );
+        let closed = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+        assert_eq!(closed.refused().len(), 1, "no origin is allowed by default");
+        let open = AgentDomains::load(
+            &lazy_pool(),
+            &settings_with(&dir, &["https://api.example.org"], &[]),
+        )
+        .expect("loads");
+        assert!(open.refused().is_empty(), "{:?}", open.refused());
+        assert!(open.has_agent(Audience::Admin, "recent_helper"));
+    }
+
+    #[tokio::test]
+    async fn a_secret_is_spent_only_by_the_owners_connectors() {
+        let bearer = json!({ "kind": "bearer", "secret": "PAPERS_TOKEN" });
+        let owners = folder_with(
+            "secret-admin",
+            &[("recent", with_connector(json!(["admin"]), bearer.clone()))],
+        );
+        let settings = |dir: &Path| {
+            settings_with(
+                dir,
+                &["https://api.example.org"],
+                &[("PAPERS_TOKEN", "s3cret")],
+            )
+        };
+        assert!(
+            AgentDomains::load(&lazy_pool(), &settings(&owners))
+                .expect("loads")
+                .refused()
+                .is_empty()
+        );
+        let visitors = folder_with(
+            "secret-guest",
+            &[(
+                "recent",
+                with_connector(json!(["admin", "guest"]), bearer.clone()),
+            )],
+        );
+        let leaky = AgentDomains::load(&lazy_pool(), &settings(&visitors)).expect("loads");
+        assert_eq!(
+            leaky.refused().len(),
+            1,
+            "a guest connector must not spend the owner's secret"
+        );
+        let unheld = AgentDomains::load(
+            &lazy_pool(),
+            &settings_with(&owners, &["https://api.example.org"], &[]),
+        )
+        .expect("loads");
+        assert_eq!(
+            unheld.refused().len(),
+            1,
+            "a secret the host does not hold stops the load"
+        );
     }
 }

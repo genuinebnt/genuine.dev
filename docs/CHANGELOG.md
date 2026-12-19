@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent: connector and MCP clients (ADR-121)
+- New crate `agent-connect` (layer `connector-adapter` in `scripts/check-agent-crates.py`): web API client and MCP client over streamable HTTP behind the contract's `Dispatch`. https only, no redirects, `allow_paths`, secret in one header, time and size caps, concurrency and per-minute limits, pinned MCP schemas checked against the server at connect. 12 tests against real local servers.
+- `Target::Connector`/`Target::Mcp` carry the domain. genuine.dev: `AGENT_ALLOWED_ORIGINS`, `AGENT_SECRET_<NAME>` (owner only); the owner's audience may use connectors (`max_effect` external).
+- The agent check no longer reads the HTTP verb `POST` as the host's word "post".
+
 ## 2026-12-19 — Agent: per-audience route grants, the router port, extra contracts from a folder (ADR-120)
 - `agent-domain`: `HostBindings.read_prefixes`/`write_paths` replaced by `reads`/`writes` (`PathGrant`, exact or prefix, per audience); a tool open to an audience nobody granted its path is refused with the audience named.
 - genuine.dev: `RouterPort` (owner token or none, one audience each) replaces `RouterDispatch` and is both the contract `Dispatch` and the admin pack's dispatcher; `LateRouter` attached in `server.rs`. Public reads and every admin READS template are granted by exact path.

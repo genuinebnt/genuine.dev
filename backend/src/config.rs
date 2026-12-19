@@ -66,13 +66,34 @@ pub fn upload_dir() -> String {
     std::env::var("UPLOAD_DIR").unwrap_or_else(|_| "./uploads".to_owned())
 }
 
-/// A folder of extra agent contracts, one subfolder each with a `domain.json` (docs/AGENT-PLAN.md §66). Read at startup;
-/// nothing is loaded when it is not set.
-pub fn agent_domains_dir() -> Option<std::path::PathBuf> {
-    std::env::var("AGENT_DOMAINS_DIR")
-        .ok()
-        .filter(|dir| !dir.trim().is_empty())
-        .map(std::path::PathBuf::from)
+/// What the owner set for the assistants' contracts (docs/AGENT-PLAN.md §66): `AGENT_DOMAINS_DIR`, a folder of extra
+/// contracts (one subfolder each, read at startup); `AGENT_ALLOWED_ORIGINS`, the comma-separated origins a connector may
+/// point at (none by default, so no connector loads); and one secret per `AGENT_SECRET_<NAME>` variable, which a contract
+/// names as `<NAME>`.
+pub fn agent_domain_settings() -> crate::infra::agent::domains::DomainSettings {
+    let present = |name: &str| {
+        std::env::var(name)
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+    };
+    crate::infra::agent::domains::DomainSettings {
+        extra_dir: present("AGENT_DOMAINS_DIR").map(std::path::PathBuf::from),
+        allowed_origins: present("AGENT_ALLOWED_ORIGINS")
+            .map(|list| {
+                list.split(',')
+                    .map(|origin| origin.trim().trim_end_matches('/').to_owned())
+                    .filter(|origin| !origin.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default(),
+        secrets: std::env::vars()
+            .filter_map(|(name, value)| {
+                let secret = name.strip_prefix("AGENT_SECRET_")?;
+                (!secret.is_empty() && !value.is_empty()).then(|| (secret.to_owned(), value))
+            })
+            .collect(),
+        allow_plain_http: false,
+    }
 }
 
 /// A read-only GitHub token for the Library's Discussions panel. GitHub serves Discussions
