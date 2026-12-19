@@ -1009,7 +1009,7 @@ registry entry complete; renderer function; board section approved; parity case;
 
 ### 34.2 Checklists by feature
 
-- [ ] P1 W1 One-block inline diff with Accept, Reject, per-block hash staleness
+- [ ] P1 W1 One-block inline diff with Accept, Reject, per-block hash staleness — partial, not ticked (2026-12-19): inline word diff, Accept, Reject and Tweak work for one paragraph; an edit inside the block drops the suggestion instead of marking it out of date
 - [ ] P2 W1 Multi-block selection, side-by-side mode setting, **Tweak** child run, keyboard shortcuts for accept and reject
 - [ ] P1 W2 `/ai` menu for paragraph, heading, empty line; items are actions; keyboard and screen-reader path
   - *2026-12-18 partial, not ticked:* the menu exists as a direct editor feature (`lib/editor/compose.ts`, items for empty line, paragraph, heading, code, list, table; arrows and Enter verified in a browser against Gemini) but its items are not yet registry actions and no screen-reader pass was done. `/ai <sentence>` runs a described block. Board section 36.
@@ -2548,7 +2548,7 @@ Run experience:
 - Review waiting: one pass through every waiting card, each still its own press.
 - Context meter with "summarise and continue" near the limit.
 
-Overlaps to retire: `/admin/ai/suggest`, which waits for the W1 block diff (§64 S1). (`/api/ai/companion` and the old chat `ai/chat.rs` retired 2026-12-19: ⌘K and the editor AI tab run as assistant turns, old conversations copied into threads by migration 0086.)
+Overlaps to retire: none left. `/admin/ai/suggest` is gone (2026-12-19: its field tasks run through compose's plain-text mode, its selection edits through the one-paragraph word diff). (`/api/ai/companion` and the old chat `ai/chat.rs` retired 2026-12-19: ⌘K and the editor AI tab run as assistant turns, old conversations copied into threads by migration 0086.)
 
 Writer and reader:
 - Change note drafted from the revision diff when a published post is edited.
@@ -2623,7 +2623,7 @@ Asked on 2026-12-19 (owner): "Ability to highlight anything in editor and get ai
 - Images, tables, directive blocks and code projects have no AI actions on selection.
 - The Markdown view and the code-project editor have no tooltip.
 - Every action edits; there is no way to ask about the selection without changing it, and no choice between versions.
-- Rewrite, Shorten, Expand and Fix tone still go through the old `/admin/ai/suggest` path, not the W1 block diff.
+- Rewrite, Shorten, Expand and Fix tone went through the old `/admin/ai/suggest` path, not the W1 block diff. (2026-12-19: that endpoint is removed; the four actions now go through compose and show a word-level diff for one paragraph. Several blocks at once is still open.)
 - It opens only on a pointer selection; there is no keyboard shortcut.
 
 ### 64.1 What to add
@@ -2647,7 +2647,7 @@ Rules kept: nothing is applied without Accept; published posts edit a working co
 ### 64.2 Checklist
 
 - [ ] Board: extend section 36 with code, image, table, directive, Markdown view and phone states, and the Suggest and Ask views (approved before building)
-- [ ] S1 tooltip actions produce W1 diffs; `suggest.rs` path removed
+- [ ] S1 tooltip actions produce W1 diffs; `suggest.rs` path removed — partial, not ticked: `suggest.rs` is removed and a paragraph rewrite shows only the changed words with Accept, Reject, Tweak (2026-12-19, live on Gemini); several blocks, side by side and the out-of-date marker are not built
 - [ ] S2 three versions with pick, mix and Tweak
 - [ ] S3 Ask about this, answer only, in the panel
 - [ ] S4 code actions in fences and code projects

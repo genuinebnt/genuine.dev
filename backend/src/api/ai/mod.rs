@@ -3,7 +3,7 @@
 //! key; `PUT` only overwrites it when a real new value is submitted.
 //!
 //! Split by concern: `settings` (provider/embedding config + reindex),
-//! `suggest` (single-shot editor suggestions), `compose`, `review`. This file
+//! `compose` (blocks, selection edits and plain-text tasks), `review`. This file
 //! holds what's shared — settings loading, rate limiting, input length caps,
 //! retrieval, and the directive-syntax reference every system prompt teaches
 //! the model. (The ⌘K and editor chats run as assistant turns: `api::agent`.)
@@ -15,7 +15,6 @@ mod compose;
 mod reply;
 mod review;
 mod settings;
-mod suggest;
 
 pub use analytics::ask as ask_analytics;
 pub use brief::brief;
@@ -27,7 +26,6 @@ pub use settings::{
     get_embedding_settings, get_settings, index_status, pause_reindex, put_embedding_settings,
     put_settings, reembed_document, reindex,
 };
-pub use suggest::suggest;
 
 use std::time::Duration;
 
@@ -59,7 +57,7 @@ pub(in crate::api) fn check_ai_rate_limit(
         .map_err(|retry_after| ApiError::TooManyRequests { retry_after })
 }
 
-/// A whole document (edit-whole-document `suggest`, or a doc-context payload
+/// A whole document (a `compose` document, or a doc-context payload
 /// from the editor) can legitimately be long, but an unbounded body is still
 /// a free way to inflate the request forwarded to the configured AI provider
 /// (cost) or to wedge the request past whatever the provider itself accepts.
@@ -110,7 +108,7 @@ pub struct SourceRef {
 /// top-k most similar stored chunks, and formats them with enough source
 /// attribution (title + slug) for the model to reference or link to them.
 /// Never fails the caller's request: an unconfigured/failing embedding
-/// provider degrades to "no site context", not a broken chat/suggest call —
+/// provider degrades to "no site context", not a broken compose call —
 /// retrieval is an enhancement, not a dependency.
 /// The most of a request used to search the site: enough to find what it is about, and within every embedding
 /// provider's input limit however long the request is.
@@ -267,7 +265,7 @@ async fn retrieve_context(pool: &PgPool, query: &str) -> (String, Vec<SourceRef>
     (out, sources)
 }
 
-/// Shared across every AI system prompt (suggest, chat, compose) so directive syntax is taught once.
+/// Shared across every AI system prompt (compose, review, the assistant) so directive syntax is taught once.
 /// It is generated from the render crate's catalogue, whose tests prove every example renders and every
 /// directive the renderer accepts has an entry, so it cannot drift from what the site understands.
 /// Built once: the order is fixed, which keeps a provider's prompt cache valid.

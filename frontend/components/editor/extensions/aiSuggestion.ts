@@ -1,13 +1,14 @@
 import { Extension, type JSONContent } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import type { DiffOp } from "../../../lib/editor/wordDiff";
 
 /**
  * AI suggestions shown in the text before they're taken (the board's "AI rewrite on a
  * selection" and "continue writing"):
  *
- * - a **rewrite** of a range: the old text struck through, the new text after it, and a card
- *   with Accept (⌘↵) and Discard;
+ * - a **rewrite** of a range: only the words that change, the old ones struck through and the new
+ *   ones after them, and a card with Accept (⌘↵), Discard and Tweak;
  * - **ghost text** at the cursor: a continuation in grey, taken with Tab.
  *
  * The suggestion lives in plugin state, not the document, so it never reaches a save or the
@@ -23,6 +24,10 @@ export type Rewrite = {
   text: string;
   /** What produced it, e.g. "Shorten", and the word delta for the card's heading. */
   action: string;
+  /** The words that change, from comparing the old text with `text`; without it the whole range is struck. */
+  ops?: DiffOp[];
+  /** The kind of rewrite and the author's tweaks so far ("shorter", "plainer"), so a tweak asks again from the original. */
+  request?: { kind: string; tweaks: string[] };
 };
 
 export type Ghost = { pos: number; text: string };
@@ -47,6 +52,57 @@ declare module "@tiptap/core" {
 
 export function aiSuggestion(state: EditorState): AiSuggestionState {
   return aiSuggestionKey.getState(state) ?? { rewrite: null, ghost: null };
+}
+
+/** Where each character of the text between `from` and `to` sits in the document. */
+function textPositions(state: EditorState, from: number, to: number) {
+  const runs: { pos: number; length: number }[] = [];
+  state.doc.nodesBetween(from, to, (node, pos) => {
+    if (!node.isText) return;
+    const start = Math.max(pos, from);
+    const end = Math.min(pos + node.nodeSize, to);
+    if (end > start) runs.push({ pos: start, length: end - start });
+  });
+  /** The position of character `offset`, or of the end of the text when it is past the last one. */
+  const start = (offset: number) => {
+    let left = offset;
+    for (const run of runs) {
+      if (left < run.length) return run.pos + left;
+      left -= run.length;
+    }
+    return runs.length ? runs[runs.length - 1].pos + runs[runs.length - 1].length : from;
+  };
+  /** The position just after character `offset - 1`. */
+  const end = (offset: number) => {
+    if (offset <= 0) return from;
+    let left = offset;
+    for (const run of runs) {
+      if (left <= run.length) return run.pos + left;
+      left -= run.length;
+    }
+    return to;
+  };
+  return { start, end };
+}
+
+/** The decorations for a rewrite shown as a word-level diff. */
+export function diffDecorations(state: EditorState, rewrite: Rewrite, ops: DiffOp[]): Decoration[] {
+  const at = textPositions(state, rewrite.from, rewrite.to);
+  const decorations: Decoration[] = [];
+  let offset = 0;
+  for (const op of ops) {
+    if (op.op === "del") {
+      const from = at.start(offset);
+      const to = at.end(offset + op.text.length);
+      if (to > from) decorations.push(Decoration.inline(from, to, { class: "ai-del" }));
+      offset += op.text.length;
+    } else if (op.op === "ins") {
+      decorations.push(Decoration.widget(at.end(offset), () => insertedSpan(op.text), { side: 1, key: `ins-${offset}-${op.text}` }));
+    } else {
+      offset += op.text.length;
+    }
+  }
+  return decorations;
 }
 
 function insertedSpan(text: string): HTMLElement {
@@ -153,7 +209,9 @@ export const AiSuggestion = Extension.create({
           decorations(state) {
             const { rewrite, ghost } = aiSuggestion(state);
             const decorations: Decoration[] = [];
-            if (rewrite) {
+            if (rewrite?.ops) {
+              decorations.push(...diffDecorations(state, rewrite, rewrite.ops));
+            } else if (rewrite) {
               decorations.push(Decoration.inline(rewrite.from, rewrite.to, { class: "ai-del" }));
               decorations.push(Decoration.widget(rewrite.to, () => insertedSpan(rewrite.text), { side: 1, key: `ins-${rewrite.text}` }));
             }

@@ -1,7 +1,7 @@
 //! The editor's block composer: describe a block (or ask for a change to the selection) and get
 //! back Markdown that has already been through the renderer.
 //!
-//! What `suggest` does in one unchecked shot, this does with the draft in view and a check: the
+//! The editor's older single-shot `suggest` endpoint is gone; this does it with the draft in view and a check: the
 //! prompt carries the document's metadata, its outline, the blocks around the caret and excerpts
 //! from the rest of the site, plus the directive reference generated from the render crate's
 //! catalogue. The answer is then rendered, and when the renderer reports a problem (an unknown
@@ -82,6 +82,11 @@ pub struct ComposeReq {
     document: String,
     #[serde(default)]
     meta: DocMeta,
+    /// A task on plain text (a summary, alt text, tags, titles, a first draft from notes): one
+    /// unchecked answer, no directive reference and no repair rounds, because nothing here is
+    /// a block the renderer would check. `selection` is the material the instruction works on.
+    #[serde(default)]
+    text_only: bool,
 }
 
 #[derive(Serialize)]
@@ -129,7 +134,7 @@ pub async fn compose(
     } else {
         req
     };
-    let site_excerpts = if selection_only {
+    let site_excerpts = if selection_only || req.text_only {
         String::new()
     } else {
         retrieve_context(&pool, &req.instruction).await.0
@@ -147,6 +152,9 @@ pub async fn compose(
         },
     ];
 
+    if req.text_only {
+        return text_task(&pool, &settings, feature, selection_only, req).await;
+    }
     let settings = Arc::new(settings);
     let outcome = super::within_budget(super::REQUEST_BUDGET, async {
         compose_rounds(first, MAX_ATTEMPTS, |messages| {
@@ -177,6 +185,70 @@ pub async fn compose(
         diagnostics: outcome.diagnostics,
         attempts: outcome.attempts,
     }))
+}
+
+const TEXT_TASK_PROMPT: &str = "You are a writing assistant inside a technical blog's editor. The author gives an \
+    instruction and, usually, some material to work on. Do exactly what the instruction says and answer with the result \
+    only: no preamble, no explanation, no quotes around it. Keep any Markdown in the material. When the instruction says \
+    how to format the answer (one per line, comma separated, at most 160 characters), follow it.";
+
+/// Room for a first draft from notes; short answers use a fraction of it.
+const TEXT_TASK_MAX_TOKENS: u32 = 8192;
+
+/// One answer to a plain-text instruction. Shares compose's admission, privacy setting and usage
+/// log; skips retrieval and the renderer check, which only blocks need.
+async fn text_task(
+    pool: &PgPool,
+    settings: &crate::domain::AiSettings,
+    feature: AiFeature,
+    selection_only: bool,
+    req: ComposeReq,
+) -> Result<Json<ComposeOut>, ApiError> {
+    let user = text_task_prompt(&req, selection_only);
+    let request = AiRequest {
+        messages: vec![
+            AiMessage {
+                role: Role::System,
+                content: TEXT_TASK_PROMPT.to_owned(),
+            },
+            AiMessage {
+                role: Role::User,
+                content: user,
+            },
+        ],
+        max_tokens: TEXT_TASK_MAX_TOKENS,
+    };
+    let completed = super::within_budget(super::REQUEST_BUDGET, async {
+        Ok(ai::complete(settings, request).await?)
+    })
+    .await?;
+    let label = format!(
+        "{} · text",
+        super::leading_chars(req.instruction.trim(), USAGE_LABEL_CHARS)
+    );
+    ai_usage::record(pool, CallKind::Feature(feature), &label, &completed.usage).await;
+    Ok(Json(ComposeOut {
+        markdown: completed.text.trim().to_owned(),
+        diagnostics: Vec::new(),
+        attempts: 1,
+        directives: Vec::new(),
+    }))
+}
+
+/// What a plain-text task sends: the draft for context (unless the owner keeps it private), the
+/// instruction, and the material it works on.
+fn text_task_prompt(req: &ComposeReq, selection_only: bool) -> String {
+    let mut user = String::new();
+    if !selection_only && !req.document.trim().is_empty() {
+        user.push_str("The document being edited (context only, do not repeat it back):\n---\n");
+        user.push_str(super::fit_context(&req.document).trim());
+        user.push_str("\n---\n\n");
+    }
+    user.push_str(&format!("Instruction: {}\n", req.instruction.trim()));
+    if !req.selection.trim().is_empty() {
+        user.push_str(&format!("\nMaterial:\n{}\n", req.selection.trim()));
+    }
+    user
 }
 
 /// The request with everything but the selection, the instruction and the document's metadata removed.
@@ -504,6 +576,7 @@ mod tests {
                 tags: vec!["rust".to_owned()],
                 ..DocMeta::default()
             },
+            text_only: false,
         };
         let prompt = user_prompt(&req);
         for expected in [
@@ -530,6 +603,7 @@ mod tests {
             after: String::new(),
             document: format!("# Big\n\n{}", "word ".repeat(WHOLE_DRAFT_BUDGET)),
             meta: DocMeta::default(),
+            text_only: false,
         };
         let prompt = user_prompt(&req);
         assert!(prompt.contains("- Big") && prompt.contains("near the caret"));
@@ -548,10 +622,29 @@ mod tests {
                 title: "Locks".to_owned(),
                 ..DocMeta::default()
             },
+            text_only: false,
         };
         let prompt = user_prompt(&without_the_draft(req));
         assert!(prompt.contains("Keep this.") && prompt.contains("Title: Locks"));
         assert!(!prompt.contains("secret") && !prompt.contains("Private"));
+    }
+
+    #[test]
+    fn a_text_task_sends_the_instruction_and_material_and_no_directive_rules() {
+        let req = ComposeReq {
+            instruction: "Write alt text. Answer with the alt text only.".to_owned(),
+            selection: "Image file: /u/cache.png".to_owned(),
+            before: String::new(),
+            after: String::new(),
+            document: "# Caches\n\nbody".to_owned(),
+            meta: DocMeta::default(),
+            text_only: true,
+        };
+        let open = text_task_prompt(&req, false);
+        assert!(open.contains("# Caches") && open.contains("Material:\nImage file: /u/cache.png"));
+        let private = text_task_prompt(&req, true);
+        assert!(!private.contains("Caches") && private.contains("Write alt text."));
+        assert!(!TEXT_TASK_PROMPT.contains(":::"));
     }
 
     #[test]
@@ -563,6 +656,7 @@ mod tests {
             after: String::new(),
             document: String::new(),
             meta: DocMeta::default(),
+            text_only: false,
         };
         let prompt = user_prompt(&req);
         assert!(

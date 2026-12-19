@@ -461,7 +461,7 @@ pub async fn get_vector_neighbours(
            group by e.document_id \
          ) \
          select d.slug, d.title, \
-                d.series_id is not null and d.series_id = src.series_id, \
+                coalesce(d.series_id = src.series_id, false), \
                 (select count(*) from document_links mine \
                    join document_links theirs on theirs.to_slug = mine.to_slug \
                   where mine.from_document_id = src.id and theirs.from_document_id = d.id) \

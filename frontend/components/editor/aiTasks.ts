@@ -1,6 +1,7 @@
 "use client";
 
 import type { CheckAction, EditableField } from "../../lib/editor/checks";
+import { diffWords, wordDelta } from "../../lib/editor/wordDiff";
 import type { AiAction } from "./FormatStrip";
 import type { EditorSession } from "./useEditorSession";
 
@@ -118,13 +119,18 @@ const REWRITE_INSTRUCTIONS: Record<AiAction, string> = {
   "Fix tone": "Fix the tone of this text: plain, direct and friendly, no hype, no filler. Keep any Markdown in it. Answer with the new text only.",
 };
 
-const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
-
 /**
- * Asks for a rewrite of `from`–`to` and shows it in the text as a suggestion. The range must
- * sit inside one paragraph: the answer replaces inline text, never whole blocks.
+ * Asks for a rewrite of `from`–`to` and shows it in the text as a word-level diff. The range must
+ * sit inside one paragraph: the answer replaces inline text, never whole blocks. `tweaks` are the
+ * author's follow-ups ("shorter"); each asks again from the original text, not from the last answer.
  */
-export async function requestRewrite(session: EditorSession, action: AiAction, from: number, to: number): Promise<void> {
+export async function requestRewrite(
+  session: EditorSession,
+  action: AiAction,
+  from: number,
+  to: number,
+  tweaks: string[] = [],
+): Promise<void> {
   const { editor } = session;
   if (!editor || from >= to) return;
   const { doc } = editor.state;
@@ -133,12 +139,22 @@ export async function requestRewrite(session: EditorSession, action: AiAction, f
     return;
   }
   const original = doc.textBetween(from, to);
-  const answer = await session.ask(REWRITE_INSTRUCTIONS[action], original);
+  const instruction = tweaks.length ? `${REWRITE_INSTRUCTIONS[action]} Also: ${tweaks.join("; ")}.` : REWRITE_INSTRUCTIONS[action];
+  const answer = await session.ask(instruction, original);
   if (!answer) return;
   const content = session.inlineFrom(answer);
   const text = content.map((part) => part.text ?? "").join("");
-  const delta = countWords(text) - countWords(original);
-  editor.commands.showRewrite({ from, to, content, text, action: `${action} · ${delta <= 0 ? "−" : "+"}${Math.abs(delta)} words` });
+  const ops = diffWords(original, text);
+  const delta = wordDelta(ops);
+  editor.commands.showRewrite({
+    from,
+    to,
+    content,
+    text,
+    ops,
+    request: { kind: action, tweaks },
+    action: `${action}${tweaks.length ? " · tweaked" : ""} · ${delta <= 0 ? "−" : "+"}${Math.abs(delta)} words`,
+  });
 }
 
 /** Grey text after the cursor continuing its paragraph, taken with Tab. */

@@ -141,6 +141,7 @@ function RewriteCard({ session, column }: { session: EditorSession; column: HTML
   const rewrite = useEditorState({ editor, selector: ({ editor: e }) => (e ? aiSuggestion(e.state).rewrite : null) });
   const [top, setTop] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tweak, setTweak] = useState("");
 
   useLayoutEffect(() => {
     if (!rewrite || !editor || !column) return setTop(null);
@@ -152,13 +153,19 @@ function RewriteCard({ session, column }: { session: EditorSession; column: HTML
   }, [rewrite, editor, column]);
 
   if (!editor || !rewrite || top === null) return null;
-  const again = (action: AiAction) => {
+  const current = AI_ACTIONS.find((action) => action === rewrite.request?.kind) ?? AI_ACTIONS.find((action) => rewrite.action.startsWith(action)) ?? "Rewrite";
+  const again = (action: AiAction, tweaks: string[] = []) => {
     setBusy(true);
-    requestRewrite(session, action, rewrite.from, rewrite.to)
+    requestRewrite(session, action, rewrite.from, rewrite.to, tweaks)
       .catch(session.aiFailed)
       .finally(() => setBusy(false));
   };
-  const current = AI_ACTIONS.find((action) => rewrite.action.startsWith(action)) ?? "Rewrite";
+  const tweakIt = () => {
+    const asked = tweak.trim();
+    if (!asked) return;
+    setTweak("");
+    again(current, [...(rewrite.request?.tweaks ?? []), asked]);
+  };
 
   return (
     <div className="ed-aicard k-ai-card" style={{ top, left: 0 }}>
@@ -187,7 +194,25 @@ function RewriteCard({ session, column }: { session: EditorSession; column: HTML
           </button>
         ))}
         <button type="button" onClick={() => editor.chain().focus().dismissSuggestion().run()}>
-          Discard
+          Reject
+        </button>
+      </div>
+      <div className="tw">
+        <input
+          value={tweak}
+          disabled={busy}
+          onChange={(event) => setTweak(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              tweakIt();
+            }
+          }}
+          placeholder="Tweak it: shorter, plainer, add an example"
+          aria-label="Tweak this block"
+        />
+        <button type="button" disabled={busy || !tweak.trim()} onClick={tweakIt}>
+          Tweak
         </button>
       </div>
     </div>
