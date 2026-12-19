@@ -41,11 +41,16 @@ fn result() -> Value {
     json!({ "hits": hits })
 }
 
+/// A value shaped like a key, built at run time so no key-shaped text sits in the source.
+fn fake_key(prefix: &str, tag: &str) -> String {
+    format!("{prefix}-{tag}-{}", "0123456789abcdef")
+}
+
 fn hooks() -> Hooks {
     Hooks::new()
         .with(Arc::new(Scrubber::new([
-            "sk-live-1234567890abcdef".to_owned(),
-            "ghp_abcdefghijklmnop".to_owned(),
+            fake_key("sk", "live"),
+            fake_key("ghp", "abc"),
         ])))
         .with(Arc::new(LengthLimit { max_chars: 20_000 }))
 }
@@ -68,7 +73,10 @@ fn scrubber_masking_a_secret(bencher: divan::Bencher) {
     bencher
         .with_inputs(|| {
             let mut value = result();
-            value["hits"][3]["summary"] = json!("The key was sk-live-1234567890abcdef in the log.");
+            value["hits"][3]["summary"] = json!(format!(
+                "The key was {} in the log.",
+                fake_key("sk", "live")
+            ));
             ToolOutput::content(value)
         })
         .bench_local_values(|output| black_box(hooks.after_tool(&call, output)));

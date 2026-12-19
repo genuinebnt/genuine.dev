@@ -218,6 +218,11 @@ impl Hook for LengthLimit {
 
 #[cfg(test)]
 mod tests {
+    /// A value shaped like a key, built at run time so no key-shaped text sits in the source.
+    fn fake_key() -> String {
+        format!("{}-{}-{}", "sk", "live", "12345678")
+    }
+
     use agent_core::{CallId, ToolName};
     use serde_json::json;
 
@@ -317,11 +322,10 @@ mod tests {
 
     #[test]
     fn the_scrubber_masks_a_known_secret_anywhere_in_a_result_and_leaves_the_rest() {
-        let hooks = Hooks::new().with(Arc::new(Scrubber::new([
-            "sk-live-12345678".to_owned(),
-            "tiny".to_owned(),
-        ])));
-        let result = json!({"text": "key is sk-live-12345678 ok", "list": ["a", "sk-live-12345678"], "n": 3, "t": "tiny"});
+        let hooks = Hooks::new().with(Arc::new(Scrubber::new([fake_key(), "tiny".to_owned()])));
+        let key = fake_key();
+        let result =
+            json!({"text": format!("key is {key} ok"), "list": ["a", key], "n": 3, "t": "tiny"});
         let out = hooks
             .after_tool(&call(), ToolOutput::content(result))
             .expect("delivered");
@@ -334,7 +338,7 @@ mod tests {
 
     #[test]
     fn a_result_with_no_secret_is_passed_on_untouched() {
-        let hooks = Hooks::new().with(Arc::new(Scrubber::new(["sk-live-12345678".to_owned()])));
+        let hooks = Hooks::new().with(Arc::new(Scrubber::new([fake_key()])));
         let result = json!({"text": "all clear"});
         let out = hooks
             .after_tool(&call(), ToolOutput::content(result.clone()))

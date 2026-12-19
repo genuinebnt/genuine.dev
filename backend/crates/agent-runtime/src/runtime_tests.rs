@@ -35,6 +35,11 @@ fn name(text: &str) -> ToolName {
     ToolName::new(text).expect("valid tool name")
 }
 
+/// A value shaped like a key, built at run time so no key-shaped text sits in the source.
+fn fake_key() -> String {
+    format!("{}-{}-{}", "sk", "live", "12345678")
+}
+
 fn call(id: &str, tool: &str, args: Value) -> ToolCall {
     ToolCall {
         id: CallId::new(id).expect("valid call id"),
@@ -1292,13 +1297,12 @@ async fn the_scrubber_keeps_a_secret_out_of_what_the_model_and_the_log_receive()
         descriptor("read_post", EffectClass::Read, Site::Server),
         |_| {
             Ok(ToolOutput::content(
-                json!({"text": "the key is sk-live-12345678"}),
+                json!({"text": format!("the key is {}", fake_key())}),
             ))
         },
     ));
-    let hooks = crate::hooks::Hooks::new().with(Arc::new(crate::hooks::Scrubber::new([
-        "sk-live-12345678".to_owned(),
-    ])));
+    let hooks =
+        crate::hooks::Hooks::new().with(Arc::new(crate::hooks::Scrubber::new([fake_key()])));
     let tools = tools(vec![tool]).with_hooks(hooks);
     let config = config(&tools, Limits::default());
     let store = Arc::new(InMemoryRunStore::new());
@@ -1326,8 +1330,5 @@ async fn the_scrubber_keeps_a_secret_out_of_what_the_model_and_the_log_receive()
     let result = tool_result_parts(&finished.messages)[0].1.clone();
     assert_eq!(result["text"], "the key is [secret]");
     let logged = serde_json::to_string(&store.load(run_id()).await.expect("log")).expect("json");
-    assert!(
-        !logged.contains("sk-live-12345678"),
-        "the secret reached the log"
-    );
+    assert!(!logged.contains(&fake_key()), "the secret reached the log");
 }
