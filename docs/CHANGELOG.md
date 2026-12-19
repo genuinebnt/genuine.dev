@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent plan §65: references, prose checks, AI edits, converting content
+- Owner asked for reference detection with related references suggested from the web, advanced grammar and prose checks, AI editing of any admin item, and converting content between kinds so it looks better with the existing directives: R1-R4, G1-G5, E1-E2, C1-C5 and a checklist starting with the board sections (including the references board missing since ADR-112). Also §64.3, built-in editor tools for specific purposes. Planning only.
+
 ## 2026-12-19 — Agent plan §64: select anything in the editor
 - Owner asked to highlight anything in the editor and get AI suggestions and edits: S1-S11 with a checklist (code blocks, images, tables, directives, Markdown view, code projects, suggestions that do not edit). S1 overlaps the planned retirement of `/admin/ai/suggest`. Planning only.
 

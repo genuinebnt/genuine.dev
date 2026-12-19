@@ -2688,3 +2688,48 @@ Checklist:
 - [ ] Title and hook lab; TL;DR moved in
 - [ ] Error decoder, Complexity note, Types to diagram, Command explainer, Regex explainer, Version stamp
 - [ ] Cite this
+
+## 65. References, advanced prose checks, edit any item, and convert content
+
+Asked on 2026-12-19 (owner): "detecting references and adding related or relevant references suggestions to add to references list online? Grammar and prose check advanced, edit any items with ai, convert content from one type to another so i can request ai to make the same content i typed to be more eye candy using existing tools and similar features". Checked against this plan and master: post references exist (ADR-112, `metadata.references`, `ReferencesFold.tsx`, `PostReferences.tsx`, no board yet, COVERAGE §A); Harper runs locally with a dictionary and rule switches; `/ai` already turns a paragraph into a callout, a list into steps, a table or cards. Nothing finds references, checks style beyond Harper, edits admin items, or converts between block kinds as one feature.
+
+### 65.1 References assistant
+
+| # | Feature | What it does | Rules |
+|---|---|---|---|
+| R1 | Detect | Finds what the draft already cites or names: links, DOIs, arXiv ids, RFC numbers, crate and package names, quoted paper titles, "according to X". Proposes each as a reference entry with its kind and metadata (`paper.lookup`, `package.info`, a fetched title) | Deterministic extraction first; deduplicated against the list; nothing added without Accept |
+| R2 | Related, from the web | Searches for references that support or extend the post: papers (arXiv, OpenAlex), official docs and RFCs, talks, well-known articles. Each suggestion says why it fits and quotes the passage of the post it supports | Budgeted web search (§54); a link is suggested only after it was fetched and its title matches; paywalled pages say so |
+| R3 | Link to the passage | An accepted reference can be tied to the sentence it supports, by text-quote anchor (§39); the reader shows a small citation mark | Needs the references board first |
+| R4 | Health | Dead links get a Wayback suggestion (X10), duplicates merge, a wrong kind is corrected | Weekly with the link checker |
+
+### 65.2 Advanced grammar and prose
+
+- **G1 Two layers.** Harper stays the instant local layer. A style layer adds what Harper does not: clarity, concision, hedging ("simply", "obviously", "just"), vague claims ("fast" with no number), passive chains, repeated sentence openings, paragraph rhythm, consistency (§64.3) and drift from your measured voice (§44).
+- **G2 Local first, model second.** Readability, sentence length and the word lists run in the browser; only flagged spans go to the model, so a full-post pass stays cheap.
+- **G3 One surface.** Style issues use the same underlines as Harper, with a category and a severity; each fix is a W1 diff; "ignore this rule" and the dictionary are shared with the Harper settings.
+- **G4 Code-aware.** Skips code, backticked identifiers and directive arguments; the technical dictionary is seeded from the glossary and tags.
+- **G5 Report.** A whole-post summary in Checks that feeds the review before publish (W7).
+
+### 65.3 Edit any item with AI
+
+- **E1 Edit with AI on every admin item.** Post metadata, series (title, description, order), tag and topic descriptions, glossary entries, references, wiki pages, ideas, newsletter drafts, cover choice, redirects, site text (tagline, intro). One instruction field on the form; the answer is a field-level diff on that form; you save. Built on §60's tools and the action registry, so the never-list holds (passwords, keys).
+- **E2 Many at once.** Select several items in a list (tags, ideas, glossary terms) and give one instruction; each item gets its own diff.
+
+### 65.4 Convert content and make it visual
+
+- **C1 Conversion matrix in the catalogue.** For each directive, which kinds it converts to and what is lost: prose, list, steps (once `:::steps` exists), timeline, matrix, cards, icon-cards, tabs, accordion, callout, aside, quote, mermaid, diagram, diagram-sequence; a code fence to a code project and back. Shape-only conversions (list to matrix, matrix to cards) run without a model.
+- **C2 Make it visual.** Select a section, or the whole post, and ask: the assistant proposes two or three layouts using only existing directives and tokens, rendered live side by side through the WASM renderer, each a W1 diff. It never invents a directive or a colour.
+- **C3 Visual pass.** On a whole post, at most three places where a richer block would help (W10), plus a diagram or cover suggestion.
+- **C4 Meaning is kept.** A deterministic check compares the text before and after, ignoring markup, and lists any dropped or added sentence on the card; the linter (W11) and the accessibility and motion audit (W21) must pass.
+- **C5 Split into a series.** A long post becomes a proposed series: parts, titles, a recap at the top of each, links between them, nothing published.
+
+### 65.5 Checklist
+
+- [ ] Board: references section on Post and Editor (missing since ADR-112), with suggestion and citation states
+- [ ] R1 detection with table tests per pattern; R2 related references through budgeted search, fetched and title-checked; R3 passage links; R4 health
+- [ ] Board: style issues beside Harper's in the editor and in Checks
+- [ ] G1 to G5 style layer, local first, shared ignore list, code-aware, report in Checks
+- [ ] Board: Edit with AI on admin forms and lists
+- [ ] E1 field-level diffs on every admin form through §60 tools; E2 many at once
+- [ ] Board: Make it visual with side-by-side layouts
+- [ ] C1 conversion matrix in the catalogue, shape-only conversions without a model; C2 Make it visual; C3 visual pass; C4 meaning check; C5 split into a series
