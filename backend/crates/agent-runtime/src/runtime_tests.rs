@@ -633,6 +633,67 @@ async fn a_failed_model_call_ends_the_run_failed_with_the_class() {
     );
 }
 
+fn rate_limited() -> Result<ModelResponse, ModelError> {
+    Err(ModelError {
+        class: ErrorClass::RateLimited,
+        retry_after_ms: Some(250),
+        message: "slow down".into(),
+    })
+}
+
+async fn run_with(script: Vec<Result<ModelResponse, ModelError>>) -> RunState {
+    let tools = tools(vec![read_tool("read_post", json!({}))]);
+    let config = config(&tools, Limits::default());
+    let runtime = runtime(
+        tools,
+        ScriptedModel::new(script),
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let mut inbox = ScriptedInbox::then_silent([]);
+    runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives")
+        .run
+        .state
+}
+
+#[tokio::test]
+async fn a_rate_limit_before_any_text_is_waited_out_and_tried_again() {
+    // A free provider key answers 429 when the minute's quota is spent; the run should carry on, not fail.
+    let state = run_with(vec![
+        rate_limited(),
+        rate_limited(),
+        answer("here you go", vec![]),
+    ])
+    .await;
+    assert_eq!(state, RunState::Done);
+}
+
+#[tokio::test]
+async fn a_rate_limit_that_does_not_clear_ends_the_run_after_two_retries() {
+    let state = run_with(vec![
+        rate_limited(),
+        rate_limited(),
+        rate_limited(),
+        answer("never reached", vec![]),
+    ])
+    .await;
+    assert_eq!(
+        state,
+        RunState::Failed(Failure::Model {
+            class: ErrorClass::RateLimited
+        })
+    );
+}
+
 /// A tool that takes far longer than it is allowed to.
 struct SlowTool(agent_core::ToolDescriptor);
 

@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — AI: long posts and free-key rate limits
+- Fix: editor field tasks (titles, summary, tags, tighten, continue) refused any draft over 20,000 characters with a 400, and a 24-minute read is over 30,000. The draft sent as background is now cut to the window (`fit_context`) instead of refused. Checked live with a 47,000-character draft.
+- Rate limits (the owner's Gemini key is a free one): a model call that fails before it has said anything with a 429 or a provider hiccup is waited out and tried again, twice in an agent run (`MODEL_RETRIES`, waits what the provider asked for, at most 20 s, Stop still works while waiting) and once in the single-shot AI calls (at most 15 s). Tests `a_rate_limit_before_any_text_is_waited_out_and_tried_again` and `a_rate_limit_that_does_not_clear_ends_the_run_after_two_retries`.
 ## 2026-12-19 — Agent: connector and MCP clients (ADR-121)
 - New crate `agent-connect` (layer `connector-adapter` in `scripts/check-agent-crates.py`): web API client and MCP client over streamable HTTP behind the contract's `Dispatch`. https only, no redirects, `allow_paths`, secret in one header, time and size caps, concurrency and per-minute limits, pinned MCP schemas checked against the server at connect. 12 tests against real local servers.
 - `Target::Connector`/`Target::Mcp` carry the domain. genuine.dev: `AGENT_ALLOWED_ORIGINS`, `AGENT_SECRET_<NAME>` (owner only); the owner's audience may use connectors (`max_effect` external).

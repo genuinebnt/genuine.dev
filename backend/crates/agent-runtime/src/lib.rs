@@ -13,6 +13,7 @@ pub mod hub;
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use agent_core::event::{Effect, Nudge};
@@ -405,32 +406,51 @@ where
             messages,
             tools: offered.to_vec(),
         };
-        let answer = {
-            let activity = Notify::new();
-            let mut watched = Watched {
-                inner: sink,
-                activity: &activity,
-            };
-            let call = self.model.complete(request, &mut watched);
-            tokio::pin!(call);
-            let out_of_time = wall_clock_wait(config, &state.run, self.clock.now_ms());
-            tokio::pin!(out_of_time);
-            let idle = Duration::from_millis(config.limits.max_model_idle_ms.max(1));
-            loop {
-                tokio::select! {
-                    result = &mut call => break Answer::Done(result),
-                    () = &mut out_of_time => break Answer::OutOfTime,
-                    heard = tokio::time::timeout(idle, activity.notified()) => {
-                        if heard.is_err() {
-                            break Answer::Stalled;
+        let mut attempt = 0_u32;
+        let answer = loop {
+            let spoke = AtomicBool::new(false);
+            let answer = {
+                let activity = Notify::new();
+                let mut watched = Watched {
+                    inner: sink,
+                    activity: &activity,
+                    spoke: &spoke,
+                };
+                let call = self.model.complete(request.clone(), &mut watched);
+                tokio::pin!(call);
+                let out_of_time = wall_clock_wait(config, &state.run, self.clock.now_ms());
+                tokio::pin!(out_of_time);
+                let idle = Duration::from_millis(config.limits.max_model_idle_ms.max(1));
+                loop {
+                    tokio::select! {
+                        result = &mut call => break Answer::Done(result),
+                        () = &mut out_of_time => break Answer::OutOfTime,
+                        heard = tokio::time::timeout(idle, activity.notified()) => {
+                            if heard.is_err() {
+                                break Answer::Stalled;
+                            }
+                        }
+                        inbound = inbox.next() => match inbound {
+                            None | Some(Inbound::Cancel) => break Answer::Cancelled,
+                            Some(other) => state.backlog.push_back(other),
                         }
                     }
-                    inbound = inbox.next() => match inbound {
-                        None | Some(Inbound::Cancel) => break Answer::Cancelled,
-                        Some(other) => state.backlog.push_back(other),
-                    }
                 }
+            };
+            if let Answer::Done(Err(error)) = &answer
+                && attempt < MODEL_RETRIES
+                && !spoke.load(Ordering::Relaxed)
+                && matches!(error.class, ErrorClass::RateLimited | ErrorClass::Transient)
+            {
+                attempt += 1;
+                let wait = retry_wait(error.retry_after_ms, attempt);
+                tracing::warn!(run = %state.run.id, class = ?error.class, wait_ms = wait.as_millis() as u64, attempt, "the model call failed before answering; trying again");
+                if wait_or_cancel(wait, inbox, &mut state.backlog).await {
+                    break Answer::Cancelled;
+                }
+                continue;
             }
+            break answer;
         };
         let now_ms = self.clock.now_ms();
         match answer {
@@ -736,16 +756,48 @@ enum Answer {
 struct Watched<'a> {
     inner: &'a mut dyn ChunkSink,
     activity: &'a Notify,
+    /// Set once any text has gone out: a call that failed after that cannot be tried again without repeating it.
+    spoke: &'a AtomicBool,
 }
 
 impl ChunkSink for Watched<'_> {
     fn text(&mut self, chunk: &str) {
+        self.spoke.store(true, Ordering::Relaxed);
         self.activity.notify_one();
         self.inner.text(chunk);
     }
 
     fn effect(&mut self, effect: &Effect) {
         self.inner.effect(effect);
+    }
+}
+
+/// How many times a call that failed before it said anything (a rate limit, a provider hiccup) is tried again.
+const MODEL_RETRIES: u32 = 2;
+/// The longest a retry waits, whatever the provider asked for: a long wait is better said to the owner than hidden.
+const MAX_RETRY_WAIT_MS: u64 = 20_000;
+
+/// How long to wait before retry number `attempt` (from 1): what the provider asked for, or 2 s, then 4 s.
+fn retry_wait(asked_ms: Option<u64>, attempt: u32) -> Duration {
+    let fallback = 2_000 * u64::from(attempt);
+    Duration::from_millis(asked_ms.unwrap_or(fallback).clamp(250, MAX_RETRY_WAIT_MS))
+}
+
+/// Sleeps for `wait`, keeping anything else the inbox says for later. True when the owner pressed Stop meanwhile.
+async fn wait_or_cancel(
+    wait: Duration,
+    inbox: &mut impl Inbox,
+    backlog: &mut VecDeque<Inbound>,
+) -> bool {
+    let deadline = tokio::time::Instant::now() + wait;
+    loop {
+        tokio::select! {
+            () = tokio::time::sleep_until(deadline) => return false,
+            inbound = inbox.next() => match inbound {
+                None | Some(Inbound::Cancel) => return true,
+                Some(other) => backlog.push_back(other),
+            }
+        }
     }
 }
 
