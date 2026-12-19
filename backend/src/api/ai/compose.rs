@@ -94,6 +94,9 @@ pub struct ComposeOut {
     directives: Vec<String>,
 }
 
+/// How much of the request names a call in the usage list.
+const USAGE_LABEL_CHARS: usize = 80;
+
 pub async fn compose(
     _user: AuthUser,
     State(pool): State<PgPool>,
@@ -145,19 +148,26 @@ pub async fn compose(
     ];
 
     let settings = Arc::new(settings);
-    let outcome = compose_rounds(first, MAX_ATTEMPTS, |messages| {
-        let settings = Arc::clone(&settings);
-        Box::pin(async move {
-            let request = AiRequest {
-                messages,
-                max_tokens: MAX_TOKENS,
-            };
-            Ok(ai::complete(&settings, request).await?)
+    let outcome = super::within_budget(super::REQUEST_BUDGET, async {
+        compose_rounds(first, MAX_ATTEMPTS, |messages| {
+            let settings = Arc::clone(&settings);
+            Box::pin(async move {
+                let request = AiRequest {
+                    messages,
+                    max_tokens: MAX_TOKENS,
+                };
+                Ok(ai::complete(&settings, request).await?)
+            })
         })
+        .await
     })
     .await?;
 
-    let label = format!("{} · compose", req.instruction.trim());
+    // The usage list shows one line per call; a pasted request would fill the screen.
+    let label = format!(
+        "{} · compose",
+        super::leading_chars(req.instruction.trim(), USAGE_LABEL_CHARS)
+    );
     for usage in &outcome.usage {
         ai_usage::record(&pool, CallKind::Feature(feature), &label, usage).await;
     }

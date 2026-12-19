@@ -10,12 +10,14 @@ import type { CoverContext } from "./suggest";
 const BODY_EXCERPT = 1800;
 const REASON_LIMIT = 140;
 
+/** The task, which is all the instruction carries: the options are data and go with the article. */
 export const COVER_INSTRUCTION = [
-  "Choose the one cover animation that best illustrates the central idea this specific article explains, not just its subject area. The topic family (rust, dist, sec, db, sys, cmp, alg, ds, hash, conc, test) is only a hint; pick from any family.",
-  "Options:",
-  ...COVER_LIBRARY.map((entry) => `- ${entry.id}: ${entry.idea}`),
+  "Choose the one cover animation that best illustrates the central idea this specific article explains, not just its subject area. The topic family (rust, dist, sec, db, sys, cmp, alg, ds, hash, conc, test) is only a hint; pick from any family. Pick from the options listed after the article.",
   'Answer with JSON only: {"motif": "<option>", "seed": <integer 0-4294967295>, "why": "<one short sentence naming the idea it shows>"}.',
 ].join("\n");
+
+/** The 349 options, one per line. They were once part of the instruction, which the server refuses past its limit. */
+export const COVER_OPTIONS = ["Options:", ...COVER_LIBRARY.map((entry) => `- ${entry.id}: ${entry.idea}`)].join("\n");
 
 /** The article text sent along with the instruction: title, headings, then an excerpt. */
 export function coverPromptText(context: CoverContext): string {

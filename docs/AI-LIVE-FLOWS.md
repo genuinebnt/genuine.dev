@@ -1,0 +1,45 @@
+# Live AI flows (standing checklist)
+
+Unit tests with a fake model cannot show that an AI feature works for the owner. Before an AI change merges, run every
+entry point below through the real UI, against a real provider, on a **long** draft (about 1,500 words with code).
+Nothing here runs in CI: it spends provider money. Record what was run in the PR.
+
+## What was missed before (2026-12-19)
+
+| Symptom the owner saw | Real cause | Why tests missed it |
+|---|---|---|
+| "instruction must be at most 4000 characters" on opening any post | The cover picker sent all 349 cover options (33,000 characters) as the *instruction*, on every editor open | Tests used short instructions; the cover call only runs in the browser |
+| Settings "Test" button failed with a 502 on Gemini | The test asked for 4 tokens and Gemini 3 spends them on thinking before it writes a word | The fake model has no thinking |
+| "AI took too long" with no cause | Cloudflare answers 524 after 100 s of silence, and the editor can only guess | No test crossed a gateway |
+| "prompt must be at most 4000 characters" in the assistant chat | A pasted section is longer than the limit | Tests sent one-line prompts |
+
+## Run it
+
+1. `service postgresql start`, create a throwaway database, start the backend with `DATABASE_URL`, `ADMIN_PASSWORD`,
+   `RENDER_WASM_PATH` and the provider key **inline in the command's environment** (never in a file).
+2. Set the provider in Settings > AI (or `PUT /api/admin/ai/settings`), switch every feature on, and check
+   `POST /api/admin/ai/test` answers 200.
+3. Save a long draft (`POST /api/admin/docs`), start `next dev -p 3107` with `API_INTERNAL_URL`.
+4. `BASE=http://localhost:3107 PASSPHRASE=... SLUG=<long draft> POST_SLUG=<published post> node frontend/parity/live/ai-flows.mjs`
+   (`NODE_PATH=$(npm root -g)`, `CHROMIUM_PATH=/opt/pw-browsers/chromium`). Use `localhost`, not `127.0.0.1`: `next dev`
+   blocks its scripts for another origin and the page never hydrates.
+
+## Entry points the script drives
+
+- [x] Editor open on a long draft (the cover picker asks the AI by itself)
+- [x] AI tab: Suggest 3 titles, Write the summary, Posts to link, Check the code claims, Suggest an outline, Tighten section, Continue writing
+- [x] Selection tooltip: Shorten (and the other rewrites), Ask (block composer card)
+- [x] Assistant page: a short question, then a 9,000-character paste
+- [x] Floating panel
+- [x] Guest helper (Companion) asking about a post
+
+Not driven yet, run by hand when touched: the `/ai` slash actions and `/ai <sentence>`, From notes, alt text, Make block,
+the Settings > AI page itself, the restart-resume path (`kill -9` the backend mid-run, restart, the run finishes and its
+turn is recorded: done 2026-12-19, resumes = 1).
+
+## Rules that came out of it
+
+- The instruction carries the task only. Anything that grows with the site or the draft (option lists, the draft, a
+  catalogue) travels as data, outside the instruction.
+- Every call that waits on a model has a budget under the gateway's 100 s (`REQUEST_BUDGET`, 85 s) and says so in words.
+- A "Test connection" style call must allow for thinking tokens.

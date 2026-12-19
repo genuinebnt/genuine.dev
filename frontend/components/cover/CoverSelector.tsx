@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { COVER_FAMILIES, COVER_LIBRARY, FAMILY_LABELS, groupsOf, type CoverVariant } from "../../lib/cover/library";
-import { COVER_INSTRUCTION, coverPromptText, parseCoverAnswer } from "../../lib/cover/ai";
+import { COVER_INSTRUCTION, COVER_OPTIONS, coverPromptText, parseCoverAnswer } from "../../lib/cover/ai";
 import { hashText, type CoverSpec } from "../../lib/cover/schema";
 import { readMarkdown, suggestCovers, type CoverContext } from "../../lib/cover/suggest";
 import { topicColor } from "../../lib/topic";
@@ -65,7 +65,7 @@ export function CoverSelector({ session }: { session: EditorSession }) {
   const generate = async (avoid?: string) => {
     setBusy(true);
     try {
-      const text = coverPromptText(context) + (avoid ? `\n\nAlready proposed: ${avoid}. Prefer a different animation if another is equally apt.` : "");
+      const text = `${coverPromptText(context)}${avoid ? `\n\nAlready proposed: ${avoid}. Prefer a different animation if another is equally apt.` : ""}\n\n${COVER_OPTIONS}`;
       const answer = parseCoverAnswer(await ask(COVER_INSTRUCTION, text));
       if (answer) setProposal(answer);
       else aiFailed(new Error("The AI did not return a valid cover animation"));

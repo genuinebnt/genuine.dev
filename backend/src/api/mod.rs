@@ -2,6 +2,7 @@
 
 mod admin;
 mod agent;
+pub use agent::resume_unfinished;
 mod agent_guest;
 mod ai;
 mod analytics;

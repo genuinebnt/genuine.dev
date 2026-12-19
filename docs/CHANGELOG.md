@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — AI fixes found by running the flows live, and runs that survive a restart
+- Fix: "instruction must be at most 4000 characters" came from the cover picker, which put all 349 cover options (33,000 characters) in the instruction every time a post opened in the editor. The options now travel with the article (`COVER_OPTIONS`) and the instruction is short (`lib/cover/ai.ts`, test `keeps the instruction short`).
+- Fix: Settings > AI "Test" asked for 4 tokens; Gemini 3 spends them thinking and failed with `finish_reason=Length`. It now allows 64.
+- Fix: the assistant refused a pasted section over 4,000 characters; the limit is 20,000 (`checked_prompt`), and the memory search uses the first 1,000 characters of the prompt.
+- Compose, suggest and chat wait at most 85 s (`within_budget`) and then answer with "The AI did not finish within 85 seconds…" instead of the gateway's silent 100 s timeout, which the editor could only show as "took too long". Usage labels are trimmed to 80 characters.
+- Runs survive a restart (AGENT-PLAN §62 B3, A2, A3): migration 0084 adds `audience`, `owner_id`, `state`, `ended_at`, `resumes` to `agent_runs`; on boot the owner's unfinished runs are resumed (at most twice, claimed with a compare-and-set so two servers cannot both take one); on SIGTERM the server stops new runs and waits up to 20 s for live ones. A turn is no longer closed by a dropped watcher, so a restart leaves it running. Verified live with `kill -9` mid-run.
+- New standing checklist `docs/AI-LIVE-FLOWS.md` and the script `frontend/parity/live/ai-flows.mjs` (every editor AI action, assistant page, floating panel and guest helper through the real UI against a real provider).
 ## 2026-12-19 — Agent: cached reads, set in the contract (ADR-119)
 - `tools[].cache` (format 1.2): `ttl_seconds`, `scope` (`audience` or `run`), `max_entries`. Per-audience caches inside each tool instance, reads only, errors never kept, `Domain::cache_stats`, `HostBindings.clock`. Eight new tests (76 in all) and bench `one_cached_call`.
 - genuine.dev: `site.list_recent` caches 30 s and `site.search` 60 s; the guests' roster is built once at boot (`AgentDomains::built_in(&pool)`) so visitors share the caches. The notes example now caches `notes.search`.

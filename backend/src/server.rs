@@ -57,17 +57,38 @@ pub async fn run() -> Result<(), BoxError> {
     let upload_dir = crate::config::upload_dir();
     tokio::fs::create_dir_all(&upload_dir).await?;
 
+    // Runs a stop cut off carry on from their logs (plan §62 B3); the hub refuses nothing yet, so this can start at once.
+    tokio::spawn(crate::api::resume_unfinished(state.clone()));
+    let hubs = (state.agent_hub.clone(), state.guest_hub.0.clone());
+
     let app = build_router(state, upload_dir);
     let listener = tokio::net::TcpListener::bind(&config.bind_addr).await?;
     tracing::info!("listening on http://{}", config.bind_addr);
-    axum::serve(
+    let (drained, drained_rx) = tokio::sync::oneshot::channel();
+    let serve = axum::serve(
         listener,
         app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
     )
-    .with_graceful_shutdown(shutdown_signal())
-    .await?;
+    .with_graceful_shutdown(shutdown_signal(hubs, drained));
+    // A stream of a run that outlived the drain would hold graceful shutdown open for minutes; past a short grace it is
+    // cut, and that run is carried on at the next start.
+    tokio::select! {
+        served = serve => served?,
+        () = async {
+            if drained_rx.await.is_ok() {
+                tokio::time::sleep(AFTER_DRAIN).await;
+            } else {
+                std::future::pending::<()>().await;
+            }
+        } => tracing::warn!("open connections were cut after the drain"),
+    }
     Ok(())
 }
+
+/// How long live assistant runs get to finish after a stop signal before the process exits anyway.
+const DRAIN_PATIENCE: std::time::Duration = std::time::Duration::from_secs(20);
+/// How long other open connections get after the drain.
+const AFTER_DRAIN: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// Header carrying the per-request correlation id, set by us if the caller
 /// (or an upstream proxy) didn't already supply one.
@@ -278,7 +299,40 @@ async fn seed_admin(pool: &sqlx::PgPool, config: &Config) -> Result<(), BoxError
     Ok(())
 }
 
-async fn shutdown_signal() {
-    let _ = tokio::signal::ctrl_c().await;
+/// Waits for Ctrl-C or, on Unix, SIGTERM (what `docker stop` and a deploy send), then stops the hubs taking new runs and
+/// gives the live ones a little time to end (plan §62 A3).
+async fn shutdown_signal(
+    hubs: (agent_runtime::hub::Hub, agent_runtime::hub::Hub),
+    drained: tokio::sync::oneshot::Sender<()>,
+) {
+    let interrupt = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    #[cfg(unix)]
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut signal) => {
+                signal.recv().await;
+            }
+            Err(_) => std::future::pending::<()>().await,
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+    tokio::select! {
+        () = interrupt => {}
+        () = terminate => {}
+    }
     tracing::info!("shutdown signal received, draining");
+    let (owner, guests) = hubs;
+    let (owner_left, guests_left) =
+        tokio::join!(owner.drain(DRAIN_PATIENCE), guests.drain(DRAIN_PATIENCE));
+    if owner_left + guests_left > 0 {
+        tracing::info!(
+            owner_left,
+            guests_left,
+            "runs still live after the drain; the next start carries the owner's on"
+        );
+    }
+    let _ = drained.send(());
 }

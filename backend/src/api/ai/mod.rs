@@ -117,8 +117,41 @@ pub struct SourceRef {
 /// Never fails the caller's request: an unconfigured/failing embedding
 /// provider degrades to "no site context", not a broken chat/suggest call —
 /// retrieval is an enhancement, not a dependency.
+/// The most of a request used to search the site: enough to find what it is about, and within every embedding
+/// provider's input limit however long the request is.
+const MAX_SEARCH_QUERY_CHARS: usize = 1_000;
+
+/// The start of `text`, at most `max` characters, cut on a character boundary.
+pub(in crate::api) fn leading_chars(text: &str, max: usize) -> &str {
+    text.char_indices()
+        .nth(max)
+        .map_or(text, |(end, _)| &text[..end])
+}
+
+/// The longest one request may wait for the model. The site sits behind Cloudflare, which
+/// gives up on a silent request after 100 s and answers 524 with no body, so the editor could only
+/// say "took too long". Answering first, with a sentence that says what happened, keeps the cause visible.
+const REQUEST_BUDGET: Duration = Duration::from_secs(85);
+
+/// Runs `work` and turns a missed [`REQUEST_BUDGET`] into an `AiProvider` error whose message the
+/// editor shows as it is.
+pub(in crate::api) async fn within_budget<T>(
+    budget: Duration,
+    work: impl std::future::Future<Output = Result<T, ApiError>>,
+) -> Result<T, ApiError> {
+    tokio::time::timeout(budget, work)
+        .await
+        .unwrap_or_else(|_| {
+            Err(ApiError::AiProvider(format!(
+                "The AI did not finish within {} seconds. Try a shorter selection, or ask again.",
+                budget.as_secs()
+            )))
+        })
+}
+
 async fn retrieve_context(pool: &PgPool, query: &str) -> (String, Vec<SourceRef>) {
-    if query.trim().is_empty() {
+    let query = leading_chars(query.trim(), MAX_SEARCH_QUERY_CHARS);
+    if query.is_empty() {
         return ("(no query to search against)".to_owned(), Vec::new());
     }
 
@@ -210,4 +243,56 @@ fn directive_reference() -> &'static str {
             render::catalogue::prompt_reference(render::catalogue::Scope::Content)
         )
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn instruction_limit_admits_the_limit_and_refuses_one_more() {
+        assert!(
+            check_max_len(
+                "instruction",
+                &"a".repeat(MAX_INSTRUCTION_LEN),
+                MAX_INSTRUCTION_LEN
+            )
+            .is_ok()
+        );
+        assert!(
+            check_max_len(
+                "instruction",
+                &"a".repeat(MAX_INSTRUCTION_LEN + 1),
+                MAX_INSTRUCTION_LEN
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn leading_chars_cuts_on_a_character_boundary() {
+        assert_eq!(leading_chars("héllo wörld", 5), "héllo");
+        assert_eq!(leading_chars("short", 80), "short");
+        assert_eq!(leading_chars("", 3), "");
+    }
+
+    #[tokio::test]
+    async fn a_missed_budget_says_how_long_it_waited() {
+        let slow = within_budget(Duration::from_millis(20), async {
+            tokio::time::sleep(Duration::from_secs(5)).await;
+            Ok::<_, ApiError>(())
+        })
+        .await;
+        match slow {
+            Err(ApiError::AiProvider(message)) => {
+                assert!(message.contains("did not finish within 0 seconds"))
+            }
+            _ => panic!("expected the budget error"),
+        }
+        assert!(
+            within_budget(Duration::from_secs(1), async { Ok::<_, ApiError>(1) })
+                .await
+                .is_ok()
+        );
+    }
 }

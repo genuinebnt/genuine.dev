@@ -1,0 +1,129 @@
+// Live AI flows through the real UI against a real provider (docs/AI-LIVE-FLOWS.md).
+// Not part of CI: it spends provider money and needs a running backend, `next dev`, a configured AI provider and a
+// long draft. Usage:
+//   BASE=http://localhost:3107 PASSPHRASE=... SLUG=wal-deep-dive POST_SLUG=<a published post> \
+//   NODE_PATH=$(npm root -g) CHROMIUM_PATH=/opt/pw-browsers/chromium node frontend/parity/live/ai-flows.mjs
+// Use `localhost`, not 127.0.0.1: `next dev` blocks its client scripts for another origin and the page never hydrates.
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+
+const BASE = process.env.BASE ?? "http://localhost:3107";
+const PASSPHRASE = process.env.PASSPHRASE ?? "";
+const SLUG = process.env.SLUG ?? "";
+const POST_SLUG = process.env.POST_SLUG ?? "";
+if (!PASSPHRASE || !SLUG || !POST_SLUG) {
+  console.error("Set PASSPHRASE, SLUG (a long draft) and POST_SLUG (a published post).");
+  process.exit(2);
+}
+
+const failures = [];
+const calls = [];
+const AI_API = /\/api\/(admin\/(ai|agent)|agent)\//;
+
+function watch(page, who) {
+  page.on("response", async (response) => {
+    const request = response.request();
+    if (!AI_API.test(response.url()) || request.method() === "GET") return;
+    const entry = `${who} ${response.status()} ${request.method()} ${new URL(response.url()).pathname}`;
+    calls.push(entry);
+    if (response.status() >= 400) {
+      const body = await response.text().catch(() => "");
+      failures.push(`${entry} ${body.slice(0, 160)}`);
+    }
+  });
+  page.on("pageerror", (error) => failures.push(`${who} page error: ${error.message.slice(0, 160)}`));
+}
+
+async function step(name, run) {
+  const before = calls.length;
+  try {
+    await run();
+  } catch (error) {
+    failures.push(`${name}: ${String(error.message).slice(0, 160)}`);
+  }
+  const made = calls.slice(before);
+  if (made.length === 0) failures.push(`${name}: no request was sent`);
+  console.log(`${made.length ? "ok  " : "FAIL"} ${name}: ${made.join(" | ") || "no request"}`);
+}
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ["--no-sandbox"] });
+const owner = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+watch(owner, "owner");
+await owner.goto(`${BASE}/admin/login`);
+await owner.fill("input[type=password], input[type=text]", PASSPHRASE);
+await owner.keyboard.press("Enter");
+await owner.waitForURL(/\/admin(?!\/login)/, { timeout: 20_000 });
+
+// Opening a post in the editor must not fail by itself: the cover picker asks the AI on open.
+await step("editor open (cover suggestion)", async () => {
+  await owner.goto(`${BASE}/admin/edit/${SLUG}`);
+  await owner.waitForSelector(".ProseMirror", { timeout: 60_000 });
+  await owner.waitForTimeout(6_000);
+});
+
+await owner.getByRole("tab", { name: /AI/ }).click();
+for (const chip of ["Suggest 3 titles", "Write the summary", "Posts to link", "Check the code claims", "Suggest an outline", "Tighten section", "Continue writing"]) {
+  await step(`AI tab: ${chip}`, async () => {
+    await owner.getByRole("button", { name: chip, exact: true }).first().click();
+    await owner.waitForTimeout(10_000);
+  });
+}
+
+const paragraph = () => owner.locator(".ProseMirror p", { hasText: process.env.PARAGRAPH ?? "A database promises" }).first();
+await step("selection tooltip: Shorten", async () => {
+  await owner.goto(`${BASE}/admin/edit/${SLUG}`);
+  await owner.waitForSelector(".ProseMirror", { timeout: 60_000 });
+  await paragraph().click({ clickCount: 3 });
+  await owner.locator(".ag-tip").getByRole("button", { name: /Shorten/ }).first().click();
+  await owner.waitForTimeout(10_000);
+});
+await step("selection tooltip: Ask", async () => {
+  await owner.goto(`${BASE}/admin/edit/${SLUG}`);
+  await owner.waitForSelector(".ProseMirror", { timeout: 60_000 });
+  await paragraph().click({ clickCount: 3 });
+  await owner.locator(".ag-tip").getByRole("button", { name: "Ask", exact: true }).click();
+  await owner.locator(".ag-tip input, .ag-tip textarea").first().fill("Is this accurate? Answer briefly.");
+  await owner.keyboard.press("Enter");
+  await owner.waitForSelector(".ed-aicard", { timeout: 60_000 });
+});
+
+await step("assistant page: short question", async () => {
+  await owner.goto(`${BASE}/admin/assistant`);
+  await owner.locator("textarea").first().fill("What did I write recently?");
+  await owner.keyboard.press("Control+Enter");
+  await owner.waitForTimeout(10_000);
+});
+await step("assistant page: 9,000-character paste", async () => {
+  await owner.locator("textarea").first().fill(`Check the technical claims in this text:\n\n${"A write-ahead log is appended before pages are flushed. ".repeat(170)}`);
+  await owner.keyboard.press("Control+Enter");
+  await owner.waitForTimeout(12_000);
+});
+await step("floating panel", async () => {
+  await owner.goto(`${BASE}/admin/analytics`);
+  await owner.locator(".ag-lch").first().click();
+  await owner.locator(".ag-fp textarea").first().fill("How many posts have I published? One sentence.");
+  await owner.keyboard.press("Control+Enter");
+  await owner.waitForTimeout(10_000);
+});
+
+const guest = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+watch(guest, "guest");
+await step("guest helper: Ask about this post", async () => {
+  await guest.goto(`${BASE}/writing/${POST_SLUG}`);
+  await guest.waitForTimeout(4_000);
+  const companion = guest.locator('button[aria-label="Reading companion"]').first();
+  if (!(await companion.isVisible())) await guest.locator('button[aria-label^="Reading tools"]').first().click();
+  await companion.click();
+  await guest.locator('input[placeholder="Ask about this post"], textarea[placeholder="Ask about this post"]').fill("What is the main idea? Two sentences.");
+  await guest.keyboard.press("Enter");
+  await guest.waitForTimeout(12_000);
+});
+
+await browser.close();
+if (failures.length) {
+  console.error(`\n${failures.length} failure(s):\n${failures.join("\n")}`);
+  process.exit(1);
+}
+console.log("\nAll live AI flows passed.");

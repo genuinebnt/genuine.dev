@@ -228,13 +228,19 @@ pub async fn suggest(
         max_tokens,
     };
 
-    let completed = ai::complete(&settings, ai_req).await?;
+    let completed = super::within_budget(super::REQUEST_BUDGET, async {
+        Ok(ai::complete(&settings, ai_req).await?)
+    })
+    .await?;
     let scope = match mode {
         SuggestMode::Generate => "at cursor",
         SuggestMode::EditSnippet => "selection",
         SuggestMode::EditWholeDocument => "whole draft",
     };
-    let label = format!("{} · {scope}", req.instruction.trim());
+    let label = format!(
+        "{} · {scope}",
+        super::leading_chars(req.instruction.trim(), 80)
+    );
     ai_usage::record(&pool, CallKind::Feature(feature), &label, &completed.usage).await;
     Ok(Json(SuggestOut {
         suggestion: completed.text,
