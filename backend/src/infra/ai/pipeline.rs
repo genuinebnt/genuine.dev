@@ -8,7 +8,7 @@ use tokio::sync::Mutex as AsyncMutex;
 use uuid::Uuid;
 
 use super::chunking::chunk_markdown;
-use super::embeddings::RigEmbeddingProvider;
+use super::embeddings::{RigEmbeddingProvider, rate_limit_pause, reindex_batch_size};
 use crate::app::ports::{AiUsage, EmbeddingProvider};
 use crate::domain::{Document, EmbeddingSettings};
 use crate::error::AppError;
@@ -66,15 +66,27 @@ pub async fn reembed_document(
     }
 
     let provider = RigEmbeddingProvider::new(settings.clone());
-    let embedded = provider.embed(chunks.clone()).await?;
+    let pending: Vec<PendingChunk> = chunks
+        .iter()
+        .map(|text| PendingChunk {
+            document_id: doc.id,
+            text: text.clone(),
+        })
+        .collect();
+    let mut vectors = Vec::with_capacity(chunks.len());
+    let mut usage = AiUsage::default();
+    for batch in pending.chunks(reindex_batch_size(settings)) {
+        let embedded = embed_batch(&provider, batch).await?;
+        add_usage(&mut usage, &embedded.usage);
+        vectors.extend(embedded.vectors);
+    }
     ai_usage::record(
         pool,
         CallKind::Embeddings,
         &format!("embed · {}", doc.title),
-        &embedded.usage,
+        &usage,
     )
     .await;
-    let vectors = embedded.vectors;
 
     let rows = chunks
         .into_iter()
@@ -95,10 +107,8 @@ struct PendingChunk {
     text: String,
 }
 
-/// How many chunks go into one embedding-provider call during a reindex.
-/// Bounds request size (some providers cap batch length/payload size)
-/// without giving up the benefit of batching at all.
-const REINDEX_BATCH_SIZE: usize = 100;
+/// A rate-limited batch is asked for again this many times before the group counts as failed.
+const REINDEX_RATE_LIMIT_RETRIES: usize = 4;
 
 /// How a reindex run ended.
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -122,6 +132,7 @@ pub async fn reembed_all(
     mut on_group: impl FnMut(&ReindexOutcome) -> bool,
 ) -> ReindexOutcome {
     let provider = RigEmbeddingProvider::new(settings.clone());
+    let batch_size = reindex_batch_size(settings);
     let mut outcome = ReindexOutcome::default();
     let mut group: Vec<&Document> = Vec::new();
     let mut pending: Vec<PendingChunk> = Vec::new();
@@ -137,7 +148,7 @@ pub async fn reembed_all(
         );
         group.push(doc);
         let last = index + 1 == documents.len();
-        if pending.len() < REINDEX_BATCH_SIZE && !last {
+        if pending.len() < batch_size && !last {
             continue;
         }
         embed_group(pool, settings, &provider, &group, &pending, &mut outcome).await;
@@ -150,6 +161,29 @@ pub async fn reembed_all(
     outcome
 }
 
+/// One provider call for `batch`, waiting out a per-minute rate limit (a free key has one)
+/// instead of failing every page in the group.
+async fn embed_batch(
+    provider: &RigEmbeddingProvider,
+    batch: &[PendingChunk],
+) -> Result<crate::app::ports::Embedded, AppError> {
+    let mut retries = 0;
+    loop {
+        let texts: Vec<String> = batch.iter().map(|c| c.text.clone()).collect();
+        match provider.embed(texts).await {
+            Err(err) if retries < REINDEX_RATE_LIMIT_RETRIES => match rate_limit_pause(&err) {
+                Some(pause) => {
+                    tracing::info!(?pause, "reindex: rate limited, waiting");
+                    retries += 1;
+                    tokio::time::sleep(pause).await;
+                }
+                None => return Err(err),
+            },
+            other => return other,
+        }
+    }
+}
+
 async fn embed_group(
     pool: &PgPool,
     settings: &EmbeddingSettings,
@@ -159,9 +193,8 @@ async fn embed_group(
     outcome: &mut ReindexOutcome,
 ) {
     let mut rows_by_document: HashMap<Uuid, Vec<EmbeddingRow>> = HashMap::new();
-    for batch in pending.chunks(REINDEX_BATCH_SIZE) {
-        let texts: Vec<String> = batch.iter().map(|c| c.text.clone()).collect();
-        match provider.embed(texts).await {
+    for batch in pending.chunks(reindex_batch_size(settings)) {
+        match embed_batch(provider, batch).await {
             Ok(embedded) => {
                 add_usage(&mut outcome.usage, &embedded.usage);
                 outcome.chunks += batch.len();

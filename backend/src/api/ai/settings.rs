@@ -165,7 +165,7 @@ pub async fn get_embedding_settings(
     _user: AuthUser,
     State(pool): State<PgPool>,
 ) -> Result<Json<EmbeddingSettingsView>, ApiError> {
-    let settings = ai::embeddings::load_settings(&pool).await;
+    let settings = ai::embeddings::load_stored_settings(&pool).await;
     Ok(Json((&settings).into()))
 }
 
@@ -187,7 +187,7 @@ pub async fn put_embedding_settings(
     let api_key = match req.api_key {
         Some(key) if !key.trim().is_empty() => Some(key),
         Some(_) => None,
-        None => ai::embeddings::load_settings(&pool).await.api_key,
+        None => ai::embeddings::load_stored_settings(&pool).await.api_key,
     };
 
     let settings = EmbeddingSettings {
