@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import AssistantChat from "./AssistantChat";
 import { useAssistantThread } from "./AssistantProvider";
 
@@ -16,6 +17,9 @@ export default function Assistant() {
             </button>
             <b className="ttl">{thread?.title ?? "New chat"}</b>
             <span className="sp" />
+            <Link className="hbtn" href="/admin/assistant/memory">
+              Memory
+            </Link>
             <span className="ag-cnt">Reads your published posts. It cannot change, publish or send anything.</span>
             <button type="button" className="hbtn go" onClick={newChat} disabled={busy || turns.length === 0}>
               New chat

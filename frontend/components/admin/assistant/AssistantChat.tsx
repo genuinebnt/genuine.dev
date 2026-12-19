@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { RunView } from "../../../lib/agent/reducer";
 import { useAssistantThread } from "./AssistantProvider";
+import { describeCall } from "../../../lib/agent/memory";
 import ThreadList from "./ThreadList";
 import type { Turn } from "./useAssistant";
 
@@ -76,19 +77,23 @@ function Bot({ turn, onRetry, onDecide }: { turn: Extract<Turn, { role: "bot" }>
         )}
         {view.pending
           .filter((item) => item.kind === "owner")
-          .map((item) => (
-            <div className="ag-prop" key={item.call.id}>
-              <div className="ph">
-                <span className="tp" style={{ ["--c" as string]: "var(--vio)" }}>needs your yes</span>
-                <span className="sp" />
-                <span>{item.call.tool}</span>
+          .map((item) => {
+            const said = describeCall(item.call);
+            return (
+              <div className="ag-prop" key={item.call.id}>
+                <div className="ph">
+                  <span className="tp" style={{ ["--c" as string]: "var(--vio)" }}>{said.title}</span>
+                  <span className="sp" />
+                  <span>{item.call.tool}</span>
+                </div>
+                {said.detail && item.call.tool !== said.detail && <p className="quote">{said.detail}</p>}
+                <div className="ag-tw">
+                  <button className="k-btn xs go" type="button" onClick={() => onDecide(item.call.id, true)}>{said.allow}</button>
+                  <button className="k-btn xs" type="button" onClick={() => onDecide(item.call.id, false)}>{said.refuse}</button>
+                </div>
               </div>
-              <div className="ag-tw">
-                <button className="k-btn xs go" type="button" onClick={() => onDecide(item.call.id, true)}>Allow</button>
-                <button className="k-btn xs" type="button" onClick={() => onDecide(item.call.id, false)}>Refuse</button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         {view.denied.length > 0 && (
           <p className="ag-cnt">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>
         )}

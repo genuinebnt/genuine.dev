@@ -118,6 +118,7 @@
 .ag-cb{position:relative}
 .ag-cb .hd .hbtn{height:28px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;background:transparent;font:600 12px var(--sans);color:var(--mut);cursor:pointer}
 .ag-cb .hd .hbtn:hover:not(:disabled){background:var(--raise);color:var(--fg)}
+.ag-cb .hd a.hbtn{display:inline-flex;align-items:center;text-decoration:none}
 .ag-cb .hd .hbtn:disabled{opacity:.45;cursor:not-allowed}
 .ag-cb .hd .hbtn.go{background:var(--vio);border-color:var(--vio);color:var(--on-acc)}
 .ag-cb .hd .ttl,.ag-fp .gh .ttl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -153,3 +154,30 @@
 @media (hover:none){.ag-hl .row .acts{display:flex}}
 // Beside the list, not under it, when the chat is wide enough for both.
 @media (min-width: 900px) { .ag-cb.hist:not(.bare) > .fd, .ag-cb.hist:not(.bare) > .cmp { margin-left: 340px; } }
+
+// Memory (board "Assistant · memory"): a plain list over a one-note composer.
+.ag-mem{display:grid;gap:14px;align-content:start;max-width:820px;margin:0 auto;padding-bottom:40px}
+.ag-mem .mh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ag-mem .mh h2{margin:0;font-size:26px;font-weight:800;letter-spacing:-.03em;color:var(--fg)}
+.ag-mem .mh p{margin:4px 0 0;font-size:13.5px;line-height:1.6;color:var(--mut)}
+.ag-mem .add{display:grid;gap:8px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
+.ag-mem .add textarea{width:100%;min-height:64px;padding:0;border:0;background:transparent;resize:none;outline:0;font:400 14px/1.6 var(--sans);color:var(--fg)}
+.ag-mem .add .tb{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--mut)}
+.ag-mem .add .tb label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.ag-mem .add .tb .sp,.ag-mem .meta .sp{flex:1}
+.ag-mem .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ag-mem .bar > :first-child{flex:1;min-width:200px}
+.ag-mem .tabs{display:flex;gap:4px}
+.ag-mem .tabs button{height:28px;padding:0 12px;border:0;border-radius:6px;background:transparent;font:600 11.5px var(--mono);color:var(--dim);cursor:pointer}
+.ag-mem .tabs button.on{background:color-mix(in oklab,var(--vio) 12%,transparent);color:var(--vio)}
+.ag-mem .err{margin:0;padding:8px 12px;border-radius:8px;background:color-mix(in oklab,var(--bad) 10%,transparent);font-size:13px;color:var(--bad)}
+.ag-mem .list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ag-mem .list li{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
+.ag-mem .list li.pin{border-color:color-mix(in oklab,var(--vio) 40%,var(--line2))}
+.ag-mem .list li.none{border-style:dashed;color:var(--dim);font-size:13px}
+.ag-mem .list p{margin:0;font-size:14px;line-height:1.6;color:var(--fg);overflow-wrap:anywhere}
+.ag-mem .list .edit{width:100%;min-height:56px;padding:8px 10px;border:1px solid var(--vio);border-radius:8px;background:var(--panel);font:400 14px/1.6 var(--sans);color:var(--fg);resize:vertical;outline:0}
+.ag-mem .meta{display:flex;align-items:center;gap:10px;font:500 11px var(--mono);color:var(--dim)}
+.ag-mem .meta button{border:0;background:transparent;font:600 11.5px var(--sans);color:var(--mut);cursor:pointer}
+.ag-mem .meta button:hover{color:var(--fg)}
+.ag-prop .quote{margin:0;padding:8px 10px;border-left:2px solid var(--vio);background:var(--raise);border-radius:0 8px 8px 0;font-size:13.5px;line-height:1.55;color:var(--fg);overflow-wrap:anywhere}

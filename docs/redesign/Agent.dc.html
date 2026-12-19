@@ -377,6 +377,33 @@
 .ag-hist-pg .mid p{margin:0;font-size:14px;color:var(--mut)}
 .ag-hist-sm{width:340px;height:420px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .ag-hist-sm .ag-hl{width:100%}
+
+/* memory */
+.ag-mem{display:grid;gap:14px;align-content:start;max-width:820px;padding:4px 0}
+.ag-mem .mh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ag-mem .mh h2{margin:0;font-size:26px;font-weight:800;letter-spacing:-.03em;color:var(--fg)}
+.ag-mem .mh p{margin:4px 0 0;font-size:13.5px;line-height:1.6;color:var(--mut)}
+.ag-mem .add{display:grid;gap:8px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
+.ag-mem .add textarea{width:100%;min-height:64px;padding:0;border:0;background:transparent;resize:none;outline:0;font:400 14px/1.6 var(--sans);color:var(--fg)}
+.ag-mem .add .tb{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--mut)}
+.ag-mem .add .tb label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.ag-mem .add .tb .sp,.ag-mem .meta .sp{flex:1}
+.ag-mem .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ag-mem .bar > :first-child{flex:1;min-width:200px}
+.ag-mem .tabs{display:flex;gap:4px}
+.ag-mem .tabs button{height:28px;padding:0 12px;border:0;border-radius:6px;background:transparent;font:600 11.5px var(--mono);color:var(--dim);cursor:pointer}
+.ag-mem .tabs button.on{background:color-mix(in oklab,var(--vio) 12%,transparent);color:var(--vio)}
+.ag-mem .err{margin:0;padding:8px 12px;border-radius:8px;background:color-mix(in oklab,var(--bad) 10%,transparent);font-size:13px;color:var(--bad)}
+.ag-mem .list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ag-mem .list li{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
+.ag-mem .list li.pin{border-color:color-mix(in oklab,var(--vio) 40%,var(--line2))}
+.ag-mem .list li.none{border-style:dashed;color:var(--dim);font-size:13px}
+.ag-mem .list p{margin:0;font-size:14px;line-height:1.6;color:var(--fg);overflow-wrap:anywhere}
+.ag-mem .list .edit{width:100%;min-height:56px;padding:8px 10px;border:1px solid var(--vio);border-radius:8px;background:var(--panel);font:400 14px/1.6 var(--sans);color:var(--fg);resize:vertical;outline:0}
+.ag-mem .meta{display:flex;align-items:center;gap:10px;font:500 11px var(--mono);color:var(--dim)}
+.ag-mem .meta button{border:0;background:transparent;font:600 11.5px var(--sans);color:var(--mut);cursor:pointer}
+.ag-mem .meta button:hover{color:var(--fg)}
+.ag-prop .quote{margin:0;padding:8px 10px;border-left:2px solid var(--vio);background:var(--raise);border-radius:0 8px 8px 0;font-size:13.5px;line-height:1.55;color:var(--fg);overflow-wrap:anywhere}
 .ag-cb.ph{height:780px;border-radius:30px;width:300px}
 .ag-cb.ph .hd{height:48px;padding:0 14px}
 .ag-cb.ph .col,.ag-cb.ph .box{width:calc(100% - 24px)}
@@ -1726,6 +1753,28 @@ let next = pack(ptr, tag.wrapping_add(1));</pre></div>
     <div class="ag-cbs" style="grid-template-columns:340px 340px;gap:24px;align-items:start">
       <div class="ag-hist-sm"><div class="ag-hl"><div class="top"><input type="search" placeholder="Search conversations" aria-label="Search conversations"><button class="new" type="button">New chat</button></div><div class="tabs"><button class="on" type="button">Chats</button><button type="button">Archived</button></div><div class="undo"><span>Archived “Cover ideas for the ABA post”</span><button type="button">Undo</button></div><div class="rows"><h5>Today</h5><div class="row"><button class="open" type="button"><b>What did I publish recently?</b><small>1 turn · 9:02 AM</small></button></div><p class="none">Nothing else yet. Ask something and it will be kept here.</p></div></div></div>
       <ul class="nt"><li><b>Panel and phone:</b> the same list fills the panel under its header (☰) and replaces the chat on a phone; picking one closes the list.</li><li><b>Empty:</b> “No conversations yet. Ask something and it will be kept here.” <b>No match:</b> “Nothing matches “…”.”</li><li>A conversation cannot be switched while a run is going; Stop it first. Open and New chat are disabled with the run, so the answer arrives where it was asked.</li><li>Not drawn yet: branches (‹ 2/3 ›), export, filter by post, delete with Trash (Library, §54).</li></ul>
+    </div>
+  </section>
+
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assistant · memory</div>
+    <h3>What it remembers, and the yes before it does</h3>
+    <p class="why"><b>The assistant can suggest a note; nothing is kept until you press Remember on the card in the chat.</b> The Memory page lists what is kept, with how often each note was used. You can add a note by hand, edit it, pin it as “always” (shown on every request), or move it to Trash, which only hides it from the assistant. Notes are one or two sentences, 500 characters at most, and never change what the assistant is allowed to do.</p>
+    <div class="ag-cbs" style="grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start">
+      <div class="ag-mem">
+        <div class="mh"><div><h2>Memory</h2><p>Short notes the assistant takes into account in every conversation. It can only suggest one; nothing is kept until you allow it.</p></div><button class="k-btn xs" type="button">← Assistant</button></div>
+        <div class="add"><textarea aria-label="New memory" placeholder="Add a note, for example: I prefer short posts with one diagram"></textarea><div class="tb"><span class="k-check"><span class="k-box"></span>Always show it to the assistant</span><span class="sp"></span><span class="ag-cnt">0 / 500</span><button class="k-btn xs go" type="button" disabled>Remember</button></div></div>
+        <div class="bar"><input type="search" aria-label="Search memories" placeholder="Search memories" style="height:34px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);color:var(--fg)"><div class="tabs"><button class="on" type="button">Remembered</button><button type="button">Trash</button></div></div>
+        <ul class="list">
+          <li class="pin"><p>Always answer in British English, and keep paragraphs short.</p><div class="meta"><span class="tp" style="--c: var(--vio)">always</span><span>12 uses · last today</span><span class="sp"></span><button type="button">Edit</button><button type="button">Unpin</button><button type="button">Move to trash</button></div></li>
+          <li><p>Cover images use the teal palette; no stock photos.</p><div class="meta"><span>3 uses · last 2 days ago</span><span class="sp"></span><button type="button">Edit</button><button type="button">Pin as always</button><button type="button">Move to trash</button></div></li>
+          <li><p>Series parts end with a short recap and a link to the next part.</p><div class="meta"><span>not used yet</span><span class="sp"></span><button type="button">Edit</button><button type="button">Pin as always</button><button type="button">Move to trash</button></div></li>
+        </ul>
+      </div>
+      <div style="display:grid;gap:12px">
+        <div class="ag-prop"><div class="ph"><span class="tp" style="--c: var(--vio)">Remember this</span><span class="sp"></span><span>memory.remember</span></div><p class="quote">Avoid the word “leverage” in posts.</p><div class="ag-tw"><button class="k-btn xs go" type="button">Remember</button><button class="k-btn xs" type="button">Not now</button></div></div>
+        <ul class="nt"><li><b>In the chat:</b> the card shows the exact note. Remember keeps it; Not now keeps nothing and the assistant is told you declined.</li><li><b>Empty:</b> “Nothing remembered yet. Ask the assistant to remember something, or add a note above.”</li><li>The same note is not kept twice. Trash is kept for 30 days; the clean-up that removes it for good is not built yet.</li><li>Not drawn yet: scopes per post or series, the clean-up wizard (duplicates, contradictions, stale), “why was this recalled”, Forget by scope (§54).</li></ul>
+      </div>
     </div>
   </section>
 

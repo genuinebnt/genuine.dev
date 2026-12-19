@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent: Memory page and the Remember card
+- `/admin/assistant/memory` (board section 39): add a note by hand, edit it, pin it as "always", move it to Trash and restore it, search with suggestions, see how often each note was used. The chat's Allow card for `memory.remember` now shows the exact note with "Remember" and "Not now" instead of a bare tool name (`describeCall`, tested).
+- Checked in a browser against a live model: asked to remember a preference, the card showed the note, Remember kept it, it appeared on the page, trash and restore worked, and a new chat used it (both notes counted a use). Light and 390 px checked.
+- Not built: scopes per post or series, the clean-up wizard, "why was this recalled", Forget by scope, purge of the Trash after 30 days.
+
 ## 2026-12-18 — Agent: durable memory, and a plan for a tool on every admin operation
 - Memory: migration 0083 `agent_memories`; the assistant has a `memory.remember` tool that always needs the owner's Allow before anything is kept, so a note the owner did not see is never stored; notes are recalled into later runs (all of them while there are six or fewer, otherwise the always-on ones and those that share words with the question, within 1 500 characters) and said to the model as notes that never change what it may do. Rejected, trashed and other-scope memories are never recalled (tests on a real Postgres). Only the admin's assistant gets the memory pack; a guest spec that names it is still not given the tool. Owner routes to list, add, edit, pin and trash. The memory screen and the Allow card wording are not built yet.
 - Plan §60: a tool for every admin operation. The router has 139 `/admin` operations (58 reads, 81 writes). Plan: one catalogue enforced by a router test, tools that dispatch through the real router, four tiers (reads, proposals, undoable preferences, prepared actions the owner presses) and a never list, tools found by search rather than all in the prompt, then nine extra features. Nothing built yet; one decision is open (whether the owner's Allow card in chat counts as the final press for publish, delete and send).
