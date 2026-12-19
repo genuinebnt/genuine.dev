@@ -38,6 +38,7 @@ fn host() -> HostBindings {
         max_tier: Tier::T1,
         max_effect: EffectClass::Propose,
         limits: agent_core::Limits::default(),
+        quota: agent_domain::Quota::default(),
     };
     let mut host = HostBindings::new(Arc::new(Fixed), [("admin".to_owned(), caps)].into());
     host.read_prefixes = vec!["/notes".into()];
@@ -78,7 +79,7 @@ fn one_tool_call_through_the_dispatch_port(bencher: divan::Bencher) {
     let domain = DomainContract::from_json(&contract_with(1))
         .and_then(|contract| contract.assemble(&host()))
         .expect("assembles");
-    let tool = domain.tools[0].clone();
+    let tool = domain.tools_for("admin")[0].clone();
     let runtime = tokio::runtime::Builder::new_current_thread()
         .build()
         .expect("runtime");
@@ -94,4 +95,31 @@ fn one_tool_call_through_the_dispatch_port(bencher: divan::Bencher) {
             ))
             .expect("answers")
     });
+}
+
+#[divan::bench]
+fn one_cached_call(bencher: divan::Bencher) {
+    let mut value: Value = serde_json::from_str(&contract_with(1)).expect("json");
+    value["tools"][0]["cache"] = json!({ "ttl_seconds": 3600 });
+    let domain = DomainContract::from_json(&value.to_string())
+        .and_then(|contract| contract.assemble(&host()))
+        .expect("assembles");
+    let tool = domain.tools_for("admin")[0].clone();
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .expect("runtime");
+    let call = |tool: &Arc<dyn agent_ports::Tool>| {
+        runtime
+            .block_on(tool.call(
+                ToolContext {
+                    run: agent_core::RunId(uuid::Uuid::nil()),
+                    call: CallId::new("c1").expect("id"),
+                    idempotency_key: String::new(),
+                },
+                json!({ "id": "groceries" }),
+            ))
+            .expect("answers")
+    };
+    call(&tool);
+    bencher.bench_local(|| call(black_box(&tool)));
 }

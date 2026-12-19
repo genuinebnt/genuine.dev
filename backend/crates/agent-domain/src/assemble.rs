@@ -12,14 +12,63 @@ use agent_spec::skill::Skill;
 
 use crate::access::{self, Kind};
 use crate::bind;
+use crate::cache::{CachedTool, ToolCache};
 use crate::connect;
 use crate::files::{self, FileText};
+use crate::reload;
 use crate::{
     AgentDecl, Binding, ConnectorKind, DEFAULT_OUTPUT_CAP, DEFAULT_TIMEOUT_MS, Domain,
-    DomainContract, DomainError, HostBindings, Loaded,
+    DomainContract, DomainError, HostBindings, HostTool, Loaded, ToolDecl,
     bind::{ClientTool, EndpointTool, Target, template_params},
     check_endpoint,
 };
+
+/// A tool as built, before it is handed to each audience that may use it.
+enum Built {
+    /// One instance every audience shares: a host tool or a client tool, which send nothing through the dispatch port.
+    Shared(Arc<dyn Tool>),
+    /// A data-driven tool, built again for each audience so its requests carry that audience.
+    PerAudience(Box<EndpointTool>),
+}
+
+impl Built {
+    fn for_audience(&self, audience: &str) -> Arc<dyn Tool> {
+        match self {
+            Self::Shared(tool) => tool.clone(),
+            Self::PerAudience(tool) => Arc::new(EndpointTool {
+                audience: audience.to_owned(),
+                ..(**tool).clone()
+            }),
+        }
+    }
+}
+
+/// What the contract allows a tool's cache to be.
+fn check_cache(decl: &ToolDecl, problems: &mut Vec<String>) {
+    let Some(policy) = &decl.cache else { return };
+    let name = &decl.name;
+    if !(1..=86_400).contains(&policy.ttl_seconds) {
+        problems.push(format!("{name}: cache ttl_seconds must be from 1 to 86400"));
+    }
+    if policy.max_entries == Some(0) || policy.max_entries > Some(10_000) {
+        problems.push(format!("{name}: cache max_entries must be from 1 to 10000"));
+    }
+    let reads = match (&decl.bind, decl.effect) {
+        (Binding::Client { .. } | Binding::Mcp { .. }, _) => false,
+        (Binding::Connector { verb, .. }, EffectClass::External) => *verb == bind::Verb::Read,
+        (_, effect) => effect == EffectClass::Read,
+    };
+    if !reads {
+        problems.push(format!(
+            "{name}: only a tool that reads can be cached; a proposal, a browser action, an MCP call or a write is always run"
+        ));
+    }
+    if decl.requires_owner {
+        problems.push(format!(
+            "{name}: a tool that needs the owner's yes cannot be cached"
+        ));
+    }
+}
 
 /// One skill or prompt text on its way to being checked.
 struct Piece {
@@ -89,12 +138,18 @@ impl DomainContract {
         connect::check_runs(self, &limits, &mut problems);
 
         // Tools.
-        let host_tools: BTreeMap<String, Arc<dyn Tool>> = host
+        let host_tools: BTreeMap<String, &HostTool> = host
             .host_tools
             .iter()
-            .map(|tool| (tool.descriptor().name.to_string(), tool.clone()))
+            .map(|granted| (granted.tool.descriptor().name.to_string(), granted))
             .collect();
-        let mut tools: Vec<Arc<dyn Tool>> = Vec::new();
+        let mut foreign_audiences = host.other_tools.clone();
+        for (name, granted) in &host_tools {
+            foreign_audiences.insert(name.clone(), granted.audiences.clone());
+        }
+        let mut tools_by_audience: BTreeMap<String, Vec<Arc<dyn Tool>>> = BTreeMap::new();
+        let mut fingerprints = reload::Fingerprints::default();
+        let mut caches = Vec::new();
         let mut pack_tools = Vec::new();
         let mut tool_audiences: BTreeMap<ToolName, BTreeSet<String>> = BTreeMap::new();
         for decl in &self.tools {
@@ -134,6 +189,22 @@ impl DomainContract {
                     ));
                 }
             }
+            check_cache(decl, &mut problems);
+            if !matches!(decl.bind, Binding::Host) {
+                if decl.description.trim().is_empty() {
+                    problems.push(format!(
+                        "{name}: needs a description, which the model reads when choosing"
+                    ));
+                }
+                if decl
+                    .input_schema
+                    .get("type")
+                    .and_then(serde_json::Value::as_str)
+                    != Some("object")
+                {
+                    problems.push(format!("{name}: the input schema must have type object"));
+                }
+            }
             let descriptor = |site| ToolDescriptor {
                 name: decl.name.clone(),
                 description: decl.description.clone(),
@@ -149,16 +220,28 @@ impl DomainContract {
                 },
                 requires_owner: decl.requires_owner,
             };
-            let built: Option<Arc<dyn Tool>> = match &decl.bind {
-                Binding::Host => {
-                    let found = host_tools.get(&name).cloned();
-                    if found.is_none() {
+            let endpoint = |verb, path: &str, query: &[String], target| EndpointTool {
+                audience: String::new(),
+                descriptor: descriptor(Site::Server),
+                verb,
+                path: path.to_owned(),
+                query: query.to_vec(),
+                dispatch: host.dispatch.clone(),
+                target,
+            };
+            let built: Option<Built> = match &decl.bind {
+                Binding::Host => match host_tools.get(&name) {
+                    None => {
                         problems.push(format!(
                             "{name}: bound to the host, which has no tool of that name"
                         ));
+                        None
                     }
-                    found
-                }
+                    Some(granted) => {
+                        check_host_tool(decl, granted, &mut problems);
+                        Some(Built::Shared(granted.tool.clone()))
+                    }
+                },
                 Binding::Connector {
                     connector,
                     verb,
@@ -168,12 +251,10 @@ impl DomainContract {
                     let found = connectors.get(connector.as_str());
                     match found {
                         Some(c) if c.kind == ConnectorKind::Http => {
-                            if !c
-                                .allow_paths
-                                .iter()
-                                .any(|prefix| path.starts_with(prefix.as_str()))
-                                || path.contains("..")
-                            {
+                            if let Some(problem) = bind::path_problem(path) {
+                                problems.push(format!("{name}: path `{path}` {problem}"));
+                            }
+                            if !c.allow_paths.iter().any(|prefix| bind::under(prefix, path)) {
                                 problems.push(format!("{name}: path `{path}` is not under one of connector `{connector}`'s allow_paths"));
                             }
                             connect::check_outside(decl, c, &mut problems);
@@ -195,20 +276,23 @@ impl DomainContract {
                             problems.push(format!("{name}: there is no connector `{connector}`"))
                         }
                     }
-                    Some(Arc::new(EndpointTool {
-                        descriptor: descriptor(Site::Server),
-                        verb: *verb,
-                        path: path.clone(),
-                        query: query.clone(),
-                        dispatch: host.dispatch.clone(),
-                        target: Target::Connector(connector.clone()),
-                    }) as Arc<dyn Tool>)
+                    Some(Built::PerAudience(Box::new(endpoint(
+                        *verb,
+                        path,
+                        query,
+                        Target::Connector(connector.clone()),
+                    ))))
                 }
                 Binding::Mcp { connector, tool } => {
                     match connectors.get(connector.as_str()) {
                         Some(c) if c.kind == ConnectorKind::Mcp => {
-                            if !c.pinned_tools.iter().any(|pinned| pinned.name == *tool) {
-                                problems.push(format!("{name}: `{tool}` is not one of connector `{connector}`'s pinned tools"));
+                            match c.pinned_tools.iter().find(|pinned| pinned.name == *tool) {
+                                None => problems.push(format!("{name}: `{tool}` is not one of connector `{connector}`'s pinned tools")),
+                                Some(pinned) if !pinned.approves(&decl.input_schema) => problems.push(format!(
+                                    "{name}: its input_schema hashes to {}, not the {} pinned for `{tool}`; the model must see the schema that was approved",
+                                    crate::schema_sha256(&decl.input_schema), pinned.schema_sha256
+                                )),
+                                Some(_) => {}
                             }
                             connect::check_outside(decl, c, &mut problems);
                         }
@@ -219,17 +303,15 @@ impl DomainContract {
                             problems.push(format!("{name}: there is no connector `{connector}`"))
                         }
                     }
-                    Some(Arc::new(EndpointTool {
-                        descriptor: descriptor(Site::Server),
-                        verb: bind::Verb::Write,
-                        path: tool.clone(),
-                        query: Vec::new(),
-                        dispatch: host.dispatch.clone(),
-                        target: Target::Mcp {
+                    Some(Built::PerAudience(Box::new(endpoint(
+                        bind::Verb::Write,
+                        tool,
+                        &[],
+                        Target::Mcp {
                             connector: connector.clone(),
                             tool: tool.clone(),
                         },
-                    }) as Arc<dyn Tool>)
+                    ))))
                 }
                 Binding::Client { action } => {
                     if action.is_empty()
@@ -244,31 +326,43 @@ impl DomainContract {
                             "{name}: a client tool cannot reach outside the host"
                         ));
                     }
-                    Some(Arc::new(ClientTool {
+                    Some(Built::Shared(Arc::new(ClientTool {
                         descriptor: descriptor(Site::Client),
-                    }) as Arc<dyn Tool>)
+                    })))
                 }
                 Binding::Endpoint { verb, path, query } => {
                     if let Err(found) = check_endpoint(decl, *verb, path, query, host) {
                         problems.extend(found.into_iter().map(|p| format!("{name}: {p}")));
                     }
-                    Some(Arc::new(EndpointTool {
-                        descriptor: descriptor(Site::Server),
-                        verb: *verb,
-                        path: path.clone(),
-                        query: query.clone(),
-                        dispatch: host.dispatch.clone(),
-                        target: Target::Host,
-                    }) as Arc<dyn Tool>)
+                    Some(Built::PerAudience(Box::new(endpoint(
+                        *verb,
+                        path,
+                        query,
+                        Target::Host,
+                    ))))
                 }
             };
-            if let (Some(tool), true) = (built, problems.len() == before) {
-                tools.push(tool);
+            if let (Some(built), true) = (built, problems.len() == before) {
+                for audience in &open {
+                    let mut tool = built.for_audience(audience);
+                    if let Some(policy) = &decl.cache {
+                        let cache = Arc::new(ToolCache::new(policy, host.clock.clone()));
+                        caches.push((audience.clone(), decl.name.clone(), cache.clone()));
+                        tool = Arc::new(CachedTool { inner: tool, cache });
+                    }
+                    tools_by_audience
+                        .entry(audience.clone())
+                        .or_default()
+                        .push(tool);
+                }
                 pack_tools.push(PackTool {
                     name: decl.name.clone(),
                     tier: decl.tier,
                     effect: decl.effect,
                 });
+                fingerprints
+                    .tools
+                    .insert(name.clone(), reload::fingerprint(&(decl, &open)));
                 tool_audiences.insert(decl.name.clone(), open);
             }
         }
@@ -284,12 +378,7 @@ impl DomainContract {
         }
 
         // Skills and prompts: the same rule, listed audiences minus what the policy denies.
-        let mut registered: BTreeSet<String> = host.other_tools.clone();
-        registered.extend(
-            host.host_tools
-                .iter()
-                .map(|t| t.descriptor().name.to_string()),
-        );
+        let mut registered: BTreeSet<String> = foreign_audiences.keys().cloned().collect();
         registered.extend(self.tools.iter().map(|t| t.name.to_string()));
 
         let mut skill_pieces: Vec<Piece> = Vec::new();
@@ -352,10 +441,11 @@ impl DomainContract {
                 &format!("skill {}", skill.name),
             );
             for expected in &skill.tools {
-                let Ok(tool) = ToolName::new(expected) else {
-                    continue;
-                };
-                let Some(usable) = tool_audiences.get(&tool) else {
+                let usable = ToolName::new(expected)
+                    .ok()
+                    .and_then(|tool| tool_audiences.get(&tool))
+                    .or_else(|| foreign_audiences.get(expected));
+                let Some(usable) = usable else {
                     continue;
                 };
                 for audience in open.iter().filter(|a| !usable.contains(*a)) {
@@ -365,11 +455,15 @@ impl DomainContract {
                     ));
                 }
             }
+            fingerprints.skills.insert(
+                skill.name.clone(),
+                reload::fingerprint(&(&skill.version, &open)),
+            );
             skill_audiences.insert(skill.name.clone(), open);
             skills.push(skill);
         }
 
-        let provided: BTreeSet<&str> = host.placeholders.iter().map(String::as_str).collect();
+        let provided: BTreeSet<&str> = host.placeholders.keys().map(String::as_str).collect();
         let mut prompt_pieces: Vec<Piece> = Vec::new();
         for decl in &self.prompts {
             if decl.kind.contains('\n') {
@@ -405,6 +499,24 @@ impl DomainContract {
                         &mut problems,
                         &format!("prompt {}", piece.label),
                     );
+                    for audience in &open {
+                        for placeholder in segment.placeholders() {
+                            let granted = host
+                                .placeholders
+                                .get(placeholder)
+                                .is_some_and(|audiences| audiences.contains(audience));
+                            if !granted {
+                                problems.push(format!(
+                                    "prompt {}: uses {{{{{placeholder}}}}}, which the host does not fill for `{audience}`",
+                                    piece.label
+                                ));
+                            }
+                        }
+                    }
+                    fingerprints.prompts.insert(
+                        piece.label.clone(),
+                        reload::fingerprint(&(&segment.version, &open)),
+                    );
                     prompt_audiences.insert(piece.label.clone(), open);
                     prompts.push(segment);
                 }
@@ -417,24 +529,68 @@ impl DomainContract {
         }
 
         // Agents.
+        let mut agent_names = BTreeSet::new();
+        let mut role_audiences: BTreeMap<&str, &str> = BTreeMap::new();
         for decl in &self.agents {
+            let agent = &decl.spec;
+            if !agent_names.insert(agent.name.as_str()) {
+                problems.push(format!("agent {}: the name is used twice", agent.name));
+            }
+            // A host keys its policy table by role, so a role shared across audiences would let one audience's rules
+            // stand in for the other's.
+            match role_audiences.insert(agent.role.as_str(), decl.audience.as_str()) {
+                Some(other) if other != decl.audience => problems.push(format!(
+                    "agent {}: role `{}` is already used by an agent of audience `{other}`; give each audience its own roles",
+                    agent.name,
+                    agent.role.as_str()
+                )),
+                _ => {}
+            }
             check_agent(
                 decl,
                 host,
                 &limits,
                 &tool_audiences,
+                &foreign_audiences,
                 &skill_audiences,
                 &scopes,
                 &mut problems,
             );
         }
 
+        for decl in &self.agents {
+            fingerprints
+                .agents
+                .insert(decl.spec.name.clone(), reload::fingerprint(decl));
+        }
+        for connector in &self.connectors {
+            fingerprints
+                .connectors
+                .insert(connector.name.clone(), reload::fingerprint(connector));
+        }
+        fingerprints.settings =
+            reload::fingerprint(&(&self.policy, &self.memory, &self.runs, &self.needs));
+
+        // What each audience may use in a day: the host's ceiling, lowered by the contract's own quota.
+        let quotas = limits
+            .iter()
+            .map(|(audience, caps)| {
+                let own = self.runs.quota.get(audience).copied().unwrap_or_default();
+                (audience.clone(), caps.quota.tighter(own))
+            })
+            .collect();
+
         if problems.is_empty() {
             Ok(Domain {
                 name: self.domain.clone(),
                 version: self.version,
                 manifest,
-                tools,
+                tools_by_audience,
+                foreign_audiences,
+                policy: self.policy.clone(),
+                fingerprints,
+                quotas,
+                caches,
                 agents: self.agents.clone(),
                 skills,
                 prompts,
@@ -480,11 +636,70 @@ fn open_audiences(
     open
 }
 
+/// A `host` binding describes the host's tool as it is and can only narrow what the host grants it.
+fn check_host_tool(decl: &ToolDecl, granted: &HostTool, problems: &mut Vec<String>) {
+    let name = &decl.name;
+    let actual = granted.tool.descriptor();
+    if actual.effect != decl.effect {
+        problems.push(format!(
+            "{name}: declared with effect {:?}, but the host's tool has {:?}",
+            decl.effect, actual.effect
+        ));
+    }
+    if actual.requires_owner != decl.requires_owner {
+        problems.push(format!(
+            "{name}: requires_owner is {}, but the host's tool says {}",
+            decl.requires_owner, actual.requires_owner
+        ));
+    }
+    if !decl.description.is_empty() && decl.description != actual.description {
+        problems.push(format!(
+            "{name}: its description differs from the host tool's; leave it out to use the host's"
+        ));
+    }
+    if !decl.input_schema.is_null() && decl.input_schema != actual.input_schema {
+        problems.push(format!(
+            "{name}: its input_schema differs from the host tool's; leave it out to use the host's"
+        ));
+    }
+    for (field, declared, actual) in [
+        ("timeout_ms", decl.timeout_ms, actual.timeout_ms),
+        (
+            "output_cap_bytes",
+            decl.output_cap_bytes,
+            actual.output_cap_bytes,
+        ),
+    ] {
+        if declared.is_some_and(|declared| declared != actual) {
+            problems.push(format!(
+                "{name}: {field} is the host tool's own; leave it out"
+            ));
+        }
+    }
+    if decl.tier < granted.tier {
+        problems.push(format!(
+            "{name}: tier {:?} is below the {:?} the host gives it; a contract can only raise it",
+            decl.tier, granted.tier
+        ));
+    }
+    for audience in decl
+        .audiences
+        .iter()
+        .filter(|a| !granted.audiences.contains(*a))
+    {
+        problems.push(format!(
+            "{name}: open to `{audience}`, which the host does not give this tool"
+        ));
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn check_agent(
     decl: &AgentDecl,
     host: &HostBindings,
     limits: &BTreeMap<String, crate::AudienceCaps>,
     tool_audiences: &BTreeMap<ToolName, BTreeSet<String>>,
+    foreign_audiences: &BTreeMap<String, BTreeSet<String>>,
     skill_audiences: &BTreeMap<String, BTreeSet<String>>,
     scopes: &BTreeMap<String, &crate::MemoryScope>,
     problems: &mut Vec<String>,
@@ -505,11 +720,16 @@ fn check_agent(
         Some(_) => {}
     }
     for route in std::iter::once(&agent.route.primary).chain(&agent.route.fallback) {
-        if !host.routes.contains(route) {
-            problems.push(format!(
+        match host.routes.get(route) {
+            None => problems.push(format!(
                 "agent {}: model route `{route}` is not one the host defines",
                 agent.name
-            ));
+            )),
+            Some(granted) if !granted.contains(&decl.audience) => problems.push(format!(
+                "agent {}: model route `{route}` is not one the host lets `{}` use",
+                agent.name, decl.audience
+            )),
+            Some(_) => {}
         }
     }
     for scope in &agent.memory.read {
@@ -525,23 +745,41 @@ fn check_agent(
                     problems.push(format!("agent {}: may propose memories, but `{}` may not propose to scope `{scope}`", agent.name, decl.audience));
                 }
             }
-            None if host.memory_scopes.contains(scope) => {}
-            None => problems.push(format!(
-                "agent {}: reads memory scope `{scope}`, which neither the domain nor the host has",
-                agent.name
-            )),
+            None => match host.memory_scopes.get(scope) {
+                Some(granted) => {
+                    if !granted.read.contains(&decl.audience) {
+                        problems.push(format!(
+                            "agent {}: reads the host's memory scope `{scope}`, which the host does not let `{}` read",
+                            agent.name, decl.audience
+                        ));
+                    }
+                    if agent.memory.propose && !granted.propose.contains(&decl.audience) {
+                        problems.push(format!("agent {}: may propose memories, but the host does not let `{}` propose to scope `{scope}`", agent.name, decl.audience));
+                    }
+                }
+                None => problems.push(format!(
+                    "agent {}: reads memory scope `{scope}`, which neither the domain nor the host has",
+                    agent.name
+                )),
+            },
         }
     }
     // A tool or skill named outright is a request; one the audience may not have is a mistake in the contract, so it stops
     // the load. A tool that only comes with a pack is left out for that audience instead.
     for extra in &agent.tools_extra {
-        if let Some(open) = tool_audiences.get(extra)
-            && !open.contains(&decl.audience)
-        {
-            problems.push(format!(
+        let open = tool_audiences
+            .get(extra)
+            .or_else(|| foreign_audiences.get(extra.as_str()));
+        match open {
+            Some(open) if open.contains(&decl.audience) => {}
+            Some(_) => problems.push(format!(
                 "agent {}: asks for {extra}, which `{}` may not use",
                 agent.name, decl.audience
-            ));
+            )),
+            None => problems.push(format!(
+                "agent {}: asks for {extra}, which neither the domain nor the host offers",
+                agent.name
+            )),
         }
     }
     for skill in &agent.skills {
@@ -588,12 +826,15 @@ impl Domain {
         let mut spec =
             agent_pack::compile(&decl.spec, packs, &host).map_err(|error| error.to_string())?;
         let mut excluded = BTreeSet::new();
+        let policy = self.policy.audiences.get(&decl.audience);
         for tool in spec.role_policy.allowed_tools.clone() {
-            if self
+            // Default deny: a tool from outside the contract is kept only if the host grants it to this audience.
+            let open = self
                 .tool_audiences
                 .get(&tool)
-                .is_some_and(|open| !open.contains(&decl.audience))
-            {
+                .or_else(|| self.foreign_audiences.get(tool.as_str()))
+                .is_some_and(|open| open.contains(&decl.audience));
+            if !open || !access::permitted(policy, Kind::Tool, tool.as_str()) {
                 spec.role_policy.allowed_tools.remove(&tool);
                 excluded.insert(tool);
             }
@@ -605,16 +846,44 @@ impl Domain {
         })
     }
 
-    /// The tools `audience` may use.
-    pub fn tools_for<'a>(
-        &'a self,
-        audience: &'a str,
-    ) -> impl Iterator<Item = &'a Arc<dyn Tool>> + 'a {
-        self.tools.iter().filter(move |tool| {
-            self.tool_audiences
-                .get(&tool.descriptor().name)
-                .is_some_and(|open| open.contains(audience))
-        })
+    /// What the cache of `tool` for `audience` has done, or `None` when that tool has no cache for that audience.
+    pub fn cache_stats(&self, audience: &str, tool: &str) -> Option<crate::CacheStats> {
+        self.caches
+            .iter()
+            .find(|(a, t, _)| a == audience && t.as_str() == tool)
+            .map(|(_, _, cache)| cache.stats())
+    }
+
+    /// What `audience` may use in a day: the host's ceiling lowered by the contract's quota. Unlimited for an audience
+    /// the host does not serve, which has no tools to spend it on.
+    pub fn quota_for(&self, audience: &str) -> crate::Quota {
+        self.quotas.get(audience).copied().unwrap_or_default()
+    }
+
+    /// The tools to register in `audience`'s hub, and only those: each one built for that audience, so its requests
+    /// carry it. Empty for an audience with none.
+    pub fn tools_for(&self, audience: &str) -> &[Arc<dyn Tool>] {
+        self.tools_by_audience
+            .get(audience)
+            .map_or(&[], Vec::as_slice)
+    }
+
+    /// The pack manifest of the tools `audience` may use, to compose and check against that audience's registry.
+    pub fn manifest_for(&self, audience: &str) -> PackManifest {
+        PackManifest {
+            tools: self
+                .manifest
+                .tools
+                .iter()
+                .filter(|tool| {
+                    self.tool_audiences
+                        .get(&tool.name)
+                        .is_some_and(|open| open.contains(audience))
+                })
+                .cloned()
+                .collect(),
+            ..self.manifest.clone()
+        }
     }
 
     /// The skills `audience` may load.

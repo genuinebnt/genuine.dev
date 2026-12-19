@@ -12,8 +12,10 @@
 mod access;
 mod assemble;
 mod bind;
+mod cache;
 mod connect;
 mod files;
+mod reload;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -29,10 +31,34 @@ use serde_json::Value;
 
 pub use assemble::CompiledAgent;
 pub use bind::{Binding, Dispatch, Request, Response, Target, Verb};
+pub use cache::{CacheStats, MonotonicClock};
 pub use files::{FileText, Files, Grant, InMemoryFiles, Include, Loaded};
+pub use reload::{Changes, DomainDiff, DomainHandle};
 
-/// The contract format this crate reads.
-pub const FORMAT: &str = "agent-domain/1";
+/// The contract format this crate writes and reads: `agent-domain/<major>.<minor>`. A contract that leaves the minor out
+/// is `<major>.0`.
+pub const FORMAT: &str = "agent-domain/1.2";
+
+/// The newest format version this reader understands, as `(major, minor)`.
+///
+/// A minor version only adds optional parts, so a reader accepts every minor of its major up to its own and an older
+/// contract needs no change. A new major breaks the shape; the change that makes it adds a migration from the major
+/// before, in `from_json`, so contracts written for that one keep loading. There is none yet: major 1 is the first.
+pub const FORMAT_VERSION: (u32, u32) = (1, 2);
+
+/// Splits `agent-domain/1.1` (or `agent-domain/1`) into its major and minor.
+fn parse_format(format: &str) -> Result<(u32, u32), String> {
+    let version = format
+        .strip_prefix("agent-domain/")
+        .ok_or_else(|| format!("format is `{format}`; expected `agent-domain/<major>.<minor>`"))?;
+    let (major, minor) = version.split_once('.').unwrap_or((version, "0"));
+    match (major.parse::<u32>(), minor.parse::<u32>()) {
+        (Ok(major), Ok(minor)) => Ok((major, minor)),
+        _ => Err(format!(
+            "format is `{format}`; expected `agent-domain/<major>.<minor>`"
+        )),
+    }
+}
 
 pub(crate) const DEFAULT_TIMEOUT_MS: u32 = 15_000;
 pub(crate) const DEFAULT_OUTPUT_CAP: u32 = 16 * 1024;
@@ -44,13 +70,17 @@ pub(crate) const DEFAULT_OUTPUT_CAP: u32 = 16 * 1024;
 pub struct ToolDecl {
     /// `<domain>.<tool>`.
     pub name: ToolName,
-    /// One line the model reads when choosing.
+    /// One line the model reads when choosing. Required, except for a `host` tool, which has its own and uses it when this
+    /// is left out; when given, it must be the same text.
+    #[serde(default)]
     pub description: String,
     /// The rank it needs.
     pub tier: Tier,
     /// What it can do to the world.
     pub effect: EffectClass,
-    /// JSON Schema of its arguments.
+    /// JSON Schema of its arguments. Required, except for a `host` tool, which has its own and uses it when this is left
+    /// out; when given, it must be the same schema.
+    #[serde(default)]
     pub input_schema: Value,
     /// Where its work goes.
     pub bind: Binding,
@@ -75,6 +105,37 @@ pub struct ToolDecl {
     /// Capabilities this tool needs on top of the domain's, so a host without one can still run the rest.
     #[serde(default)]
     pub needs: Vec<String>,
+    /// How long its answers may be reused (format 1.2).
+    #[serde(default)]
+    pub cache: Option<CachePolicy>,
+}
+
+/// Whose calls may share a cached result.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum CacheScope {
+    /// Every run of the audience the tool was built for. Never across audiences: each has its own cache.
+    #[default]
+    Audience,
+    /// Only calls within one run, which stops a model that asks the same thing twice from paying twice.
+    Run,
+}
+
+/// How long a read's answer may be reused (format 1.2). Only a tool that reads can have one: a proposal or a call that
+/// needs the owner's yes is never served from memory, and a failed call is never kept.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct CachePolicy {
+    /// How long a result is reused, in seconds (1 to 86 400). The same arguments after that run the tool again.
+    pub ttl_seconds: u32,
+    /// Whose calls share a result. The audience's, when left out.
+    #[serde(default)]
+    pub scope: CacheScope,
+    /// The most results kept; the oldest goes first. 128 when left out.
+    #[serde(default)]
+    pub max_entries: Option<u32>,
 }
 
 /// An agent and the audience whose runs it serves.
@@ -154,6 +215,15 @@ pub enum ConnectorKind {
     Mcp,
 }
 
+/// The pin of a tool's input schema: SHA-256 of its canonical JSON (keys sorted, no whitespace), as 64 lower-case hex
+/// digits. The contract's pin, the tool's declared `input_schema` and the schema the server offers at connect time must
+/// all give the same value.
+pub fn schema_sha256(schema: &Value) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(agent_core::hash::canonical_json(schema).as_bytes());
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
 /// One MCP tool the contract accepts, with the hash of its schema when it was approved. A server that changes a tool's
 /// schema later disables it until the owner approves the new hash.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -164,6 +234,14 @@ pub struct PinnedTool {
     pub name: String,
     /// SHA-256 of its input schema, as 64 hex digits.
     pub schema_sha256: String,
+}
+
+impl PinnedTool {
+    /// Whether `server_schema`, as the MCP server offers it now, is the schema that was approved. A connector client calls
+    /// this when it lists the server's tools and leaves out every tool that fails.
+    pub fn approves(&self, server_schema: &Value) -> bool {
+        self.schema_sha256 == schema_sha256(server_schema)
+    }
 }
 
 /// An outside server a domain may reach. A tool bound to it can use only this server, within these limits, and only for
@@ -231,6 +309,97 @@ pub struct MemoryDecl {
     pub scopes: Vec<MemoryScope>,
 }
 
+/// What one audience may use in a day, and how fast it may call tools. A field left out is not limited by this contract.
+/// The host applies it in its admission step and may carry a ceiling of its own (see [`AudienceCaps::quota`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Quota {
+    /// The most runs started in a day.
+    #[serde(default)]
+    pub runs_per_day: Option<u32>,
+    /// The most tokens (input plus output) used in a day.
+    #[serde(default)]
+    pub tokens_per_day: Option<u64>,
+    /// The most that may be spent in a day, in millionths of a dollar.
+    #[serde(default)]
+    pub cost_micros_per_day: Option<u64>,
+    /// The most tool calls a minute, across the audience's runs.
+    #[serde(default)]
+    pub tool_calls_per_minute: Option<u32>,
+}
+
+impl Quota {
+    /// Whether no limit is set.
+    pub fn is_unlimited(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// The tighter of two quotas, field by field: a limit that only one side sets stands.
+    pub fn tighter(self, other: Self) -> Self {
+        fn lower<T: Ord>(a: Option<T>, b: Option<T>) -> Option<T> {
+            match (a, b) {
+                (Some(a), Some(b)) => Some(a.min(b)),
+                (a, b) => a.or(b),
+            }
+        }
+        Self {
+            runs_per_day: lower(self.runs_per_day, other.runs_per_day),
+            tokens_per_day: lower(self.tokens_per_day, other.tokens_per_day),
+            cost_micros_per_day: lower(self.cost_micros_per_day, other.cost_micros_per_day),
+            tool_calls_per_minute: lower(self.tool_calls_per_minute, other.tool_calls_per_minute),
+        }
+    }
+
+    /// Names of the fields where `self` sets a limit looser than `ceiling`'s (or sets none where the ceiling does).
+    pub(crate) fn above(&self, ceiling: &Self) -> Vec<&'static str> {
+        fn over<T: Ord>(own: Option<T>, ceiling: Option<T>) -> bool {
+            match (own, ceiling) {
+                (_, None) => false,
+                (None, Some(_)) => false,
+                (Some(own), Some(ceiling)) => own > ceiling,
+            }
+        }
+        [
+            (
+                "runs_per_day",
+                over(self.runs_per_day, ceiling.runs_per_day),
+            ),
+            (
+                "tokens_per_day",
+                over(self.tokens_per_day, ceiling.tokens_per_day),
+            ),
+            (
+                "cost_micros_per_day",
+                over(self.cost_micros_per_day, ceiling.cost_micros_per_day),
+            ),
+            (
+                "tool_calls_per_minute",
+                over(self.tool_calls_per_minute, ceiling.tool_calls_per_minute),
+            ),
+        ]
+        .into_iter()
+        .filter_map(|(name, above)| above.then_some(name))
+        .collect()
+    }
+
+    /// Names of the fields set to zero, which would stop the audience outright.
+    pub(crate) fn zeroed(&self) -> Vec<&'static str> {
+        [
+            ("runs_per_day", self.runs_per_day == Some(0)),
+            ("tokens_per_day", self.tokens_per_day == Some(0)),
+            ("cost_micros_per_day", self.cost_micros_per_day == Some(0)),
+            (
+                "tool_calls_per_minute",
+                self.tool_calls_per_minute == Some(0),
+            ),
+        ]
+        .into_iter()
+        .filter_map(|(name, zero)| zero.then_some(name))
+        .collect()
+    }
+}
+
 /// How the domain's runs are kept and carried on. The host applies it and may refuse a value beyond its own.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -245,6 +414,10 @@ pub struct RunPolicy {
     /// The most runs of each audience live at once.
     #[serde(default)]
     pub max_live: BTreeMap<String, u32>,
+    /// What each audience may use in a day (format 1.1). The host's own ceiling for the audience still applies; a contract
+    /// can set a lower limit, never a higher one.
+    #[serde(default)]
+    pub quota: BTreeMap<String, Quota>,
 }
 
 /// What the contract narrows for one audience, below what the host already allows. It can only take away.
@@ -337,6 +510,29 @@ pub struct AudienceCaps {
     pub max_effect: EffectClass,
     /// The largest limits and the defaults.
     pub limits: agent_core::Limits,
+    /// The host's own daily and per-minute ceilings for the audience; a contract's quota may be lower and never higher.
+    pub quota: Quota,
+}
+
+/// A tool the host wrote in code, and the most a contract may make of it. A `host` binding can describe it only as it is
+/// (same effect, same need for the owner's yes), at its tier or higher, and for audiences listed here: the contract can
+/// narrow a host tool and never open it wider.
+pub struct HostTool {
+    /// The tool.
+    pub tool: Arc<dyn Tool>,
+    /// The lowest tier it may be given at.
+    pub tier: Tier,
+    /// The audiences the host lets have it.
+    pub audiences: BTreeSet<String>,
+}
+
+/// Who may use one of the host's own memory scopes.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct HostScope {
+    /// The audiences whose agents may read it.
+    pub read: BTreeSet<String>,
+    /// The audiences whose agents may propose to it.
+    pub propose: BTreeSet<String>,
 }
 
 /// What a host allows a contract to do.
@@ -353,20 +549,29 @@ pub struct HostBindings {
     pub max_effect: EffectClass,
     /// Capabilities the host provides.
     pub provided: BTreeSet<String>,
-    /// Placeholders the host fills into prompts.
-    pub placeholders: BTreeSet<String>,
-    /// Tools the host registered in code, which a `host` binding names. Also counted as registered for skills.
-    pub host_tools: Vec<Arc<dyn Tool>>,
-    /// Tools registered elsewhere that a skill may mention.
-    pub other_tools: BTreeSet<String>,
+    /// Placeholders the host fills into prompts, each with the audiences whose prompts may use it. A value the host fills
+    /// from the owner's data is named for the owner's audience only, so a guest prompt can never ask for it.
+    pub placeholders: BTreeMap<String, BTreeSet<String>>,
+    /// Tools the host registered in code, which a `host` binding names, each with what the host grants it. Also counted
+    /// as registered for skills.
+    pub host_tools: Vec<HostTool>,
+    /// Tools the host registers elsewhere (its other packs), with the audiences it lets have each. A skill may mention
+    /// them, and an agent of this domain gets one only if its audience is listed here: a tool the host names for nobody
+    /// is never handed out by a contract.
+    pub other_tools: BTreeMap<String, BTreeSet<String>>,
     /// The origins a connector may point at, such as `https://api.crossref.org`. Nothing else is reachable.
     pub allowed_origins: Vec<String>,
-    /// The names of the secrets the host holds, which connectors may name.
-    pub secrets: BTreeSet<String>,
-    /// Memory scopes the host has of its own.
-    pub memory_scopes: BTreeSet<String>,
-    /// The model routes the host defines, which an agent's `route` may name.
-    pub routes: BTreeSet<String>,
+    /// The secrets the host holds, each with the audiences whose connectors may spend it. A connector serving an audience
+    /// not listed for its secret stops the load.
+    pub secrets: BTreeMap<String, BTreeSet<String>>,
+    /// Memory scopes the host has of its own, with who may read and propose to each. An agent of this domain reaches one
+    /// only as the host grants it: naming the owner's scope does not open it to a guest.
+    pub memory_scopes: BTreeMap<String, HostScope>,
+    /// Time for cache lifetimes. A host leaves the default; a test sets one it can move.
+    pub clock: Arc<dyn agent_ports::Clock>,
+    /// The model routes the host defines, each with the audiences whose agents may use it, so a visitor's agent is never
+    /// put on the owner's most expensive model by naming it.
+    pub routes: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl HostBindings {
@@ -380,13 +585,14 @@ impl HostBindings {
             write_paths: Vec::new(),
             max_effect: EffectClass::Read,
             provided: BTreeSet::new(),
-            placeholders: BTreeSet::new(),
+            placeholders: BTreeMap::new(),
             host_tools: Vec::new(),
-            other_tools: BTreeSet::new(),
+            other_tools: BTreeMap::new(),
             allowed_origins: Vec::new(),
-            secrets: BTreeSet::new(),
-            memory_scopes: BTreeSet::new(),
-            routes: BTreeSet::new(),
+            secrets: BTreeMap::new(),
+            memory_scopes: BTreeMap::new(),
+            routes: BTreeMap::new(),
+            clock: Arc::new(MonotonicClock::new()),
         }
     }
 }
@@ -407,14 +613,23 @@ pub struct Domain {
     pub name: String,
     /// Its version.
     pub version: u32,
-    /// The pack manifest, for composing with the host's other packs.
+    /// The pack manifest with every tool, for the owner's screens. A hub composes [`Domain::manifest_for`] instead.
     pub manifest: PackManifest,
-    /// The tools to register.
-    pub tools: Vec<Arc<dyn Tool>>,
     /// The agents, validated, with their audiences.
     pub agents: Vec<AgentDecl>,
     pub(crate) limits: BTreeMap<String, AudienceCaps>,
+    /// Each audience's own instances of the tools it may use: a data-driven tool tags every request with the audience
+    /// it was built for, so one audience's tools can never be registered for another.
+    pub(crate) tools_by_audience: BTreeMap<String, Vec<Arc<dyn Tool>>>,
     pub(crate) tool_audiences: BTreeMap<ToolName, BTreeSet<String>>,
+    /// Tools outside the contract (the host's other packs and code tools) and the audiences the host grants each.
+    pub(crate) foreign_audiences: BTreeMap<String, BTreeSet<String>>,
+    pub(crate) policy: Policy,
+    /// The caches of the tools that have one, by audience and tool.
+    pub(crate) caches: Vec<(String, ToolName, Arc<cache::ToolCache>)>,
+    /// What each part was when it was built, to tell a reload what changed.
+    pub(crate) fingerprints: reload::Fingerprints,
+    pub(crate) quotas: BTreeMap<String, Quota>,
     /// The connectors, as accepted.
     pub connectors: Vec<ConnectorDecl>,
     /// The memory scopes the domain declared.
@@ -430,22 +645,50 @@ pub struct Domain {
 }
 
 impl DomainContract {
-    /// Reads a contract from JSON. Unknown fields are refused.
+    /// Reads a contract from JSON. The format is checked first, so a contract written for a newer reader is told so
+    /// plainly instead of failing on its first field this reader does not know. Unknown fields are refused after that.
     pub fn from_json(text: &str) -> Result<Self, DomainError> {
-        let contract: Self = serde_json::from_str(text).map_err(|error| DomainError {
-            domain: String::new(),
-            problems: vec![format!("the contract is not valid: {error}")],
+        let fail = |domain: String, problem: String| DomainError {
+            domain,
+            problems: vec![problem],
+        };
+        let raw: Value = serde_json::from_str(text).map_err(|error| {
+            fail(
+                String::new(),
+                format!("the contract is not valid JSON: {error}"),
+            )
         })?;
-        if contract.format != FORMAT {
-            return Err(DomainError {
-                domain: contract.domain,
-                problems: vec![format!(
-                    "format is `{}`; this reader understands `{FORMAT}`",
-                    contract.format
-                )],
-            });
+        let domain = raw
+            .get("domain")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let format = raw
+            .get("format")
+            .and_then(Value::as_str)
+            .ok_or_else(|| fail(domain.clone(), "the contract has no `format`".into()))?;
+        let (major, minor) =
+            parse_format(format).map_err(|problem| fail(domain.clone(), problem))?;
+        if (major, minor) > FORMAT_VERSION {
+            return Err(fail(
+                domain,
+                format!(
+                    "format `{format}` is newer than this reader's `agent-domain/{}.{}`; update the host or write the contract for the older format",
+                    FORMAT_VERSION.0, FORMAT_VERSION.1
+                ),
+            ));
         }
-        Ok(contract)
+        if major < FORMAT_VERSION.0 {
+            return Err(fail(
+                domain,
+                format!(
+                    "format `{format}` is older than this reader understands; no migration to `agent-domain/{}` exists yet",
+                    FORMAT_VERSION.0
+                ),
+            ));
+        }
+        serde_json::from_value(raw)
+            .map_err(|error| fail(domain, format!("the contract is not valid: {error}")))
     }
 }
 
@@ -457,14 +700,15 @@ pub(crate) fn check_endpoint(
     host: &HostBindings,
 ) -> Result<(), Vec<String>> {
     let mut found = Vec::new();
+    if let Some(problem) = bind::path_problem(path) {
+        found.push(format!("path `{path}` {problem}"));
+    }
     match (decl.effect, verb) {
         (EffectClass::Read, Verb::Read) => {
-            if !path.starts_with('/')
-                || path.contains("..")
-                || !host
-                    .read_prefixes
-                    .iter()
-                    .any(|prefix| path.starts_with(prefix.as_str()))
+            if !host
+                .read_prefixes
+                .iter()
+                .any(|prefix| bind::under(prefix, path))
             {
                 found.push(format!(
                     "path `{path}` is not under a prefix the host lets tools read"

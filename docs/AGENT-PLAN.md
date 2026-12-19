@@ -2764,6 +2764,15 @@ Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract th
 6. The contract's `policy` wins over a tool's own list and can only lower the host's limits.
 7. Connector and MCP tools must have effect `external`, only for audiences the connector serves, only paths in `allow_paths` or tools pinned by hash. What an outside server returns is wrapped `{untrusted_external: true, data}`: data, never instructions.
 8. Nothing in the format can name publish, delete, send or deploy: there is no effect class for them, and reserved verbs stay refused by the registry.
+9. The host grants, the contract narrows (ADR-114). A `host` binding must describe the coded tool as it is (same effect, same `requires_owner`), at the host's tier or higher, and only for audiences in its `HostTool.audiences`. A tool from the host's other packs reaches an agent only if `other_tools` grants it to the agent's audience (default deny in `Domain::compile`, and `deny_tools` applies to it too). The host's memory scopes say who may read and propose (`HostScope`).
+10. Every request names its audience. `Domain::tools_for(audience)` returns that audience's own instances, so one hub never registers another audience's tools, and each `Request.audience` tells the host whose rights to answer with: a guest request never runs with the owner's session.
+11. A path prefix covers whole segments (`/notes` never covers `/notes-admin`), and a path template is plain segments and whole `{name}` segments only: no `%`, `?`, `#`, `\`, `//`, `.` or `..`.
+12. Agent names are unique and a role belongs to one audience, because a host keys its policy table by role.
+13. Secrets, model routes and prompt placeholders are granted per audience by the host (ADR-115): a connector can only serve audiences allowed to spend its secret, an agent can only use routes granted to its audience, and a prompt open to an audience can only use placeholders the host fills for it.
+14. An MCP tool is the schema that was approved (ADR-116): the contract's pin, the tool's `input_schema` and the server's schema at connect time must hash the same, or the tool does not exist.
+15. A reload is checked, not trusted (ADR-117): the same domain at a higher version, built and checked completely before it is swapped in, so a broken or stale file leaves the live contract in place.
+16. A contract can only lower an audience's quota (ADR-117), like its limits: the host's ceiling wins.
+17. A cache is part of an audience's tool instance, never a shared table (ADR-119): only reads, never a call that needs the owner's yes, never an error, and a reload empties it.
 
 **Seams: what is swappable by contract, by port, or not yet.**
 
@@ -2780,15 +2789,26 @@ Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract th
 | UI actions | `client` binding declares them; the action registry in the browser is not built yet (§33 frontend action layer) | contract + client registry |
 | Functions in code | `host` binding (Rust) now; sandboxed WASM lane planned (§58 rung 9, owner: admin-only edits) | a `wasm` binding later |
 
-**Performance (B17, `cargo bench -p agent-domain --bench contract`, 2026-12-19, sandbox).** Reading and assembling a 3-tool contract: median 9 µs. A 100-tool contract: median 254 µs (about 4 800 allocations, 600 KB), done once at boot or reload, never per request. One call of a data-driven tool through the dispatch port (building the request, one await, wrapping the result): median 586 ns and 14 allocations, about the cost of a coded tool's argument handling. A CI gate with a committed baseline is not set yet (same state as B1).
+**Performance (B17, `cargo bench -p agent-domain --bench contract`, 2026-12-19, sandbox).** Reading and assembling a 3-tool contract: median 9 µs. A 100-tool contract: median 254 µs (about 4 800 allocations, 600 KB), done once at boot or reload, never per request. After the review fixes and reload fingerprints (2026-12-19): 3 tools 21 µs, 100 tools 690 µs. One call of a data-driven tool through the dispatch port (building the request, one await, wrapping the result): median 586 ns and 14 allocations, about the cost of a coded tool's argument handling. A CI gate with a committed baseline is not set yet (same state as B1).
+
+**Review (2026-12-19, asked by the owner).** Checked against the code on master 19e5365. Fixed in the same change as this paragraph (ADR-114): the four holes behind rules 9 to 11 (host tools and foreign pack tools open to any audience, host memory scopes readable by any audience, requests with no caller, mid-segment prefixes) and the duplicate agent and shared role checks. B17 after the fix: 3 tools 10.9 µs, 100 tools 310 µs, one call 572 ns and 15 allocations (one more: the audience). Left open, in order of risk:
+1. ~~Secrets and model routes per audience~~ done (ADR-115): `HostBindings.secrets`, `routes` and `placeholders` are name → audiences; a connector, agent or prompt that reaches one for an audience the host did not grant stops the load.
+2. ~~MCP pins not tied to the declared schema~~ done (ADR-116): `schema_sha256(&schema)` is SHA-256 of the canonical JSON; an `mcp` tool's `input_schema` must hash to its pin, and `PinnedTool::approves(&server_schema)` is what the connector client calls at connect and on every change.
+3. ~~Versioning and migration~~ done (ADR-116): `format` is `agent-domain/<major>.<minor>`; `from_json` checks it before reading any field, so a contract for a newer reader says so instead of failing on an unknown field; every minor of major 1 up to the reader's is read, a new major carries one migration from the one before (none yet).
+4. ~~Hot reload~~ done (ADR-117): `Domain::diff(&live)` lists tools, agents, skills, prompts and connectors added, removed or changed (a tool changes when its declaration or who really got it changes) and whether settings changed; `check_replaces` refuses another domain or a version that does not go up; `DomainHandle` holds the live domain in an `ArcSwap` (lock-free reads, compare-and-swap reload) and a run keeps the `Arc<Domain>` it began with.
+5. ~~Quotas~~ done (ADR-117): `runs.quota` per audience (runs, tokens and cost per day, tool calls per minute), validated against the host's own ceiling in `AudienceCaps.quota` (lower only), read as `Domain::quota_for(audience)`. The host's admission applies it; counting is not built yet.
+6. **Missing parts.** `wasm` binding (§58 rung 9), `trigger` and `workflow` (§45), the client action registry for `client` tools, the connector and MCP clients themselves. `max_response_bytes`, `per_minute` and `max_concurrent` are data only until the connector client applies them.
+7. **Small.** ~~A `host` binding's text ignored~~ done: a `host` tool inherits description and schema, and a differing one is refused. `memory.propose` with no `memory.read` scope passes but has nowhere to go. One `Dispatch` port answers host, web API and MCP targets; split it when a second host appears.
 
 **Checklist.**
 - [x] `agent-domain` crate: contract types, `assemble`, `load` with `include`, `Files` port, data-driven endpoint, connector, MCP and client tools, audiences on every part, policy, connectors, memory, runs; 42 unit tests and a run-through test of a guest and an admin agent; JSON Schema checked in and tested for drift (2026-12-19)
 - [x] B17 bench with numbers (above)
-- [ ] Host wiring in genuine.dev: load `backend/src/infra/agent/domains/*/domain.json` at boot, a `Dispatch` over the router (reads now; the write verb stores a proposal, §60 T1), the `agent-domain` check in CI (`scripts/check-agent-crates.py` knows the crate)
-- [ ] Move the built-in `site`, `memory` and `admin` packs onto contracts (the admin table is already data)
+- [x] Host wiring in genuine.dev (ADR-118): `backend/src/infra/agent/domains/*/domain.json` read at boot and checked on every run; both routes use it
+- [ ] Host wiring, still to do: a `Dispatch` over the router for data-driven tools (reads now; the write verb stores a proposal, §60 T1), loading extra contracts from a folder, the `agent-domain` check in CI (`scripts/check-agent-crates.py` knows the crate)
+- [x] Built-in `site`, `memory` and `admin` packs described by contracts (ADR-118); their code stays behind `host` bindings, since they read the database and the admin table directly
 - [ ] Connector clients: HTTPS fetcher with origin check, secrets, limits and the untrusted wrapper; MCP client with pinned-schema approval (§36 rule 4)
 - [ ] Hot reload of a contract with `arc-swap` (§36 rule 6); Packs and Agents screen (board first)
 - [ ] `wasm` binding for sandboxed functions (§58 rung 9); `trigger` and `workflow` parts of the contract (§45)
 - [ ] CI gate for B17 against a committed baseline
-- [ ] Opus review of the schema for gaps, expandability and pluggability (asked by the owner; run by the coordinator after merge)
+- [x] Opus review of the schema for gaps, expandability and pluggability (2026-12-19, "Review" above; holes fixed, ADR-114)
+- [ ] Review items above (done: secrets, routes, placeholders per audience ADR-115; MCP pin and format versions ADR-116; hot-reload diff and quotas ADR-117)

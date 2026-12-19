@@ -1,0 +1,30 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "admin",
+  "version": 1,
+  "description": "Read what the admin pages read",
+  "tools": [
+    {
+      "name": "admin.find",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "admin.read",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}

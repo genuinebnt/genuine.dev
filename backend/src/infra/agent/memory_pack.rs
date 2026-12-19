@@ -14,17 +14,6 @@ use sqlx::PgPool;
 
 use super::memory::{self, Kept};
 
-/// The pack as the app registers it.
-pub const PACK_TOML: &str = r#"
-name = "memory"
-version = 1
-description = "Keep a note the owner asked for"
-needs = []
-tools = [
-  { name = "memory.remember", tier = "T1", effect = "propose" },
-]
-"#;
-
 const TIMEOUT_MS: u32 = 10_000;
 const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
 

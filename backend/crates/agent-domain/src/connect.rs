@@ -85,8 +85,16 @@ pub(crate) fn check_connectors<'a>(
         let secret = |name: &str, problems: &mut Vec<String>| {
             if !is_secret_name(name) {
                 problems.push(format!("{what}: `{name}` is not a secret's name (capitals, digits and `_`); never put a secret's value in a contract"));
-            } else if !host.secrets.contains(name) {
+                return;
+            }
+            let Some(granted) = host.secrets.get(name) else {
                 problems.push(format!("{what}: the host holds no secret `{name}`"));
+                return;
+            };
+            for audience in connector.audiences.iter().filter(|a| !granted.contains(*a)) {
+                problems.push(format!(
+                    "{what}: serves `{audience}`, which the host does not let spend secret `{name}`"
+                ));
             }
         };
         match &connector.auth {
@@ -219,7 +227,7 @@ pub(crate) fn check_memory<'a>(
                 "{what}: the name must be lower-case letters, digits, `_` or `-`"
             ));
         }
-        if host.memory_scopes.contains(&scope.name) {
+        if host.memory_scopes.contains_key(&scope.name) {
             problems.push(format!("{what}: the host already has a scope of this name"));
         }
         if scopes.insert(scope.name.clone(), scope).is_some() {
@@ -254,6 +262,24 @@ pub(crate) fn check_runs(
     problems: &mut Vec<String>,
 ) {
     let runs = &contract.runs;
+    for (audience, quota) in &runs.quota {
+        let what = format!("runs: quota for `{audience}`");
+        let Some(caps) = limits.get(audience) else {
+            problems.push(format!("{what}: the host does not serve this audience"));
+            continue;
+        };
+        if quota.is_unlimited() {
+            problems.push(format!("{what} sets no limit"));
+        }
+        for field in quota.zeroed() {
+            problems.push(format!("{what}: {field} must be more than zero"));
+        }
+        for field in quota.above(&caps.quota) {
+            problems.push(format!(
+                "{what}: {field} is above the host's ceiling; a contract can only lower it"
+            ));
+        }
+    }
     if runs.retention_days == Some(0) {
         problems.push("runs: retention_days must be more than zero".into());
     }

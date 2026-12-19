@@ -7,6 +7,7 @@ use sqlx::PgPool;
 
 use agent_runtime::hub::Hub as AgentHub;
 
+use crate::infra::agent::domains::AgentDomains;
 use crate::infra::ai::reindex::Reindexer;
 use crate::infra::analytics::RequestLogWriter;
 use crate::infra::analytics_live::LiveHub;
@@ -48,6 +49,8 @@ pub struct AppState {
     pub agent_hub: AgentHub,
     /// The guests' helper runs, counted apart so visitors can never use up the owner's share.
     pub guest_hub: GuestHub,
+    /// What the assistants may use, read from the JSON contracts once at boot.
+    pub agent_domains: Arc<AgentDomains>,
 }
 
 /// How many of the owner's runs may be live at once. Runs mostly wait on the provider, but each holds a conversation in
@@ -70,6 +73,10 @@ impl AppState {
             PgSiteSettingsRepository::new(pool.clone()),
         ));
         let github_publisher = GithubPublisher::new(pool.clone(), content_repo.clone());
+        // The contracts are embedded in the binary and a test builds them, so a failure here is a broken build.
+        let agent_domains = Arc::new(
+            AgentDomains::built_in(&pool).expect("the built-in agent contracts are accepted"),
+        );
         Self {
             pool,
             notifications: NotificationHub::new(),
@@ -88,6 +95,7 @@ impl AppState {
             deploy_dispatch: GithubDeployTrigger::from_env(),
             agent_hub: AgentHub::with_limit(OWNER_LIVE_RUNS),
             guest_hub: GuestHub(AgentHub::with_limit(GUEST_LIVE_RUNS)),
+            agent_domains,
         }
     }
 }
@@ -101,6 +109,12 @@ impl FromRef<AppState> for AgentHub {
 impl FromRef<AppState> for GuestHub {
     fn from_ref(state: &AppState) -> GuestHub {
         state.guest_hub.clone()
+    }
+}
+
+impl FromRef<AppState> for Arc<AgentDomains> {
+    fn from_ref(state: &AppState) -> Arc<AgentDomains> {
+        state.agent_domains.clone()
     }
 }
 

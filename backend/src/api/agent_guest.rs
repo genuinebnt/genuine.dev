@@ -29,7 +29,8 @@ use super::content::readable_doc;
 use super::state::GuestHub;
 use super::{ApiError, AppState};
 use crate::domain::{AiAvailability, AiFeature};
-use crate::infra::agent::assistant::{self, Assistant, Audience};
+use crate::infra::agent::assistant::{self, Audience};
+use crate::infra::agent::domains::{AgentDomains, NoAdminAccess};
 use crate::infra::agent::reader_context::{
     self, MAX_HEADING_LEN, MAX_QUESTION_LEN, MAX_SELECTION_LEN, ReaderRequest, Task,
 };
@@ -130,6 +131,7 @@ fn event_line(event: &Value) -> Bytes {
 pub async fn ask(
     State(pool): State<PgPool>,
     State(GuestHub(hub)): State<GuestHub>,
+    State(domains): State<Arc<AgentDomains>>,
     State(content_repo): State<SharedContentRepo>,
     State(limiter): State<Arc<RateLimiter>>,
     headers: HeaderMap,
@@ -174,17 +176,23 @@ pub async fn ask(
         None => None,
     };
     let settings = load(&pool).await?;
-    let Assistant { runtime, config } =
-        assistant::assemble(&pool, &settings, Audience::Guest, None).await?;
+    let assistant = assistant::assemble(
+        &pool,
+        &settings,
+        &domains,
+        Audience::Guest,
+        Arc::new(NoAdminAccess),
+    )
+    .await?;
 
     let run = RunId(Uuid::now_v7());
     run_index::register(&pool, run.0, run_index::Audience::Guest, None).await?;
     let watch = hub
         .launch(
-            runtime,
+            assistant.runtime.clone(),
             run,
-            Assistant::opening(Audience::Guest, reading.as_deref(), &[], &prompt),
-            config,
+            assistant.opening(reading.as_deref(), &[], &prompt),
+            assistant.config.clone(),
             |fault| tracing::error!(error = %fault, "a guest run could not be driven"),
         )
         .map_err(|error| match error {

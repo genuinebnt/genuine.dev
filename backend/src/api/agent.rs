@@ -24,7 +24,7 @@ use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::domain::AiFeature;
 use crate::infra::agent::admin_pack::AdminDispatch;
-use crate::infra::agent::assistant::{self, Assistant, Audience};
+use crate::infra::agent::assistant::{self, Audience};
 use crate::infra::agent::memory;
 use crate::infra::agent::run_index;
 use crate::infra::agent::threads::{self, Ending, Patch};
@@ -173,11 +173,12 @@ pub async fn start(
     let prompt = checked_prompt(&req.prompt)?;
     ai_usage::admit(&pool, AiFeature::Agent).await?;
     let settings = load(&pool).await?;
-    let Assistant { runtime, config } = assistant::assemble(
+    let assistant = assistant::assemble(
         &pool,
         &settings,
+        &state.agent_domains,
         Audience::Admin,
-        Some(RouterDispatch::for_owner(&state, &user)?),
+        RouterDispatch::for_owner(&state, &user)?,
     )
     .await?;
 
@@ -201,10 +202,10 @@ pub async fn start(
     threads::begin_turn(&pool, thread, run.0, prompt).await?;
     let watch = hub
         .launch(
-            runtime,
+            assistant.runtime.clone(),
             run,
-            Assistant::opening(Audience::Admin, notes.as_deref(), &earlier, prompt),
-            config,
+            assistant.opening(notes.as_deref(), &earlier, prompt),
+            assistant.config.clone(),
             |fault| {
                 tracing::error!(error = %fault, "an assistant run could not be driven");
             },

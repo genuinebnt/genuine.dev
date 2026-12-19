@@ -1,0 +1,41 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "site",
+  "version": 1,
+  "description": "Look at the published site",
+  "needs": [
+    "content_read"
+  ],
+  "tools": [
+    {
+      "name": "site.list_recent",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin",
+        "guest"
+      ],
+      "bind": {
+        "kind": "host"
+      },
+      "cache": {
+        "ttl_seconds": 30
+      }
+    },
+    {
+      "name": "site.search",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin",
+        "guest"
+      ],
+      "bind": {
+        "kind": "host"
+      },
+      "cache": {
+        "ttl_seconds": 60
+      }
+    }
+  ]
+}

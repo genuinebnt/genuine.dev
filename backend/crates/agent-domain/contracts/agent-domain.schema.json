@@ -83,6 +83,7 @@
       "$ref": "#/$defs/RunPolicy",
       "default": {
         "max_live": {},
+        "quota": {},
         "resume_on_boot": null,
         "retention_days": null
       }
@@ -481,6 +482,52 @@
         }
       ]
     },
+    "CachePolicy": {
+      "description": "How long a read's answer may be reused (format 1.2). Only a tool that reads can have one: a proposal or a call that\nneeds the owner's yes is never served from memory, and a failed call is never kept.",
+      "type": "object",
+      "properties": {
+        "max_entries": {
+          "description": "The most results kept; the oldest goes first. 128 when left out.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        },
+        "scope": {
+          "description": "Whose calls share a result. The audience's, when left out.",
+          "$ref": "#/$defs/CacheScope",
+          "default": "audience"
+        },
+        "ttl_seconds": {
+          "description": "How long a result is reused, in seconds (1 to 86 400). The same arguments after that run the tool again.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "ttl_seconds"
+      ]
+    },
+    "CacheScope": {
+      "description": "Whose calls may share a cached result.",
+      "oneOf": [
+        {
+          "description": "Every run of the audience the tool was built for. Never across audiences: each has its own cache.",
+          "type": "string",
+          "const": "audience"
+        },
+        {
+          "description": "Only calls within one run, which stops a model that asks the same thing twice from paying twice.",
+          "type": "string",
+          "const": "run"
+        }
+      ]
+    },
     "ConnectorDecl": {
       "description": "An outside server a domain may reach. A tool bound to it can use only this server, within these limits, and only for\nthe audiences listed. What comes back is data for the model to read, never instructions.",
       "type": "object",
@@ -816,6 +863,53 @@
         "audiences"
       ]
     },
+    "Quota": {
+      "description": "What one audience may use in a day, and how fast it may call tools. A field left out is not limited by this contract.\nThe host applies it in its admission step and may carry a ceiling of its own (see [`AudienceCaps::quota`]).",
+      "type": "object",
+      "properties": {
+        "cost_micros_per_day": {
+          "description": "The most that may be spent in a day, in millionths of a dollar.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "default": null,
+          "minimum": 0
+        },
+        "runs_per_day": {
+          "description": "The most runs started in a day.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        },
+        "tokens_per_day": {
+          "description": "The most tokens (input plus output) used in a day.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "default": null,
+          "minimum": 0
+        },
+        "tool_calls_per_minute": {
+          "description": "The most tool calls a minute, across the audience's runs.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
     "RoleId": {
       "description": "Names a role (a kind of helper, such as `writer` or `reviewer`). Lowercase letters, digits, `-` and `_`.",
       "type": "string",
@@ -854,6 +948,14 @@
             "type": "integer",
             "format": "uint32",
             "minimum": 0
+          },
+          "default": {}
+        },
+        "quota": {
+          "description": "What each audience may use in a day (format 1.1). The host's own ceiling for the audience still applies; a contract\ncan set a lower limit, never a higher one.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Quota"
           },
           "default": {}
         },
@@ -1039,16 +1141,30 @@
           "description": "Where its work goes.",
           "$ref": "#/$defs/Binding"
         },
+        "cache": {
+          "description": "How long its answers may be reused (format 1.2).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CachePolicy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "description": {
-          "description": "One line the model reads when choosing.",
-          "type": "string"
+          "description": "One line the model reads when choosing. Required, except for a `host` tool, which has its own and uses it when this\nis left out; when given, it must be the same text.",
+          "type": "string",
+          "default": ""
         },
         "effect": {
           "description": "What it can do to the world.",
           "$ref": "#/$defs/EffectClass"
         },
         "input_schema": {
-          "description": "JSON Schema of its arguments."
+          "description": "JSON Schema of its arguments. Required, except for a `host` tool, which has its own and uses it when this is left\nout; when given, it must be the same schema.",
+          "default": null
         },
         "name": {
           "description": "`<domain>.<tool>`.",
@@ -1111,10 +1227,8 @@
       "additionalProperties": false,
       "required": [
         "name",
-        "description",
         "tier",
         "effect",
-        "input_schema",
         "bind",
         "audiences"
       ]

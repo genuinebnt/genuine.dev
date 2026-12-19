@@ -7,7 +7,9 @@ use std::sync::{Arc, Mutex};
 use agent_core::{
     CallId, Config, DetectorConfig, EffectClass, Policy, RunId, RunState, ToolCall, ToolName, Usage,
 };
-use agent_domain::{AudienceCaps, Dispatch, DomainContract, HostBindings, Request, Response, Verb};
+use agent_domain::{
+    AudienceCaps, Dispatch, DomainContract, HostBindings, HostScope, Request, Response, Verb,
+};
 use agent_pack::PackSet;
 use agent_ports::{BoxFuture, ModelResponse};
 use agent_runtime::Finished;
@@ -65,6 +67,7 @@ fn host(dispatch: Arc<Notes>) -> HostBindings {
         max_tier,
         max_effect,
         limits: agent_core::Limits::default(),
+        quota: agent_domain::Quota::default(),
     };
     let audiences = [
         ("admin".to_owned(), caps(Tier::T1, EffectClass::External)),
@@ -76,10 +79,22 @@ fn host(dispatch: Arc<Notes>) -> HostBindings {
     host.write_paths = vec!["/notes/proposals".into()];
     host.max_effect = EffectClass::External;
     host.allowed_origins = vec!["https://api.crossref.org".into()];
-    host.memory_scopes = ["global".to_owned()].into();
+    host.memory_scopes = [(
+        "global".to_owned(),
+        HostScope {
+            read: ["admin".to_owned()].into(),
+            propose: ["admin".to_owned()].into(),
+        },
+    )]
+    .into();
     host.provided = ["notes_store".to_owned()].into();
-    host.placeholders = ["owner".to_owned()].into();
-    host.routes = ["balanced".to_owned(), "small".to_owned()].into();
+    let both: std::collections::BTreeSet<String> = ["admin".to_owned(), "guest".to_owned()].into();
+    host.placeholders = [("owner".to_owned(), both.clone())].into();
+    host.routes = [
+        ("balanced".to_owned(), both.clone()),
+        ("small".to_owned(), both),
+    ]
+    .into();
     host
 }
 
@@ -93,12 +108,21 @@ async fn run(
     let domain = DomainContract::from_json(CONTRACT)
         .and_then(|contract| contract.assemble(&host))
         .expect("the contract is accepted");
+    // Each audience has its own hub: only the tools built for the agent's audience are registered at all.
+    let audience = domain
+        .agents
+        .iter()
+        .find(|decl| decl.spec.name == agent)
+        .expect("agent")
+        .audience
+        .clone();
     let tools = Tools::new(
-        domain.tools.clone(),
+        domain.tools_for(&audience).to_vec(),
         &["publish", "delete", "send", "deploy"],
     )
     .expect("registers");
-    let packs = PackSet::compose(vec![domain.manifest.clone()], &host.provided).expect("composes");
+    let packs =
+        PackSet::compose(vec![domain.manifest_for(&audience)], &host.provided).expect("composes");
     packs.check_against(tools.registry()).expect("matches");
     let compiled = domain.compile(agent, &packs).expect("compiles").spec;
     let config = Config {
@@ -163,6 +187,7 @@ async fn a_domain_added_as_json_runs_an_agent_that_reads_and_proposes() {
 
     assert_eq!(done.run.state, RunState::Done);
     assert_eq!(sent.len(), 3);
+    assert!(sent.iter().all(|request| request.audience == "admin"));
     assert_eq!(
         sent[0].query,
         vec![("q".to_owned(), "groceries".to_owned())]
@@ -203,6 +228,7 @@ async fn a_guest_model_that_asks_for_an_admin_tool_is_refused_and_nothing_reache
     // Only the search, the one tool the contract opens to guests, got through.
     assert_eq!(sent.len(), 1);
     assert_eq!(sent[0].path, "/notes");
+    assert_eq!(sent[0].audience, "guest");
     let refused = done
         .messages
         .iter()
