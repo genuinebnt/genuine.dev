@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent: a `host` tool takes its text from the host (review item 7)
+- A tool bound to `host` may leave out `description` and `input_schema` and gets the host tool's own; when given they must match it, and `timeout_ms` / `output_cap_bytes` must be left out. Every other tool must have a description and an object schema. This lets the built-in tools move onto contracts without writing their text twice. Three new tests (68 in all).
+
 ## 2026-12-19 — Agent: contract hot reload, diff and quotas (ADR-117)
 - `DomainHandle` (`arc-swap`): lock-free reads of the live domain and an atomic, checked `reload` that refuses another domain or a version that does not go up; `Domain::diff` says what a new contract adds, removes and changes, per kind, plus whether settings changed. Runs in flight keep the domain they began with.
 - `runs.quota` per audience (runs, tokens and cost per day, tool calls per minute), at most the host's ceiling (`AudienceCaps.quota`), read with `Domain::quota_for`. Contract format 1.1. Examples updated: `notes.domain.json` now has an MCP connector with a pinned schema and quotas. Eight new tests (65 in all). B17 now 3 tools 21 µs, 100 tools 690 µs (reload fingerprints), one call 570 ns.

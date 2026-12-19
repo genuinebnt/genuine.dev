@@ -1018,7 +1018,7 @@ mod hardening {
         }
     }
 
-    fn coded(name: &str, effect: EffectClass, requires_owner: bool) -> Arc<dyn Tool> {
+    pub(super) fn coded(name: &str, effect: EffectClass, requires_owner: bool) -> Arc<dyn Tool> {
         Arc::new(Coded(ToolDescriptor {
             name: ToolName::new(name).expect("name"),
             description: "coded".into(),
@@ -1050,9 +1050,8 @@ mod hardening {
     }
 
     fn archive_decl() -> Value {
-        json!({ "name": "notes.archive", "description": "Archive a note", "tier": "T1", "effect": "propose",
-                "requires_owner": true, "audiences": ["admin"], "input_schema": { "type": "object" },
-                "bind": { "kind": "host" } })
+        json!({ "name": "notes.archive", "tier": "T1", "effect": "propose",
+                "requires_owner": true, "audiences": ["admin"], "bind": { "kind": "host" } })
     }
 
     fn found_with(host: &HostBindings, value: &Value) -> Vec<String> {
@@ -1476,5 +1475,71 @@ mod quotas {
                 .any(|p| p.contains("tokens_per_day must be more than zero")),
             "{found:?}"
         );
+    }
+}
+
+mod host_tool_text {
+    use super::*;
+
+    fn bound_to_the_host() -> Value {
+        json!({ "name": "notes.archive", "tier": "T1", "effect": "propose", "requires_owner": true,
+                "audiences": ["admin"], "bind": { "kind": "host" } })
+    }
+
+    fn host_with_archive() -> HostBindings {
+        let mut host = host();
+        host.host_tools = vec![HostTool {
+            tool: hardening::coded("notes.archive", EffectClass::Propose, true),
+            tier: Tier::T1,
+            audiences: ["admin".to_owned()].into(),
+        }];
+        host
+    }
+
+    fn problems_with(tool: Value) -> Vec<String> {
+        let mut value = contract();
+        value["tools"].as_array_mut().expect("array").push(tool);
+        DomainContract::from_json(&value.to_string())
+            .and_then(|c| c.assemble(&host_with_archive()))
+            .err()
+            .map(|e| e.problems)
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn a_host_tool_needs_no_description_or_schema_in_the_contract() {
+        assert!(problems_with(bound_to_the_host()).is_empty());
+    }
+
+    #[test]
+    fn a_host_tool_given_text_that_differs_from_its_own_is_refused() {
+        let mut tool = bound_to_the_host();
+        tool["description"] = json!("Something else");
+        tool["input_schema"] = json!({ "type": "object", "properties": { "x": {} } });
+        tool["timeout_ms"] = json!(5);
+        let found = problems_with(tool);
+        for expected in [
+            "description differs",
+            "input_schema differs",
+            "timeout_ms is the host tool's own",
+        ] {
+            assert!(
+                found.iter().any(|p| p.contains(expected)),
+                "{expected}: {found:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn any_other_tool_still_needs_a_description_and_an_object_schema() {
+        let found = problems_with(
+            json!({ "name": "notes.list", "tier": "T0", "effect": "read", "audiences": ["admin"],
+            "bind": { "kind": "endpoint", "verb": "read", "path": "/notes" } }),
+        );
+        assert!(
+            found.iter().any(|p| p.contains("needs a description")),
+            "{found:?}"
+        );
+        assert!(found.iter().any(|p| p.contains("type object")), "{found:?}");
     }
 }
