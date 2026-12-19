@@ -78,8 +78,8 @@ pub use guestbook::GuestbookNote;
 pub use health::{LinkHealth, PinnedCrate, is_outdated, pinned_crates};
 pub use history::{Change, HistoryEntry, Version, page_history};
 pub use import::{
-    GistFile, ImportCounts, ImportedDraft, NotebookFigure, count_blocks, from_gist, from_markdown,
-    from_notebook, gist_id,
+    GistFile, ImportCounts, ImportedDraft, NotebookFigure, RepoAddress, count_blocks, from_gist,
+    from_markdown, from_notebook, gist_id, repo_address,
 };
 pub use login_policy::{LOCK_DURATION, LoginAttempts, LoginGate, MAX_FAILURES};
 pub use navigation::{

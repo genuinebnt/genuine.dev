@@ -13,7 +13,7 @@ Every schema change is additive, and every item that ships UI gets a board first
 0. Facts that shape the plan · 1. Recommended sequence and prioritised top 10 · 2. Discovery · 3. Author tools ·
 4. Reliability · 5. Reading · 6. Reach · 7. Polish · 8. What else (8b: the four picked groups) ·
  10. UI/UX (10 to 10c) · 10b. Performance, privacy, content, community,
-security · 10d. Blogger features · 11. Harper in the WYSIWYG editor · 12. ADR stubs · 13. Work packages
+security · 10d. Blogger features · 10e. Code projects · 10f. Editor ideas (2026-12-19) · 10g. From the owner's feature lists · 11. Harper in the WYSIWYG editor · 12. ADR stubs · 13. Work packages
 
 ## 0. Facts that shape the plan
 
@@ -583,6 +583,8 @@ Same rules as 10: a board first, anneal file read first, reduced-motion and keyb
 
 ## 10d. Blogger features for the reader and editor (owner picked 2026-12-13; planned, none built)
 
+Status 2026-12-19: code diff markers shipped as CP0 of code projects (10e); the other eight are unbuilt.
+
 From the audit in the project files (`proposals/blogger-features-shortlist.md`). The owner left "Listen to your draft"
 out on purpose; do not add it. Every item that adds a screen or control gets a board first. Sizes are estimates: S about a day, M 2 to 4 days.
 The multi-file code viewer is planned in 10e and the external references section has its own thread; neither is repeated here.
@@ -661,8 +663,99 @@ Build order, one package per step, each merged before the next starts:
    runner's `Project` payload as a tar on stdin, the API's project lookup, the reader's header Run button, the "Readers can run it"
    switch in the block and Block tab; the Docker tests run in CI only (`--ignored`), so a real run waits for N1. See RUNNABLE-CODE.md.
 
+GitHub-address import (the board's optional part) is built too: see CODEBASE.md.
+
 Left out on purpose: crates and package installs in the runner, editing code in the reader, a diff step type (change markers
 cover it).
+
+## 10f. Editor ideas from the 2026-12-19 planning (planned, none built)
+
+Asked on 2026-12-19 (owner, planning thread "Plan missing AI features"): helpful editor features and UI/UX improvements, then
+"add all ideas to plan and checklist". None of these is in 10 to 10e or in AGENT-PLAN. Every new control gets a board section on
+Editor or EditorParts first; sizes as in 10d. The recommended order after the agent build merges is 10d's reader corrections with
+the Markdown twin, then notes and TODOs, then the small items below.
+
+- **Paste a table — S.** Pasting CSV, TSV or a spreadsheet range (`text/html` table or tab-separated `text/plain`) makes a table
+  block. Lives beside `extensions/markdownPaste.ts`; a test per clipboard shape.
+- **Language on paste — S.** Pasted code gets its fence language detected with lowlight's `highlightAuto`, shown as a chip to
+  confirm or change; nothing is set silently. Under a length floor (a few lines) no guess is made.
+- **Go to heading — S.** ⌘J opens a typeahead over the draft's headings and blocks (`lib/editor/outline.ts`), Enter scrolls and
+  focuses. Registered in the page's shortcuts so `?` lists it.
+- **Section stats in the Outline — S.** Words, reading time and a local readability score per section beside each heading. Pairs
+  with AGENT-PLAN W7 (review before publish), which uses the same numbers.
+- **Compare any two revisions — M.** In History, pick two points and see a word-level diff; restore one block from either.
+  Extends 2.2 (What changed, diff view) and reuses its diff.
+- **Sidenotes — M.** Margin notes for technical asides: in the margin on wide screens, inline and collapsed on phones, plain text
+  in feeds. A new directive (catalogue entry, codec, `DOCUMENT-GRAMMAR.md`), so the renderer version goes up; board first on Post
+  and EditorParts.
+
+Checklist:
+
+- [ ] Paste a table
+- [ ] Language on paste
+- [ ] Go to heading (⌘J)
+- [ ] Section stats in the Outline
+- [ ] Compare any two revisions
+- [ ] Sidenotes (board approved first)
+
+## 10g. What applies from the owner's two feature lists (2026-12-19; planned, none built)
+
+On 2026-12-19 the owner shared "Overengineered agentic blog: UI/UX, editor and AI co-authoring" and an agent harness checklist,
+and asked to add what applies. Each item was checked against this plan, AGENT-PLAN and master's code. Agent items went to
+AGENT-PLAN §63; this section holds the reader and editor items. Every new screen or control gets a board section first.
+
+**New:**
+
+- **`:::trace`, a recorded agent run in a post — L.** Readers scrub a real run exported from the assistant's history (AGENT-PLAN
+  §63 H7): a step timeline, tool calls, tokens and cost per step, the state change at each step, child runs as a tree, and a
+  provenance view that colours text by where it came from. Replay only: no model call ever runs for a reader. The snapshot is
+  stored and content-addressed, so a post never points at a mutable run; publish checks refuse a missing one. A step is
+  deep-linkable. New directive (catalogue entry, codec, `DOCUMENT-GRAMMAR.md`, renderer version), lazy-activated like other
+  interactive blocks. Board first on Post and Kit.
+- **Synced tabs — S.** `:::tabs sync="pkg"`: choosing `pnpm` in one tab group switches every group with the same key in the post,
+  remembered in local storage. A new argument on the existing directive.
+- **Numbered code annotations — M.** Numbered pins on code lines with their notes beside the block, the part of 10d's code
+  markers item that CP0 did not build.
+- **Citations in the Companion's answers — S.** Guest answers cite the paragraphs they used as chips that scroll to them (needs
+  the guest helper to take slug and selection, AGENT-PLAN §62 B6).
+- **Token footprint — S.** The Markdown twin's token count in the post's meta line and the editor's status bar, so a heavy post
+  shows before publish. Ships with the twin (10d).
+- **Per-block source toggle — S.** ⌘\ on a block shows its raw `:::` Markdown beside the rendered block, editable, round-tripped
+  through the WASM codec; the whole-document Markdown view stays.
+- **Directive autocomplete in the Markdown view — S.** Typing `:::` lists directives from the render catalogue with their
+  arguments and variants, the same data the AI prompt uses.
+- **Wrap blocks in a directive — S.** Select blocks and wrap them in a callout, details, tabs, grid or section from the selection
+  menu; the reverse unwraps.
+- **Insert lines from a GitHub file — M.** Paste a GitHub file address with a line range; the lines are stored as an ordinary
+  fence with a source link (Postgres stays the source of truth), and a "Check for drift" action compares them with the file
+  later. Reuses the GitHub import's host rules.
+- **View transitions for the lightbox — S.** P1 skipped them for want of a board; draw them, then build.
+
+**Already built on master:** ⌘K palette, graph with minimap, backlinks, series stepper, reader typography controls, link hover
+previews, focus mode, numeral and ligature settings, text-fragment deep links, EPUB, print styles, lightbox, drag handles with
+Alt+Up and Alt+Down, the lossless codec, the Block tab's argument editor, render diagnostics, filename tabs and line highlights
+with Copy, change markers, prefetching and lazy activation.
+
+**Already planned:** sidenotes (10f), Markdown twin and `llms.txt` (10d), scrollytelling (AGENT-PLAN W17), layered depth
+(AGENT-PLAN §44), public MCP (an open owner decision).
+
+**Left out, and why:** voice pair-reading, narrated audio and interface sounds (the owner ruled out anything spoken or
+listened to); Vim keys (left out in 10d); CRDT and git sync of drafts (one author, Postgres is the source of truth); a reader
+sandbox running the reader's own key or an in-browser model (cost and key risk; `:::trace` replays instead); spring physics
+(the motion layer's time-based tokens already cover it); "run in your harness" CLI snippets (nothing to install).
+
+Checklist:
+
+- [ ] `:::trace` block (board approved first)
+- [ ] Synced tabs
+- [ ] Numbered code annotations
+- [ ] Citations in the Companion's answers
+- [ ] Token footprint
+- [ ] Per-block source toggle
+- [ ] Directive autocomplete in the Markdown view
+- [ ] Wrap blocks in a directive
+- [ ] Insert lines from a GitHub file
+- [ ] View transitions for the lightbox (board first)
 
 ## 11. Harper in the WYSIWYG editor: what exists, what is wrong, how to fix it
 

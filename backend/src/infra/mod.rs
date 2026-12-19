@@ -29,6 +29,7 @@ pub mod errors;
 pub mod gist;
 pub mod github_publish;
 pub mod github_repo;
+pub mod github_zip;
 pub mod glossary;
 pub mod grammar;
 pub mod grammar_settings;

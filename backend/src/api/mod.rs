@@ -346,6 +346,7 @@ fn api_routes() -> Router<AppState> {
             "/admin/import",
             post(import::import).layer(DefaultBodyLimit::max(16 * 1024 * 1024)),
         )
+        .route("/admin/import/github-zip", post(import::repo_zip))
         .route("/admin/docs/{slug}/social", put(library::set_social_card))
         .merge(
             Router::new()
