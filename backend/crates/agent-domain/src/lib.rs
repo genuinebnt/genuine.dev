@@ -339,6 +339,27 @@ pub struct AudienceCaps {
     pub limits: agent_core::Limits,
 }
 
+/// A tool the host wrote in code, and the most a contract may make of it. A `host` binding can describe it only as it is
+/// (same effect, same need for the owner's yes), at its tier or higher, and for audiences listed here: the contract can
+/// narrow a host tool and never open it wider.
+pub struct HostTool {
+    /// The tool.
+    pub tool: Arc<dyn Tool>,
+    /// The lowest tier it may be given at.
+    pub tier: Tier,
+    /// The audiences the host lets have it.
+    pub audiences: BTreeSet<String>,
+}
+
+/// Who may use one of the host's own memory scopes.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct HostScope {
+    /// The audiences whose agents may read it.
+    pub read: BTreeSet<String>,
+    /// The audiences whose agents may propose to it.
+    pub propose: BTreeSet<String>,
+}
+
 /// What a host allows a contract to do.
 pub struct HostBindings {
     /// The audiences the host serves and what each may have, such as `admin` and `guest`.
@@ -355,16 +376,20 @@ pub struct HostBindings {
     pub provided: BTreeSet<String>,
     /// Placeholders the host fills into prompts.
     pub placeholders: BTreeSet<String>,
-    /// Tools the host registered in code, which a `host` binding names. Also counted as registered for skills.
-    pub host_tools: Vec<Arc<dyn Tool>>,
-    /// Tools registered elsewhere that a skill may mention.
-    pub other_tools: BTreeSet<String>,
+    /// Tools the host registered in code, which a `host` binding names, each with what the host grants it. Also counted
+    /// as registered for skills.
+    pub host_tools: Vec<HostTool>,
+    /// Tools the host registers elsewhere (its other packs), with the audiences it lets have each. A skill may mention
+    /// them, and an agent of this domain gets one only if its audience is listed here: a tool the host names for nobody
+    /// is never handed out by a contract.
+    pub other_tools: BTreeMap<String, BTreeSet<String>>,
     /// The origins a connector may point at, such as `https://api.crossref.org`. Nothing else is reachable.
     pub allowed_origins: Vec<String>,
     /// The names of the secrets the host holds, which connectors may name.
     pub secrets: BTreeSet<String>,
-    /// Memory scopes the host has of its own.
-    pub memory_scopes: BTreeSet<String>,
+    /// Memory scopes the host has of its own, with who may read and propose to each. An agent of this domain reaches one
+    /// only as the host grants it: naming the owner's scope does not open it to a guest.
+    pub memory_scopes: BTreeMap<String, HostScope>,
     /// The model routes the host defines, which an agent's `route` may name.
     pub routes: BTreeSet<String>,
 }
@@ -382,10 +407,10 @@ impl HostBindings {
             provided: BTreeSet::new(),
             placeholders: BTreeSet::new(),
             host_tools: Vec::new(),
-            other_tools: BTreeSet::new(),
+            other_tools: BTreeMap::new(),
             allowed_origins: Vec::new(),
             secrets: BTreeSet::new(),
-            memory_scopes: BTreeSet::new(),
+            memory_scopes: BTreeMap::new(),
             routes: BTreeSet::new(),
         }
     }
@@ -407,14 +432,18 @@ pub struct Domain {
     pub name: String,
     /// Its version.
     pub version: u32,
-    /// The pack manifest, for composing with the host's other packs.
+    /// The pack manifest with every tool, for the owner's screens. A hub composes [`Domain::manifest_for`] instead.
     pub manifest: PackManifest,
-    /// The tools to register.
-    pub tools: Vec<Arc<dyn Tool>>,
     /// The agents, validated, with their audiences.
     pub agents: Vec<AgentDecl>,
     pub(crate) limits: BTreeMap<String, AudienceCaps>,
+    /// Each audience's own instances of the tools it may use: a data-driven tool tags every request with the audience
+    /// it was built for, so one audience's tools can never be registered for another.
+    pub(crate) tools_by_audience: BTreeMap<String, Vec<Arc<dyn Tool>>>,
     pub(crate) tool_audiences: BTreeMap<ToolName, BTreeSet<String>>,
+    /// Tools outside the contract (the host's other packs and code tools) and the audiences the host grants each.
+    pub(crate) foreign_audiences: BTreeMap<String, BTreeSet<String>>,
+    pub(crate) policy: Policy,
     /// The connectors, as accepted.
     pub connectors: Vec<ConnectorDecl>,
     /// The memory scopes the domain declared.
@@ -457,14 +486,15 @@ pub(crate) fn check_endpoint(
     host: &HostBindings,
 ) -> Result<(), Vec<String>> {
     let mut found = Vec::new();
+    if let Some(problem) = bind::path_problem(path) {
+        found.push(format!("path `{path}` {problem}"));
+    }
     match (decl.effect, verb) {
         (EffectClass::Read, Verb::Read) => {
-            if !path.starts_with('/')
-                || path.contains("..")
-                || !host
-                    .read_prefixes
-                    .iter()
-                    .any(|prefix| path.starts_with(prefix.as_str()))
+            if !host
+                .read_prefixes
+                .iter()
+                .any(|prefix| bind::under(prefix, path))
             {
                 found.push(format!(
                     "path `{path}` is not under a prefix the host lets tools read"
