@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent plan §64: select anything in the editor
+- Owner asked to highlight anything in the editor and get AI suggestions and edits: S1-S11 with a checklist (code blocks, images, tables, directives, Markdown view, code projects, suggestions that do not edit). S1 overlaps the planned retirement of `/admin/ai/suggest`. Planning only.
+
 ## 2026-12-19 — Agent: review fixes before v1 (plan §62 B1, B2, B4, B5, B7, B8)
 - A model call now ends when the provider sends nothing for 45 s (`ErrorClass::Timeout`) or when the run's wall-clock limit passes, instead of hanging until Stop. Contract 0.3.0.
 - Runs belong to the hub, not the request: closing the tab or a phone switching apps leaves the run going. Every frame is kept until two minutes after the end; `GET /api/admin/agent/runs/{id}/events?after=n` picks the stream up again and the chat reconnects on its own. The conversation turn is recorded by its own watcher. Stop is only the cancel request.

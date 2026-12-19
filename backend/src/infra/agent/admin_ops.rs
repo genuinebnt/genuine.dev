@@ -420,6 +420,11 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
 pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ("PUT", "/admin/auth/password", "changes who can sign in"),
     (
+        "POST",
+        "/admin/import/github-zip",
+        "returns a repository's zip to the import dialog, bytes the assistant cannot read; it would also let a model fetch any public repository",
+    ),
+    (
         "GET",
         "/admin/ai/settings",
         "carries the AI provider key, even masked",

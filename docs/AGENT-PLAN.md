@@ -2459,7 +2459,7 @@ The standing decision (2026-12-13) was that publish, schedule, delete and send a
 Voice, dictation and listening stay out of scope.
 
 **Checklist**
-- [x] P3 Admin operation catalogue in the host with the router test (every `/admin` route covered or excluded with a reason) — `infra/agent/admin_ops.rs`, 2026-12-19: 52 reads, 66 planned writes with their tier, 21 excluded with reasons; the test parses the router's source (axum cannot list routes) and fails on an unclassified or stale entry
+- [x] P3 Admin operation catalogue in the host with the router test (every `/admin` route covered or excluded with a reason) — `infra/agent/admin_ops.rs`, 2026-12-19: 52 reads, 66 planned writes with their tier, 21 excluded with reasons (22 after merging master: the GitHub zip import); the test parses the router's source (axum cannot list routes) and fails on an unclassified or stale entry
 - [ ] P3 In-process dispatch with an assistant identity, attribution in the change log and journal; excluded operations listed — partial, not ticked (2026-12-19): reads dispatch through the app's own router as the owner (`RouterDispatch` in `api/agent.rs`, GET only); excluded operations are listed; no separate assistant identity or attribution yet (reads change nothing, so it matters from batch 2)
 - [ ] P3 The 58 read tools, offloaded results, `tools.find` and toolsets by group; live run answering questions from several groups — partial, not ticked (2026-12-19): 52 of the 58 reads (6 excluded: keys, sockets, outside reaches) behind two tools, `admin.find` and `admin.read`, so the prompt stays small (this replaces per-operation tools and `tools.find` for reads); large results are cut to 16 KB and say so, not offloaded to handles; live run against Gemini answered drafts, series progress and a post's 7-day figures from three groups. No toolsets by group yet
 - [ ] P3 T1 write tools as proposals for documents, series, ideas, glossary, redirects, tags, review links and moderation
@@ -2612,3 +2612,79 @@ Hooks around tools (built; model hooks §62 C3), prompt registry and typed promp
 - [ ] H6 three reader personas in the W7 reviewer
 - [ ] H7 run export to a scrubbed snapshot for the `:::trace` block
 - [ ] H8 provenance on message parts, contract bump, used by A6 and the trace block
+
+## 64. Select anything in the editor and get suggestions or edits
+
+Asked on 2026-12-19 (owner): "Ability to highlight anything in editor and get ai suggestions and edits." What exists at the build branch (`frontend/components/editor/SelectionTooltip.tsx`, board section 36): a tooltip over a non-empty text selection in the WYSIWYG canvas with Ask (free-form edit instruction), Rewrite, Shorten, Expand, Fix tone, and "Make a block". It stops short of "anything":
+
+- In a code block the four actions are disabled and nothing else is offered.
+- Images, tables, directive blocks and code projects have no AI actions on selection.
+- The Markdown view and the code-project editor have no tooltip.
+- Every action edits; there is no way to ask about the selection without changing it, and no choice between versions.
+- Rewrite, Shorten, Expand and Fix tone still go through the old `/admin/ai/suggest` path, not the W1 block diff.
+- It opens only on a pointer selection; there is no keyboard shortcut.
+
+### 64.1 What to add
+
+| # | Selection | Suggestions and edits | Builds on |
+|---|---|---|---|
+| S1 | Any text, one or many blocks | Results arrive as W1 block diffs (Accept, Reject, Tweak per block), never as a silent replace | W1, retires `suggest.rs` (§62 overlap) |
+| S2 | Any selection | **Suggest**: three alternative versions side by side; pick one, mix, or Tweak. Cheap model, one call | S1, §62 A5 router |
+| S3 | Any selection | **Ask about this**: a question that answers without editing (why, explain, is this right, find a source), in the floating panel with the selection attached; any edit it proposes is a W1 diff | §52 "Ask about this", W3 |
+| S4 | Code in a fence or a code project | Explain, add comments, fix the error the runner reported, convert language, add a test, tighten; the verbatim-snippet rule (W13) holds for anything claimed as existing code | W2 code items, W4, CP editor |
+| S5 | An image | Alt text, caption, "describe for the text alternative" (vision model when present) | W6, W21 |
+| S6 | A table | Summarise, add a column, sort, convert to a matrix or cards | W10, §63 H5 |
+| S7 | A directive block | Change variant, convert to another block (callout to aside, list to steps or tabs), fix its arguments | W10, W11, §63 H5 |
+| S8 | Text in the Markdown view | The same tooltip over the textarea selection, mapped back through the WASM codec | `MarkdownView.tsx`, codec |
+| S9 | Keyboard | ⌘I opens the tooltip on the current selection, Tab moves through actions, Esc closes | keyboard skill rules, `?` help |
+| S10 | Phone | The tooltip sits below the selection so it never fights the iOS selection menu, and opens as a sheet | Mobile boards |
+| S11 | Proactive, off by default | After a pause on a selection, one quiet chip with the most likely action ("Tighten?"), never more than one, "Never suggest this" remembered | W10 rule of three, memory |
+
+Rules kept: nothing is applied without Accept; published posts edit a working copy (§39); every result passes the directive linter before it is shown (W11); costs go through the budget gate.
+
+### 64.2 Checklist
+
+- [ ] Board: extend section 36 with code, image, table, directive, Markdown view and phone states, and the Suggest and Ask views (approved before building)
+- [ ] S1 tooltip actions produce W1 diffs; `suggest.rs` path removed
+- [ ] S2 three versions with pick, mix and Tweak
+- [ ] S3 Ask about this, answer only, in the panel
+- [ ] S4 code actions in fences and code projects
+- [ ] S5 image actions; S6 table actions; S7 directive actions
+- [ ] S8 tooltip in the Markdown view
+- [ ] S9 ⌘I and keyboard path; S10 phone placement and sheet
+- [ ] S11 proactive chip behind a setting, off by default
+
+### 64.3 Built-in tools for specific purposes
+
+Asked on 2026-12-19 (owner, right after 64.1): "with built in ai tools in editor for specific purposes". Today `lib/editor/compose.ts` already has fixed `/ai` actions per block kind (draft, continue, add an example, tighten, expand, explain simply, callout, diagram, outline, explain code, add a test, variants in tabs, steps, table, cards, summarise a table), and the AI tab drafts summary, tags and alt text. They are separate lists in separate places.
+
+**One registry.** Every built-in tool is one entry: a name, the selection kinds it accepts, a skill (versioned data, §54), the output kind (block diff, insert, note, or panel), its deterministic checks, and a cost hint. The selection tooltip, the `/ai` menu, a **Tools** tab in the right panel and the assistant (through the action registry, §31) all read the same list, so a tool added once appears everywhere and the agent can use it too. The current `/ai` actions and AI tab drafts move into it; their old lists are deleted.
+
+| Group | Tool | What it does | Checks before you see it | New or existing |
+|---|---|---|---|---|
+| Clarity | Clarity pass | Flags jargon, undefined acronyms, sentences over 30 words and passive chains; proposes fixes as diffs | Local readability scores; fixes keep every fact | New |
+| Clarity | Define this term | Writes a definition for the selected term as an aside or a glossary entry | Glossary lookup first; reuses an existing entry | New |
+| Clarity | Consistency | Finds the same thing written two ways in the post (Rust and rust, ms and milliseconds, async/await spelling) and proposes one | Deterministic; glossary terms win | New |
+| Clarity | Transition | Writes the bridge between two selected sections | Linter | New |
+| Structure | TL;DR | A one-line and a three-line summary for the top | Length limits | Partly (AI tab summary) |
+| Structure | Title and hook lab | Five titles and opening lines, with length and search-snippet preview | Length measured; slug rules | New (pairs with W6) |
+| Code | Explain, add a test, variants | As today | Linter; runner when set up | Existing, moved in |
+| Code | Error decoder | Paste a compiler or runtime error: explanation and the fix as a diff to the code block | Runner re-run when available | New |
+| Code | Complexity note | Time and space for the selected code as a short note | Marked "model estimate" unless a benchmark backs it | New |
+| Code | Types to diagram | Rust structs and enums in a fence become a class diagram, parsed, not guessed | Deterministic parse; Mermaid lint | New |
+| Code | Command explainer | A shell command explained flag by flag | Flags quoted from the selection only | New |
+| Code | Regex explainer | A regular expression explained part by part, with matching examples tested | Examples run against the regex | New |
+| Code | Version stamp | Inserts "Tested with Rust 1.x, tokio 1.y" from the code's imports | `package.info` (§61) | New |
+| Evidence | Cite this | A URL, DOI or arXiv id becomes a reference entry and an inline citation | `paper.lookup` (§61), references (ADR-112) | New |
+| Evidence | Fact check, related links | As planned | W3, W5 | Planned |
+| Media | Alt text, diagram from prose, clean SVG | As today or planned | W6, W14, W16 | Existing or planned |
+| Review | Review before publish, accessibility | As planned | W7, W21 | Planned |
+
+Checklist:
+
+- [ ] Board: a Tools tab in the right panel and a Tools submenu in the selection tooltip (approved before building)
+- [ ] One tool registry read by the tooltip, `/ai`, the Tools tab and the action registry; old lists deleted
+- [ ] Clarity pass, Define this term, Consistency, Transition
+- [ ] Title and hook lab; TL;DR moved in
+- [ ] Error decoder, Complexity note, Types to diagram, Command explainer, Regex explainer, Version stamp
+- [ ] Cite this
