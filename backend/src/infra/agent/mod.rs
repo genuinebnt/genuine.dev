@@ -5,6 +5,7 @@ pub mod admin_ops;
 pub mod admin_pack;
 pub mod assistant;
 pub mod dir_files;
+pub mod docs_pack;
 pub mod domains;
 pub mod memory;
 pub mod memory_pack;
@@ -13,6 +14,8 @@ pub mod router_port;
 pub mod run_index;
 pub mod site_pack;
 pub mod threads;
+
+pub use router_port::ASSISTANT_RUN_HEADER;
 
 use agent_model_rig::RigModel;
 use agent_store_postgres::{PgLedger, PgRunStore};

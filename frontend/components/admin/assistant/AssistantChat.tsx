@@ -83,6 +83,19 @@ function Bot({ turn, onRetry, onDecide }: { turn: Extract<Turn, { role: "bot" }>
                   <span>{item.call.tool}</span>
                 </div>
                 {said.detail && item.call.tool !== said.detail && <p className="quote">{said.detail}</p>}
+                {said.diff && (
+                  <p className="quote" aria-label="The change">
+                    {said.diff.map((part, index) =>
+                      part.op === "keep" ? (
+                        <span key={index}>{part.text}</span>
+                      ) : (
+                        <span key={index} className={part.op === "del" ? "ai-del" : "ai-ins"}>
+                          {part.text}
+                        </span>
+                      ),
+                    )}
+                  </p>
+                )}
                 <div className="ag-tw">
                   <button className="k-btn xs go" type="button" onClick={() => onDecide(item.call.id, true)}>{said.allow}</button>
                   <button className="k-btn xs" type="button" onClick={() => onDecide(item.call.id, false)}>{said.refuse}</button>

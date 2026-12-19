@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — The assistant can change a passage of a draft, when the owner allows it
+- Why: AGENT-PLAN §60 batch 2, first write tool. The owner's Allow card in the chat is the press (decided 2026-12-18).
+- `docs.replace_text` (pack `docs`, contract `domains/docs/domain.json`, tier T1, needs the owner): the exact words to replace and what to put there, in a DRAFT. The Allow card shows them as a word diff; allowing saves through the editor's own save route (`POST /admin/docs`), so validation and revisions are the usual ones. Live and scheduled posts are refused with a reason (working copies, §39, do not exist yet). The words must appear exactly once; a retry after a saved change does nothing twice.
+- New in the reusable crates: `Tool::preflight` (agent-ports). The driver runs it, and the schema check, before a call that needs the owner is shown; an `InvalidInput` answer goes to the model as the call's result and the owner never sees a card for a change that cannot be made (found by the first live run: the model guessed a quote, the owner was asked, the tool then refused). agent-core accepts that one answer for a call still waiting for the owner; any other result still cannot stand in for a yes.
+- Attribution: the assistant's router now has the audit layer too, and a save the assistant sends carries `x-assistant-run`; the log reads `<owner> via assistant run <id>` (saving a document is otherwise not logged). Revisions have no source column yet.
+- Prompt: the owner's assistant is told it may propose a draft change and may not publish, schedule, delete or send.
+- Tests: replace_once cases, request carry-over, save as the run, live post refused, retry, preflight (tool); core accepts only the invalid-input answer before the yes; runtime shows no card and the model hears why; `describeCall` word diff; audit classifies an assistant save. `ai-flows.mjs` drives it (card with a word diff, draft unchanged before Allow, changed after) and takes `ONLY=` to run one step.
+
 ## 2026-12-19 — Rewrites show only the changed words; `/admin/ai/suggest` is gone; related posts no longer crash
 - Why: the last old AI path. AGENT-PLAN §64 S1 / W1: a rewrite should be read and decided word by word, not a struck paragraph followed by a new one.
 - Selection actions (Rewrite, Shorten, Expand, Fix tone) draw a word-level diff in the text: only the words that change are struck and added (`lib/editor/wordDiff.ts`, `diffDecorations` in `extensions/aiSuggestion.ts`). The card has Accept (⌘↵), Reject and a Tweak field ("plainer"): each tweak asks again from the original text with all tweaks so far. One paragraph at a time; several blocks and the side-by-side view are not built.

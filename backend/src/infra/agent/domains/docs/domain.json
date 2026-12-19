@@ -1,0 +1,20 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "docs",
+  "version": 1,
+  "description": "Change a passage of a draft, when the owner allows it",
+  "tools": [
+    {
+      "name": "docs.replace_text",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}

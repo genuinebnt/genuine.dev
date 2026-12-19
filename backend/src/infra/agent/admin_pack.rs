@@ -17,6 +17,14 @@ use super::admin_ops::{self, READS};
 /// more than the page could. Returns the status and the JSON body (a non-JSON body as a string).
 pub trait AdminDispatch: Send + Sync {
     fn get(&self, uri: String) -> BoxFuture<'_, Result<(u16, Value), String>>;
+
+    /// A change, sent as the owner on behalf of the assistant's run `run`, which the audit log names as the actor.
+    fn post(
+        &self,
+        uri: String,
+        body: Value,
+        run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>>;
 }
 
 const TIMEOUT_MS: u32 = 15_000;
@@ -238,6 +246,15 @@ mod tests {
             }
             let answer = self.answer.clone();
             Box::pin(async move { Ok(answer) })
+        }
+
+        fn post(
+            &self,
+            _uri: String,
+            _body: Value,
+            _run: String,
+        ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+            Box::pin(async { Err("a read test does not write".to_owned()) })
         }
     }
 

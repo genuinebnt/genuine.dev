@@ -141,6 +141,13 @@ pub trait Tool: Send + Sync {
         context: ToolContext,
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>>;
+
+    /// Checks a call the owner is about to be asked to allow, without changing anything. An `InvalidInput` error is
+    /// handed to the model as the call's result and the owner is never asked, so they are not shown a change that
+    /// could not be made. Any other error class is ignored here and surfaces when the call runs.
+    fn preflight<'a>(&'a self, _args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
+        Box::pin(async { Ok(()) })
+    }
 }
 
 /// One row of a run's log: the unit the store keeps. A row is a state-machine event plus the messages that

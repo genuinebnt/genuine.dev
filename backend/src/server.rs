@@ -64,7 +64,15 @@ pub async fn run() -> Result<(), BoxError> {
     // The assistants' endpoint tools go through the app's own routes; they exist only now.
     state
         .agent_domains
-        .attach_router(crate::api::router().with_state(state.clone()))?;
+        // The same audit layer as the public router, so a change the assistant makes for the owner is in the log.
+        .attach_router(
+            crate::api::router()
+                .route_layer(axum::middleware::from_fn_with_state(
+                    state.pool.clone(),
+                    crate::infra::audit::capture,
+                ))
+                .with_state(state.clone()),
+        )?;
     let app = build_router(state, upload_dir);
     let listener = tokio::net::TcpListener::bind(&config.bind_addr).await?;
     tracing::info!("listening on http://{}", config.bind_addr);

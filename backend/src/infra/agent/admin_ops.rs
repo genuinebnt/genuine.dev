@@ -522,7 +522,7 @@ pub fn find(query: &str, limit: usize) -> Vec<&'static ReadOp> {
 }
 
 /// A path parameter may hold only what slugs, ids and tokens hold, so a value can never reach another route.
-fn safe_segment(value: &str) -> bool {
+pub(super) fn safe_segment(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 200
         && value

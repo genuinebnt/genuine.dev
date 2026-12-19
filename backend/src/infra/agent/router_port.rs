@@ -16,6 +16,9 @@ use serde_json::Value;
 
 use super::admin_pack::AdminDispatch;
 
+/// Set on a request the assistant sends for the owner, so the audit log can say who made the change.
+pub const ASSISTANT_RUN_HEADER: &str = "x-assistant-run";
+
 /// The most of one response the assistant reads before cutting it down.
 const MAX_BODY: usize = 1024 * 1024;
 
@@ -72,12 +75,16 @@ impl RouterPort {
         method: Method,
         uri: &str,
         body: Option<&Value>,
+        assistant_run: Option<&str>,
     ) -> Result<(u16, Value), String> {
         use tower::ServiceExt;
         let router = self.router.get()?;
         let mut request = axum::http::Request::builder().method(method).uri(uri);
         if let Some(token) = &self.token {
             request = request.header(header::AUTHORIZATION, format!("Bearer {token}"));
+        }
+        if let Some(run) = assistant_run {
+            request = request.header(ASSISTANT_RUN_HEADER, run);
         }
         let request = match body {
             Some(json) => request
@@ -104,7 +111,21 @@ impl AdminDispatch for RouterPort {
             if self.token.is_none() {
                 return Err("the admin pages are not available to this audience".to_owned());
             }
-            self.call(Method::GET, &uri, None).await
+            self.call(Method::GET, &uri, None, None).await
+        })
+    }
+
+    fn post(
+        &self,
+        uri: String,
+        body: Value,
+        run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        Box::pin(async move {
+            if self.token.is_none() {
+                return Err("the admin pages are not available to this audience".to_owned());
+            }
+            self.call(Method::POST, &uri, Some(&body), Some(&run)).await
         })
     }
 }
@@ -141,7 +162,7 @@ impl Dispatch for RouterPort {
                     ),
                 ),
             };
-            let (status, body) = self.call(method, &uri, body.as_ref()).await?;
+            let (status, body) = self.call(method, &uri, body.as_ref(), None).await?;
             Ok(Response { status, body })
         })
     }
