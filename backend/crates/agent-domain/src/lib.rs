@@ -12,6 +12,7 @@
 mod access;
 mod assemble;
 mod bind;
+mod cache;
 mod connect;
 mod files;
 mod reload;
@@ -30,19 +31,20 @@ use serde_json::Value;
 
 pub use assemble::CompiledAgent;
 pub use bind::{Binding, Dispatch, Request, Response, Target, Verb};
+pub use cache::{CacheStats, MonotonicClock};
 pub use files::{FileText, Files, Grant, InMemoryFiles, Include, Loaded};
 pub use reload::{Changes, DomainDiff, DomainHandle};
 
 /// The contract format this crate writes and reads: `agent-domain/<major>.<minor>`. A contract that leaves the minor out
 /// is `<major>.0`.
-pub const FORMAT: &str = "agent-domain/1.1";
+pub const FORMAT: &str = "agent-domain/1.2";
 
 /// The newest format version this reader understands, as `(major, minor)`.
 ///
 /// A minor version only adds optional parts, so a reader accepts every minor of its major up to its own and an older
 /// contract needs no change. A new major breaks the shape; the change that makes it adds a migration from the major
 /// before, in `from_json`, so contracts written for that one keep loading. There is none yet: major 1 is the first.
-pub const FORMAT_VERSION: (u32, u32) = (1, 1);
+pub const FORMAT_VERSION: (u32, u32) = (1, 2);
 
 /// Splits `agent-domain/1.1` (or `agent-domain/1`) into its major and minor.
 fn parse_format(format: &str) -> Result<(u32, u32), String> {
@@ -103,6 +105,37 @@ pub struct ToolDecl {
     /// Capabilities this tool needs on top of the domain's, so a host without one can still run the rest.
     #[serde(default)]
     pub needs: Vec<String>,
+    /// How long its answers may be reused (format 1.2).
+    #[serde(default)]
+    pub cache: Option<CachePolicy>,
+}
+
+/// Whose calls may share a cached result.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum CacheScope {
+    /// Every run of the audience the tool was built for. Never across audiences: each has its own cache.
+    #[default]
+    Audience,
+    /// Only calls within one run, which stops a model that asks the same thing twice from paying twice.
+    Run,
+}
+
+/// How long a read's answer may be reused (format 1.2). Only a tool that reads can have one: a proposal or a call that
+/// needs the owner's yes is never served from memory, and a failed call is never kept.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct CachePolicy {
+    /// How long a result is reused, in seconds (1 to 86 400). The same arguments after that run the tool again.
+    pub ttl_seconds: u32,
+    /// Whose calls share a result. The audience's, when left out.
+    #[serde(default)]
+    pub scope: CacheScope,
+    /// The most results kept; the oldest goes first. 128 when left out.
+    #[serde(default)]
+    pub max_entries: Option<u32>,
 }
 
 /// An agent and the audience whose runs it serves.
@@ -534,6 +567,8 @@ pub struct HostBindings {
     /// Memory scopes the host has of its own, with who may read and propose to each. An agent of this domain reaches one
     /// only as the host grants it: naming the owner's scope does not open it to a guest.
     pub memory_scopes: BTreeMap<String, HostScope>,
+    /// Time for cache lifetimes. A host leaves the default; a test sets one it can move.
+    pub clock: Arc<dyn agent_ports::Clock>,
     /// The model routes the host defines, each with the audiences whose agents may use it, so a visitor's agent is never
     /// put on the owner's most expensive model by naming it.
     pub routes: BTreeMap<String, BTreeSet<String>>,
@@ -557,6 +592,7 @@ impl HostBindings {
             secrets: BTreeMap::new(),
             memory_scopes: BTreeMap::new(),
             routes: BTreeMap::new(),
+            clock: Arc::new(MonotonicClock::new()),
         }
     }
 }
@@ -589,6 +625,8 @@ pub struct Domain {
     /// Tools outside the contract (the host's other packs and code tools) and the audiences the host grants each.
     pub(crate) foreign_audiences: BTreeMap<String, BTreeSet<String>>,
     pub(crate) policy: Policy,
+    /// The caches of the tools that have one, by audience and tool.
+    pub(crate) caches: Vec<(String, ToolName, Arc<cache::ToolCache>)>,
     /// What each part was when it was built, to tell a reload what changed.
     pub(crate) fingerprints: reload::Fingerprints,
     pub(crate) quotas: BTreeMap<String, Quota>,

@@ -2772,6 +2772,7 @@ Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract th
 14. An MCP tool is the schema that was approved (ADR-116): the contract's pin, the tool's `input_schema` and the server's schema at connect time must hash the same, or the tool does not exist.
 15. A reload is checked, not trusted (ADR-117): the same domain at a higher version, built and checked completely before it is swapped in, so a broken or stale file leaves the live contract in place.
 16. A contract can only lower an audience's quota (ADR-117), like its limits: the host's ceiling wins.
+17. A cache is part of an audience's tool instance, never a shared table (ADR-119): only reads, never a call that needs the owner's yes, never an error, and a reload empties it.
 
 **Seams: what is swappable by contract, by port, or not yet.**
 

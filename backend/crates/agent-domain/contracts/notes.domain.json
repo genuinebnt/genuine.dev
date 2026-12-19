@@ -1,5 +1,5 @@
 {
-  "format": "agent-domain/1.1",
+  "format": "agent-domain/1.2",
   "domain": "notes",
   "version": 1,
   "description": "Search, read and propose edits to notes",
@@ -31,6 +31,9 @@
         "query": [
           "q"
         ]
+      },
+      "cache": {
+        "ttl_seconds": 30
       }
     },
     {
@@ -229,7 +232,8 @@
     "note": "The checked-in example; see agent-domain.schema.json",
     "changelog": [
       "1: notes, search, read, propose",
-      "1.1 format: an MCP connector with a pinned schema, and daily quotas"
+      "1.1 format: an MCP connector with a pinned schema, and daily quotas",
+      "1.2 format: notes.search results are cached for 30 seconds, per audience"
     ]
   },
   "connectors": [

@@ -1543,3 +1543,213 @@ mod host_tool_text {
         assert!(found.iter().any(|p| p.contains("type object")), "{found:?}");
     }
 }
+
+mod caching {
+    use super::*;
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    /// A clock the test moves by hand.
+    struct Hand(AtomicU64);
+
+    impl agent_ports::Clock for Hand {
+        fn now_ms(&self) -> u64 {
+            self.0.load(Ordering::SeqCst)
+        }
+    }
+
+    /// Answers every request with the next status in its script (200 when it runs out) and remembers the requests.
+    struct Scripted {
+        seen: Mutex<Vec<Request>>,
+        statuses: Mutex<Vec<u16>>,
+    }
+
+    impl Dispatch for Scripted {
+        fn send(&self, request: Request) -> agent_ports::BoxFuture<'_, Result<Response, String>> {
+            Box::pin(async move {
+                let status = self
+                    .statuses
+                    .lock()
+                    .ok()
+                    .and_then(|mut list| (!list.is_empty()).then(|| list.remove(0)))
+                    .unwrap_or(200);
+                if let Ok(mut seen) = self.seen.lock() {
+                    seen.push(request);
+                }
+                Ok(Response {
+                    status,
+                    body: json!({ "ok": status == 200 }),
+                })
+            })
+        }
+    }
+
+    struct Setup {
+        domain: Domain,
+        scripted: Arc<Scripted>,
+        clock: Arc<Hand>,
+    }
+
+    fn setup(statuses: Vec<u16>, cache: Value) -> Setup {
+        let scripted = Arc::new(Scripted {
+            seen: Mutex::new(Vec::new()),
+            statuses: Mutex::new(statuses),
+        });
+        let clock = Arc::new(Hand(AtomicU64::new(0)));
+        let mut host = host();
+        host.dispatch = scripted.clone();
+        host.clock = clock.clone();
+        let mut value = contract();
+        value["tools"][0]["cache"] = cache;
+        let domain = DomainContract::from_json(&value.to_string())
+            .and_then(|c| c.assemble(&host))
+            .expect("assembles");
+        Setup {
+            domain,
+            scripted,
+            clock,
+        }
+    }
+
+    fn call(setup: &Setup, audience: &str, run: u128, args: Value) -> Result<Value, String> {
+        let tool = setup
+            .domain
+            .tools_for(audience)
+            .iter()
+            .find(|tool| tool.descriptor().name.as_str() == "notes.search")
+            .expect("search");
+        let context = agent_ports::ToolContext {
+            run: agent_core::RunId(uuid::Uuid::from_u128(run)),
+            call: agent_core::CallId::new("c1").expect("id"),
+            idempotency_key: String::new(),
+        };
+        tokio::runtime::Builder::new_current_thread()
+            .build()
+            .expect("runtime")
+            .block_on(tool.call(context, args))
+            .map(|out| out.content)
+            .map_err(|error| error.message)
+    }
+
+    fn reached_the_host(setup: &Setup) -> usize {
+        setup.scripted.seen.lock().expect("lock").len()
+    }
+
+    #[test]
+    fn a_repeated_read_within_its_lifetime_is_answered_without_asking_the_host_again() {
+        let s = setup(vec![], json!({ "ttl_seconds": 60 }));
+        let first = call(&s, "admin", 1, json!({ "q": "milk" })).expect("answers");
+        let again = call(&s, "admin", 2, json!({ "q": "milk" })).expect("answers");
+        assert_eq!(first, again);
+        assert_eq!(reached_the_host(&s), 1);
+        let stats = s
+            .domain
+            .cache_stats("admin", "notes.search")
+            .expect("cached");
+        assert_eq!((stats.hits, stats.misses, stats.entries), (1, 1, 1));
+        call(&s, "admin", 1, json!({ "q": "eggs" })).expect("answers");
+        assert_eq!(reached_the_host(&s), 2);
+    }
+
+    #[test]
+    fn a_result_is_reused_until_it_is_older_than_its_lifetime() {
+        let s = setup(vec![], json!({ "ttl_seconds": 60 }));
+        call(&s, "admin", 1, json!({ "q": "milk" })).expect("answers");
+        s.clock.0.store(59_999, Ordering::SeqCst);
+        call(&s, "admin", 1, json!({ "q": "milk" })).expect("answers");
+        assert_eq!(reached_the_host(&s), 1);
+        s.clock.0.store(60_000, Ordering::SeqCst);
+        call(&s, "admin", 1, json!({ "q": "milk" })).expect("answers");
+        assert_eq!(reached_the_host(&s), 2);
+    }
+
+    #[test]
+    fn what_one_audience_caused_is_never_served_to_another() {
+        let s = setup(vec![], json!({ "ttl_seconds": 60 }));
+        call(&s, "admin", 1, json!({ "q": "milk" })).expect("answers");
+        call(&s, "guest", 2, json!({ "q": "milk" })).expect("answers");
+        let audiences: Vec<String> = s
+            .scripted
+            .seen
+            .lock()
+            .expect("lock")
+            .iter()
+            .map(|request| request.audience.clone())
+            .collect();
+        assert_eq!(audiences, vec!["admin", "guest"]);
+        assert_eq!(
+            s.domain
+                .cache_stats("guest", "notes.search")
+                .expect("cached")
+                .hits,
+            0
+        );
+    }
+
+    #[test]
+    fn a_failed_call_is_not_kept() {
+        let s = setup(vec![503], json!({ "ttl_seconds": 60 }));
+        assert!(call(&s, "admin", 1, json!({ "q": "milk" })).is_err());
+        assert!(call(&s, "admin", 1, json!({ "q": "milk" })).is_ok());
+        assert_eq!(reached_the_host(&s), 2);
+    }
+
+    #[test]
+    fn the_run_scope_shares_a_result_only_within_one_run() {
+        let s = setup(vec![], json!({ "ttl_seconds": 60, "scope": "run" }));
+        call(&s, "admin", 1, json!({ "q": "milk" })).expect("answers");
+        call(&s, "admin", 1, json!({ "q": "milk" })).expect("answers");
+        call(&s, "admin", 2, json!({ "q": "milk" })).expect("answers");
+        assert_eq!(reached_the_host(&s), 2);
+    }
+
+    #[test]
+    fn a_full_cache_drops_its_oldest_result_first() {
+        let s = setup(vec![], json!({ "ttl_seconds": 60, "max_entries": 2 }));
+        for word in ["a", "b", "c"] {
+            call(&s, "admin", 1, json!({ "q": word })).expect("answers");
+        }
+        assert_eq!(
+            s.domain
+                .cache_stats("admin", "notes.search")
+                .expect("cached")
+                .entries,
+            2
+        );
+        call(&s, "admin", 1, json!({ "q": "c" })).expect("answers");
+        assert_eq!(reached_the_host(&s), 3, "c is still held");
+        call(&s, "admin", 1, json!({ "q": "a" })).expect("answers");
+        assert_eq!(reached_the_host(&s), 4, "a was dropped");
+    }
+
+    #[test]
+    fn only_a_read_without_the_owners_yes_may_be_cached() {
+        let mut value = contract();
+        value["tools"][2]["cache"] = json!({ "ttl_seconds": 60 });
+        assert!(
+            problems(&value)
+                .iter()
+                .any(|p| p.contains("only a tool that reads"))
+        );
+        let mut value = contract();
+        value["tools"][0]["cache"] = json!({ "ttl_seconds": 60 });
+        value["tools"][0]["requires_owner"] = json!(true);
+        assert!(problems(&value).iter().any(|p| p.contains("owner's yes")));
+        for bad in [
+            json!({ "ttl_seconds": 0 }),
+            json!({ "ttl_seconds": 90_000 }),
+            json!({ "ttl_seconds": 5, "max_entries": 0 }),
+        ] {
+            let mut value = contract();
+            value["tools"][0]["cache"] = bad;
+            assert!(!problems(&value).is_empty());
+        }
+    }
+
+    #[test]
+    fn a_tool_without_a_cache_reports_no_stats() {
+        let s = setup(vec![], json!({ "ttl_seconds": 60 }));
+        assert!(s.domain.cache_stats("admin", "notes.read").is_none());
+        assert!(s.domain.cache_stats("nobody", "notes.search").is_none());
+    }
+}

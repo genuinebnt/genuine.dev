@@ -12,6 +12,7 @@ use agent_spec::skill::Skill;
 
 use crate::access::{self, Kind};
 use crate::bind;
+use crate::cache::{CachedTool, ToolCache};
 use crate::connect;
 use crate::files::{self, FileText};
 use crate::reload;
@@ -39,6 +40,33 @@ impl Built {
                 ..(**tool).clone()
             }),
         }
+    }
+}
+
+/// What the contract allows a tool's cache to be.
+fn check_cache(decl: &ToolDecl, problems: &mut Vec<String>) {
+    let Some(policy) = &decl.cache else { return };
+    let name = &decl.name;
+    if !(1..=86_400).contains(&policy.ttl_seconds) {
+        problems.push(format!("{name}: cache ttl_seconds must be from 1 to 86400"));
+    }
+    if policy.max_entries == Some(0) || policy.max_entries > Some(10_000) {
+        problems.push(format!("{name}: cache max_entries must be from 1 to 10000"));
+    }
+    let reads = match (&decl.bind, decl.effect) {
+        (Binding::Client { .. } | Binding::Mcp { .. }, _) => false,
+        (Binding::Connector { verb, .. }, EffectClass::External) => *verb == bind::Verb::Read,
+        (_, effect) => effect == EffectClass::Read,
+    };
+    if !reads {
+        problems.push(format!(
+            "{name}: only a tool that reads can be cached; a proposal, a browser action, an MCP call or a write is always run"
+        ));
+    }
+    if decl.requires_owner {
+        problems.push(format!(
+            "{name}: a tool that needs the owner's yes cannot be cached"
+        ));
     }
 }
 
@@ -121,6 +149,7 @@ impl DomainContract {
         }
         let mut tools_by_audience: BTreeMap<String, Vec<Arc<dyn Tool>>> = BTreeMap::new();
         let mut fingerprints = reload::Fingerprints::default();
+        let mut caches = Vec::new();
         let mut pack_tools = Vec::new();
         let mut tool_audiences: BTreeMap<ToolName, BTreeSet<String>> = BTreeMap::new();
         for decl in &self.tools {
@@ -160,6 +189,7 @@ impl DomainContract {
                     ));
                 }
             }
+            check_cache(decl, &mut problems);
             if !matches!(decl.bind, Binding::Host) {
                 if decl.description.trim().is_empty() {
                     problems.push(format!(
@@ -314,10 +344,16 @@ impl DomainContract {
             };
             if let (Some(built), true) = (built, problems.len() == before) {
                 for audience in &open {
+                    let mut tool = built.for_audience(audience);
+                    if let Some(policy) = &decl.cache {
+                        let cache = Arc::new(ToolCache::new(policy, host.clock.clone()));
+                        caches.push((audience.clone(), decl.name.clone(), cache.clone()));
+                        tool = Arc::new(CachedTool { inner: tool, cache });
+                    }
                     tools_by_audience
                         .entry(audience.clone())
                         .or_default()
-                        .push(built.for_audience(audience));
+                        .push(tool);
                 }
                 pack_tools.push(PackTool {
                     name: decl.name.clone(),
@@ -554,6 +590,7 @@ impl DomainContract {
                 policy: self.policy.clone(),
                 fingerprints,
                 quotas,
+                caches,
                 agents: self.agents.clone(),
                 skills,
                 prompts,
@@ -807,6 +844,14 @@ impl Domain {
             audience: decl.audience.clone(),
             excluded_by_audience: excluded,
         })
+    }
+
+    /// What the cache of `tool` for `audience` has done, or `None` when that tool has no cache for that audience.
+    pub fn cache_stats(&self, audience: &str, tool: &str) -> Option<crate::CacheStats> {
+        self.caches
+            .iter()
+            .find(|(a, t, _)| a == audience && t.as_str() == tool)
+            .map(|(_, _, cache)| cache.stats())
     }
 
     /// What `audience` may use in a day: the host's ceiling lowered by the contract's quota. Unlimited for an audience

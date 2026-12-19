@@ -1,5 +1,5 @@
 {
-  "format": "agent-domain/1.1",
+  "format": "agent-domain/1.2",
   "domain": "admin",
   "version": 1,
   "description": "Read what the admin pages read",

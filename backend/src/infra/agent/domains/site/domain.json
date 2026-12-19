@@ -1,5 +1,5 @@
 {
-  "format": "agent-domain/1.1",
+  "format": "agent-domain/1.2",
   "domain": "site",
   "version": 1,
   "description": "Look at the published site",
@@ -17,6 +17,9 @@
       ],
       "bind": {
         "kind": "host"
+      },
+      "cache": {
+        "ttl_seconds": 30
       }
     },
     {
@@ -29,6 +32,9 @@
       ],
       "bind": {
         "kind": "host"
+      },
+      "cache": {
+        "ttl_seconds": 60
       }
     }
   ]
