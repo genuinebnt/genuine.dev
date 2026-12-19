@@ -13,7 +13,7 @@ Every schema change is additive, and every item that ships UI gets a board first
 0. Facts that shape the plan · 1. Recommended sequence and prioritised top 10 · 2. Discovery · 3. Author tools ·
 4. Reliability · 5. Reading · 6. Reach · 7. Polish · 8. What else (8b: the four picked groups) ·
  10. UI/UX (10 to 10c) · 10b. Performance, privacy, content, community,
-security · 10d. Blogger features · 11. Harper in the WYSIWYG editor · 12. ADR stubs · 13. Work packages
+security · 10d. Blogger features · 10e. Code projects · 10f. Editor ideas (2026-12-19) · 11. Harper in the WYSIWYG editor · 12. ADR stubs · 13. Work packages
 
 ## 0. Facts that shape the plan
 
@@ -583,6 +583,8 @@ Same rules as 10: a board first, anneal file read first, reduced-motion and keyb
 
 ## 10d. Blogger features for the reader and editor (owner picked 2026-12-13; planned, none built)
 
+Status 2026-12-19: code diff markers shipped as CP0 of code projects (10e); the other eight are unbuilt.
+
 From the audit in the project files (`proposals/blogger-features-shortlist.md`). The owner left "Listen to your draft"
 out on purpose; do not add it. Every item that adds a screen or control gets a board first. Sizes are estimates: S about a day, M 2 to 4 days.
 The multi-file code viewer is planned in 10e and the external references section has its own thread; neither is repeated here.
@@ -665,6 +667,36 @@ GitHub-address import (the board's optional part) is built too: see CODEBASE.md.
 
 Left out on purpose: crates and package installs in the runner, editing code in the reader, a diff step type (change markers
 cover it).
+
+## 10f. Editor ideas from the 2026-12-19 planning (planned, none built)
+
+Asked on 2026-12-19 (owner, planning thread "Plan missing AI features"): helpful editor features and UI/UX improvements, then
+"add all ideas to plan and checklist". None of these is in 10 to 10e or in AGENT-PLAN. Every new control gets a board section on
+Editor or EditorParts first; sizes as in 10d. The recommended order after the agent build merges is 10d's reader corrections with
+the Markdown twin, then notes and TODOs, then the small items below.
+
+- **Paste a table — S.** Pasting CSV, TSV or a spreadsheet range (`text/html` table or tab-separated `text/plain`) makes a table
+  block. Lives beside `extensions/markdownPaste.ts`; a test per clipboard shape.
+- **Language on paste — S.** Pasted code gets its fence language detected with lowlight's `highlightAuto`, shown as a chip to
+  confirm or change; nothing is set silently. Under a length floor (a few lines) no guess is made.
+- **Go to heading — S.** ⌘J opens a typeahead over the draft's headings and blocks (`lib/editor/outline.ts`), Enter scrolls and
+  focuses. Registered in the page's shortcuts so `?` lists it.
+- **Section stats in the Outline — S.** Words, reading time and a local readability score per section beside each heading. Pairs
+  with AGENT-PLAN W7 (review before publish), which uses the same numbers.
+- **Compare any two revisions — M.** In History, pick two points and see a word-level diff; restore one block from either.
+  Extends 2.2 (What changed, diff view) and reuses its diff.
+- **Sidenotes — M.** Margin notes for technical asides: in the margin on wide screens, inline and collapsed on phones, plain text
+  in feeds. A new directive (catalogue entry, codec, `DOCUMENT-GRAMMAR.md`), so the renderer version goes up; board first on Post
+  and EditorParts.
+
+Checklist:
+
+- [ ] Paste a table
+- [ ] Language on paste
+- [ ] Go to heading (⌘J)
+- [ ] Section stats in the Outline
+- [ ] Compare any two revisions
+- [ ] Sidenotes (board approved first)
 
 ## 11. Harper in the WYSIWYG editor: what exists, what is wrong, how to fix it
 

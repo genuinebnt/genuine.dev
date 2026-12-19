@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Plan: editor ideas (IMPROVEMENT-PLAN §10f)
+- Six editor ideas from the owner's AI and editor planning go into a new §10f with a checklist: paste a table, language on paste, ⌘J go to heading, section stats in the Outline, compare any two revisions, sidenotes. Planning only.
+- §10d now says which of its items shipped (code diff markers, as CP0); the agent-side ideas and the code review of the agent build go into AGENT-PLAN §61 and §62 on the agent branch.
+
 ## 2026-12-18 — Code projects: import from a public GitHub address
 - The import dialog has the board's "Or from a public GitHub repository" field. `POST /api/admin/import/github-zip {address}` (owner only) parses `github.com/owner/repo[/tree/<ref>/<folder>]` once in `domain::repo_address` (GitHub name rules per part, no `..`, only github.com), downloads the archive in `infra::github_zip` (redirects only to codeload.github.com, no token ever sent, 25 MB and 60 s caps, 403/429 and 404 answered in words) and returns the zip with the repository name and folder in headers.
 - The browser reads that zip exactly like a picked one (`lib/codeProject/importRepo.ts`: top folder dropped, only the named folder kept), so the filters, review step and limits are the same. Tests: address parsing (accepted and refused forms), archive address, `keepFolder` and a zip built like GitHub's. Not run against GitHub from the sandbox (its proxy blocks codeload.github.com).
