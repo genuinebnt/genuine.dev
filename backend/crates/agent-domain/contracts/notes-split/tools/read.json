@@ -1,0 +1,25 @@
+{
+  "name": "notes.read",
+  "description": "Read one note",
+  "tier": "T0",
+  "effect": "read",
+  "audiences": [
+    "admin"
+  ],
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id"
+    ]
+  },
+  "bind": {
+    "kind": "endpoint",
+    "verb": "read",
+    "path": "/notes/{id}"
+  }
+}

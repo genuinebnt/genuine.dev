@@ -26,6 +26,7 @@ ALLOWED = {
     "agent-spec": ("domain", {"agent-core"}),
     "agent-pack": ("domain", {"agent-core", "agent-spec"}),
     "agent-ports": ("application", {"agent-core"}),
+    "agent-domain": ("application", {"agent-core", "agent-pack", "agent-ports", "agent-spec"}),
     "agent-runtime": ("application", {"agent-core", "agent-ports", "agent-spec"}),
     "agent-testkit": ("support", {"agent-core", "agent-ports"}),
     "agent-store-postgres": ("store-adapter", {"agent-core", "agent-ports"}),

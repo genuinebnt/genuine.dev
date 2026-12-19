@@ -1,0 +1,20 @@
+{
+  "audience": "guest",
+  "spec": {
+    "name": "finder",
+    "version": 1,
+    "role": "finder",
+    "route": {
+      "primary": "small"
+    },
+    "packs": [
+      "notes"
+    ],
+    "tier_ceiling": "T0",
+    "stop": [
+      "budget",
+      "stagnation",
+      "owner_cancel"
+    ]
+  }
+}

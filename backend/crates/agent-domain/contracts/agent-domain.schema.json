@@ -1,0 +1,1143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DomainContract",
+  "description": "A whole domain.",
+  "type": "object",
+  "properties": {
+    "agents": {
+      "description": "Its agents.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/AgentDecl"
+      }
+    },
+    "connectors": {
+      "description": "Outside servers the domain may reach: web APIs and MCP servers.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ConnectorDecl"
+      }
+    },
+    "description": {
+      "description": "One line for the owner.",
+      "type": "string"
+    },
+    "domain": {
+      "description": "The domain's name, and the namespace of its tools.",
+      "type": "string"
+    },
+    "format": {
+      "description": "Always [`FORMAT`].",
+      "type": "string"
+    },
+    "include": {
+      "description": "Files that hold more of the above. Read by [`DomainContract::load`]; [`DomainContract::assemble`] takes a contract\nwhose files are already read in.",
+      "$ref": "#/$defs/Include",
+      "default": {
+        "agents": [],
+        "prompts": [],
+        "skills": [],
+        "tools": []
+      }
+    },
+    "memory": {
+      "description": "Memory scopes.",
+      "$ref": "#/$defs/MemoryDecl",
+      "default": {
+        "scopes": []
+      }
+    },
+    "meta": {
+      "description": "Anything else the owner wants kept with the contract (an author, a link, a changelog); never read by the engine.",
+      "type": "object",
+      "additionalProperties": true,
+      "default": {}
+    },
+    "needs": {
+      "description": "What the host must provide (a store, a fetcher, an embedder).",
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "policy": {
+      "description": "Access rules that narrow what the host allows.",
+      "$ref": "#/$defs/Policy",
+      "default": {
+        "audiences": {}
+      }
+    },
+    "prompts": {
+      "description": "Its prompt segments.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/PromptDecl"
+      }
+    },
+    "runs": {
+      "description": "How runs are kept and resumed.",
+      "$ref": "#/$defs/RunPolicy",
+      "default": {
+        "max_live": {},
+        "resume_on_boot": null,
+        "retention_days": null
+      }
+    },
+    "skills": {
+      "description": "Its skills.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SkillDecl"
+      }
+    },
+    "tools": {
+      "description": "Its tools.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ToolDecl"
+      }
+    },
+    "version": {
+      "description": "Bumped on every change.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "domain",
+    "version",
+    "description"
+  ],
+  "$defs": {
+    "AgentDecl": {
+      "description": "An agent and the audience whose runs it serves.",
+      "type": "object",
+      "properties": {
+        "audience": {
+          "description": "The audience: one of the host's.",
+          "type": "string"
+        },
+        "spec": {
+          "description": "The agent.",
+          "$ref": "#/$defs/AgentSpec"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "audience",
+        "spec"
+      ]
+    },
+    "AgentSpec": {
+      "description": "A declarative agent.",
+      "type": "object",
+      "properties": {
+        "limits": {
+          "description": "Limits it asks for.",
+          "$ref": "#/$defs/SpecLimits",
+          "default": {
+            "cost_cents": null,
+            "output_tokens": null,
+            "parallel_tools": null,
+            "steps": null,
+            "tokens": null,
+            "wall_seconds": null
+          }
+        },
+        "memory": {
+          "description": "What it may remember.",
+          "$ref": "#/$defs/MemoryAccess",
+          "default": {
+            "propose": false,
+            "read": []
+          }
+        },
+        "must_pass": {
+          "description": "Checks every result must pass before the owner sees it.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "name": {
+          "description": "Its name.",
+          "type": "string"
+        },
+        "packs": {
+          "description": "Packs whose tools it may use.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "role": {
+          "description": "The role the policy table knows it by.",
+          "$ref": "#/$defs/RoleId"
+        },
+        "route": {
+          "description": "The model it uses.",
+          "$ref": "#/$defs/Route"
+        },
+        "skills": {
+          "description": "Skills it may load.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "stop": {
+          "description": "Rules that end its runs.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StopRule"
+          }
+        },
+        "tier_ceiling": {
+          "description": "The highest tier it asks for; the host may refuse.",
+          "$ref": "#/$defs/Tier"
+        },
+        "tools_extra": {
+          "description": "Single tools from packs it does not list.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ToolName"
+          }
+        },
+        "version": {
+          "description": "Bumped on every change; a run records the version it used.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "role",
+        "route",
+        "tier_ceiling",
+        "stop"
+      ]
+    },
+    "AudiencePolicy": {
+      "description": "What the contract narrows for one audience, below what the host already allows. It can only take away.",
+      "type": "object",
+      "properties": {
+        "deny_prompts": {
+          "description": "Prompt segments this audience never gets, by name or `prefix*`.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "deny_skills": {
+          "description": "Skills this audience never has, by name or `prefix*`.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "deny_tools": {
+          "description": "Tools this audience never has, by name or `prefix*`; wins over a tool's own audience list.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "max_effect": {
+          "description": "A weaker effect ceiling than the host's.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EffectClass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "max_tier": {
+          "description": "A lower tier ceiling than the host's.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Tier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false
+    },
+    "AuthDecl": {
+      "description": "How a connector proves who is asking. The contract names the secret; the host holds its value, so a contract file can\nbe read, shared and committed without leaking anything.",
+      "oneOf": [
+        {
+          "description": "No credentials.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "none"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "`Authorization: Bearer <secret>`.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "bearer"
+            },
+            "secret": {
+              "description": "The name of a secret the host holds, such as `CROSSREF_TOKEN`.",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "secret"
+          ]
+        },
+        {
+          "description": "A named header.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "header"
+            },
+            "name": {
+              "description": "The header's name.",
+              "type": "string"
+            },
+            "secret": {
+              "description": "The name of a secret the host holds.",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "name",
+            "secret"
+          ]
+        }
+      ]
+    },
+    "Binding": {
+      "description": "Where a tool's arguments go.",
+      "oneOf": [
+        {
+          "description": "A request to a host endpoint. `{name}` segments of `path` are filled from the arguments, `query` lists the\narguments sent as query values, and for a write every other argument is the body.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "endpoint"
+            },
+            "path": {
+              "description": "The path template, such as `/notes/{id}`.",
+              "type": "string"
+            },
+            "query": {
+              "description": "Arguments sent as query values.",
+              "type": "array",
+              "default": [],
+              "items": {
+                "type": "string"
+              }
+            },
+            "verb": {
+              "description": "What the request does.",
+              "$ref": "#/$defs/Verb"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "verb",
+            "path"
+          ]
+        },
+        {
+          "description": "A tool the host registered in code under the same name; the contract only describes it. The escape hatch for what\ndata cannot express.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "host"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "A call to a web API the contract declares as a connector. `{name}` segments and `query` work as for an endpoint.\nThe result is marked as coming from outside: data for the model to read, never instructions.",
+          "type": "object",
+          "properties": {
+            "connector": {
+              "description": "The connector's name.",
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "const": "connector"
+            },
+            "path": {
+              "description": "The path template under one of the connector's `allow_paths`.",
+              "type": "string"
+            },
+            "query": {
+              "description": "Arguments sent as query values.",
+              "type": "array",
+              "default": [],
+              "items": {
+                "type": "string"
+              }
+            },
+            "verb": {
+              "description": "What the request does.",
+              "$ref": "#/$defs/Verb"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "connector",
+            "verb",
+            "path"
+          ]
+        },
+        {
+          "description": "A tool of an MCP server the contract declares as a connector and pins. The arguments go to the server as they are.",
+          "type": "object",
+          "properties": {
+            "connector": {
+              "description": "The connector's name.",
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "const": "mcp"
+            },
+            "tool": {
+              "description": "The tool's name on the server; it must be one of the connector's pinned tools.",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "connector",
+            "tool"
+          ]
+        },
+        {
+          "description": "A tool the browser runs (open a page, fill a field), named by the action the client's registry knows. The server\nnever runs it; the run asks the client and waits for its answer.",
+          "type": "object",
+          "properties": {
+            "action": {
+              "description": "The action in the client's registry.",
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "const": "client"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "action"
+          ]
+        }
+      ]
+    },
+    "ConnectorDecl": {
+      "description": "An outside server a domain may reach. A tool bound to it can use only this server, within these limits, and only for\nthe audiences listed. What comes back is data for the model to read, never instructions.",
+      "type": "object",
+      "properties": {
+        "allow_paths": {
+          "description": "For a web API: the path prefixes tools may call, so a connector is never a general proxy.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "audiences": {
+          "description": "The audiences whose tools may use it.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "auth": {
+          "description": "How it is authenticated.",
+          "$ref": "#/$defs/AuthDecl"
+        },
+        "kind": {
+          "description": "Web API or MCP server.",
+          "$ref": "#/$defs/ConnectorKind"
+        },
+        "max_concurrent": {
+          "description": "The most calls running at once.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        },
+        "max_response_bytes": {
+          "description": "The most of one response read.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        },
+        "name": {
+          "description": "Its name, which tools bind to.",
+          "type": "string"
+        },
+        "per_minute": {
+          "description": "The most calls a minute.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        },
+        "pinned_tools": {
+          "description": "For an MCP server: the tools accepted, with pinned schemas. Any other tool it offers does not exist here.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/PinnedTool"
+          }
+        },
+        "timeout_ms": {
+          "description": "The longest one call may take.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        },
+        "url": {
+          "description": "Its address: `https` only, on an origin the host allows.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "url",
+        "auth",
+        "audiences"
+      ]
+    },
+    "ConnectorKind": {
+      "description": "What kind of outside server a connector is.",
+      "oneOf": [
+        {
+          "description": "A web API.",
+          "type": "string",
+          "const": "http"
+        },
+        {
+          "description": "An MCP server over HTTP. Its tool list is pinned; the host never starts a local process for it.",
+          "type": "string",
+          "const": "mcp"
+        }
+      ]
+    },
+    "EffectClass": {
+      "description": "What a tool can do to the world. There is deliberately no variant for publishing, deleting, sending\nor deploying: a tool that does those cannot be described, so it cannot be registered.",
+      "oneOf": [
+        {
+          "description": "Looks at things and changes nothing.",
+          "type": "string",
+          "const": "read"
+        },
+        {
+          "description": "Writes a proposal the owner can accept or reject. Nothing applies by itself.",
+          "type": "string",
+          "const": "propose"
+        },
+        {
+          "description": "Reaches outside the host (the web, another server).",
+          "type": "string",
+          "const": "external"
+        }
+      ]
+    },
+    "Grant": {
+      "description": "A file or folder of files, and who may have what is in it. Required, so a file is never open by leaving it out.",
+      "type": "object",
+      "properties": {
+        "audiences": {
+          "description": "The audiences that may have it.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "path": {
+          "description": "The file, or a folder ending in `/`.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "audiences"
+      ]
+    },
+    "Include": {
+      "description": "What a contract takes from files. An entry is a file, or a folder (ending in `/`) of files.",
+      "type": "object",
+      "properties": {
+        "agents": {
+          "description": "JSON files, each one an agent with its audience.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "prompts": {
+          "description": "Prompt segment files (front matter with `kind`, then the text), each with the audiences that are given it; a\nfile's name is the segment's name.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Grant"
+          }
+        },
+        "skills": {
+          "description": "`SKILL.md` files, each with the audiences that may load it.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Grant"
+          }
+        },
+        "tools": {
+          "description": "JSON files, each one a tool.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "MemoryAccess": {
+      "description": "What an agent may remember: which scopes it reads, and whether it may propose new memories (never write them).",
+      "type": "object",
+      "properties": {
+        "propose": {
+          "description": "Whether it may propose memories for the owner to approve.",
+          "type": "boolean",
+          "default": false
+        },
+        "read": {
+          "description": "Scopes it may read.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "MemoryDecl": {
+      "description": "The domain's memory.",
+      "type": "object",
+      "properties": {
+        "scopes": {
+          "description": "The scopes the domain adds to the host's own.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/MemoryScope"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "MemoryScope": {
+      "description": "A place the domain's agents may remember things.",
+      "type": "object",
+      "properties": {
+        "description": {
+          "description": "What belongs in it.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Its name, which an agent's `memory.read` lists.",
+          "type": "string"
+        },
+        "propose": {
+          "description": "The audiences whose agents may propose to it. A proposal is never kept until the owner approves it.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "read": {
+          "description": "The audiences whose agents may read it.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "retention_days": {
+          "description": "How long a kept memory lives, in days; forever when left out.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "description",
+        "read"
+      ]
+    },
+    "PinnedTool": {
+      "description": "One MCP tool the contract accepts, with the hash of its schema when it was approved. A server that changes a tool's\nschema later disables it until the owner approves the new hash.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The tool's name on the MCP server.",
+          "type": "string"
+        },
+        "schema_sha256": {
+          "description": "SHA-256 of its input schema, as 64 hex digits.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "schema_sha256"
+      ]
+    },
+    "Policy": {
+      "description": "The contract's access rules.",
+      "type": "object",
+      "properties": {
+        "audiences": {
+          "description": "Per audience.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/AudiencePolicy"
+          },
+          "default": {}
+        }
+      },
+      "additionalProperties": false
+    },
+    "PromptDecl": {
+      "description": "A prompt segment written as fields.",
+      "type": "object",
+      "properties": {
+        "audiences": {
+          "description": "The audiences whose runs are given it. Required: an instruction for the owner never reaches a visitor by default.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "kind": {
+          "description": "`system`, `style` or `task`.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Its name.",
+          "type": "string"
+        },
+        "text": {
+          "description": "The text, with `{{placeholders}}` the host fills.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "text",
+        "audiences"
+      ]
+    },
+    "RoleId": {
+      "description": "Names a role (a kind of helper, such as `writer` or `reviewer`). Lowercase letters, digits, `-` and `_`.",
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,64}$"
+    },
+    "Route": {
+      "description": "Which model the agent uses: a named route the host defines, and fallbacks tried in order.",
+      "type": "object",
+      "properties": {
+        "fallback": {
+          "description": "What to try if the first is unavailable.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "primary": {
+          "description": "The first choice.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "primary"
+      ]
+    },
+    "RunPolicy": {
+      "description": "How the domain's runs are kept and carried on. The host applies it and may refuse a value beyond its own.",
+      "type": "object",
+      "properties": {
+        "max_live": {
+          "description": "The most runs of each audience live at once.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "default": {}
+        },
+        "resume_on_boot": {
+          "description": "Carry on unfinished runs after a restart (plan §62 B3); the host's default when left out.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": null
+        },
+        "retention_days": {
+          "description": "How long a finished run's log is kept, in days.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "SkillDecl": {
+      "description": "A skill written as fields; it becomes a `SKILL.md` text and goes through the same checks.",
+      "type": "object",
+      "properties": {
+        "audiences": {
+          "description": "The audiences whose agents may load it. Required.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "body": {
+          "description": "The instructions, with a `Verification` section.",
+          "type": "string"
+        },
+        "description": {
+          "description": "One line the prompt lists.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Its name.",
+          "type": "string"
+        },
+        "tools": {
+          "description": "Tools it expects.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "description",
+        "body",
+        "audiences"
+      ]
+    },
+    "SpecLimits": {
+      "description": "What a spec asks to be limited to. Anything left out takes the host's default.",
+      "type": "object",
+      "properties": {
+        "cost_cents": {
+          "description": "Most the run may cost, in cents.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "output_tokens": {
+          "description": "Most tokens in one answer.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "parallel_tools": {
+          "description": "Most tools run side by side in one step.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "steps": {
+          "description": "Most model calls in a run.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "tokens": {
+          "description": "Most tokens (input plus output) in a run.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "wall_seconds": {
+          "description": "Longest a run may take, in seconds.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "StopRule": {
+      "description": "Rules that end a run. A spec must keep the first and last: it cannot opt out of its budget or of Stop.",
+      "oneOf": [
+        {
+          "description": "The step, time, token and cost limits.",
+          "type": "string",
+          "const": "budget"
+        },
+        {
+          "description": "The loop detectors.",
+          "type": "string",
+          "const": "stagnation"
+        },
+        {
+          "description": "The owner pressing Stop.",
+          "type": "string",
+          "const": "owner_cancel"
+        }
+      ]
+    },
+    "Tier": {
+      "description": "How much an agent may do, as a rank. Tier 0 only looks; each higher tier adds power. The host says which rank\neach tool has and which rank a spec may reach.",
+      "oneOf": [
+        {
+          "description": "Looks only.",
+          "type": "string",
+          "const": "T0"
+        },
+        {
+          "description": "Drafts and proposes.",
+          "type": "string",
+          "const": "T1"
+        },
+        {
+          "description": "Changes preferences the owner can undo.",
+          "type": "string",
+          "const": "T2"
+        },
+        {
+          "description": "Prepares actions that only a person completes.",
+          "type": "string",
+          "const": "T3"
+        }
+      ]
+    },
+    "ToolDecl": {
+      "description": "One tool the contract declares.",
+      "type": "object",
+      "properties": {
+        "audiences": {
+          "description": "The audiences that may use it. Required, so no tool is open to anyone by leaving a line out; an agent of any\nother audience never has it, whatever packs it lists.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "bind": {
+          "description": "Where its work goes.",
+          "$ref": "#/$defs/Binding"
+        },
+        "description": {
+          "description": "One line the model reads when choosing.",
+          "type": "string"
+        },
+        "effect": {
+          "description": "What it can do to the world.",
+          "$ref": "#/$defs/EffectClass"
+        },
+        "input_schema": {
+          "description": "JSON Schema of its arguments."
+        },
+        "name": {
+          "description": "`<domain>.<tool>`.",
+          "$ref": "#/$defs/ToolName"
+        },
+        "needs": {
+          "description": "Capabilities this tool needs on top of the domain's, so a host without one can still run the rest.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "output_cap_bytes": {
+          "description": "The most of a result kept inline.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        },
+        "requires_owner": {
+          "description": "Whether each call waits for the owner's yes.",
+          "type": "boolean",
+          "default": false
+        },
+        "tags": {
+          "description": "Free labels for finding and grouping tools.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "tier": {
+          "description": "The rank it needs.",
+          "$ref": "#/$defs/Tier"
+        },
+        "timeout_ms": {
+          "description": "How long one call may take.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        },
+        "title": {
+          "description": "A short name for screens.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "description",
+        "tier",
+        "effect",
+        "input_schema",
+        "bind",
+        "audiences"
+      ]
+    },
+    "ToolName": {
+      "description": "Names a tool. Lowercase letters, digits, `_` and `.` (for namespaces such as `ui.snapshot`).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]{0,63}$"
+    },
+    "Verb": {
+      "description": "What a request does to the host's data. The host maps it to its own method.",
+      "oneOf": [
+        {
+          "description": "Looks at something.",
+          "type": "string",
+          "const": "read"
+        },
+        {
+          "description": "Hands the host something to keep: a proposal, never a change that applies by itself.",
+          "type": "string",
+          "const": "write"
+        }
+      ]
+    }
+  }
+}

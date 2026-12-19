@@ -1,0 +1,26 @@
+{
+  "name": "notes.search",
+  "description": "Find notes by a few words",
+  "tier": "T0",
+  "effect": "read",
+  "audiences": [
+    "admin",
+    "guest"
+  ],
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "q": {
+        "type": "string"
+      }
+    }
+  },
+  "bind": {
+    "kind": "endpoint",
+    "verb": "read",
+    "path": "/notes",
+    "query": [
+      "q"
+    ]
+  }
+}

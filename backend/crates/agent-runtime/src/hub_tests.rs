@@ -43,6 +43,25 @@ fn client_tool_call() -> ToolCall {
 
 /// A run whose model calls one client tool, so it waits for the client until the test answers.
 fn waiting_setup(store: Arc<InMemoryRunStore>) -> (Arc<TestRuntime>, Config) {
+    let script = [
+        Ok(ModelResponse {
+            text: "opening".into(),
+            calls: vec![client_tool_call()],
+            usage: usage(),
+        }),
+        Ok(ModelResponse {
+            text: "done".into(),
+            calls: vec![],
+            usage: usage(),
+        }),
+    ];
+    setup_with(store, script)
+}
+
+fn setup_with<const N: usize>(
+    store: Arc<InMemoryRunStore>,
+    script: [Result<ModelResponse, agent_ports::ModelError>; N],
+) -> (Arc<TestRuntime>, Config) {
     let client: Arc<dyn Tool> = Arc::new(FnTool::new(
         descriptor("ui_open", EffectClass::Read, Site::Client),
         |_| Ok(ToolOutput::content(json!({}))),
@@ -63,18 +82,7 @@ fn waiting_setup(store: Arc<InMemoryRunStore>) -> (Arc<TestRuntime>, Config) {
         detectors: DetectorConfig::default(),
         untrusted_context: false,
     };
-    let model = ScriptedModel::new([
-        Ok(ModelResponse {
-            text: "opening".into(),
-            calls: vec![client_tool_call()],
-            usage: usage(),
-        }),
-        Ok(ModelResponse {
-            text: "done".into(),
-            calls: vec![],
-            usage: usage(),
-        }),
-    ]);
+    let model = ScriptedModel::new(script);
     let runtime = Arc::new(Runtime {
         model,
         store,
@@ -295,4 +303,83 @@ async fn an_answer_is_taken_once_and_only_for_a_call_the_run_asked_about() {
         result: Ok(ToolOutput::content(json!({}))),
     };
     assert_eq!(hub.deliver(id(7), again), Err(DeliverError::NotWaiting));
+}
+
+#[tokio::test]
+async fn a_draining_hub_takes_no_new_runs_and_waits_for_the_live_ones() {
+    let hub = Hub::new();
+    let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
+    let mut first = hub
+        .launch(runtime.clone(), id(8), opening(), config.clone(), |_| {})
+        .expect("launches");
+    until_effect(&mut first).await;
+
+    let draining = {
+        let hub = hub.clone();
+        tokio::spawn(async move { hub.drain(Duration::from_secs(5)).await })
+    };
+    for _ in 0..200 {
+        if hub
+            .launch(runtime.clone(), id(9), opening(), config.clone(), |_| {})
+            .err()
+            == Some(LaunchError::Draining)
+        {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    assert_eq!(
+        hub.launch(runtime, id(9), opening(), config, |_| {}).err(),
+        Some(LaunchError::Draining)
+    );
+
+    answer_client(&hub, id(8));
+    while next_within(&mut first).await.is_some() {}
+    assert_eq!(draining.await.expect("drain ends"), 0);
+}
+
+#[tokio::test]
+async fn a_drain_gives_up_on_a_run_that_does_not_end_and_reports_it() {
+    let hub = Hub::new();
+    let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
+    let mut run = hub
+        .launch(runtime, id(10), opening(), config, |_| {})
+        .expect("launches");
+    until_effect(&mut run).await;
+    assert_eq!(hub.drain(Duration::from_millis(150)).await, 1);
+}
+
+#[tokio::test]
+async fn a_run_cut_off_while_waiting_for_the_client_carries_on_from_its_log() {
+    let store = Arc::new(InMemoryRunStore::new());
+    // The first process: the run asks the client for a tool and is then lost with its process.
+    let first_hub = Hub::new();
+    let (first_runtime, config) = waiting_setup(store.clone());
+    let mut lost = first_hub
+        .launch(first_runtime, id(11), opening(), config.clone(), |_| {})
+        .expect("launches");
+    until_effect(&mut lost).await;
+
+    // The next process reads the same log with a hub of its own and a model that only has the closing answer left.
+    let second_hub = Hub::new();
+    let (second_runtime, config) = setup_with(
+        store,
+        [Ok(ModelResponse {
+            text: "done".into(),
+            calls: vec![],
+            usage: usage(),
+        })],
+    );
+    let mut again = second_hub
+        .resume(second_runtime, id(11), config, |_| {})
+        .expect("resumes");
+    until_effect(&mut again).await;
+    answer_client(&second_hub, id(11));
+    while let Some(frame) = next_within(&mut again).await {
+        if let Frame::Finished { run } = frame {
+            assert_eq!(run.state, RunState::Done);
+            return;
+        }
+    }
+    panic!("the resumed run never finished");
 }

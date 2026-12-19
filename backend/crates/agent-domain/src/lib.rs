@@ -1,0 +1,504 @@
+//! A domain as data (plan §36, §66): one JSON contract names the tools an agent may use and where each one goes, the
+//! agents, the skills and the prompts. A host that gives the contract a [`Dispatch`] port, a list of the paths it allows
+//! and the capabilities it has can run a new domain without a line of code.
+//!
+//! The contract can only ask. [`DomainContract::assemble`] checks every request against what the host allows (no effect
+//! above its ceiling, reads only on its read prefixes, writes only to the paths it lists, every skill and prompt valid),
+//! and lists every problem found at once.
+
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
+
+mod access;
+mod assemble;
+mod bind;
+mod connect;
+mod files;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+use agent_core::{EffectClass, ToolName};
+use agent_pack::PackManifest;
+use agent_ports::Tool;
+use agent_spec::prompt::PromptSegment;
+use agent_spec::skill::Skill;
+use agent_spec::{AgentSpec, Tier};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+pub use assemble::CompiledAgent;
+pub use bind::{Binding, Dispatch, Request, Response, Target, Verb};
+pub use files::{FileText, Files, Grant, InMemoryFiles, Include, Loaded};
+
+/// The contract format this crate reads.
+pub const FORMAT: &str = "agent-domain/1";
+
+pub(crate) const DEFAULT_TIMEOUT_MS: u32 = 15_000;
+pub(crate) const DEFAULT_OUTPUT_CAP: u32 = 16 * 1024;
+
+/// One tool the contract declares.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ToolDecl {
+    /// `<domain>.<tool>`.
+    pub name: ToolName,
+    /// One line the model reads when choosing.
+    pub description: String,
+    /// The rank it needs.
+    pub tier: Tier,
+    /// What it can do to the world.
+    pub effect: EffectClass,
+    /// JSON Schema of its arguments.
+    pub input_schema: Value,
+    /// Where its work goes.
+    pub bind: Binding,
+    /// How long one call may take.
+    #[serde(default)]
+    pub timeout_ms: Option<u32>,
+    /// The most of a result kept inline.
+    #[serde(default)]
+    pub output_cap_bytes: Option<u32>,
+    /// Whether each call waits for the owner's yes.
+    #[serde(default)]
+    pub requires_owner: bool,
+    /// The audiences that may use it. Required, so no tool is open to anyone by leaving a line out; an agent of any
+    /// other audience never has it, whatever packs it lists.
+    pub audiences: Vec<String>,
+    /// A short name for screens.
+    #[serde(default)]
+    pub title: Option<String>,
+    /// Free labels for finding and grouping tools.
+    #[serde(default)]
+    pub tags: Vec<String>,
+    /// Capabilities this tool needs on top of the domain's, so a host without one can still run the rest.
+    #[serde(default)]
+    pub needs: Vec<String>,
+}
+
+/// An agent and the audience whose runs it serves.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct AgentDecl {
+    /// The audience: one of the host's.
+    pub audience: String,
+    /// The agent.
+    pub spec: AgentSpec,
+}
+
+/// A skill written as fields; it becomes a `SKILL.md` text and goes through the same checks.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SkillDecl {
+    /// Its name.
+    pub name: String,
+    /// One line the prompt lists.
+    pub description: String,
+    /// Tools it expects.
+    #[serde(default)]
+    pub tools: Vec<String>,
+    /// The instructions, with a `Verification` section.
+    pub body: String,
+    /// The audiences whose agents may load it. Required.
+    pub audiences: Vec<String>,
+}
+
+/// A prompt segment written as fields.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct PromptDecl {
+    /// Its name.
+    pub name: String,
+    /// `system`, `style` or `task`.
+    pub kind: String,
+    /// The text, with `{{placeholders}}` the host fills.
+    pub text: String,
+    /// The audiences whose runs are given it. Required: an instruction for the owner never reaches a visitor by default.
+    pub audiences: Vec<String>,
+}
+
+/// How a connector proves who is asking. The contract names the secret; the host holds its value, so a contract file can
+/// be read, shared and committed without leaking anything.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum AuthDecl {
+    /// No credentials.
+    None,
+    /// `Authorization: Bearer <secret>`.
+    Bearer {
+        /// The name of a secret the host holds, such as `CROSSREF_TOKEN`.
+        secret: String,
+    },
+    /// A named header.
+    Header {
+        /// The header's name.
+        name: String,
+        /// The name of a secret the host holds.
+        secret: String,
+    },
+}
+
+/// What kind of outside server a connector is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum ConnectorKind {
+    /// A web API.
+    Http,
+    /// An MCP server over HTTP. Its tool list is pinned; the host never starts a local process for it.
+    Mcp,
+}
+
+/// One MCP tool the contract accepts, with the hash of its schema when it was approved. A server that changes a tool's
+/// schema later disables it until the owner approves the new hash.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct PinnedTool {
+    /// The tool's name on the MCP server.
+    pub name: String,
+    /// SHA-256 of its input schema, as 64 hex digits.
+    pub schema_sha256: String,
+}
+
+/// An outside server a domain may reach. A tool bound to it can use only this server, within these limits, and only for
+/// the audiences listed. What comes back is data for the model to read, never instructions.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ConnectorDecl {
+    /// Its name, which tools bind to.
+    pub name: String,
+    /// Web API or MCP server.
+    pub kind: ConnectorKind,
+    /// Its address: `https` only, on an origin the host allows.
+    pub url: String,
+    /// How it is authenticated.
+    pub auth: AuthDecl,
+    /// The audiences whose tools may use it.
+    pub audiences: Vec<String>,
+    /// For a web API: the path prefixes tools may call, so a connector is never a general proxy.
+    #[serde(default)]
+    pub allow_paths: Vec<String>,
+    /// For an MCP server: the tools accepted, with pinned schemas. Any other tool it offers does not exist here.
+    #[serde(default)]
+    pub pinned_tools: Vec<PinnedTool>,
+    /// The longest one call may take.
+    #[serde(default)]
+    pub timeout_ms: Option<u32>,
+    /// The most of one response read.
+    #[serde(default)]
+    pub max_response_bytes: Option<u32>,
+    /// The most calls running at once.
+    #[serde(default)]
+    pub max_concurrent: Option<u32>,
+    /// The most calls a minute.
+    #[serde(default)]
+    pub per_minute: Option<u32>,
+}
+
+/// A place the domain's agents may remember things.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct MemoryScope {
+    /// Its name, which an agent's `memory.read` lists.
+    pub name: String,
+    /// What belongs in it.
+    pub description: String,
+    /// The audiences whose agents may read it.
+    pub read: Vec<String>,
+    /// The audiences whose agents may propose to it. A proposal is never kept until the owner approves it.
+    #[serde(default)]
+    pub propose: Vec<String>,
+    /// How long a kept memory lives, in days; forever when left out.
+    #[serde(default)]
+    pub retention_days: Option<u32>,
+}
+
+/// The domain's memory.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct MemoryDecl {
+    /// The scopes the domain adds to the host's own.
+    #[serde(default)]
+    pub scopes: Vec<MemoryScope>,
+}
+
+/// How the domain's runs are kept and carried on. The host applies it and may refuse a value beyond its own.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct RunPolicy {
+    /// Carry on unfinished runs after a restart (plan §62 B3); the host's default when left out.
+    #[serde(default)]
+    pub resume_on_boot: Option<bool>,
+    /// How long a finished run's log is kept, in days.
+    #[serde(default)]
+    pub retention_days: Option<u32>,
+    /// The most runs of each audience live at once.
+    #[serde(default)]
+    pub max_live: BTreeMap<String, u32>,
+}
+
+/// What the contract narrows for one audience, below what the host already allows. It can only take away.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct AudiencePolicy {
+    /// A lower tier ceiling than the host's.
+    #[serde(default)]
+    pub max_tier: Option<Tier>,
+    /// A weaker effect ceiling than the host's.
+    #[serde(default)]
+    pub max_effect: Option<EffectClass>,
+    /// Tools this audience never has, by name or `prefix*`; wins over a tool's own audience list.
+    #[serde(default)]
+    pub deny_tools: Vec<String>,
+    /// Skills this audience never has, by name or `prefix*`.
+    #[serde(default)]
+    pub deny_skills: Vec<String>,
+    /// Prompt segments this audience never gets, by name or `prefix*`.
+    #[serde(default)]
+    pub deny_prompts: Vec<String>,
+}
+
+/// The contract's access rules.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Policy {
+    /// Per audience.
+    #[serde(default)]
+    pub audiences: BTreeMap<String, AudiencePolicy>,
+}
+
+/// A whole domain.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct DomainContract {
+    /// Always [`FORMAT`].
+    pub format: String,
+    /// The domain's name, and the namespace of its tools.
+    pub domain: String,
+    /// Bumped on every change.
+    pub version: u32,
+    /// One line for the owner.
+    pub description: String,
+    /// What the host must provide (a store, a fetcher, an embedder).
+    #[serde(default)]
+    pub needs: Vec<String>,
+    /// Its tools.
+    #[serde(default)]
+    pub tools: Vec<ToolDecl>,
+    /// Its agents.
+    #[serde(default)]
+    pub agents: Vec<AgentDecl>,
+    /// Its skills.
+    #[serde(default)]
+    pub skills: Vec<SkillDecl>,
+    /// Its prompt segments.
+    #[serde(default)]
+    pub prompts: Vec<PromptDecl>,
+    /// Access rules that narrow what the host allows.
+    #[serde(default)]
+    pub policy: Policy,
+    /// Outside servers the domain may reach: web APIs and MCP servers.
+    #[serde(default)]
+    pub connectors: Vec<ConnectorDecl>,
+    /// Memory scopes.
+    #[serde(default)]
+    pub memory: MemoryDecl,
+    /// How runs are kept and resumed.
+    #[serde(default)]
+    pub runs: RunPolicy,
+    /// Anything else the owner wants kept with the contract (an author, a link, a changelog); never read by the engine.
+    #[serde(default)]
+    pub meta: BTreeMap<String, Value>,
+    /// Files that hold more of the above. Read by [`DomainContract::load`]; [`DomainContract::assemble`] takes a contract
+    /// whose files are already read in.
+    #[serde(default)]
+    pub include: Include,
+}
+
+/// What one audience may be given, by the host. A contract can narrow this and never widen it.
+#[derive(Debug, Clone, Copy)]
+pub struct AudienceCaps {
+    /// The highest tier an agent of this audience may have.
+    pub max_tier: Tier,
+    /// The strongest effect any tool of this audience may have.
+    pub max_effect: EffectClass,
+    /// The largest limits and the defaults.
+    pub limits: agent_core::Limits,
+}
+
+/// What a host allows a contract to do.
+pub struct HostBindings {
+    /// The audiences the host serves and what each may have, such as `admin` and `guest`.
+    pub audiences: BTreeMap<String, AudienceCaps>,
+    /// How a data-driven tool reaches the host.
+    pub dispatch: Arc<dyn Dispatch>,
+    /// Path prefixes a reading tool may use.
+    pub read_prefixes: Vec<String>,
+    /// The exact path templates a writing tool may use. Each one must answer by storing a proposal.
+    pub write_paths: Vec<String>,
+    /// The strongest effect any tool of the contract may have.
+    pub max_effect: EffectClass,
+    /// Capabilities the host provides.
+    pub provided: BTreeSet<String>,
+    /// Placeholders the host fills into prompts.
+    pub placeholders: BTreeSet<String>,
+    /// Tools the host registered in code, which a `host` binding names. Also counted as registered for skills.
+    pub host_tools: Vec<Arc<dyn Tool>>,
+    /// Tools registered elsewhere that a skill may mention.
+    pub other_tools: BTreeSet<String>,
+    /// The origins a connector may point at, such as `https://api.crossref.org`. Nothing else is reachable.
+    pub allowed_origins: Vec<String>,
+    /// The names of the secrets the host holds, which connectors may name.
+    pub secrets: BTreeSet<String>,
+    /// Memory scopes the host has of its own.
+    pub memory_scopes: BTreeSet<String>,
+    /// The model routes the host defines, which an agent's `route` may name.
+    pub routes: BTreeSet<String>,
+}
+
+impl HostBindings {
+    /// A host that serves `audiences`, reaches itself through `dispatch`, and allows nothing else yet: no paths, no
+    /// outside origins, no secrets, no scopes and no routes. Fill in what it has.
+    pub fn new(dispatch: Arc<dyn Dispatch>, audiences: BTreeMap<String, AudienceCaps>) -> Self {
+        Self {
+            audiences,
+            dispatch,
+            read_prefixes: Vec::new(),
+            write_paths: Vec::new(),
+            max_effect: EffectClass::Read,
+            provided: BTreeSet::new(),
+            placeholders: BTreeSet::new(),
+            host_tools: Vec::new(),
+            other_tools: BTreeSet::new(),
+            allowed_origins: Vec::new(),
+            secrets: BTreeSet::new(),
+            memory_scopes: BTreeSet::new(),
+            routes: BTreeSet::new(),
+        }
+    }
+}
+
+/// Everything wrong with a contract, found in one pass.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("the {domain} contract has {} problem(s):\n  {}", .problems.len(), .problems.join("\n  "))]
+pub struct DomainError {
+    /// The domain, as far as it could be read.
+    pub domain: String,
+    /// One sentence each.
+    pub problems: Vec<String>,
+}
+
+/// A contract checked and turned into what a host registers.
+pub struct Domain {
+    /// The domain's name.
+    pub name: String,
+    /// Its version.
+    pub version: u32,
+    /// The pack manifest, for composing with the host's other packs.
+    pub manifest: PackManifest,
+    /// The tools to register.
+    pub tools: Vec<Arc<dyn Tool>>,
+    /// The agents, validated, with their audiences.
+    pub agents: Vec<AgentDecl>,
+    pub(crate) limits: BTreeMap<String, AudienceCaps>,
+    pub(crate) tool_audiences: BTreeMap<ToolName, BTreeSet<String>>,
+    /// The connectors, as accepted.
+    pub connectors: Vec<ConnectorDecl>,
+    /// The memory scopes the domain declared.
+    pub memory: MemoryDecl,
+    /// How its runs are kept.
+    pub runs: RunPolicy,
+    pub(crate) skill_audiences: BTreeMap<String, BTreeSet<String>>,
+    pub(crate) prompt_audiences: BTreeMap<String, BTreeSet<String>>,
+    /// The skills, checked.
+    pub skills: Vec<Skill>,
+    /// The prompt segments, checked.
+    pub prompts: Vec<PromptSegment>,
+}
+
+impl DomainContract {
+    /// Reads a contract from JSON. Unknown fields are refused.
+    pub fn from_json(text: &str) -> Result<Self, DomainError> {
+        let contract: Self = serde_json::from_str(text).map_err(|error| DomainError {
+            domain: String::new(),
+            problems: vec![format!("the contract is not valid: {error}")],
+        })?;
+        if contract.format != FORMAT {
+            return Err(DomainError {
+                domain: contract.domain,
+                problems: vec![format!(
+                    "format is `{}`; this reader understands `{FORMAT}`",
+                    contract.format
+                )],
+            });
+        }
+        Ok(contract)
+    }
+}
+
+pub(crate) fn check_endpoint(
+    decl: &ToolDecl,
+    verb: Verb,
+    path: &str,
+    query: &[String],
+    host: &HostBindings,
+) -> Result<(), Vec<String>> {
+    let mut found = Vec::new();
+    match (decl.effect, verb) {
+        (EffectClass::Read, Verb::Read) => {
+            if !path.starts_with('/')
+                || path.contains("..")
+                || !host
+                    .read_prefixes
+                    .iter()
+                    .any(|prefix| path.starts_with(prefix.as_str()))
+            {
+                found.push(format!(
+                    "path `{path}` is not under a prefix the host lets tools read"
+                ));
+            }
+        }
+        (EffectClass::Propose, Verb::Write) => {
+            if !host.write_paths.iter().any(|allowed| allowed == path) {
+                found.push(format!(
+                    "path `{path}` is not one the host lets tools write to"
+                ));
+            }
+        }
+        (EffectClass::Read, Verb::Write) => found.push("a reading tool cannot write".into()),
+        (EffectClass::Propose, Verb::Read) => {
+            found.push("a proposing tool must write its proposal".into())
+        }
+        (EffectClass::External, _) => {
+            found.push("an endpoint tool cannot reach outside the host; use a host tool".into())
+        }
+    }
+    let declared = bind::declared_properties(&decl.input_schema);
+    for param in bind::params_of(path).iter().chain(query) {
+        if !declared.contains(param) {
+            found.push(format!(
+                "`{param}` is used by the binding but the input schema does not declare it"
+            ));
+        }
+    }
+    if decl.input_schema.get("type").and_then(Value::as_str) != Some("object") {
+        found.push("the input schema must have type object".into());
+    }
+    if found.is_empty() { Ok(()) } else { Err(found) }
+}
+
+#[cfg(test)]
+mod domain_tests;
