@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent: AI time limits tripled
+- Owner asked for three times the AI timeouts. A model call may now be silent for 135 s (was 45 s), an admin run may take 360 s (was 120 s) and a guest run 180 s (was 60 s). Tool time limits (10 to 15 s) are not AI waits and are unchanged; the older AI routes (compose, companion, suggest) set no timeout of their own.
+
 ## 2026-12-19 — Agent plan §65: references, prose checks, AI edits, converting content
 - Owner asked for reference detection with related references suggested from the web, advanced grammar and prose checks, AI editing of any admin item, and converting content between kinds so it looks better with the existing directives: R1-R4, G1-G5, E1-E2, C1-C5 and a checklist starting with the board sections (including the references board missing since ADR-112). Also §64.3, built-in editor tools for specific purposes. Planning only.
 
