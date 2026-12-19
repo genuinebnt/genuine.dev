@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent: guest helper replaces the public Companion endpoint
+- The reader Companion now asks `/api/agent/guest/ask` and checks `/api/agent/guest/status`; `/api/ai/companion` and `api/ai/companion.rs` are deleted. The guest route takes `slug`, `task` (ask, tldr, explain), `selection` and `through`; the server reads the post itself and sends it as a reading note (new `infra/agent/reader_context.rs`, same length caps as before). Owner and guest caps, time limits and per-IP limits of the guest route apply. AGENT-PLAN §62 B6 ticked.
+
 ## 2026-12-19 — Agent: AI time limits tripled
 - Owner asked for three times the AI timeouts. A model call may now be silent for 135 s (was 45 s), an admin run may take 360 s (was 120 s) and a guest run 180 s (was 60 s). Tool time limits (10 to 15 s) are not AI waits and are unchanged; the older AI routes (compose, companion, suggest) set no timeout of their own.
 

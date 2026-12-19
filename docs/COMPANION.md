@@ -36,8 +36,8 @@ or below, slides sideways to stay in view and scrolls inside the room that is le
 
 ## AI backend
 
-- `GET /api/ai/companion` → `{state: "off" | "ready" | "paused"}`. `off` (feature off, no model key, API down) hides every AI part; `paused` (month's cap spent) shows a plain note and disables them.
-- `POST /api/ai/companion` `{slug, task: ask|tldr|explain, question?, selection?, through?}` streams NDJSON lines `{"t":"text"}`, `{"t":"done"}`, `{"t":"error"}`. Refusals before the first byte are ordinary JSON errors (403 off or capped, 429 rate limit).
+- `GET /api/agent/guest/status` → `{state: "off" | "ready" | "paused"}`. `off` (feature off, no model key, API down) hides every AI part; `paused` (month's cap spent) shows a plain note and disables them.
+- `POST /api/agent/guest/ask` `{slug, task: ask|tldr|explain, question?, selection?, through?}` (the guest helper; the old `/api/ai/companion` is gone, AGENT-PLAN §62 B6) streams NDJSON lines `{"t":"text"}`, `{"t":"done"}`, `{"t":"error"}`. Refusals before the first byte are ordinary JSON errors (403 off or capped, 429 rate limit).
 - **Public, so opt-in.** `AiFeature::Companion` is off until the owner switches it on in Settings → AI (`AiFeatures.enabled_opt_in`; every other feature is on unless disabled). It is the only AI endpoint without auth.
 - Spend is bounded by the monthly cap (`ai_usage::admit`, calls logged under `companion`) and by per-IP limits: 8 a minute, 80 a day.
 - **Privacy:** the client sends only the post's slug, the question and the selected passage. The server reads the post itself (`readable_doc`), caps it at 24 000 characters, and sends that, the question and the passage to the configured provider. Nothing else about the reader leaves. Linked notes and other posts are deliberately not sent.

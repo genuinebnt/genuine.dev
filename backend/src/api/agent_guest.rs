@@ -1,4 +1,5 @@
-//! The guests' helper (docs/AGENT-PLAN.md §42.1): the one assistant route open to everyone.
+//! The guests' helper (docs/AGENT-PLAN.md §42.1): the one assistant route open to everyone. It is also the reading
+//! companion's engine (§62 B6): a visitor on a post sends its slug, and the server reads the post itself.
 //!
 //! It runs the read-only `reader` spec under the guest caps, so the run can only look at published posts and cannot be
 //! given a tool that writes. The visitor sees only the answer text and how the run ended: no tool calls, costs or run ids
@@ -17,33 +18,80 @@ use axum::body::{Body, Bytes};
 use axum::extract::State;
 use axum::http::{HeaderMap, HeaderValue, header};
 use axum::response::Response;
-use axum::routing::post;
-use serde::Deserialize;
+use axum::routing::{get, post};
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::ai::{check_ai_rate_limit, check_max_len, load};
+use super::content::readable_doc;
 use super::state::GuestHub;
 use super::{ApiError, AppState};
+use crate::domain::{AiAvailability, AiFeature};
 use crate::infra::agent::assistant::{self, Assistant, Audience};
+use crate::infra::agent::reader_context::{
+    self, MAX_HEADING_LEN, MAX_QUESTION_LEN, MAX_SELECTION_LEN, ReaderRequest, Task,
+};
+use crate::infra::ai::resolve_api_key;
 use crate::infra::ai_usage;
+use crate::infra::cache::SharedContentRepo;
 use crate::infra::ratelimit::RateLimiter;
 
-const MAX_QUESTION_CHARS: usize = 500;
 /// A burst guard under the owner's hourly allowance, so one visitor cannot spend it in a few seconds.
 const BURST_PER_MINUTE: usize = 6;
 
 const ASK: &str = "/agent/guest/ask";
+const STATUS: &str = "/agent/guest/status";
 
-/// The guest route.
+/// The guest routes.
 pub fn routes() -> Router<AppState> {
-    Router::new().route(ASK, post(ask))
+    Router::new()
+        .route(ASK, post(ask))
+        .route(STATUS, get(status))
 }
 
 #[derive(Deserialize)]
 pub struct AskReq {
-    question: String,
+    /// The visitor's question; optional for a summary or an explanation of a selection.
+    question: Option<String>,
+    /// The post being read. The server reads it; nothing else about the page is trusted.
+    slug: Option<String>,
+    #[serde(default)]
+    task: Task,
+    /// The passage the visitor selected.
+    selection: Option<String>,
+    /// Heading text of the section the visitor is in; a summary ends with that section.
+    through: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "kebab-case")]
+enum HelperState {
+    /// Switched off, or no model key: the reader's panel hides the AI parts.
+    Off,
+    Ready,
+    /// This month's cap is spent: the panel says so instead of failing.
+    Paused,
+}
+
+#[derive(Serialize)]
+pub struct HelperStatus {
+    state: HelperState,
+}
+
+/// Whether the helper can answer right now, so the reader's panel knows what to show. The public panel learns only "off" or
+/// "paused", never whether a key is missing.
+pub async fn status(State(pool): State<PgPool>) -> Result<Json<HelperStatus>, ApiError> {
+    let features = ai_usage::load_features(&pool).await;
+    let key_present = resolve_api_key(&load(&pool).await?).is_some();
+    let spent = ai_usage::month_spend(&pool).await?;
+    let state = match features.availability(AiFeature::Companion, key_present, spent) {
+        AiAvailability::Ready => HelperState::Ready,
+        AiAvailability::CapReached => HelperState::Paused,
+        AiAvailability::NoKey | AiAvailability::SwitchedOff => HelperState::Off,
+    };
+    Ok(Json(HelperStatus { state }))
 }
 
 /// What a visitor is told about a frame, if anything.
@@ -81,6 +129,7 @@ fn event_line(event: &Value) -> Bytes {
 pub async fn ask(
     State(pool): State<PgPool>,
     State(GuestHub(hub)): State<GuestHub>,
+    State(content_repo): State<SharedContentRepo>,
     State(limiter): State<Arc<RateLimiter>>,
     headers: HeaderMap,
     Json(req): Json<AskReq>,
@@ -100,12 +149,29 @@ pub async fn ask(
         features.guest_per_ip_per_hour as usize,
         Duration::from_secs(60 * 60),
     )?;
-    let question = req.question.trim();
-    if question.is_empty() {
-        return Err(ApiError::BadRequest("question must not be empty".into()));
+    for (field, value, max) in [
+        ("question", req.question.as_deref(), MAX_QUESTION_LEN),
+        ("selection", req.selection.as_deref(), MAX_SELECTION_LEN),
+        ("through", req.through.as_deref(), MAX_HEADING_LEN),
+    ] {
+        check_max_len(field, value.unwrap_or(""), max)?;
     }
-    check_max_len("question", question, MAX_QUESTION_CHARS)?;
+    let question = req.question.as_deref().map(str::trim);
+    let prompt = reader_context::task_prompt(&ReaderRequest {
+        task: req.task,
+        question,
+        selection: req.selection.as_deref(),
+    })
+    .map_err(|error| ApiError::BadRequest(error.to_string()))?;
     ai_usage::admit(&pool, Audience::Guest.feature()).await?;
+    let reading = match req.slug.as_deref() {
+        Some(slug) => {
+            let doc = readable_doc(&content_repo, slug).await?;
+            let context = reader_context::post_context(&doc.body_markdown, req.through.as_deref());
+            Some(reader_context::reading_note(&doc.title, &context))
+        }
+        None => None,
+    };
     let settings = load(&pool).await?;
     let Assistant { runtime, config } =
         assistant::assemble(&pool, &settings, Audience::Guest, None).await?;
@@ -115,7 +181,7 @@ pub async fn ask(
         .launch(
             runtime,
             run,
-            Assistant::opening(Audience::Guest, None, &[], question),
+            Assistant::opening(Audience::Guest, reading.as_deref(), &[], &prompt),
             config,
             |fault| tracing::error!(error = %fault, "a guest run could not be driven"),
         )
@@ -231,6 +297,25 @@ mod tests {
             ask_with(&app, r#"{"question": " "}"#).await,
             StatusCode::TOO_MANY_REQUESTS
         );
+    }
+
+    #[tokio::test]
+    async fn a_request_about_a_post_must_carry_what_its_task_needs() {
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(Duration::from_millis(50))
+            .connect_lazy("postgres://nobody@127.0.0.1:1/none")
+            .expect("a lazy pool");
+        let app = routes().with_state(AppState::new(pool));
+        let explain_nothing = r#"{"slug": "queues", "task": "explain", "selection": " "}"#;
+        assert_eq!(
+            ask_with(&app, explain_nothing).await,
+            StatusCode::BAD_REQUEST
+        );
+        let too_long = format!(
+            r#"{{"slug": "queues", "selection": "{}"}}"#,
+            "x".repeat(2_001)
+        );
+        assert_eq!(ask_with(&app, &too_long).await, StatusCode::BAD_REQUEST);
     }
 
     #[test]
