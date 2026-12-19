@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent: AI time limits tripled
+- Owner asked for three times the AI timeouts. A model call may now be silent for 135 s (was 45 s), an admin run may take 360 s (was 120 s) and a guest run 180 s (was 60 s). Tool time limits (10 to 15 s) are not AI waits and are unchanged; the older AI routes (compose, companion, suggest) set no timeout of their own.
+
 ## 2026-12-19 — Draft post: how the assistant works, as built today
 - A draft post "How the assistant works, as built today" (`how-the-assistant-works`) is seeded into the Library with three diagrams drawn from the assistant code on master: the layers (browser, API, host wiring, harness crates, Postgres, model provider), one owner request as a seven-step `:::diagram-sequence`, and the run states. Built parts have a solid outline and planned parts a dashed one, and a callout lists what is not built yet. Each diagram is hand-authored `:::diagram` SVG in the theme variables, so it follows the active theme.
 - The post text is `backend/src/infra/seed_posts/agentic_flow.md`; `seed_demo` creates it once as a draft (a ledger key stops a second copy and a deletion stays deleted), and a test keeps its directives free of renderer diagnostics. Edit it in the browser editor after it appears; the file is only the starting text.

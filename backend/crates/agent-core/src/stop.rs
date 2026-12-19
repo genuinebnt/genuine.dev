@@ -53,14 +53,14 @@ pub struct Limits {
 }
 
 fn default_model_idle_ms() -> u64 {
-    45_000
+    135_000
 }
 
 impl Default for Limits {
     fn default() -> Self {
         Self {
             max_steps: 12,
-            max_wall_ms: 120_000,
+            max_wall_ms: 360_000,
             max_tokens: 120_000,
             max_cost_micros: 500_000,
             max_consecutive_tool_errors: 3,

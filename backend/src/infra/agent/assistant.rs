@@ -58,7 +58,7 @@ role = "reader"
 route = { primary = "fast" }
 packs = ["site"]
 tier_ceiling = "T0"
-limits = { steps = 4, tokens = 20000, cost_cents = 5, wall_seconds = 60 }
+limits = { steps = 4, tokens = 20000, cost_cents = 5, wall_seconds = 180 }
 stop = ["budget", "stagnation", "owner_cancel"]
 "#;
 
@@ -98,7 +98,7 @@ impl Audience {
                 max_effect: EffectClass::Read,
                 limits: Limits {
                     max_steps: 4,
-                    max_wall_ms: 60_000,
+                    max_wall_ms: 180_000,
                     max_tokens: 20_000,
                     max_cost_micros: 50_000,
                     max_consecutive_tool_errors: 2,

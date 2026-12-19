@@ -2557,7 +2557,7 @@ Writer and reader:
 
 ### 62.5 Checklist
 
-- [x] B1 model-call deadline and idle timeout, with a test using a model fake that never answers (2026-12-19: `Limits.max_model_idle_ms` default 45 s, `ErrorClass::Timeout`, wall clock raced during the call; tests: stalled provider, slow but steady provider, wall clock during a call; contract 0.3.0)
+- [x] B1 model-call deadline and idle timeout, with a test using a model fake that never answers (2026-12-19: `Limits.max_model_idle_ms` default 135 s (45 s at first, tripled on the owner's word 2026-12-19; run wall clock 120 s to 360 s, guests 60 s to 180 s), `ErrorClass::Timeout`, wall clock raced during the call; tests: stalled provider, slow but steady provider, wall clock during a call; contract 0.3.0)
 - [x] B2 and A1 runs detached from requests; reconnect route replaying from the log; test that a dropped watcher leaves the run going (2026-12-19: the hub keeps every frame of a run until two minutes after it ends and any number of watchers read it; `GET /admin/agent/runs/{id}/events?after=n` replays from the hub, not the step log, so a reconnect after a restart still needs B3; the turn is recorded by its own watcher; the chat reconnects three times with backoff; Stop is only the cancel request)
 - [ ] B3, A2 and A3 run index migration (next free number, additive), resume on boot, drain on deploy; test a run interrupted mid-tool
 - [x] B4 refused inbound answered with 409 and logged; ledger write failures logged (2026-12-19: the hub knows which calls a run is waiting for; a stray or repeated answer gets 409; the driver logs a refused event; ledger `finish` errors logged)
