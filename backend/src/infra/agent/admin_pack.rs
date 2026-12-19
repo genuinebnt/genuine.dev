@@ -19,12 +19,30 @@ pub trait AdminDispatch: Send + Sync {
     fn get(&self, uri: String) -> BoxFuture<'_, Result<(u16, Value), String>>;
 
     /// A change, sent as the owner on behalf of the assistant's run `run`, which the audit log names as the actor.
+    fn write(
+        &self,
+        verb: WriteVerb,
+        uri: String,
+        body: Option<Value>,
+        run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>>;
+
     fn post(
         &self,
         uri: String,
         body: Value,
         run: String,
-    ) -> BoxFuture<'_, Result<(u16, Value), String>>;
+    ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        self.write(WriteVerb::Post, uri, Some(body), run)
+    }
+}
+
+/// The methods a tool may change something with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WriteVerb {
+    Post,
+    Put,
+    Delete,
 }
 
 const TIMEOUT_MS: u32 = 15_000;
@@ -248,10 +266,11 @@ mod tests {
             Box::pin(async move { Ok(answer) })
         }
 
-        fn post(
+        fn write(
             &self,
+            _verb: WriteVerb,
             _uri: String,
-            _body: Value,
+            _body: Option<Value>,
             _run: String,
         ) -> BoxFuture<'_, Result<(u16, Value), String>> {
             Box::pin(async { Err("a read test does not write".to_owned()) })

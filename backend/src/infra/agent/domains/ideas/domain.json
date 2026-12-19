@@ -1,0 +1,32 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "ideas",
+  "version": 1,
+  "description": "Add and change ideas on the calendar's ideas lane, when the owner allows it",
+  "tools": [
+    {
+      "name": "ideas.add",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "ideas.update",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}

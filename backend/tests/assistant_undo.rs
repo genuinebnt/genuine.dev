@@ -10,9 +10,10 @@ use std::sync::{Arc, Mutex};
 
 use agent_core::{CallId, RunId};
 use agent_ports::{BoxFuture, ToolContext};
-use genuine_dev::infra::agent::admin_pack::AdminDispatch;
-use genuine_dev::infra::agent::docs_pack::{self, Undo};
+use genuine_dev::infra::agent::admin_pack::{AdminDispatch, WriteVerb};
 use genuine_dev::infra::agent::journal;
+use genuine_dev::infra::agent::undo::{Undo, undo};
+use genuine_dev::infra::agent::{docs_pack, ideas_pack};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -35,13 +36,18 @@ impl AdminDispatch for Draft {
         })
     }
 
-    fn post(
+    fn write(
         &self,
+        _verb: WriteVerb,
         _uri: String,
-        request: Value,
+        request: Option<Value>,
         _run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
-        if let Some(body) = request.get("body").and_then(Value::as_str) {
+        if let Some(body) = request
+            .as_ref()
+            .and_then(|request| request.get("body"))
+            .and_then(Value::as_str)
+        {
             *self.body.lock().expect("lock") = body.to_owned();
         }
         Box::pin(async { Ok((200, json!({}))) })
@@ -83,10 +89,7 @@ async fn undo_swaps_the_words_back_redo_puts_them_in_again_and_a_later_edit_is_n
     assert_eq!(entries[0].state, "applied");
 
     // Undo: the words are back, the change is marked undone and its inverse is recorded.
-    let Undo::Done(inverse) = docs_pack::undo(&*draft, &pool, &entries[0])
-        .await
-        .expect("undo")
-    else {
+    let Undo::Done(inverse) = undo(&*draft, &pool, &entries[0]).await.expect("undo") else {
         panic!("the undo should have been made");
     };
     assert_eq!(text(&draft), "The log protects commits. Then it flushes.");
@@ -100,7 +103,7 @@ async fn undo_swaps_the_words_back_redo_puts_them_in_again_and_a_later_edit_is_n
 
     // A second Undo of the same row, say from another tab, does nothing.
     assert!(matches!(
-        docs_pack::undo(&*draft, &pool, &again).await.expect("undo"),
+        undo(&*draft, &pool, &again).await.expect("undo"),
         Undo::AlreadyUndone
     ));
     assert_eq!(
@@ -109,10 +112,7 @@ async fn undo_swaps_the_words_back_redo_puts_them_in_again_and_a_later_edit_is_n
     );
 
     // Redo is an undo of the undo.
-    let Undo::Done(redone) = docs_pack::undo(&*draft, &pool, &inverse)
-        .await
-        .expect("redo")
-    else {
+    let Undo::Done(redone) = undo(&*draft, &pool, &inverse).await.expect("redo") else {
         panic!("the redo should have been made");
     };
     assert_eq!(text(&draft), "The log keeps commits safe. Then it flushes.");
@@ -123,10 +123,7 @@ async fn undo_swaps_the_words_back_redo_puts_them_in_again_and_a_later_edit_is_n
         &draft,
         "The log keeps commits really safe. Then it flushes.",
     );
-    let Undo::Refused(reason) = docs_pack::undo(&*draft, &pool, &redone)
-        .await
-        .expect("undo")
-    else {
+    let Undo::Refused(reason) = undo(&*draft, &pool, &redone).await.expect("undo") else {
         panic!("an edited passage must not be overwritten");
     };
     assert!(reason.contains("Nothing was changed"), "{reason}");
@@ -164,12 +161,194 @@ async fn a_change_that_removed_words_cannot_be_undone_and_says_where_to_look() {
         .await
         .expect("the change is made");
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Refused(reason) = docs_pack::undo(&*draft, &pool, &entries[0])
-        .await
-        .expect("undo")
-    else {
+    let Undo::Refused(reason) = undo(&*draft, &pool, &entries[0]).await.expect("undo") else {
         panic!("a deletion has nowhere to put the words back");
     };
     assert!(reason.contains("revision history"), "{reason}");
     assert_eq!(text(&draft), "Keep this.");
+}
+
+/// The ideas lane held in memory, answering the way the calendar's routes do.
+struct Lane {
+    ideas: Mutex<Vec<Value>>,
+}
+
+impl Lane {
+    fn new() -> Arc<Self> {
+        Arc::new(Self {
+            ideas: Mutex::new(Vec::new()),
+        })
+    }
+
+    fn titles(&self) -> Vec<String> {
+        self.ideas
+            .lock()
+            .expect("lock")
+            .iter()
+            .map(|idea| idea["title"].as_str().unwrap_or("").to_owned())
+            .collect()
+    }
+
+    fn id_of(&self, title: &str) -> String {
+        self.ideas
+            .lock()
+            .expect("lock")
+            .iter()
+            .find(|idea| idea["title"] == title)
+            .and_then(|idea| idea["id"].as_str())
+            .expect("the idea is on the lane")
+            .to_owned()
+    }
+}
+
+impl AdminDispatch for Lane {
+    fn get(&self, _uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let ideas = self.ideas.lock().expect("lock").clone();
+        Box::pin(async move { Ok((200, json!({ "ideas": ideas }))) })
+    }
+
+    fn write(
+        &self,
+        verb: WriteVerb,
+        uri: String,
+        body: Option<Value>,
+        _run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let mut ideas = self.ideas.lock().expect("lock");
+        let id = uri.rsplit('/').next().unwrap_or("").to_owned();
+        let answer = match verb {
+            WriteVerb::Post => {
+                let mut idea = body.unwrap_or_default();
+                idea["id"] = json!(Uuid::now_v7().to_string());
+                ideas.push(idea.clone());
+                (201, idea)
+            }
+            WriteVerb::Put => match ideas.iter_mut().find(|idea| idea["id"] == id.as_str()) {
+                Some(idea) => {
+                    let mut changed = body.unwrap_or_default();
+                    changed["id"] = json!(id);
+                    *idea = changed.clone();
+                    (200, changed)
+                }
+                None => (404, json!({})),
+            },
+            WriteVerb::Delete => {
+                let before = ideas.len();
+                ideas.retain(|idea| idea["id"] != id.as_str());
+                (if ideas.len() < before { 204 } else { 404 }, json!({}))
+            }
+        };
+        Box::pin(async move { Ok(answer) })
+    }
+}
+
+fn ctx(run: Uuid) -> ToolContext {
+    ToolContext {
+        run: RunId(run),
+        call: CallId::new("c1").expect("id"),
+        idempotency_key: "k".into(),
+    }
+}
+
+#[tokio::test]
+async fn an_added_idea_is_taken_back_put_back_with_a_new_id_and_taken_back_again() {
+    let (pool, _keep) = fresh_database().await;
+    let lane = Lane::new();
+    let run = Uuid::now_v7();
+    let tools = ideas_pack::tools(lane.clone(), pool.clone()).expect("tools");
+    tools[0]
+        .call(
+            ctx(run),
+            json!({ "title": "Lock-free queues", "topic": "Databases", "note": "ABA first" }),
+        )
+        .await
+        .expect("added");
+    assert_eq!(lane.titles(), ["Lock-free queues"]);
+    let first = lane.id_of("Lock-free queues");
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(inverse) = undo(&*lane, &pool, &entries[0]).await.expect("undo") else {
+        panic!("the idea should come off the lane");
+    };
+    assert!(lane.titles().is_empty());
+
+    // Redo puts it back under a new id, and the chain follows that id.
+    let Undo::Done(redone) = undo(&*lane, &pool, &inverse).await.expect("redo") else {
+        panic!("the idea should come back");
+    };
+    assert_eq!(lane.titles(), ["Lock-free queues"]);
+    let second = lane.id_of("Lock-free queues");
+    assert_ne!(first, second);
+    assert_eq!(redone.target_id, second);
+
+    let Undo::Done(_) = undo(&*lane, &pool, &redone).await.expect("undo again") else {
+        panic!("the put-back idea should come off again");
+    };
+    assert!(lane.titles().is_empty());
+}
+
+#[tokio::test]
+async fn an_idea_edited_since_is_left_alone_and_an_untouched_one_goes_back_as_it_was() {
+    let (pool, _keep) = fresh_database().await;
+    let lane = Lane::new();
+    let run = Uuid::now_v7();
+    let tools = ideas_pack::tools(lane.clone(), pool.clone()).expect("tools");
+    tools[0]
+        .call(ctx(run), json!({ "title": "Queues" }))
+        .await
+        .expect("added");
+    let id = lane.id_of("Queues");
+    tools[1]
+        .call(
+            ctx(run),
+            json!({ "id": id, "title": "Lock-free queues", "target_date": "2027-02-01" }),
+        )
+        .await
+        .expect("changed");
+    assert_eq!(lane.titles(), ["Lock-free queues"]);
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let update_row = entries
+        .iter()
+        .find(|e| e.tool == "ideas.update")
+        .expect("row");
+    let Undo::Done(_) = undo(&*lane, &pool, update_row).await.expect("undo") else {
+        panic!("an untouched idea goes back");
+    };
+    assert_eq!(lane.titles(), ["Queues"]);
+
+    // The owner edits the idea on the calendar; the add's undo must not remove their version.
+    {
+        let mut ideas = lane.ideas.lock().expect("lock");
+        ideas[0]["title"] = json!("Queues, my way");
+    }
+    let add_row = entries.iter().find(|e| e.tool == "ideas.add").expect("row");
+    let Undo::Refused(reason) = undo(&*lane, &pool, add_row).await.expect("undo") else {
+        panic!("an edited idea must be left alone");
+    };
+    assert!(reason.contains("Nothing was changed"), "{reason}");
+    assert_eq!(lane.titles(), ["Queues, my way"]);
+}
+
+#[tokio::test]
+async fn a_request_the_lane_would_refuse_never_reaches_the_owner() {
+    let (pool, _keep) = fresh_database().await;
+    let lane = Lane::new();
+    let tools = ideas_pack::tools(lane.clone(), pool).expect("tools");
+    let empty = tools[0].preflight(&json!({ "title": "  " })).await;
+    assert!(empty.is_err(), "an idea needs a title");
+    let bad_date = tools[0]
+        .preflight(&json!({ "title": "x", "target_date": "next week" }))
+        .await;
+    assert!(bad_date.is_err());
+    let unknown = tools[1]
+        .preflight(&json!({ "id": Uuid::now_v7(), "title": "y" }))
+        .await;
+    assert!(unknown.is_err(), "no such idea");
+    assert!(
+        tools[0]
+            .preflight(&json!({ "title": "A fine idea" }))
+            .await
+            .is_ok()
+    );
 }

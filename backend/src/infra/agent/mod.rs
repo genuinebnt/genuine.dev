@@ -7,6 +7,7 @@ pub mod assistant;
 pub mod dir_files;
 pub mod docs_pack;
 pub mod domains;
+pub mod ideas_pack;
 pub mod journal;
 pub mod memory;
 pub mod memory_pack;
@@ -15,6 +16,7 @@ pub mod router_port;
 pub mod run_index;
 pub mod site_pack;
 pub mod threads;
+pub mod undo;
 
 pub use router_port::ASSISTANT_RUN_HEADER;
 

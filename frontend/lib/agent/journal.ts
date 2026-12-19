@@ -2,6 +2,10 @@ import { API } from "../api";
 import { getToken } from "../auth/session";
 import { AgentRefused } from "./client";
 
+/** What one side of a change holds: the words of a passage, or an idea's fields (`null` when the idea did not exist). */
+export type JournalSide = { text?: string; idea?: IdeaFields | null };
+export type IdeaFields = { title: string; topic: string | null; target_date: string | null; note: string | null };
+
 /** One row of the action journal (docs/AGENT-PLAN.md §56): a change the assistant made, or the undo or redo that followed. */
 export type JournalEntry = {
   id: string;
@@ -10,8 +14,8 @@ export type JournalEntry = {
   tool: string;
   target_kind: string;
   target_id: string;
-  before: { text?: string };
-  after: { text?: string };
+  before: JournalSide;
+  after: JournalSide;
   state: "applied" | "undone";
   parent_id: string | null;
   created_at: string;
@@ -37,7 +41,27 @@ function shorten(text: string): string {
   return flat.length > SHOWN_CHARS ? `${flat.slice(0, SHOWN_CHARS - 1)}…` : flat;
 }
 
+const IDEA_PARTS: [keyof IdeaFields, string][] = [
+  ["title", "title"],
+  ["topic", "topic"],
+  ["target_date", "date"],
+  ["note", "note"],
+];
+
+function ideaLabel(root: JournalEntry): string {
+  const now = root.after.idea;
+  const was = root.before.idea;
+  if (!was && now) return `Added idea “${shorten(now.title)}”`;
+  if (was && !now) return `Removed idea “${shorten(was.title)}”`;
+  if (was && now) {
+    const changed = IDEA_PARTS.filter(([key]) => was[key] !== now[key]).map(([, name]) => name);
+    return `Changed the ${changed.join(", ") || "idea"} of “${shorten(now.title)}”`;
+  }
+  return "Changed an idea";
+}
+
 function labelFor(root: JournalEntry): string {
+  if (root.tool.startsWith("ideas.")) return ideaLabel(root);
   const was = root.before.text ?? "";
   const now = root.after.text ?? "";
   if (!now.trim()) return `Removed “${shorten(was)}”`;
@@ -63,7 +87,7 @@ export function changesOf(entries: JournalEntry[]): Change[] {
     changes.push({
       head: head.id,
       inEffect: length % 2 === 1,
-      canUndo: Boolean((root.after.text ?? "").trim()),
+      canUndo: root.tool.startsWith("ideas.") || Boolean((root.after.text ?? "").trim()),
       label: labelFor(root),
       slug: root.target_id,
       at: root.created_at,

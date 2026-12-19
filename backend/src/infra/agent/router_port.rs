@@ -14,7 +14,7 @@ use axum::body::Body;
 use axum::http::{Method, header};
 use serde_json::Value;
 
-use super::admin_pack::AdminDispatch;
+use super::admin_pack::{AdminDispatch, WriteVerb};
 
 /// Set on a request the assistant sends for the owner, so the audit log can say who made the change.
 pub const ASSISTANT_RUN_HEADER: &str = "x-assistant-run";
@@ -115,17 +115,23 @@ impl AdminDispatch for RouterPort {
         })
     }
 
-    fn post(
+    fn write(
         &self,
+        verb: WriteVerb,
         uri: String,
-        body: Value,
+        body: Option<Value>,
         run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
         Box::pin(async move {
             if self.token.is_none() {
                 return Err("the admin pages are not available to this audience".to_owned());
             }
-            self.call(Method::POST, &uri, Some(&body), Some(&run)).await
+            let method = match verb {
+                WriteVerb::Post => Method::POST,
+                WriteVerb::Put => Method::PUT,
+                WriteVerb::Delete => Method::DELETE,
+            };
+            self.call(method, &uri, body.as_ref(), Some(&run)).await
         })
     }
 }

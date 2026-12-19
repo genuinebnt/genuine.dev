@@ -1,0 +1,60 @@
+//! Taking an assistant change back (docs/AGENT-PLAN.md §56). Each tool knows how to reverse its own journal rows; this is the
+//! part they share: a row is claimed once, the tool puts things back, and the inverse is written down so Redo is an undo
+//! of the undo.
+
+use sqlx::PgPool;
+
+use agent_core::ToolErrorClass;
+use agent_ports::ToolError;
+
+use super::admin_pack::AdminDispatch;
+use super::journal::{self, Entry};
+use super::{docs_pack, ideas_pack};
+
+/// How taking a change back ended.
+#[derive(Debug)]
+pub enum Undo {
+    /// The change is taken back; this is the row that records it, which Redo takes back again.
+    Done(Box<Entry>),
+    /// Somebody already took this change back.
+    AlreadyUndone,
+    /// Nothing was touched, and why.
+    Refused(String),
+}
+
+/// What a tool's own reversal found.
+#[derive(Debug)]
+pub enum Reversal {
+    /// The thing is as it was. `target` is its new address when putting it back gave it a new one.
+    Reversed {
+        target: Option<String>,
+    },
+    Refused(String),
+}
+
+pub async fn undo(
+    dispatch: &dyn AdminDispatch,
+    pool: &PgPool,
+    entry: &Entry,
+) -> Result<Undo, ToolError> {
+    if entry.state != "applied" {
+        return Ok(Undo::AlreadyUndone);
+    }
+    let reversal = match entry.tool.as_str() {
+        docs_pack::TOOL_NAME => docs_pack::reverse(dispatch, entry).await?,
+        ideas_pack::ADD | ideas_pack::UPDATE => ideas_pack::reverse(dispatch, entry).await?,
+        other => Reversal::Refused(format!("`{other}` changes cannot be taken back yet")),
+    };
+    let target = match reversal {
+        Reversal::Reversed { target } => target,
+        Reversal::Refused(reason) => return Ok(Undo::Refused(reason)),
+    };
+    match journal::mark_undone(pool, entry, target.as_deref()).await {
+        Ok(Some(inverse)) => Ok(Undo::Done(Box::new(inverse))),
+        Ok(None) => Ok(Undo::AlreadyUndone),
+        Err(error) => Err(ToolError {
+            class: ToolErrorClass::Failed,
+            message: format!("the change was taken back but could not be written down: {error}"),
+        }),
+    }
+}

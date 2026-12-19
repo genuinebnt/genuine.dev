@@ -80,9 +80,13 @@ pub async fn get(pool: &PgPool, id: Uuid) -> Result<Option<Entry>, sqlx::Error> 
     .await
 }
 
-/// Records that `entry` was taken back: it becomes `undone` and its inverse is added as an applied row. Returns the
+/// Records that `entry` was taken back (`target` is the new address of the thing when putting it back gave it one): it becomes `undone` and its inverse is added as an applied row. Returns the
 /// inverse, or `None` when another undo got there first (the change was already taken back, which is what was wanted).
-pub async fn mark_undone(pool: &PgPool, entry: &Entry) -> Result<Option<Entry>, sqlx::Error> {
+pub async fn mark_undone(
+    pool: &PgPool,
+    entry: &Entry,
+    target: Option<&str>,
+) -> Result<Option<Entry>, sqlx::Error> {
     let mut tx = pool.begin().await?;
     let claimed = sqlx::query(
         "update action_journal set state = 'undone' where id = $1 and state = 'applied'",
@@ -105,7 +109,7 @@ pub async fn mark_undone(pool: &PgPool, entry: &Entry) -> Result<Option<Entry>, 
     .bind(&entry.actor)
     .bind(&entry.tool)
     .bind(&entry.target_kind)
-    .bind(&entry.target_id)
+    .bind(target.unwrap_or(&entry.target_id))
     .bind(&entry.after)
     .bind(&entry.before)
     .bind(entry.id)

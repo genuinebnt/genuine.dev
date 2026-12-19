@@ -78,6 +78,23 @@ export function describeCall(call: ToolCall): CallDescription {
       refuse: "Leave it",
     };
   }
+  if (call.tool === "ideas.add" || call.tool === "ideas.update") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");
+    const parts = [
+      text("title") && `Title: ${text("title")}`,
+      text("topic") && `Topic: ${text("topic")}`,
+      text("target_date") && `Aim for: ${text("target_date")}`,
+      text("note") && `Note: ${text("note")}`,
+    ].filter(Boolean);
+    const adding = call.tool === "ideas.add";
+    return {
+      title: adding ? "Add an idea" : "Change an idea",
+      detail: parts.join("\n") || undefined,
+      allow: adding ? "Add the idea" : "Change the idea",
+      refuse: "Leave it",
+    };
+  }
   return { title: "needs your yes", detail: call.tool, allow: "Allow", refuse: "Refuse" };
 }
 
