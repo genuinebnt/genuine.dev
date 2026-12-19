@@ -1096,15 +1096,17 @@
           "$ref": "#/$defs/Binding"
         },
         "description": {
-          "description": "One line the model reads when choosing.",
-          "type": "string"
+          "description": "One line the model reads when choosing. Required, except for a `host` tool, which has its own and uses it when this\nis left out; when given, it must be the same text.",
+          "type": "string",
+          "default": ""
         },
         "effect": {
           "description": "What it can do to the world.",
           "$ref": "#/$defs/EffectClass"
         },
         "input_schema": {
-          "description": "JSON Schema of its arguments."
+          "description": "JSON Schema of its arguments. Required, except for a `host` tool, which has its own and uses it when this is left\nout; when given, it must be the same schema.",
+          "default": null
         },
         "name": {
           "description": "`<domain>.<tool>`.",
@@ -1167,10 +1169,8 @@
       "additionalProperties": false,
       "required": [
         "name",
-        "description",
         "tier",
         "effect",
-        "input_schema",
         "bind",
         "audiences"
       ]

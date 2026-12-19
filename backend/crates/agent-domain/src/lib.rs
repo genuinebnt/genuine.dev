@@ -68,13 +68,17 @@ pub(crate) const DEFAULT_OUTPUT_CAP: u32 = 16 * 1024;
 pub struct ToolDecl {
     /// `<domain>.<tool>`.
     pub name: ToolName,
-    /// One line the model reads when choosing.
+    /// One line the model reads when choosing. Required, except for a `host` tool, which has its own and uses it when this
+    /// is left out; when given, it must be the same text.
+    #[serde(default)]
     pub description: String,
     /// The rank it needs.
     pub tier: Tier,
     /// What it can do to the world.
     pub effect: EffectClass,
-    /// JSON Schema of its arguments.
+    /// JSON Schema of its arguments. Required, except for a `host` tool, which has its own and uses it when this is left
+    /// out; when given, it must be the same schema.
+    #[serde(default)]
     pub input_schema: Value,
     /// Where its work goes.
     pub bind: Binding,

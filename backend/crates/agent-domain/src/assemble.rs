@@ -160,6 +160,21 @@ impl DomainContract {
                     ));
                 }
             }
+            if !matches!(decl.bind, Binding::Host) {
+                if decl.description.trim().is_empty() {
+                    problems.push(format!(
+                        "{name}: needs a description, which the model reads when choosing"
+                    ));
+                }
+                if decl
+                    .input_schema
+                    .get("type")
+                    .and_then(serde_json::Value::as_str)
+                    != Some("object")
+                {
+                    problems.push(format!("{name}: the input schema must have type object"));
+                }
+            }
             let descriptor = |site| ToolDescriptor {
                 name: decl.name.clone(),
                 description: decl.description.clone(),
@@ -599,6 +614,30 @@ fn check_host_tool(decl: &ToolDecl, granted: &HostTool, problems: &mut Vec<Strin
             "{name}: requires_owner is {}, but the host's tool says {}",
             decl.requires_owner, actual.requires_owner
         ));
+    }
+    if !decl.description.is_empty() && decl.description != actual.description {
+        problems.push(format!(
+            "{name}: its description differs from the host tool's; leave it out to use the host's"
+        ));
+    }
+    if !decl.input_schema.is_null() && decl.input_schema != actual.input_schema {
+        problems.push(format!(
+            "{name}: its input_schema differs from the host tool's; leave it out to use the host's"
+        ));
+    }
+    for (field, declared, actual) in [
+        ("timeout_ms", decl.timeout_ms, actual.timeout_ms),
+        (
+            "output_cap_bytes",
+            decl.output_cap_bytes,
+            actual.output_cap_bytes,
+        ),
+    ] {
+        if declared.is_some_and(|declared| declared != actual) {
+            problems.push(format!(
+                "{name}: {field} is the host tool's own; leave it out"
+            ));
+        }
     }
     if decl.tier < granted.tier {
         problems.push(format!(
