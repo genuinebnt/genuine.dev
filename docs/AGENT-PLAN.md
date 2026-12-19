@@ -2802,8 +2802,9 @@ Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract th
 **Checklist.**
 - [x] `agent-domain` crate: contract types, `assemble`, `load` with `include`, `Files` port, data-driven endpoint, connector, MCP and client tools, audiences on every part, policy, connectors, memory, runs; 42 unit tests and a run-through test of a guest and an admin agent; JSON Schema checked in and tested for drift (2026-12-19)
 - [x] B17 bench with numbers (above)
-- [ ] Host wiring in genuine.dev: load `backend/src/infra/agent/domains/*/domain.json` at boot, a `Dispatch` over the router (reads now; the write verb stores a proposal, §60 T1), the `agent-domain` check in CI (`scripts/check-agent-crates.py` knows the crate)
-- [ ] Move the built-in `site`, `memory` and `admin` packs onto contracts (the admin table is already data)
+- [x] Host wiring in genuine.dev (ADR-118): `backend/src/infra/agent/domains/*/domain.json` read at boot and checked on every run; both routes use it
+- [ ] Host wiring, still to do: a `Dispatch` over the router for data-driven tools (reads now; the write verb stores a proposal, §60 T1), loading extra contracts from a folder, the `agent-domain` check in CI (`scripts/check-agent-crates.py` knows the crate)
+- [x] Built-in `site`, `memory` and `admin` packs described by contracts (ADR-118); their code stays behind `host` bindings, since they read the database and the admin table directly
 - [ ] Connector clients: HTTPS fetcher with origin check, secrets, limits and the untrusted wrapper; MCP client with pinned-schema approval (§36 rule 4)
 - [ ] Hot reload of a contract with `arc-swap` (§36 rule 6); Packs and Agents screen (board first)
 - [ ] `wasm` binding for sandboxed functions (§58 rung 9); `trigger` and `workflow` parts of the contract (§45)

@@ -17,18 +17,6 @@ use crate::app::ports::ContentRepository;
 use crate::infra::ai::tools::PostSummary;
 use crate::infra::repo::PgContentRepository;
 
-/// The pack as the app registers it.
-pub const PACK_TOML: &str = r#"
-name = "site"
-version = 1
-description = "Look at the published site"
-needs = ["content_read"]
-tools = [
-  { name = "site.list_recent", tier = "T0", effect = "read" },
-  { name = "site.search", tier = "T0", effect = "read" },
-]
-"#;
-
 /// What the app provides to packs.
 pub fn provided_capabilities() -> std::collections::BTreeSet<String> {
     ["content_read".to_owned()].into()
@@ -174,30 +162,4 @@ pub fn tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
             pool: pool.clone(),
         }),
     ])
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn the_pack_matches_its_tools_and_offers_nothing_but_reads() {
-        // A pool that never connects: building the tools must not touch the database.
-        let pool = PgPool::connect_lazy("postgres://nobody@127.0.0.1:1/none").expect("a lazy pool");
-        let list = tools(&pool).expect("the tools build");
-        let registry = agent_core::Registry::build(
-            list.iter().map(|tool| tool.descriptor().clone()),
-            crate::infra::agent::assistant::RESERVED_VERBS,
-        )
-        .expect("the tools register");
-        let pack = agent_pack::PackManifest::from_toml(PACK_TOML).expect("the manifest parses");
-        agent_pack::PackSet::compose(vec![pack], &provided_capabilities())
-            .expect("the pack composes")
-            .check_against(&registry)
-            .expect("the manifest and the registry agree");
-        assert!(
-            registry.iter().all(|tool| tool.effect == EffectClass::Read),
-            "this pack only reads"
-        );
-    }
 }

@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent: the assistants run from JSON contracts (ADR-118)
+- New `backend/src/infra/agent/domains/` with four contracts (`site`, `memory`, `admin`, `assistant`) and `infra/agent/domains.rs`, the host's side: audience limits, routes, memory scope and which coded tool each audience may have. `assistant::assemble` now takes the contracts and an admin dispatcher (a guest's refuses everything) and gets tools, packs, the compiled agent and the system prompt from `AgentDomains::roster`.
+- Removed: the two agent spec TOML strings, the two system prompt strings, the `PACK_TOML` of the site, memory and admin packs, `tool_list`, `pack_set`, `Audience::caps` as `HostCaps`, and their tests (rewritten against the contracts in `domains.rs`, 8 tests). `AppState.agent_domains` holds the parsed contracts. `agent-domain` is a dependency of the app.
+- Behaviour is unchanged: the owner still gets 5 tools (site, memory, admin), a guest 2, with the same limits and prompts.
+
 ## 2026-12-19 — Agent: a `host` tool takes its text from the host (review item 7)
 - A tool bound to `host` may leave out `description` and `input_schema` and gets the host tool's own; when given they must match it, and `timeout_ms` / `output_cap_bytes` must be left out. Every other tool must have a description and an object schema. This lets the built-in tools move onto contracts without writing their text twice. Three new tests (68 in all).
 

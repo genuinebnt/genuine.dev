@@ -3270,6 +3270,7 @@ name = "genuine-dev"
 version = "0.1.0"
 dependencies = [
  "agent-core",
+ "agent-domain",
  "agent-model-rig",
  "agent-pack",
  "agent-ports",
