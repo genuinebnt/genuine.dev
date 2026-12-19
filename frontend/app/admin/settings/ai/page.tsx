@@ -553,5 +553,6 @@ function UsageAside({ usage, cap }: { usage: AiUsageSummary | null; cap: number 
 function usageLabel(kind: string): string {
   if (kind === "embeddings") return "Embeddings";
   if (kind === "test") return "Connection tests";
+  if (kind === "ask") return "Ask (older chat)";
   return kind;
 }

@@ -47,14 +47,14 @@ const RECONNECT_DELAYS_MS = [500, 1_000, 2_000];
  * times, before giving up. Aborting `signal` only stops listening: Stop is `cancelRun`.
  */
 export async function startRun(
-  request: { prompt: string; thread: string | null; onThread: (thread: string) => void },
+  request: { prompt: string; thread: string | null; onThread: (thread: string) => void; context?: string },
   onFrame: (frame: Frame) => void,
   signal: AbortSignal,
 ): Promise<void> {
   const res = await fetch(`${API}/api/admin/agent/runs`, {
     method: "POST",
     headers: headers(),
-    body: JSON.stringify({ prompt: request.prompt, thread: request.thread }),
+    body: JSON.stringify({ prompt: request.prompt, thread: request.thread, context: request.context }),
     signal,
     cache: "no-store",
   });

@@ -274,18 +274,6 @@ pub const READS: &[ReadOp] = &[
         query: &[],
     },
     ReadOp {
-        name: "ai.conversations",
-        path: "/admin/ai/conversations",
-        summary: "The older quick-ask (⌘K) conversations.",
-        query: &[],
-    },
-    ReadOp {
-        name: "ai.conversation",
-        path: "/admin/ai/conversations/{id}",
-        summary: "One older quick-ask conversation with its messages.",
-        query: &[],
-    },
-    ReadOp {
         name: "ops.release_status",
         path: "/admin/deploy",
         summary: "Deploy status: the running version, recent deploys and whether the deploy agent is set up.",
@@ -451,26 +439,6 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "PUT",
         "/admin/ai/features",
         "the assistant may not change its own switches or caps",
-    ),
-    (
-        "POST",
-        "/admin/ai/conversations",
-        "the older quick-ask chat; the assistant has its own conversations",
-    ),
-    (
-        "DELETE",
-        "/admin/ai/conversations/{id}",
-        "the older quick-ask chat",
-    ),
-    (
-        "POST",
-        "/admin/ai/conversations/{id}/messages",
-        "the older quick-ask chat",
-    ),
-    (
-        "POST",
-        "/admin/ai/conversations/{id}/regenerate",
-        "the older quick-ask chat",
     ),
     (
         "POST",

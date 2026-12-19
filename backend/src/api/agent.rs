@@ -66,6 +66,10 @@ pub struct StartReq {
     thread: Option<Uuid>,
     /// The admin agent to run, by name; the owner's default assistant when left out. Agents come from the contracts.
     agent: Option<String>,
+    /// What the owner has open (the draft in the editor). Background for this turn: used by the run and its log, not shown
+    /// in the conversation. Cut to the context window like any long draft.
+    #[serde(default)]
+    context: Option<String>,
 }
 
 /// Names the conversation a run belongs to, so the client can continue it.
@@ -176,7 +180,15 @@ pub async fn start(
         .launch(
             assistant.runtime.clone(),
             run,
-            assistant.opening(notes.as_deref(), &earlier, prompt),
+            assistant.opening(
+                notes.as_deref(),
+                req.context
+                    .as_deref()
+                    .map(super::ai::fit_context)
+                    .as_deref(),
+                &earlier,
+                prompt,
+            ),
             assistant.config.clone(),
             |fault| {
                 tracing::error!(error = %fault, "an assistant run could not be driven");

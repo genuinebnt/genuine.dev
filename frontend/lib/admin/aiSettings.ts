@@ -19,13 +19,6 @@ export const FEATURE_COPY: Record<
     readersSee: false,
     usageLabel: "Continue writing",
   },
-  ask: {
-    title: "Ask",
-    detail: "Questions in ⌘K, answered from your posts with their sources.",
-    where: "⌘K · signed in",
-    readersSee: false,
-    usageLabel: "Ask",
-  },
   passages: {
     title: "Matches by meaning in search",
     detail: "Embedding search over paragraphs, below the title and text matches.",

@@ -7,7 +7,7 @@ const availability: AiAvailability = {
   spent_cents: 120,
   features: [
     { feature: "rewrite", state: "ready" },
-    { feature: "ask", state: "switched-off" },
+    { feature: "continue", state: "switched-off" },
   ],
 };
 

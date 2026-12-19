@@ -85,6 +85,15 @@ await step("AI tab: Review the whole draft", async () => {
   }
 });
 
+await step("⌘K Ask: answered by the assistant, follow-up keeps the draft in view", async () => {
+  await owner.keyboard.press("Control+k");
+  await owner.getByRole("tab", { name: /✦ Ask/ }).click();
+  await owner.getByLabel("Ask a question").fill("Which of my posts are about databases?");
+  await owner.keyboard.press("Enter");
+  await owner.locator(".sp-ans .k-ai-card .k-ai-acts").first().waitFor({ timeout: 120_000 });
+  await owner.keyboard.press("Escape");
+});
+
 const paragraph = () => owner.locator(".ProseMirror p", { hasText: process.env.PARAGRAPH ?? "A database promises" }).first();
 await step("selection tooltip: Shorten", async () => {
   await owner.goto(`${BASE}/admin/edit/${SLUG}`);

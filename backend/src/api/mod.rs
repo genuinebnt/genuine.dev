@@ -198,22 +198,6 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/library/brief", post(ai::brief))
         .route("/admin/ai/test", post(ai::test_connection))
         .route("/admin/ai/reembed/{slug}", post(ai::reembed_document))
-        .route(
-            "/admin/ai/conversations",
-            get(ai::list_conversations).post(ai::create_conversation),
-        )
-        .route(
-            "/admin/ai/conversations/{id}",
-            get(ai::get_conversation).delete(ai::delete_conversation),
-        )
-        .route(
-            "/admin/ai/conversations/{id}/messages",
-            post(ai::add_message),
-        )
-        .route(
-            "/admin/ai/conversations/{id}/regenerate",
-            post(ai::regenerate_last),
-        )
         .route("/admin/library/discussions", get(library::discussions))
         .route("/admin/docs/views", get(library::views))
         .route(

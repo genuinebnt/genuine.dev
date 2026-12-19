@@ -18,13 +18,11 @@ use rig_core::completion::Message;
 use rig_core::error::ErrorReport;
 use rig_core::operation::Completion;
 use rig_core::providers::{anthropic, gemini, openai};
-use sqlx::PgPool;
 use url::Url;
 
 use crate::app::ports::{AiRequest, AiUsage, Role};
 use crate::domain::{AiProviderKind, AiSettings, is_disallowed_ip};
 use crate::error::AppError;
-use tools::{ListRecentPostsTool, SearchPostsTool};
 
 /// Resolves the API key actually used for a live request. An env var
 /// (`ANTHROPIC_API_KEY` / `OPENAI_API_KEY`), if set, always wins over whatever's
@@ -108,11 +106,6 @@ fn map_prompt_error(provider: &str, err: PromptError) -> AppError {
     }
 }
 
-/// Both tools (list-recent, search) or neither — Cmd+K chat always wants
-/// both, single-shot editor actions (`complete`) never want either, so there's
-/// no case in between worth a finer-grained parameter.
-type ChatTools = (ListRecentPostsTool, SearchPostsTool);
-
 /// Re-validates the *resolved* address of `base_url` on every request, since
 /// `AiSettings::validate` only checks the literal host at save time and can't
 /// catch DNS rebinding.
@@ -169,25 +162,13 @@ fn provider_name(settings: &AiSettings) -> &'static str {
     }
 }
 
-fn build_agent(
-    model: DynModel<Completion>,
-    preamble: &str,
-    max_tokens: u64,
-    tools: Option<ChatTools>,
-) -> Agent {
-    let builder = AgentBuilder::new(model)
+fn build_agent(model: DynModel<Completion>, preamble: &str, max_tokens: u64) -> Agent {
+    AgentBuilder::new(model)
         .preamble(preamble)
-        .max_tokens(max_tokens);
-    match tools {
-        Some((list_recent, search)) => builder.tool(list_recent).tool(search).build(),
-        None => builder.build(),
-    }
+        .max_tokens(max_tokens)
+        .build()
 }
 
-/// Runs one request end to end. `max_turns(4)` allows a tool call plus a
-/// follow-up call that uses the result, plus headroom for the model calling
-/// both tools in the same turn — harmless when the agent has no tools
-/// attached, since there's nothing for it to loop on either way.
 /// A finished completion: the model's text and what producing it used.
 pub struct Completed {
     pub text: String,
@@ -203,24 +184,17 @@ pub(crate) fn usage_of(usage: &rig_core::completion::Usage) -> AiUsage {
     }
 }
 
-async fn run(
-    settings: &AiSettings,
-    req: AiRequest,
-    tools: Option<ChatTools>,
-) -> Result<Completed, AppError> {
+/// Runs one request end to end: one call, waiting out a single provider rate limit.
+async fn run(settings: &AiSettings, req: AiRequest) -> Result<Completed, AppError> {
     let api_key = resolve_api_key(settings)
         .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
     let max_tokens = u64::from(req.max_tokens);
     let (preamble, history, prompt) = split_request(req);
     let model = completion_model(settings, api_key).await?;
-    let agent = build_agent(model, &preamble, max_tokens, tools);
+    let agent = build_agent(model, &preamble, max_tokens);
     let mut waited = false;
     loop {
-        let result = agent
-            .prompt(prompt.clone())
-            .history(history.clone())
-            .max_turns(4)
-            .await;
+        let result = agent.prompt(prompt.clone()).history(history.clone()).await;
         match result {
             Ok(response) => {
                 return Ok(Completed {
@@ -269,7 +243,7 @@ pub async fn stream(
     let max_tokens = u64::from(req.max_tokens);
     let (preamble, history, prompt) = split_request(req);
     let model = completion_model(settings, api_key).await?;
-    let agent = build_agent(model, &preamble, max_tokens, None);
+    let agent = build_agent(model, &preamble, max_tokens);
     let provider = provider_name(settings);
     let steps = agent.prompt(prompt).history(history).max_turns(1).stream();
     Ok(steps
@@ -291,24 +265,7 @@ pub async fn stream(
 
 /// Runs one completion against the configured provider.
 pub async fn complete(settings: &AiSettings, req: AiRequest) -> Result<Completed, AppError> {
-    run(settings, req, None).await
-}
-
-/// Like [`complete`], but attaches `list_recent_posts`/`search_posts` tools
-/// (see `tools.rs`) so the model can answer questions retrieval structurally
-/// can't — recency, exact-match lookups. Only Cmd+K chat uses this; `suggest`
-/// and other single-shot editor actions have no use for tool access and stay
-/// on the plain `complete` path.
-pub async fn chat_complete_with_tools(
-    settings: &AiSettings,
-    pool: &PgPool,
-    req: AiRequest,
-) -> Result<Completed, AppError> {
-    let tools = (
-        ListRecentPostsTool::new(pool.clone()),
-        SearchPostsTool::new(pool.clone()),
-    );
-    run(settings, req, Some(tools)).await
+    run(settings, req).await
 }
 
 #[cfg(test)]

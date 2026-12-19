@@ -3,15 +3,14 @@
 //! key; `PUT` only overwrites it when a real new value is submitted.
 //!
 //! Split by concern: `settings` (provider/embedding config + reindex),
-//! `suggest` (single-shot editor suggestions), `chat` (Cmd+K persistent
-//! conversations). This file holds what's shared across all three —
-//! settings loading, rate limiting, input length caps, retrieval, and the
-//! directive-syntax reference every system prompt teaches the model.
+//! `suggest` (single-shot editor suggestions), `compose`, `review`. This file
+//! holds what's shared — settings loading, rate limiting, input length caps,
+//! retrieval, and the directive-syntax reference every system prompt teaches
+//! the model. (The ⌘K and editor chats run as assistant turns: `api::agent`.)
 
 mod analytics;
 mod brief;
 mod budget;
-mod chat;
 mod compose;
 mod reply;
 mod review;
@@ -21,10 +20,6 @@ mod suggest;
 pub use analytics::ask as ask_analytics;
 pub use brief::brief;
 pub use budget::{availability, get_features, put_features, test_connection, usage};
-pub use chat::{
-    add_message, create_conversation, delete_conversation, get_conversation, list_conversations,
-    regenerate_last,
-};
 pub use compose::compose;
 pub use reply::draft as draft_reply;
 pub use review::{review, sections as review_sections};
@@ -70,12 +65,10 @@ pub(in crate::api) fn check_ai_rate_limit(
 /// (cost) or to wedge the request past whatever the provider itself accepts.
 /// ~100k chars covers a genuinely long article with room to spare.
 const MAX_DOCUMENT_LEN: usize = 100_000;
-/// An instruction/chat message/context snippet is meant to be a sentence or
+/// An instruction or context snippet is meant to be a sentence or
 /// two, not a second document — caps well above realistic use.
 const MAX_INSTRUCTION_LEN: usize = 4_000;
 const MAX_CONTEXT_LEN: usize = 20_000;
-const MAX_CHAT_MESSAGE_LEN: usize = 8_000;
-const MAX_TITLE_LEN: usize = 500;
 
 pub(in crate::api) fn check_max_len(field: &str, value: &str, max: usize) -> Result<(), ApiError> {
     if value.chars().count() > max {

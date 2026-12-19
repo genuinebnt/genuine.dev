@@ -211,7 +211,7 @@ export const adminPutEmbeddingSettings = (settings: EmbeddingSettingsUpdate) =>
   authed("/api/admin/ai/embedding-settings", { method: "PUT", body: JSON.stringify(settings) });
 
 /** A switchable place AI shows up; mirrors `domain::AiFeature`. */
-export type AiFeature = "rewrite" | "continue" | "ask" | "passages" | "analytics" | "brief" | "companion" | "reply" | "agent";
+export type AiFeature = "rewrite" | "continue" | "passages" | "analytics" | "brief" | "companion" | "reply" | "agent";
 
 /** One card of the Library's "This week" brief. */
 export interface BriefCard {
@@ -526,36 +526,10 @@ export async function adminReembedDocument(slug: string): Promise<void> {
   await authed(`/api/admin/ai/reembed/${encodeURIComponent(slug)}`, { method: "POST" });
 }
 
-// ── Cmd+K AI chat (persistent conversations) ────────────────────────────────
-
-export interface AiConversationSummary {
-  id: string;
-  title: string;
-  updated_at: string;
-}
-
-export interface AiSourceRef {
-  title: string;
-  slug: string;
-}
-
-export interface AiChatMessage {
-  role: "system" | "user" | "assistant";
-  content: string;
-  /** Which posts retrieval drew on for this reply — only ever populated on
-   *  the message a live turn just produced, not reconstructed for history
-   *  reloaded from the server. */
-  sources?: AiSourceRef[];
-}
-
-export interface AiConversationDetail {
-  id: string;
-  title: string;
-  messages: AiChatMessage[];
-}
+// ── The assistant is told what is open in the editor ───────────────────────
 
 /** The document currently open in the editor, if any — see `window.__getEditorDoc`
- *  in `useEditorSession.ts`. Sent fresh per-message, never stored server-side. Field
+ *  in `useEditorSession.ts`. Sent fresh per message as background for the assistant, never kept in the conversation. Field
  *  names are snake_case to match the backend's `DocContext` JSON shape directly
  *  (no camelCase conversion layer in between). */
 export interface AiDocContext {
@@ -568,41 +542,6 @@ export interface AiDocContext {
   series_part?: string;
   wiki_book?: string;
 }
-
-export const adminListAiConversations = async (): Promise<AiConversationSummary[]> =>
-  (await authed("/api/admin/ai/conversations")).json();
-
-export const adminGetAiConversation = async (id: string): Promise<AiConversationDetail> =>
-  (await authed(`/api/admin/ai/conversations/${id}`)).json();
-
-export const adminCreateAiConversation = async (
-  message: string,
-  docContext?: AiDocContext,
-): Promise<AiConversationDetail> =>
-  (
-    await authed("/api/admin/ai/conversations", {
-      method: "POST",
-      body: JSON.stringify({ message, doc_context: docContext }),
-    })
-  ).json();
-
-export const adminAddAiMessage = async (
-  id: string,
-  message: string,
-  docContext?: AiDocContext,
-): Promise<AiConversationDetail> =>
-  (
-    await authed(`/api/admin/ai/conversations/${id}/messages`, {
-      method: "POST",
-      body: JSON.stringify({ message, doc_context: docContext }),
-    })
-  ).json();
-
-export const adminDeleteAiConversation = (id: string) =>
-  authed(`/api/admin/ai/conversations/${id}`, { method: "DELETE" });
-
-export const adminRegenerateLastAiMessage = async (id: string): Promise<AiConversationDetail> =>
-  (await authed(`/api/admin/ai/conversations/${id}/regenerate`, { method: "POST" })).json();
 
 export const adminPutNavigation = (settings: import("../navigation").NavigationSettings) =>
   authed("/api/admin/navigation", { method: "PUT", body: JSON.stringify(settings) });

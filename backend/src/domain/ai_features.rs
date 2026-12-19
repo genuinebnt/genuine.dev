@@ -20,7 +20,8 @@ pub enum AiFeature {
     Rewrite,
     /// Write new text at the cursor.
     Continue,
-    /// ⌘K Ask: answers grounded in the site, with sources.
+    /// Retired: ⌘K Ask and the editor's AI chat now run as assistant turns (`Agent`). Kept so a stored switch and the old
+    /// usage rows still read; it is not in [`AiFeature::ALL`], so nothing lists or gates on it.
     Ask,
     /// Matching by meaning in search and Discover (embedding queries).
     Passages,
@@ -40,10 +41,9 @@ pub enum AiFeature {
 }
 
 impl AiFeature {
-    pub const ALL: [AiFeature; 9] = [
+    pub const ALL: [AiFeature; 8] = [
         AiFeature::Rewrite,
         AiFeature::Continue,
-        AiFeature::Ask,
         AiFeature::Passages,
         AiFeature::Analytics,
         AiFeature::Brief,

@@ -2,17 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  adminAddAiMessage,
-  adminCreateAiConversation,
-  adminDeleteAiConversation,
-  adminGetAiConversation,
-  adminListAiConversations,
-  adminPreview,
-  adminRegenerateLastAiMessage,
-  type AiChatMessage,
-  type AiConversationSummary,
-} from "../../lib/admin/client";
+import { adminPreview } from "../../lib/admin/client";
+import { askAssistant } from "../../lib/agent/ask";
+import { getThread, listThreads, patchThread, type ThreadSummary } from "../../lib/agent/threads";
 import { adminSave } from "../../lib/auth";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 
@@ -34,28 +26,21 @@ function Spark({ className = "" }: { className?: string }) {
   );
 }
 
+type Message = { role: "user" | "assistant"; content: string };
+
 /** A question asked from the palette; `id` changes on every ↵. */
 export type AskQuestion = { id: number; text: string };
 
 /**
  * ⌘K's ✦ Ask scope (docs/redesign Search board): the palette's input is the
- * question, and answers come with the pages they drew on. Owner-only, and
- * multi-turn, persisted server-side (`ai_conversations`/`ai_messages`).
+ * question, answered by the assistant (it can search the site). Owner-only, and
+ * multi-turn: each conversation is an assistant thread, the same list the Assistant page shows.
  */
-export function AskPanel({
-  question,
-  hrefOf,
-  onClose,
-}: {
-  question: AskQuestion | null;
-  /** A source page's URL, from the palette's index. */
-  hrefOf: (slug: string) => string | undefined;
-  onClose: () => void;
-}) {
+export function AskPanel({ question, onClose }: { question: AskQuestion | null; onClose: () => void }) {
   const router = useRouter();
-  const [conversations, setConversations] = useState<AiConversationSummary[]>([]);
+  const [conversations, setConversations] = useState<ThreadSummary[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<AiChatMessage[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Assistant replies are markdown (the system prompt teaches the site's own
@@ -74,7 +59,7 @@ export function AskPanel({
   const sessionRef = useRef(0);
 
   const refreshList = () => {
-    adminListAiConversations()
+    listThreads("", false)
       .then(setConversations)
       .catch(() => {});
   };
@@ -120,19 +105,24 @@ export function AskPanel({
 
   function openConversation(id: string) {
     setError(null);
-    adminGetAiConversation(id)
+    getThread(id)
       .then((detail) => {
         sessionRef.current += 1;
         setActiveId(detail.id);
-        setMessages(detail.messages.filter((m) => m.role !== "system"));
+        setMessages(
+          detail.turns_list.flatMap((turn): Message[] => [
+            { role: "user", content: turn.prompt },
+            ...(turn.answer ? [{ role: "assistant" as const, content: turn.answer }] : []),
+          ]),
+        );
         setHtml({});
       })
       .catch(() => setError("Couldn't load that conversation. Try again."));
   }
 
-  function deleteConversation(id: string, e: React.MouseEvent) {
+  function archiveConversation(id: string, e: React.MouseEvent) {
     e.stopPropagation();
-    adminDeleteAiConversation(id)
+    patchThread(id, { archived: true })
       .then(() => {
         refreshList();
         if (activeId === id) startNewChat();
@@ -150,12 +140,13 @@ export function AskPanel({
       // Read live at send-time, not once at panel-open — the owner may keep
       // editing the doc while chatting, and the reply should reflect its
       // current state. `undefined` outside an editor page (getter unset).
-      const docContext = window.__getEditorDoc?.();
-      const detail = activeId
-        ? await adminAddAiMessage(activeId, trimmed, docContext)
-        : await adminCreateAiConversation(trimmed, docContext);
-      setActiveId(detail.id);
-      setMessages(detail.messages.filter((m) => m.role !== "system"));
+      const open = window.__getEditorDoc?.();
+      const answer = await askAssistant(trimmed, {
+        thread: activeId,
+        context: open ? `Title: ${open.title}\n\n${open.body}` : undefined,
+      });
+      setActiveId(answer.thread);
+      setMessages((prev) => [...prev, { role: "assistant", content: answer.text }]);
       refreshList();
     } catch (err) {
       setError(aiErrorMessage(err));
@@ -166,27 +157,10 @@ export function AskPanel({
     }
   }
 
-  async function regenerate() {
-    if (!activeId || sending) return;
-    setError(null);
-    setSending(true);
-    try {
-      const detail = await adminRegenerateLastAiMessage(activeId);
-      setMessages(detail.messages.filter((m) => m.role !== "system"));
-      // The regenerated reply lands at the same last index, but its content
-      // (and thus rendered HTML) changed — drop the stale cache entry only,
-      // not the whole map, so earlier messages don't re-fetch needlessly.
-      setHtml((prev) => {
-        const next = { ...prev };
-        delete next[detail.messages.length - 1];
-        return next;
-      });
-      refreshList();
-    } catch (err) {
-      setError(aiErrorMessage(err));
-    } finally {
-      setSending(false);
-    }
+  /** Asks the last question again as a new turn of the same conversation. */
+  function askAgain() {
+    const last = [...messages].reverse().find((m) => m.role === "user");
+    if (last && !sending) void send(last.content);
   }
 
   function insertAsDraft(content: string) {
@@ -215,7 +189,7 @@ export function AskPanel({
     return (
       <div className="sp-ans">
         <p className="sp-ans-hint">
-          Ask about anything on the site. <kbd>↵</kbd> asks; answers name the pages they drew on.
+          Ask about anything on the site. <kbd>↵</kbd> asks; the assistant searches your posts to answer.
         </p>
         {error && <p className="sp-ans-err">{error}</p>}
         {conversations.length > 0 && (
@@ -230,8 +204,8 @@ export function AskPanel({
                   <button
                     type="button"
                     className="sp-conv-del"
-                    aria-label={`Delete conversation: ${c.title}`}
-                    onClick={(e) => deleteConversation(c.id, e)}
+                    aria-label={`Archive conversation: ${c.title}`}
+                    onClick={(e) => archiveConversation(c.id, e)}
                   >
                     ✕
                   </button>
@@ -258,20 +232,6 @@ export function AskPanel({
               Answer
             </div>
             {html[i] !== undefined ? <RenderedAnswer html={html[i]} /> : <p>{m.content}</p>}
-            {m.sources && m.sources.length > 0 && (
-              <div className="k-src">
-                {m.sources.map((s) => {
-                  const href = hrefOf(s.slug);
-                  return href ? (
-                    <a key={s.slug} href={href} onClick={onClose}>
-                      {s.title}
-                    </a>
-                  ) : (
-                    <span key={s.slug}>{s.title}</span>
-                  );
-                })}
-              </div>
-            )}
             <div className="k-ai-acts">
               <button type="button" onClick={() => void navigator.clipboard.writeText(m.content)}>
                 Copy
@@ -280,7 +240,7 @@ export function AskPanel({
                 New draft from this
               </button>
               {i === messages.length - 1 && (
-                <button type="button" onClick={() => void regenerate()} disabled={sending}>
+                <button type="button" onClick={askAgain} disabled={sending}>
                   ↻ Again
                 </button>
               )}
