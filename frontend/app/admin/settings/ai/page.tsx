@@ -39,7 +39,15 @@ const PROVIDERS: { value: AiProviderKind; label: string }[] = [
 const EMBEDDING_PROVIDERS: { value: EmbeddingProviderKind; label: string }[] = [
   { value: "voyage", label: "Voyage AI" },
   { value: "openai", label: "OpenAI" },
+  { value: "gemini", label: "Gemini" },
 ];
+
+/** What a fresh pick of each provider starts with: the model, and what its key looks like. */
+const EMBEDDING_DEFAULTS: Record<EmbeddingProviderKind, { model: string; keyHint: string }> = {
+  voyage: { model: "voyage-3.5", keyHint: "pa-…" },
+  openai: { model: "text-embedding-3-large", keyHint: "sk-…" },
+  gemini: { model: "gemini-embedding-001", keyHint: "AIza…" },
+};
 
 const VIOLET = { "--c": "var(--vio)" } as CSSProperties;
 
@@ -314,7 +322,11 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
             label="Embedding provider"
             value={provider}
             options={EMBEDDING_PROVIDERS}
-            onChange={setProvider}
+            onChange={(next) => {
+              setProvider(next);
+              // Keep what the owner typed only while the provider is the saved one.
+              setModel(saved && next === saved.provider ? saved.model : EMBEDDING_DEFAULTS[next].model);
+            }}
             color="var(--vio)"
           />
         </div>
@@ -327,9 +339,15 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
             id="embed-key"
             label="API key"
             masked={saved.api_key_masked}
-            placeholder="pa-…"
+            placeholder={EMBEDDING_DEFAULTS[provider].keyHint}
             onSave={(key) => save(key)}
           />
+        )}
+        {provider === "gemini" && (
+          <span className="k-help" style={{ gridColumn: "1 / -1" }}>
+            With no key here, Gemini embeddings use the chat model&apos;s Gemini key above (or GEMINI_API_KEY on the server). A free key
+            is limited per minute, so a full reindex pauses and carries on.
+          </span>
         )}
       </div>
       {showRun && (

@@ -15,6 +15,9 @@ pub enum EmbeddingProviderKind {
     Voyage,
     #[serde(rename = "openai")]
     OpenAi,
+    /// Google's `gemini-embedding-*`, asked for 1,024 dimensions. Works on a free Gemini key.
+    #[serde(rename = "gemini")]
+    Gemini,
 }
 
 /// Stored shape — the real key lives here, plaintext, same trust boundary as
@@ -116,6 +119,10 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&EmbeddingProviderKind::OpenAi).unwrap(),
             "\"openai\""
+        );
+        assert_eq!(
+            serde_json::to_string(&EmbeddingProviderKind::Gemini).unwrap(),
+            "\"gemini\""
         );
     }
 }

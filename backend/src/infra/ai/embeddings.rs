@@ -8,13 +8,15 @@
 //! truncate to any dimension up to their native size, so 1024 is the largest
 //! value both can actually produce.
 
+use std::time::Duration;
+
 use rig_core::DynModel;
 use rig_core::operation::Embedding;
-use rig_core::providers::{openai, voyageai};
+use rig_core::providers::{gemini, openai, voyageai};
 use sqlx::PgPool;
 
 use crate::app::ports::{Embedded, EmbeddingProvider, SiteSettingsRepository};
-use crate::domain::{EmbeddingProviderKind, EmbeddingSettings};
+use crate::domain::{AiProviderKind, AiSettings, EmbeddingProviderKind, EmbeddingSettings};
 use crate::error::AppError;
 use crate::infra::embeddings_repo::{self, RetrievedChunk};
 use crate::infra::repo::PgSiteSettingsRepository;
@@ -32,7 +34,7 @@ pub const SETTINGS_KEY: &str = "embedding_settings";
 /// are stored yet or the stored value doesn't parse (surfaced as a warning,
 /// not an error — a document save must never fail because embedding config
 /// is broken).
-pub async fn load_settings(pool: &PgPool) -> EmbeddingSettings {
+pub async fn load_stored_settings(pool: &PgPool) -> EmbeddingSettings {
     let settings_repo = PgSiteSettingsRepository::new(pool.clone());
     let stored = match settings_repo.get(SETTINGS_KEY).await {
         Ok(value) => value,
@@ -50,6 +52,28 @@ pub async fn load_settings(pool: &PgPool) -> EmbeddingSettings {
     })
 }
 
+/// The settings to embed with: what is stored, except that Gemini embeddings with no key of
+/// their own borrow the chat model's Gemini key, since one Google key serves both. The borrowed
+/// key is never written to the embedding settings.
+pub async fn load_settings(pool: &PgPool) -> EmbeddingSettings {
+    let mut settings = load_stored_settings(pool).await;
+    if settings.provider == EmbeddingProviderKind::Gemini && settings.api_key.is_none() {
+        settings.api_key = chat_gemini_key(pool).await;
+    }
+    settings
+}
+
+async fn chat_gemini_key(pool: &PgPool) -> Option<String> {
+    let value = PgSiteSettingsRepository::new(pool.clone())
+        .get("ai_settings")
+        .await
+        .ok()??;
+    let chat: AiSettings = serde_json::from_value(value).ok()?;
+    (chat.provider == AiProviderKind::Gemini)
+        .then_some(chat.api_key)
+        .flatten()
+}
+
 /// Resolves the API key actually used for a live request. Mirrors
 /// `infra::ai::resolve_api_key`'s env-var-wins-over-stored-key precedent, with
 /// dedicated env vars since embeddings are configured independently of chat.
@@ -57,6 +81,8 @@ pub fn resolve_api_key(settings: &EmbeddingSettings) -> Option<String> {
     let env_var = match settings.provider {
         EmbeddingProviderKind::Voyage => "VOYAGE_API_KEY",
         EmbeddingProviderKind::OpenAi => "OPENAI_EMBEDDING_API_KEY",
+        // The same key as the chat provider: one Google key serves both.
+        EmbeddingProviderKind::Gemini => "GEMINI_API_KEY",
     };
     std::env::var(env_var)
         .ok()
@@ -77,6 +103,10 @@ fn embedding_model(settings: &EmbeddingSettings) -> Result<DynModel<Embedding>, 
         EmbeddingProviderKind::OpenAi => openai::OpenAI::new(api_key)
             .embedding(model, Some(EMBEDDING_DIMS))
             .into(),
+        EmbeddingProviderKind::Gemini => gemini::GeminiConfig::new(api_key)
+            .client()
+            .embedding(model, Some(EMBEDDING_DIMS))
+            .into(),
     })
 }
 
@@ -84,8 +114,39 @@ fn provider_name(settings: &EmbeddingSettings) -> &'static str {
     match settings.provider {
         EmbeddingProviderKind::Voyage => "voyage",
         EmbeddingProviderKind::OpenAi => "openai",
+        EmbeddingProviderKind::Gemini => "gemini",
     }
 }
+
+/// How many chunks one reindex call carries. Gemini's free tier counts tokens per minute
+/// (30,000 at the time of writing), so a hundred-chunk call can exceed it on its own.
+pub fn reindex_batch_size(settings: &EmbeddingSettings) -> usize {
+    match settings.provider {
+        EmbeddingProviderKind::Gemini => 20,
+        EmbeddingProviderKind::Voyage | EmbeddingProviderKind::OpenAi => 100,
+    }
+}
+
+/// When an embedding call failed on the provider's rate limit, how long to wait before
+/// asking again: the provider's own `retryDelay` (Gemini sends "58s"), else a minute.
+pub fn rate_limit_pause(err: &AppError) -> Option<Duration> {
+    let AppError::Ai(message) = err else {
+        return None;
+    };
+    if !message.contains("429") {
+        return None;
+    }
+    let asked = message
+        .split_once("\"retryDelay\": \"")
+        .and_then(|(_, rest)| rest.split_once('s'))
+        .and_then(|(seconds, _)| seconds.trim().parse::<f64>().ok())
+        .map(Duration::from_secs_f64)
+        .unwrap_or(DEFAULT_RATE_LIMIT_PAUSE);
+    Some(asked.clamp(Duration::from_secs(1), MAX_RATE_LIMIT_PAUSE))
+}
+
+const DEFAULT_RATE_LIMIT_PAUSE: Duration = Duration::from_secs(30);
+const MAX_RATE_LIMIT_PAUSE: Duration = Duration::from_secs(65);
 
 async fn embed_texts(
     settings: &EmbeddingSettings,
@@ -174,5 +235,39 @@ mod tests {
         assert_eq!(resolve_api_key(&with_stored).as_deref(), Some("env-key"));
 
         unsafe { std::env::remove_var("VOYAGE_API_KEY") };
+    }
+}
+
+#[cfg(test)]
+mod rate_limit_tests {
+    use super::*;
+
+    fn failure(text: &str) -> AppError {
+        AppError::Ai(format!("gemini embedding request failed: {text}"))
+    }
+
+    #[test]
+    fn waits_for_the_delay_the_provider_asked_for() {
+        let err = failure("status 429 Too Many Requests: { \"retryDelay\": \"58s\" }");
+        assert_eq!(rate_limit_pause(&err), Some(Duration::from_secs(58)));
+    }
+
+    #[test]
+    fn a_429_without_a_delay_waits_the_default() {
+        assert_eq!(
+            rate_limit_pause(&failure("status 429 Too Many Requests")),
+            Some(DEFAULT_RATE_LIMIT_PAUSE)
+        );
+    }
+
+    #[test]
+    fn a_very_long_delay_is_capped() {
+        let err = failure("status 429: \"retryDelay\": \"900s\"");
+        assert_eq!(rate_limit_pause(&err), Some(MAX_RATE_LIMIT_PAUSE));
+    }
+
+    #[test]
+    fn other_failures_are_not_waited_out() {
+        assert_eq!(rate_limit_pause(&failure("status 400 Bad Request")), None);
     }
 }

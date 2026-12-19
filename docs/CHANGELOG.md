@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Gemini embeddings
+- New embedding provider `gemini` (`gemini-embedding-001`, asked for the same 1,024 dimensions, so the `vector(1024)` column and every stored row stay valid). With no key of its own it borrows the chat model's Gemini key (`load_settings` over `load_stored_settings`; the borrowed key is never written to the embedding settings), or `GEMINI_API_KEY`. Why: the owner's key is Gemini, and Voyage and OpenAI were the only providers, so "Posts to link", Ask and meaning search had no site context.
+- Reindex and the save hook embed in batches sized per provider (20 chunks for Gemini, whose free tier allows 30,000 tokens a minute) and wait out a 429 using the provider's `retryDelay` (up to 4 times, at most 65 s each). Before, a rate-limited group was counted as failed and never retried: 30 of 51 pages failed on a free key, 51 of 51 succeed now (live run).
+- Settings > AI > Embeddings: Gemini option, the model fills in per provider, key placeholder per provider, and a note on the borrowed key and the per-minute limit.
+- Tests: `embedding_shared_key` (2, real Postgres), `rate_limit_pause` (4), wire string of the new kind.
+
 ## 2026-12-19 — AI: long posts and free-key rate limits
 - Fix: editor field tasks (titles, summary, tags, tighten, continue) refused any draft over 20,000 characters with a 400, and a 24-minute read is over 30,000. The draft sent as background is now cut to the window (`fit_context`) instead of refused. Checked live with a 47,000-character draft.
 - Rate limits (the owner's Gemini key is a free one): a model call that fails before it has said anything with a 429 or a provider hiccup is waited out and tried again, twice in an agent run (`MODEL_RETRIES`, waits what the provider asked for, at most 20 s, Stop still works while waiting) and once in the single-shot AI calls (at most 15 s). Tests `a_rate_limit_before_any_text_is_waited_out_and_tried_again` and `a_rate_limit_that_does_not_clear_ends_the_run_after_two_retries`.
