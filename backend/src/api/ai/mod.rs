@@ -123,10 +123,43 @@ const MAX_SEARCH_QUERY_CHARS: usize = 1_000;
 
 /// The draft around a field task is only background ("do not repeat it back"), and the editor sends all of it.
 /// A long post (a 24-minute read is over 30,000 characters) used to be refused outright, which failed every
-/// title, summary, tag and tighten request on exactly the posts that need them most. The start of the draft
-/// carries its title, outline and voice, so that is what is kept.
-pub(in crate::api) fn fit_context(context: &str) -> &str {
-    leading_chars(context, MAX_CONTEXT_LEN)
+/// title, summary, tag and tighten request on exactly the posts that need them most. What is kept is what
+/// those tasks read: the start (title, intro, voice), every heading of the part left out, and the end
+/// (where the conclusion is). No model call is needed to choose, so a free provider key is not spent on it.
+pub(in crate::api) fn fit_context(context: &str) -> std::borrow::Cow<'_, str> {
+    if context.chars().count() <= MAX_CONTEXT_LEN {
+        return context.into();
+    }
+    let head = leading_chars(context, CONTEXT_HEAD_CHARS);
+    let tail = trailing_chars(context, CONTEXT_TAIL_CHARS);
+    let middle = &context[head.len()..context.len() - tail.len()];
+    let headings: String = middle
+        .lines()
+        .filter(|line| line.starts_with('#'))
+        .map(|line| format!("{}\n", line.trim_end()))
+        .collect();
+    let headings = leading_chars(&headings, CONTEXT_OUTLINE_CHARS);
+    format!(
+        "{head}\n\n[… the middle of the draft is left out. Its headings:]\n{headings}\n[… the draft continues:]\n\n{tail}"
+    )
+    .into()
+}
+
+const CONTEXT_HEAD_CHARS: usize = 9_000;
+const CONTEXT_TAIL_CHARS: usize = 7_000;
+const CONTEXT_OUTLINE_CHARS: usize = 3_000;
+
+/// The end of `text`, at most `max` characters, cut on a character boundary.
+pub(in crate::api) fn trailing_chars(text: &str, max: usize) -> &str {
+    let total = text.chars().count();
+    if total <= max {
+        return text;
+    }
+    let start = text
+        .char_indices()
+        .nth(total - max)
+        .map_or(0, |(index, _)| index);
+    &text[start..]
 }
 
 /// The start of `text`, at most `max` characters, cut on a character boundary.
@@ -278,10 +311,24 @@ mod tests {
     }
 
     #[test]
-    fn a_long_draft_is_cut_to_the_context_window_not_refused() {
-        let long = "word ".repeat(10_000);
-        assert_eq!(fit_context(&long).chars().count(), MAX_CONTEXT_LEN);
+    fn a_long_draft_keeps_its_start_its_headings_and_its_end_within_the_window() {
+        let long = format!(
+            "# Title\n\nintro\n\n{}\n\n## Hidden heading\n\n{}\n\n## Conclusion\n\nthe ending",
+            "word ".repeat(4_000),
+            "more ".repeat(6_000),
+        );
+        let fitted = fit_context(&long);
+        assert!(fitted.chars().count() <= MAX_CONTEXT_LEN);
+        assert!(fitted.starts_with("# Title"));
+        assert!(fitted.contains("## Hidden heading"));
+        assert!(fitted.ends_with("the ending"));
         assert_eq!(fit_context("short"), "short");
+    }
+
+    #[test]
+    fn trailing_chars_cuts_on_a_character_boundary() {
+        assert_eq!(trailing_chars("héllo wörld", 5), "wörld");
+        assert_eq!(trailing_chars("short", 80), "short");
     }
 
     #[test]
