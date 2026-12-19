@@ -374,8 +374,9 @@ pub struct HostBindings {
     pub max_effect: EffectClass,
     /// Capabilities the host provides.
     pub provided: BTreeSet<String>,
-    /// Placeholders the host fills into prompts.
-    pub placeholders: BTreeSet<String>,
+    /// Placeholders the host fills into prompts, each with the audiences whose prompts may use it. A value the host fills
+    /// from the owner's data is named for the owner's audience only, so a guest prompt can never ask for it.
+    pub placeholders: BTreeMap<String, BTreeSet<String>>,
     /// Tools the host registered in code, which a `host` binding names, each with what the host grants it. Also counted
     /// as registered for skills.
     pub host_tools: Vec<HostTool>,
@@ -385,13 +386,15 @@ pub struct HostBindings {
     pub other_tools: BTreeMap<String, BTreeSet<String>>,
     /// The origins a connector may point at, such as `https://api.crossref.org`. Nothing else is reachable.
     pub allowed_origins: Vec<String>,
-    /// The names of the secrets the host holds, which connectors may name.
-    pub secrets: BTreeSet<String>,
+    /// The secrets the host holds, each with the audiences whose connectors may spend it. A connector serving an audience
+    /// not listed for its secret stops the load.
+    pub secrets: BTreeMap<String, BTreeSet<String>>,
     /// Memory scopes the host has of its own, with who may read and propose to each. An agent of this domain reaches one
     /// only as the host grants it: naming the owner's scope does not open it to a guest.
     pub memory_scopes: BTreeMap<String, HostScope>,
-    /// The model routes the host defines, which an agent's `route` may name.
-    pub routes: BTreeSet<String>,
+    /// The model routes the host defines, each with the audiences whose agents may use it, so a visitor's agent is never
+    /// put on the owner's most expensive model by naming it.
+    pub routes: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl HostBindings {
@@ -405,13 +408,13 @@ impl HostBindings {
             write_paths: Vec::new(),
             max_effect: EffectClass::Read,
             provided: BTreeSet::new(),
-            placeholders: BTreeSet::new(),
+            placeholders: BTreeMap::new(),
             host_tools: Vec::new(),
             other_tools: BTreeMap::new(),
             allowed_origins: Vec::new(),
-            secrets: BTreeSet::new(),
+            secrets: BTreeMap::new(),
             memory_scopes: BTreeMap::new(),
-            routes: BTreeSet::new(),
+            routes: BTreeMap::new(),
         }
     }
 }

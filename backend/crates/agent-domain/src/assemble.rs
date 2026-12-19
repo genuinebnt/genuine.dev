@@ -398,7 +398,7 @@ impl DomainContract {
             skills.push(skill);
         }
 
-        let provided: BTreeSet<&str> = host.placeholders.iter().map(String::as_str).collect();
+        let provided: BTreeSet<&str> = host.placeholders.keys().map(String::as_str).collect();
         let mut prompt_pieces: Vec<Piece> = Vec::new();
         for decl in &self.prompts {
             if decl.kind.contains('\n') {
@@ -434,6 +434,20 @@ impl DomainContract {
                         &mut problems,
                         &format!("prompt {}", piece.label),
                     );
+                    for audience in &open {
+                        for placeholder in segment.placeholders() {
+                            let granted = host
+                                .placeholders
+                                .get(placeholder)
+                                .is_some_and(|audiences| audiences.contains(audience));
+                            if !granted {
+                                problems.push(format!(
+                                    "prompt {}: uses {{{{{placeholder}}}}}, which the host does not fill for `{audience}`",
+                                    piece.label
+                                ));
+                            }
+                        }
+                    }
                     prompt_audiences.insert(piece.label.clone(), open);
                     prompts.push(segment);
                 }
@@ -588,11 +602,16 @@ fn check_agent(
         Some(_) => {}
     }
     for route in std::iter::once(&agent.route.primary).chain(&agent.route.fallback) {
-        if !host.routes.contains(route) {
-            problems.push(format!(
+        match host.routes.get(route) {
+            None => problems.push(format!(
                 "agent {}: model route `{route}` is not one the host defines",
                 agent.name
-            ));
+            )),
+            Some(granted) if !granted.contains(&decl.audience) => problems.push(format!(
+                "agent {}: model route `{route}` is not one the host lets `{}` use",
+                agent.name, decl.audience
+            )),
+            Some(_) => {}
         }
     }
     for scope in &agent.memory.read {

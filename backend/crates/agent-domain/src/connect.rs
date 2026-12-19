@@ -85,8 +85,16 @@ pub(crate) fn check_connectors<'a>(
         let secret = |name: &str, problems: &mut Vec<String>| {
             if !is_secret_name(name) {
                 problems.push(format!("{what}: `{name}` is not a secret's name (capitals, digits and `_`); never put a secret's value in a contract"));
-            } else if !host.secrets.contains(name) {
+                return;
+            }
+            let Some(granted) = host.secrets.get(name) else {
                 problems.push(format!("{what}: the host holds no secret `{name}`"));
+                return;
+            };
+            for audience in connector.audiences.iter().filter(|a| !granted.contains(*a)) {
+                problems.push(format!(
+                    "{what}: serves `{audience}`, which the host does not let spend secret `{name}`"
+                ));
             }
         };
         match &connector.auth {

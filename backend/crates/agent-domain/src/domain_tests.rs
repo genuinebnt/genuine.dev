@@ -43,14 +43,22 @@ fn audiences() -> BTreeMap<String, AudienceCaps> {
     .into()
 }
 
+fn both() -> std::collections::BTreeSet<String> {
+    ["admin".to_owned(), "guest".to_owned()].into()
+}
+
 fn host() -> HostBindings {
     let mut host = HostBindings::new(Arc::new(Echo), audiences());
     host.read_prefixes = vec!["/notes".into()];
     host.write_paths = vec!["/notes/proposals".into()];
     host.max_effect = EffectClass::Propose;
     host.provided = ["notes_store".to_owned()].into();
-    host.placeholders = ["owner".to_owned()].into();
-    host.routes = ["balanced".to_owned(), "small".to_owned()].into();
+    host.placeholders = [("owner".to_owned(), both())].into();
+    host.routes = [
+        ("balanced".to_owned(), both()),
+        ("small".to_owned(), both()),
+    ]
+    .into();
     host.memory_scopes = [(
         "global".to_owned(),
         HostScope {
@@ -60,7 +68,7 @@ fn host() -> HostBindings {
     )]
     .into();
     host.allowed_origins = vec!["https://api.crossref.org".into()];
-    host.secrets = ["CROSSREF_TOKEN".to_owned()].into();
+    host.secrets = [("CROSSREF_TOKEN".to_owned(), ["admin".to_owned()].into())].into();
     host
 }
 
@@ -1139,6 +1147,66 @@ mod hardening {
         let mut value = contract();
         value["agents"][0]["spec"]["memory"] = json!({ "read": ["global"], "propose": true });
         assert!(problems(&value).is_empty());
+    }
+
+    #[test]
+    fn a_guest_prompt_cannot_use_a_placeholder_the_host_fills_for_the_owner_only() {
+        let mut host = host();
+        host.placeholders = [
+            ("owner".to_owned(), both()),
+            ("owner_email".to_owned(), ["admin".to_owned()].into()),
+        ]
+        .into();
+        let mut value = contract();
+        value["prompts"][0]["text"] = json!("You tidy notes for {{owner}} ({{owner_email}}).");
+        let found = found_with(&host, &value);
+        assert!(
+            found
+                .iter()
+                .any(|p| p.contains("owner_email") && p.contains("`guest`")),
+            "{found:?}"
+        );
+        value["prompts"][0]["audiences"] = json!(["admin"]);
+        assert!(found_with(&host, &value).is_empty());
+    }
+
+    #[test]
+    fn a_guest_agent_cannot_be_put_on_a_model_route_the_host_keeps_for_the_owner() {
+        let mut host = host();
+        host.routes = [
+            ("balanced".to_owned(), ["admin".to_owned()].into()),
+            ("small".to_owned(), both()),
+        ]
+        .into();
+        assert!(found_with(&host, &contract()).is_empty());
+        let mut value = contract();
+        value["agents"][1]["spec"]["route"] =
+            json!({ "primary": "small", "fallback": ["balanced"] });
+        let found = found_with(&host, &value);
+        assert!(
+            found
+                .iter()
+                .any(|p| p.contains("`balanced`") && p.contains("`guest`")),
+            "{found:?}"
+        );
+    }
+
+    #[test]
+    fn a_connector_cannot_serve_an_audience_the_host_keeps_its_secret_from() {
+        let mut host = host();
+        host.max_effect = EffectClass::External;
+        host.audiences.get_mut("guest").expect("guest").max_effect = EffectClass::External;
+        let mut value = contract();
+        value["connectors"] = json!([{ "name": "papers", "kind": "mcp", "url": "https://api.crossref.org/mcp",
+            "auth": { "kind": "bearer", "secret": "CROSSREF_TOKEN" }, "audiences": ["admin", "guest"],
+            "pinned_tools": [{ "name": "lookup", "schema_sha256": "a".repeat(64) }] }]);
+        let found = found_with(&host, &value);
+        assert!(
+            found
+                .iter()
+                .any(|p| p.contains("`guest`") && p.contains("CROSSREF_TOKEN")),
+            "{found:?}"
+        );
     }
 
     #[test]
