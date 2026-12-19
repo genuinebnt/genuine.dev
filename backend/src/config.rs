@@ -66,6 +66,15 @@ pub fn upload_dir() -> String {
     std::env::var("UPLOAD_DIR").unwrap_or_else(|_| "./uploads".to_owned())
 }
 
+/// A folder of extra agent contracts, one subfolder each with a `domain.json` (docs/AGENT-PLAN.md §66). Read at startup;
+/// nothing is loaded when it is not set.
+pub fn agent_domains_dir() -> Option<std::path::PathBuf> {
+    std::env::var("AGENT_DOMAINS_DIR")
+        .ok()
+        .filter(|dir| !dir.trim().is_empty())
+        .map(std::path::PathBuf::from)
+}
+
 /// A read-only GitHub token for the Library's Discussions panel. GitHub serves Discussions
 /// only through its GraphQL API, which answers no anonymous request.
 pub fn github_discussions_token() -> Option<String> {

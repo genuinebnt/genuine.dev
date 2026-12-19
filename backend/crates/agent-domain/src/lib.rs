@@ -535,16 +535,79 @@ pub struct HostScope {
     pub propose: BTreeSet<String>,
 }
 
+/// A route of the host's own that tools may call, and who may reach it through a tool.
+///
+/// The audiences are the point: a path the owner's tools may read is not open to a guest's because both are endpoint
+/// tools of one contract. A tool is accepted only if every audience it is open to has a grant covering its path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PathGrant {
+    /// The path template (`/notes/{id}`) or, for a prefix grant, the leading segments.
+    pub path: String,
+    /// Whether the grant covers everything under `path` (whole segments) or only `path` itself.
+    pub prefix: bool,
+    /// The audiences whose tools may use it.
+    pub audiences: BTreeSet<String>,
+}
+
+impl PathGrant {
+    /// Exactly `path`, for `audiences`.
+    pub fn exact<I, S>(path: impl Into<String>, audiences: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        Self {
+            path: path.into(),
+            prefix: false,
+            audiences: audiences.into_iter().map(Into::into).collect(),
+        }
+    }
+
+    /// `prefix` and everything under it, for `audiences`.
+    pub fn under<I, S>(prefix: impl Into<String>, audiences: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        Self {
+            prefix: true,
+            ..Self::exact(prefix, audiences)
+        }
+    }
+
+    fn covers(&self, path: &str) -> bool {
+        if self.prefix {
+            bind::under(&self.path, path)
+        } else {
+            self.path == path
+        }
+    }
+}
+
+/// The audiences in `open` that no grant of `grants` covers for `path`.
+fn uncovered<'a>(grants: &[PathGrant], path: &str, open: &'a BTreeSet<String>) -> Vec<&'a String> {
+    open.iter()
+        .filter(|audience| {
+            !grants
+                .iter()
+                .any(|grant| grant.covers(path) && grant.audiences.contains(*audience))
+        })
+        .collect()
+}
+
 /// What a host allows a contract to do.
 pub struct HostBindings {
     /// The audiences the host serves and what each may have, such as `admin` and `guest`.
     pub audiences: BTreeMap<String, AudienceCaps>,
     /// How a data-driven tool reaches the host.
     pub dispatch: Arc<dyn Dispatch>,
-    /// Path prefixes a reading tool may use.
-    pub read_prefixes: Vec<String>,
-    /// The exact path templates a writing tool may use. Each one must answer by storing a proposal.
-    pub write_paths: Vec<String>,
+    /// The routes a reading tool may call, each for the audiences that may. A prefix grant is for routes that are public
+    /// by nature; an owner-only route is granted by its exact template so a broad prefix never opens a route nobody
+    /// reviewed.
+    pub reads: Vec<PathGrant>,
+    /// The exact path templates a writing tool may use, each for the audiences that may. Each one must answer by
+    /// storing a proposal.
+    pub writes: Vec<PathGrant>,
     /// The strongest effect any tool of the contract may have.
     pub max_effect: EffectClass,
     /// Capabilities the host provides.
@@ -581,8 +644,8 @@ impl HostBindings {
         Self {
             audiences,
             dispatch,
-            read_prefixes: Vec::new(),
-            write_paths: Vec::new(),
+            reads: Vec::new(),
+            writes: Vec::new(),
             max_effect: EffectClass::Read,
             provided: BTreeSet::new(),
             placeholders: BTreeMap::new(),
@@ -692,11 +755,20 @@ impl DomainContract {
     }
 }
 
+fn names(audiences: &[&String]) -> String {
+    audiences
+        .iter()
+        .map(|a| format!("`{a}`"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 pub(crate) fn check_endpoint(
     decl: &ToolDecl,
     verb: Verb,
     path: &str,
     query: &[String],
+    open: &BTreeSet<String>,
     host: &HostBindings,
 ) -> Result<(), Vec<String>> {
     let mut found = Vec::new();
@@ -705,20 +777,20 @@ pub(crate) fn check_endpoint(
     }
     match (decl.effect, verb) {
         (EffectClass::Read, Verb::Read) => {
-            if !host
-                .read_prefixes
-                .iter()
-                .any(|prefix| bind::under(prefix, path))
-            {
+            let refused = uncovered(&host.reads, path, open);
+            if !refused.is_empty() {
                 found.push(format!(
-                    "path `{path}` is not under a prefix the host lets tools read"
+                    "path `{path}` is not one the host lets tools read for {}",
+                    names(&refused)
                 ));
             }
         }
         (EffectClass::Propose, Verb::Write) => {
-            if !host.write_paths.iter().any(|allowed| allowed == path) {
+            let refused = uncovered(&host.writes, path, open);
+            if !refused.is_empty() {
                 found.push(format!(
-                    "path `{path}` is not one the host lets tools write to"
+                    "path `{path}` is not one the host lets tools write to for {}",
+                    names(&refused)
                 ));
             }
         }

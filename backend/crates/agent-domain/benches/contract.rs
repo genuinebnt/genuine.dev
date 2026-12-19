@@ -41,7 +41,7 @@ fn host() -> HostBindings {
         quota: agent_domain::Quota::default(),
     };
     let mut host = HostBindings::new(Arc::new(Fixed), [("admin".to_owned(), caps)].into());
-    host.read_prefixes = vec!["/notes".into()];
+    host.reads = vec![agent_domain::PathGrant::under("/notes", ["admin"])];
     host.max_effect = EffectClass::Propose;
     host
 }

@@ -45,15 +45,18 @@ pub async fn register(
     run: Uuid,
     audience: Audience,
     owner: Option<Uuid>,
+    agent: Option<&str>,
 ) -> Result<(), AppError> {
-    // The run log may have written the row first; either way the row ends up with the run's audience and owner.
+    // The run log may have written the row first; either way the row ends up with the run's audience, owner and agent.
     sqlx::query(
-        "insert into agent_runs (id, audience, owner_id) values ($1, $2, $3)
-         on conflict (id) do update set audience = excluded.audience, owner_id = excluded.owner_id",
+        "insert into agent_runs (id, audience, owner_id, agent) values ($1, $2, $3, $4)
+         on conflict (id) do update set audience = excluded.audience, owner_id = excluded.owner_id,
+                                        agent = excluded.agent",
     )
     .bind(run)
     .bind(audience.as_str())
     .bind(owner)
+    .bind(agent)
     .execute(pool)
     .await?;
     Ok(())
@@ -93,6 +96,8 @@ pub struct Unfinished {
     pub id: Uuid,
     pub owner_id: Uuid,
     pub resumes: i32,
+    /// The agent it was started as; `None` for the owner's default.
+    pub agent: Option<String>,
 }
 
 /// What a restart finds: the owner's runs to carry on. Guests' unfinished runs, runs tried too often and runs whose log
@@ -108,7 +113,7 @@ pub async fn unfinished(pool: &PgPool) -> Result<Vec<Unfinished>, AppError> {
     .execute(pool)
     .await?;
     Ok(sqlx::query_as::<_, Unfinished>(
-        "select id, owner_id, resumes from agent_runs
+        "select id, owner_id, resumes, agent from agent_runs
          where state = 'running' and audience = 'admin' and owner_id is not null
          order by created_at",
     )

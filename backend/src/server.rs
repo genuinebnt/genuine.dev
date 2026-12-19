@@ -61,6 +61,10 @@ pub async fn run() -> Result<(), BoxError> {
     tokio::spawn(crate::api::resume_unfinished(state.clone()));
     let hubs = (state.agent_hub.clone(), state.guest_hub.0.clone());
 
+    // The assistants' endpoint tools go through the app's own routes; they exist only now.
+    state
+        .agent_domains
+        .attach_router(crate::api::router().with_state(state.clone()))?;
     let app = build_router(state, upload_dir);
     let listener = tokio::net::TcpListener::bind(&config.bind_addr).await?;
     tracing::info!("listening on http://{}", config.bind_addr);

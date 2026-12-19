@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent: per-audience route grants, the router port, extra contracts from a folder (ADR-120)
+- `agent-domain`: `HostBindings.read_prefixes`/`write_paths` replaced by `reads`/`writes` (`PathGrant`, exact or prefix, per audience); a tool open to an audience nobody granted its path is refused with the audience named.
+- genuine.dev: `RouterPort` (owner token or none, one audience each) replaces `RouterDispatch` and is both the contract `Dispatch` and the admin pack's dispatcher; `LateRouter` attached in `server.rs`. Public reads and every admin READS template are granted by exact path.
+- Migration 0085 adds `agent_runs.agent` (nullable), so a restart carries a run on as the agent it started as.
+- `AGENT_DOMAINS_DIR`: extra contracts read at boot through `DirFiles` (confined to the contract's folder); a broken one is logged and skipped. `POST /api/admin/agent` accepts `agent` to run any admin agent of a loaded contract.
+
 ## 2026-12-19 — AI fixes found by running the flows live, and runs that survive a restart
 - Fix: "instruction must be at most 4000 characters" came from the cover picker, which put all 349 cover options (33,000 characters) in the instruction every time a post opened in the editor. The options now travel with the article (`COVER_OPTIONS`) and the instruction is short (`lib/cover/ai.ts`, test `keeps the instruction short`).
 - Fix: Settings > AI "Test" asked for 4 tokens; Gemini 3 spends them thinking and failed with `finish_reason=Length`. It now allows 64.

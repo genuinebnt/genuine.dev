@@ -331,7 +331,7 @@ impl DomainContract {
                     })))
                 }
                 Binding::Endpoint { verb, path, query } => {
-                    if let Err(found) = check_endpoint(decl, *verb, path, query, host) {
+                    if let Err(found) = check_endpoint(decl, *verb, path, query, &open, host) {
                         problems.extend(found.into_iter().map(|p| format!("{name}: {p}")));
                     }
                     Some(Built::PerAudience(Box::new(endpoint(
