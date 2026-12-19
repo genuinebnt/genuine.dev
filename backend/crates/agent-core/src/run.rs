@@ -1,0 +1,549 @@
+//! The run state machine: a pure reducer, `step(run, event, config) -> (run, effects)` (plan §4).
+//!
+//! It does no IO. The driver executes the effects and appends every event to the log, so a run is
+//! replayable from its events and every transition is unit-testable with plain values.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+use crate::event::{Effect, ErrorClass, Event, Nudge, ToolCall, ToolOutcome};
+use crate::ids::{CallId, RoleId, RunId};
+use crate::policy::{Decision, DenyReason, Policy, PolicyInput};
+use crate::stagnation::{Detector, DetectorConfig, Pattern};
+use crate::stop::{Limits, StopReason, Usage, check_limits};
+use crate::tool::{Registry, Site};
+
+/// Why a run ended without a final answer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub enum Failure {
+    /// A stop rule ended it.
+    Stopped {
+        /// Which rule.
+        reason: StopReason,
+    },
+    /// The model call failed for good.
+    Model {
+        /// What kind of failure.
+        class: ErrorClass,
+    },
+}
+
+/// Where a run is in its life.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "state", rename_all = "snake_case")]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub enum RunState {
+    /// Created, not started.
+    Queued,
+    /// Working: a model call or server tools are in flight.
+    Running,
+    /// Waiting for the client to answer a tool call.
+    AwaitingClientTool,
+    /// Waiting for the owner to allow or refuse a call.
+    AwaitingOwner,
+    /// Paused because the monthly cap refused a call; resumes when it is raised.
+    BudgetStopped,
+    /// Finished with a final answer.
+    Done,
+    /// Ended without one.
+    Failed(Failure),
+    /// The owner stopped it.
+    Cancelled,
+}
+
+impl RunState {
+    /// Whether nothing further can happen to the run.
+    pub fn is_terminal(&self) -> bool {
+        matches!(
+            self,
+            RunState::Done | RunState::Failed(_) | RunState::Cancelled
+        )
+    }
+
+    /// A short name for logs and error messages.
+    pub fn name(&self) -> &'static str {
+        match self {
+            RunState::Queued => "queued",
+            RunState::Running => "running",
+            RunState::AwaitingClientTool => "awaiting_client_tool",
+            RunState::AwaitingOwner => "awaiting_owner",
+            RunState::BudgetStopped => "budget_stopped",
+            RunState::Done => "done",
+            RunState::Failed(_) => "failed",
+            RunState::Cancelled => "cancelled",
+        }
+    }
+}
+
+/// What a pending call is waiting for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub enum Waiting {
+    /// The server is running it.
+    Server,
+    /// The client is running it.
+    Client,
+    /// The owner has to say yes first.
+    Owner,
+}
+
+/// A call that has been started but has no result yet.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct Pending {
+    /// The call.
+    pub call: ToolCall,
+    /// What it is waiting for.
+    pub waiting: Waiting,
+}
+
+/// Everything fixed for the life of a run: who it is, what it may do and its limits.
+#[derive(Debug, Clone)]
+pub struct Config {
+    /// The run's role.
+    pub role: RoleId,
+    /// Per-run limits.
+    pub limits: Limits,
+    /// The host's policy table.
+    pub policy: Policy,
+    /// The tools on offer.
+    pub registry: Registry,
+    /// Stagnation thresholds.
+    pub detectors: DetectorConfig,
+    /// Whether untrusted content is in the context.
+    pub untrusted_context: bool,
+}
+
+/// One run, as a value. The log's fold produces it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct Run {
+    /// Its id.
+    pub id: RunId,
+    /// Where it is.
+    pub state: RunState,
+    /// When it started, on the driver's clock.
+    pub started_ms: u64,
+    /// Model steps finished so far.
+    pub steps: u32,
+    /// Tokens and money used so far.
+    pub usage: Usage,
+    /// Calls with no result yet.
+    pub pending: BTreeMap<CallId, Pending>,
+    /// Whether a model call is outstanding.
+    pub awaiting_model: bool,
+    /// Tool failures in a row.
+    pub consecutive_tool_errors: u32,
+    /// The stagnation detectors' memory.
+    pub detector: Detector,
+    /// Whether the one nudge has been used.
+    pub nudged: bool,
+    /// A nudge waiting for the next model call.
+    pub nudge: Option<Nudge>,
+}
+
+/// An event that cannot happen in the run's current state.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum Reject {
+    /// The event is not legal in this state.
+    #[error("event {event} is not legal while the run is {state}")]
+    Illegal {
+        /// The state's name.
+        state: &'static str,
+        /// The event's name.
+        event: &'static str,
+    },
+    /// The event named a call the run is not waiting on.
+    #[error("the run is not waiting on call {0:?}")]
+    UnknownCall(CallId),
+    /// The model finished a step nobody asked for.
+    #[error("no model call is outstanding")]
+    NotAwaitingModel,
+    /// The model reused a call id.
+    #[error("call id {0:?} is used twice")]
+    DuplicateCall(CallId),
+}
+
+/// The new run and what to do about it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Step {
+    /// The run after the event.
+    pub run: Run,
+    /// What the driver must do, in order.
+    pub effects: Vec<Effect>,
+}
+
+impl Run {
+    /// A new run, queued.
+    pub fn new(id: RunId) -> Self {
+        Self {
+            id,
+            state: RunState::Queued,
+            started_ms: 0,
+            steps: 0,
+            usage: Usage::default(),
+            pending: BTreeMap::new(),
+            awaiting_model: false,
+            consecutive_tool_errors: 0,
+            detector: Detector::new(),
+            nudged: false,
+            nudge: None,
+        }
+    }
+
+    fn illegal(&self, event: &Event) -> Reject {
+        Reject::Illegal {
+            state: self.state.name(),
+            event: event.kind(),
+        }
+    }
+
+    fn elapsed(&self, now_ms: u64) -> u64 {
+        now_ms.saturating_sub(self.started_ms)
+    }
+
+    /// The state implied by what is pending.
+    fn working_state(&self) -> RunState {
+        if self.pending.values().any(|p| p.waiting == Waiting::Owner) {
+            RunState::AwaitingOwner
+        } else if self.pending.values().any(|p| p.waiting == Waiting::Client) {
+            RunState::AwaitingClientTool
+        } else {
+            RunState::Running
+        }
+    }
+
+    fn stop(&mut self, reason: StopReason) -> Vec<Effect> {
+        self.pending.clear();
+        self.awaiting_model = false;
+        self.state = RunState::Failed(Failure::Stopped {
+            reason: reason.clone(),
+        });
+        vec![Effect::Stop { reason }]
+    }
+
+    /// Records a stagnation hit: the first becomes a nudge, the second stops the run.
+    fn on_pattern(&mut self, pattern: Pattern) -> Option<Vec<Effect>> {
+        if self.nudged {
+            return Some(self.stop(StopReason::Stagnation { pattern }));
+        }
+        self.nudged = true;
+        self.nudge = Some(Nudge { pattern });
+        None
+    }
+
+    fn next_model_call(&mut self, config: &Config, now_ms: u64) -> Vec<Effect> {
+        if let Some(reason) = check_limits(
+            &config.limits,
+            self.steps,
+            &self.usage,
+            self.elapsed(now_ms),
+        ) {
+            return self.stop(reason);
+        }
+        self.state = RunState::Running;
+        self.awaiting_model = true;
+        vec![Effect::CallModel {
+            step: self.steps + 1,
+            nudge: self.nudge.take(),
+        }]
+    }
+}
+
+fn cancel(mut run: Run) -> Step {
+    if run.state.is_terminal() {
+        return Step {
+            run,
+            effects: Vec::new(),
+        };
+    }
+    run.pending.clear();
+    run.awaiting_model = false;
+    run.state = RunState::Cancelled;
+    Step {
+        run,
+        effects: vec![Effect::Stop {
+            reason: StopReason::Cancelled,
+        }],
+    }
+}
+
+fn finish(run: Run, effects: Vec<Effect>) -> Result<Step, Reject> {
+    Ok(Step { run, effects })
+}
+
+/// Applies one event to a run. Events that arrive after the run has ended are ignored (they are still in
+/// the log), and cancelling is legal in every state.
+pub fn step(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
+    let now_ms = event.now_ms();
+    if matches!(event, Event::Cancel { .. }) {
+        return Ok(cancel(run));
+    }
+    if run.state.is_terminal() {
+        return finish(run, Vec::new());
+    }
+    match event {
+        Event::Cancel { .. } => unreachable_cancel(run),
+        Event::Start { .. } => {
+            if run.state != RunState::Queued {
+                return Err(run.illegal(&event));
+            }
+            run.started_ms = now_ms;
+            let effects = run.next_model_call(config, now_ms);
+            finish(run, effects)
+        }
+        Event::ModelFinished {
+            ref usage,
+            ref calls,
+            ..
+        } => {
+            if run.state != RunState::Running {
+                return Err(run.illegal(&event));
+            }
+            if !run.awaiting_model {
+                return Err(Reject::NotAwaitingModel);
+            }
+            let mut seen = std::collections::BTreeSet::new();
+            for call in calls {
+                if !seen.insert(&call.id) {
+                    return Err(Reject::DuplicateCall(call.id.clone()));
+                }
+            }
+            run.awaiting_model = false;
+            run.usage = run.usage.plus(*usage);
+            run.steps += 1;
+            if calls.is_empty() {
+                run.state = RunState::Done;
+                return finish(run, vec![Effect::Finish]);
+            }
+            if let Some(reason) =
+                check_limits(&config.limits, run.steps, &run.usage, run.elapsed(now_ms))
+            {
+                let effects = run.stop(reason);
+                return finish(run, effects);
+            }
+            if let Some(pattern) = run
+                .detector
+                .observe_step(&config.detectors, usage.total_tokens())
+                && let Some(effects) = run.on_pattern(pattern)
+            {
+                return finish(run, effects);
+            }
+            let mut effects = Vec::new();
+            for call in calls {
+                if let Some(pattern) =
+                    run.detector
+                        .observe_call(&config.detectors, &call.tool, call.args_hash())
+                    && let Some(stop) = run.on_pattern(pattern)
+                {
+                    return finish(run, stop);
+                }
+                let descriptor = config.registry.get(&call.tool);
+                let decision = config.policy.authorize(&PolicyInput {
+                    role: &config.role,
+                    tool: descriptor,
+                    untrusted_context: config.untrusted_context,
+                    budget_left: true,
+                    run_active: true,
+                });
+                match (decision, descriptor) {
+                    (Decision::Allow, Some(tool)) => {
+                        let waiting = if tool.site == Site::Client {
+                            Waiting::Client
+                        } else {
+                            Waiting::Server
+                        };
+                        run.pending.insert(
+                            call.id.clone(),
+                            Pending {
+                                call: call.clone(),
+                                waiting,
+                            },
+                        );
+                        effects.push(Effect::RunTool {
+                            call: call.clone(),
+                            site: tool.site,
+                        });
+                    }
+                    (Decision::NeedsOwner, Some(_)) => {
+                        run.pending.insert(
+                            call.id.clone(),
+                            Pending {
+                                call: call.clone(),
+                                waiting: Waiting::Owner,
+                            },
+                        );
+                        effects.push(Effect::RequestOwner { call: call.clone() });
+                    }
+                    (Decision::Deny(reason), _) => effects.push(Effect::ReportDenied {
+                        call: call.clone(),
+                        reason,
+                    }),
+                    // Allow or NeedsOwner for an unregistered tool cannot come from `authorize`, which
+                    // denies unknown tools first; treat it the same way rather than panic.
+                    (_, None) => {
+                        effects.push(Effect::ReportDenied {
+                            call: call.clone(),
+                            reason: DenyReason::UnknownTool,
+                        });
+                    }
+                }
+            }
+            if run.pending.is_empty() {
+                effects.extend(run.next_model_call(config, now_ms));
+            } else {
+                run.state = run.working_state();
+            }
+            finish(run, effects)
+        }
+        Event::ModelFailed { class, .. } => {
+            if !run.awaiting_model {
+                return Err(Reject::NotAwaitingModel);
+            }
+            run.awaiting_model = false;
+            run.state = RunState::Failed(Failure::Model { class });
+            finish(run, vec![Effect::Fail { class }])
+        }
+        Event::AdmitDenied { .. } => {
+            if !run.awaiting_model {
+                return Err(Reject::NotAwaitingModel);
+            }
+            run.awaiting_model = false;
+            run.state = RunState::BudgetStopped;
+            finish(run, vec![Effect::Suspend])
+        }
+        Event::BudgetRaised { .. } => {
+            if run.state != RunState::BudgetStopped {
+                return Err(run.illegal(&event));
+            }
+            let effects = run.next_model_call(config, now_ms);
+            finish(run, effects)
+        }
+        Event::ToolResult {
+            ref call,
+            ref outcome,
+            ..
+        } => {
+            match run.pending.get(call) {
+                Some(pending) if pending.waiting != Waiting::Owner => {}
+                _ => return Err(Reject::UnknownCall(call.clone())),
+            }
+            run.pending.remove(call);
+            match outcome {
+                ToolOutcome::Ok {
+                    result_hash,
+                    new_artifact,
+                    proposal_range,
+                } => {
+                    run.consecutive_tool_errors = 0;
+                    if let Some(pattern) = run.detector.observe_result(
+                        &config.detectors,
+                        *result_hash,
+                        *new_artifact,
+                        *proposal_range,
+                    ) && let Some(effects) = run.on_pattern(pattern)
+                    {
+                        return finish(run, effects);
+                    }
+                }
+                ToolOutcome::Err { .. } => {
+                    run.consecutive_tool_errors += 1;
+                    if run.consecutive_tool_errors >= config.limits.max_consecutive_tool_errors {
+                        let effects = run.stop(StopReason::ConsecutiveToolErrors);
+                        return finish(run, effects);
+                    }
+                }
+            }
+            if run.pending.is_empty() {
+                let effects = run.next_model_call(config, now_ms);
+                finish(run, effects)
+            } else {
+                run.state = run.working_state();
+                finish(run, Vec::new())
+            }
+        }
+        Event::OwnerDecision {
+            ref call, approve, ..
+        } => {
+            let Some(pending) = run
+                .pending
+                .get(call)
+                .filter(|p| p.waiting == Waiting::Owner)
+                .cloned()
+            else {
+                return Err(Reject::UnknownCall(call.clone()));
+            };
+            let mut effects = Vec::new();
+            if approve {
+                let site = config
+                    .registry
+                    .get(&pending.call.tool)
+                    .map_or(Site::Server, |tool| tool.site);
+                let waiting = if site == Site::Client {
+                    Waiting::Client
+                } else {
+                    Waiting::Server
+                };
+                run.pending.insert(
+                    call.clone(),
+                    Pending {
+                        call: pending.call.clone(),
+                        waiting,
+                    },
+                );
+                effects.push(Effect::RunTool {
+                    call: pending.call,
+                    site,
+                });
+            } else {
+                run.pending.remove(call);
+                effects.push(Effect::ReportDenied {
+                    call: pending.call,
+                    reason: DenyReason::OwnerDenied,
+                });
+            }
+            if run.pending.is_empty() {
+                effects.extend(run.next_model_call(config, now_ms));
+            } else {
+                run.state = run.working_state();
+            }
+            finish(run, effects)
+        }
+        Event::Tick { .. } => {
+            if run.state == RunState::Queued || run.state == RunState::BudgetStopped {
+                return finish(run, Vec::new());
+            }
+            if run.elapsed(now_ms) >= config.limits.max_wall_ms {
+                let effects = run.stop(StopReason::WallTime);
+                return finish(run, effects);
+            }
+            finish(run, Vec::new())
+        }
+    }
+}
+
+/// `Cancel` is handled before the match; this exists only so the match stays exhaustive without a panic.
+fn unreachable_cancel(run: Run) -> Result<Step, Reject> {
+    Ok(cancel(run))
+}
+
+/// Replays a list of events from a fresh run, returning the final run and every effect in order, or the
+/// index of the first event that was refused.
+pub fn fold(
+    run: Run,
+    events: &[Event],
+    config: &Config,
+) -> Result<(Run, Vec<Effect>), (usize, Reject)> {
+    let mut run = run;
+    let mut all = Vec::new();
+    for (index, event) in events.iter().enumerate() {
+        let stepped = step(run, event.clone(), config).map_err(|reject| (index, reject))?;
+        run = stepped.run;
+        all.extend(stepped.effects);
+    }
+    Ok((run, all))
+}

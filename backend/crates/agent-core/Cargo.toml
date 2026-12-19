@@ -1,0 +1,43 @@
+[package]
+name = "agent-core"
+version = "0.1.0"
+edition = "2024"
+description = "Domain core of the agent harness: run state machine, policy, stop rules, stagnation detectors. No IO."
+publish = false
+
+# Domain crate (docs/AGENT-PLAN.md §33): data and pure functions only. It must not depend on
+# sqlx, axum, rig, reqwest or tokio; scripts/check-agent-crates.py and deny.toml enforce that.
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+uuid = { version = "1", features = ["serde"] }
+# Optional: JSON Schema for every wire type, the contract other apps and the TypeScript client build against.
+schemars = { version = "1", optional = true, features = ["uuid1"] }
+
+[features]
+# Test helpers (descriptors, builders) for the testkit and hosts.
+testing = []
+# JSON Schema export and the contract drift test (docs/AGENT-CONTRACTS.md).
+schema = ["dep:schemars"]
+
+[dev-dependencies]
+# The bench builds its tools with the test helpers; the crate depends on itself only to switch them on.
+agent-core = { path = ".", features = ["testing"] }
+divan = "0.1.21"
+proptest = "1.12.0"
+
+[[bench]]
+name = "reducer"
+harness = false
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+dbg_macro = "deny"

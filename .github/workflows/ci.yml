@@ -65,6 +65,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend
+      - name: Agent crate boundaries
+        working-directory: .
+        run: python3 scripts/check-agent-crates.py
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # The editor's WASM module is the render crate without syntect; check that build as it ships.
@@ -72,6 +75,8 @@ jobs:
       - run: cargo test --locked -p genuine-render --no-default-features
       # Integration tests start Postgres through testcontainers, which uses the runner's Docker.
       - run: cargo test --workspace --locked
+      # The wire contract (agent-core/contract) must match the Rust types; UPDATE_CONTRACT=1 regenerates it.
+      - run: cargo test --locked -p agent-core --features schema
       # The sandbox's guarantees (no network, read-only root, limits) only mean something against a
       # real Docker daemon, so these tests are `#[ignore]`d locally and run here.
       - name: Sandbox tests (real containers)
@@ -166,7 +171,7 @@ jobs:
             files="backend/ frontend/ docs/redesign/ backend/Cargo.lock"
           fi
           workflow='^\.github/workflows/ci\.yml'
-          matches "^backend/|^scripts/check-migrations\.py|$workflow" && backend=true || backend=false
+          matches "^backend/|^scripts/check-migrations\.py|^scripts/check-agent-crates\.py|$workflow" && backend=true || backend=false
           matches "^frontend/|^backend/src/api/|^docs/redesign/|$workflow" && frontend=true || frontend=false
           matches "^frontend/|^backend/|^docs/redesign/|$workflow" && parity=true || parity=false
           matches 'Cargo\.lock$' && lock=true || lock=false
@@ -247,6 +252,10 @@ jobs:
       - name: Browser smoke test
         if: ${{ !cancelled() }}
         run: npm run smoke
+        working-directory: frontend
+      - name: Review detectors still catch the known bugs
+        if: ${{ !cancelled() }}
+        run: npm run review:selftest
         working-directory: frontend
       - uses: actions/upload-artifact@v7
         if: always()

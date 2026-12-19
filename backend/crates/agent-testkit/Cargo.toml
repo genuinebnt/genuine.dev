@@ -1,0 +1,27 @@
+[package]
+name = "agent-testkit"
+version = "0.1.0"
+edition = "2024"
+description = "Fakes for every port of the agent harness: fake clock, scripted model, in-memory store, scripted tools."
+publish = false
+
+# Support crate (docs/AGENT-PLAN.md §33): may depend on everything in the harness, never on the host.
+[dependencies]
+agent-core = { path = "../agent-core", features = ["testing"] }
+agent-ports = { path = "../agent-ports" }
+serde_json = "1"
+uuid = "1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "macros"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+dbg_macro = "deny"

@@ -16,7 +16,7 @@ use rig_agent::{Agent, AgentBuilder};
 use rig_core::DynModel;
 use rig_core::completion::Message;
 use rig_core::operation::Completion;
-use rig_core::providers::{anthropic, openai};
+use rig_core::providers::{anthropic, gemini, openai};
 use sqlx::PgPool;
 use url::Url;
 
@@ -33,6 +33,7 @@ pub fn resolve_api_key(settings: &AiSettings) -> Option<String> {
     let env_var = match settings.provider {
         AiProviderKind::Anthropic => "ANTHROPIC_API_KEY",
         AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => "OPENAI_API_KEY",
+        AiProviderKind::Gemini => "GEMINI_API_KEY",
     };
     std::env::var(env_var)
         .ok()
@@ -116,12 +117,16 @@ async fn validate_resolved_base_url(raw: &str) -> Result<(), AppError> {
 /// The configured provider's completion model, erased to the completion
 /// operation so one agent builder serves every provider. OpenAI-compatible
 /// endpoints get their resolved address re-checked first (SSRF guard).
-async fn completion_model(
+pub(crate) async fn completion_model(
     settings: &AiSettings,
     api_key: String,
 ) -> Result<DynModel<Completion>, AppError> {
     Ok(match settings.provider {
         AiProviderKind::Anthropic => anthropic::Anthropic::new(api_key)
+            .completion(settings.model.clone())
+            .into(),
+        AiProviderKind::Gemini => gemini::GeminiConfig::new(api_key)
+            .client()
             .completion(settings.model.clone())
             .into(),
         AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => {
@@ -139,6 +144,7 @@ fn provider_name(settings: &AiSettings) -> &'static str {
     match settings.provider {
         AiProviderKind::Anthropic => "anthropic",
         AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => "openai",
+        AiProviderKind::Gemini => "gemini",
     }
 }
 

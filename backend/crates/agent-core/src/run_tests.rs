@@ -1,0 +1,846 @@
+//! State-machine tests: legal and illegal transitions, resume, cancel at every state, stop rules,
+//! replay, and a property test that no event order can break the run's invariants.
+
+use proptest::prelude::*;
+use serde_json::json;
+use uuid::Uuid;
+
+use crate::event::*;
+use crate::ids::*;
+use crate::policy::{DenyReason, Policy, RolePolicy};
+use crate::run::*;
+use crate::stagnation::{DetectorConfig, Pattern};
+use crate::stop::{Limits, StopReason, Usage};
+use crate::tool::testing::descriptor;
+use crate::tool::{EffectClass, Registry, Site};
+
+fn tool(name: &str) -> ToolName {
+    ToolName::new(name).expect("valid tool name")
+}
+
+fn call(id: &str, name: &str, args: serde_json::Value) -> ToolCall {
+    ToolCall {
+        id: CallId::new(id).expect("valid call id"),
+        tool: tool(name),
+        args,
+    }
+}
+
+fn config_with(limits: Limits) -> Config {
+    let mut ask = descriptor("ask_me", EffectClass::Propose, Site::Client);
+    ask.requires_owner = true;
+    let registry = Registry::build(
+        [
+            descriptor("get_draft", EffectClass::Read, Site::Client),
+            descriptor("read_post", EffectClass::Read, Site::Server),
+            descriptor("propose_edit", EffectClass::Propose, Site::Client),
+            ask,
+            descriptor("forbidden", EffectClass::Read, Site::Server),
+        ],
+        &["publish", "delete", "send", "deploy"],
+    )
+    .expect("registry builds");
+    let role = RoleId::new("writer").expect("valid role");
+    let policy = Policy::new().with_role(
+        role.clone(),
+        RolePolicy {
+            allowed_tools: ["get_draft", "read_post", "propose_edit", "ask_me"]
+                .iter()
+                .map(|n| tool(n))
+                .collect(),
+            allowed_effects: [EffectClass::Read, EffectClass::Propose].into(),
+        },
+    );
+    Config {
+        role,
+        limits,
+        policy,
+        registry,
+        detectors: DetectorConfig::default(),
+        untrusted_context: false,
+    }
+}
+
+fn config() -> Config {
+    config_with(Limits::default())
+}
+
+fn run() -> Run {
+    Run::new(RunId(Uuid::nil()))
+}
+
+fn ok(result_hash: u64) -> ToolOutcome {
+    ToolOutcome::Ok {
+        result_hash,
+        new_artifact: false,
+        proposal_range: None,
+    }
+}
+
+fn model(calls: Vec<ToolCall>) -> Event {
+    Event::ModelFinished {
+        now_ms: 10,
+        usage: Usage {
+            input_tokens: 100,
+            output_tokens: 20,
+            cost_micros: 1_000,
+        },
+        calls,
+    }
+}
+
+fn result(id: &str, outcome: ToolOutcome) -> Event {
+    Event::ToolResult {
+        now_ms: 20,
+        call: CallId::new(id).expect("valid call id"),
+        outcome,
+    }
+}
+
+fn apply(run: Run, event: Event, cfg: &Config) -> Step {
+    step(run, event, cfg).expect("event is legal")
+}
+
+fn started(cfg: &Config) -> Run {
+    apply(run(), Event::Start { now_ms: 0 }, cfg).run
+}
+
+#[test]
+fn start_asks_the_model_for_step_one() {
+    let stepped = apply(run(), Event::Start { now_ms: 5 }, &config());
+    assert_eq!(stepped.run.state, RunState::Running);
+    assert_eq!(
+        stepped.effects,
+        vec![Effect::CallModel {
+            step: 1,
+            nudge: None
+        }]
+    );
+}
+
+#[test]
+fn a_final_answer_finishes_the_run() {
+    let cfg = config();
+    let stepped = apply(started(&cfg), model(vec![]), &cfg);
+    assert_eq!(stepped.run.state, RunState::Done);
+    assert_eq!(stepped.effects, vec![Effect::Finish]);
+    assert_eq!(stepped.run.steps, 1);
+}
+
+#[test]
+fn a_server_tool_runs_then_the_model_is_called_again() {
+    let cfg = config();
+    let c = call("c1", "read_post", json!({"slug": "a"}));
+    let stepped = apply(started(&cfg), model(vec![c.clone()]), &cfg);
+    assert_eq!(stepped.run.state, RunState::Running);
+    assert_eq!(
+        stepped.effects,
+        vec![Effect::RunTool {
+            call: c,
+            site: Site::Server
+        }]
+    );
+    let after = apply(stepped.run, result("c1", ok(1)), &cfg);
+    assert_eq!(
+        after.effects,
+        vec![Effect::CallModel {
+            step: 2,
+            nudge: None
+        }]
+    );
+}
+
+#[test]
+fn an_editor_tool_puts_the_run_in_awaiting_client_tool() {
+    let cfg = config();
+    let stepped = apply(
+        started(&cfg),
+        model(vec![call("c1", "get_draft", json!({}))]),
+        &cfg,
+    );
+    assert_eq!(stepped.run.state, RunState::AwaitingClientTool);
+}
+
+#[test]
+fn parallel_calls_must_all_finish_before_the_next_model_call() {
+    let cfg = config();
+    let calls = vec![
+        call("a", "read_post", json!({"slug": "a"})),
+        call("b", "read_post", json!({"slug": "b"})),
+    ];
+    let stepped = apply(started(&cfg), model(calls), &cfg);
+    let first = apply(stepped.run, result("b", ok(1)), &cfg);
+    assert!(first.effects.is_empty());
+    assert_eq!(first.run.state, RunState::Running);
+    let second = apply(first.run, result("a", ok(2)), &cfg);
+    assert_eq!(
+        second.effects,
+        vec![Effect::CallModel {
+            step: 2,
+            nudge: None
+        }]
+    );
+}
+
+#[test]
+fn a_tool_that_needs_the_owner_waits_for_a_yes() {
+    let cfg = config();
+    let c = call("c1", "ask_me", json!({}));
+    let stepped = apply(started(&cfg), model(vec![c.clone()]), &cfg);
+    assert_eq!(stepped.run.state, RunState::AwaitingOwner);
+    assert_eq!(
+        stepped.effects,
+        vec![Effect::RequestOwner { call: c.clone() }]
+    );
+    let approved = apply(
+        stepped.run,
+        Event::OwnerDecision {
+            now_ms: 30,
+            call: c.id.clone(),
+            approve: true,
+        },
+        &cfg,
+    );
+    assert_eq!(
+        approved.effects,
+        vec![Effect::RunTool {
+            call: c,
+            site: Site::Client
+        }]
+    );
+    assert_eq!(approved.run.state, RunState::AwaitingClientTool);
+}
+
+#[test]
+fn an_owner_refusal_is_reported_to_the_model_and_the_run_continues() {
+    let cfg = config();
+    let c = call("c1", "ask_me", json!({}));
+    let waiting = apply(started(&cfg), model(vec![c.clone()]), &cfg).run;
+    let refused = apply(
+        waiting,
+        Event::OwnerDecision {
+            now_ms: 30,
+            call: c.id.clone(),
+            approve: false,
+        },
+        &cfg,
+    );
+    assert_eq!(
+        refused.effects,
+        vec![
+            Effect::ReportDenied {
+                call: c,
+                reason: DenyReason::OwnerDenied
+            },
+            Effect::CallModel {
+                step: 2,
+                nudge: None
+            }
+        ]
+    );
+}
+
+#[test]
+fn an_unregistered_tool_is_denied_as_data_and_the_run_continues() {
+    let cfg = config();
+    let c = call("c1", "publish_post", json!({}));
+    let stepped = apply(started(&cfg), model(vec![c.clone()]), &cfg);
+    assert_eq!(
+        stepped.effects,
+        vec![
+            Effect::ReportDenied {
+                call: c,
+                reason: DenyReason::UnknownTool
+            },
+            Effect::CallModel {
+                step: 2,
+                nudge: None
+            }
+        ]
+    );
+}
+
+#[test]
+fn a_registered_tool_outside_the_role_allow_list_is_denied() {
+    let cfg = config();
+    let c = call("c1", "forbidden", json!({}));
+    let stepped = apply(started(&cfg), model(vec![c.clone()]), &cfg);
+    assert_eq!(
+        stepped.effects[0],
+        Effect::ReportDenied {
+            call: c,
+            reason: DenyReason::NotAllowedForRole
+        }
+    );
+}
+
+#[test]
+fn the_step_limit_stops_the_run() {
+    let cfg = config_with(Limits {
+        max_steps: 2,
+        ..Limits::default()
+    });
+    let mut current = started(&cfg);
+    current = apply(
+        current,
+        model(vec![call("c1", "read_post", json!({"slug": "a"}))]),
+        &cfg,
+    )
+    .run;
+    current = apply(current, result("c1", ok(1)), &cfg).run;
+    let stepped = apply(
+        current,
+        model(vec![call("c2", "read_post", json!({"slug": "b"}))]),
+        &cfg,
+    );
+    assert_eq!(
+        stepped.effects,
+        vec![Effect::Stop {
+            reason: StopReason::MaxSteps
+        }]
+    );
+    assert_eq!(
+        stepped.run.state,
+        RunState::Failed(Failure::Stopped {
+            reason: StopReason::MaxSteps
+        })
+    );
+}
+
+#[test]
+fn the_cost_limit_stops_the_run_and_cannot_be_overshot_by_a_long_run() {
+    let cfg = config_with(Limits {
+        max_cost_micros: 2_500,
+        max_steps: 100,
+        ..Limits::default()
+    });
+    let mut current = started(&cfg);
+    let mut stopped_at = None;
+    for index in 0..10 {
+        let id = format!("c{index}");
+        let stepped = apply(
+            current,
+            model(vec![call(&id, "read_post", json!({"n": index}))]),
+            &cfg,
+        );
+        if let Some(Effect::Stop { reason }) = stepped.effects.first() {
+            assert_eq!(*reason, StopReason::Cost);
+            stopped_at = Some(index);
+            break;
+        }
+        current = apply(stepped.run, result(&id, ok(index as u64 + 1)), &cfg).run;
+    }
+    assert_eq!(
+        stopped_at,
+        Some(2),
+        "1 000 µ$ per step, so the third step reaches 2 500"
+    );
+}
+
+#[test]
+fn the_wall_clock_limit_fires_on_a_tick() {
+    let cfg = config_with(Limits {
+        max_wall_ms: 1_000,
+        ..Limits::default()
+    });
+    let waiting = apply(
+        started(&cfg),
+        model(vec![call("c1", "get_draft", json!({}))]),
+        &cfg,
+    )
+    .run;
+    let early = apply(waiting.clone(), Event::Tick { now_ms: 500 }, &cfg);
+    assert!(early.effects.is_empty());
+    let late = apply(waiting, Event::Tick { now_ms: 1_000 }, &cfg);
+    assert_eq!(
+        late.effects,
+        vec![Effect::Stop {
+            reason: StopReason::WallTime
+        }]
+    );
+}
+
+#[test]
+fn three_failing_tool_calls_in_a_row_stop_the_run() {
+    let cfg = config();
+    let mut current = started(&cfg);
+    let mut last = None;
+    for index in 0..3 {
+        let id = format!("c{index}");
+        let stepped = apply(
+            current,
+            model(vec![call(&id, "read_post", json!({"n": index}))]),
+            &cfg,
+        );
+        let failed = apply(
+            stepped.run,
+            result(
+                &id,
+                ToolOutcome::Err {
+                    class: ToolErrorClass::Failed,
+                },
+            ),
+            &cfg,
+        );
+        last = Some(failed.effects.clone());
+        current = failed.run;
+    }
+    assert_eq!(
+        last,
+        Some(vec![Effect::Stop {
+            reason: StopReason::ConsecutiveToolErrors
+        }])
+    );
+}
+
+#[test]
+fn a_success_resets_the_consecutive_error_count() {
+    let cfg = config();
+    let mut current = started(&cfg);
+    let outcomes = [
+        ToolOutcome::Err {
+            class: ToolErrorClass::Failed,
+        },
+        ToolOutcome::Err {
+            class: ToolErrorClass::Failed,
+        },
+        ok(9),
+        ToolOutcome::Err {
+            class: ToolErrorClass::Failed,
+        },
+        ToolOutcome::Err {
+            class: ToolErrorClass::Failed,
+        },
+    ];
+    for (index, outcome) in outcomes.into_iter().enumerate() {
+        let id = format!("c{index}");
+        let stepped = apply(
+            current,
+            model(vec![call(&id, "read_post", json!({"n": index}))]),
+            &cfg,
+        );
+        let after = apply(stepped.run, result(&id, outcome), &cfg);
+        assert!(
+            !after.run.state.is_terminal(),
+            "stopped too early at {index}"
+        );
+        current = after.run;
+    }
+}
+
+#[test]
+fn the_first_loop_sends_one_nudge_and_the_second_stops_the_run() {
+    let cfg = config();
+    let mut current = started(&cfg);
+    let mut nudge_seen = false;
+    let mut stopped = None;
+    for index in 0..8 {
+        let id = format!("c{index}");
+        let stepped = apply(
+            current,
+            model(vec![call(&id, "read_post", json!({"slug": "same"}))]),
+            &cfg,
+        );
+        if let Some(Effect::Stop { reason }) = stepped.effects.first() {
+            stopped = Some(reason.clone());
+            break;
+        }
+        let after = apply(stepped.run, result(&id, ok(7)), &cfg);
+        if let Some(Effect::CallModel { nudge: Some(_), .. }) = after.effects.first() {
+            nudge_seen = true;
+        }
+        current = after.run;
+    }
+    assert!(nudge_seen, "the model should be nudged first");
+    assert!(
+        matches!(stopped, Some(StopReason::Stagnation { .. })),
+        "then the run stops: {stopped:?}"
+    );
+}
+
+#[test]
+fn a_denied_admission_suspends_and_raising_the_cap_resumes_the_same_step() {
+    let cfg = config();
+    let denied = apply(started(&cfg), Event::AdmitDenied { now_ms: 5 }, &cfg);
+    assert_eq!(denied.run.state, RunState::BudgetStopped);
+    assert_eq!(denied.effects, vec![Effect::Suspend]);
+    let resumed = apply(denied.run, Event::BudgetRaised { now_ms: 900 }, &cfg);
+    assert_eq!(resumed.run.state, RunState::Running);
+    assert_eq!(
+        resumed.effects,
+        vec![Effect::CallModel {
+            step: 1,
+            nudge: None
+        }]
+    );
+}
+
+#[test]
+fn a_model_failure_ends_the_run_with_its_class() {
+    let cfg = config();
+    let stepped = apply(
+        started(&cfg),
+        Event::ModelFailed {
+            now_ms: 5,
+            class: ErrorClass::Auth,
+        },
+        &cfg,
+    );
+    assert_eq!(
+        stepped.run.state,
+        RunState::Failed(Failure::Model {
+            class: ErrorClass::Auth
+        })
+    );
+    assert_eq!(
+        stepped.effects,
+        vec![Effect::Fail {
+            class: ErrorClass::Auth
+        }]
+    );
+}
+
+fn run_in_every_state(cfg: &Config) -> Vec<(&'static str, Run)> {
+    let running = started(cfg);
+    let editor = apply(
+        running.clone(),
+        model(vec![call("e", "get_draft", json!({}))]),
+        cfg,
+    )
+    .run;
+    let owner = apply(
+        running.clone(),
+        model(vec![call("o", "ask_me", json!({}))]),
+        cfg,
+    )
+    .run;
+    let budget = apply(running.clone(), Event::AdmitDenied { now_ms: 1 }, cfg).run;
+    let done = apply(running.clone(), model(vec![]), cfg).run;
+    let failed = apply(
+        running.clone(),
+        Event::ModelFailed {
+            now_ms: 1,
+            class: ErrorClass::Unknown,
+        },
+        cfg,
+    )
+    .run;
+    let cancelled = apply(running.clone(), Event::Cancel { now_ms: 1 }, cfg).run;
+    vec![
+        ("queued", run()),
+        ("running", running),
+        ("awaiting_client_tool", editor),
+        ("awaiting_owner", owner),
+        ("budget_stopped", budget),
+        ("done", done),
+        ("failed", failed),
+        ("cancelled", cancelled),
+    ]
+}
+
+#[test]
+fn cancel_is_legal_in_every_state_and_always_ends_cancelled_or_stays_terminal() {
+    let cfg = config();
+    for (name, current) in run_in_every_state(&cfg) {
+        assert_eq!(current.state.name(), name);
+        let was_terminal = current.state.is_terminal();
+        let before = current.state.clone();
+        let stepped = apply(current, Event::Cancel { now_ms: 99 }, &cfg);
+        if was_terminal {
+            assert_eq!(
+                stepped.run.state, before,
+                "{name}: terminal states stay as they were"
+            );
+            assert!(stepped.effects.is_empty(), "{name}: nothing more to do");
+        } else {
+            assert_eq!(stepped.run.state, RunState::Cancelled, "{name}");
+            assert_eq!(
+                stepped.effects,
+                vec![Effect::Stop {
+                    reason: StopReason::Cancelled
+                }],
+                "{name}"
+            );
+            assert!(
+                stepped.run.pending.is_empty() && !stepped.run.awaiting_model,
+                "{name}"
+            );
+        }
+    }
+}
+
+#[test]
+fn events_after_the_run_ended_are_ignored() {
+    let cfg = config();
+    let done = apply(started(&cfg), model(vec![]), &cfg).run;
+    let late = apply(done.clone(), result("c1", ok(1)), &cfg);
+    assert_eq!(late.run, done);
+    assert!(late.effects.is_empty());
+}
+
+#[test]
+fn illegal_events_are_refused_without_changing_anything() {
+    let cfg = config();
+    assert!(matches!(
+        step(started(&cfg), Event::Start { now_ms: 1 }, &cfg),
+        Err(Reject::Illegal { .. })
+    ));
+    assert!(matches!(
+        step(run(), model(vec![]), &cfg),
+        Err(Reject::Illegal { .. })
+    ));
+    assert!(matches!(
+        step(started(&cfg), Event::BudgetRaised { now_ms: 1 }, &cfg),
+        Err(Reject::Illegal { .. })
+    ));
+    let editor = apply(
+        started(&cfg),
+        model(vec![call("e", "get_draft", json!({}))]),
+        &cfg,
+    )
+    .run;
+    assert!(matches!(
+        step(editor.clone(), result("nope", ok(1)), &cfg),
+        Err(Reject::UnknownCall(_))
+    ));
+    assert!(matches!(
+        step(editor, model(vec![]), &cfg),
+        Err(Reject::Illegal { .. })
+    ));
+}
+
+#[test]
+fn a_model_step_nobody_asked_for_is_refused() {
+    let cfg = config();
+    let waiting = apply(started(&cfg), Event::AdmitDenied { now_ms: 1 }, &cfg).run;
+    assert!(matches!(
+        step(
+            waiting,
+            Event::ModelFailed {
+                now_ms: 2,
+                class: ErrorClass::Unknown
+            },
+            &cfg
+        ),
+        Err(Reject::NotAwaitingModel)
+    ));
+}
+
+#[test]
+fn a_tool_result_cannot_answer_a_call_still_waiting_for_the_owner() {
+    let cfg = config();
+    let waiting = apply(
+        started(&cfg),
+        model(vec![call("o", "ask_me", json!({}))]),
+        &cfg,
+    )
+    .run;
+    assert!(matches!(
+        step(waiting, result("o", ok(1)), &cfg),
+        Err(Reject::UnknownCall(_))
+    ));
+}
+
+#[test]
+fn reusing_a_call_id_in_one_step_is_refused() {
+    let cfg = config();
+    let twice = vec![
+        call("c1", "read_post", json!({"a": 1})),
+        call("c1", "read_post", json!({"a": 2})),
+    ];
+    assert!(matches!(
+        step(started(&cfg), model(twice), &cfg),
+        Err(Reject::DuplicateCall(_))
+    ));
+}
+
+#[test]
+fn replaying_the_log_reproduces_the_live_run_and_its_effects() {
+    let cfg = config();
+    let events = vec![
+        Event::Start { now_ms: 0 },
+        model(vec![
+            call("a", "read_post", json!({"slug": "x"})),
+            call("b", "get_draft", json!({})),
+        ]),
+        result("a", ok(1)),
+        result("b", ok(2)),
+        model(vec![call("c", "propose_edit", json!({"range": 1}))]),
+        result(
+            "c",
+            ToolOutcome::Ok {
+                result_hash: 3,
+                new_artifact: true,
+                proposal_range: Some(11),
+            },
+        ),
+        model(vec![]),
+    ];
+    let mut live = run();
+    let mut live_effects = Vec::new();
+    for event in &events {
+        let stepped = apply(live, event.clone(), &cfg);
+        live = stepped.run;
+        live_effects.extend(stepped.effects);
+    }
+    let (replayed, replayed_effects) = fold(run(), &events, &cfg).expect("replay succeeds");
+    assert_eq!(replayed, live);
+    assert_eq!(replayed_effects, live_effects);
+    assert_eq!(live.state, RunState::Done);
+}
+
+#[test]
+fn events_round_trip_through_json_so_the_log_can_store_them() {
+    let event = model(vec![call("a", "read_post", json!({"slug": "x"}))]);
+    let text = serde_json::to_string(&event).expect("serialises");
+    assert_eq!(serde_json::from_str::<Event>(&text).expect("parses"), event);
+}
+
+#[test]
+fn a_stagnation_stop_names_the_pattern() {
+    let cfg = config();
+    let mut current = started(&cfg);
+    let mut reason = None;
+    for index in 0..6 {
+        let id = format!("c{index}");
+        let stepped = apply(
+            current,
+            model(vec![call(&id, "read_post", json!({"slug": "same"}))]),
+            &cfg,
+        );
+        if let Some(Effect::Stop { reason: r }) = stepped.effects.first() {
+            reason = Some(r.clone());
+            break;
+        }
+        current = apply(stepped.run, result(&id, ok(1)), &cfg).run;
+    }
+    assert!(matches!(
+        reason,
+        Some(StopReason::Stagnation {
+            pattern: Pattern::RepeatedCall { .. }
+        })
+    ));
+}
+
+// Property: whatever order events arrive in, the invariants hold and terminal states never come back to life.
+
+fn arbitrary_event() -> impl Strategy<Value = Event> {
+    let ids = prop::sample::select(vec!["c1", "c2", "c3"]);
+    let tools = prop::sample::select(vec![
+        "get_draft",
+        "read_post",
+        "ask_me",
+        "propose_edit",
+        "nope",
+    ]);
+    let now = 0u64..500;
+    prop_oneof![
+        now.clone().prop_map(|now_ms| Event::Start { now_ms }),
+        (
+            now.clone(),
+            prop::collection::vec((ids.clone(), tools, 0u8..3), 0..3)
+        )
+            .prop_map(|(now_ms, calls)| Event::ModelFinished {
+                now_ms,
+                usage: Usage {
+                    input_tokens: 50,
+                    output_tokens: 10,
+                    cost_micros: 500
+                },
+                calls: calls
+                    .into_iter()
+                    .map(|(id, name, arg)| call(id, name, json!({"a": arg})))
+                    .collect(),
+            }),
+        now.clone().prop_map(|now_ms| Event::ModelFailed {
+            now_ms,
+            class: ErrorClass::Transient
+        }),
+        now.clone().prop_map(|now_ms| Event::AdmitDenied { now_ms }),
+        now.clone()
+            .prop_map(|now_ms| Event::BudgetRaised { now_ms }),
+        (now.clone(), ids.clone(), any::<bool>()).prop_map(|(now_ms, id, good)| {
+            Event::ToolResult {
+                now_ms,
+                call: CallId::new(id).expect("valid"),
+                outcome: if good {
+                    ok(u64::from(now_ms as u32 % 4))
+                } else {
+                    ToolOutcome::Err {
+                        class: ToolErrorClass::Failed,
+                    }
+                },
+            }
+        }),
+        (now.clone(), ids, any::<bool>()).prop_map(|(now_ms, id, approve)| Event::OwnerDecision {
+            now_ms,
+            call: CallId::new(id).expect("valid"),
+            approve
+        }),
+        now.clone().prop_map(|now_ms| Event::Tick { now_ms }),
+        now.prop_map(|now_ms| Event::Cancel { now_ms }),
+    ]
+}
+
+fn check_invariants(run: &Run) {
+    if run.state.is_terminal() {
+        assert!(
+            run.pending.is_empty(),
+            "terminal run has pending calls: {run:?}"
+        );
+        assert!(
+            !run.awaiting_model,
+            "terminal run awaits the model: {run:?}"
+        );
+    }
+    if run.awaiting_model {
+        assert_eq!(
+            run.state,
+            RunState::Running,
+            "awaiting the model but not running: {run:?}"
+        );
+        assert!(
+            run.pending.is_empty(),
+            "awaiting the model with tools pending: {run:?}"
+        );
+    }
+    match run.state {
+        RunState::AwaitingOwner => {
+            assert!(run.pending.values().any(|p| p.waiting == Waiting::Owner))
+        }
+        RunState::AwaitingClientTool => {
+            assert!(run.pending.values().any(|p| p.waiting == Waiting::Client))
+        }
+        RunState::BudgetStopped | RunState::Queued => {
+            assert!(run.pending.is_empty() && !run.awaiting_model)
+        }
+        _ => {}
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(512))]
+
+    #[test]
+    fn no_event_order_breaks_the_invariants(events in prop::collection::vec(arbitrary_event(), 0..40)) {
+        let cfg = config();
+        let mut current = run();
+        for event in events {
+            let was_terminal = current.state.is_terminal();
+            let before = current.state.clone();
+            match step(current.clone(), event, &cfg) {
+                Ok(stepped) => {
+                    if was_terminal {
+                        prop_assert_eq!(&stepped.run.state, &before);
+                    }
+                    check_invariants(&stepped.run);
+                    current = stepped.run;
+                }
+                Err(_) => {
+                    // A refused event must leave the caller's run untouched; the driver keeps its own copy.
+                    check_invariants(&current);
+                }
+            }
+        }
+    }
+}

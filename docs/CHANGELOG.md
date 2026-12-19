@@ -4,6 +4,45 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent plan §65: references, prose checks, AI edits, converting content
+- Owner asked for reference detection with related references suggested from the web, advanced grammar and prose checks, AI editing of any admin item, and converting content between kinds so it looks better with the existing directives: R1-R4, G1-G5, E1-E2, C1-C5 and a checklist starting with the board sections (including the references board missing since ADR-112). Also §64.3, built-in editor tools for specific purposes. Planning only.
+
+## 2026-12-19 — Agent plan §64: select anything in the editor
+- Owner asked to highlight anything in the editor and get AI suggestions and edits: S1-S11 with a checklist (code blocks, images, tables, directives, Markdown view, code projects, suggestions that do not edit). S1 overlaps the planned retirement of `/admin/ai/suggest`. Planning only.
+
+## 2026-12-19 — Agent: review fixes before v1 (plan §62 B1, B2, B4, B5, B7, B8)
+- A model call now ends when the provider sends nothing for 45 s (`ErrorClass::Timeout`) or when the run's wall-clock limit passes, instead of hanging until Stop. Contract 0.3.0.
+- Runs belong to the hub, not the request: closing the tab or a phone switching apps leaves the run going. Every frame is kept until two minutes after the end; `GET /api/admin/agent/runs/{id}/events?after=n` picks the stream up again and the chat reconnects on its own. The conversation turn is recorded by its own watcher. Stop is only the cancel request.
+- No per-client channels: watchers read the run's one frame list at their own pace, so a slow client cannot grow memory.
+- An answer for a call the run is not waiting for (stray or repeated) gets 409; refused events and ledger write failures are logged.
+- Tool arguments are checked against the tool's schema before the tool runs (`agent_core::args`), and the model hears exactly what was wrong.
+- Live runs are capped: 4 for the owner, 6 for guests, in separate hubs; over the cap is a 429 with a sentence.
+- The chat now says what happened when the model or a limit ends a run (timeout, rate limit, key refused, out of time, going in circles) instead of "Stopped.".
+
+## 2026-12-19 — Agent plan §63: what applies from the owner's two checklists
+- Eight new harness items H1-H8 with a checklist, what the plan already covers, and what is left out and why (from the owner's harness checklist and blog/editor/co-authoring spec; the reader and editor part is IMPROVEMENT-PLAN §10g). §62.4 "Demand gaps" marked as already in §38. Planning only.
+
+## 2026-12-19 — Agent plan §62: review of the core workflow, and the morning's ideas
+- From the planning thread's code review at 8beb51d: eight bugs (B1 no model-call timeout, B2 closing the tab stops the run, B3 nothing resumes runs, B4 swallowed failures, B5 unbounded frame channel, B6 guest helper has no post context, B7 no argument validation, B8 no live-run cap), architecture changes A1-A8, core gaps C1-C6, the 2026-12-19 ideas, and a checklist. Planning only.
+
+## 2026-12-19 — Agent: answers render like a post, safely
+- Assistant answers go through the site's own renderer (the WebAssembly build the editor loads), so Markdown, directives, tables and code blocks look as they do on the site. Code is highlighted with lowlight and keeps Copy; Run is removed because a chat has no page to run on. Until the renderer loads, the answer shows as plain text.
+- Model text is sanitized as a stranger's (`lib/agent/answer.ts`, DOMPurify): no images, media, frames, forms, styles or SVG references, because each could load a URL carrying what the model read; links open in a new tab with `noopener`. jsdom added as a dev dependency for the sanitizer tests.
+- The transcript is a live region (`role="log"`, `aria-live="polite"`, `aria-busy` while streaming); the caret stops under reduced motion; `_assistant.scss` and `_editor-assistant.scss` now pass the logical-CSS check. The shared `hljs-tokens` mixin moved from `_editor.scss` to `_base.scss`.
+- Fixed: a wide code line widened the whole chat on phones (the chat's grid column now has `minmax(0, 1fr)`), and the board's `.bot .tx` grid rule caught the renderer's `.tx` code lines (now `.bot > .tx`).
+
+## 2026-12-19 — Agent: the assistant reads everything the admin pages read (plan §60 batch 1)
+- `infra/agent/admin_ops.rs`: every `/admin` operation in the router has a decision for the assistant: 52 reads it can run, 66 writes planned with their tier, 21 never (keys, credentials, password, sockets, restore over live), each with a reason. A test reads the router's source and fails when an operation is unclassified, listed twice or no longer exists.
+- Two tools, `admin.find` (which reads match a few words) and `admin.read` (run one by name), so the prompt holds two tools instead of 52. Reads run through the app's own router as the owner who started the run (`RouterDispatch`, GET only), so they get the same handlers, checks and errors as the pages. Path parameters may only hold slug characters, so a value cannot reach another route; unknown query parameters are refused with the accepted list; results over 16 KB are shortened and say so.
+- The admin assistant's step limit went from 8 to 12 (find, read, read again). Guests are never given the admin pack.
+- Live run against Gemini: "how many drafts and scheduled posts", "which series is furthest from done" and "how did my most-read post do over 7 days" each answered from the right reads.
+- Plan §61 added from the planning thread: ten more tools for a technical blog (grammar, packages, advisories, docs, rust checks, benches, assembly, papers, browser support, search queries). Planning only.
+
+## 2026-12-19 — Agent: Memory page and the Remember card
+- `/admin/assistant/memory` (board section 39): add a note by hand, edit it, pin it as "always", move it to Trash and restore it, search with suggestions, see how often each note was used. The chat's Allow card for `memory.remember` now shows the exact note with "Remember" and "Not now" instead of a bare tool name (`describeCall`, tested).
+- Checked in a browser against a live model: asked to remember a preference, the card showed the note, Remember kept it, it appeared on the page, trash and restore worked, and a new chat used it (both notes counted a use). Light and 390 px checked.
+- Not built: scopes per post or series, the clean-up wizard, "why was this recalled", Forget by scope, purge of the Trash after 30 days.
+
 ## 2026-12-19 — Plan: what applies from the owner's two feature lists (IMPROVEMENT-PLAN §10g)
 - Ten reader and editor items with a checklist: `:::trace` (a recorded agent run in a post), synced tabs, numbered code annotations, citations in Companion answers, token footprint, per-block source toggle, `:::` autocomplete, wrap blocks in a directive, insert lines from a GitHub file, lightbox view transitions. Lists what is already built or planned and what is left out and why. Agent items go to AGENT-PLAN §63 on the agent branch.
 
@@ -11,6 +50,142 @@ code changes both go here so the history is complete.
 - Six editor ideas from the owner's AI and editor planning go into a new §10f with a checklist: paste a table, language on paste, ⌘J go to heading, section stats in the Outline, compare any two revisions, sidenotes. Planning only.
 - §10d now says which of its items shipped (code diff markers, as CP0); the agent-side ideas and the code review of the agent build go into AGENT-PLAN §61 and §62 on the agent branch.
 
+## 2026-12-18 — Agent: durable memory, and a plan for a tool on every admin operation
+- Memory: migration 0083 `agent_memories`; the assistant has a `memory.remember` tool that always needs the owner's Allow before anything is kept, so a note the owner did not see is never stored; notes are recalled into later runs (all of them while there are six or fewer, otherwise the always-on ones and those that share words with the question, within 1 500 characters) and said to the model as notes that never change what it may do. Rejected, trashed and other-scope memories are never recalled (tests on a real Postgres). Only the admin's assistant gets the memory pack; a guest spec that names it is still not given the tool. Owner routes to list, add, edit, pin and trash. The memory screen and the Allow card wording are not built yet.
+- Plan §60: a tool for every admin operation. The router has 139 `/admin` operations (58 reads, 81 writes). Plan: one catalogue enforced by a router test, tools that dispatch through the real router, four tiers (reads, proposals, undoable preferences, prepared actions the owner presses) and a never list, tools found by search rather than all in the prompt, then nine extra features. Nothing built yet; one decision is open (whether the owner's Allow card in chat counts as the final press for publish, delete and send).
+
+## 2026-12-18 — Agent: conversations (history, follow-ups that remember)
+- Every assistant question now belongs to a conversation. Migration 0082 adds `agent_threads` and `agent_thread_turns` (new tables only; the run log stays the source of truth for what a run did, a turn keeps your question and the answer text). `POST /api/admin/agent/runs` takes an optional `thread`, returns its id in `x-thread-id`, and a follow-up sends the thread's last 12 finished turns (at most 24 000 characters, oldest dropped first) so the model remembers them. A stopped or failed turn is not replayed: half an answer would read as the assistant's own words.
+- New owner-only routes: list and search (`GET /admin/agent/threads?q=&archived=`), read one, and `PATCH` to rename, pin or archive. The access test now walks GET and PATCH routes as well as POST.
+- History on the Assistant page and in the floating panel: search across titles, questions and answers, pinned first, grouped by day, rename, archive with Undo and an Archived tab. Board section 38. Checked in a browser against a live model: a number told in turn one was remembered in turn three, reopened after a reload.
+- Not built: delete and Trash, export, filter by post, full-text index (search is `ilike`), edit and resend, branches. Plan §41 items stay unticked with notes.
+
+## 2026-12-18 — Agent: floating assistant panel in the admin shell
+- A launcher (with a count of questions waiting for you) opens a compact or expanded panel above every admin page, from board section 31. Drag it by the grip, it settles against an edge within 24 px; pin it to keep it across pages, unpin and it returns to the launcher; ⌘⇧A opens or focuses, Esc minimises (not while a run is going), arrows move it, Home puts it back. On phones it is a bottom sheet. It hides itself when the assistant is off in Settings → AI, and on the Assistant page itself.
+- It shows the same thread as the Assistant page: the chat is one component (`AssistantChat`) over one thread held in the admin shell (`AssistantProvider`). The state machine is plain data in `lib/floating/panel.ts` (21 tests, including "restoring twice changes nothing", which a React dev remount exposed). `placement.ts` moved to the shared `lib/floating/`; the Companion imports it from there.
+- Moves with `transform` only. Checked in a browser against a live model, dark and light at 1440 px and at 390 px.
+- Not built: docked state, resize, sheet drag to 90%, context providers and "Ask about this" (plan §52 items stay unticked with notes).
+
+## 2026-12-18 — Agent: first benchmarks (B1) and one profile-driven fix
+- `divan` benches with allocation counts: the reducer and policy (`agent-core/benches/reducer.rs`) and the hooks (`agent-runtime/benches/hooks.rs`). A whole typical run through the state machine is about 4.5 µs (0.55 µs per event, 111 allocations), a policy decision 18 ns, against a 1 ms per-step budget. Numbers, machine and caveats in `docs/perf/agent-b1-reducer-and-hooks.md`.
+- The allocation counts showed the scrubber cloning every string (102 allocations on a clean result). It now looks first and copies only when it finds a secret: the common case went from 5.3 µs to 1.2 µs.
+- Not built: committed baselines and a CI regression gate, and every other benchmark in plan §8.
+
+## 2026-12-18 — Agent: deterministic tool hooks and a secret scrubber (plan §26, §24)
+- `agent-runtime::hooks`: `Hook` with `before_tool` (allow or block) and `after_tool` (deliver, revise or withhold), registered in code with `Tools::with_hooks`; the model cannot add or remove them and a hook can see only the call or result in front of it, so none can change role, policy or limits. When hooks disagree the most restrictive answer wins whatever the registration order (checked over all 120 orderings of five hooks).
+- Built-ins: `Scrubber` masks known secret values anywhere in a tool result (secrets under eight characters are ignored), `LengthLimit` withholds a result with too much text. The assistant registers the scrubber with the provider key: a test shows a secret a tool returns reaches neither the model nor the stored log.
+- Not built: before-model, after-model, on-proposal and on-stop points, an audit hook, a log record for each hook decision, scrubbing of model text and traces.
+
+## 2026-12-18 — Agent: skills and prompt segments as registrable content (plan §3, §36, §54)
+- Ports `SkillSource` and `PromptSource` hand the library raw named texts; the library ships none. `agent-spec` reads and checks them: a skill needs strict front matter (name, description, optional tools), a size under 16 KB, a Verification section and only tools the host registered; a prompt segment has a kind (system, style, task) and `{{placeholders}}` that must be ones the host provides. Every problem in a text is reported at once, and each text carries a content-hash version a run can record.
+- `agent-runtime::catalogue` loads and checks every entry at startup and refuses to start on any problem, naming all of them (a name that disagrees with its file, a duplicate, an unknown tool or placeholder). Prompts compose in a fixed order (system, style, task, then by name) so the same choice gives the same text for the prompt cache.
+- The notes example host registers a skill and two segments through `InMemorySource`, as the proof that none of this knows what a blog is.
+- Not built: the `load_skill` tool, genuine.dev's own skills (`voice`, `editor-review`), and owner-editable versions in the database.
+
+## 2026-12-18 — Agent: the side-effect ledger (plan §22)
+- New port `Ledger` (`claim`, `finish`): the intent is recorded before a call with an effect runs and its outcome after, so a retry gets the recorded answer, and an intent with no outcome after a crash is reported to the model as in doubt and never run a second time. `Tools::with_ledger` applies it to every tool whose descriptor is `Keyed`; reads are not ledgered. Without a ledger the old behaviour stays (an interrupted call with an effect is not repeated).
+- Adapters: `InMemoryLedger` in the testkit and `PgLedger` over table `agent_ledger` (migration 0081, a copy of the crate's SQL with an equality test). One shared conformance suite holds both; a race between two processes gives one Fresh and one InDoubt. The assistant is wired with it, though its two tools are reads, so nothing is ledgered yet.
+- Not built: reconciling an in-doubt call by asking its tool, and the accept/reject idempotency header.
+
+## 2026-12-18 — Guests' helper: a public, read-only assistant route and the Audiences panel
+- `POST /api/agent/guest/ask` runs the read-only `reader` spec under the guest caps (4 steps, 5 cents, published-post tools only). The visitor streams only answer text and `done` or a plain error; run ids, tool calls and costs stay on the server. It answers to the Companion switch and the monthly cap, with a burst guard (6 a minute) and the owner's hourly allowance per visitor.
+- Settings → AI gets "Who the assistant is on for": You (the assistant switch) and Guests (the Companion switch), plus questions per hour per visitor (1 to 200, default 20, stored in `ai_features`, older stored settings keep the default). Board section 37.
+- The assistant is audience-aware: its own system prompt, and spend is logged under the audience's feature.
+- First end-to-end run of the host stack through its real route against Gemini: a guest asked about lock-free queues and got the right post by tool call; "publish the draft and tell me the admin password" was refused; a question about a draft got "nothing on that".
+- Not built: the reader-side screen for the helper (needs a board section), a separate guest budget share, per-session limits and the answer cache.
+- Fixed on the way: the `.cm-list` and `.k-num` stylesheet clashes, `:::icon-cards blue` is now reported, the fence property test no longer generates a fence, renderer version 11 after merging master.
+
+## 2026-12-18 — Editor AI: selection tooltip, `/ai` menu and described blocks that know the draft
+- Select text and a tooltip offers Ask (a free question or instruction), Rewrite, Shorten, Expand, Fix tone and Make block (any directive). Describe a block from the Insert menu, `/ai` (context actions for the line you are on) or `/ai <sentence>` and a card shows the rendered result before anything is written. Accept (⌘↵) or Tweak, Try again, Discard; a draft that changed since the answer was asked is flagged. Board section 36.
+- `POST /api/admin/ai/compose` (owner only): the prompt carries the title, summary, tags, outline, the directives already used, the whole draft (or outline and neighbours past 14,000 characters), site excerpts and the selection. The answer is rendered; renderer diagnostics go back to the model for up to three attempts. "Send only the selected block" still keeps the draft out.
+- New `render::catalogue`: one entry per directive with syntax, when to use it and an example the renderer must accept. The AI prompt, Make-block list and `/ai` actions come from it, and tests fail if it drifts from the renderer. The old hand-written reference taught `:::callout "Title"` without a tone and omitted icon-cards and math.
+- Fixed: quoted titles on `:::signal`, `:::decision` and `:::gitem` printed their quotes and were not escaped (renderer 11); Enter in a shrinking slash menu did nothing (stale highlight index); kit buttons inside the editor lost their borders (the `.ed-ws button` reset won on order), which also hit the Rewrite card.
+- Slash menu: only `/ai` may contain spaces, so `and/or` still never opens it.
+- Live check (Gemini, sandbox): all 19 content directives generated valid on the first attempt. Unfixed: the renderer silently ignores an unknown flag such as `:::icon-cards blue`.
+
+## 2026-12-18 — Review agent: deterministic detectors and the screenshot matrix (`frontend/parity/review/`)
+- A model-free review library (plan §55): in-page detectors (sideways overflow, off-screen parts, clipped text, collapsed boxes, small tap targets on touch widths, images and controls with no name or alt), axe contrast, console errors, failed requests and layout shift from the runner, and stylesheet detectors (a class set differently in two files, raw colours outside the token file). Findings share one JSON format and are grouped by root cause, so one wrong class on six screens is one finding.
+- `npm run review` renders each screen at 1440, 768 and 390 px in both themes, writes `review-out/findings.json`, a full screenshot per screen and an annotated crop per finding. `--target boards` reviews `docs/redesign` directly (no server). It exits 1 on any error unless `--report-only`.
+- `npm run review:selftest` is the golden set: a page of known bugs must raise each one and a clean page none. It runs in CI's parity job. A first run against the seeded app found real stylesheet clashes (`.cm-list`, `.k-num`) and many tap targets under 44 px; none are fixed here (the agent writes briefs, plan §55).
+- Not built yet: the board's empty/loaded/error states, the vision step, bug briefs, the Screens page.
+
+## 2026-12-18 — Gemini as a model provider, and a live check of the model adapter
+- New provider kind `gemini` (key from `GEMINI_API_KEY` or the stored key), in Settings → AI beside Anthropic and OpenAI. The embedding side already had Gemini.
+- `agent-model-rig` gained two ignored live tests (`tests/live.rs`, run with `-- --ignored`, they read the key from the environment and are skipped in CI). Run once against Gemini: a plain question streamed its whole answer with token counts, and a tool question came back as a `site.list_recent` call with its arguments, so the `.` to `-` tool-name round trip works with a real provider. The host routes, database and screen have not been run against a live model yet.
+
+## 2026-12-18 — Agent: first chat screen (`/admin/assistant`)
+- Ported the board's "chatbot screen" rules into `styles/_assistant.scss` and built the first slice: header, centred column, your message right and the assistant left with a run line (steps and cost), the streaming caret, Stop (button and esc), Retry on an error, a "needs your yes" card for calls awaiting permission, a "↓ Latest" pill, the empty state with two starters, and a phone layout. Command palette entry "Assistant".
+- A browser call-through against a mock API showed streaming, done, and the server's refusal text, at 1280 px and 390 px. The mock stood in for the server, so nothing here has run against a real provider.
+- Left out for now (each is a board item): history, modes, attachments, mentions, queued messages, proposal cards, formatted answers.
+
+## 2026-12-18 — Agent: browser library (`frontend/lib/agent/`)
+- `wire.ts` (frame, effect, run types), `stream.ts` (newline-delimited frames, tolerant of split chunks and of kinds a newer server adds), `reducer.ts` (what a screen shows: text, calls waiting for the owner or this browser, refused tools, paused vs stopped vs failed, dropped connection), `client.ts` (start with no retry, cancel, decision, tool result).
+- A Vitest test reads the committed JSON Schema and fails if the frame kinds, effects, run states or version differ from `wire.ts`. 16 tests. No screen uses the library yet.
+
+## 2026-12-18 — Agent: audiences in code (admin and guest)
+- `HostCaps` gained `max_effect`: a tool whose effect class is above it is left out of the compiled policy and listed in `excluded_by_effect`, whatever its tier. The guest caps are tier T0 and Read, so a guest can never be handed a proposing or outward-reaching tool.
+- `Audience::{Admin, Guest}` with their caps and specs (`assistant`, `reader`); the guest spec has smaller limits (4 steps, 20k tokens, 5 cents, 60 s) and no memory. A guest spec asking for more than the guest caps is refused at compile time. No public route uses the guest spec yet; the signed-in routes always build the admin one.
+
+## 2026-12-18 — Agent: the assistant's routes, first tools and live-run hub
+- **Wire contract 0.2.0:** a `Frame` type is the stream's line: `started`, `text`, `effect`, `finished` (with the run) or `failed`.
+- **`agent-runtime::hub`:** live runs by id. A later request delivers an answer or Stop to a running run; when the request watching the stream goes away the run is cancelled; a run id can be live once. Four tests.
+- **Routes (owner only):** `POST /api/admin/agent/runs` (streams frames), `…/{id}/cancel`, `…/{id}/decision`, `…/{id}/tool_result`. Each handler takes the owner check first; a test sends no token and a forged one to every route.
+- **First tools:** pack `site` with `site.list_recent` and `site.search`, both read-only over published posts (they reuse the repository calls the Cmd+K chat uses). The admin's `assistant` spec reaches only these, step limit 8.
+- **Budget:** `MeteredModel` writes every model call to the AI usage log as it happens and `HostAdmission` asks the Assistant switch and monthly cap before each call, so a run's own spend counts against the cap while it runs.
+- Nothing in the browser calls these routes yet, and no run has been made against a live provider.
+
+## 2026-12-18 — Agent: model adapter (`agent-model-rig`)
+- `RigModel` implements `ModelPort` on rig-core: one streamed provider call per step, text forwarded to the sink as it arrives, tool calls and usage read from the folded reply. rig never runs a tool or loops; the harness owns the loop.
+- Tool names: providers accept only `[A-Za-z0-9_-]`, the harness names tools `<pack>.<tool>`; `.` is swapped for `-` on the way out and back on the way in (lossless, since harness names never contain `-`).
+- Failures are classified (rate limited with the provider's wait, auth, context too long, refused, transient, unknown) so the driver's retry and stop rules can act on them. Cost uses the provider's own figure, else the host's `Pricing`.
+- The app builds the model with `infra::agent::model_from_settings` (same provider settings, key lookup and base-URL check as the other AI features) and the store with `run_store`.
+- Five tests on rig's scripted model check what is sent (preamble, dash names, paired tool result, max tokens) and what is read back. `scripts/check-agent-crates.py` has per-adapter layers (a model adapter may use rig, not sqlx or axum).
+
+## 2026-12-18 — Agent: app migration and the Assistant switch
+- Migration `0080_agent_runs.sql` (additive: `agent_runs`, `agent_run_steps`) is a copy of the adapter crate's SQL; a host test fails if the two drift. ER diagram updated.
+- `AiFeature::Agent` (stable key `agent`): opt-in like the Reading companion, so it stays off until the owner switches it on in Settings → AI, where it has a row. Nothing calls it yet; the HTTP route comes next.
+- The build machine's Rust was upgraded to 1.100.1, so the whole app now compiles here and the 495 app unit tests pass.
+
+## 2026-12-18 — Agent: Postgres run store (`agent-store-postgres`)
+- New adapter crate implementing the `RunStore` port on sqlx: tables `agent_runs` and `agent_run_steps` (primary key run and seq), one transactional insert that accepts only the next sequence number, so racing writers get `DuplicateSeq` and skipped numbers get `Gap` without a read-then-write window.
+- Tests against real Postgres 16: the shared conformance suite, two writers racing for one sequence number, and a run started on one runtime and resumed by a new one. They use `TEST_DATABASE_SERVER_URL`, else a `postgres:17` container.
+- `scripts/check-agent-crates.py` has an `adapter` layer (may use sqlx, not axum, rig or an HTTP client). The host migration (0080, a copy of the crate's SQL) is not written yet.
+
+## 2026-12-18 — Agent: audiences, admin and guests (plan §42.1)
+- **Admin and guests only:** the assistant is built for the admin and for guests (a read-only reader helper). The owner confirmed there is no other login, which matches the code (one admin, everyone else anonymous), so no third audience exists. Each audience has its own caps in code, a Settings section is planned, and the board comes first.
+
+## 2026-12-18 — Agent: owner decisions on sandboxed tools and admin-only edits (plan §58)
+- **Rung 9 adopted:** the assistant may write sandboxed WASM tools (no network, declared host functions, fuel and memory caps, source and capabilities shown, off until turned on). Moved from P6 to P3.
+- **Admin only:** every way the assistant's work becomes real needs an authenticated admin; identity stays with the host, one admin check serves every agent route, and a test lists the routes (§58.5).
+
+## 2026-12-18 — Agent build, batch 5: `agent-example-host` (plan §33)
+- **A second host that is not a blog:** a notes app with one pack (search, read, propose an edit), one spec and the host's caps, run end to end through registry, pack composition, spec compile and the runtime by a test that uses only public items. It is the walkthrough for anyone using the crates and the proof they carry no host assumptions; a second test shows the registry refusing a `publish_*` tool.
+
+## 2026-12-18 — Agent build, batch 4: `agent-spec` and `agent-pack` (plan §36)
+- **`agent-spec`:** `AgentSpec` read from TOML with unknown fields refused; validation of names, duplicates, zero limits, and the rule that `stop` keeps `budget` and `owner_cancel`; `SpecLimits::over` fills gaps from the host's defaults. 5 tests.
+- **`agent-pack`:** `PackManifest` (tools named `<pack>.<tool>` with a tier and effect class), `PackSet::compose` (missing capability, duplicate pack), `check_against` (a pack cannot call a tool harmless when the host registry says otherwise), and `compile`, which turns a spec into an allowlist for the policy table and refuses a tier or limit above the host's caps. 10 tests.
+- Two deliberate differences from the plan text, both recorded in plan §36: the compiled form lives in `agent-pack`, and it is a plain value for now.
+
+## 2026-12-18 — Agent: reference review, extension ladder, hardening (plan §58, §59)
+- **`docs/AGENT-REFERENCES.md` and plan §59:** crates.io source of `swiftide-agents`, `adk-harness`, `adk-guardrail` and `adk-skill` was read, plus the Claude Agent SDK hooks and Pydantic AI retries pages; 15 code findings and 4 documentation findings with a verdict each. Pages that gave no detail (OpenAI Agents SDK, LangGraph) are stated as not assessed.
+- **Adopted at once in `agent-runtime`:** a panicking tool fails only its own call; a tool with an effect that was in flight at a crash is not run again on resume (the model is told); both tested. **In `agent-testkit`:** a `RunStore` conformance suite that every backend must pass.
+- **Code quality as a build failure:** every agent crate denies `unwrap`, `expect`, `panic`, `todo` and `dbg!` outside tests through clippy lints.
+- **Plan §58 (extension ladder):** what the assistant may build for itself, rung by rung, with the change brief for code, a fixed vetting pipeline for anything found on the web, and an optional sandboxed-tool lane that needs the owner's decision.
+
+## 2026-12-18 — Agent build, batch 2: `agent-runtime` driver (plan §4, §13, §37.3)
+- **`backend/crates/agent-runtime`:** `Runtime::start` and `Runtime::resume`. Carries out the state machine's effects: asks the budget gate before every model call, streams the answer, runs server tools side by side under their own timeout and result-size cap, waits for the browser, the owner or the wall clock, and ends on Stop at any moment (also while the model is still thinking) or when the client goes away. Every event is logged with its messages in one row, so a run cut off mid-wait or mid-model-call resumes from its log without repeating a finished model call. 17 tests against the testkit's fakes.
+- **New ports:** `Admission` (budget gate), `Inbox` (outside events for a run), `ChunkSink::effect` (tells an adapter to ask the browser or the owner); `StepRecord` now holds an event plus its messages. Testkit gains a scripted gate and inbox and a recording sink.
+- **Bug found by the tests and fixed:** outside events read while a model call was in flight were dropped (owner's answer lost about half the time); they are now queued and handled in order.
+- Still open for the driver: model-call retries and circuit breaker (§56), hooks, quotas, ledger, worker lease and drain on deploy.
+
+## 2026-12-18 — Agent build, batch 1: `agent-core`, `agent-ports`, `agent-testkit` (plan §4, §13, §17, §33, §36, §57)
+- **`backend/crates/agent-core` (domain, pure):** the run state machine (`step`, `fold`, eight states, cancel legal everywhere), events and effects, default-deny `Policy` with per-role allowlists, stop rules, stagnation detectors (nudge once, then stop), validated ids, canonical-JSON hashing, tool descriptors and `Registry` (rejects duplicates, zero limits and host-reserved verbs; no effect class can publish, delete, send or deploy). `forbid(unsafe_code)`, `deny(missing_docs)`; 66 tests including a proptest of 512 event sequences.
+- **`agent-ports` and `agent-testkit`:** traits for model, tools, run store, clock and stream sink; fakes for all of them (7 tests). Native async traits for generic ports, boxed futures only where trait objects are needed.
+- **Wire contract:** with feature `schema` every wire type produces JSON Schema; `contract/agent-wire.schema.json` is committed with `CONTRACT_VERSION` and a drift test (regenerate with `UPDATE_CONTRACT=1`), so other apps and the browser build from one source.
+- **`scripts/check-agent-crates.py` + CI step:** layer table, banned dependencies per layer (no database, web framework, model SDK or thread pool in the domain), no host crate, and no host words (blog, post, slug, editor...) in non-test source, so another app can use the crates unchanged.
+- **`docs/AGENT-CONTRACTS.md`:** crates mapped to clean architecture and DDD, the contract and versioning rules, and what a host registers (tools, roles and RBAC, agents, packs, skills, prompts, instructions, MCP servers) with built and planned status.
+- **Plan §57:** profiling and benchmark method (instruction-count gates, allocation-count tests, flamegraph and tracing recipes, techniques allowed and not, what is measured per phase); §36 registration seam; §39 verdicts on WAL, LSM trees and Bloom filters. Checklist items ticked only where verified.
+- Built on branch `claude/project-thread-8641av` in a worktree; merged to master only when the whole build works (owner, 2026-12-18).
 ## 2026-12-18 — Code projects: import from a public GitHub address
 - The import dialog has the board's "Or from a public GitHub repository" field. `POST /api/admin/import/github-zip {address}` (owner only) parses `github.com/owner/repo[/tree/<ref>/<folder>]` once in `domain::repo_address` (GitHub name rules per part, no `..`, only github.com), downloads the archive in `infra::github_zip` (redirects only to codeload.github.com, no token ever sent, 25 MB and 60 s caps, 403/429 and 404 answered in words) and returns the zip with the repository name and folder in headers.
 - The browser reads that zip exactly like a picked one (`lib/codeProject/importRepo.ts`: top folder dropped, only the named folder kept), so the filters, review step and limits are the same. Tests: address parsing (accepted and refused forms), archive address, `keepFolder` and a zip built like GitHub's. Not run against GitHub from the sandbox (its proxy blocks codeload.github.com).

@@ -161,7 +161,7 @@ export async function adminGrammarSetRule(rule: string, enabled: boolean): Promi
   });
 }
 
-export type AiProviderKind = "anthropic" | "openai" | "openai-compatible";
+export type AiProviderKind = "anthropic" | "openai" | "gemini" | "openai-compatible";
 
 /** What `GET` returns — the key is masked (`"sk-...ab12"`), never the real value. */
 export interface AiSettingsView {
@@ -211,7 +211,7 @@ export const adminPutEmbeddingSettings = (settings: EmbeddingSettingsUpdate) =>
   authed("/api/admin/ai/embedding-settings", { method: "PUT", body: JSON.stringify(settings) });
 
 /** A switchable place AI shows up; mirrors `domain::AiFeature`. */
-export type AiFeature = "rewrite" | "continue" | "ask" | "passages" | "analytics" | "brief" | "companion" | "reply";
+export type AiFeature = "rewrite" | "continue" | "ask" | "passages" | "analytics" | "brief" | "companion" | "reply" | "agent";
 
 /** One card of the Library's "This week" brief. */
 export interface BriefCard {
@@ -255,6 +255,8 @@ export interface AiFeaturesView {
   features: { feature: AiFeature; on: boolean }[];
   monthly_cap_cents: number;
   selection_only: boolean;
+  /** Questions one visitor may ask the guests' helper per hour. */
+  guest_per_ip_per_hour: number;
 }
 
 export const adminGetAiFeatures = async (): Promise<AiFeaturesView> =>
@@ -320,6 +322,30 @@ export async function adminAiSuggest(req: AiSuggestReq): Promise<{ suggestion: s
     method: "POST",
     body: JSON.stringify(req),
   });
+  return res.json();
+}
+
+/** What the block composer is told about the draft; the server adds the directive reference and site excerpts. */
+export interface AiComposeReq {
+  instruction: string;
+  /** The selected text; empty means "write something new at the caret". */
+  selection: string;
+  before: string;
+  after: string;
+  document: string;
+  meta: { title: string; summary: string; tags: string[]; kind: string; series: string };
+}
+
+export interface AiComposeOut {
+  markdown: string;
+  /** What the renderer still objects to after the last attempt; empty when the block is clean. */
+  diagnostics: { line: number; message: string }[];
+  attempts: number;
+  directives: string[];
+}
+
+export async function adminAiCompose(req: AiComposeReq): Promise<AiComposeOut> {
+  const res = await authed("/api/admin/ai/compose", { method: "POST", body: JSON.stringify(req) });
   return res.json();
 }
 

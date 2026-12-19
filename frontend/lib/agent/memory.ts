@@ -1,0 +1,70 @@
+import { API } from "../api";
+import { getToken } from "../auth/session";
+import { AgentRefused } from "./client";
+import type { ToolCall } from "./wire";
+
+/** One thing the assistant has been asked to keep in mind. */
+export type MemoryItem = {
+  id: string;
+  body: string;
+  scope: "global" | "series" | "document";
+  scope_ref: string | null;
+  state: "proposed" | "approved" | "rejected";
+  always: boolean;
+  uses: number;
+  last_used_at: string | null;
+  trashed_at: string | null;
+  created_at: string;
+};
+
+/** The longest a memory may be; the server holds the same limit. */
+export const MAX_MEMORY_CHARS = 500;
+
+const headers = () => ({ "content-type": "application/json", authorization: `Bearer ${getToken() ?? ""}` });
+
+async function check(res: Response): Promise<Response> {
+  if (res.ok) return res;
+  const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+  throw new AgentRefused(res.status, body?.error ?? body?.message ?? "The memory couldn't be saved. Try again in a moment.");
+}
+
+export async function listMemories(query: string, trashed: boolean, signal?: AbortSignal): Promise<MemoryItem[]> {
+  const params = new URLSearchParams();
+  if (query.trim()) params.set("q", query.trim());
+  if (trashed) params.set("trashed", "true");
+  const res = await check(await fetch(`${API}/api/admin/agent/memories?${params}`, { headers: headers(), cache: "no-store", signal }));
+  return (await res.json()) as MemoryItem[];
+}
+
+export async function addMemory(body: string, always: boolean): Promise<void> {
+  await check(await fetch(`${API}/api/admin/agent/memories`, { method: "POST", headers: headers(), body: JSON.stringify({ body, always }) }));
+}
+
+export async function patchMemory(id: string, patch: { body?: string; always?: boolean; trashed?: boolean }): Promise<void> {
+  await check(await fetch(`${API}/api/admin/agent/memories/${id}`, { method: "PATCH", headers: headers(), body: JSON.stringify(patch) }));
+}
+
+/** What the owner is being asked to allow, in words, for the tools that have a sentence of their own. */
+export type CallDescription = { title: string; detail?: string; allow: string; refuse: string };
+
+export function describeCall(call: ToolCall): CallDescription {
+  if (call.tool === "memory.remember") {
+    const args = (call.args ?? {}) as { text?: unknown; always?: unknown };
+    const text = typeof args.text === "string" ? args.text.trim() : "";
+    return {
+      title: args.always === true ? "Remember this for every request" : "Remember this",
+      detail: text || undefined,
+      allow: "Remember",
+      refuse: "Not now",
+    };
+  }
+  return { title: "needs your yes", detail: call.tool, allow: "Allow", refuse: "Refuse" };
+}
+
+/** "3 uses · last used 2 days ago" for the memory list. */
+export function usage(item: Pick<MemoryItem, "uses" | "last_used_at">, now: Date): string {
+  if (item.uses === 0 || !item.last_used_at) return "not used yet";
+  const days = Math.floor((now.getTime() - new Date(item.last_used_at).getTime()) / 86_400_000);
+  const when = days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+  return `${item.uses} ${item.uses === 1 ? "use" : "uses"} · last ${when}`;
+}

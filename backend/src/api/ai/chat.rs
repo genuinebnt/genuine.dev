@@ -14,8 +14,8 @@ use time::format_description::well_known::Rfc3339;
 use uuid::Uuid;
 
 use super::{
-    DIRECTIVE_REFERENCE, MAX_CHAT_MESSAGE_LEN, MAX_DOCUMENT_LEN, MAX_TITLE_LEN, SourceRef,
-    check_ai_rate_limit, check_max_len, load, retrieve_context,
+    MAX_CHAT_MESSAGE_LEN, MAX_DOCUMENT_LEN, MAX_TITLE_LEN, SourceRef, check_ai_rate_limit,
+    check_max_len, directive_reference, load, retrieve_context,
 };
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
@@ -110,7 +110,7 @@ fn chat_system_prompt(site_context: &str, doc_context: Option<&DocContext>) -> S
             doc.body
         ));
     }
-    prompt.push_str(DIRECTIVE_REFERENCE);
+    prompt.push_str(directive_reference());
     prompt
 }
 

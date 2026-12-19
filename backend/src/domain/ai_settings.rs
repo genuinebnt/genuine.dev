@@ -18,6 +18,8 @@ pub enum AiProviderKind {
     Anthropic,
     #[serde(rename = "openai")]
     OpenAi,
+    #[serde(rename = "gemini")]
+    Gemini,
     /// Anything speaking the OpenAI chat-completions wire format at a custom
     /// `base_url` — a self-hosted model server, Groq, Together.ai, Ollama, etc.
     #[serde(rename = "openai-compatible")]
@@ -251,6 +253,10 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&AiProviderKind::OpenAi).unwrap(),
             "\"openai\""
+        );
+        assert_eq!(
+            serde_json::to_string(&AiProviderKind::Gemini).unwrap(),
+            "\"gemini\""
         );
         assert_eq!(
             serde_json::to_string(&AiProviderKind::OpenAiCompatible).unwrap(),

@@ -61,6 +61,13 @@ export const FEATURE_COPY: Record<
     readersSee: false,
     usageLabel: "Reply drafts",
   },
+  agent: {
+    title: "Assistant",
+    detail: "Runs that read, propose and prepare for you to apply; it never publishes, deletes or sends. Off until you switch it on; it spends from the cap below.",
+    where: "admin · every page",
+    readersSee: false,
+    usageLabel: "Assistant",
+  },
 };
 
 /** Dollars as the Usage panel shows them: cents under a dollar, two decimals above. */
@@ -82,4 +89,15 @@ export function testFailureReason(error: unknown): string {
     if (error.status === 401) return "You are signed out. Sign in again and retry.";
   }
   return "Couldn't reach the provider. Check the key, the model name and, for a compatible server, the base URL.";
+}
+
+/** The most questions an hour the server accepts for one visitor of the guests' helper. */
+export const MAX_GUEST_PER_HOUR = 200;
+
+/** The hourly allowance typed into the Guests row: a whole number from 1 to the maximum, or null. */
+export function parseGuestPerHour(text: string): number | null {
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  return value >= 1 && value <= MAX_GUEST_PER_HOUR ? value : null;
 }

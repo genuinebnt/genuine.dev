@@ -62,3 +62,17 @@ main.frame-main { width: 100%; max-width: var(--page-w-index); margin-inline: au
 
 // Board's `.cap` (folio.css): the plain mono caption. Scoped variants (`.wri-cap`, editor, settings) set their own weight.
 .cap { font: 400 var(--fs-cap) var(--mono); color: var(--dim); }
+
+// Code highlighted in the browser with lowlight (highlight.js classes): the editor's code block, the code project area and
+// the assistant's answers share these colours.
+@mixin hljs-tokens {
+  .hljs-comment, .hljs-quote { color: var(--dim); font-style: italic; }
+  .hljs-string, .hljs-regexp { color: var(--grn); }
+  .hljs-number, .hljs-literal, .hljs-symbol { color: var(--warn); }
+  .hljs-keyword, .hljs-meta .hljs-keyword, .hljs-selector-tag { color: var(--vio); }
+  .hljs-title, .hljs-title.function_, .hljs-built_in, .hljs-type, .hljs-title.class_ { color: var(--fnc); }
+  .hljs-variable, .hljs-attr, .hljs-params { color: var(--fnc); }
+  .hljs-punctuation, .hljs-operator { color: var(--mut); }
+  .hljs-deletion { color: var(--bad); }
+  .hljs-addition { color: var(--grn); }
+}

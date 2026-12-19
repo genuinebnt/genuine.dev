@@ -126,6 +126,11 @@ export function loadRenderer(): Promise<Renderer> {
   return loading;
 }
 
+/** The renderer if it has loaded already, for screens that show plain text until it has. */
+export function rendererIfLoaded(): Renderer | null {
+  return loaded;
+}
+
 /** The renderer once `loadRenderer` has finished. The editor mounts only after that, so its
  *  NodeViews can render synchronously. */
 export function loadedRenderer(): Renderer {

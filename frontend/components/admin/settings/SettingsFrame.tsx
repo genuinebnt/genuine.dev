@@ -44,6 +44,7 @@ const SECTIONS: SectionDef[] = [
 const PROVIDER_LABEL: Record<AiProviderKind, string> = {
   anthropic: "Anthropic",
   openai: "OpenAI",
+  gemini: "Gemini",
   "openai-compatible": "Compatible",
 };
 

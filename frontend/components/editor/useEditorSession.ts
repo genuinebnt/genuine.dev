@@ -19,6 +19,7 @@ import {
 import type { AiDocContext, LinkState } from "../../lib/admin/client";
 import type { AdminItem, EditDoc } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
+import { useComposer } from "./useComposer";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
 import { buildDocMetadata, fieldsFromDoc, seriesFromFields, toList, type EditorFields } from "../../lib/editor/formState";
@@ -474,6 +475,7 @@ export function useEditorSession(initial: EditDoc) {
     (error: unknown) => notify({ icon: "✦", tone: "var(--bad)", text: "AI request failed", detail: aiErrorMessage(error) }),
     [notify],
   );
+  const composer = useComposer({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
   /** The inline content of a Markdown answer, for replacing text inside a paragraph. */
   const inlineFrom = useCallback(
     (answer: string): JSONContent[] => {
@@ -601,6 +603,7 @@ export function useEditorSession(initial: EditDoc) {
     unpublish,
     createStub,
     ask,
+    composer,
     aiFailed,
     inlineFrom,
     chat,

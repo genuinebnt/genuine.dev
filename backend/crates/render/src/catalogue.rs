@@ -1,0 +1,435 @@
+//! What each `:::` directive is for and how it is written, as data.
+//!
+//! The renderer's `match` in `html.rs` decides what a directive does; this catalogue says what a
+//! *writer* (a person at the slash menu, or the AI composer) needs to know about it: a summary, when
+//! to reach for it, the exact syntax and a real example. Tests keep it honest in both directions:
+//! every example renders with no diagnostics, and every name the renderer accepts has an entry, so
+//! the AI's directive reference can no longer drift from what the renderer understands. It is the
+//! first step of the plan's directive registry (docs/AGENT-PLAN.md §34.0); the renderer does not
+//! yet dispatch from it.
+
+/// Where a directive makes sense.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Scope {
+    /// Any post, wiki chapter or note.
+    Content,
+    /// Built for one page (the home page, `/now`, `/uses`); the composer never offers these in a post.
+    Page,
+}
+
+/// One directive as a writer sees it.
+#[derive(Debug, Clone, Copy)]
+pub struct DirectiveSpec {
+    pub name: &'static str,
+    /// Other names the renderer accepts for the same block.
+    pub aliases: &'static [&'static str],
+    pub scope: Scope,
+    pub summary: &'static str,
+    pub when_to_use: &'static str,
+    /// The written form, with the argument and body rules a writer needs.
+    pub syntax: &'static str,
+    /// Child directives this one understands (each is written inside it, never on its own).
+    pub children: &'static [&'static str],
+    /// A valid snippet: documentation, few-shot for the model and test input in one.
+    pub example: &'static str,
+}
+
+/// Every directive the renderer accepts at the top level, plus the children they own.
+pub const DIRECTIVES: &[DirectiveSpec] = &[
+    DirectiveSpec {
+        name: "callout",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A highlighted box with a title, tinted by a tone.",
+        when_to_use: "A warning, tip or aside the reader must not miss. Not for ordinary emphasis.",
+        syntax: "`:::callout [tone] \"Title\"`, tone is one of note, info, tip, warn, danger, success (default warn). Body is Markdown.",
+        children: &[],
+        example: ":::callout warn \"Heads up\"\nSomething worth flagging.\n:::",
+    },
+    DirectiveSpec {
+        name: "aside",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A short note in a character's voice, with an emoji avatar.",
+        when_to_use: "A personal aside or joke that would break the flow of the paragraph.",
+        syntax: "`:::aside <emoji> \"Name\"`. Body is Markdown.",
+        children: &[],
+        example: ":::aside 🦀 \"Ferris\"\nA personal note, in a character's voice.\n:::",
+    },
+    DirectiveSpec {
+        name: "quote",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A pull quote with an attribution.",
+        when_to_use: "A real quotation worth setting apart, with its source.",
+        syntax: "`:::quote \"Author — Source, year\"`. Body is the quoted text (Markdown).",
+        children: &[],
+        example: ":::quote \"Ada Lovelace — Notes, 1843\"\nThe Analytical Engine weaves algebraic patterns.\n:::",
+    },
+    DirectiveSpec {
+        name: "details",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A section collapsed until the reader opens it.",
+        when_to_use: "A solution, spoiler or long aside the reader can skip.",
+        syntax: "`:::details \"Summary line\"`. Body is Markdown.",
+        children: &[],
+        example: ":::details \"Show the solution\"\nThe hidden content goes here.\n:::",
+    },
+    DirectiveSpec {
+        name: "section",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A small label above a group of blocks.",
+        when_to_use: "Naming a run of blocks without making it a heading.",
+        syntax: "`:::section label text` (no quotes), then a closing `:::` on the next line. No body.",
+        children: &[],
+        example: ":::section system architecture\n:::",
+    },
+    DirectiveSpec {
+        name: "diagram",
+        aliases: &["svg"],
+        scope: Scope::Content,
+        summary: "A hand-drawn inline SVG in the site's colours.",
+        when_to_use: "A small static figure: boxes and arrows, a data layout. For anything graph-shaped prefer mermaid.",
+        syntax: "`:::diagram`, body is one `<svg viewBox=\"0 0 W H\" xmlns=\"http://www.w3.org/2000/svg\">`. Use theme variables (`var(--acc)`, `var(--acc-bg)`, `var(--fnc)`, `var(--fnc-bg)`, `var(--dim)`, `var(--mono)`), never raw hex colours. No blank lines inside the SVG.",
+        children: &[],
+        example: ":::diagram\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <text x=\"80\" y=\"65\" text-anchor=\"middle\" fill=\"var(--acc)\" font-family=\"var(--mono)\" font-size=\"12\">source</text>\n  <line x1=\"140\" y1=\"60\" x2=\"178\" y2=\"60\" stroke=\"var(--dim)\" stroke-width=\"1.5\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n  <text x=\"240\" y=\"65\" text-anchor=\"middle\" fill=\"var(--fnc)\" font-family=\"var(--mono)\" font-size=\"12\">output</text>\n</svg>\n:::",
+    },
+    DirectiveSpec {
+        name: "diagram-sequence",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A diagram the reader steps through (Back, Next, Play).",
+        when_to_use: "A process that is clearer one stage at a time: an algorithm, a request path, a state change.",
+        syntax: "`:::diagram-sequence [wide]` containing one or more `:::step \"Caption\"` children, each with its own `<svg>` (same rules as diagram). Repeat the unchanged parts of the figure in every step.",
+        children: &["step"],
+        example: ":::diagram-sequence\n:::step \"Step 1\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n</svg>\n:::\n:::step \"Step 2\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n</svg>\n:::\n:::",
+    },
+    DirectiveSpec {
+        name: "mermaid",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A graph, flowchart or sequence diagram written as Mermaid text.",
+        when_to_use: "Flows, dependencies, state machines, sequence diagrams: anything that is nodes and edges.",
+        syntax: "`:::mermaid`, body is any valid Mermaid source (no code fence inside).",
+        children: &[],
+        example: ":::mermaid\ngraph TD\n  A[Client] --> B[Gateway]\n  B --> C[Service]\n:::",
+    },
+    DirectiveSpec {
+        name: "math",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A display equation in LaTeX.",
+        when_to_use: "A formula that deserves its own line.",
+        syntax: "`:::math`, body is LaTeX without `$` delimiters.",
+        children: &[],
+        example: ":::math\ne^{i\\pi} + 1 = 0\n:::",
+    },
+    DirectiveSpec {
+        name: "timeline",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "Dated entries down a vertical line, newest first.",
+        when_to_use: "A history, release notes or a project's milestones.",
+        syntax: "`:::timeline`, one entry per line: `YEAR Title — description` (an em dash). Richer form with pipes: `YEAR | Title | Description | icon | current`. The first entry is marked current unless another line says `current`. Icons: see icon-cards.",
+        children: &[],
+        example: ":::timeline\n2026 Milestone — what happened.\n2025 Earlier — the year before.\n:::",
+    },
+    DirectiveSpec {
+        name: "tabs",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "Tabs, each holding concept cards.",
+        when_to_use: "Alternatives of the same thing (per language, per approach) or a concept split into facets.",
+        syntax: "`:::tabs` containing `:::tab \"Label\"` children, each containing `:::concept <domain> \"Name\"` cards. Domain is one short word (dist, micro, rust, perf have colours). Concept body is plain text.",
+        children: &["tab", "concept"],
+        example: ":::tabs\n:::tab \"Tab label\"\n:::concept micro \"Concept name\"\nThe explanation.\n:::\n:::\n:::",
+    },
+    DirectiveSpec {
+        name: "accordion",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A numbered phase that opens to its decisions.",
+        when_to_use: "A build or migration in phases, each with the decisions and reasons behind it.",
+        syntax: "`:::accordion N \"Phase title\" \"subtitle\" [color] [open]` (N is a number; `open` starts it expanded) containing `:::decision Title` children (title is bare text, no quotes). Decision body is plain text.",
+        children: &["decision"],
+        example: ":::accordion 1 \"Phase title\" \"subtitle\"\n:::decision Decision\nThe reasoning.\n:::\n:::",
+    },
+    DirectiveSpec {
+        name: "signals",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A grid of design decisions with the reason for each.",
+        when_to_use: "Several decisions that each deserve a title and one or two sentences of why.",
+        syntax: "`:::signals` containing `:::signal Title` children (title is bare text, no quotes). Signal body is plain text.",
+        children: &["signal"],
+        example: ":::signals\n:::signal Decision\nWhy it was made.\n:::\n:::",
+    },
+    DirectiveSpec {
+        name: "grid",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A coverage grid of short item and description pairs.",
+        when_to_use: "Components or services and what each does, in a line or two each.",
+        syntax: "`:::grid` containing `:::gitem Name` children (name is bare text, no quotes). Item body is plain text.",
+        children: &["gitem"],
+        example: ":::grid\n:::gitem Component\nWhat it does.\n:::\n:::",
+    },
+    DirectiveSpec {
+        name: "cards",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A grid of cards, one per service or bounded context.",
+        when_to_use: "Parts of a system with an owner, a responsibility and a few tags.",
+        syntax: "`:::cards` containing `:::card <color> \"Name\" \"owns: responsibility\"` children. Color is blue, teal, green, purple, amber or pink. In the body, lines starting with `-` become tags; other lines become the description.",
+        children: &["card"],
+        example: ":::cards\n:::card blue \"service-name\" \"owns: responsibility\"\n- pattern\nA sentence describing the service.\n:::\n:::",
+    },
+    DirectiveSpec {
+        name: "matrix",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A comparison or communication table.",
+        when_to_use: "Options against criteria, or who talks to whom, as a table with a framed look.",
+        syntax: "`:::matrix`, body is a Markdown table with a header row and a `|---|` separator.",
+        children: &[],
+        example: ":::matrix\n| From → To | Protocol | Notes |\n|---|---|---|\n| a → b | gRPC | note |\n:::",
+    },
+    DirectiveSpec {
+        name: "stack",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A grid of tools and the job each does.",
+        when_to_use: "The crates, libraries or services a project uses.",
+        syntax: "`:::stack`, one `name | role` per line.",
+        children: &[],
+        example: ":::stack\naxum | HTTP API\ntokio | async runtime\nsqlx | Postgres\n:::",
+    },
+    DirectiveSpec {
+        name: "meta-pills",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "Small label and value pills.",
+        when_to_use: "A few facts at a glance (language, status, version).",
+        syntax: "`:::meta-pills`, one `Label | Value` per line.",
+        children: &[],
+        example: ":::meta-pills\nLanguage | Rust\nStatus | shipping\n:::",
+    },
+    DirectiveSpec {
+        name: "icon-cards",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A stack of cards, each with an icon, a title and a description.",
+        when_to_use: "A short list of equal-weight items that each deserve an icon (principles, areas, links).",
+        syntax: "`:::icon-cards [accent]`, one `icon | Title | Description` per line. Icon is one of home, work, layers, book, shield, terminal, flag, star, chip, network, clock. `accent` tints the icons.",
+        children: &[],
+        example: ":::icon-cards\nshield | Safe by default | Nothing publishes without the owner.\nchip | Fast | Rendering is native.\n:::",
+    },
+    DirectiveSpec {
+        name: "eyebrow",
+        aliases: &[],
+        scope: Scope::Page,
+        summary: "A small uppercase line above a heading.",
+        when_to_use: "Page-level framing on built pages.",
+        syntax: "`:::eyebrow text`, then a closing `:::`. No body.",
+        children: &[],
+        example: ":::eyebrow currently\n:::",
+    },
+    DirectiveSpec {
+        name: "uses-section",
+        aliases: &[],
+        scope: Scope::Page,
+        summary: "A gear list group for the /uses page.",
+        when_to_use: "Only on the /uses page.",
+        syntax: "`:::uses-section [colour] Title`, one `Name | Description | tag` per line.",
+        children: &[],
+        example: ":::uses-section Languages\nRust | Systems and services | daily\n:::",
+    },
+    DirectiveSpec {
+        name: "now-status",
+        aliases: &[],
+        scope: Scope::Page,
+        summary: "Two-up status cards for /now.",
+        when_to_use: "Only on the /now page.",
+        syntax: "`:::now-status`, one `label | value | sub | purple|warn|acc` per line.",
+        children: &[],
+        example: ":::now-status\nBuilding | genuine.dev | the assistant | acc\n:::",
+    },
+    DirectiveSpec {
+        name: "now-progress",
+        aliases: &[],
+        scope: Scope::Page,
+        summary: "Roadmap progress bars for /now.",
+        when_to_use: "Only on the /now page.",
+        syntax: "`:::now-progress`, an optional first line `# title`, then `label | percent | acc|blue|purple|warn` per line.",
+        children: &[],
+        example: ":::now-progress\nAssistant | 40 | acc\n:::",
+    },
+    DirectiveSpec {
+        name: "now-chips",
+        aliases: &[],
+        scope: Scope::Page,
+        summary: "A row of pills for /now.",
+        when_to_use: "Only on the /now page.",
+        syntax: "`:::now-chips`, one pill per line; a leading `*` styles it with the accent.",
+        children: &[],
+        example: ":::now-chips\n*Rust\nWASM\n:::",
+    },
+    DirectiveSpec {
+        name: "now-reading",
+        aliases: &[],
+        scope: Scope::Page,
+        summary: "Book rows for /now.",
+        when_to_use: "Only on the /now page.",
+        syntax: "`:::now-reading`, one `color | title | author | progress` per line.",
+        children: &[],
+        example: ":::now-reading\nacc | Designing Data-Intensive Applications | Martin Kleppmann | 60\n:::",
+    },
+];
+
+/// The catalogue entry for a directive name or alias.
+pub fn find(name: &str) -> Option<&'static DirectiveSpec> {
+    DIRECTIVES
+        .iter()
+        .find(|spec| spec.name == name || spec.aliases.contains(&name))
+}
+
+/// The directive section of an AI prompt: one block per directive in a fixed order, so a prompt
+/// that includes it stays cacheable. `Scope::Page` directives are left out of content prompts.
+pub fn prompt_reference(scope: Scope) -> String {
+    let mut out = String::from(
+        "This site supports `:::name ... :::` directive blocks for richer content than plain Markdown. \
+         Use one where it genuinely fits, copy the syntax exactly, close every block with a line holding only `:::`, \
+         and keep any that already exist in text you edit instead of flattening them.\n",
+    );
+    for spec in DIRECTIVES.iter().filter(|spec| spec.scope == scope) {
+        out.push_str(&format!(
+            "\n### :::{name}\n{summary} Use for: {when}\nSyntax: {syntax}\nExample:\n{example}\n",
+            name = spec.name,
+            summary = spec.summary,
+            when = spec.when_to_use,
+            syntax = spec.syntax,
+            example = spec.example,
+        ));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{MarkdownRenderer, NoLinkTargets, Renderer};
+
+    #[test]
+    fn every_example_renders_without_a_diagnostic() {
+        for spec in DIRECTIVES {
+            let rendered = MarkdownRenderer::new().render(spec.example, &NoLinkTargets);
+            assert!(
+                rendered.diagnostics.is_empty(),
+                ":::{} example raised {:?}",
+                spec.name,
+                rendered.diagnostics
+            );
+            assert!(
+                !rendered.html.trim().is_empty(),
+                ":::{} example rendered nothing",
+                spec.name
+            );
+        }
+    }
+
+    #[test]
+    fn every_alias_renders_like_its_directive() {
+        for spec in DIRECTIVES {
+            for alias in spec.aliases {
+                let source = spec.example.replacen(spec.name, alias, 1);
+                let rendered = MarkdownRenderer::new().render(&source, &NoLinkTargets);
+                assert!(
+                    rendered.diagnostics.is_empty(),
+                    ":::{alias}: {:?}",
+                    rendered.diagnostics
+                );
+            }
+        }
+    }
+
+    /// The names in `render_directive`'s `match`, read from the source, so adding a directive to the
+    /// renderer without a catalogue entry fails here instead of leaving the AI unaware of it.
+    fn renderer_names() -> Vec<String> {
+        let source = include_str!("html.rs");
+        let start = source
+            .find("match name {")
+            .expect("render_directive's match");
+        let arms = &source[start..];
+        let end = arms.find("_ => {").expect("its fallback arm");
+        let mut names = Vec::new();
+        for line in arms[..end].lines().skip(1) {
+            let Some((patterns, _)) = line.split_once("=>") else {
+                continue;
+            };
+            for pattern in patterns.split('|') {
+                let name = pattern.trim().trim_matches('"');
+                if !name.is_empty() && name.chars().all(|c| c.is_ascii_lowercase() || c == '-') {
+                    names.push(name.to_owned());
+                }
+            }
+        }
+        names
+    }
+
+    #[test]
+    fn every_directive_the_renderer_accepts_has_an_entry() {
+        let names = renderer_names();
+        assert!(names.len() > 15, "read only {names:?}");
+        for name in &names {
+            assert!(
+                find(name).is_some(),
+                ":::{name} is rendered but missing from the catalogue"
+            );
+        }
+    }
+
+    #[test]
+    fn every_entry_is_something_the_renderer_accepts() {
+        let names = renderer_names();
+        for spec in DIRECTIVES {
+            assert!(
+                names.iter().any(|name| name == spec.name),
+                ":::{} is catalogued but not rendered",
+                spec.name
+            );
+        }
+    }
+
+    #[test]
+    fn the_icon_list_names_every_icon_the_renderer_draws() {
+        let icon_cards = find("icon-cards").expect("icon-cards entry");
+        for icon in crate::html::directive_icon_names() {
+            assert!(
+                icon_cards.syntax.contains(icon),
+                "icon `{icon}` is not in the icon-cards syntax"
+            );
+        }
+    }
+
+    #[test]
+    fn child_directives_appear_in_their_parents_examples() {
+        for spec in DIRECTIVES {
+            for child in spec.children {
+                assert!(
+                    spec.example.contains(&format!(":::{child}")),
+                    ":::{} lists child `{child}` but its example never uses it",
+                    spec.name
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_content_reference_leaves_page_only_blocks_out() {
+        let reference = prompt_reference(Scope::Content);
+        assert!(reference.contains("### :::callout"));
+        assert!(!reference.contains("now-status"));
+    }
+}

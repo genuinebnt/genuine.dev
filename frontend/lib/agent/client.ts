@@ -1,0 +1,118 @@
+import { API } from "../api";
+import { getToken } from "../auth/session";
+import { takeFrames } from "./stream";
+import type { Frame } from "./wire";
+
+/** The server's own words when it refused to start a run (switched off, cap reached, signed out). */
+export class AgentRefused extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+function headers(): Record<string, string> {
+  return { "content-type": "application/json", authorization: `Bearer ${getToken() ?? ""}` };
+}
+
+async function refusal(res: Response): Promise<AgentRefused> {
+  const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+  const fallback = res.status === 401 ? "Sign in again to use the assistant." : "The assistant couldn't start. Try again in a moment.";
+  return new AgentRefused(res.status, body?.error ?? body?.message ?? fallback);
+}
+
+/** Hands each whole frame in `res` to `take`, until the stream ends or breaks. */
+async function pump(res: Response, take: (frame: Frame) => void): Promise<void> {
+  if (!res.body) return;
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    const { frames, rest } = takeFrames(buffer + value);
+    buffer = rest;
+    frames.forEach(take);
+  }
+}
+
+/** Waits before reconnect `attempt` (0, 1, 2): half a second, then one, then two. */
+const RECONNECT_DELAYS_MS = [500, 1_000, 2_000];
+
+/**
+ * Starts a run (the next turn of `thread`, or of a new conversation) and hands each frame to `onFrame` as it arrives. The
+ * start is not retried on a network error: a second send would be a second run. The run lives on the server, so when the
+ * stream breaks (a phone switching apps, a network blip) this picks it up again from the frame it had reached, a few
+ * times, before giving up. Aborting `signal` only stops listening: Stop is `cancelRun`.
+ */
+export async function startRun(
+  request: { prompt: string; thread: string | null; onThread: (thread: string) => void },
+  onFrame: (frame: Frame) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const res = await fetch(`${API}/api/admin/agent/runs`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ prompt: request.prompt, thread: request.thread }),
+    signal,
+    cache: "no-store",
+  });
+  if (!res.ok || !res.body) throw await refusal(res);
+  const thread = res.headers.get("x-thread-id");
+  if (thread) request.onThread(thread);
+
+  let seen = 0;
+  let run: string | null = null;
+  let ended = false;
+  const take = (frame: Frame) => {
+    seen += 1;
+    if (frame.t === "started") run = frame.run;
+    if (frame.t === "finished" || frame.t === "failed") ended = true;
+    onFrame(frame);
+  };
+  try {
+    await pump(res, take);
+  } catch (error) {
+    if (signal.aborted || !run) throw error;
+  }
+  for (let attempt = 0; !ended && run && attempt < RECONNECT_DELAYS_MS.length; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, RECONNECT_DELAYS_MS[attempt]));
+    if (signal.aborted) return;
+    try {
+      const again = await fetch(`${API}/api/admin/agent/runs/${run}/events?after=${seen}`, { headers: headers(), signal, cache: "no-store" });
+      // Gone: the run ended a while ago, and its answer is in the conversation.
+      if (again.status === 404) return;
+      if (!again.ok) continue;
+      const before = seen;
+      await pump(again, take);
+      // A stream that brought something new earns a fresh set of attempts.
+      if (seen > before) attempt = -1;
+    } catch (error) {
+      if (signal.aborted) throw error;
+    }
+  }
+}
+
+async function post(run: string, action: string, body: unknown): Promise<void> {
+  const res = await fetch(`${API}/api/admin/agent/runs/${run}/${action}`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+  if (!res.ok) throw await refusal(res);
+}
+
+/** The owner pressed Stop. */
+export const cancelRun = (run: string) => post(run, "cancel", {});
+
+/** The owner allowed or refused a call. */
+export const decideCall = (run: string, call: string, approve: boolean) => post(run, "decision", { call, approve });
+
+/** This browser ran (or could not run) a tool the assistant asked for. */
+export const sendToolResult = (
+  run: string,
+  call: string,
+  result: { ok: true; content: unknown } | { ok: false; message: string },
+) => post(run, "tool_result", { call, ...result });

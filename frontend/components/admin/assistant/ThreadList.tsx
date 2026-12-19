@@ -1,0 +1,158 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Typeahead } from "../../ui/Typeahead";
+import { groupThreads, listThreads, patchThread, type ThreadSummary } from "../../../lib/agent/threads";
+import { useAssistantThread } from "./AssistantProvider";
+
+function when(iso: string, now: Date): string {
+  const at = new Date(iso);
+  const sameDay = at.toDateString() === now.toDateString();
+  return sameDay ? at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : at.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+/**
+ * The conversations, searchable, with pin, rename and archive (docs/AGENT-PLAN.md §41 "History"). Archiving can be undone for
+ * a few seconds and later from the Archived tab; nothing here deletes a conversation.
+ */
+export default function ThreadList() {
+  const { thread, openThread, newChat, changed, listVersion, busy } = useAssistantThread();
+  const [query, setQuery] = useState("");
+  const [archived, setArchived] = useState(false);
+  const [rows, setRows] = useState<ThreadSummary[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [undo, setUndo] = useState<ThreadSummary | null>(null);
+  const undoTimer = useRef<number | undefined>(undefined);
+  const searchBox = useRef<HTMLInputElement>(null);
+  // Titles seen when nothing was typed: what the search suggests.
+  const [known, setKnown] = useState<string[]>([]);
+  const titles = useMemo(() => known.map((value) => ({ value })), [known]);
+
+  useEffect(() => searchBox.current?.focus(), []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(
+      () => {
+        listThreads(query, archived, controller.signal)
+          .then((found) => {
+            setRows(found);
+            setFailed(false);
+            if (!query && !archived) setKnown(found.map((row) => row.title));
+          })
+          .catch(() => !controller.signal.aborted && setFailed(true));
+      },
+      query ? 200 : 0,
+    );
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, archived, listVersion]);
+
+  useEffect(() => () => window.clearTimeout(undoTimer.current), []);
+
+  const act = async (row: ThreadSummary, patch: { title?: string; pinned?: boolean; archived?: boolean }) => {
+    try {
+      await patchThread(row.id, patch);
+      changed(row.id, patch.title, patch.archived === true);
+      if (patch.archived === true) {
+        setUndo(row);
+        window.clearTimeout(undoTimer.current);
+        undoTimer.current = window.setTimeout(() => setUndo(null), 8000);
+      }
+    } catch {
+      setFailed(true);
+    }
+  };
+
+  const now = new Date();
+  const groups = rows ? (archived ? [{ label: "Archived", threads: rows }].filter((g) => g.threads.length) : groupThreads(rows, now)) : [];
+
+  return (
+    <div className="ag-hl" role="dialog" aria-label="Conversations">
+      <div className="top">
+        <Typeahead ref={searchBox} aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={setQuery} items={titles} recentScope="assistant-threads" />
+        <button type="button" className="new" onClick={newChat} disabled={busy}>
+          New chat
+        </button>
+      </div>
+      <div className="tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={!archived} className={archived ? "" : "on"} onClick={() => setArchived(false)}>
+          Chats
+        </button>
+        <button type="button" role="tab" aria-selected={archived} className={archived ? "on" : ""} onClick={() => setArchived(true)}>
+          Archived
+        </button>
+      </div>
+      {undo && (
+        <div className="undo" role="status">
+          <span>Archived “{undo.title}”</span>
+          <button
+            type="button"
+            onClick={() => {
+              window.clearTimeout(undoTimer.current);
+              setUndo(null);
+              void act(undo, { archived: false });
+            }}
+          >
+            Undo
+          </button>
+        </div>
+      )}
+      <div className="rows">
+        {failed && <p className="none">The conversations couldn’t be loaded. Try again in a moment.</p>}
+        {!failed && rows === null && <p className="none">Loading…</p>}
+        {!failed && rows !== null && groups.length === 0 && (
+          <p className="none">{query ? `Nothing matches “${query}”.` : archived ? "Nothing archived." : "No conversations yet. Ask something and it will be kept here."}</p>
+        )}
+        {groups.map((group) => (
+          <section key={group.label} aria-label={group.label}>
+            <h5>{group.label}</h5>
+            {group.threads.map((row) => (
+              <div key={row.id} className={`row${thread?.id === row.id ? " cur" : ""}`}>
+                {renaming === row.id ? (
+                  <input
+                    className="ren"
+                    aria-label="Conversation name"
+                    defaultValue={row.title}
+                    autoFocus
+                    onBlur={() => setRenaming(null)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") setRenaming(null);
+                      if (event.key === "Enter" && event.currentTarget.value.trim()) {
+                        void act(row, { title: event.currentTarget.value.trim() });
+                        setRenaming(null);
+                      }
+                    }}
+                  />
+                ) : (
+                  <button type="button" className="open" disabled={busy} onClick={() => void openThread(row.id).catch(() => setFailed(true))}>
+                    <b>{row.title}</b>
+                    <small>
+                      {row.turns} {row.turns === 1 ? "turn" : "turns"} · {when(row.updated_at, now)}
+                    </small>
+                  </button>
+                )}
+                <span className="acts">
+                  {!archived && (
+                    <button type="button" className={row.pinned ? "on" : ""} aria-pressed={row.pinned} aria-label={row.pinned ? "Unpin" : "Pin"} data-tip={row.pinned ? "Unpin" : "Pin"} onClick={() => void act(row, { pinned: !row.pinned })}>
+                      ●
+                    </button>
+                  )}
+                  <button type="button" aria-label="Rename" data-tip="Rename" onClick={() => setRenaming(row.id)}>
+                    ✎
+                  </button>
+                  <button type="button" aria-label={archived ? "Restore" : "Archive"} data-tip={archived ? "Restore" : "Archive"} onClick={() => void act(row, { archived: !archived })}>
+                    {archived ? "↺" : "▭"}
+                  </button>
+                </span>
+              </div>
+            ))}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 import { Extension, type Range } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
-import Suggestion from "@tiptap/suggestion";
+import Suggestion, { type SuggestionOptions } from "@tiptap/suggestion";
+import { findSlashMatch } from "@/lib/editor/slashMatch";
 
 /** What a typed trigger (`/`, `[[`) hands the menu it opens. */
 export type TypedTrigger = {
@@ -26,7 +27,7 @@ declare module "@tiptap/core" {
   }
 }
 
-function typedTrigger(name: string, char: string, allowSpaces: boolean) {
+function typedTrigger(name: string, char: string, allowSpaces: boolean, findSuggestionMatch?: SuggestionOptions["findSuggestionMatch"]) {
   const pluginKey = new PluginKey(name);
   return Extension.create<TriggerOptions, TriggerStorage>({
     name,
@@ -46,6 +47,7 @@ function typedTrigger(name: string, char: string, allowSpaces: boolean) {
           char,
           allowSpaces,
           allowedPrefixes: null,
+          ...(findSuggestionMatch ? { findSuggestionMatch } : {}),
           // The menu inserts through its own commands; nothing happens on the plugin's.
           command: () => {},
           render: () => ({
@@ -60,8 +62,8 @@ function typedTrigger(name: string, char: string, allowSpaces: boolean) {
   });
 }
 
-/** `/` opens the block menu. */
-export const SlashTrigger = typedTrigger("slashTrigger", "/", false);
+/** `/` opens the block menu; `/ai` followed by a sentence stays open for the request. */
+export const SlashTrigger = typedTrigger("slashTrigger", "/", false, findSlashMatch);
 
 /** `[[` opens the wikilink picker. */
 export const WikilinkTrigger = typedTrigger("wikilinkTrigger", "[[", true);

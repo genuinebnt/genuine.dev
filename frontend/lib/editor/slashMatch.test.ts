@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { matchSlashText } from "./slashMatch";
+
+describe("matchSlashText", () => {
+  it("opens on a bare slash and follows the query", () => {
+    expect(matchSlashText("/", 1)).toMatchObject({ query: "", range: { from: 0, to: 1 } });
+    expect(matchSlashText("see /cal", 8)).toMatchObject({ query: "cal", range: { from: 4, to: 8 } });
+  });
+
+  it("closes a plain query at the first space", () => {
+    expect(matchSlashText("and/or then", 11)).toBeNull();
+    expect(matchSlashText("/call out", 9)).toBeNull();
+  });
+
+  it("keeps /ai open across spaces so the whole sentence is the request", () => {
+    const typed = "/ai a timeline of the three releases";
+    expect(matchSlashText(typed, typed.length)).toMatchObject({ query: "ai a timeline of the three releases", range: { from: 0, to: typed.length } });
+  });
+
+  it("does not treat /air or /aim as the ai command", () => {
+    expect(matchSlashText("/air flow", 9)).toBeNull();
+  });
+
+  it("lets a slash inside the ai request stay part of it", () => {
+    const typed = "/ai compare read/write paths";
+    expect(matchSlashText(typed, typed.length)?.range.from).toBe(0);
+  });
+
+  it("finds the latest /ai when an earlier one was left behind", () => {
+    const typed = "/ai one then /ai two";
+    expect(matchSlashText(typed, typed.length)?.range.from).toBe(13);
+  });
+});

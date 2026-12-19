@@ -1,0 +1,221 @@
+//! The adapter against rig's scripted model: what it sends, what it reads back, how failures are classified.
+#![allow(clippy::expect_used)]
+
+use agent_core::{
+    CallId, EffectClass, ErrorClass, Idempotency, Message, Part, Role, Site, ToolCall,
+    ToolDescriptor, ToolName,
+};
+use agent_model_rig::{Pricing, RigModel};
+use agent_ports::{ModelPort, ModelRequest};
+use agent_testkit::RecordingSink;
+use rig_core::completion::Usage;
+use rig_core::message::{Message as RigMessage, UserContent};
+use rig_core::test_utils::{MockCompletionModel, MockError, MockStreamEvent};
+use serde_json::json;
+
+fn descriptor(name: &str) -> ToolDescriptor {
+    ToolDescriptor {
+        name: ToolName::new(name).expect("a valid name"),
+        description: "Lists notes.".into(),
+        input_schema: json!({"type": "object", "properties": {}}),
+        effect: EffectClass::Read,
+        site: Site::Server,
+        timeout_ms: 1_000,
+        output_cap_bytes: 1_000,
+        idempotency: Idempotency::Natural,
+        requires_owner: false,
+    }
+}
+
+fn request(messages: Vec<Message>, tools: Vec<ToolDescriptor>) -> ModelRequest {
+    ModelRequest {
+        step: 0,
+        messages,
+        tools,
+    }
+}
+
+fn usage(input: u64, output: u64) -> Usage {
+    Usage::new()
+        .input_tokens(input)
+        .output_tokens(output)
+        .total_tokens(input + output)
+}
+
+#[tokio::test]
+async fn streams_text_to_the_sink_and_reports_usage_priced_by_the_host() {
+    let mock = MockCompletionModel::from_stream_turns([vec![
+        MockStreamEvent::text("Hel"),
+        MockStreamEvent::text("lo"),
+        MockStreamEvent::final_response(usage(1_000, 500)),
+    ]]);
+    let model = RigModel::new(mock.clone().into()).with_pricing(Pricing {
+        input_micros_per_million: 3_000_000,
+        output_micros_per_million: 15_000_000,
+    });
+    let mut sink = RecordingSink::default();
+
+    let response = model
+        .complete(
+            request(vec![Message::text(Role::User, "hi")], vec![]),
+            &mut sink,
+        )
+        .await
+        .expect("the step succeeds");
+
+    assert_eq!(response.text, "Hello");
+    assert!(response.calls.is_empty());
+    assert_eq!(sink.text, "Hello");
+    assert_eq!(response.usage.input_tokens, 1_000);
+    assert_eq!(response.usage.output_tokens, 500);
+    // 1000 * $3/M + 500 * $15/M = $0.0105
+    assert_eq!(response.usage.cost_micros, 10_500);
+}
+
+#[tokio::test]
+async fn a_tool_call_comes_back_under_the_harness_name() {
+    let mock = MockCompletionModel::from_stream_turns([vec![
+        MockStreamEvent::tool_call("call_1", "notes-list", json!({"limit": 3})),
+        MockStreamEvent::final_response(usage(10, 5)),
+    ]]);
+    let model = RigModel::new(mock.into());
+
+    let response = model
+        .complete(
+            request(
+                vec![Message::text(Role::User, "list")],
+                vec![descriptor("notes.list")],
+            ),
+            &mut agent_ports::NullSink,
+        )
+        .await
+        .expect("the step succeeds");
+
+    assert_eq!(response.calls.len(), 1);
+    assert_eq!(response.calls[0].tool.as_str(), "notes.list");
+    assert_eq!(response.calls[0].args, json!({"limit": 3}));
+}
+
+#[tokio::test]
+async fn the_provider_sees_dash_names_a_system_preamble_and_paired_tool_results() {
+    let mock = MockCompletionModel::from_stream_turns([vec![
+        MockStreamEvent::text("done"),
+        MockStreamEvent::final_response(usage(1, 1)),
+    ]]);
+    let model = RigModel::new(mock.clone().into()).with_max_tokens(256);
+    let call = ToolCall {
+        id: CallId::new("call_1").expect("an id"),
+        tool: ToolName::new("notes.list").expect("a name"),
+        args: json!({}),
+    };
+    let messages = vec![
+        Message::text(Role::System, "You tidy notes."),
+        Message::text(Role::User, "list them"),
+        Message {
+            role: Role::Assistant,
+            parts: vec![Part::ToolCall { call: call.clone() }],
+        },
+        Message {
+            role: Role::Tool,
+            parts: vec![Part::ToolResult {
+                call: call.id.clone(),
+                content: json!({"notes": []}),
+                is_error: false,
+            }],
+        },
+    ];
+
+    model
+        .complete(
+            request(messages, vec![descriptor("notes.list")]),
+            &mut agent_ports::NullSink,
+        )
+        .await
+        .expect("the step succeeds");
+
+    let sent = mock.requests().pop().expect("one request was sent");
+    assert_eq!(sent.system_instructions(), Some("You tidy notes."));
+    assert_eq!(sent.max_tokens, Some(256));
+    assert_eq!(sent.tools.len(), 1);
+    assert_eq!(sent.tools[0].name.as_str(), "notes-list");
+
+    let sent_calls: Vec<_> = sent
+        .chat_history
+        .iter()
+        .filter_map(|message| match &**message {
+            RigMessage::Assistant(turn) => Some(
+                turn.tool_calls()
+                    .map(|c| c.function.name.to_string())
+                    .collect::<Vec<_>>(),
+            ),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    assert_eq!(sent_calls, ["notes-list"]);
+
+    let last = sent.chat_history.last().expect("a prompt");
+    let RigMessage::User { content } = &**last else {
+        panic!("the tool result is sent as the user's turn");
+    };
+    let UserContent::ToolResult(result) = &content[0] else {
+        panic!("the prompt carries the tool result");
+    };
+    assert_eq!(result.name.as_str(), "notes-list");
+    assert!(!result.is_error);
+}
+
+#[tokio::test]
+async fn a_tool_result_without_its_call_is_refused_before_anything_is_sent() {
+    let mock = MockCompletionModel::from_stream_turns([vec![MockStreamEvent::text("never")]]);
+    let model = RigModel::new(mock.clone().into());
+    let messages = vec![
+        Message::text(Role::User, "hi"),
+        Message {
+            role: Role::Tool,
+            parts: vec![Part::ToolResult {
+                call: CallId::new("ghost").expect("an id"),
+                content: json!({}),
+                is_error: false,
+            }],
+        },
+    ];
+
+    let error = model
+        .complete(request(messages, vec![]), &mut agent_ports::NullSink)
+        .await
+        .expect_err("the request is malformed");
+
+    assert_eq!(error.class, ErrorClass::Unknown);
+    assert_eq!(mock.request_count(), 0);
+}
+
+#[tokio::test]
+async fn failures_are_classified_so_the_harness_knows_whether_to_wait_retry_or_stop() {
+    let cases = [
+        (429, ErrorClass::RateLimited),
+        (401, ErrorClass::Auth),
+        (503, ErrorClass::Transient),
+        (400, ErrorClass::Unknown),
+    ];
+    for (status, expected) in cases {
+        let failure = rig_core::ProviderResponseError::new(
+            rig_core::http_client::StatusCode::from_u16(status).expect("a status"),
+            "{}",
+        );
+        let mock = MockCompletionModel::from_stream_turns([vec![MockStreamEvent::Error(
+            MockError::ProviderResponse(failure),
+        )]]);
+        let model = RigModel::new(mock.into());
+
+        let error = model
+            .complete(
+                request(vec![Message::text(Role::User, "hi")], vec![]),
+                &mut agent_ports::NullSink,
+            )
+            .await
+            .expect_err("the provider failed");
+
+        assert_eq!(error.class, expected, "status {status}");
+    }
+}

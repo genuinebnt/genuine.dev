@@ -1,0 +1,31 @@
+[package]
+name = "agent-model-rig"
+version = "0.1.0"
+edition = "2024"
+description = "Model adapter for the agent harness: the ModelPort on top of rig-core."
+publish = false
+
+# Adapter layer (docs/AGENT-PLAN.md §33): the only place the harness meets a model SDK. It makes one model call per step
+# and never lets rig run tools or loop; the harness owns the loop.
+[dependencies]
+agent-core = { path = "../agent-core" }
+agent-ports = { path = "../agent-ports" }
+futures-util = "0.3"
+rig-core = { version = "0.46", default-features = false }
+serde_json = "1"
+
+[dev-dependencies]
+rig-core = { version = "0.46", default-features = false, features = ["test-utils", "reqwest", "rustls"] }
+tokio = { version = "1", features = ["rt", "macros"] }
+agent-testkit = { path = "../agent-testkit" }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+dbg_macro = "deny"

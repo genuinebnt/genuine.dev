@@ -35,6 +35,7 @@ const AUTHOR_PAGES: [label: string, href: string, keywords: string[], keys?: str
   ["Library", "/admin", ["posts", "drafts", "all documents"], "G L"],
   ["Analytics", "/admin/analytics", ["views", "traffic", "stats"], "G A"],
   ["Calendar", "/admin/calendar", ["schedule", "publishing"]],
+  ["Assistant", "/admin/assistant", ["ai", "chat", "agent", "ask"]],
   ["Author tools", "/admin/tools", ["import", "export", "maintenance"]],
   ["Glossary", "/admin/glossary", ["terms", "definitions"]],
   ["Guestbook", "/admin/guestbook", ["notes", "moderation", "hello"]],

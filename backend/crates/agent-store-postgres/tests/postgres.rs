@@ -1,0 +1,214 @@
+//! The adapter against a real Postgres. Uses `TEST_DATABASE_SERVER_URL` (a server URL with no database path)
+//! when set, otherwise starts a container, like the host's own integration tests.
+
+// An integration test file is not `cfg(test)` to clippy, so its helpers need the allowance the test functions get.
+#![allow(clippy::expect_used)]
+
+use std::sync::Arc;
+
+use agent_core::{
+    CallId, Config, DetectorConfig, EffectClass, Message, Policy, Role, RoleId, RolePolicy, RunId,
+    RunState, Site, ToolCall, ToolName, Usage,
+};
+use agent_ports::{ModelResponse, RunStore, StepRecord, StoreError, Tool, ToolOutput};
+use agent_runtime::{Runtime, Tools};
+use agent_store_postgres::{LEDGER_MIGRATION_SQL, MIGRATION_SQL, PgLedger, PgRunStore};
+use agent_testkit::{
+    FakeClock, FnTool, RecordingSink, ScriptedAdmission, ScriptedInbox, ScriptedModel, conformance,
+    descriptor,
+};
+use sqlx::{Connection, PgConnection, PgPool};
+use uuid::Uuid;
+
+/// A database of its own with the agent tables, and whatever keeps its server alive.
+async fn fresh_pool() -> (PgPool, Option<Box<dyn std::any::Any>>) {
+    let (server_url, keep_alive): (String, Option<Box<dyn std::any::Any>>) =
+        match std::env::var("TEST_DATABASE_SERVER_URL") {
+            Ok(url) => (url, None),
+            Err(_) => {
+                use testcontainers::core::wait::LogWaitStrategy;
+                use testcontainers::core::{IntoContainerPort, WaitFor};
+                use testcontainers::runners::AsyncRunner;
+                use testcontainers::{GenericImage, ImageExt};
+                let container = GenericImage::new("postgres", "17")
+                    .with_wait_for(WaitFor::Log(
+                        LogWaitStrategy::stdout_or_stderr(
+                            "database system is ready to accept connections",
+                        )
+                        .with_times(2),
+                    ))
+                    .with_exposed_port(5432.tcp())
+                    .with_env_var("POSTGRES_USER", "postgres")
+                    .with_env_var("POSTGRES_PASSWORD", "postgres")
+                    .start()
+                    .await
+                    .expect("start a Postgres container — is Docker running?");
+                let port = container.get_host_port_ipv4(5432).await.expect("port");
+                (
+                    format!("postgres://postgres:postgres@127.0.0.1:{port}"),
+                    Some(Box::new(container)),
+                )
+            }
+        };
+    let name = format!("agent_test_{}", Uuid::now_v7().simple());
+    let mut admin = PgConnection::connect(&format!("{server_url}/postgres"))
+        .await
+        .expect("connect to the test server");
+    sqlx::query(sqlx::AssertSqlSafe(format!("create database {name}")))
+        .execute(&mut admin)
+        .await
+        .expect("create the test database");
+    let pool = PgPool::connect(&format!("{server_url}/{name}"))
+        .await
+        .expect("connect to the test database");
+    sqlx::raw_sql(MIGRATION_SQL)
+        .execute(&pool)
+        .await
+        .expect("apply the migration");
+    sqlx::raw_sql(LEDGER_MIGRATION_SQL)
+        .execute(&pool)
+        .await
+        .expect("apply the ledger migration");
+    (pool, keep_alive)
+}
+
+async fn fresh_store() -> (PgRunStore, Option<Box<dyn std::any::Any>>) {
+    let (pool, keep_alive) = fresh_pool().await;
+    (PgRunStore::new(pool), keep_alive)
+}
+
+#[tokio::test]
+async fn the_postgres_ledger_passes_the_ledger_conformance_suite() {
+    let (pool, _server) = fresh_pool().await;
+    conformance::ledger_conformance(&PgLedger::new(pool)).await;
+}
+
+#[tokio::test]
+async fn two_processes_racing_for_one_key_get_one_fresh_and_one_in_doubt() {
+    use agent_ports::{Claim, Ledger};
+    let (pool, _server) = fresh_pool().await;
+    let a = PgLedger::new(pool.clone());
+    let b = PgLedger::new(pool);
+    let (first, second) = tokio::join!(a.claim("race:1"), b.claim("race:1"));
+    let outcomes = [first, second];
+    assert_eq!(
+        outcomes.iter().filter(|o| **o == Ok(Claim::Fresh)).count(),
+        1,
+        "{outcomes:?}"
+    );
+    assert_eq!(
+        outcomes
+            .iter()
+            .filter(|o| **o == Ok(Claim::InDoubt))
+            .count(),
+        1,
+        "{outcomes:?}"
+    );
+}
+
+#[tokio::test]
+async fn the_postgres_store_passes_the_run_store_conformance_suite() {
+    let (store, _server) = fresh_store().await;
+    conformance::run_store_conformance(&store).await;
+}
+
+#[tokio::test]
+async fn two_writers_racing_for_one_sequence_number_get_one_success_and_one_duplicate() {
+    let (store, _server) = fresh_store().await;
+    let run = RunId(Uuid::now_v7());
+    let record = || StepRecord {
+        seq: 0,
+        at_ms: 1,
+        kind: "start".into(),
+        payload: serde_json::json!({}),
+    };
+    let (a, b) = tokio::join!(store.append(run, record()), store.append(run, record()));
+    let outcomes = [a, b];
+    assert_eq!(
+        outcomes.iter().filter(|o| o.is_ok()).count(),
+        1,
+        "{outcomes:?}"
+    );
+    assert!(
+        outcomes.contains(&Err(StoreError::DuplicateSeq { run, seq: 0 })),
+        "{outcomes:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_run_driven_through_postgres_can_be_resumed_by_a_new_process() {
+    let (store, _server) = fresh_store().await;
+    let store = Arc::new(store);
+    let read: Arc<dyn Tool> = Arc::new(FnTool::new(
+        descriptor("read_item", EffectClass::Read, Site::Server),
+        |_| Ok(ToolOutput::content(serde_json::json!({"ok": true}))),
+    ));
+    let tools = Tools::new(vec![read], &[]).expect("tools");
+    let role = RoleId::new("helper").expect("role");
+    let config = Config {
+        role: role.clone(),
+        limits: agent_core::Limits::default(),
+        policy: Policy::new().with_role(
+            role,
+            RolePolicy {
+                allowed_tools: [ToolName::new("read_item").expect("name")].into(),
+                allowed_effects: [EffectClass::Read].into(),
+            },
+        ),
+        registry: tools.registry().clone(),
+        detectors: DetectorConfig::default(),
+        untrusted_context: false,
+    };
+    let call = ToolCall {
+        id: CallId::new("c1").expect("id"),
+        tool: ToolName::new("read_item").expect("name"),
+        args: serde_json::json!({}),
+    };
+    let answer = |text: &str, calls| {
+        Ok(ModelResponse {
+            text: text.into(),
+            calls,
+            usage: Usage::default(),
+        })
+    };
+    let run = RunId(Uuid::now_v7());
+    let first = Runtime {
+        model: ScriptedModel::new([answer("", vec![call]), answer("done", vec![])]),
+        store: store.clone(),
+        admission: ScriptedAdmission::default(),
+        clock: FakeClock::new(0),
+        tools,
+    };
+    let finished = first
+        .start(
+            run,
+            vec![Message::text(Role::User, "go")],
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+    assert_eq!(finished.run.state, RunState::Done);
+
+    // A new runtime with nothing in memory reads the run back from the database.
+    let second_tools = Tools::new(vec![], &[]).expect("tools");
+    let second = Runtime {
+        model: ScriptedModel::new([]),
+        store,
+        admission: ScriptedAdmission::default(),
+        clock: FakeClock::new(0),
+        tools: second_tools,
+    };
+    let resumed = second
+        .resume(
+            run,
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("resumes");
+    assert_eq!(resumed.run, finished.run);
+    assert_eq!(resumed.messages, finished.messages);
+}

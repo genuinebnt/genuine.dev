@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import type { Range } from "@tiptap/core";
 import type { AdminItem } from "../../lib/admin/types";
 import { matchSlash, SLASH_ITEMS, type InsertItem, type SlashMatch } from "../../lib/editor/blocks";
+import { composeActionsFor, type ComposeAction } from "../../lib/editor/compose";
+import { blockTargetAt, caretKind, insertTargetAt } from "../../lib/editor/composeTargets";
 import type { TriggerStorage } from "./extensions/suggestions";
 import { Popover } from "./Popover";
 import { kindColour } from "./WorkspaceChrome";
@@ -34,13 +36,15 @@ function useMenuKeys(
   choose: (index: number) => void,
   extra?: (event: KeyboardEvent) => boolean,
 ) {
-  const [active, setActive] = useState(0);
+  const [picked, setActive] = useState(0);
+  // The list can shrink under the highlight as the query narrows; both the keys and the row shown use the clamped index.
+  const active = Math.min(picked, Math.max(0, count - 1));
   useEffect(() => {
     if (!keys) return;
     keys.onKeyDown = (event) => {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         const step = event.key === "ArrowDown" ? 1 : -1;
-        setActive((index) => (count ? (index + step + count) % count : 0));
+        setActive(count ? (active + step + count) % count : 0);
         return true;
       }
       if (event.key === "Enter") {
@@ -54,7 +58,7 @@ function useMenuKeys(
       keys.onKeyDown = () => false;
     };
   }, [keys, count, choose, active, extra]);
-  return [Math.min(active, Math.max(0, count - 1)), setActive] as const;
+  return [active, setActive] as const;
 }
 
 /** The block a trigger was typed in, when the trigger is all it holds: replaced whole. */
@@ -76,7 +80,10 @@ function activeBlockRect(editor: EditorSession["editor"]): DOMRect | null {
   return dom instanceof HTMLElement ? dom.getBoundingClientRect() : null;
 }
 
-type SlashOption = { kind: "item"; match: SlashMatch } | { kind: "ai" };
+type SlashOption = { kind: "item"; match: SlashMatch } | { kind: "ai" } | { kind: "action"; action: ComposeAction };
+
+/** `/ai` on its own lists what the assistant can do for the block you are in; text after it is a request. */
+const AI_COMMAND = /^ai(?:\s+(.*))?$/i;
 
 /**
  * The `/` menu: the best-matching group in full, other matches below, and "Ask AI to write"
@@ -88,11 +95,42 @@ export function SlashMenu({ session, onImage, onCodebase }: { session: EditorSes
   const query = slash?.query ?? "";
   useEffect(() => setAll(false), [slash === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const result = useMemo(() => matchSlash(all ? "" : query), [all, query]);
+  const aiCommand = session.aiModel ? AI_COMMAND.exec(query.trim()) : null;
+  const aiRequest = aiCommand ? (aiCommand[1] ?? "").trim() : query.trim();
+  const result = useMemo(() => matchSlash(all || aiCommand ? "" : query), [all, aiCommand, query]);
+  const kind = useMemo(() => {
+    if (!editor || !slash) return "other" as const;
+    const found = caretKind(editor.state.doc, slash.range.from);
+    // The trigger text itself makes the line look non-empty.
+    return found === "paragraph" && editor.state.doc.resolve(slash.range.from).parent.textContent.trim() === `/${query}`.trim() ? ("empty" as const) : found;
+  }, [editor, slash, query]);
+  const actions = useMemo(() => (aiCommand ? composeActionsFor(kind) : []), [aiCommand, kind]);
+  const askable = Boolean(session.aiModel) && aiRequest.length > 0;
   const options: SlashOption[] = useMemo(
-    () => [...result.best, ...result.also].map((match): SlashOption => ({ kind: "item", match })).concat(query.trim() ? [{ kind: "ai" }] : []),
-    [result, query],
+    () => [
+      ...actions.map((action): SlashOption => ({ kind: "action", action })),
+      ...(aiCommand ? [] : [...result.best, ...result.also].map((match): SlashOption => ({ kind: "item", match }))),
+      ...(askable ? [{ kind: "ai" } as SlashOption] : []),
+    ],
+    [actions, aiCommand, result, askable],
   );
+
+  /** Clears what was typed and says where an answer should go. */
+  const clearTrigger = () => {
+    if (!editor || !slash) return null;
+    const range = triggerRange(session, slash.range);
+    editor.chain().focus().deleteRange(range).run();
+    // The paragraph held only the trigger, so it is gone and the answer takes its place.
+    return range.from !== slash.range.from ? range.from : null;
+  };
+  const askAssistant = (instruction: string, onBlock: boolean) => {
+    if (!editor || !slash) return;
+    const replacedAt = clearTrigger();
+    const doc = editor.state.doc;
+    const at = replacedAt ?? editor.state.selection.from;
+    const target = replacedAt !== null ? ({ mode: "insert", from: at, to: at } as const) : onBlock ? blockTargetAt(doc, at) : insertTargetAt(doc, at);
+    void session.composer.run(instruction, target);
+  };
 
   const insert = async (item: InsertItem | null) => {
     if (!editor || !slash) return;
@@ -111,23 +149,14 @@ export function SlashMenu({ session, onImage, onCodebase }: { session: EditorSes
       editor.chain().focus().insertContentAt(range, renderer.parse(item.insert.source).content ?? []).run();
       return;
     }
-    editor.chain().focus().deleteRange(range).run();
-    const index = editor.state.doc.resolve(range.from).index(0);
-    const above = index > 0 ? editor.state.doc.child(index - 1).textContent : "";
-    try {
-      const answer = await session.ask(
-        `Write a ${query} block for this document in genuine.dev Markdown (::: directives are allowed), based on the paragraph above. Answer with the Markdown only.`,
-        above || session.fields.title,
-      );
-      editor.chain().focus().insertContentAt(editor.state.selection.from, renderer.parse(answer).content ?? []).run();
-    } catch (error) {
-      session.aiFailed(error);
-    }
+    askAssistant(aiRequest, false);
   };
 
   const choose = (index: number) => {
     const option = options[index];
-    if (option) void insert(option.kind === "item" ? option.match.item : null);
+    if (!option) return;
+    if (option.kind === "action") askAssistant(option.action.instruction, option.action.onBlock);
+    else void insert(option.kind === "item" ? option.match.item : null);
   };
   const [active, setActive] = useMenuKeys(editor?.storage.slashTrigger, options.length, choose, (event) => {
     if (event.key !== "Tab") return false;
@@ -155,12 +184,28 @@ export function SlashMenu({ session, onImage, onCodebase }: { session: EditorSes
           <circle cx="7" cy="7" r="4.5" />
           <path d="M10.5 10.5 14 14" />
         </svg>
-        Insert block{query && !all ? <> · <b>{query}</b></> : ""}
+        {aiCommand ? "Assistant" : "Insert block"}{query && !all ? <> · <b>{query}</b></> : ""}
         <kbd style={{ marginLeft: "auto" }}>esc</kbd>
       </div>
       {options.length === 0 && <span className="gh">Nothing matches “{query}”</span>}
-      {result.best.length > 0 && <span className="gh">{all || !query ? "All blocks" : result.group}</span>}
-      {result.best.map((match) =>
+      {actions.length > 0 && <span className="gh">{kind === "empty" ? "On this line" : "On this block"}</span>}
+      {actions.map((action) =>
+        row(
+          { kind: "action", action },
+          <>
+            <span className="ic" style={{ "--c": "var(--vio)" } as CSSProperties}>
+              ✦
+            </span>
+            <span>
+              <b>{action.label}</b>
+              <small>{[action.onBlock ? "changes this block" : "adds a block", action.hint].filter(Boolean).join(" · ")}</small>
+            </span>
+          </>,
+          `action-${action.id}`,
+        ),
+      )}
+      {!aiCommand && result.best.length > 0 && <span className="gh">{all || !query ? "All blocks" : result.group}</span>}
+      {!aiCommand && result.best.map((match) =>
         row(
           { kind: "item", match },
           <>
@@ -177,8 +222,8 @@ export function SlashMenu({ session, onImage, onCodebase }: { session: EditorSes
           match.item.id,
         ),
       )}
-      {(result.also.length > 0 || query.trim()) && !all && <span className="gh">Also matches</span>}
-      {result.also.map((match) =>
+      {!aiCommand && (result.also.length > 0 || query.trim()) && !all && <span className="gh">Also matches</span>}
+      {!aiCommand && result.also.map((match) =>
         row(
           { kind: "item", match },
           <>
@@ -195,7 +240,7 @@ export function SlashMenu({ session, onImage, onCodebase }: { session: EditorSes
           `also-${match.item.id}`,
         ),
       )}
-      {query.trim() &&
+      {askable &&
         !all &&
         row(
           { kind: "ai" },
@@ -205,9 +250,9 @@ export function SlashMenu({ session, onImage, onCodebase }: { session: EditorSes
             </span>
             <span>
               <b>
-                Ask AI to write a <mark>{query}</mark>
+                Ask AI to write <mark>{aiRequest}</mark>
               </b>
-              <small>from the paragraph above</small>
+              <small>checked by the renderer, with your draft in view</small>
             </span>
           </>,
           "ai",
@@ -222,6 +267,11 @@ export function SlashMenu({ session, onImage, onCodebase }: { session: EditorSes
         <span>
           <kbd>⇥</kbd> all {SLASH_ITEMS.length}
         </span>
+        {session.aiModel && (
+          <span>
+            <kbd>ai</kbd> assistant
+          </span>
+        )}
       </div>
     </Popover>
   );

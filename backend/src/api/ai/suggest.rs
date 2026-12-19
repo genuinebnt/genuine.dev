@@ -13,8 +13,8 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use super::{
-    DIRECTIVE_REFERENCE, MAX_CONTEXT_LEN, MAX_DOCUMENT_LEN, MAX_INSTRUCTION_LEN,
-    check_ai_rate_limit, check_max_len, load, retrieve_context,
+    MAX_CONTEXT_LEN, MAX_DOCUMENT_LEN, MAX_INSTRUCTION_LEN, check_ai_rate_limit, check_max_len,
+    directive_reference, load, retrieve_context,
 };
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
@@ -95,7 +95,7 @@ fn suggest_system_prompt(mode: &SuggestMode) -> String {
         SuggestMode::EditSnippet => SUGGEST_SYSTEM_PROMPT_EDIT_BASE,
         SuggestMode::EditWholeDocument => SUGGEST_SYSTEM_PROMPT_WHOLE_DOC_BASE,
     };
-    format!("{base}{DIRECTIVE_REFERENCE}")
+    format!("{base}{}", directive_reference())
 }
 
 #[derive(Deserialize)]
