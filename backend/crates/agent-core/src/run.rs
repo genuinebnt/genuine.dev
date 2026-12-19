@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::event::{Effect, ErrorClass, Event, Nudge, ToolCall, ToolOutcome};
+use crate::event::{Effect, ErrorClass, Event, Nudge, ToolCall, ToolErrorClass, ToolOutcome};
 use crate::ids::{CallId, RoleId, RunId};
 use crate::policy::{Decision, DenyReason, Policy, PolicyInput};
 use crate::stagnation::{Detector, DetectorConfig, Pattern};
@@ -430,6 +430,15 @@ pub fn step(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject>
         } => {
             match run.pending.get(call) {
                 Some(pending) if pending.waiting != Waiting::Owner => {}
+                // The tool checked its arguments before the owner was asked, and they cannot work: the model hears
+                // that, and the owner never sees a card for it.
+                Some(_)
+                    if matches!(
+                        outcome,
+                        ToolOutcome::Err {
+                            class: ToolErrorClass::InvalidInput
+                        }
+                    ) => {}
                 _ => return Err(Reject::UnknownCall(call.clone())),
             }
             run.pending.remove(call);

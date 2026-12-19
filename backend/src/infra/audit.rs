@@ -68,6 +68,15 @@ fn classify(method: &Method, pattern: &str) -> Option<Audited> {
     (is_admin && !is_noise).then_some(Audited::AdminChange)
 }
 
+/// Saving a document is not recorded (autosave would drown the log, and revisions hold the text), except when the
+/// assistant saved it: that is the one save the owner did not type, so the log says so.
+fn classify_for(method: &Method, pattern: &str, by_assistant: bool) -> Option<Audited> {
+    if by_assistant && *method == Method::POST && pattern == "/api/admin/docs" {
+        return Some(Audited::AdminChange);
+    }
+    classify(method, pattern)
+}
+
 struct NewEvent {
     actor: String,
     action: String,
@@ -84,7 +93,12 @@ pub async fn capture(State(pool): State<PgPool>, request: Request, next: Next) -
         .extensions()
         .get::<MatchedPath>()
         .map(|matched| matched.as_str().to_owned());
-    let kind = pattern.as_deref().and_then(|p| classify(&method, p));
+    let by_assistant = request
+        .headers()
+        .contains_key(crate::infra::agent::ASSISTANT_RUN_HEADER);
+    let kind = pattern
+        .as_deref()
+        .and_then(|p| classify_for(&method, p, by_assistant));
     let Some(kind) = kind else {
         return next.run(request).await;
     };
@@ -167,14 +181,28 @@ fn redact_secrets_in_path(pattern: &str, path: &str) -> String {
     }
 }
 
+/// The signed-in owner, and the assistant's run when it sent the request for them (so the log never shows an
+/// assistant's change as the owner's own typing).
 fn signed_in_actor(request: &Request) -> String {
-    request
+    let owner = request
         .headers()
         .get(header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.strip_prefix("Bearer "))
         .and_then(user_id_from_token)
-        .map_or_else(|| "anonymous".to_owned(), |id| id.to_string())
+        .map_or_else(|| "anonymous".to_owned(), |id| id.to_string());
+    match request
+        .headers()
+        .get(crate::infra::agent::ASSISTANT_RUN_HEADER)
+        .and_then(|value| value.to_str().ok())
+    {
+        Some(run) => format!("{owner} via assistant run {}", leading(run, 40)),
+        None => owner,
+    }
+}
+
+fn leading(text: &str, chars: usize) -> String {
+    text.chars().take(chars).collect()
 }
 
 async fn insert(pool: &PgPool, event: &NewEvent) -> Result<(), AppError> {
@@ -249,6 +277,15 @@ mod tests {
     fn deleting_a_document_is_an_admin_change() {
         assert_eq!(
             classify(&Method::DELETE, "/api/admin/docs/{slug}"),
+            Some(Audited::AdminChange)
+        );
+    }
+
+    #[test]
+    fn a_save_is_recorded_only_when_the_assistant_made_it() {
+        assert_eq!(classify_for(&Method::POST, "/api/admin/docs", false), None);
+        assert_eq!(
+            classify_for(&Method::POST, "/api/admin/docs", true),
             Some(Audited::AdminChange)
         );
     }

@@ -1,0 +1,446 @@
+//! The `docs` pack (docs/AGENT-PLAN.md §60 batch 2, tier T1): `docs.replace_text` changes one passage of a draft. It needs
+//! the owner's yes on every call, so the Allow card in the chat is the owner's press: it shows the words that go and the
+//! words that replace them, and nothing is saved until it is allowed. The change is saved through the same route the
+//! editor saves through, so validation, revisions and the change log are the ones every save gets, and the audit log names
+//! the assistant's run as the actor.
+//!
+//! Only drafts. A published or scheduled post is staged through a working copy (§39), which does not exist yet, so the
+//! tool says so and the owner makes that edit in the editor.
+
+use std::sync::Arc;
+
+use agent_core::{
+    EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolErrorClass, ToolName,
+};
+use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use super::admin_ops::safe_segment;
+use super::admin_pack::AdminDispatch;
+
+const TIMEOUT_MS: u32 = 20_000;
+const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
+/// The longest passage or replacement one call may carry; a larger change is a rewrite for the editor's block diff.
+const MAX_TEXT_CHARS: usize = 4_000;
+
+fn invalid(message: impl Into<String>) -> ToolError {
+    ToolError {
+        class: ToolErrorClass::InvalidInput,
+        message: message.into(),
+    }
+}
+
+fn failed(message: impl Into<String>) -> ToolError {
+    ToolError {
+        class: ToolErrorClass::Failed,
+        message: message.into(),
+    }
+}
+
+/// Why a replacement cannot be made, in words the model can act on.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Refusal {
+    EmptyQuote,
+    TooLong,
+    NotFound,
+    Ambiguous(usize),
+    Unchanged,
+}
+
+impl std::fmt::Display for Refusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::EmptyQuote => write!(f, "`quote` is empty; give the exact words to replace"),
+            Self::TooLong => write!(
+                f,
+                "that passage is too long for one change (over {MAX_TEXT_CHARS} characters); change a smaller passage"
+            ),
+            Self::NotFound => write!(
+                f,
+                "`quote` is not in the draft exactly as written; read the draft again and copy the words, spaces and Markdown exactly"
+            ),
+            Self::Ambiguous(count) => write!(
+                f,
+                "`quote` appears {count} times in the draft; add a few neighbouring words so it matches once"
+            ),
+            Self::Unchanged => write!(f, "`replacement` is the same as `quote`"),
+        }
+    }
+}
+
+/// The body with the one occurrence of `quote` replaced.
+pub fn replace_once(body: &str, quote: &str, replacement: &str) -> Result<String, Refusal> {
+    if quote.trim().is_empty() {
+        return Err(Refusal::EmptyQuote);
+    }
+    if quote.chars().count() > MAX_TEXT_CHARS || replacement.chars().count() > MAX_TEXT_CHARS {
+        return Err(Refusal::TooLong);
+    }
+    if quote == replacement {
+        return Err(Refusal::Unchanged);
+    }
+    match body.matches(quote).count() {
+        0 => Err(Refusal::NotFound),
+        1 => Ok(body.replacen(quote, replacement, 1)),
+        count => Err(Refusal::Ambiguous(count)),
+    }
+}
+
+/// The document as the save route takes it, with `body` as the new text. Everything else is carried over as it was, so a
+/// replacement can never change the title, the series place, the cover or the metadata.
+fn save_request(doc: &Value, body: String) -> Value {
+    let series = doc
+        .get("series")
+        .filter(|series| !series.is_null())
+        .map(|series| {
+            json!({
+                "name": series.get("name"),
+                "part": series.get("part"),
+                "label": series.get("label"),
+            })
+        });
+    json!({
+        "slug": doc.get("slug"),
+        "kind": doc.get("kind"),
+        "title": doc.get("title"),
+        "summary": doc.get("summary"),
+        "status": doc.get("status"),
+        "scheduled_at": doc.get("scheduled_at"),
+        "body": body,
+        "cover_image": doc.get("cover_image"),
+        "series": series,
+        "metadata": doc.get("metadata").cloned().unwrap_or_else(|| json!({})),
+    })
+}
+
+struct ReplaceText {
+    descriptor: ToolDescriptor,
+    dispatch: Arc<dyn AdminDispatch>,
+}
+
+#[derive(Deserialize)]
+struct Args {
+    slug: String,
+    quote: String,
+    replacement: String,
+}
+
+/// What a call would do, worked out from the draft as it is now.
+enum Plan {
+    /// Save this request.
+    Save { slug: String, request: Value },
+    /// The draft already has the replacement.
+    AlreadyDone,
+}
+
+impl ReplaceText {
+    /// Reads the draft and works out the change, without saving anything.
+    async fn plan(&self, args: Value) -> Result<Plan, ToolError> {
+        let args: Args =
+            serde_json::from_value(args).map_err(|error| invalid(error.to_string()))?;
+        if !safe_segment(&args.slug) {
+            return Err(invalid("`slug` is not a document address"));
+        }
+        let (status, doc) = self
+            .dispatch
+            .get(format!("/api/admin/docs/{}", args.slug))
+            .await
+            .map_err(failed)?;
+        match status {
+            200..=299 => {}
+            404 => return Err(invalid(format!("there is no document `{}`", args.slug))),
+            _ => {
+                return Err(failed(format!(
+                    "reading the draft failed with status {status}"
+                )));
+            }
+        }
+        let lifecycle = doc.get("status").and_then(Value::as_str).unwrap_or("");
+        if lifecycle != "draft" {
+            return Err(invalid(format!(
+                "`{}` is {lifecycle}, not a draft. Live and scheduled posts are changed in the editor; tell the owner what to change",
+                args.slug
+            )));
+        }
+        let body = doc
+            .get("body_markdown")
+            .and_then(Value::as_str)
+            .ok_or_else(|| failed("the draft came back without its text"))?;
+        // A retry after the change was saved finds the new words and none of the old: that is done, not an error.
+        if !body.contains(&args.quote)
+            && !args.replacement.is_empty()
+            && body.contains(&args.replacement)
+        {
+            return Ok(Plan::AlreadyDone);
+        }
+        let changed = replace_once(body, &args.quote, &args.replacement)
+            .map_err(|refusal| invalid(refusal.to_string()))?;
+        Ok(Plan::Save {
+            slug: args.slug,
+            request: save_request(&doc, changed),
+        })
+    }
+}
+
+impl Tool for ReplaceText {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    /// The owner is shown the change only when it can be made: the draft exists, is a draft, and has the words once.
+    fn preflight<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
+        Box::pin(async move {
+            match self.plan(args.clone()).await? {
+                Plan::Save { .. } => Ok(()),
+                Plan::AlreadyDone => Err(invalid(
+                    "the draft already has the replacement; there is nothing to change",
+                )),
+            }
+        })
+    }
+
+    fn call<'a>(
+        &'a self,
+        context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let (slug, request) = match self.plan(args).await? {
+                Plan::AlreadyDone => {
+                    return Ok(ToolOutput::content(
+                        json!({ "changed": false, "note": "the draft already has the replacement" }),
+                    ));
+                }
+                Plan::Save { slug, request } => (slug, request),
+            };
+            let (status, answer) = self
+                .dispatch
+                .post(
+                    "/api/admin/docs".to_owned(),
+                    request,
+                    context.run.0.to_string(),
+                )
+                .await
+                .map_err(failed)?;
+            match status {
+                200..=299 => Ok(ToolOutput::content(
+                    json!({ "changed": true, "slug": slug }),
+                )),
+                400 | 409 | 422 => Err(invalid(format!(
+                    "the editor refused the change: {}",
+                    super::admin_pack::fit(answer, 300)
+                ))),
+                _ => Err(failed(format!("saving failed with status {status}"))),
+            }
+        })
+    }
+}
+
+/// The pack's tool, ready to register.
+pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+    Ok(vec![Arc::new(ReplaceText {
+        descriptor: ToolDescriptor {
+            name: ToolName::new("docs.replace_text")?,
+            description: "Proposes changing one passage of a DRAFT: the exact words to replace and what to put there. The owner sees \
+                          both and must allow it before anything is saved. Read the draft first (admin.read docs.get) and copy \
+                          `quote` exactly, with enough neighbouring words that it appears once. One small change per call, \
+                          for a sentence or a short paragraph; it does not work on live or scheduled posts."
+                .to_owned(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "slug": { "type": "string", "description": "The draft's slug" },
+                    "quote": { "type": "string", "description": "The exact words in the draft to replace, copied character for character" },
+                    "replacement": { "type": "string", "description": "What to put in their place (empty to delete the passage)" }
+                },
+                "required": ["slug", "quote", "replacement"]
+            }),
+            effect: EffectClass::Propose,
+            site: Site::Server,
+            timeout_ms: TIMEOUT_MS,
+            output_cap_bytes: OUTPUT_CAP_BYTES,
+            idempotency: Idempotency::Keyed,
+            requires_owner: true,
+        },
+        dispatch,
+    })])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use agent_core::{CallId, RunId};
+    use std::sync::Mutex;
+
+    #[test]
+    fn replaces_the_one_place_the_words_appear() {
+        let changed = replace_once(
+            "A cache is fast. A disk is slow.",
+            "A disk is slow.",
+            "A disk is slower.",
+        );
+        assert_eq!(changed.as_deref(), Ok("A cache is fast. A disk is slower."));
+    }
+
+    #[test]
+    fn refuses_words_that_are_not_there_that_appear_twice_or_do_not_change() {
+        assert_eq!(
+            replace_once("one two", "three", "x"),
+            Err(Refusal::NotFound)
+        );
+        assert_eq!(replace_once("ab ab", "ab", "x"), Err(Refusal::Ambiguous(2)));
+        assert_eq!(replace_once("one", "one", "one"), Err(Refusal::Unchanged));
+        assert_eq!(replace_once("one", "  ", "x"), Err(Refusal::EmptyQuote));
+        assert_eq!(
+            replace_once("x", &"y".repeat(MAX_TEXT_CHARS + 1), "z"),
+            Err(Refusal::TooLong)
+        );
+    }
+
+    #[test]
+    fn a_save_request_carries_everything_but_the_body_over_unchanged() {
+        let doc = json!({
+            "slug": "wal", "kind": "post", "title": "WAL", "summary": "s", "status": "draft",
+            "scheduled_at": null, "body_markdown": "old", "cover_image": "c.png",
+            "series": { "slug": "db", "name": "DB", "part": 2, "label": null },
+            "metadata": { "tags": ["db"] }, "featured": true
+        });
+        let request = save_request(&doc, "new".to_owned());
+        assert_eq!(request["body"], "new");
+        assert_eq!(request["title"], "WAL");
+        assert_eq!(
+            request["series"],
+            json!({ "name": "DB", "part": 2, "label": null })
+        );
+        assert_eq!(request["metadata"], json!({ "tags": ["db"] }));
+        assert!(
+            request.get("featured").is_none(),
+            "the featured list is left alone"
+        );
+    }
+
+    struct Fake {
+        doc: Value,
+        saved: Mutex<Vec<(String, Value, String)>>,
+    }
+
+    impl AdminDispatch for Fake {
+        fn get(&self, _uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+            let doc = self.doc.clone();
+            Box::pin(async move { Ok((200, doc)) })
+        }
+
+        fn post(
+            &self,
+            uri: String,
+            body: Value,
+            run: String,
+        ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+            if let Ok(mut saved) = self.saved.lock() {
+                saved.push((uri, body, run));
+            }
+            Box::pin(async { Ok((200, json!({}))) })
+        }
+    }
+
+    fn draft(status: &str, body: &str) -> Arc<Fake> {
+        Arc::new(Fake {
+            doc: json!({ "slug": "wal", "kind": "post", "title": "WAL", "summary": "", "status": status,
+                "scheduled_at": null, "body_markdown": body, "cover_image": null, "series": null, "metadata": {} }),
+            saved: Mutex::new(Vec::new()),
+        })
+    }
+
+    fn context() -> ToolContext {
+        ToolContext {
+            run: RunId(uuid::Uuid::nil()),
+            call: CallId::new("c1").expect("id"),
+            idempotency_key: "k".into(),
+        }
+    }
+
+    async fn call(
+        fake: &Arc<Fake>,
+        quote: &str,
+        replacement: &str,
+    ) -> Result<ToolOutput, ToolError> {
+        let tools = tools(fake.clone()).expect("tools");
+        tools[0]
+            .call(
+                context(),
+                json!({ "slug": "wal", "quote": quote, "replacement": replacement }),
+            )
+            .await
+    }
+
+    #[tokio::test]
+    async fn saves_the_changed_draft_as_the_assistants_run() {
+        let fake = draft("draft", "The log is written first. Then the page.");
+        call(&fake, "Then the page.", "Then the data page.")
+            .await
+            .expect("saved");
+        let saved = fake.saved.lock().expect("lock");
+        assert_eq!(saved.len(), 1);
+        assert_eq!(saved[0].0, "/api/admin/docs");
+        assert_eq!(
+            saved[0].1["body"],
+            "The log is written first. Then the data page."
+        );
+        assert_eq!(saved[0].2, uuid::Uuid::nil().to_string());
+    }
+
+    #[tokio::test]
+    async fn a_live_post_is_left_alone_and_the_model_is_told_why() {
+        let fake = draft("published", "text");
+        let error = call(&fake, "text", "other").await.expect_err("refused");
+        assert_eq!(error.class, ToolErrorClass::InvalidInput);
+        assert!(error.message.contains("not a draft"), "{}", error.message);
+        assert!(fake.saved.lock().expect("lock").is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_retry_after_the_change_was_saved_saves_nothing_twice() {
+        let fake = draft("draft", "The log is written first. Then the data page.");
+        let out = call(&fake, "Then the page.", "Then the data page.")
+            .await
+            .expect("done");
+        assert!(
+            out.content.to_string().contains("already"),
+            "{:?}",
+            out.content
+        );
+        assert!(fake.saved.lock().expect("lock").is_empty());
+    }
+
+    #[tokio::test]
+    async fn the_owner_is_not_asked_about_a_change_that_cannot_be_made() {
+        let fake = draft("draft", "The log is written first.");
+        let tools = tools(fake.clone()).expect("tools");
+        let missing = json!({ "slug": "wal", "quote": "not in the draft", "replacement": "x" });
+        let error = tools[0]
+            .preflight(&missing)
+            .await
+            .expect_err("refused before asking");
+        assert_eq!(error.class, ToolErrorClass::InvalidInput);
+        assert!(
+            error.message.contains("not in the draft exactly"),
+            "{}",
+            error.message
+        );
+        let fine =
+            json!({ "slug": "wal", "quote": "written first", "replacement": "written ahead" });
+        assert!(tools[0].preflight(&fine).await.is_ok());
+        assert!(
+            fake.saved.lock().expect("lock").is_empty(),
+            "checking saves nothing"
+        );
+    }
+
+    #[test]
+    fn the_tool_waits_for_the_owner() {
+        let tools = tools(draft("draft", "").clone()).expect("tools");
+        assert!(tools[0].descriptor().requires_owner);
+        assert_eq!(tools[0].descriptor().effect, EffectClass::Propose);
+    }
+}

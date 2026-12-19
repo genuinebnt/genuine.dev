@@ -1,6 +1,7 @@
 import { API } from "../api";
 import { getToken } from "../auth/session";
 import { AgentRefused } from "./client";
+import { diffWords, type DiffOp } from "../editor/wordDiff";
 import type { ToolCall } from "./wire";
 
 /** One thing the assistant has been asked to keep in mind. */
@@ -45,7 +46,14 @@ export async function patchMemory(id: string, patch: { body?: string; always?: b
 }
 
 /** What the owner is being asked to allow, in words, for the tools that have a sentence of their own. */
-export type CallDescription = { title: string; detail?: string; allow: string; refuse: string };
+export type CallDescription = {
+  title: string;
+  detail?: string;
+  /** The change itself, as the words that go and the words that replace them. */
+  diff?: DiffOp[];
+  allow: string;
+  refuse: string;
+};
 
 export function describeCall(call: ToolCall): CallDescription {
   if (call.tool === "memory.remember") {
@@ -56,6 +64,18 @@ export function describeCall(call: ToolCall): CallDescription {
       detail: text || undefined,
       allow: "Remember",
       refuse: "Not now",
+    };
+  }
+  if (call.tool === "docs.replace_text") {
+    const args = (call.args ?? {}) as { slug?: unknown; quote?: unknown; replacement?: unknown };
+    const quote = typeof args.quote === "string" ? args.quote : "";
+    const replacement = typeof args.replacement === "string" ? args.replacement : "";
+    const slug = typeof args.slug === "string" ? args.slug : "";
+    return {
+      title: slug ? `Change “${slug}”` : "Change a draft",
+      diff: quote || replacement ? diffWords(quote, replacement) : undefined,
+      allow: "Change the draft",
+      refuse: "Leave it",
     };
   }
   return { title: "needs your yes", detail: call.tool, allow: "Allow", refuse: "Refuse" };

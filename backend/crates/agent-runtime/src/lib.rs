@@ -296,6 +296,14 @@ where
         let mut in_flight: FuturesUnordered<ToolDone<'_>> = FuturesUnordered::new();
         loop {
             while let Some(effect) = state.queue.pop_front() {
+                // A call that cannot work is answered to the model now; the owner is only asked about one that can.
+                if let Effect::RequestOwner { call } = &effect
+                    && let Some(error) = self.refused_before_asking(call).await
+                {
+                    let (event, messages) = tool_event(self.clock.now_ms(), &call.id, Err(error));
+                    self.apply_own(config, &mut state, event, messages).await?;
+                    continue;
+                }
                 sink.effect(&effect);
                 match effect {
                     Effect::CallModel { step, nudge } => {
@@ -504,6 +512,24 @@ where
     }
 
     /// Runs one server tool under its own time and size limits.
+    /// Why a call waiting for the owner could not run, if the tool can already tell: arguments that do not fit its
+    /// schema, or its own check ([`Tool::preflight`]). Only `InvalidInput` is returned, the one answer the run accepts
+    /// for a call that has not been allowed yet.
+    async fn refused_before_asking(&self, call: &ToolCall) -> Option<ToolError> {
+        let tool = self.tools.by_name.get(&call.tool)?;
+        if let Err(mismatch) = agent_core::args::check(&tool.descriptor().input_schema, &call.args)
+        {
+            return Some(ToolError {
+                class: ToolErrorClass::InvalidInput,
+                message: format!("{} was not run: {mismatch}", call.tool),
+            });
+        }
+        match tool.preflight(&call.args).await {
+            Err(error) if error.class == ToolErrorClass::InvalidInput => Some(error),
+            _ => None,
+        }
+    }
+
     fn run_tool(&self, run: RunId, call: ToolCall) -> ToolDone<'_> {
         Box::pin(async move {
             let Some(tool) = self.tools.by_name.get(&call.tool) else {

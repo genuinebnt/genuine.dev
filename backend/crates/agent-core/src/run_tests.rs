@@ -642,6 +642,36 @@ fn a_tool_result_cannot_answer_a_call_still_waiting_for_the_owner() {
 }
 
 #[test]
+fn a_call_that_cannot_work_is_answered_to_the_model_before_the_owner_is_asked() {
+    let cfg = config();
+    let waiting = apply(
+        started(&cfg),
+        model(vec![call("o", "ask_me", json!({}))]),
+        &cfg,
+    )
+    .run;
+    let invalid = ToolOutcome::Err {
+        class: ToolErrorClass::InvalidInput,
+    };
+    let answered = apply(waiting.clone(), result("o", invalid), &cfg);
+    assert_eq!(
+        answered.effects,
+        vec![Effect::CallModel {
+            step: 2,
+            nudge: None
+        }]
+    );
+    // Any other failure still has to wait for the owner's yes, so a failure cannot stand in for an Allow.
+    let failed = ToolOutcome::Err {
+        class: ToolErrorClass::Failed,
+    };
+    assert!(matches!(
+        step(waiting, result("o", failed), &cfg),
+        Err(Reject::UnknownCall(_))
+    ));
+}
+
+#[test]
 fn reusing_a_call_id_in_one_step_is_refused() {
     let cfg = config();
     let twice = vec![

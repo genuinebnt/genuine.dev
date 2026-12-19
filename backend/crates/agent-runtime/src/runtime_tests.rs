@@ -293,6 +293,83 @@ async fn a_tool_that_needs_the_owner_waits_for_a_yes_and_never_runs_on_a_no() {
     }
 }
 
+/// A tool that needs the owner's yes and says in `preflight` that this call cannot work.
+struct CannotWork {
+    descriptor: ToolDescriptor,
+    ran: Arc<AtomicUsize>,
+}
+
+impl Tool for CannotWork {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn call<'a>(
+        &'a self,
+        _context: agent_ports::ToolContext,
+        _args: serde_json::Value,
+    ) -> agent_ports::BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        self.ran.fetch_add(1, Ordering::SeqCst);
+        Box::pin(async { Ok(ToolOutput::content(json!({"ok": true}))) })
+    }
+
+    fn preflight<'a>(
+        &'a self,
+        _args: &'a serde_json::Value,
+    ) -> agent_ports::BoxFuture<'a, Result<(), ToolError>> {
+        Box::pin(async {
+            Err(ToolError {
+                class: agent_core::ToolErrorClass::InvalidInput,
+                message: "the words are not in the draft".into(),
+            })
+        })
+    }
+}
+
+#[tokio::test]
+async fn the_owner_is_never_asked_about_a_call_the_tool_says_cannot_work() {
+    let ran = Arc::new(AtomicUsize::new(0));
+    let mut ask = descriptor("ask_me", EffectClass::Propose, Site::Server);
+    ask.requires_owner = true;
+    let tools = tools(vec![Arc::new(CannotWork {
+        descriptor: ask,
+        ran: ran.clone(),
+    })]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([
+        answer("", vec![call("c1", "ask_me", json!({}))]),
+        answer("done", vec![]),
+    ]);
+    let runtime = runtime(
+        tools,
+        model,
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let mut sink = RecordingSink::default();
+    let mut inbox = ScriptedInbox::then_silent([]);
+
+    let finished = runtime
+        .start(run_id(), opening(), &config, &mut inbox, &mut sink)
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done, "no one had to answer");
+    assert_eq!(ran.load(Ordering::SeqCst), 0);
+    assert!(
+        !sink
+            .effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::RequestOwner { .. })),
+        "the client was not shown a card"
+    );
+    let told = runtime.model.requests()[1]
+        .messages
+        .iter()
+        .any(|message| format!("{message:?}").contains("the words are not in the draft"));
+    assert!(told, "the model heard why");
+}
+
 #[tokio::test]
 async fn a_client_tool_is_announced_and_its_answer_comes_back_through_the_inbox() {
     let client = descriptor("get_selection", EffectClass::Read, Site::Client);

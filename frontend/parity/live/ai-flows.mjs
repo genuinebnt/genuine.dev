@@ -3,6 +3,7 @@
 // long draft. Usage:
 //   BASE=http://localhost:3107 PASSPHRASE=... SLUG=wal-deep-dive POST_SLUG=<a published post> \
 //   NODE_PATH=$(npm root -g) CHROMIUM_PATH=/opt/pw-browsers/chromium node frontend/parity/live/ai-flows.mjs
+// ONLY="<words in a step name>" runs just those steps.
 // Use `localhost`, not 127.0.0.1: `next dev` blocks its client scripts for another origin and the page never hydrates.
 import { createRequire } from "node:module";
 
@@ -10,6 +11,8 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
 const BASE = process.env.BASE ?? "http://localhost:3107";
+// The API itself, for reading a draft back; `next dev` does not proxy every /api route.
+const API = process.env.API ?? "http://127.0.0.1:3001";
 const PASSPHRASE = process.env.PASSPHRASE ?? "";
 const SLUG = process.env.SLUG ?? "";
 const POST_SLUG = process.env.POST_SLUG ?? "";
@@ -37,6 +40,8 @@ function watch(page, who) {
 }
 
 async function step(name, run) {
+  // ONLY="change a draft" runs just the steps whose name contains it.
+  if (process.env.ONLY && !name.includes(process.env.ONLY)) return;
   const before = calls.length;
   try {
     await run();
@@ -63,7 +68,7 @@ await step("editor open (cover suggestion)", async () => {
   await owner.waitForTimeout(6_000);
 });
 
-await owner.getByRole("tab", { name: /AI/ }).click();
+if (!process.env.ONLY || process.env.ONLY.startsWith("AI tab")) await owner.getByRole("tab", { name: /AI/ }).click();
 for (const chip of ["Suggest 3 titles", "Write the summary", "Posts to link", "Check the code claims", "Suggest an outline", "Tighten section", "Continue writing"]) {
   await step(`AI tab: ${chip}`, async () => {
     await owner.getByRole("button", { name: chip, exact: true }).first().click();
@@ -150,6 +155,23 @@ await step("assistant page: short question", async () => {
   await owner.locator("textarea").first().fill("What did I write recently?");
   await owner.keyboard.press("Control+Enter");
   await owner.waitForTimeout(10_000);
+});
+await step("assistant page: change a draft passage, Allow card is the press", async () => {
+  const quote = process.env.EDIT_QUOTE ?? "Instead of flushing every modified page to disk";
+  const replacement = process.env.EDIT_REPLACEMENT ?? "Rather than flushing each changed page to disk";
+  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  const read = async () => (await (await fetch(`${API}/api/admin/docs/${SLUG}`, { headers: { authorization: `Bearer ${login.token}` } })).json()).body_markdown;
+  if (!(await read()).includes(quote)) throw new Error("the draft does not contain EDIT_QUOTE; set EDIT_QUOTE to a sentence of it");
+  await owner.goto(`${BASE}/admin/assistant`);
+  await owner.locator("textarea").first().fill(`In the draft ${SLUG}, change the words "${quote}" to "${replacement}". Use docs.replace_text with exactly those words.`);
+  await owner.keyboard.press("Control+Enter");
+  await owner.locator(".ag-prop").first().waitFor({ timeout: 120_000 });
+  if ((await owner.locator(".ag-prop .ai-del").count()) === 0 || (await owner.locator(".ag-prop .ai-ins").count()) === 0) throw new Error("the Allow card showed no word diff");
+  if ((await read()).includes(replacement)) throw new Error("the draft changed before the owner allowed it");
+  await owner.getByRole("button", { name: "Change the draft" }).click();
+  await owner.waitForFunction(() => !document.querySelector(".ag-prop"), null, { timeout: 120_000 });
+  await owner.waitForTimeout(8_000);
+  if (!(await read()).includes(replacement)) throw new Error("allowing the change did not save it to the draft");
 });
 await step("assistant page: 9,000-character paste", async () => {
   await owner.locator("textarea").first().fill(`Check the technical claims in this text:\n\n${"A write-ahead log is appended before pages are flushed. ".repeat(170)}`);

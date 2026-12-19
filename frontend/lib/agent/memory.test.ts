@@ -2,6 +2,18 @@ import { describe, expect, it } from "vitest";
 import { describeCall, usage } from "./memory";
 
 describe("describeCall", () => {
+  it("shows a draft change as the words that go and the words that come", () => {
+    const described = describeCall({
+      id: "c4",
+      tool: "docs.replace_text",
+      args: { slug: "wal", quote: "is quite a bit faster", replacement: "is far faster" },
+    });
+    expect(described.title).toBe("Change “wal”");
+    expect(described.diff?.filter((part) => part.op === "del").map((part) => part.text.trim())).toEqual(["quite a bit"]);
+    expect(described.diff?.filter((part) => part.op === "ins").map((part) => part.text.trim())).toEqual(["far"]);
+    expect(described.allow).toBe("Change the draft");
+  });
+
   it("shows the note a memory proposal would keep, with buttons that say what they do", () => {
     const described = describeCall({ id: "c1", tool: "memory.remember", args: { text: "  Prefers short posts " } });
     expect(described).toMatchObject({ title: "Remember this", detail: "Prefers short posts", allow: "Remember", refuse: "Not now" });

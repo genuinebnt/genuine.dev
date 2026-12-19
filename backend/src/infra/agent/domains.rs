@@ -25,14 +25,16 @@ use super::admin_ops;
 use super::admin_pack;
 use super::assistant::Audience;
 use super::dir_files::DirFiles;
+use super::docs_pack;
 use super::router_port::{LateRouter, RouterPort};
 use super::{memory_pack, site_pack};
 use crate::error::AppError;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 4] = [
+const BUILT_IN: [&str; 5] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
+    include_str!("domains/docs/domain.json"),
     include_str!("domains/admin/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
@@ -439,11 +441,13 @@ fn host_bindings(
     };
     let site = site_pack::tools(pool).map_err(|error| config_error("tools", error))?;
     let memory = memory_pack::tools(pool).map_err(|error| config_error("tools", error))?;
+    let docs = docs_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),
         coded(memory, Tier::T1, &["admin"]),
         coded(admin, Tier::T0, &["admin"]),
+        coded(docs, Tier::T1, &["admin"]),
     ]
     .into_iter()
     .flatten()
@@ -535,6 +539,7 @@ mod tests {
             [
                 "admin.find",
                 "admin.read",
+                "docs.replace_text",
                 "memory.remember",
                 "site.list_recent",
                 "site.search"
@@ -553,7 +558,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 5);
+        assert_eq!(registered(&admin).len(), 6);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 
@@ -654,7 +659,11 @@ mod tests {
             .iter()
             .map(|text| serde_json::from_str(text).expect("json"))
             .collect();
-        edit(&mut texts[3]["agents"][1]["spec"]);
+        let assistant = texts
+            .iter_mut()
+            .find(|text| text["domain"] == "assistant")
+            .expect("the assistant domain");
+        edit(&mut assistant["agents"][1]["spec"]);
         let host = test_host();
         texts
             .iter()
@@ -680,7 +689,11 @@ mod tests {
             &host.provided,
         )
         .expect("composes");
-        let compiled = domains[3].compile("reader", &packs).expect("compiles");
+        let assistant = domains
+            .iter()
+            .find(|domain| domain.name == "assistant")
+            .expect("the assistant domain");
+        let compiled = assistant.compile("reader", &packs).expect("compiles");
         let mut tools: Vec<&str> = compiled
             .spec
             .role_policy
