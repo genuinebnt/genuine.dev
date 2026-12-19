@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent: contract hot reload, diff and quotas (ADR-117)
+- `DomainHandle` (`arc-swap`): lock-free reads of the live domain and an atomic, checked `reload` that refuses another domain or a version that does not go up; `Domain::diff` says what a new contract adds, removes and changes, per kind, plus whether settings changed. Runs in flight keep the domain they began with.
+- `runs.quota` per audience (runs, tokens and cost per day, tool calls per minute), at most the host's ceiling (`AudienceCaps.quota`), read with `Domain::quota_for`. Contract format 1.1. Examples updated: `notes.domain.json` now has an MCP connector with a pinned schema and quotas. Eight new tests (65 in all). B17 now 3 tools 21 µs, 100 tools 690 µs (reload fingerprints), one call 570 ns.
+
 ## 2026-12-19 — Agent: MCP pins tied to the declared schema, contract format versions (ADR-116)
 - `schema_sha256` (SHA-256 of the canonical JSON) and `PinnedTool::approves`: an `mcp` tool's `input_schema` must hash to its pin, so the model sees what the owner approved; a connector client uses `approves` against the server's schema.
 - Format is `agent-domain/<major>.<minor>` and is checked first: 1.0 (`agent-domain/1`) and 1.1 are read, newer ones are refused as newer than the reader instead of failing on an unknown field. `FORMAT` is now `agent-domain/1.1`, `FORMAT_VERSION` is `(1, 1)`. Five new tests (57 in all).

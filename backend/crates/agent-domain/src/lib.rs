@@ -14,6 +14,7 @@ mod assemble;
 mod bind;
 mod connect;
 mod files;
+mod reload;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -30,6 +31,7 @@ use serde_json::Value;
 pub use assemble::CompiledAgent;
 pub use bind::{Binding, Dispatch, Request, Response, Target, Verb};
 pub use files::{FileText, Files, Grant, InMemoryFiles, Include, Loaded};
+pub use reload::{Changes, DomainDiff, DomainHandle};
 
 /// The contract format this crate writes and reads: `agent-domain/<major>.<minor>`. A contract that leaves the minor out
 /// is `<major>.0`.
@@ -270,6 +272,97 @@ pub struct MemoryDecl {
     pub scopes: Vec<MemoryScope>,
 }
 
+/// What one audience may use in a day, and how fast it may call tools. A field left out is not limited by this contract.
+/// The host applies it in its admission step and may carry a ceiling of its own (see [`AudienceCaps::quota`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Quota {
+    /// The most runs started in a day.
+    #[serde(default)]
+    pub runs_per_day: Option<u32>,
+    /// The most tokens (input plus output) used in a day.
+    #[serde(default)]
+    pub tokens_per_day: Option<u64>,
+    /// The most that may be spent in a day, in millionths of a dollar.
+    #[serde(default)]
+    pub cost_micros_per_day: Option<u64>,
+    /// The most tool calls a minute, across the audience's runs.
+    #[serde(default)]
+    pub tool_calls_per_minute: Option<u32>,
+}
+
+impl Quota {
+    /// Whether no limit is set.
+    pub fn is_unlimited(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// The tighter of two quotas, field by field: a limit that only one side sets stands.
+    pub fn tighter(self, other: Self) -> Self {
+        fn lower<T: Ord>(a: Option<T>, b: Option<T>) -> Option<T> {
+            match (a, b) {
+                (Some(a), Some(b)) => Some(a.min(b)),
+                (a, b) => a.or(b),
+            }
+        }
+        Self {
+            runs_per_day: lower(self.runs_per_day, other.runs_per_day),
+            tokens_per_day: lower(self.tokens_per_day, other.tokens_per_day),
+            cost_micros_per_day: lower(self.cost_micros_per_day, other.cost_micros_per_day),
+            tool_calls_per_minute: lower(self.tool_calls_per_minute, other.tool_calls_per_minute),
+        }
+    }
+
+    /// Names of the fields where `self` sets a limit looser than `ceiling`'s (or sets none where the ceiling does).
+    pub(crate) fn above(&self, ceiling: &Self) -> Vec<&'static str> {
+        fn over<T: Ord>(own: Option<T>, ceiling: Option<T>) -> bool {
+            match (own, ceiling) {
+                (_, None) => false,
+                (None, Some(_)) => false,
+                (Some(own), Some(ceiling)) => own > ceiling,
+            }
+        }
+        [
+            (
+                "runs_per_day",
+                over(self.runs_per_day, ceiling.runs_per_day),
+            ),
+            (
+                "tokens_per_day",
+                over(self.tokens_per_day, ceiling.tokens_per_day),
+            ),
+            (
+                "cost_micros_per_day",
+                over(self.cost_micros_per_day, ceiling.cost_micros_per_day),
+            ),
+            (
+                "tool_calls_per_minute",
+                over(self.tool_calls_per_minute, ceiling.tool_calls_per_minute),
+            ),
+        ]
+        .into_iter()
+        .filter_map(|(name, above)| above.then_some(name))
+        .collect()
+    }
+
+    /// Names of the fields set to zero, which would stop the audience outright.
+    pub(crate) fn zeroed(&self) -> Vec<&'static str> {
+        [
+            ("runs_per_day", self.runs_per_day == Some(0)),
+            ("tokens_per_day", self.tokens_per_day == Some(0)),
+            ("cost_micros_per_day", self.cost_micros_per_day == Some(0)),
+            (
+                "tool_calls_per_minute",
+                self.tool_calls_per_minute == Some(0),
+            ),
+        ]
+        .into_iter()
+        .filter_map(|(name, zero)| zero.then_some(name))
+        .collect()
+    }
+}
+
 /// How the domain's runs are kept and carried on. The host applies it and may refuse a value beyond its own.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -284,6 +377,10 @@ pub struct RunPolicy {
     /// The most runs of each audience live at once.
     #[serde(default)]
     pub max_live: BTreeMap<String, u32>,
+    /// What each audience may use in a day (format 1.1). The host's own ceiling for the audience still applies; a contract
+    /// can set a lower limit, never a higher one.
+    #[serde(default)]
+    pub quota: BTreeMap<String, Quota>,
 }
 
 /// What the contract narrows for one audience, below what the host already allows. It can only take away.
@@ -376,6 +473,8 @@ pub struct AudienceCaps {
     pub max_effect: EffectClass,
     /// The largest limits and the defaults.
     pub limits: agent_core::Limits,
+    /// The host's own daily and per-minute ceilings for the audience; a contract's quota may be lower and never higher.
+    pub quota: Quota,
 }
 
 /// A tool the host wrote in code, and the most a contract may make of it. A `host` binding can describe it only as it is
@@ -486,6 +585,9 @@ pub struct Domain {
     /// Tools outside the contract (the host's other packs and code tools) and the audiences the host grants each.
     pub(crate) foreign_audiences: BTreeMap<String, BTreeSet<String>>,
     pub(crate) policy: Policy,
+    /// What each part was when it was built, to tell a reload what changed.
+    pub(crate) fingerprints: reload::Fingerprints,
+    pub(crate) quotas: BTreeMap<String, Quota>,
     /// The connectors, as accepted.
     pub connectors: Vec<ConnectorDecl>,
     /// The memory scopes the domain declared.

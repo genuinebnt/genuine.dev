@@ -1,5 +1,5 @@
 {
-  "format": "agent-domain/1",
+  "format": "agent-domain/1.1",
   "domain": "notes",
   "version": 1,
   "description": "Search, read and propose edits to notes",
@@ -112,6 +112,31 @@
           "rows"
         ]
       }
+    },
+    {
+      "name": "notes.paper_abstract",
+      "description": "Fetch a paper's abstract from the paper server, to cite in a note",
+      "tier": "T0",
+      "effect": "external",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "doi": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "doi"
+        ]
+      },
+      "bind": {
+        "kind": "mcp",
+        "connector": "papers",
+        "tool": "abstract"
+      }
     }
   ],
   "agents": [
@@ -201,7 +226,11 @@
   },
   "meta": {
     "author": "example",
-    "note": "The checked-in example; see agent-domain.schema.json"
+    "note": "The checked-in example; see agent-domain.schema.json",
+    "changelog": [
+      "1: notes, search, read, propose",
+      "1.1 format: an MCP connector with a pinned schema, and daily quotas"
+    ]
   },
   "connectors": [
     {
@@ -220,6 +249,27 @@
       "timeout_ms": 8000,
       "max_response_bytes": 65536,
       "per_minute": 30
+    },
+    {
+      "name": "papers",
+      "kind": "mcp",
+      "url": "https://api.crossref.org/mcp",
+      "auth": {
+        "kind": "none"
+      },
+      "audiences": [
+        "admin"
+      ],
+      "pinned_tools": [
+        {
+          "name": "abstract",
+          "schema_sha256": "8e90222bc32ab408b7f449c2c7f96485e698daf711017005d1351981405eae3e"
+        }
+      ],
+      "timeout_ms": 10000,
+      "max_response_bytes": 65536,
+      "max_concurrent": 2,
+      "per_minute": 20
     }
   ],
   "memory": {
@@ -243,6 +293,16 @@
     "max_live": {
       "admin": 4,
       "guest": 6
+    },
+    "quota": {
+      "guest": {
+        "runs_per_day": 50,
+        "tokens_per_day": 200000,
+        "tool_calls_per_minute": 30
+      },
+      "admin": {
+        "cost_micros_per_day": 2000000
+      }
     }
   }
 }

@@ -67,6 +67,7 @@ fn host(dispatch: Arc<Notes>) -> HostBindings {
         max_tier,
         max_effect,
         limits: agent_core::Limits::default(),
+        quota: agent_domain::Quota::default(),
     };
     let audiences = [
         ("admin".to_owned(), caps(Tier::T1, EffectClass::External)),

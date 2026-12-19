@@ -14,6 +14,7 @@ use crate::access::{self, Kind};
 use crate::bind;
 use crate::connect;
 use crate::files::{self, FileText};
+use crate::reload;
 use crate::{
     AgentDecl, Binding, ConnectorKind, DEFAULT_OUTPUT_CAP, DEFAULT_TIMEOUT_MS, Domain,
     DomainContract, DomainError, HostBindings, HostTool, Loaded, ToolDecl,
@@ -119,6 +120,7 @@ impl DomainContract {
             foreign_audiences.insert(name.clone(), granted.audiences.clone());
         }
         let mut tools_by_audience: BTreeMap<String, Vec<Arc<dyn Tool>>> = BTreeMap::new();
+        let mut fingerprints = reload::Fingerprints::default();
         let mut pack_tools = Vec::new();
         let mut tool_audiences: BTreeMap<ToolName, BTreeSet<String>> = BTreeMap::new();
         for decl in &self.tools {
@@ -307,6 +309,9 @@ impl DomainContract {
                     tier: decl.tier,
                     effect: decl.effect,
                 });
+                fingerprints
+                    .tools
+                    .insert(name.clone(), reload::fingerprint(&(decl, &open)));
                 tool_audiences.insert(decl.name.clone(), open);
             }
         }
@@ -399,6 +404,10 @@ impl DomainContract {
                     ));
                 }
             }
+            fingerprints.skills.insert(
+                skill.name.clone(),
+                reload::fingerprint(&(&skill.version, &open)),
+            );
             skill_audiences.insert(skill.name.clone(), open);
             skills.push(skill);
         }
@@ -453,6 +462,10 @@ impl DomainContract {
                             }
                         }
                     }
+                    fingerprints.prompts.insert(
+                        piece.label.clone(),
+                        reload::fingerprint(&(&segment.version, &open)),
+                    );
                     prompt_audiences.insert(piece.label.clone(), open);
                     prompts.push(segment);
                 }
@@ -494,6 +507,28 @@ impl DomainContract {
             );
         }
 
+        for decl in &self.agents {
+            fingerprints
+                .agents
+                .insert(decl.spec.name.clone(), reload::fingerprint(decl));
+        }
+        for connector in &self.connectors {
+            fingerprints
+                .connectors
+                .insert(connector.name.clone(), reload::fingerprint(connector));
+        }
+        fingerprints.settings =
+            reload::fingerprint(&(&self.policy, &self.memory, &self.runs, &self.needs));
+
+        // What each audience may use in a day: the host's ceiling, lowered by the contract's own quota.
+        let quotas = limits
+            .iter()
+            .map(|(audience, caps)| {
+                let own = self.runs.quota.get(audience).copied().unwrap_or_default();
+                (audience.clone(), caps.quota.tighter(own))
+            })
+            .collect();
+
         if problems.is_empty() {
             Ok(Domain {
                 name: self.domain.clone(),
@@ -502,6 +537,8 @@ impl DomainContract {
                 tools_by_audience,
                 foreign_audiences,
                 policy: self.policy.clone(),
+                fingerprints,
+                quotas,
                 agents: self.agents.clone(),
                 skills,
                 prompts,
@@ -731,6 +768,12 @@ impl Domain {
             audience: decl.audience.clone(),
             excluded_by_audience: excluded,
         })
+    }
+
+    /// What `audience` may use in a day: the host's ceiling lowered by the contract's quota. Unlimited for an audience
+    /// the host does not serve, which has no tools to spend it on.
+    pub fn quota_for(&self, audience: &str) -> crate::Quota {
+        self.quotas.get(audience).copied().unwrap_or_default()
     }
 
     /// The tools to register in `audience`'s hub, and only those: each one built for that audience, so its requests

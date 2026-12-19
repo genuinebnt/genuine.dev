@@ -38,6 +38,7 @@ fn host() -> HostBindings {
         max_tier: Tier::T1,
         max_effect: EffectClass::Propose,
         limits: agent_core::Limits::default(),
+        quota: agent_domain::Quota::default(),
     };
     let mut host = HostBindings::new(Arc::new(Fixed), [("admin".to_owned(), caps)].into());
     host.read_prefixes = vec!["/notes".into()];
