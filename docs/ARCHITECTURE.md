@@ -163,6 +163,7 @@ erDiagram
     documents ||--o{ discover_question_asks : "nearest page of a reader's question (ADR-061)"
     agent_runs ||--o{ agent_run_steps : "one row per event, in order (ADR-110, migration 0080; migration 0084 adds the run index: audience, owner, state, ended_at, resumes)"
     agent_threads ||--o{ agent_thread_turns : "one row per question and answer, a turn is a run (migration 0082)"
+    agent_runs ||--o{ action_journal : "one row per change the assistant made, and per undo or redo of it, chained by parent_id (migration 0087)"
 
     documents {
         uuid id PK

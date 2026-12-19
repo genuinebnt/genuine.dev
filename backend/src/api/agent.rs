@@ -24,6 +24,8 @@ use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::domain::AiFeature;
 use crate::infra::agent::assistant::{self, Audience};
+use crate::infra::agent::docs_pack::{self, Undo};
+use crate::infra::agent::journal;
 use crate::infra::agent::memory;
 use crate::infra::agent::run_index;
 use crate::infra::agent::threads::{self, Ending, Patch};
@@ -44,6 +46,8 @@ const THREADS: &str = "/admin/agent/threads";
 const THREAD: &str = "/admin/agent/threads/{id}";
 const MEMORIES: &str = "/admin/agent/memories";
 const MEMORY: &str = "/admin/agent/memories/{id}";
+const JOURNAL: &str = "/admin/agent/journal";
+const JOURNAL_UNDO: &str = "/admin/agent/journal/{id}/undo";
 
 /// The assistant's routes.
 pub fn routes() -> Router<AppState> {
@@ -57,6 +61,8 @@ pub fn routes() -> Router<AppState> {
         .route(THREAD, get(show_thread).patch(update_thread))
         .route(MEMORIES, get(list_memories).post(add_memory))
         .route(MEMORY, axum::routing::patch(update_memory))
+        .route(JOURNAL, get(list_journal))
+        .route(JOURNAL_UNDO, post(undo_change))
 }
 
 #[derive(Deserialize)]
@@ -422,6 +428,51 @@ pub async fn list_memories(
 }
 
 #[derive(Deserialize)]
+pub struct JournalQuery {
+    run: Uuid,
+}
+
+/// What a run changed, oldest first, with the undos and redos that followed (docs/AGENT-PLAN.md §56).
+pub async fn list_journal(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Query(query): Query<JournalQuery>,
+) -> Result<Json<Vec<journal::Entry>>, ApiError> {
+    Ok(Json(
+        journal::for_run(&pool, query.run)
+            .await
+            .map_err(crate::error::AppError::from)?,
+    ))
+}
+
+/// Takes one change back, or puts back a change that was taken back (the same call: Redo undoes the undo). A passage the
+/// owner has edited since is refused with the reason and left as it is.
+pub async fn undo_change(
+    user: AuthUser,
+    State(pool): State<PgPool>,
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<journal::Entry>, ApiError> {
+    let entry = journal::get(&pool, id)
+        .await
+        .map_err(crate::error::AppError::from)?
+        .ok_or(ApiError::NotFound)?;
+    let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
+    let port = state.agent_domains.owner_port(token);
+    match docs_pack::undo(&*port, &pool, &entry).await {
+        Ok(Undo::Done(inverse)) => Ok(Json(*inverse)),
+        Ok(Undo::AlreadyUndone) => Err(ApiError::Conflict(
+            "that change was already taken back".to_owned(),
+        )),
+        Ok(Undo::Refused(reason)) => Err(ApiError::Conflict(reason)),
+        Err(error) => {
+            tracing::error!(%error.message, "taking an assistant change back failed");
+            Err(ApiError::Internal)
+        }
+    }
+}
+
+#[derive(Deserialize)]
 pub struct AddMemoryReq {
     body: String,
     #[serde(default)]
@@ -570,12 +621,13 @@ mod tests {
     const RUN: &str = "00000000-0000-0000-0000-000000000001";
 
     fn paths() -> Vec<(Method, String)> {
-        let posts = [START, CANCEL, DECISION, TOOL_RESULT].map(|p| (Method::POST, p));
+        let posts = [START, CANCEL, DECISION, TOOL_RESULT, JOURNAL_UNDO].map(|p| (Method::POST, p));
         let others = [
             (Method::GET, EVENTS),
             (Method::GET, THREADS),
             (Method::GET, THREAD),
             (Method::PATCH, THREAD),
+            (Method::GET, JOURNAL),
         ];
         posts
             .into_iter()

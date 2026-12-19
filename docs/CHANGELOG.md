@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Every change the assistant makes to a draft can be undone, and redone
+- Why: AGENT-PLAN §56 (action journal), first slice. The owner allows a change on the Allow card; now there is an Undo for it that survives a reload.
+- Migration `0087` adds `action_journal` (additive): one row per change with the words before and after (`{"text": …}`), `state` (`applied` | `undone`) and `parent_id`. `docs.replace_text` writes a row after it saves; a journal that cannot be written is logged and never fails the change.
+- Undo is a new row that inverts the old one (the old row becomes `undone`, in one transaction with a compare-and-set, so two tabs cannot both undo); Redo is an undo of the undo. Undo looks for the put-in words exactly once, so a passage the owner edited since is refused with the reason and left alone ("Nothing was changed"). A deletion has no place to put the words back, so it offers no Undo and points to the revision history.
+- Routes (owner only, in the access test): `GET /admin/agent/journal?run=` and `POST /admin/agent/journal/{id}/undo`. The undo saves through the editor's own save route as the owner on behalf of the run, so the audit log names the run.
+- UI: "What changed" list under each finished answer (board section 34's list, one run's entries, no Undo run or Undo to here yet): `components/admin/assistant/Changes.tsx`, `lib/agent/journal.ts` (the chain logic is tested). `docs_pack` now takes the pool.
+- Tests: `tests/assistant_undo.rs` (real Postgres: undo, second undo, redo, a later edit blocks the overwrite, deletion); `lib/agent/journal.test.ts`; the route-access test lists both routes. `ai-flows.mjs` clicks Undo then Redo and checks the draft each time (passed live on Gemini).
+
 ## 2026-12-19 — The assistant can change a passage of a draft, when the owner allows it
 - Why: AGENT-PLAN §60 batch 2, first write tool. The owner's Allow card in the chat is the press (decided 2026-12-18).
 - `docs.replace_text` (pack `docs`, contract `domains/docs/domain.json`, tier T1, needs the owner): the exact words to replace and what to put there, in a DRAFT. The Allow card shows them as a word diff; allowing saves through the editor's own save route (`POST /admin/docs`), so validation and revisions are the usual ones. Live and scheduled posts are refused with a reason (working copies, §39, do not exist yet). The words must appear exactly once; a retry after a saved change does nothing twice.

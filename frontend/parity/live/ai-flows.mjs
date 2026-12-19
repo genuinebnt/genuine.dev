@@ -172,6 +172,14 @@ await step("assistant page: change a draft passage, Allow card is the press", as
   await owner.waitForFunction(() => !document.querySelector(".ag-prop"), null, { timeout: 120_000 });
   await owner.waitForTimeout(8_000);
   if (!(await read()).includes(replacement)) throw new Error("allowing the change did not save it to the draft");
+  // The journal lists the change under the answer; Undo puts the words back, Redo puts them in again.
+  await owner.locator(".ag-hs").first().waitFor({ timeout: 30_000 });
+  await owner.locator(".ag-hs").getByRole("button", { name: "Undo" }).click();
+  await owner.locator(".ag-hs").getByRole("button", { name: "Redo" }).waitFor({ timeout: 30_000 });
+  if (!(await read()).includes(quote) || (await read()).includes(replacement)) throw new Error("Undo did not put the original words back");
+  await owner.locator(".ag-hs").getByRole("button", { name: "Redo" }).click();
+  await owner.locator(".ag-hs").getByRole("button", { name: "Undo" }).waitFor({ timeout: 30_000 });
+  if (!(await read()).includes(replacement)) throw new Error("Redo did not put the change back");
 });
 await step("assistant page: 9,000-character paste", async () => {
   await owner.locator("textarea").first().fill(`Check the technical claims in this text:\n\n${"A write-ahead log is appended before pages are flushed. ".repeat(170)}`);

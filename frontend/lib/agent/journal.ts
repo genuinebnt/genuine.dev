@@ -1,0 +1,94 @@
+import { API } from "../api";
+import { getToken } from "../auth/session";
+import { AgentRefused } from "./client";
+
+/** One row of the action journal (docs/AGENT-PLAN.md §56): a change the assistant made, or the undo or redo that followed. */
+export type JournalEntry = {
+  id: string;
+  run_id: string | null;
+  actor: string;
+  tool: string;
+  target_kind: string;
+  target_id: string;
+  before: { text?: string };
+  after: { text?: string };
+  state: "applied" | "undone";
+  parent_id: string | null;
+  created_at: string;
+};
+
+/** One change as the "What changed" list shows it. */
+export type Change = {
+  /** The row an Undo or a Redo is sent for: the newest in the chain. */
+  head: string;
+  /** Whether the words are in the draft now (Undo is offered) or were taken back (Redo is offered). */
+  inEffect: boolean;
+  /** A deletion has nowhere to put the words back, so no button is offered. */
+  canUndo: boolean;
+  label: string;
+  slug: string;
+  at: string;
+};
+
+const SHOWN_CHARS = 48;
+
+function shorten(text: string): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > SHOWN_CHARS ? `${flat.slice(0, SHOWN_CHARS - 1)}…` : flat;
+}
+
+function labelFor(root: JournalEntry): string {
+  const was = root.before.text ?? "";
+  const now = root.after.text ?? "";
+  if (!now.trim()) return `Removed “${shorten(was)}”`;
+  return `Changed “${shorten(was)}” to “${shorten(now)}”`;
+}
+
+/**
+ * Folds a run's journal rows into one line per change. An undo is a row of its own whose parent is the row it took back, so
+ * the rows of one change form a chain: the first row is the change, the second its undo, the third the redo, and so on.
+ * The change is in effect while the chain has an odd number of rows. Oldest change first.
+ */
+export function changesOf(entries: JournalEntry[]): Change[] {
+  const next = new Map<string, JournalEntry>();
+  for (const entry of entries) if (entry.parent_id) next.set(entry.parent_id, entry);
+  const changes: Change[] = [];
+  for (const root of entries.filter((entry) => !entry.parent_id)) {
+    let head = root;
+    let length = 1;
+    for (let child = next.get(head.id); child; child = next.get(head.id)) {
+      head = child;
+      length += 1;
+    }
+    changes.push({
+      head: head.id,
+      inEffect: length % 2 === 1,
+      canUndo: Boolean((root.after.text ?? "").trim()),
+      label: labelFor(root),
+      slug: root.target_id,
+      at: root.created_at,
+    });
+  }
+  return changes;
+}
+
+const headers = () => ({ "content-type": "application/json", authorization: `Bearer ${getToken() ?? ""}` });
+
+async function check(res: Response, fallback: string): Promise<Response> {
+  if (res.ok) return res;
+  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  throw new AgentRefused(res.status, res.status === 401 ? "Sign in again to use the assistant." : (body?.error ?? fallback));
+}
+
+export async function listJournal(run: string, signal?: AbortSignal): Promise<JournalEntry[]> {
+  const res = await check(
+    await fetch(`${API}/api/admin/agent/journal?run=${encodeURIComponent(run)}`, { headers: headers(), cache: "no-store", signal }),
+    "What changed couldn't be loaded. Try again in a moment.",
+  );
+  return (await res.json()) as JournalEntry[];
+}
+
+/** Takes the change back, or puts it in again when it was already taken back. The server refuses a passage edited since. */
+export async function undoChange(id: string): Promise<void> {
+  await check(await fetch(`${API}/api/admin/agent/journal/${id}/undo`, { method: "POST", headers: headers() }), "That couldn't be undone. Try again in a moment.");
+}
