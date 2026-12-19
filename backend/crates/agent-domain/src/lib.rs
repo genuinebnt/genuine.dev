@@ -31,8 +31,30 @@ pub use assemble::CompiledAgent;
 pub use bind::{Binding, Dispatch, Request, Response, Target, Verb};
 pub use files::{FileText, Files, Grant, InMemoryFiles, Include, Loaded};
 
-/// The contract format this crate reads.
-pub const FORMAT: &str = "agent-domain/1";
+/// The contract format this crate writes and reads: `agent-domain/<major>.<minor>`. A contract that leaves the minor out
+/// is `<major>.0`.
+pub const FORMAT: &str = "agent-domain/1.1";
+
+/// The newest format version this reader understands, as `(major, minor)`.
+///
+/// A minor version only adds optional parts, so a reader accepts every minor of its major up to its own and an older
+/// contract needs no change. A new major breaks the shape; the change that makes it adds a migration from the major
+/// before, in `from_json`, so contracts written for that one keep loading. There is none yet: major 1 is the first.
+pub const FORMAT_VERSION: (u32, u32) = (1, 1);
+
+/// Splits `agent-domain/1.1` (or `agent-domain/1`) into its major and minor.
+fn parse_format(format: &str) -> Result<(u32, u32), String> {
+    let version = format
+        .strip_prefix("agent-domain/")
+        .ok_or_else(|| format!("format is `{format}`; expected `agent-domain/<major>.<minor>`"))?;
+    let (major, minor) = version.split_once('.').unwrap_or((version, "0"));
+    match (major.parse::<u32>(), minor.parse::<u32>()) {
+        (Ok(major), Ok(minor)) => Ok((major, minor)),
+        _ => Err(format!(
+            "format is `{format}`; expected `agent-domain/<major>.<minor>`"
+        )),
+    }
+}
 
 pub(crate) const DEFAULT_TIMEOUT_MS: u32 = 15_000;
 pub(crate) const DEFAULT_OUTPUT_CAP: u32 = 16 * 1024;
@@ -154,6 +176,15 @@ pub enum ConnectorKind {
     Mcp,
 }
 
+/// The pin of a tool's input schema: SHA-256 of its canonical JSON (keys sorted, no whitespace), as 64 lower-case hex
+/// digits. The contract's pin, the tool's declared `input_schema` and the schema the server offers at connect time must
+/// all give the same value.
+pub fn schema_sha256(schema: &Value) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(agent_core::hash::canonical_json(schema).as_bytes());
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
 /// One MCP tool the contract accepts, with the hash of its schema when it was approved. A server that changes a tool's
 /// schema later disables it until the owner approves the new hash.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -164,6 +195,14 @@ pub struct PinnedTool {
     pub name: String,
     /// SHA-256 of its input schema, as 64 hex digits.
     pub schema_sha256: String,
+}
+
+impl PinnedTool {
+    /// Whether `server_schema`, as the MCP server offers it now, is the schema that was approved. A connector client calls
+    /// this when it lists the server's tools and leaves out every tool that fails.
+    pub fn approves(&self, server_schema: &Value) -> bool {
+        self.schema_sha256 == schema_sha256(server_schema)
+    }
 }
 
 /// An outside server a domain may reach. A tool bound to it can use only this server, within these limits, and only for
@@ -462,22 +501,50 @@ pub struct Domain {
 }
 
 impl DomainContract {
-    /// Reads a contract from JSON. Unknown fields are refused.
+    /// Reads a contract from JSON. The format is checked first, so a contract written for a newer reader is told so
+    /// plainly instead of failing on its first field this reader does not know. Unknown fields are refused after that.
     pub fn from_json(text: &str) -> Result<Self, DomainError> {
-        let contract: Self = serde_json::from_str(text).map_err(|error| DomainError {
-            domain: String::new(),
-            problems: vec![format!("the contract is not valid: {error}")],
+        let fail = |domain: String, problem: String| DomainError {
+            domain,
+            problems: vec![problem],
+        };
+        let raw: Value = serde_json::from_str(text).map_err(|error| {
+            fail(
+                String::new(),
+                format!("the contract is not valid JSON: {error}"),
+            )
         })?;
-        if contract.format != FORMAT {
-            return Err(DomainError {
-                domain: contract.domain,
-                problems: vec![format!(
-                    "format is `{}`; this reader understands `{FORMAT}`",
-                    contract.format
-                )],
-            });
+        let domain = raw
+            .get("domain")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let format = raw
+            .get("format")
+            .and_then(Value::as_str)
+            .ok_or_else(|| fail(domain.clone(), "the contract has no `format`".into()))?;
+        let (major, minor) =
+            parse_format(format).map_err(|problem| fail(domain.clone(), problem))?;
+        if (major, minor) > FORMAT_VERSION {
+            return Err(fail(
+                domain,
+                format!(
+                    "format `{format}` is newer than this reader's `agent-domain/{}.{}`; update the host or write the contract for the older format",
+                    FORMAT_VERSION.0, FORMAT_VERSION.1
+                ),
+            ));
         }
-        Ok(contract)
+        if major < FORMAT_VERSION.0 {
+            return Err(fail(
+                domain,
+                format!(
+                    "format `{format}` is older than this reader understands; no migration to `agent-domain/{}` exists yet",
+                    FORMAT_VERSION.0
+                ),
+            ));
+        }
+        serde_json::from_value(raw)
+            .map_err(|error| fail(domain, format!("the contract is not valid: {error}")))
     }
 }
 

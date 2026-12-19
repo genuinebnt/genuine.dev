@@ -239,8 +239,13 @@ impl DomainContract {
                 Binding::Mcp { connector, tool } => {
                     match connectors.get(connector.as_str()) {
                         Some(c) if c.kind == ConnectorKind::Mcp => {
-                            if !c.pinned_tools.iter().any(|pinned| pinned.name == *tool) {
-                                problems.push(format!("{name}: `{tool}` is not one of connector `{connector}`'s pinned tools"));
+                            match c.pinned_tools.iter().find(|pinned| pinned.name == *tool) {
+                                None => problems.push(format!("{name}: `{tool}` is not one of connector `{connector}`'s pinned tools")),
+                                Some(pinned) if !pinned.approves(&decl.input_schema) => problems.push(format!(
+                                    "{name}: its input_schema hashes to {}, not the {} pinned for `{tool}`; the model must see the schema that was approved",
+                                    crate::schema_sha256(&decl.input_schema), pinned.schema_sha256
+                                )),
+                                Some(_) => {}
                             }
                             connect::check_outside(decl, c, &mut problems);
                         }

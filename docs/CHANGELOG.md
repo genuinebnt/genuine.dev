@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-19 — Agent: MCP pins tied to the declared schema, contract format versions (ADR-116)
+- `schema_sha256` (SHA-256 of the canonical JSON) and `PinnedTool::approves`: an `mcp` tool's `input_schema` must hash to its pin, so the model sees what the owner approved; a connector client uses `approves` against the server's schema.
+- Format is `agent-domain/<major>.<minor>` and is checked first: 1.0 (`agent-domain/1`) and 1.1 are read, newer ones are refused as newer than the reader instead of failing on an unknown field. `FORMAT` is now `agent-domain/1.1`, `FORMAT_VERSION` is `(1, 1)`. Five new tests (57 in all).
+
 ## 2026-12-19 — Agent: secrets, routes and placeholders per audience (ADR-115)
 - `HostBindings.secrets`, `routes` and `placeholders` map each name to the audiences the host grants it. A connector may serve only audiences allowed to spend its secret, an agent may use only routes granted to its audience, and a prompt open to an audience may use only placeholders the host fills for it. Three new tests (52 in all).
 
