@@ -271,16 +271,17 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
             let owner = AuthUser {
                 user_id: run.owner_id,
             };
-            let Assistant { runtime, config } = assistant::assemble(
+            let assistant = assistant::assemble(
                 pool,
                 &settings,
+                &state.agent_domains,
                 Audience::Admin,
-                Some(RouterDispatch::for_owner(state, &owner)?),
+                RouterDispatch::for_owner(state, &owner)?,
             )
             .await?;
             state
                 .agent_hub
-                .resume(runtime, RunId(id), config, |fault| {
+                .resume(assistant.runtime, RunId(id), assistant.config, |fault| {
                     tracing::error!(error = %fault, "a resumed assistant run could not be driven");
                 })
                 .map_err(|_| ApiError::Internal)?;
