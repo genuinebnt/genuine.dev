@@ -86,6 +86,9 @@ pub enum Target {
 /// One request, as the host receives it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Request {
+    /// The audience whose run made the call. The host answers with that audience's rights and no more: a guest's
+    /// request never runs with the owner's session, whatever path it names.
+    pub audience: String,
     /// Who it is for. A host answers `Host` through its own router and the others through its connector clients, which
     /// check the origin, add the secret and apply the connector's limits.
     pub target: Target,
@@ -108,11 +111,48 @@ pub struct Response {
     pub body: Value,
 }
 
-/// How a data-driven tool reaches the host: the one port a domain contract needs. The host runs the request as the
-/// owner, through its own router.
+/// How a data-driven tool reaches the host: the one port a domain contract needs. The host runs the request through its
+/// own router with the rights of [`Request::audience`], so the endpoint still checks who is asking.
 pub trait Dispatch: Send + Sync {
     /// Sends one request.
     fn send(&self, request: Request) -> BoxFuture<'_, Result<Response, String>>;
+}
+
+/// Whether `path` is `prefix` or lies below it, segment by segment: `/notes` covers `/notes/1` and never `/notes-admin`.
+pub(crate) fn under(prefix: &str, path: &str) -> bool {
+    path.strip_prefix(prefix)
+        .is_some_and(|rest| rest.is_empty() || prefix.ends_with('/') || rest.starts_with('/'))
+}
+
+/// What is wrong with a path template, if anything. A template is plain segments and whole `{name}` segments; anything
+/// a router could read as a different path (climbing, an encoded byte, an empty segment, a query or fragment) is refused,
+/// so the prefix it was checked against is the path that is called.
+pub(crate) fn path_problem(path: &str) -> Option<&'static str> {
+    if !path.starts_with('/') {
+        return Some("must start with `/`");
+    }
+    if path
+        .chars()
+        .any(|c| c.is_whitespace() || c.is_control() || matches!(c, '%' | '?' | '#' | '\\'))
+    {
+        return Some("may not hold `%`, `?`, `#`, `\\` or spaces");
+    }
+    for segment in path.split('/').skip(1) {
+        let template = segment
+            .strip_prefix('{')
+            .and_then(|rest| rest.strip_suffix('}'));
+        let bad = match template {
+            Some(name) => name.is_empty() || name.contains(['{', '}']),
+            None => segment.contains(['{', '}']) || segment == "." || segment == "..",
+        };
+        if bad {
+            return Some("must be plain segments and whole `{name}` segments, never climbing");
+        }
+    }
+    if path.contains("//") {
+        return Some("may not have an empty segment");
+    }
+    None
 }
 
 /// The segments of a path template, in order.
@@ -152,6 +192,7 @@ fn invalid(message: impl Into<String>) -> ToolError {
 
 /// Builds the request for `args`, or says what is wrong with them.
 pub(crate) fn build_request(
+    audience: &str,
     target: Target,
     verb: Verb,
     path: &str,
@@ -201,6 +242,7 @@ pub(crate) fn build_request(
         }
     };
     Ok(Request {
+        audience: audience.to_owned(),
         target,
         verb,
         path: filled.join("/"),
@@ -229,8 +271,10 @@ fn refusal(status: u16, body: &Value) -> ToolError {
     }
 }
 
-/// A tool whose work is one request to the host.
+/// A tool whose work is one request to the host, built for one audience.
+#[derive(Clone)]
 pub(crate) struct EndpointTool {
+    pub(crate) audience: String,
     pub(crate) descriptor: ToolDescriptor,
     pub(crate) verb: Verb,
     pub(crate) path: String,
@@ -252,13 +296,21 @@ impl Tool for EndpointTool {
         Box::pin(async move {
             let request = match &self.target {
                 Target::Mcp { .. } => Request {
+                    audience: self.audience.clone(),
                     target: self.target.clone(),
                     verb: Verb::Write,
                     path: self.path.clone(),
                     query: Vec::new(),
                     body: Some(args),
                 },
-                target => build_request(target.clone(), self.verb, &self.path, &self.query, args)?,
+                target => build_request(
+                    &self.audience,
+                    target.clone(),
+                    self.verb,
+                    &self.path,
+                    &self.query,
+                    args,
+                )?,
             };
             let outside = request.target != Target::Host;
             let proposes = request.verb == Verb::Write;

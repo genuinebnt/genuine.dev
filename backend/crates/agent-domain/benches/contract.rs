@@ -78,7 +78,7 @@ fn one_tool_call_through_the_dispatch_port(bencher: divan::Bencher) {
     let domain = DomainContract::from_json(&contract_with(1))
         .and_then(|contract| contract.assemble(&host()))
         .expect("assembles");
-    let tool = domain.tools[0].clone();
+    let tool = domain.tools_for("admin")[0].clone();
     let runtime = tokio::runtime::Builder::new_current_thread()
         .build()
         .expect("runtime");

@@ -219,7 +219,7 @@ pub(crate) fn check_memory<'a>(
                 "{what}: the name must be lower-case letters, digits, `_` or `-`"
             ));
         }
-        if host.memory_scopes.contains(&scope.name) {
+        if host.memory_scopes.contains_key(&scope.name) {
             problems.push(format!("{what}: the host already has a scope of this name"));
         }
         if scopes.insert(scope.name.clone(), scope).is_some() {
