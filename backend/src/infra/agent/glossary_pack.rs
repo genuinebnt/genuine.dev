@@ -39,7 +39,7 @@ fn body_of(fields: &Value) -> Value {
 }
 
 /// Every term with its id.
-async fn list(dispatch: &dyn AdminDispatch) -> Result<Vec<(String, Value)>, ToolError> {
+pub(super) async fn list(dispatch: &dyn AdminDispatch) -> Result<Vec<(String, Value)>, ToolError> {
     let (status, answer) = dispatch.get(LIST.to_owned()).await.map_err(failed)?;
     if !(200..300).contains(&status) {
         return Err(failed(format!(
@@ -72,7 +72,7 @@ async fn fetch(dispatch: &dyn AdminDispatch, id: &str) -> Result<Option<Value>, 
 }
 
 /// The term spelled this way, ignoring case and spacing.
-fn matches(fields: &Value, name: &str) -> bool {
+pub(super) fn matches(fields: &Value, name: &str) -> bool {
     let folded = |text: &str| {
         text.split_whitespace()
             .collect::<Vec<_>>()

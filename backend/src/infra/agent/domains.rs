@@ -27,8 +27,9 @@ use super::assistant::Audience;
 use super::dir_files::DirFiles;
 use super::router_port::{LateRouter, RouterPort};
 use super::{
-    docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, notes_pack, redirects_pack,
-    reviews_pack, series_pack, settings_pack, social_pack, tags_pack,
+    docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack, notes_pack,
+    redirects_pack, removals_pack, reviews_pack, series_pack, settings_pack, social_pack,
+    tags_pack,
 };
 use super::{memory_pack, site_pack};
 use crate::error::AppError;
@@ -502,6 +503,12 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let grammar = grammar_pack::tools(port.clone(), pool.clone(), settings_without_card)
         .map_err(|error| config_error("tools", error))?;
+    let mut hard = lifecycle_pack::tools(port.clone(), pool.clone())
+        .map_err(|error| config_error("tools", error))?;
+    hard.extend(
+        removals_pack::tools(port.clone(), pool.clone())
+            .map_err(|error| config_error("tools", error))?,
+    );
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),
@@ -517,6 +524,7 @@ fn host_bindings(
         coded(drafts, Tier::T1, &["admin"]),
         coded(settings, Tier::T2, &["admin"]),
         coded(grammar, Tier::T2, &["admin"]),
+        coded(hard, Tier::T3, &["admin"]),
     ]
     .into_iter()
     .flatten()
@@ -541,7 +549,7 @@ impl Audience {
     pub fn caps(self) -> AudienceCaps {
         match self {
             Audience::Admin => AudienceCaps {
-                max_tier: Tier::T2,
+                max_tier: Tier::T3,
                 max_effect: EffectClass::External,
                 limits: Limits::default(),
                 quota: Quota::default(),
@@ -609,21 +617,27 @@ mod tests {
                 "admin.find",
                 "admin.read",
                 "docs.add_change_note",
+                "docs.delete",
                 "docs.duplicate",
                 "docs.replace_text",
                 "docs.set_social",
+                "docs.set_status",
                 "glossary.add",
+                "glossary.delete",
                 "glossary.update",
                 "grammar.add_word",
                 "grammar.remove_word",
                 "grammar.set_rule",
                 "ideas.add",
+                "ideas.delete",
                 "ideas.make_draft",
                 "ideas.update",
                 "memory.remember",
+                "redirects.delete",
                 "redirects.set",
                 "reviews.create_link",
                 "series.create",
+                "series.delete",
                 "series.from_template",
                 "series.set_parts",
                 "series.update",
@@ -654,7 +668,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 33);
+        assert_eq!(registered(&admin).len(), 39);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 

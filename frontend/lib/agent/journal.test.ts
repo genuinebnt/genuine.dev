@@ -161,3 +161,37 @@ describe("changesOf", () => {
     expect(undoSummary(done, [])).toBe("Undid 2 changes.");
   });
 });
+
+describe("the labels of publishing and deleting", () => {
+  const entry = (tool: string, target: string, before: JournalEntry["before"], after: JournalEntry["after"]): JournalEntry => ({
+    id: "x",
+    run_id: "r1",
+    actor: "assistant",
+    tool,
+    target_kind: "lifecycle",
+    target_id: target,
+    before,
+    after,
+    state: "applied",
+    parent_id: null,
+    created_at: "2026-12-20T00:00:00Z",
+  });
+
+  it("says what a status change did, with the time of a schedule in UTC", () => {
+    const published = changesOf([entry("docs.set_status", "wal", { lifecycle: { status: "draft", scheduled_at: null } }, { lifecycle: { status: "published", scheduled_at: null } })]);
+    expect(published[0].label).toBe("Published wal");
+    const scheduled = changesOf([entry("docs.set_status", "wal", { lifecycle: { status: "draft", scheduled_at: null } }, { lifecycle: { status: "scheduled", scheduled_at: "2099-01-01T09:00:00Z" } })]);
+    expect(scheduled[0].label).toBe("Scheduled wal for Jan 1, 2099, 9:00 AM UTC");
+    const back = changesOf([entry("docs.set_status", "wal", { lifecycle: { status: "published", scheduled_at: null } }, { lifecycle: { status: "draft", scheduled_at: null } })]);
+    expect(back[0].label).toBe("Moved wal back to a draft");
+  });
+
+  it("names what a deletion removed", () => {
+    const gone = (tool: string, before: JournalEntry["before"]) => changesOf([entry(tool, "k", before, {})])[0].label;
+    expect(gone("docs.delete", { document: { slug: "wal", title: "On the log", status: "published" } })).toBe("Deleted the document “On the log”");
+    expect(gone("glossary.delete", { term: { term: "Checkpoint", definition: "d" } })).toBe("Deleted the term “Checkpoint”");
+    expect(gone("redirects.delete", { redirect: { from: "/old", to: "/new" } })).toBe("Removed the redirect from /old");
+    expect(gone("ideas.delete", { idea: { title: "Vacuum", topic: null, target_date: null, note: null } })).toBe("Removed idea “Vacuum”");
+    expect(gone("series.delete", { series: { name: "Inside Postgres", description: "", status: "ongoing", planned_parts: [], outcomes: [], completion: "" } })).toBe("Deleted the series “Inside Postgres”");
+  });
+});

@@ -73,7 +73,7 @@ describe("describeCall", () => {
   });
 
   it("falls back to the tool's name for any other call", () => {
-    expect(describeCall({ id: "c2", tool: "docs.delete", args: {} })).toMatchObject({ detail: "docs.delete", allow: "Allow", refuse: "Refuse" });
+    expect(describeCall({ id: "c2", tool: "newsletter.send", args: {} })).toMatchObject({ detail: "newsletter.send", allow: "Allow", refuse: "Refuse" });
   });
 
   it("survives arguments of the wrong shape", () => {
@@ -89,5 +89,29 @@ describe("usage", () => {
   it("counts days since the last use", () => {
     expect(usage({ uses: 3, last_used_at: "2026-12-17T10:00:00Z" }, now)).toBe("3 uses · last 2 days ago");
     expect(usage({ uses: 1, last_used_at: "2026-12-19T01:00:00Z" }, now)).toBe("1 use · last today");
+  });
+});
+
+describe("describeCall for the actions that cannot be taken lightly", () => {
+  const call = (tool: string, args: Record<string, unknown>) => describeCall({ id: "c1", tool, args } as Parameters<typeof describeCall>[0]);
+
+  it("says plainly what publishing does, including the email", () => {
+    const published = call("docs.set_status", { slug: "wal", status: "published" });
+    expect(published).toMatchObject({ title: "Publish “wal” now", allow: "Publish now" });
+    expect(published.detail).toContain("email");
+  });
+
+  it("shows the time of a schedule and the way back to a draft", () => {
+    expect(call("docs.set_status", { slug: "wal", status: "scheduled", scheduled_at: "2099-01-01T09:00:00Z" })).toMatchObject({ allow: "Schedule it", detail: "It goes live at 2099-01-01T09:00:00Z." });
+    expect(call("docs.set_status", { slug: "wal", status: "draft" })).toMatchObject({ allow: "Move to draft" });
+  });
+
+  it("names the thing a deletion removes and what Undo does", () => {
+    const deleted = call("docs.delete", { slug: "wal" });
+    expect(deleted).toMatchObject({ title: "Delete a document", allow: "Delete the document", refuse: "Keep it" });
+    expect(deleted.detail).toContain("Document: wal");
+    expect(deleted.detail).toContain("Undo makes it again as a draft");
+    expect(call("redirects.delete", { from: "/old" })).toMatchObject({ allow: "Remove the redirect" });
+    expect(call("series.delete", { slug: "inside-postgres" }).detail).toContain("Series: inside-postgres");
   });
 });
