@@ -34,23 +34,26 @@ export function LatestPosts({
   topics,
   looks,
   now,
+  defaultView = "grid",
 }: {
   posts: PostItem[];
   topics: TopicCount[];
   looks: TopicLooks;
   now: Date;
+  /** What a reader who has not picked list or grid sees (Settings → Home). */
+  defaultView?: ViewMode;
 }) {
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState<string | null>(null);
   const [sort, setSort] = useState<PostSort>("newest");
-  const [view, setView] = useState<ViewMode>("grid");
+  const [view, setView] = useState<ViewMode>(defaultView);
   const history = useReadHistory();
   const saved = useSavedPosts();
 
   const filterRef = useRef<HTMLInputElement>(null);
   const suggestions = useMemo(() => postSuggestions(posts), [posts]);
 
-  useEffect(() => setView(readViewMode("home")), []);
+  useEffect(() => setView(readViewMode("home", defaultView)), [defaultView]);
 
   // `/` is site search everywhere else; here it goes to this filter first, as the board's
   // key hint says. Capture phase, so the global handler sees it already handled.

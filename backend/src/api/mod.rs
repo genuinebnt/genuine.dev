@@ -57,6 +57,7 @@ use axum::extract::DefaultBodyLimit;
 use axum::routing::{delete, get, post, put};
 
 use crate::domain::SiteReading;
+use crate::domain::home_layout::HomeLayout;
 use crate::domain::owner_alerts::OwnerAlerts;
 
 /// All routes. `/api/*` is JSON; the top-level routes serve machine/email targets.
@@ -93,6 +94,7 @@ fn api_routes() -> Router<AppState> {
         .route("/layout", get(theme::get_layout))
         .route("/profile", get(profile::get))
         .route("/reading-defaults", get(site_blob::get::<SiteReading>))
+        .route("/home-layout", get(site_blob::get::<HomeLayout>))
         .route("/featured", get(featured::get))
         .route("/status", get(status::get))
         .route("/status/history", get(status::history))
@@ -298,6 +300,7 @@ fn api_routes() -> Router<AppState> {
             "/admin/reading-defaults",
             put(site_blob::put::<SiteReading>),
         )
+        .route("/admin/home-layout", put(site_blob::put::<HomeLayout>))
         .route(
             "/admin/owner-alerts",
             get(site_blob::get_for_owner::<OwnerAlerts>).put(site_blob::put::<OwnerAlerts>),

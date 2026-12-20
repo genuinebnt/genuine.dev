@@ -377,3 +377,26 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
 @media (max-width: 900px) {
   .set-lay { grid-template-columns: minmax(0, 1fr); }
 }
+
+// Settings → Home (board 29, M289): Home drawn as blocks in the order being set.
+.set-li.off { opacity: 0.55; }
+.set-li > .set-name { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.set-hp {
+  display: grid; gap: 6px; align-content: start; padding: 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg);
+}
+.set-hp-b {
+  display: grid; gap: 2px; padding: 9px 12px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel);
+  b { font: 700 12px var(--sans); color: var(--fg); }
+  span { font: 500 11px var(--sans); color: var(--dim); }
+  i { display: none; }
+  &[data-key="hero"] { min-height: 74px; border-color: color-mix(in oklab, var(--acc) 50%, transparent); background: var(--acc-bg); }
+  &[data-key="latest"][data-style="cover"] i, &[data-key="series"] i, &[data-key="topics"] i {
+    display: block; height: 22px; margin-top: 4px; border-radius: 4px;
+    background: repeating-linear-gradient(90deg, var(--raise) 0 28%, transparent 28% 33.333%);
+  }
+  &[data-key="latest"][data-style="list"] i, &[data-key="most-read"] i {
+    display: block; height: 22px; margin-top: 4px; border-radius: 4px;
+    background: repeating-linear-gradient(180deg, var(--raise) 0 5px, transparent 5px 8px);
+  }
+}
+.set-hp-none { font: 500 12px var(--sans); color: var(--dim); padding: 8px; }
