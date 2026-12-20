@@ -92,7 +92,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         scope: Scope::Content,
         summary: "A hand-drawn inline SVG in the site's colours.",
         when_to_use: "A small static figure: boxes and arrows, a data layout. For anything graph-shaped prefer mermaid.",
-        syntax: "`:::diagram`, body is one `<svg viewBox=\"0 0 W H\" xmlns=\"http://www.w3.org/2000/svg\">`. Use theme variables (`var(--acc)`, `var(--acc-bg)`, `var(--fnc)`, `var(--fnc-bg)`, `var(--dim)`, `var(--mono)`), never raw hex colours. No blank lines inside the SVG.",
+        syntax: "`:::diagram` or `:::diagram \"Caption\"` (a caption numbers it as a figure and lets the text link to it with \"Figure 3\"), body is one `<svg viewBox=\"0 0 W H\" xmlns=\"http://www.w3.org/2000/svg\">`. Use theme variables (`var(--acc)`, `var(--acc-bg)`, `var(--fnc)`, `var(--fnc-bg)`, `var(--dim)`, `var(--mono)`), never raw hex colours. No blank lines inside the SVG.",
         children: &[],
         example: ":::diagram\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <text x=\"80\" y=\"65\" text-anchor=\"middle\" fill=\"var(--acc)\" font-family=\"var(--mono)\" font-size=\"12\">source</text>\n  <line x1=\"140\" y1=\"60\" x2=\"178\" y2=\"60\" stroke=\"var(--dim)\" stroke-width=\"1.5\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n  <text x=\"240\" y=\"65\" text-anchor=\"middle\" fill=\"var(--fnc)\" font-family=\"var(--mono)\" font-size=\"12\">output</text>\n</svg>\n:::",
     },

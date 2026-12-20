@@ -74,6 +74,7 @@ export function resolveShortcut(
     case "t":
       return { action: { kind: "toggle-mode" }, pending: null };
     case "z":
+    case "f":
       return { action: { kind: "toggle-zen" }, pending: null };
     case "e":
       return { action: input.signedIn ? { kind: "edit-page" } : null, pending: null };
@@ -94,7 +95,7 @@ const ANYWHERE: ShortcutGroup = {
     { label: "Search", keys: ["⌘", "K", "or", "/"] },
     { label: "This sheet", keys: ["?"] },
     { label: "Light / dark", keys: ["T"] },
-    { label: "Zen reading", keys: ["Z"] },
+    { label: "Focus reading (zen)", keys: ["F", "or", "Z"] },
     { label: "Close", keys: ["esc"] },
   ],
 };

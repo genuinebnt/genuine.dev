@@ -32,6 +32,13 @@ code changes both go here so the history is complete.
 - Header at 761–1040px sheds the clock and timer widgets and the Subscribe hint and turns the search into an icon, so nothing runs over the area tabs (the review's overlap detector found it). Graph's head wraps on a phone.
 - Diff checkers: spec for M300 (`parity/refresh/specs.mjs`); the overlap detector now ignores the part of a row that is scrolled out of its own scroll box.
 - Board 20 (an Ask slot in every search): nothing to draw yet. The ⌘K palette already has its Ask scope and the board says the slot stays hidden until the assistant ships.
+## 2026-12-20 — Reader: link and glossary cards, focus reading, sliding contents marker, wide and numbered figures (boards 22, 24, 26)
+- Link previews and glossary terms are one small raised card (M143, M144): a strip in the topic colour, the title and "RUST · 9 MIN · READ" with the status label; the glossary card is "Glossary · TERM", the definition and "Open in glossary →" ("Open in wiki →" when a wiki page has that title). On a phone a press opens the link card (the tap that ends it does not follow the link) and a tap opens the glossary card.
+- F turns focus reading on, as Z does (M147); the reading tools and the sheet say Focus.
+- The contents rail has one marker that slides to the section in view, and the minutes left roll when they change (M113). A selection in a post takes the topic colour (M148).
+- Tables that overflow the column, diagrams drawn wider than it and `:::diagram-sequence wide` use the frame's width on windows from 1100px (M180).
+- `:::diagram "Caption"` is a numbered figure: "FIGURE 3 · THE CAS LOOP" under it, "Figure 3" in the text links to it and shows it on hover (M181, renderer 13, ADR 134). M151 already exists (size and blur-up placeholder at upload).
+
 ## 2026-12-20 — Reader: read first and level (M176), dark-mode images (M150), series place in the contents sheet (M146)
 - A post can list up to four posts to read first and a level (beginner, intermediate, advanced). The editor's Document tab has both fields (`metadata.readFirst`, `metadata.level`; no migration); `GET /api/posts/<slug>` returns `read_first` resolved to published posts in the author's order, and the reader draws them as chips above the cover with the level beside them (ADR 133).
 - `html[data-scheme]` (`light` or `dark`) is set with the theme before first paint. In dark mode, images in a post are dimmed a little and diagrams (SVG) are inverted; hover or press restores them, and the sepia page tone leaves them alone.

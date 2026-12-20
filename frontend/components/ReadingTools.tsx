@@ -297,7 +297,7 @@ function ContentsSheet({
             ))}
           </nav>
         )}
-        <div className="k-seg rdl-sheet-seg" role="group" aria-label="Text size and zen">
+        <div className="k-seg rdl-sheet-seg" role="group" aria-label="Text size and focus">
           {sizes.map((size) => (
             <button key={size.label} type="button" className={size.on ? "on" : ""} aria-pressed={size.on} aria-label={size.name} onClick={size.pick}>
               {size.label}
@@ -312,7 +312,7 @@ function ContentsSheet({
               onClose();
             }}
           >
-            Zen
+            Focus
           </button>
         </div>
         <div className="rdl-tools" role="group" aria-label="Reading tools">
@@ -472,7 +472,7 @@ export function ReadingTools({
             <button
               className={`rdl-b${prefs.focusMode ? " on" : ""}`}
               type="button"
-              aria-label="Zen mode"
+              aria-label="Focus reading"
               aria-pressed={prefs.focusMode}
               onClick={() => writeReadingPrefs({ focusMode: !prefs.focusMode })}
             >
@@ -480,7 +480,7 @@ export function ReadingTools({
                 <circle cx="8" cy="8" r="5.5" />
                 <path d="M5.5 9.5c1.4 1.4 3.6 1.4 5 0" />
               </svg>
-              <span className="tl">Zen · Z</span>
+              <span className="tl">Focus · F</span>
             </button>
             <button
               className={`rdl-b${panel === "highlights" ? " on" : ""}`}
