@@ -24,6 +24,11 @@ describe("layoutReducer", () => {
     expect(back).toMatchObject({ leftOpen: true, rightOpen: true });
   });
 
+  it("closePanels shuts both panels and keeps which views they were on", () => {
+    const next = layoutReducer({ ...DEFAULT_LAYOUT, left: "find", right: "ai" }, { type: "closePanels" });
+    expect(next).toMatchObject({ leftOpen: false, rightOpen: false, left: "find", right: "ai" });
+  });
+
   it("zen from one open panel closes it rather than opening the other", () => {
     const onlyLeft = { ...DEFAULT_LAYOUT, rightOpen: false };
     expect(isZen(layoutReducer(onlyLeft, { type: "toggleZen" }))).toBe(true);

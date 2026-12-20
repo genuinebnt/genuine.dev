@@ -113,6 +113,10 @@ async function askInPanel(page) {
   await page.waitForSelector(".ag-dk .ag-pd");
 }
 
+const REFRESH30 = "Refresh30-Editor-panels";
+const EDITOR_DESKTOP = { width: 1440, height: 900 };
+const editorReady = async (page) => page.waitForSelector(".ed-ws .ProseMirror", { timeout: 60_000 });
+
 export const TILES = [
   {
     id: "M300",
@@ -281,4 +285,87 @@ export const TILES = [
   { id: "M2-articles-title-desktop", name: "Articles title and counts, desktop", board: "Refresh04-Writing-list", boardStage: ".mx-wh", boardNth: 1, viewport: DESKTOP, app: { route: "/writing", root: ".wri-dh" }, ...SAMPLE },
   { id: "M2-articles-pane-desktop", name: "Articles topics pane, desktop", board: "Refresh04-Writing-list", boardStage: ".mx-pane", viewport: DESKTOP, app: { route: "/writing", root: ".wri-pane" }, ...SAMPLE },
   { id: "M2-articles-card-desktop", name: "Articles card with cover, desktop", board: "Refresh04-Writing-list", boardStage: ".mx-pc.thumb", viewport: DESKTOP, app: { route: "/writing", root: ".wri-card" }, ...SAMPLE },
+  {
+    id: "M310",
+    name: "Editor right panel: the shared header, tabs and counts",
+    board: REFRESH30,
+    boardStage: ".mx11-pn.r .mx11-hd",
+    viewport: EDITOR_DESKTOP,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-right-header]", setup: editorReady },
+    // The counts are the open document's own.
+    text: "ignore",
+  },
+  {
+    id: "M310-left",
+    name: "Editor left panel: the shared header",
+    board: REFRESH30,
+    boardStage: ".mx11-pn:not(.r) .mx11-hd",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-left-header]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.click(".act button[aria-label=Outline]");
+      },
+    },
+  },
+  {
+    id: "M311",
+    name: "Editor right panel under 300px: the tabs as icons",
+    board: REFRESH30,
+    boardStage: ".mx3-t:has(.tag:text('M311')) .mx11-hd",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-right-header]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.click(".ed-pt.block");
+      },
+    },
+    text: "ignore",
+  },
+  {
+    id: "M313",
+    name: "Editor closed right panel: the rail",
+    board: REFRESH30,
+    boardStage: ".mx11-rail",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-rail]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.keyboard.press("Alt+Control+KeyB");
+        await page.waitForTimeout(700);
+      },
+    },
+    // The board's rail is cut to its tile's height; the app's runs the height of the panel.
+    text: "ignore",
+    maxPixelRatio: 0.6,
+  },
+  {
+    id: "M312",
+    name: "Editor Document tab: Ready to publish with jump links",
+    board: REFRESH30,
+    boardStage: ".mx11-rdy",
+    viewport: EDITOR_DESKTOP,
+    // A new document is missing its summary, topic and tags.
+    app: { route: "/admin/new", auth: true, root: "[data-tile=editor-ready]", setup: editorReady },
+    text: "ignore",
+  },
+  {
+    id: "M312-search",
+    name: "Editor Document tab: search over the sections",
+    board: REFRESH30,
+    boardStage: ".mx11-bd .mx8-fld",
+    viewport: EDITOR_DESKTOP,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-fold-search]", setup: editorReady },
+    // The board counts eight sections; the app counts the ones this kind of document has.
+    text: "ignore",
+  },
 ];
