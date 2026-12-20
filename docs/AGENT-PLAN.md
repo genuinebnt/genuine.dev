@@ -664,7 +664,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Reusable crates: `agent-core`, `agent-ports`, `agent-runtime`, `agent-spec`, `agent-pack`, `agent-testkit`, adapters; dependency check, host-word test, example host, wire-type export (§33)
 - [ ] AgentSpec and packs for `writer`, `reader`, `reviewer`; startup capability check; compiled specs behind `arc-swap` (§36)
 - [ ] Directive registry as data; renderer, codec and diagnostics read it; manifest export (§34.0)
-- [ ] Block diff for one block, `/ai` menu, directive linter as proposal verifier, metadata card, deterministic review checks, alt and heading audit (§34: W1, W2, W6, W7, W9, W11, W21)
+- [ ] Block diff for one block (done 2026-12-20), `/ai` menu, directive linter as proposal verifier (partial 2026-12-20), metadata card, deterministic review checks, alt and heading audit (§34: W1, W2, W6, W7, W9, W11, W21)
 - [ ] Concurrency core: run actors, CPU pool, deadlines and token tree, priority queue, memory governor, group commit, partial tool-arg parser, `loom`, B12 B14 B15 B16 (§37)
 - [ ] Fault-injection scheduler, property tests, upcasters, kill switches (§35)
 - [ ] Insights: `agent-insights` crate, three tables, eight detectors on today's data, Library card and admin home as surfaces, templates with AI off, board approved (§38)
@@ -1009,8 +1009,8 @@ registry entry complete; renderer function; board section approved; parity case;
 
 ### 34.2 Checklists by feature
 
-- [ ] P1 W1 One-block inline diff with Accept, Reject, per-block hash staleness — partial, not ticked (2026-12-19): inline word diff, Accept, Reject and Tweak work for one paragraph; an edit inside the block drops the suggestion instead of marking it out of date
-- [ ] P2 W1 Multi-block selection, side-by-side mode setting, **Tweak** child run, keyboard shortcuts for accept and reject
+- [x] P1 W1 One-block inline diff with Accept, Reject, per-block staleness (2026-12-20: a block edited since is marked "you edited this block" and its diff is taken against the text now there; checked in a browser against a mock model, not yet on Gemini)
+- [x] P2 W1 Multi-block selection, side-by-side mode setting, **Tweak** child run, keyboard shortcuts for accept and reject (2026-12-20: one card per block after its block, Inline / Side by side kept in `ed-diff-layout`, Tweak asks about that block and its neighbours only, ⌘↵ takes one, ⇧⌘↵ takes all, Esc rejects, one undo step per block; checked in a browser against a mock model)
 - [ ] P1 W2 `/ai` menu for paragraph, heading, empty line; items are actions; keyboard and screen-reader path
   - *2026-12-18 partial, not ticked:* the menu exists as a direct editor feature (`lib/editor/compose.ts`, items for empty line, paragraph, heading, code, list, table; arrows and Enter verified in a browser against Gemini) but its items are not yet registry actions and no screen-reader pass was done. `/ai <sentence>` runs a described block. Board section 36.
 - [ ] P3 W2 Code, SVG, list and table items from the registry
@@ -1026,7 +1026,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [ ] P1 W9 `propose_block` schema generated from the registry; P3 structured-output mode where the provider supports it
   - *2026-12-18 partial, not ticked:* `render::catalogue` (one entry per directive with syntax and a rendering example, drift-tested against the renderer's `match`) now generates the prompt reference and the editor's Make-block list. All 19 content directives came back valid first try from a plain description in a live Gemini run. No JSON schema or structured output yet, and the renderer does not dispatch from the catalogue.
 - [ ] P3 W10 Candidate rules, confirm step, "never suggest this" memory, limit of three
-- [ ] P1 W11 Linter as proposal verifier with deterministic repairs and three-round model repair; P3 editor-wide "Fix directives" (partial 2026-12-20: misspelt directive names are repaired deterministically in the composer and the review card; unclosed fences, missing arguments, nesting and the editor-wide button are not built)
+- [ ] P1 W11 Linter as proposal verifier with deterministic repairs and three-round model repair; P3 editor-wide "Fix directives" (partial 2026-12-20: `render::lint` sorts every renderer problem as mend, assist or yours; misspelt names and fences that never close are mended by rule, one or all ("Fix N" in the Checks tab, one undo step); "Repair" sends the block to the composer, which re-renders up to three rounds and shows a card; nesting deeper than 3 is reported and left. Missing arguments are only repaired by the model; the linter does not yet run on the editor-wide result of every proposal)
   - *2026-12-18 partial, not ticked:* `POST /api/admin/ai/compose` renders every answer and feeds renderer diagnostics back up to three attempts (model repair only; no deterministic repairs), and the card shows verified or needs-a-look. Editor-wide "Fix directives" not built.
 - [ ] P3 W12 Runnable demo and Mermaid with checks; P6 sandboxed widget ADR, CSP, runner tests
 - [ ] P3 W13 Code-project and import path with the verbatim-snippet check; P5 GitHub read-only token, repo allowlist, scrubber on diffs

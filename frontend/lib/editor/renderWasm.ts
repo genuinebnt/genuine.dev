@@ -20,12 +20,27 @@ import { encodeDocument } from "./wire";
 /** Something the renderer understood, but probably not as the author meant it. */
 export type RenderDiagnostic = { line: number; message: string };
 
+/** What can be done about a directive problem: a syntax fix with one answer, a rewrite of the block, or the author's call. */
+export type DirectiveRemedy = "mend" | "assist" | "yours";
+
+export type DirectiveIssue = {
+  line: number;
+  severity: "error" | "warn" | "note";
+  title: string;
+  detail: string;
+  remedy: DirectiveRemedy;
+};
+
+export type MendedDirectives = { markdown: string; mended: number; left: DirectiveIssue[] };
+
 export type RenderedLink = { target: string; label: string; resolved: boolean };
 
 export type Rendered = {
   html: string;
   reading_min: number;
   diagnostics: RenderDiagnostic[];
+  /** The diagnostics sorted by what can be done about each (every one but a missing wikilink target). */
+  directives: DirectiveIssue[];
   links: RenderedLink[];
 };
 
@@ -49,6 +64,8 @@ export type Renderer = {
   serialize(doc: Node): string;
   /** Markdown → the HTML the site would show, with diagnostics and wikilinks. */
   render(markdown: string): Rendered;
+  /** The text with every deterministic directive fix applied (or only the one at `line`), and what is still wrong. */
+  mendDirectives(markdown: string, line?: number): MendedDirectives;
   /** The pages `[[wikilinks]]` resolve to, until set again. */
   setLinkTargets(targets: LinkTarget[]): void;
   /** A `:::codebase` block's Markdown → its project, or `null` when the text holds none. `problems`
@@ -69,9 +86,10 @@ type Exports = {
   set_link_targets(ptr: number, len: number, capacity: number): void;
   codebase_parse(ptr: number, len: number, capacity: number): void;
   codebase_write(ptr: number, len: number, capacity: number): void;
+  mend_directives(ptr: number, len: number, capacity: number): void;
 };
 
-type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write";
+type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -101,6 +119,11 @@ export function rendererFromInstance(instance: WebAssembly.Instance): Renderer {
       return markdown;
     },
     render: (markdown) => JSON.parse(call("render", markdown)) as Rendered,
+    mendDirectives: (markdown, line) => {
+      const reply = call("mend_directives", JSON.stringify({ markdown, line }));
+      if (reply === "") throw new Error("The renderer couldn't read the text to mend it.");
+      return JSON.parse(reply) as MendedDirectives;
+    },
     setLinkTargets: (targets) => void call("set_link_targets", JSON.stringify(targets)),
     parseCodebase: (source) => JSON.parse(call("codebase_parse", source)) as ParsedCodebaseWire | null,
     writeCodebase: (project) => {
