@@ -24,6 +24,7 @@ use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::domain::AiFeature;
 use crate::infra::agent::assistant::{self, Audience};
+use crate::infra::agent::inbox::{self, Waiting};
 use crate::infra::agent::journal;
 use crate::infra::agent::memory;
 use crate::infra::agent::run_index;
@@ -48,6 +49,7 @@ const MEMORIES: &str = "/admin/agent/memories";
 const MEMORY: &str = "/admin/agent/memories/{id}";
 const JOURNAL: &str = "/admin/agent/journal";
 const JOURNAL_UNDO: &str = "/admin/agent/journal/{id}/undo";
+const INBOX: &str = "/admin/agent/inbox";
 
 /// The assistant's routes.
 pub fn routes() -> Router<AppState> {
@@ -63,6 +65,7 @@ pub fn routes() -> Router<AppState> {
         .route(MEMORY, axum::routing::patch(update_memory))
         .route(JOURNAL, get(list_journal))
         .route(JOURNAL_UNDO, post(undo_change))
+        .route(INBOX, get(inbox))
 }
 
 #[derive(Deserialize)]
@@ -445,6 +448,28 @@ pub async fn list_journal(
     ))
 }
 
+/// Every change the assistant has asked the owner to allow that nobody has answered yet, across all runs.
+pub async fn inbox(
+    user: AuthUser,
+    State(pool): State<PgPool>,
+    State(state): State<AppState>,
+) -> Result<Json<Vec<Waiting>>, ApiError> {
+    let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
+    let roster =
+        state
+            .agent_domains
+            .owner_roster(&pool, state.agent_domains.owner_port(token), None)?;
+    let needs_owner: std::collections::HashSet<String> = roster
+        .tools
+        .iter()
+        .filter(|tool| tool.descriptor().requires_owner)
+        .map(|tool| tool.descriptor().name.to_string())
+        .collect();
+    Ok(Json(
+        inbox::waiting(&pool, |tool| needs_owner.contains(tool)).await?,
+    ))
+}
+
 /// Takes one change back, or puts back a change that was taken back (the same call: Redo undoes the undo). A passage the
 /// owner has edited since is refused with the reason and left as it is.
 pub async fn undo_change(
@@ -628,6 +653,7 @@ mod tests {
             (Method::GET, THREAD),
             (Method::PATCH, THREAD),
             (Method::GET, JOURNAL),
+            (Method::GET, INBOX),
         ];
         posts
             .into_iter()

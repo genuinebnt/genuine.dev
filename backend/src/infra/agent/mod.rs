@@ -11,6 +11,7 @@ pub mod drafts_pack;
 pub mod glossary_pack;
 pub mod grammar_pack;
 pub mod ideas_pack;
+pub mod inbox;
 pub mod journal;
 pub mod memory;
 pub mod memory_pack;

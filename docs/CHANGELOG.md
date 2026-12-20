@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: the proposal inbox
+- Why: AGENT-PLAN §21, board section "Inbox". A change the assistant asked you to allow no longer exists only inside the chat it was asked in.
+- `GET /admin/agent/inbox` (`infra/agent/inbox.rs`) reads the run log for each owner run still going and returns the tool calls of its latest model step that need your yes and have no answer; nothing is stored twice. The page `/admin/assistant/inbox` shows them with Accept, Review (the words of the change) and Discard, which send the same decision the chat's card sends. An Inbox link sits in the Assistant header.
+- Tests: the fold (answered, refused by the pre-check, replaced by a later step), a Postgres test (an open run, an answered run and a stopped run), vitest for the rows, a live Gemini run (leave the chat with a change waiting, Accept it from the inbox), and no sideways overflow at 390 px.
+- Not built: items from background runs and Claude Desktop (neither exists yet), the "out of date" marker and "Stage in editor" for published posts.
+
 ## 2026-12-20 — Assistant: Undo run and Undo to here
 - Why: AGENT-PLAN §56 grouping, board section 34. A run with several changes can be taken back in one press.
 - The "What changed" list shows **Undo run** when two or more changes are in effect, **Undo to here** on every change but the newest, and Undo or Redo as before. Changes are taken back newest first through the same one-change route, so every server check still applies; one that was edited since is left alone and named with its reason, and the rest still go (`undoMany`, `undoSummary` in `lib/agent/journal.ts`).

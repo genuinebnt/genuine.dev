@@ -1,0 +1,18 @@
+import { describe, expect, it } from "vitest";
+import { kindOf, rowsOf, subjectOf } from "../../../lib/agent/inbox";
+
+describe("the inbox rows", () => {
+  it("names the kind from the tool and the subject from its arguments", () => {
+    expect(kindOf("docs.replace_text")).toBe("edit");
+    expect(kindOf("settings.set_theme")).toBe("setting");
+    expect(kindOf("ideas.add")).toBe("ideas");
+    expect(subjectOf({ slug: "wal-deep-dive", quote: "x" })).toBe("wal-deep-dive");
+    expect(subjectOf({ enabled: true })).toBe("");
+  });
+
+  it("words each waiting change the way the chat's Allow card does", () => {
+    const [row] = rowsOf([{ run: "r1", call: "c1", tool: "grammar.add_word", args: { word: "Kubernetes" }, asked_at: "2026-12-20T03:00:00Z" }]);
+    expect(row.kind).toBe("setting");
+    expect(row.words).toMatchObject({ title: "Add a word to the dictionary", detail: "Word: Kubernetes" });
+  });
+});

@@ -360,6 +360,28 @@ await step("assistant page: two changes in one run, Undo run takes both back", a
   await owner.locator(".ag-hs").getByRole("button", { name: "Redo" }).first().waitFor({ timeout: 30_000 });
   if ((await goal()) !== was || (await words()).includes(word)) throw new Error("Undo run did not take both back");
 });
+await step("inbox: a change left waiting is listed and Accept applies it", async () => {
+  const goal = async () => (await ownerGet("/api/admin/writing/goal")).posts_per_month;
+  const was = await goal();
+  const target = was === 11 ? 12 : 11;
+  await owner.goto(`${BASE}/admin/assistant`);
+  await owner.locator("textarea").first().fill(`Set my writing goal to ${target} posts a month. Use settings.set_writing_goal.`);
+  await owner.keyboard.press("Control+Enter");
+  await owner.locator(".ag-prop").first().waitFor({ timeout: 120_000 });
+  // Leave the conversation without answering: the run goes on waiting, and the inbox shows it.
+  await owner.goto(`${BASE}/admin/assistant/inbox`);
+  const row = owner.locator(".ag-inbox li").filter({ hasText: "writing goal" }).first();
+  await row.waitFor({ timeout: 30_000 });
+  if ((await goal()) !== was) throw new Error("it was applied before the owner accepted");
+  await row.getByRole("button", { name: "Review" }).click();
+  await row.locator("pre").waitFor({ timeout: 5_000 });
+  await row.getByRole("button", { name: "Accept" }).click();
+  await owner.waitForFunction(() => !document.querySelector(".ag-inbox li:not(.none) .acts"), null, { timeout: 60_000 });
+  if ((await goal()) !== target) throw new Error("Accept did not apply the change");
+  // Put the goal back for the next run.
+  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  await fetch(`${API}/api/admin/writing/goal`, { method: "PUT", headers: { "content-type": "application/json", authorization: `Bearer ${login.token}` }, body: JSON.stringify({ posts_per_month: was }) });
+});
 await step("assistant page: open a review link, Allow, Undo, Redo", async () => {
   const open = async () => ((await ownerGet(`/api/admin/docs/${SLUG}/review-links`)) ?? []).filter((link) => link.state === "open").length;
   const before = await open();
