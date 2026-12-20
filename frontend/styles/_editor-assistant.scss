@@ -240,3 +240,5 @@
   &:hover:not(:disabled) { border-color: var(--line); color: var(--fg); }
   &:disabled { opacity: 0.45; cursor: not-allowed; }
 }
+.ed-ws .ed-found.ed-sug { grid-template-columns: auto minmax(0, 1fr); }
+.ed-ws .ed-found .ed-found-acts { grid-column: 2; display: flex; gap: 6px; flex-wrap: wrap; }

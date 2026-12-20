@@ -4,7 +4,7 @@
  * RFC number) need no lookup. An answer that is not "found" never invents a title: the row falls back to
  * what the draft itself said, and the status says it could not be checked.
  */
-import type { DetectedReference } from "./referenceDetect";
+import { canonicalAddress, type DetectedReference } from "./referenceDetect";
 import { blankReference, REFERENCE_LIMITS, type ReferenceDraft } from "./references";
 
 export type LookupSource = "page" | "arxiv" | "doi" | "crate" | "npm";
@@ -97,5 +97,50 @@ export function draftFromFound(reference: DetectedReference, answer?: LookupAnsw
     url: clip(url, REFERENCE_LIMITS.url),
     author: clip(found?.author ?? "", REFERENCE_LIMITS.author),
     note: clip(found?.note ?? "", REFERENCE_LIMITS.note),
+  };
+}
+
+export interface Suggested {
+  title: string;
+  author: string;
+  url: string;
+  year: number | null;
+  source: string;
+}
+
+export interface Suggestions {
+  results: Suggested[];
+  searched: string[];
+  failed: string[];
+}
+
+const QUERY_TAGS = 2;
+const QUERY_LIMIT = 200;
+
+/** What to search for: the post's title and its first tags, the words that say what it is about. */
+export function suggestionQuery(title: string, tags: string[]): string {
+  const query = [title.trim(), ...tags.slice(0, QUERY_TAGS)].filter(Boolean).join(" ").replace(/\s+/g, " ");
+  return query.length > QUERY_LIMIT ? query.slice(0, query.lastIndexOf(" ", QUERY_LIMIT) || QUERY_LIMIT) : query;
+}
+
+/** Drops what the post already lists (under any spelling of the address), what was dismissed, and repeats across indexes. */
+export function newSuggestions(results: Suggested[], listed: { url: string }[], dismissed: Set<string>): Suggested[] {
+  const seen = new Set([...listed.map((reference) => canonicalAddress(reference.url)), ...dismissed]);
+  return results.filter((result) => {
+    const key = canonicalAddress(result.url);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+export function draftFromSuggestion(suggestion: Suggested): ReferenceDraft {
+  return {
+    ...blankReference(),
+    kind: "paper",
+    title: clip(suggestion.title, REFERENCE_LIMITS.title),
+    url: clip(suggestion.url, REFERENCE_LIMITS.url),
+    author: clip(suggestion.author, REFERENCE_LIMITS.author),
+    note: "",
   };
 }

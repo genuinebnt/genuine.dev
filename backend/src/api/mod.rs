@@ -347,6 +347,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/health", get(health::report))
         .route("/admin/links/check", post(health::check_links))
         .route("/admin/references/lookup", post(references::lookup))
+        .route("/admin/references/suggest", post(references::suggest))
         // A notebook carries its figures inline as base64, so it can outgrow the
         // default 2 MB body; the use case still caps each figure at 5 MB.
         .route(
