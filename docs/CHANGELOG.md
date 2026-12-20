@@ -8,6 +8,10 @@ code changes both go here so the history is complete.
 - The Assistant, Inbox and Memory pages name themselves in the header (`HeaderPlace here="Assistant"`), so a phone no longer shows a blank title (M57).
 - The feeds page's `.fd` rule (max-width 760px) leaked into the assistant's `.ag-cb .fd` transcript and narrowed it to 560px at desktop width; it is now scoped to `section.fd`, so the board class names the parity harness keys on stay unchanged (M58).
 
+## 2026-12-20 — Diff checkers for the refresh build
+- Tile parity checker (`frontend/parity/refresh`): compares a refresh board's tile with the app's version by pixels, item boxes, computed style and copy, and writes a board | app | diff image. Self-test runs in CI (`parity:tiles:selftest`).
+- Review detectors gain `overlap`, `hit-area-overlap`, `tight-padding` and `misaligned`, with fixtures and self-test cases, so overlaps, crowded padding and almost-aligned blocks are found by a run, not by eye.
+
 ## 2026-12-20 — Refresh boards 1 to 30 land in docs/redesign (planning only)
 - Redesign: boards `Refresh01` to `Refresh30` (phone and desktop upgrades, agentic cards, editor side panels, motion, settings and analytics), their plan `REFRESH-PLAN.md` and the build map `REFRESH.md` land in `docs/redesign/`. No app code changes; the build follows lane by lane.
 

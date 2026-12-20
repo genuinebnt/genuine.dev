@@ -121,5 +121,115 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
       if (!labelled) add("missing-label", "error", element, "Field has no label (a placeholder is not a label)");
     }
   }
+  // ── Layout detectors added for the refresh build: the problems a screenshot shows and a computed-style diff misses.
+  const CONTROL = "a[href], button, input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role=menuitem], [role=switch]";
+  const layerOf = (element) => {
+    for (let node = element; node && node !== document.documentElement; node = node.parentElement) {
+      const position = getComputedStyle(node).position;
+      if (position === "fixed" || position === "sticky") return node;
+    }
+    return null;
+  };
+  const positioned = (element) => {
+    for (let node = element; node && node !== document.body; node = node.parentElement) {
+      if (getComputedStyle(node).position === "absolute") return true;
+    }
+    return false;
+  };
+  const meaningful = all.filter((element) => {
+    if (!visible(element) || element.closest("[aria-hidden=true]") || element.closest("svg") && element.tagName !== "svg") return false;
+    const rect = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    if (rect.width < 4 || rect.height < 4 || screenReaderOnly(element, rect, style)) return false;
+    if (style.display === "inline" && !element.matches(CONTROL)) return false;
+    return element.matches(`${CONTROL}, img, svg`) || (own(element) && style.display !== "contents");
+  });
+
+  // Overlap: two things you can read or press that sit on top of each other. Two things in normal flow cannot
+  // overlap on purpose, so that is an error; a positioned layer (a badge, a floating bar) may, so it is a warning.
+  const MAX_OVERLAPS = 30;
+  let overlaps = 0;
+  for (let i = 0; i < meaningful.length && overlaps < MAX_OVERLAPS; i++) {
+    const a = meaningful[i];
+    const ra = a.getBoundingClientRect();
+    for (let j = i + 1; j < meaningful.length && overlaps < MAX_OVERLAPS; j++) {
+      const b = meaningful[j];
+      if (a.contains(b) || b.contains(a) || layerOf(a) !== layerOf(b)) continue;
+      const rb = b.getBoundingClientRect();
+      const width = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+      const height = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (width < 3 || height < 3) continue;
+      const smaller = Math.min(ra.width * ra.height, rb.width * rb.height);
+      if (width * height < smaller * 0.15) continue;
+      // Text boxes of a wrapped inline-block stack can share a pixel row; only count boxes of real overlap.
+      const layered = positioned(a) || positioned(b);
+      add("overlap", layered ? "warn" : "error", b, `Sits on top of ${describe(a)} (${Math.round(width)}×${Math.round(height)}px shared)`, { with: describe(a), width: Math.round(width), height: Math.round(height) });
+      overlaps += 1;
+    }
+  }
+
+  // Hit areas: on a touch screen the kit gives every control a 44px target around its look, so two small controls
+  // close together can claim the same pixels, and a tap lands on the wrong one.
+  if (matchMedia("(pointer: coarse)").matches) {
+    const controls = meaningful.filter((element) => element.matches(CONTROL));
+    const hit = (element) => {
+      const rect = element.getBoundingClientRect();
+      const width = Math.max(rect.width, 44);
+      const height = Math.max(rect.height, 44);
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      return { left: cx - width / 2, right: cx + width / 2, top: cy - height / 2, bottom: cy + height / 2 };
+    };
+    for (let i = 0; i < controls.length; i++) {
+      const a = hit(controls[i]);
+      for (let j = i + 1; j < controls.length; j++) {
+        if (controls[i].contains(controls[j]) || controls[j].contains(controls[i]) || layerOf(controls[i]) !== layerOf(controls[j])) continue;
+        const b = hit(controls[j]);
+        const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (width > 6 && height > 6) {
+          add("hit-area-overlap", "warn", controls[j], `Its touch area shares ${Math.round(width)}×${Math.round(height)}px with ${describe(controls[i])}`, { with: describe(controls[i]), width: Math.round(width), height: Math.round(height) });
+        }
+      }
+    }
+  }
+
+  // Padding: text that touches the edge of its own border or background looks like a mistake.
+  const TIGHT_PX = 4;
+  const hasSurface = (style) => ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== "none")
+    || !/rgba?\(\s*\d+,\s*\d+,\s*\d+,\s*0\s*\)|transparent/.test(style.backgroundColor);
+  for (const element of meaningful) {
+    if (!own(element) || element.matches("html, body, main, section, article")) continue;
+    const style = getComputedStyle(element);
+    if (!hasSurface(style) || style.display === "inline" || style.display === "contents") continue;
+    const rect = element.getBoundingClientRect();
+    if (rect.width > viewportWidth * 0.95) continue;
+    const range = document.createRange();
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    for (const node of element.childNodes) {
+      if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue;
+      range.selectNodeContents(node);
+      for (const box of range.getClientRects()) {
+        left = Math.min(left, box.left); right = Math.max(right, box.right); top = Math.min(top, box.top); bottom = Math.max(bottom, box.bottom);
+      }
+    }
+    if (left === Infinity) continue;
+    const gaps = { left: left - rect.left, right: rect.right - right };
+    const side = Object.keys(gaps).find((name) => gaps[name] < TIGHT_PX);
+    if (side && rect.width > 24) add("tight-padding", "warn", element, `Text is ${Math.max(0, Math.round(gaps[side]))}px from the ${side} edge of its box`, { gaps: { left: Math.round(gaps.left), right: Math.round(gaps.right) } });
+  }
+
+  // Alignment: blocks stacked in one column whose left edges differ by 1 to 3px are almost aligned, which reads as a slip.
+  const parents = new Set(meaningful.map((element) => element.parentElement).filter(Boolean));
+  for (const parent of parents) {
+    const children = [...parent.children].filter((child) => visible(child) && !child.matches("script, style") && getComputedStyle(child).position === "static" && child.getBoundingClientRect().width > 24);
+    if (children.length < 3) continue;
+    const boxes = children.map((child) => child.getBoundingClientRect());
+    const stacked = boxes.every((box, index) => index === 0 || box.top >= boxes[index - 1].bottom - 1);
+    if (!stacked) continue;
+    const lefts = boxes.map((box) => box.left);
+    const spread = Math.max(...lefts) - Math.min(...lefts);
+    if (spread >= 1 && spread <= 3) add("misaligned", "warn", parent, `${children.length} stacked blocks start between ${Math.round(Math.min(...lefts))} and ${Math.round(Math.max(...lefts))}px: almost aligned`, { spread: Math.round(spread * 10) / 10 });
+  }
   return findings;
 }

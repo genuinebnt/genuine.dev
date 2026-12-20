@@ -311,6 +311,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run review:selftest
         working-directory: frontend
+      - name: Tile checker still catches the known differences
+        if: ${{ !cancelled() }}
+        run: npm run parity:tiles:selftest
+        working-directory: frontend
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -318,6 +322,7 @@ jobs:
           path: |
             frontend/parity/out
             frontend/parity/shots-out
+            frontend/parity/tiles-out
 
   images:
     name: Build the images (${{ matrix.name }})
