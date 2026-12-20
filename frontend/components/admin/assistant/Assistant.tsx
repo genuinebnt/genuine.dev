@@ -17,6 +17,9 @@ export default function Assistant() {
             </button>
             <b className="ttl">{thread?.title ?? "New chat"}</b>
             <span className="sp" />
+            <Link className="hbtn" href="/admin/assistant/inbox">
+              Inbox
+            </Link>
             <Link className="hbtn" href="/admin/assistant/memory">
               Memory
             </Link>
