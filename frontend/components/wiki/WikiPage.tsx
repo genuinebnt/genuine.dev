@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { PostDetail, WikiBook, WikiHistoryEntry } from "../../lib/api";
+import { READING_TARGET_ID } from "../../lib/scrollProgress";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { shortDay, wikiPagePath } from "../../lib/wiki";
 import { PostBody } from "../post/PostBody";
@@ -57,7 +58,7 @@ export default function WikiPage({
       <div className="ly-lay">
         <WikiRail books={books} currentBook={book.slug} currentPage={doc.slug} />
 
-        <article className="ly-cp wiki-article">
+        <article id={READING_TARGET_ID} className="ly-cp wiki-article">
           <div className="ly-crumb">
             <Link href={wikiPagePath(book.slug, book.slug)}>{book.title}</Link>
             <i>/</i>

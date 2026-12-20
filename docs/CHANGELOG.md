@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Reader, refresh board 15 (plan M84, M86, M88)
+- Contents sheet: minutes per section ("2 min", a green tick for sections already read), shared out from the words each section has (`lib/sectionTimes.ts`). Wiki pages now carry `id="reading-target"` like posts, so their progress is the article's, not the page's (M84).
+- Aa > Page: Site | Sepia. Sepia is the warm paper of Zen's Paper page, on reading pages only (`pageTone` in the reading prefs, `html[data-page-tone]`) (M86).
+- End-of-post subscribe says what the email is: "Next up: “…”" for a series part, else what every email carries; title reads "Get the next part by email" on a series (M88).
+- Already on master and left alone: link to a passage with a text fragment and the quote card (M85, `Highlighter`), close matches on the 404 (M87, `Suggestions`).
+
 ## 2026-12-20 — The assistant leaves its floating window: docked panel, phone sheet, jobs tray (refresh lane E, board 16)
 - The floating chat is gone (`FloatingAssistant`, `lib/floating/panel.ts`, the `.ag-fl`/`.ag-fp`/`.ag-lch` styles, the editor's float-clear signal). In its place (`AssistantDock`, `DockChat`): a 380px panel under the header that the page makes room for from 1400px up (narrower windows get the panel over the page's edge, with a shadow, because the pages' breakpoints follow the window), and on a phone a full-height sheet with a scrim and a drag-down grab bar. Open state is remembered on a desktop (`genuine:assistant.dock`); a phone starts closed and closes on navigation. ⌘⇧A toggles it, Esc closes it.
 - Header: two `IconButton`s after the bell, ✦ (violet badge = changes waiting for you; panel mark states from `AgentMark`) and the jobs list icon (blue badge = runs going). Between a phone and 1240px the header has no room, so the jobs button and "View the site" give way and the tray opens from a Jobs chip in the panel.
