@@ -9,7 +9,18 @@ import type { SeriesRecord } from "../../lib/series";
  * A follow button that asks for an email in a small panel under itself. New addresses go through the
  * newsletter's double opt-in (the "check your inbox" page); an address already confirmed follows at once.
  */
-export function FollowSeries({ series, label, size }: { series: SeriesRecord; label: string; size?: "xs" }) {
+export function FollowSeries({
+  series,
+  label,
+  size,
+  bar,
+}: {
+  series: SeriesRecord;
+  label: string;
+  size?: "xs";
+  /** Draws the button as the phone card's full-width bar (Refresh board 12) instead of a `k-btn`. */
+  bar?: boolean;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
@@ -55,14 +66,14 @@ export function FollowSeries({ series, label, size }: { series: SeriesRecord; la
   const sizeClass = size ? ` ${size}` : "";
   if (following) {
     return (
-      <button className={`k-btn${sizeClass}`} type="button" disabled>
+      <button className={bar ? "sr-bar go" : `k-btn${sizeClass}`} type="button" disabled>
         Following
       </button>
     );
   }
   return (
-    <div className="sr-follow" ref={root}>
-      <button className={`k-btn${size ? sizeClass : " lg"}`} type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+    <div className={`sr-follow${bar ? " bar" : ""}`} ref={root}>
+      <button className={bar ? "sr-bar go" : `k-btn${size ? sizeClass : " lg"}`} type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         {label}
       </button>
       {open && (
