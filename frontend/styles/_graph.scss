@@ -178,10 +178,10 @@
 .ly-pbar, .ly-scrim, .gr-grab { display: none; }
 
 @media (max-width: 900px) {
-  .gr-wrap { height: 520px; min-height: 0; }
+  .gr-wrap { height: clamp(380px, 112vw, 520px); min-height: 0; }
   .gr-legend, .gr-keys, .gmini { display: none; }
   // The minimap's room is not needed once it is hidden: the controls centre on the canvas and may use its width.
-  .gr-ctl { inset-inline-start: 50%; max-width: calc(100% - 24px); }
+  .gr-ctl { inset-inline-start: 12px; translate: none; max-width: calc(100% - 140px); }
   .gr-lay > .ly-cp { order: -1; }
 
   // The left column is a drawer opened from the bar above the page (anneal's pattern).
@@ -192,7 +192,7 @@
   .gr-lay.open > .ly-lp { transform: none; }
   .gr-lay.open > .ly-scrim { display: block; position: fixed; inset: 0; z-index: 99; background: color-mix(in oklab, #000 45%, transparent); }
   .ly-pbar {
-    display: flex; align-items: center; gap: 10px; position: sticky; top: var(--nav-h); z-index: 20; margin: -6px -16px 12px; padding: 8px 16px;
+    display: flex; align-items: center; gap: 10px; position: sticky; top: var(--nav-h); z-index: 20; margin: 0 -16px 12px; padding: 8px 16px;
     background: color-mix(in oklab, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line2);
     button { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel); font: 600 13px var(--sans); color: var(--fg); cursor: pointer; svg { width: 15px; height: 15px; } }
     span { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.1em; color: var(--dim); text-transform: uppercase; }
@@ -212,7 +212,7 @@
   }
 }
 @media (max-width: 900px) {
-  .gr-head { flex-wrap: wrap; align-items: stretch; .ly-sub { margin-bottom: 0; } }
+  .gr-head { flex-wrap: wrap; align-items: stretch; margin-bottom: 14px; .ly-sub { margin-bottom: 0; } }
   .gfind { width: 100%; }
 }
 @media (max-width: 600px) {
