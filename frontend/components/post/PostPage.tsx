@@ -25,6 +25,8 @@ import { PostSubscribe } from "./PostSubscribe";
 import { PostFrame } from "./PostFrame";
 import { PartStepper } from "../series/PartStepper";
 import { ReadAhead } from "./ReadAhead";
+import { HeadingScrubber } from "./HeadingScrubber";
+import { TabRing } from "./TabRing";
 import { SeriesDone } from "../series/SeriesDone";
 import { SeriesPanel } from "./SeriesPanel";
 import { changeDay } from "../../lib/changes";
@@ -290,6 +292,8 @@ export function PostPage({
 
           <PostReferences references={references} />
           {doc.changes.length > 0 && <ChangesList slug={doc.slug} changes={doc.changes} published={doc.date} />}
+          <TabRing />
+          <HeadingScrubber headings={doc.headings} />
           <ReadAhead
             hrefs={[doc.series_next ? postPath(doc.series_next.slug) : null, related[0] ? postPath(related[0].post.slug) : null].filter(
               (href): href is string => href !== null,

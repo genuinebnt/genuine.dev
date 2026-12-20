@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { figureId, splitFigureRefs } from "../../lib/figures";
+import { figureId, figureToPin, splitFigureRefs, type FigureBox } from "../../lib/figures";
 import { placeCard } from "../../lib/placement";
 
 const OPEN_DELAY_MS = 200;
@@ -59,12 +59,16 @@ function markFigures(root: HTMLElement): { count: number; undo: () => void } {
 
 type Shown = { figure: HTMLElement; link: HTMLElement };
 
+/** How far below the reading line a mention still counts as being read. */
+const ZONE_FRACTION = 0.45;
+
 /**
  * Numbered figures (board 26, M181): a diagram with a caption is "Figure 3 · The CAS loop", and "Figure 3" in the
  * text links to it and shows it in a small card on hover or focus.
  */
 export function FigureRefs({ rootRef, html }: { rootRef: RefObject<HTMLElement | null>; html: string }) {
   const [shown, setShown] = useState<Shown | null>(null);
+  const [pinned, setPinned] = useState<HTMLElement | null>(null);
   const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const openTimer = useRef(0);
@@ -124,6 +128,42 @@ export function FigureRefs({ rootRef, html }: { rootRef: RefObject<HTMLElement |
     };
   }, [rootRef, html]);
 
+  // M264: while a paragraph that names a figure is being read and the figure is out of view, it stays in view.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const figures = [...root.querySelectorAll<HTMLElement>("figure[data-figure]")];
+      if (figures.length === 0) return;
+      const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-h")) || 0;
+      const mentions = [...root.querySelectorAll<HTMLAnchorElement>("a.fig-ref")].map((link) => ({
+        n: Number(link.hash.replace("#figure-", "")),
+        top: link.getBoundingClientRect().top,
+      }));
+      const boxes: FigureBox[] = figures.map((figure) => {
+        const rect = figure.getBoundingClientRect();
+        return { n: Number(figure.dataset.n), top: rect.top, bottom: rect.bottom };
+      });
+      const n = figureToPin(mentions, boxes, window.innerHeight, nav + 24, window.innerHeight * ZONE_FRACTION + nav);
+      const next = n === null ? null : (figures.find((f) => f.dataset.n === String(n)) ?? null);
+      setPinned((current) => (current === next ? current : next));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    onScroll();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+      setPinned(null);
+    };
+  }, [rootRef, html]);
+
   useLayoutEffect(() => {
     const card = cardRef.current;
     if (!shown || !card) return;
@@ -136,10 +176,29 @@ export function FigureRefs({ rootRef, html }: { rootRef: RefObject<HTMLElement |
     );
   }, [shown]);
 
-  if (!shown) return null;
+  const pin = pinned
+    ? createPortal(
+        <button
+          type="button"
+          className="fig-pin"
+          aria-label={`Figure ${pinned.dataset.n}, ${pinned.querySelector("figcaption")?.textContent ?? ""}: show in the text`}
+          onClick={() => pinned.scrollIntoView({ block: "center" })}
+        >
+          <span className="hc-dg" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pinned.querySelector("svg")?.outerHTML ?? "" }} />
+          <span className="hc-meta">
+            Figure {pinned.dataset.n} · {pinned.querySelector("figcaption")?.textContent}
+          </span>
+        </button>,
+        document.body,
+      )
+    : null;
+  if (!shown) return pin;
   const drawing = shown.figure.querySelector("svg")?.outerHTML ?? "";
   const caption = shown.figure.querySelector("figcaption")?.textContent ?? "";
-  return createPortal(
+  return (
+    <>
+      {pin}
+      {createPortal(
     <div
       ref={cardRef}
       className="hc hc-fig"
@@ -153,5 +212,7 @@ export function FigureRefs({ rootRef, html }: { rootRef: RefObject<HTMLElement |
       </span>
     </div>,
     document.body,
+      )}
+    </>
   );
 }

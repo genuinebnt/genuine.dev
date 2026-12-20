@@ -31,6 +31,8 @@ export type ReadingPrefs = {
   codeLines: CodeChoice;
   /** Wrapped code lines. `auto` follows the device: wrapped on a phone, scrolling elsewhere. */
   codeWrap: CodeChoice;
+  /** Colour theme of code blocks; `site` follows the page. */
+  codeTheme: (typeof CODE_THEMES)[number];
 };
 
 /** A reader's choice for a code setting: leave it to the device, or force it on or off. */
@@ -52,6 +54,8 @@ export const FONT_SCALES = ["small", "default", "large", "xlarge"] as const;
 export const FONT_FAMILIES = ["sans", "serif", "mono"] as const;
 export const LINE_SPACINGS = ["compact", "default", "relaxed"] as const;
 export const PARAGRAPH_SPACINGS = ["tight", "normal", "airy"] as const;
+/** Code colours (M275): the site's own, or a fixed light, dark or warm palette whatever the page is. */
+export const CODE_THEMES = ["site", "light", "dark", "warm"] as const;
 export const NOTE_PLACEMENTS = ["side", "hover", "end"] as const;
 export const ZEN_PAGES = ["site", "night", "paper", "day"] as const;
 /** The reading page's own colour outside Zen: the site's theme, or warm paper with brown ink (M86). */
@@ -73,6 +77,7 @@ export const DEFAULT_READING_PREFS: ReadingPrefs = {
   ambient: false,
   codeLines: "auto",
   codeWrap: "auto",
+  codeTheme: "site",
 };
 
 /** What the owner chose for readers who have not chosen (set by the boot script). Absent on the server and in tests. */
@@ -110,6 +115,7 @@ export function parseReadingPrefs(raw: string | null): ReadingPrefs {
     ambient: typeof stored.ambient === "boolean" ? stored.ambient : d.ambient,
     codeLines: oneOf(CODE_CHOICES, stored.codeLines, d.codeLines),
     codeWrap: oneOf(CODE_CHOICES, stored.codeWrap, d.codeWrap),
+    codeTheme: oneOf(CODE_THEMES, stored.codeTheme, d.codeTheme),
   };
 }
 
@@ -162,6 +168,7 @@ export function applyReadingPrefs(prefs = readReadingPrefs()) {
   root.dataset.notes = prefs.notes;
   root.dataset.codeLines = prefs.codeLines;
   root.dataset.codeWrap = prefs.codeWrap;
+  root.dataset.codeTheme = prefs.codeTheme;
   root.classList.toggle("nolig", !prefs.ligatures);
   root.classList.toggle("focus-mode", prefs.focusMode);
   root.classList.toggle("focus-para", prefs.focusParagraph);

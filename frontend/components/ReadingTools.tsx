@@ -7,12 +7,13 @@ import type { Heading, PostNavItem } from "../lib/api";
 import { OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
 import { minutesLeft, sectionStates } from "../lib/postOutline";
 import { measureSectionWords, sectionMinutes } from "../lib/sectionTimes";
-import { FONT_SCALES, readReadingPrefs, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
+import { CODE_THEMES, FONT_SCALES, readReadingPrefs, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
 import { isLightTheme } from "../lib/theme";
 import { useReadingPace } from "../lib/useReadingPace";
 import { useCurrentSection, useScrollProgress } from "../lib/useReadingPosition";
 import { useReadingPrefs } from "./post/useReadingPrefs";
 import { RailToggles } from "./post/PostFrame";
+import { ReadingPresets } from "./post/ReadingPresets";
 import { HighlightsPanel } from "./post/HighlightsPanel";
 import { ZenMode } from "./post/ZenMode";
 import { CompanionPanel } from "./companion/CompanionPanel";
@@ -51,6 +52,8 @@ const TONES: { id: ReadingPrefs["pageTone"]; label: string }[] = [
   { id: "site", label: "Site" },
   { id: "sepia", label: "Sepia" },
 ];
+const CODE_THEME_LABELS: Record<(typeof CODE_THEMES)[number], string> = { site: "Site", light: "Light", dark: "Dark", warm: "Warm" };
+const CODE_THEME_OPTIONS = CODE_THEMES.map((id) => ({ id, label: CODE_THEME_LABELS[id] }));
 const NOTES: { id: ReadingPrefs["notes"]; label: string }[] = [
   { id: "side", label: "Side" },
   { id: "hover", label: "Hover" },
@@ -107,6 +110,7 @@ function ReadingSettings({ prefs, moved, onResetPosition }: { prefs: ReadingPref
   return (
     <div className="rdl-panel" role="group" aria-label="Reading settings">
       <div className="k-lab">Reading</div>
+      <ReadingPresets prefs={prefs} />
       <div className="rdl-row">
         <span className="k-lab">Size</span>
         <Slider
@@ -156,6 +160,10 @@ function ReadingSettings({ prefs, moved, onResetPosition }: { prefs: ReadingPref
           </div>
         </>
       )}
+      <div className="rdl-row">
+        <span className="k-lab">Code</span>
+        <Seg label="Code theme" options={CODE_THEME_OPTIONS} value={prefs.codeTheme} onPick={(codeTheme) => writeReadingPrefs({ codeTheme })} />
+      </div>
       <div className="rdl-row">
         <span className="k-lab">Notes</span>
         <Seg label="Notes" options={NOTES} value={prefs.notes} onPick={(notes) => writeReadingPrefs({ notes })} />
