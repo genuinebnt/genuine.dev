@@ -365,7 +365,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
         </button>
         <span>Graph modes</span>
       </div>
-      <div className={`ly-lay two gr-lay${panelOpen ? " open" : ""}${sheet ? " sheet" : ""}`}>
+      <div className={`ly-lay gr-lay${panelOpen ? " open" : ""}${sheet ? " sheet" : ""}`}>
         <aside className="ly-lp" aria-label="Graph modes" onClick={(e) => (e.target as HTMLElement).closest("button") && setPanelOpen(false)}>
         <ModeSwitch mode={mode} onPick={(m) => dispatch({ type: "mode", mode: m })} />
 

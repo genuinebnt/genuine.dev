@@ -151,7 +151,11 @@ export function areaProgress(summary: NavSummary, read: Set<string>): Record<Pub
   };
 }
 
-export type HeaderTab = { label: string; href: string; count?: number };
+/** The four Library tools: they sit after the collections, each with its own small icon (M319). */
+export type ToolIcon = "calendar" | "glossary" | "guestbook" | "authoring";
+
+/** `tool` marks a Library tool; `waiting` is a number that only shows when something needs the owner (M301). */
+export type HeaderTab = { label: string; href: string; count?: number; tool?: ToolIcon; waiting?: number };
 
 /**
  * Tier-two tabs per area, from the `Header` board, limited to routes that exist.
@@ -160,10 +164,10 @@ export type HeaderTab = { label: string; href: string; count?: number };
  */
 /** Per-reader counts some tabs show: the Library's collections, and the posts this reader has
  *  opened and not finished (Home's Continue reading). */
-export type TabCounts = { library?: Record<Collection, number> | null; started?: number };
+export type TabCounts = { library?: Record<Collection, number> | null; started?: number; guestbookWaiting?: number };
 
 export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: TabCounts = {}): HeaderTab[] {
-  const { library = null, started = 0 } = counts;
+  const { library = null, started = 0, guestbookWaiting = 0 } = counts;
   const count = (n: number | undefined) => (summary ? n : undefined);
   switch (area) {
     case "home":
@@ -194,11 +198,11 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
     case "library":
       return [
         ...COLLECTION_ORDER.map((id) => ({ label: COLLECTIONS[id].label, href: COLLECTIONS[id].href, count: library?.[id] })),
-        { label: "Calendar", href: CALENDAR_HREF },
-        { label: "Glossary", href: "/admin/glossary" },
-        { label: "Guestbook", href: "/admin/guestbook" },
+        { label: "Calendar", href: CALENDAR_HREF, tool: "calendar" },
+        { label: "Glossary", href: "/admin/glossary", tool: "glossary" },
+        { label: "Guestbook", href: "/admin/guestbook", tool: "guestbook", waiting: guestbookWaiting || undefined },
         // Comments queue hidden while native comments are off (see PostPage).
-        { label: "Author tools", href: AUTHOR_TOOLS_HREF },
+        { label: "Author tools", href: AUTHOR_TOOLS_HREF, tool: "authoring" },
       ];
     case "analytics":
       return [

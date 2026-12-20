@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useRef, type CSSProperties } from "react";
+import { usePillDrag } from "../../hooks/usePillDrag";
 import type { HeaderArea } from "../../lib/navigation";
 import { AreaIcon } from "./AreaIcon";
 
@@ -11,8 +15,12 @@ export type DockArea = { id: HeaderArea; label: string; href: string; color: str
  * in the header.
  */
 export function Dock({ areas, current, admin }: { areas: DockArea[]; current: string; admin: boolean }) {
+  const router = useRouter();
+  const dock = useRef<HTMLElement>(null);
+  const pick = useCallback((item: HTMLElement) => router.push(item.getAttribute("href") ?? "/"), [router]);
+  usePillDrag(dock, "a", pick);
   return (
-    <nav className="dock" aria-label={admin ? "Admin areas" : "Areas"}>
+    <nav className="dock pd-host" ref={dock} aria-label={admin ? "Admin areas" : "Areas"}>
       {areas.map((area) => {
         const on = area.id === current;
         return (
