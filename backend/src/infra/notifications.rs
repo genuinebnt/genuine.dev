@@ -11,7 +11,9 @@ use tokio::sync::broadcast;
 use uuid::Uuid;
 
 use crate::app::ports::{NotificationRepository, NotificationRow, OwnerQueue};
+use crate::domain::owner_alerts::{Channel, OwnerAlerts};
 use crate::error::AppError;
+use crate::infra::outbox;
 
 const HUB_CAPACITY: usize = 64;
 
@@ -181,11 +183,53 @@ impl NotificationRepository for PgNotificationRepository {
             .await?;
         Ok(())
     }
+
+    async fn alert_routing(&self) -> Result<OwnerAlerts, AppError> {
+        let stored = sqlx::query_scalar::<_, serde_json::Value>(
+            "select value from site_settings where key = $1",
+        )
+        .bind(OwnerAlerts::SETTINGS_KEY)
+        .fetch_optional(&self.pool)
+        .await?;
+        Ok(stored
+            .and_then(|value| match serde_json::from_value(value) {
+                Ok(alerts) => Some(alerts),
+                Err(err) => {
+                    tracing::warn!(
+                        "stored owner alert routing did not parse, using the tray: {err}"
+                    );
+                    None
+                }
+            })
+            .unwrap_or_default())
+    }
+
+    async fn queue_alert_email(
+        &self,
+        notification_id: Uuid,
+        to: &str,
+        subject: &str,
+        text: &str,
+    ) -> Result<(), AppError> {
+        let mut tx = self.pool.begin().await?;
+        outbox::enqueue(
+            &mut tx,
+            notification_id,
+            outbox::OWNER_ALERT,
+            serde_json::json!({ "to": to, "subject": subject, "text": text }),
+        )
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    }
 }
 
 /// Inserts a notification and pushes it to connected admin clients in one call —
 /// every caller that persists a notification wants both, and forgetting the
 /// emit half would silently mean "saved but nobody was told".
+///
+/// The owner's routing (Settings → Notifications) is applied here, once, so no caller can forget it:
+/// `Off` stores nothing and returns `None`, `Email` also queues a mail for the outbox worker.
 pub async fn insert_notification(
     repo: &impl NotificationRepository,
     hub: &NotificationHub,
@@ -194,7 +238,12 @@ pub async fn insert_notification(
     body: &str,
     href: Option<&str>,
     document_slug: Option<&str>,
-) -> Result<Uuid, AppError> {
+) -> Result<Option<Uuid>, AppError> {
+    let routing = repo.alert_routing().await?;
+    let channel = routing.channel_for(kind);
+    if channel == Channel::Off {
+        return Ok(None);
+    }
     let id = repo.insert(kind, title, body, href, document_slug).await?;
     let row = repo.get(id).await?;
     let unread = repo.count_unread().await?;
@@ -202,7 +251,21 @@ pub async fn insert_notification(
         item: row_to_payload(&row),
         unread,
     });
-    Ok(id)
+    if let (Channel::Email, Some(to)) = (channel, routing.email.as_deref()) {
+        let text = alert_email_text(body, href);
+        // A mail that cannot be queued must not hide the tray item that was stored.
+        if let Err(err) = repo.queue_alert_email(id, to, title, &text).await {
+            tracing::warn!(%id, "could not queue the notification email: {err}");
+        }
+    }
+    Ok(Some(id))
+}
+
+fn alert_email_text(body: &str, href: Option<&str>) -> String {
+    match href {
+        Some(path) => format!("{body}\n\n{}{path}\n", crate::config::site_url()),
+        None => format!("{body}\n"),
+    }
 }
 
 pub async fn emit_refresh(
@@ -212,4 +275,21 @@ pub async fn emit_refresh(
     let unread = repo.count_unread().await?;
     hub.emit(NotificationEvent::Refresh { unread });
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_emailed_text_links_the_page_the_tray_item_opens() {
+        let text = alert_email_text("A deploy failed", Some("/admin/settings/deploy"));
+        assert!(text.starts_with("A deploy failed\n\n"));
+        assert!(text.trim_end().ends_with("/admin/settings/deploy"));
+    }
+
+    #[test]
+    fn a_notification_with_no_page_is_just_its_body() {
+        assert_eq!(alert_email_text("Done", None), "Done\n");
+    }
 }

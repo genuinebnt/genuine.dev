@@ -420,6 +420,7 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/series/from-template", "T1"),
     ("PUT", "/admin/fonts", "T2"),
     ("PUT", "/admin/layout", "T2"),
+    ("PUT", "/admin/reading-defaults", "T2"),
     ("POST", "/admin/newsletter/test", "T3"),
     ("PUT", "/admin/newsletter/digest", "T2"),
     ("PUT", "/admin/navigation", "T2"),
@@ -467,6 +468,21 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "puts a shelved upload back after Undo; Undo calls it, a model never does",
     ),
     ("PUT", "/admin/auth/password", "changes who can sign in"),
+    (
+        "POST",
+        "/admin/auth/sign-out-everywhere",
+        "ends every session and asks for the passphrase again",
+    ),
+    (
+        "GET",
+        "/admin/owner-alerts",
+        "holds the owner's own email address",
+    ),
+    (
+        "PUT",
+        "/admin/owner-alerts",
+        "decides what reaches the owner; an assistant that could silence its own notices would hide what it did",
+    ),
     (
         "POST",
         "/admin/tags/restore",

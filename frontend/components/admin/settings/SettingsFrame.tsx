@@ -19,7 +19,7 @@ import { fetchFeatured } from "../../../lib/featured";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { fetchTopics } from "../../../lib/topic";
 
-export type SettingsSection = "site" | "appearance" | "reading" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "ai" | "newsletter" | "publish" | "deploy" | "comments" | "security" | "sample-content" | "backup";
+export type SettingsSection = "site" | "appearance" | "reading" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "ai" | "newsletter" | "publish" | "deploy" | "comments" | "account" | "notifications" | "security" | "sample-content" | "backup";
 
 type SectionDef = { id: SettingsSection; group: "Site" | "Content" | "Services"; title: string; why: string; color: string };
 
@@ -40,6 +40,8 @@ const SECTIONS: SectionDef[] = [
   { id: "publish", group: "Services", title: "Publish", why: "Mirror published posts and their code to a public repo.", color: "var(--grn)" },
   { id: "deploy", group: "Services", title: "Deploy", why: "Ship the latest master, roll back, watch the log.", color: "var(--grn)" },
   { id: "comments", group: "Services", title: "Analytics and comments", why: "Comments on or off, bot filter, analytics retention.", color: "var(--fnc)" },
+  { id: "account", group: "Services", title: "Your account", why: "Change your passphrase, sign out everywhere.", color: "var(--bad)" },
+  { id: "notifications", group: "Services", title: "Notifications", why: "Which events reach you, and by tray or email.", color: "var(--vio)" },
   { id: "security", group: "Services", title: "Security", why: "Audit log, rate limits and CSP reports.", color: "var(--bad)" },
 ];
 

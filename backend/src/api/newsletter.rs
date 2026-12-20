@@ -23,6 +23,7 @@ use crate::infra::analytics_live::{LiveEvent, LiveHub};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::email_templates::{self, RenderedEmail, Scheme};
 use crate::infra::mailer::{AppMailer, test_recipient};
+use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::subscribers::PgSubscriberRepository;
 use crate::infra::{digest, newsletter};
@@ -193,13 +194,18 @@ pub enum ConfirmOut {
 pub async fn confirm(
     State(pool): State<PgPool>,
     State(live): State<LiveHub>,
+    State(hub): State<NotificationHub>,
     Path(token): Path<String>,
 ) -> Result<Json<ConfirmOut>, ApiError> {
     Ok(Json(
-        match PgSubscriberRepository::new(pool).confirm(&token).await? {
+        match PgSubscriberRepository::new(pool.clone())
+            .confirm(&token)
+            .await?
+        {
             ConfirmOutcome::Confirmed { newly } => {
                 if newly {
                     live.emit(LiveEvent::Subscribed);
+                    announce_subscriber(pool, &hub).await;
                 }
                 ConfirmOut::Confirmed
             }
@@ -207,6 +213,24 @@ pub async fn confirm(
             ConfirmOutcome::Unknown => ConfirmOut::Unknown,
         },
     ))
+}
+
+/// Tells the owner a reader confirmed. The address is not in the message: the tray and a routed email are
+/// read in more places than the subscriber list is.
+async fn announce_subscriber(pool: PgPool, hub: &NotificationHub) {
+    let notified = insert_notification(
+        &PgNotificationRepository::new(pool),
+        hub,
+        "new_subscriber",
+        "A new subscriber confirmed",
+        "Someone confirmed their address for the newsletter",
+        Some("/admin/settings/newsletter"),
+        None,
+    )
+    .await;
+    if let Err(err) = notified {
+        tracing::warn!("could not record the new subscriber notification: {err}");
+    }
 }
 
 pub async fn unsubscribe(
