@@ -24,6 +24,7 @@ import { PostEndbar } from "./PostEndbar";
 import { PostReferences } from "./PostReferences";
 import { PostSubscribe } from "./PostSubscribe";
 import { PostFrame } from "./PostFrame";
+import { NoteStack } from "./NoteStack";
 import { PartStepper } from "../series/PartStepper";
 import { ReadAhead } from "./ReadAhead";
 import { HeadingScrubber } from "./HeadingScrubber";
@@ -250,6 +251,7 @@ export function PostPage({
       />
       <PostTopicAccent topic={topic} />
       <AmbientReading />
+      <NoteStack>
       <PostFrame left={<MetaRail doc={doc} topic={topic} topicClr={topicClr} tags={tags} />} right={rightRail}>
         <article id="reading-target" className="post-main">
           {series && (
@@ -323,6 +325,7 @@ export function PostPage({
         {series && <PartStepper previous={series.parts[position - 2] ?? null} next={series.parts[position] ?? null} position={position} total={series.parts.length} />}
         <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} seriesNext={doc.series_next} series={series ? { name: series.name, href: `/series/${series.slug}`, position, total: series.parts.length } : null} />
       </PostFrame>
+      </NoteStack>
     </LikeProvider>
   );
 }

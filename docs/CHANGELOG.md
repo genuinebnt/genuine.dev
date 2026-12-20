@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Reader: stacked notes on desktop (board 29, M262)
+- On a desktop window (1100px and up, mouse), clicking a link to a post or wiki page in the article, in a pane or in "Linked here" opens it as a pane beside the page you are reading; the page becomes the first pane. The newest pane takes the room, the one before it is a reading column, older ones fold to a spine that brings them back when clicked. Each pane has "Open as page ↗" and a close button; Esc closes the newest; a ⌘/Ctrl/Shift click, a phone and a narrow window navigate as before. The stack is in the URL (`?n=/writing/…`) so back, reload and a shared link restore it, and closing it returns to the scroll position you left (`lib/noteStack.ts`, `components/post/NoteStack.tsx`, `styles/_note-stack.scss`; ADR 142).
+
 ## 2026-12-20 — Reader: code names across a series (board 29, M263)
 - In a later part of a series, resting on a function or type name in a code block (a tap on a phone) shows a card "Defined in part N · title", the first lines of the definition and "Open part N →". The earlier parts are fetched the first time a name is looked up; the definition is found by keyword in the code text (`lib/symbols.ts`, tested), the nearest earlier part winning. A name no earlier part defines shows nothing, and Esc or moving away closes it (`components/post/SymbolPeeks.tsx`, one `.hc` card like links and glossary; ADR 141).
 
