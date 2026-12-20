@@ -42,7 +42,7 @@ mod saved_views;
 mod search;
 mod security;
 pub(crate) mod series;
-mod site_reading;
+mod site_blob;
 mod state;
 mod status;
 mod theme;
@@ -55,6 +55,9 @@ pub use state::AppState;
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::routing::{delete, get, post, put};
+
+use crate::domain::SiteReading;
+use crate::domain::owner_alerts::OwnerAlerts;
 
 /// All routes. `/api/*` is JSON; the top-level routes serve machine/email targets.
 pub fn router() -> Router<AppState> {
@@ -89,7 +92,7 @@ fn api_routes() -> Router<AppState> {
         .route("/fonts", get(theme::get_fonts))
         .route("/layout", get(theme::get_layout))
         .route("/profile", get(profile::get))
-        .route("/reading-defaults", get(site_reading::get))
+        .route("/reading-defaults", get(site_blob::get::<SiteReading>))
         .route("/featured", get(featured::get))
         .route("/status", get(status::get))
         .route("/status/history", get(status::history))
@@ -173,6 +176,10 @@ fn api_routes() -> Router<AppState> {
         .route("/auth/login", post(auth::login))
         .route("/auth/me", get(auth::me))
         .route("/admin/auth/password", put(auth::change_password))
+        .route(
+            "/admin/auth/sign-out-everywhere",
+            post(auth::sign_out_everywhere),
+        )
         .route("/admin/docs", get(admin::list).post(admin::save))
         .route(
             "/admin/publish/settings",
@@ -287,7 +294,14 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/fonts", put(theme::put_fonts))
         .route("/admin/layout", put(theme::put_layout))
-        .route("/admin/reading-defaults", put(site_reading::put))
+        .route(
+            "/admin/reading-defaults",
+            put(site_blob::put::<SiteReading>),
+        )
+        .route(
+            "/admin/owner-alerts",
+            get(site_blob::get_for_owner::<OwnerAlerts>).put(site_blob::put::<OwnerAlerts>),
+        )
         .route("/admin/newsletter/stats", get(newsletter::stats))
         .route("/admin/newsletter/preview", get(newsletter::preview))
         .route("/admin/newsletter/test", post(newsletter::send_test))

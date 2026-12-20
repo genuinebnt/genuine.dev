@@ -26,6 +26,8 @@ export type SiteReading = {
   code_wrap: CodeChoice;
   motion: MotionLevel;
   moments: Moments;
+  /** Single-key shortcuts for readers who are not signed in. */
+  reader_shortcuts: boolean;
 };
 
 export const DEFAULT_SITE_READING: SiteReading = {
@@ -36,6 +38,7 @@ export const DEFAULT_SITE_READING: SiteReading = {
   code_wrap: "auto",
   motion: "full",
   moments: { finish: true, covers: true },
+  reader_shortcuts: true,
 };
 
 export { CODE_CHOICES };

@@ -127,7 +127,7 @@ export default async function RootLayout({
         <ToastHost />
         <RouteFocus />
         <PaletteLauncher />
-        <KeyboardShortcuts />
+        <KeyboardShortcuts readerShortcuts={reading.reader_shortcuts} />
         <Analytics />
         <ErrorReporter />
         <ServiceWorkerRegister />

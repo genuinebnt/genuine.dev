@@ -13,7 +13,6 @@ import { IMAGE_ACCEPT, imageFileProblem } from "../../../../lib/admin/media";
 import { SITE_URL } from "../../../../lib/site";
 import {
   DEFAULT_SITE_PROFILE,
-  changePassword,
   fetchSiteProfile,
   saveSiteProfile,
   type SiteProfile,
@@ -156,7 +155,6 @@ export default function SiteSettingsPage() {
 
       <ErrorsPanel />
 
-      <PassphrasePanel />
     </SettingsFrame>
   );
 }
@@ -248,55 +246,6 @@ function BackupsPanel() {
       >
         <span style={{ font: "500 12px var(--sans)", color: summary.tone === "warn" ? "var(--bad)" : undefined }}>{summary.text}</span>
       </SettingField>
-    </section>
-  );
-}
-
-function PassphrasePanel() {
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-
-  async function submit() {
-    setMessage(null);
-    if (next.length < 8) return setMessage({ ok: false, text: "Use at least 8 characters." });
-    if (next !== confirm) return setMessage({ ok: false, text: "The two new passphrases don't match." });
-    setBusy(true);
-    try {
-      await changePassword(current, next);
-      setCurrent("");
-      setNext("");
-      setConfirm("");
-      setMessage({ ok: true, text: "✓ Passphrase changed." });
-    } catch {
-      setMessage({ ok: false, text: "The current passphrase is wrong." });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <section className="ly-pn set-pn">
-      <h5 className="ly-pnh">
-        <span>Passphrase</span>
-      </h5>
-      <SettingField id="pw-current" label="Current" labelFor="pw-current-input" wide>
-        <input id="pw-current-input" className="k-inp" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
-      </SettingField>
-      <SettingField id="pw-new" label="New" labelFor="pw-new-input" help="At least 8 characters." wide>
-        <input id="pw-new-input" className="k-inp" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
-      </SettingField>
-      <SettingField id="pw-confirm" label="New, again" labelFor="pw-confirm-input" wide error={message && !message.ok ? message.text : null}>
-        <input id="pw-confirm-input" className="k-inp" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-      </SettingField>
-      <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-        <button className="set-btn p" type="button" disabled={busy || !current || !next || !confirm} onClick={() => void submit()}>
-          {busy ? "Changing…" : "Change passphrase"}
-        </button>
-        {message?.ok && <span className="k-help ok">{message.text}</span>}
-      </div>
     </section>
   );
 }

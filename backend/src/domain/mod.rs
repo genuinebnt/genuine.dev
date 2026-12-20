@@ -22,6 +22,7 @@ mod history;
 mod import;
 mod login_policy;
 mod navigation;
+pub mod owner_alerts;
 mod profile;
 mod projection;
 mod publishing;
