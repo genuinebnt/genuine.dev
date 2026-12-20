@@ -25,12 +25,32 @@ const VIEW_FILTER: &str =
 const POST_FILTER: &str =
     "path = $1 and occurred_at >= $2 and occurred_at < $3 and ($4 or not is_demo)";
 
+/// Whether a view counts as a read under Settings → Analytics: it got at least as deep, and stayed
+/// at least as long, as the saved rule asks. Read from the settings row inside the query so the
+/// library, the board and the editor can never disagree; with no row saved it is the whole page.
+/// A macro so that `DEPTH_COLUMNS` can be a `const` built from it.
+macro_rules! is_read {
+    () => {
+        "(depth >= coalesce((select (value->>'read_depth')::int from site_settings \
+             where key = 'analytics_rules'), 100) \
+          and coalesce(read_ms, 0) >= 1000 * coalesce((select (value->>'read_seconds')::int \
+             from site_settings where key = 'analytics_rules'), 0))"
+    };
+}
+
+const IS_READ: &str = is_read!();
+
 /// The depth columns every depth summary selects, in `DepthRow`'s shape.
-const DEPTH_COLUMNS: &str = "count(depth)::int8 as measured, \
+const DEPTH_COLUMNS: &str = concat!(
+    "count(depth)::int8 as measured, \
      count(*) filter (where depth >= 25)::int8 as past_quarter, \
      count(*) filter (where depth >= 50)::int8 as past_half, \
      count(*) filter (where depth >= 75)::int8 as past_three_quarters, \
-     count(*) filter (where depth = 100)::int8 as reached_end";
+     count(*) filter (where depth = 100)::int8 as reached_end, \
+     count(*) filter (where ",
+    is_read!(),
+    ")::int8 as finished"
+);
 
 #[derive(sqlx::FromRow)]
 struct DepthRow {
@@ -39,6 +59,7 @@ struct DepthRow {
     past_half: i64,
     past_three_quarters: i64,
     reached_end: i64,
+    finished: i64,
 }
 
 impl From<DepthRow> for DepthCounts {
@@ -49,6 +70,7 @@ impl From<DepthRow> for DepthCounts {
             past_half: row.past_half,
             past_three_quarters: row.past_three_quarters,
             reached_end: row.reached_end,
+            finished: row.finished,
         }
     }
 }
@@ -266,7 +288,7 @@ impl AnalyticsRepository for PgAnalyticsRepository {
     ) -> Result<Vec<VisitorStep>, AppError> {
         let rows = sqlx::query_as::<_, VisitorStep>(AssertSqlSafe(format!(
             "with v as ( \
-                 select date_trunc($4, occurred_at, 'UTC') as bucket, visitor_hash, path, depth \
+                 select date_trunc($4, occurred_at, 'UTC') as bucket, visitor_hash, path, depth, read_ms \
                  from page_views where {VIEW_FILTER} \
              ), top as ( \
                  select distinct on (bucket) bucket, path from ( \
@@ -275,7 +297,7 @@ impl AnalyticsRepository for PgAnalyticsRepository {
              ) \
              select v.bucket, count(distinct v.visitor_hash)::int8 as visitors, \
                     count(*)::int8 as views, count(v.depth)::int8 as measured, \
-                    count(*) filter (where v.depth = 100)::int8 as reached_end, \
+                    count(*) filter (where {IS_READ})::int8 as finished, \
                     top.path as top_path \
              from v left join top using (bucket) \
              group by v.bucket, top.path order by v.bucket"

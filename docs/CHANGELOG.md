@@ -18,6 +18,10 @@ code changes both go here so the history is complete.
 - An agent's `route` now chooses its model. `agent_runtime::router` holds the host's models by route name and a `Chain` that asks the next model when one is unavailable (before anything was streamed; never for a refusal or a request that is too long).
 - Settings > AI: **Fast model**, a smaller model of the same provider for visitors' questions, with the main model behind it. Empty means the main model does everything.
 
+## 2026-12-20 — Refresh lane F, part 15: what counts as a read, and live view on or off (board 27, M215; ADR-156)
+- Settings → Analytics: a read is a view that got halfway, three quarters or to the end, and stayed any time, 10, 30 or 60 seconds. The "Read to end" figures (the Readers tile and its sparkline, Top content, the Library column, the post panel, the AI brief) count with this rule, and are titled "Finished reading" whenever it is not the whole page. The rule is read inside the SQL (`site_settings.analytics_rules`), so no screen can disagree. The depth funnel keeps its fixed quarters.
+- Live view switch: off, the Readers view opens no socket and the panel says so.
+
 ## 2026-12-20 — Run events and the owner's tray (plan §62 C4; ADR-153)
 - Migration 0092: `domain_events` (an append-only outbox of facts) and `event_cursors` (where each reader stopped). `infra/events.rs` appends in the caller's transaction and hands events to each `Consumer` in order, at least once; a daily job trims events every consumer has read after 30 days.
 - The run index now appends `agent.run_started`, `agent.run_needs_owner`, `agent.run_finished` and `agent.run_failed`. `RunNotices`, the first consumer, puts "The assistant is waiting for your yes" and "The assistant couldn't finish a run" in the notification tray (owner runs only, one unread waiting item at a time), routed by Settings > Notifications > jobs.

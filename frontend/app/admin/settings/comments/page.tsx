@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
-import { Switch } from "../../../../components/admin/settings/controls";
+import { Segmented, Switch } from "../../../../components/admin/settings/controls";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
-import { DEFAULT_ANALYTICS_RULES, type AnalyticsRules } from "../../../../lib/analyticsRules";
+import { DEFAULT_ANALYTICS_RULES, readRuleSentence, type AnalyticsRules } from "../../../../lib/analyticsRules";
 import { fetchAnalyticsRules, saveAnalyticsRules } from "../../../../lib/siteTheme";
 import { DEFAULT_SITE_PROFILE, fetchSiteProfile, saveSiteProfile, type SiteProfile } from "../../../../lib/siteProfile";
 
@@ -100,6 +100,52 @@ export default function CommentsSettingsPage() {
             label="Leave out my own visits"
             onChange={(on) => setRules((current) => ({ ...current, skip_owner_visits: on }))}
           />
+        </SettingField>
+        <SettingField
+          id="analytics-read-depth"
+          label="A read is a view that got this far"
+          help="How much of the page the reader scrolled. Reads are counted when the view closes, so changing this re-counts the figures already stored."
+          changed={isChanged(savedRules, rules, "read_depth")}
+          onReset={() => setRules((current) => ({ ...current, read_depth: savedRules.read_depth }))}
+        >
+          <Segmented
+            value={rules.read_depth}
+            label="How far a read must get"
+            options={[
+              { value: "50", label: "Halfway" },
+              { value: "75", label: "Three quarters" },
+              { value: "100", label: "The end" },
+            ]}
+            onChange={(read_depth) => setRules((current) => ({ ...current, read_depth }))}
+          />
+        </SettingField>
+        <SettingField
+          id="analytics-read-seconds"
+          label="and stayed at least"
+          help={`${readRuleSentence(rules)}. Time alone never makes a read; the page must also have been scrolled that far.`}
+          changed={isChanged(savedRules, rules, "read_seconds")}
+          onReset={() => setRules((current) => ({ ...current, read_seconds: savedRules.read_seconds }))}
+        >
+          <Segmented
+            value={rules.read_seconds}
+            label="How long a read must last"
+            options={[
+              { value: "0", label: "Any time" },
+              { value: "10", label: "10 s" },
+              { value: "30", label: "30 s" },
+              { value: "60", label: "60 s" },
+            ]}
+            onChange={(read_seconds) => setRules((current) => ({ ...current, read_seconds }))}
+          />
+        </SettingField>
+        <SettingField
+          id="analytics-live-view"
+          label="Live view"
+          help="Readers now, the last half hour and the live feed on the Readers view. Off, the page shows only what it fetched and opens no live connection."
+          changed={isChanged(savedRules, rules, "live_view")}
+          onReset={() => setRules((current) => ({ ...current, live_view: savedRules.live_view }))}
+        >
+          <Switch on={rules.live_view} label="Live view" onChange={(on) => setRules((current) => ({ ...current, live_view: on }))} />
         </SettingField>
         <div className="ly-kv" style={{ fontSize: 12.5 }}>
           <div>
