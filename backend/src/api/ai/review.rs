@@ -232,9 +232,15 @@ pub enum Reader {
 impl Reader {
     fn prompt(self) -> &'static str {
         match self {
-            Reader::Skimmer => "You are a senior engineer skimming ONE section of a blog post: you read the headings, the code and the first sentence of each paragraph, and you leave when the point is not clear. ",
-            Reader::Beginner => "You are a reader new to this topic reading ONE section of a blog post word by word, who stops at every term, step or jump that has not been explained before it is used. ",
-            Reader::Scraper => "You are a language model that will read this section as plain Markdown to answer questions about the post later. You need each claim to stand on its own: you stumble on 'it', 'this' and 'as above' with no clear referent, on a table or diagram with no text equivalent, and on a number with no unit. ",
+            Reader::Skimmer => {
+                "You are a senior engineer skimming ONE section of a blog post: you read the headings, the code and the first sentence of each paragraph, and you leave when the point is not clear. "
+            }
+            Reader::Beginner => {
+                "You are a reader new to this topic reading ONE section of a blog post word by word, who stops at every term, step or jump that has not been explained before it is used. "
+            }
+            Reader::Scraper => {
+                "You are a language model that will read this section as plain Markdown to answer questions about the post later. You need each claim to stand on its own: you stumble on 'it', 'this' and 'as above' with no clear referent, on a table or diagram with no text equivalent, and on a number with no unit. "
+            }
         }
     }
 }
@@ -333,7 +339,11 @@ pub async fn review(
     ai_usage::record(
         &pool,
         CallKind::Feature(AiFeature::Rewrite),
-        if req.reader.is_some() { "read section" } else { "review section" },
+        if req.reader.is_some() {
+            "read section"
+        } else {
+            "review section"
+        },
         &completed.usage,
     )
     .await;
