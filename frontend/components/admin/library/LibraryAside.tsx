@@ -6,6 +6,7 @@ import type { DiscussionsPanelData, NewsletterStats } from "../../../lib/admin/c
 import type { AdminItem } from "../../../lib/admin/types";
 import type { HealthReport } from "../../../lib/admin/authorTools";
 import { AUTHOR_TOOLS_HREF, CALENDAR_HREF, countdown, formatCount, relativeTime, slotLabel, todayTasks, upNext, type StatusFilter } from "../../../lib/library";
+import EmptyState from "../../ui/EmptyState";
 
 /** The right column: what goes out next, linking to the Calendar, and the newsletter at a glance. */
 export default function LibraryAside({
@@ -171,12 +172,15 @@ function DiscussionsPanel({ data, now }: { data: DiscussionsPanelData | "unreach
       {data === "unreachable" ? (
         <p>GitHub could not be reached. Check the token and the repository in Settings → Site.</p>
       ) : !data.configured ? (
-        <div className="k-empty" style={{ padding: "20px 16px", gap: 10 }}>
-          <p>Choose a repository in Settings → Site and set GITHUB_DISCUSSIONS_TOKEN to list its Discussions here.</p>
-          <Link className="k-btn xs" href="/admin/settings/site">
-            Settings → Site
-          </Link>
-        </div>
+        <EmptyState
+          title="No repository chosen"
+          text="Choose a repository in Settings → Site and set GITHUB_DISCUSSIONS_TOKEN to list its Discussions here."
+          action={
+            <Link className="k-btn xs" href="/admin/settings/site">
+              Open Settings → Site
+            </Link>
+          }
+        />
       ) : data.discussions.length === 0 ? (
         <p>No discussions yet.</p>
       ) : (

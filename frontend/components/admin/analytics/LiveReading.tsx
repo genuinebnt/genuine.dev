@@ -19,6 +19,7 @@ import {
   type LiveState,
 } from "../../../lib/admin/analyticsLive";
 import { topicColor } from "../../../lib/topic";
+import EmptyState from "../../ui/EmptyState";
 
 const MINUTE_MS = 60_000;
 const AGE_REFRESH_MS = 5_000;
@@ -192,7 +193,7 @@ export default function LiveReading({ live }: { live: LiveReaders }) {
         </div>
       )}
       {live.reading.length === 0 ? (
-        <p className="ax-empty">{live.state === "offline" ? "Live feed is offline. Reconnecting." : "Nobody is reading right now."}</p>
+        <EmptyState title={live.state === "offline" ? "Live feed is offline" : "Nobody is reading right now"} text={live.state === "offline" ? "Reconnecting." : "Pages being read appear here the moment a reader opens one."} />
       ) : (
         <div className="ax-log" ref={pagesRef} {...pages.handlers}>
           {pages.shown.map((page) => (

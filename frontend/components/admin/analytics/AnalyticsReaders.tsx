@@ -80,7 +80,7 @@ export default function AnalyticsReaders() {
   return (
     <div className="k-ly-page">
       <AnalyticsHead view="readers" />
-      {failed && !data && <p className="ax-empty">Couldn&apos;t load the figures. Retrying every 30 seconds.</p>}
+      {failed && !data && <EmptyState title="Couldn’t load the figures" text="Retrying every 30 seconds." />}
       {data && !data.has_views && <BeforeTraffic data={data} />}
       {data?.has_views && (
         <div className="k-ly-lay">
@@ -274,7 +274,7 @@ function TopContent({ data, onOpenPost }: { data: Readers; onOpenPost: (slug: st
         <span className="ax-note">views · read to end · {data.range}</span>
       </h5>
       {data.top_content.length === 0 ? (
-        <p className="ax-empty">No views in this range.</p>
+        <EmptyState title="No views" text="Nothing was read in this range." />
       ) : (
         <div className="ax-tbl" role="table" aria-label="Top content">
           <div className="ax-tr th" role="row" style={TOP_COLUMNS}>
@@ -325,7 +325,7 @@ function Referrers({ data }: { data: Readers }) {
         <span className="ax-note">{data.range}</span>
       </h5>
       {data.referrers.length === 0 ? (
-        <p className="ax-empty">No views in this range.</p>
+        <EmptyState title="No views" text="Nothing was read in this range." />
       ) : (
         <div className="k-kv ax-kv">
           {data.referrers.map((r) => (
@@ -362,7 +362,7 @@ function DepthFunnel({ depth }: { depth: Readers["depth"] }) {
         <span className="ax-note">{depth.measured.toLocaleString()} measured</span>
       </h5>
       {depth.measured === 0 ? (
-        <p className="ax-empty">Read depth is measured from the next visit on.</p>
+        <EmptyState title="No read depth yet" text="Read depth is measured from the next visit on." />
       ) : (
         <div className="an-funnel">
           <div>
@@ -524,7 +524,7 @@ function AskAnalytics({ query }: { query: ReadersQuery }) {
         </span>
       )}
       {answer && !asking && <p className="ax-answer">{answer}</p>}
-      {error && <p className="ax-empty">{error}</p>}
+      {error && <EmptyState title="Something went wrong" text={error} />}
       <div className="k-ai-acts">
         <button className="go" type="button" onClick={() => void ask()} disabled={asking || !gate.ready} data-tip={gate.reason ?? gate.budget ?? undefined}>
           Ask

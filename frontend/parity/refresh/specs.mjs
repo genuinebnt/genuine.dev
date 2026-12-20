@@ -190,6 +190,31 @@ export const TILES = [
   { id: "M21-series-card-phone", name: "Series card, phone", board: "Refresh03-Series-card", boardStage: ".mx-sc", viewport: PHONE, app: { route: "/", root: ".hm-sc:nth-child(1)" }, ...SAMPLE },
   { id: "M21-series-card-complete", name: "Series card, complete, phone", board: "Refresh03-Series-card", boardStage: ".mx-sc", boardNth: 1, viewport: PHONE, app: { route: "/", root: ".hm-sc:nth-child(2)" }, ...SAMPLE },
   {
+    id: "M223",
+    name: "Settings save bar",
+    board: "Refresh27-Settings-analytics",
+    boardStage: ".mx8-save",
+    viewport: { width: 1440, height: 900 },
+    app: {
+      route: "/admin/settings/site",
+      auth: true,
+      setup: async (page) => {
+        await page.fill("#site-name-input", "Genuine.dev");
+        await page.fill("#site-tagline-input", "Systems, slowly");
+        await page.waitForSelector("[data-tile=save-bar]");
+        // The board draws the bar in a 320px tile; in the app it fills the content column.
+        await page.addStyleTag({ content: "[data-tile=save-bar]{width:320px}" });
+      },
+      root: "[data-tile=save-bar]",
+    },
+    // The board draws the bar over the fields behind it; the part under test is the bar.
+    board_setup: async (page) => { await page.addStyleTag({ content: ".mx8-save{position:static!important;width:320px;box-sizing:border-box}.mx8-in{display:none!important}" }); },
+    ignoreStyle: ["textAlign"], // button vs span defaults; nothing visible
+    ignoreExtra: true, // the app adds a visually hidden copy of the count for screen readers
+    tolerancePx: 2,
+    maxPixelRatio: 0.02, // the black shadow's edge blends differently over the light page
+  },
+  {
     id: "M110",
     name: "Editor phone: the bar above the keyboard toolbar",
     board: REFRESH21,

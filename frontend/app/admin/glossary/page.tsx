@@ -7,6 +7,7 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { adminAddTerm, adminRemoveTerm, adminUpdateTerm, failureReason } from "../../../lib/admin/client";
 import { getToken } from "../../../lib/auth";
 import { fetchGlossary, usedInLabel, type GlossaryTerm } from "../../../lib/glossary";
+import EmptyState from "../../../components/ui/EmptyState";
 
 type Draft = { term: string; definition: string };
 const EMPTY: Draft = { term: "", definition: "" };
@@ -107,10 +108,7 @@ export default function AdminGlossaryPage() {
       {terms === null ? (
         <p className="k-help">Loading…</p>
       ) : terms.length === 0 ? (
-        <div className="k-empty">
-          <h4>No terms yet</h4>
-          <p>Add a word a post leans on; it gets a hovercard wherever it first appears.</p>
-        </div>
+        <EmptyState title="No terms yet" text="Add a word a post leans on; it gets a hovercard wherever it first appears." />
       ) : (
         <section className="ly-pn gl-list">
           {terms.map((entry) => (

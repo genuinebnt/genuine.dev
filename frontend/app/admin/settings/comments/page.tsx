@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
-import { SaveState, Switch } from "../../../../components/admin/settings/controls";
+import SettingField from "../../../../components/admin/settings/SettingField";
+import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import { Switch } from "../../../../components/admin/settings/controls";
+import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import { DEFAULT_SITE_PROFILE, fetchSiteProfile, saveSiteProfile, type SiteProfile } from "../../../../lib/siteProfile";
 
 /**
@@ -11,47 +14,59 @@ import { DEFAULT_SITE_PROFILE, fetchSiteProfile, saveSiteProfile, type SiteProfi
  * long the first-party analytics keep their rows.
  */
 export default function CommentsSettingsPage() {
+  const [saved, setSaved] = useState<SiteProfile>(DEFAULT_SITE_PROFILE);
   const [profile, setProfile] = useState<SiteProfile>(DEFAULT_SITE_PROFILE);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void fetchSiteProfile().then(setProfile);
+    void fetchSiteProfile().then((value) => {
+      setSaved(value);
+      setProfile(value);
+    });
   }, []);
 
-  // One switch, so it saves as it flips rather than waiting on a save button.
-  async function setComments(on: boolean) {
-    const next = { ...profile, comments_enabled: on };
-    setProfile(next);
+  async function save() {
     setSaving(true);
     setError(null);
     try {
-      await saveSiteProfile(next);
+      await saveSiteProfile(profile);
+      setSaved(profile);
     } catch {
-      setProfile(profile);
       setError("not saved");
     } finally {
       setSaving(false);
     }
   }
 
+  useSettingsDraft({
+    changes: countChanges(saved, profile),
+    saving,
+    error,
+    onSave: save,
+    onDiscard: () => setProfile(saved),
+  });
+
   return (
     <SettingsFrame section="comments">
       <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Comments</span>
-          <SaveState dirty={false} saving={saving} error={error} onSave={() => undefined} />
         </h5>
-        <div className="set-row">
-          <div>
-            <b>Readers can comment</b>
-            <small>Comment boxes are paused for now, until GitHub Discussions take over. This switch takes effect when they return.</small>
-          </div>
-          <Switch on={profile.comments_enabled} label="Readers can comment" onChange={(on) => void setComments(on)} />
-        </div>
-        <span className="k-help">
-          Bots are caught by a hidden field: a filled one is accepted and quietly dropped.
-        </span>
+        <SettingField
+          id="comments-enabled"
+          label="Readers can comment"
+          help="Comment boxes are paused for now, until GitHub Discussions take over. This switch takes effect when they return."
+          changed={isChanged(saved, profile, "comments_enabled")}
+          onReset={() => setProfile((current) => ({ ...current, comments_enabled: saved.comments_enabled }))}
+        >
+          <Switch
+            on={profile.comments_enabled}
+            label="Readers can comment"
+            onChange={(on) => setProfile((current) => ({ ...current, comments_enabled: on }))}
+          />
+        </SettingField>
+        <span className="k-help">Bots are caught by a hidden field: a filled one is accepted and quietly dropped.</span>
       </section>
       <section className="ly-pn set-pn">
         <h5 className="ly-pnh">

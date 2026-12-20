@@ -3,8 +3,12 @@
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ColorField } from "@/components/ui/ColorField";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import SettingField from "../../../../components/admin/settings/SettingField";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
-import { SaveState } from "../../../../components/admin/settings/controls";
+import SettingsList, { type ListSort } from "../../../../components/admin/settings/SettingsList";
+import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import IconButton from "../../../../components/ui/IconButton";
+import { countListChanges } from "../../../../lib/admin/settingsDraft";
 import { TOPIC_CONTRAST_MIN, contrastRatio, suggestPassing, worstContrast, type Background } from "../../../../lib/contrast";
 import { fetchSiteTheme } from "../../../../lib/siteTheme";
 import { PALETTE_BY_KEY } from "../../../../lib/themePalettes";
@@ -59,6 +63,11 @@ function pageBackgroundHex(): string {
   return getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
 }
 
+const TOPIC_SORTS: ListSort<Topic>[] = [
+  { id: "order", label: "Site order", compare: () => 0 },
+  { id: "name", label: "A to Z", compare: (a, b) => a.label.localeCompare(b.label) },
+];
+
 /** Settings → Topics (docs/redesign `Settings`, the Topic colours panel), editing the topic record. */
 export default function TopicSettingsPage() {
   const [site, setSite] = useState<SiteTheme>(SITE_THEME_FALLBACK);
@@ -81,7 +90,13 @@ export default function TopicSettingsPage() {
   }, []);
 
   const backgrounds = useMemo(() => backgroundsFor(site), [site]);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  useSettingsDraft({
+    changes: countListChanges(saved, draft, (topic) => topic.key),
+    saving,
+    error,
+    onSave: () => save(),
+    onDiscard: () => setDraft(saved),
+  });
 
   function change(key: string, patch: Partial<Topic>) {
     setDraft((prev) => prev.map((t) => (t.key === key ? { ...t, ...patch } : t)));
@@ -120,14 +135,17 @@ export default function TopicSettingsPage() {
       <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Topic colours</span>
-          {dirty || saving || error ? (
-            <SaveState dirty={dirty} saving={saving} error={error} onSave={() => void save()} />
-          ) : (
-            <span style={{ letterSpacing: 0, textTransform: "none", fontWeight: 500 }}>checked against every theme</span>
-          )}
+          <span style={{ letterSpacing: 0, textTransform: "none", fontWeight: 500 }}>checked against every theme</span>
         </h5>
-        <div>
-          {draft.map((topic) => {
+        <SettingsList
+          items={draft}
+          rowKey={(topic) => topic.key}
+          haystack={(topic) => `${topic.label} ${topic.key} ${topic.description}`}
+          noun="topics"
+          sorts={TOPIC_SORTS}
+          empty={{ title: "No topics yet", text: "A topic gives its posts a colour, a cover and a Start here path." }}
+        >
+          {(topic) => {
             const custom = topic.color;
             const shown = custom ?? slotHex(topic.tone);
             const worst = custom
@@ -164,9 +182,11 @@ export default function TopicSettingsPage() {
                   ) : (
                     <span className="k-pill c k-st-draft">fails {worst.ratio.toFixed(1)}</span>
                   )}
-                  <button type="button" className="x" aria-label={`Remove ${topic.label}`} onClick={() => remove(topic.key)}>
-                    ✕
-                  </button>
+                  <IconButton size="sm" label={`Remove ${topic.label}`} onClick={() => remove(topic.key)}>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                      <path d="m4 4 8 8M12 4l-8 8" />
+                    </svg>
+                  </IconButton>
                 </div>
                 {isOpen && (
                   <TopicDetails
@@ -177,28 +197,28 @@ export default function TopicSettingsPage() {
                 )}
               </div>
             );
-          })}
-        </div>
-        <div className="k-fld">
-          <label htmlFor="topic-new">Add a topic</label>
-          <div className="set-add">
-            <input
-              id="topic-new"
-              className={`k-inp mono${addError ? " err" : ""}`}
-              placeholder="web-security"
-              value={newKey}
-              onChange={(e) => setNewKey(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && addTopic()}
-            />
-            <button type="button" className="k-btn xs" onClick={addTopic}>
-              Add
-            </button>
-          </div>
-          <span className={`k-help${addError ? " err" : ""}`}>
-            {addError ??
-              `A topic takes a theme colour, so it follows every theme. A custom colour must reach ${TOPIC_CONTRAST_MIN}:1 on every theme readers can pick. Removing a topic keeps its posts; they draw in the neutral colour.`}
-          </span>
-        </div>
+          }}
+        </SettingsList>
+        <SettingField
+          id="topic-new"
+          label="Add a topic"
+          labelFor="topic-new-input"
+          help={`A topic takes a theme colour, so it follows every theme. A custom colour must reach ${TOPIC_CONTRAST_MIN}:1 on every theme readers can pick. Removing a topic keeps its posts; they draw in the neutral colour.`}
+          error={addError}
+          wide
+        >
+          <input
+            id="topic-new-input"
+            className={`k-inp mono${addError ? " err" : ""}`}
+            placeholder="web-security"
+            value={newKey}
+            onChange={(e) => setNewKey(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && addTopic()}
+          />
+          <button type="button" className="set-btn" onClick={addTopic}>
+            Add
+          </button>
+        </SettingField>
       </section>
     </SettingsFrame>
   );
@@ -217,33 +237,21 @@ function TopicDetails({
   const id = `topic-${topic.key}`;
   return (
     <div className="set-topic-details">
-      <div className="k-fld">
-        <label htmlFor={`${id}-label`}>Label</label>
-        <input
-          id={`${id}-label`}
-          className="k-inp"
-          value={topic.label}
-          maxLength={40}
-          onChange={(e) => onChange({ label: e.target.value })}
-        />
-        <span className="k-help">
-          Posts use the key <code>{topic.key}</code>.
-        </span>
-      </div>
+      <SettingField id={`${id}-label`} label="Label" labelFor={`${id}-label-input`} help={<>Posts use the key <code>{topic.key}</code>.</>} wide>
+        <input id={`${id}-label-input`} className="k-inp" value={topic.label} maxLength={40} onChange={(e) => onChange({ label: e.target.value })} />
+      </SettingField>
       <TopicColourField topic={topic} onChange={onChange} />
-      <div className="k-fld">
-        <label htmlFor={`${id}-cover`}>Cover</label>
+      <SettingField id={`${id}-cover`} label="Cover" labelFor={`${id}-cover-input`}>
         <Select
-          id={`${id}-cover`}
+          id={`${id}-cover-input`}
           value={topic.cover}
           onChange={(cover) => onChange({ cover: cover as TopicCover })}
           options={TOPIC_COVERS.map((cover) => ({ value: cover, label: cover }))}
         />
-      </div>
-      <div className="k-fld wide">
-        <label htmlFor={`${id}-description`}>Description</label>
+      </SettingField>
+      <SettingField id={`${id}-description`} label="Description" labelFor={`${id}-description-input`} wide>
         <textarea
-          id={`${id}-description`}
+          id={`${id}-description-input`}
           className="k-inp set-area"
           rows={2}
           value={topic.description}
@@ -251,18 +259,16 @@ function TopicDetails({
           placeholder="What this topic covers"
           onChange={(e) => onChange({ description: e.target.value })}
         />
-      </div>
-      <StartHere picked={topic.start_here} posts={posts} onChange={(start_here) => onChange({ start_here })} />
+      </SettingField>
+      <StartHere topicKey={topic.key} picked={topic.start_here} posts={posts} onChange={(start_here) => onChange({ start_here })} />
     </div>
   );
 }
 
 /** A topic's colour: one of the theme's slots, or a custom hex for the rare topic that needs its own. */
 function TopicColourField({ topic, onChange }: { topic: Topic; onChange: (patch: Partial<Topic>) => void }) {
-  const id = `topic-${topic.key}`;
   return (
-    <div className="k-fld wide">
-      <span className="set-lab">Colour</span>
+    <SettingField id={`topic-${topic.key}-colour`} label="Colour" wide>
       <div className="set-tones" role="radiogroup" aria-label={`${topic.label} colour`}>
         {TOPIC_TONES.map((tone) => (
           <button
@@ -288,16 +294,18 @@ function TopicColourField({ topic, onChange }: { topic: Topic; onChange: (patch:
           />
         )}
       </div>
-    </div>
+    </SettingField>
   );
 }
 
 /** The topic page's "Start here": up to three of the topic's posts, in reading order. */
 function StartHere({
+  topicKey,
   picked,
   posts,
   onChange,
 }: {
+  topicKey: string;
   picked: string[];
   posts: PostItem[];
   onChange: (next: string[]) => void;
@@ -310,44 +318,44 @@ function StartHere({
     onChange(next);
   };
   return (
-    <div className="k-fld wide">
-      <span className="set-lab">Start here</span>
-      {picked.length > 0 && (
-        <ol className="set-start">
-          {picked.map((slug, i) => (
-            <li key={slug}>
-              <span className="n">{i + 1}</span>
-              <span className={titleOf(slug) ? undefined : "gone"}>{titleOf(slug) ?? `${slug} (not published)`}</span>
-              <button type="button" className="x" aria-label="Move up" disabled={i === 0} onClick={() => move(i, i - 1)}>
-                ↑
-              </button>
-              <button
-                type="button"
-                className="x"
-                aria-label="Move down"
-                disabled={i === picked.length - 1}
-                onClick={() => move(i, i + 1)}
-              >
-                ↓
-              </button>
-              <button type="button" className="x" aria-label="Remove" onClick={() => onChange(picked.filter((s) => s !== slug))}>
-                ✕
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
-      {picked.length < START_HERE_MAX && (
-        <Select
-          ariaLabel="Add a post to Start here"
-          value=""
-          placeholder={choices.length === 0 ? "No other published posts in this topic" : "Add a post…"}
-          disabled={choices.length === 0}
-          onChange={(slug) => onChange([...picked, slug])}
-          options={choices.map((post) => ({ value: post.slug, label: post.title }))}
-        />
-      )}
-      <span className="k-help">Up to {START_HERE_MAX} posts, in the order a newcomer should read them.</span>
-    </div>
+    <SettingField id={`topic-${topicKey}-start`} label="Start here" help={`Up to ${START_HERE_MAX} posts, in the order a newcomer should read them.`} wide>
+      <div className="set-start-body">
+        {picked.length > 0 && (
+          <ol className="set-start">
+            {picked.map((slug, i) => (
+              <li key={slug}>
+                <span className="n">{i + 1}</span>
+                <span className={titleOf(slug) ? undefined : "gone"}>{titleOf(slug) ?? `${slug} (not published)`}</span>
+                <button type="button" className="x" aria-label="Move up" disabled={i === 0} onClick={() => move(i, i - 1)}>
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  className="x"
+                  aria-label="Move down"
+                  disabled={i === picked.length - 1}
+                  onClick={() => move(i, i + 1)}
+                >
+                  ↓
+                </button>
+                <button type="button" className="x" aria-label="Remove" onClick={() => onChange(picked.filter((s) => s !== slug))}>
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+        {picked.length < START_HERE_MAX && (
+          <Select
+            ariaLabel="Add a post to Start here"
+            value=""
+            placeholder={choices.length === 0 ? "No other published posts in this topic" : "Add a post…"}
+            disabled={choices.length === 0}
+            onChange={(slug) => onChange([...picked, slug])}
+            options={choices.map((post) => ({ value: post.slug, label: post.title }))}
+          />
+        )}
+      </div>
+    </SettingField>
   );
 }

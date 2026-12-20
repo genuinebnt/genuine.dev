@@ -6,11 +6,6 @@
 // No shell gutter and no footer (see AppChrome).
 .board-main { flex: 1 0 auto; }
 
-// ── lifecycle pills: one colour per state ───────────────────────────────────
-.st-draft { --c: var(--warn); }
-.st-sched { --c: var(--vio); }
-.st-pub { --c: var(--grn); }
-
 // ── Library: selection, bulk bar, board ─────────────────────────────────────
 .k-rowck {
   width: 16px; height: 16px; padding: 0; border-radius: 4px; border: 1.5px solid var(--line); background: none;

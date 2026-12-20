@@ -9,6 +9,7 @@ import {
   parseWholeIn,
 } from "../../../lib/admin/aiSettings";
 import { Switch } from "./controls";
+import SettingField from "./SettingField";
 
 /**
  * What the assistant's changes are held to (board: Agent, "Settings · AI · Changes the assistant makes"): how long Undo
@@ -50,56 +51,51 @@ export function ChangesPanel({
         <span>Changes the assistant makes</span>
         {error && <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties}>{error}</span>}
       </h5>
-      <div className="k-g2">
-        <div className="k-fld">
-          <label htmlFor="journal-days">Keep Undo for (days)</label>
-          <input
-            id="journal-days"
-            className={`k-inp mono${keep === null ? " err" : ""}`}
-            inputMode="numeric"
-            value={days}
-            onChange={(e) => setDays(e.target.value)}
-            onBlur={commitDays}
-            onKeyDown={(e) => e.key === "Enter" && commitDays()}
-          />
-          <span className={`k-help${keep === null ? " err" : ""}`}>
-            {keep === null
-              ? `Enter a whole number from ${MIN_JOURNAL_KEEP_DAYS} to ${MAX_JOURNAL_KEEP_DAYS}.`
-              : "Older changes can no longer be taken back; the line stays as a summary."}
-          </span>
-        </div>
-        <div className="k-fld">
-          <label htmlFor="setting-daily">Setting changes per day</label>
-          <input
-            id="setting-daily"
-            className={`k-inp mono${perDay === null ? " err" : ""}`}
-            inputMode="numeric"
-            value={daily}
-            onChange={(e) => setDaily(e.target.value)}
-            onBlur={commitDaily}
-            onKeyDown={(e) => e.key === "Enter" && commitDaily()}
-          />
-          <span className={`k-help${perDay === null ? " err" : ""}`}>
-            {perDay === null
-              ? `Enter a whole number from 1 to ${MAX_SETTING_CHANGES_PER_DAY}.`
-              : "The assistant stops here and says so. Taking a change back never counts."}
-          </span>
-        </div>
-      </div>
-      <div className="set-row">
-        <div>
-          <b>Turn on and tell me</b>
-          <small>
-            Apply theme, fonts, layout, navigation, profile, topics, writing goal and dictionary changes without the Allow card, and list
-            them with Undo. A run that has read a comment or guestbook note still asks. Pages, posts and anything that publishes always ask.
-          </small>
-        </div>
+      <SettingField
+        id="journal-days"
+        label="Keep Undo for (days)"
+        labelFor="journal-days-input"
+        help={keep === null ? undefined : "Older changes can no longer be taken back; the line stays as a summary."}
+        error={keep === null ? `Enter a whole number from ${MIN_JOURNAL_KEEP_DAYS} to ${MAX_JOURNAL_KEEP_DAYS}.` : null}
+      >
+        <input
+          id="journal-days-input"
+          className={`k-inp mono num${keep === null ? " err" : ""}`}
+          inputMode="numeric"
+          value={days}
+          onChange={(e) => setDays(e.target.value)}
+          onBlur={commitDays}
+          onKeyDown={(e) => e.key === "Enter" && commitDays()}
+        />
+      </SettingField>
+      <SettingField
+        id="setting-daily"
+        label="Setting changes per day"
+        labelFor="setting-daily-input"
+        help={perDay === null ? undefined : "The assistant stops here and says so. Taking a change back never counts."}
+        error={perDay === null ? `Enter a whole number from 1 to ${MAX_SETTING_CHANGES_PER_DAY}.` : null}
+      >
+        <input
+          id="setting-daily-input"
+          className={`k-inp mono num${perDay === null ? " err" : ""}`}
+          inputMode="numeric"
+          value={daily}
+          onChange={(e) => setDaily(e.target.value)}
+          onBlur={commitDaily}
+          onKeyDown={(e) => e.key === "Enter" && commitDaily()}
+        />
+      </SettingField>
+      <SettingField
+        id="settings-without-card"
+        label="Turn on and tell me"
+        help="Apply theme, fonts, layout, navigation, profile, topics, writing goal and dictionary changes without the Allow card, and list them with Undo. A run that has read a comment or guestbook note still asks. Pages, posts and anything that publishes always ask."
+      >
         <Switch
           on={features.settings_without_card}
           label="Turn on and tell me"
           onChange={(on) => void save({ ...features, settings_without_card: on })}
         />
-      </div>
+      </SettingField>
     </section>
   );
 }

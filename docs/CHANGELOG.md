@@ -4,6 +4,18 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Refresh lane F, part 4: Settings shared parts (board 27, M219–M225, M232) and every page moved onto them
+- `SettingField` (M219): label with changed dot and anchor, help, control, Reset, error; replaces the hand-built `k-fld` / `set-row` rows on all 15 Settings pages.
+- One save bar (M223): `useSettingsDraft` joins each page's draft to `SettingsDraftProvider` (`app/admin/settings/layout.tsx`); the frame shows "2 changes · Discard · Save ⌘S" and guards leaving. `SaveState` and the per-panel save pills are gone.
+- Test action (M220): `useTestAction` + `TestAction` (status label OK · 412 ms / Failed · reason / Testing… / Not tested) on AI, Publish, Backup and the newsletter test email; `ok`, `testing`, `untested` and `planned` joined the status label kinds.
+- One confirm with three strengths (M222): `useConfirm` takes `strength: "plain" | "name" | "passphrase"`. `DeployConfirm` and Tags' own review panel are deleted; delete a tag asks for its name, deploy and roll back ask for the passphrase and stay open with the server's reason.
+- One list (M221): `SettingsList`, `SettingsRow`, `InlineEdit` (filter with typeahead, sort, select, inline rename, skeleton, empty state) on Tags, Redirects, Topics and the audit log; `filterAndSort` and `countListChanges` with tests.
+- `Callout` (M232) for the deploy agent notices; hand-built empty states (`.empty`, `ax-empty`, `k-empty` in the Library, comments, guestbook, glossary and status) now use `EmptyState`; Library and series status pills use `StatusLabel` and the old `STATUS_PILL` is deleted.
+- Stacked Settings (900px and narrower): the section rail is a wrapped row of chips instead of a 60vh scroller the panels overlapped; touch sizes are 44px.
+- Checker: spec M223 (save bar) matches board 27 in both themes; `npm run review` on Settings: 0 errors at 1440, 820 and 390.
+
+
+
 ## 2026-12-20 — Refresh lane C: shell, nav and explore (boards 6, 7, 8, 17, 19, 29; plan M25, M46, M106, M107, M109, M111, M300–M305, M319)
 - One page frame (M106, ADR-130): three modes from Settings > Appearance > Layout, which now has the board's sliders (Reading column, Left panel, Right panel), "Index pages" 1180 | 1440 | Full, "Panels on articles" Both | Left | Right | None and a live preview (`LayoutPreview`, `framePreview` in `lib/siteLayout.ts`). `PostRails` gets `right` (backend enum and settings-pack schema, additive). Rails use `--panel-l`, `--panel-r` and `--read-rail-l`; `.k-wrap` and `.ly-page` share `--frame-gutter`; the old `:has(> .rail)` column variants and the `.k-wrap.lg` size are deleted.
 - Discover and Graph share Discover's rails (M107). Graph (board 19): title, one line and a find field on one row, ranked "where to start" cards with a status label, unboxed sections, a legend chip that opens the legend, zoom bottom right, the stat tiles gone. It keeps three panels (owner).

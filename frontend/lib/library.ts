@@ -239,12 +239,6 @@ export const BOARD_COLUMNS: { status: DocStatus; label: string; color: string }[
   { status: "published", label: "Live", color: "var(--grn)" },
 ];
 
-export const STATUS_PILL: Record<DocStatus, { label: string; className: string; color: string }> = {
-  draft: { label: "DRAFT", className: "st-draft", color: "var(--warn)" },
-  scheduled: { label: "SCHEDULED", className: "st-sched", color: "var(--vio)" },
-  published: { label: "LIVE", className: "st-pub", color: "var(--grn)" },
-};
-
 /** Counts for the rail and the header tabs. */
 export function collectionCounts(rows: AdminItem[]): Record<Collection, number> {
   const counts = {} as Record<Collection, number>;

@@ -1,8 +1,10 @@
+import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { PostItem } from "../../../lib/api";
 import { featuredSlots } from "../../../lib/home";
 import { PostCover } from "../../cover/PostCover";
 import { lookOf, topicStyle, type TopicLooks } from "../../home/topics";
+import EmptyState from "../../ui/EmptyState";
 
 /**
  * The Home featured row at thumbnail size, computed by the same `featuredSlots` Home uses, so
@@ -10,7 +12,19 @@ import { lookOf, topicStyle, type TopicLooks } from "../../home/topics";
  */
 export function FeaturedPreview({ posts, order, looks }: { posts: PostItem[]; order: string[]; looks: TopicLooks }) {
   const slots = featuredSlots(posts, order);
-  if (slots.length === 0) return <p className="k-help">No published posts yet, so Home shows its empty state.</p>;
+  if (slots.length === 0) {
+    return (
+      <EmptyState
+        title="Nothing to feature yet"
+        text="No published posts yet, so Home shows its own empty state."
+        action={
+          <Link className="set-btn" href="/admin/new">
+            Write a post
+          </Link>
+        }
+      />
+    );
+  }
   const [lead, ...side] = slots;
   return (
     <div className="fpw" aria-label="Preview of the Home featured row">

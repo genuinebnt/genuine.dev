@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { disabledStyleRules, setStyleRule, STYLE_RULES } from "../../../lib/editor/styleSettings";
+import SettingField from "./SettingField";
 import { Switch } from "./controls";
 
 /**
@@ -16,24 +17,18 @@ export function StylePanel() {
       <h5 className="ly-pnh">
         <span>Writing style</span>
       </h5>
-      <div>
-        {STYLE_RULES.map((rule) => (
-          <div key={rule.kind} className="set-row">
-            <div>
-              <b>{rule.label}</b>
-              <small>{rule.hint}</small>
-            </div>
-            <Switch
-              on={!off.has(rule.kind)}
-              label={rule.label}
-              onChange={(on) => {
-                setStyleRule(rule.kind, on);
-                setOff(disabledStyleRules());
-              }}
-            />
-          </div>
-        ))}
-      </div>
+      {STYLE_RULES.map((rule) => (
+        <SettingField key={rule.kind} id={`style-${rule.kind}`} label={rule.label} help={rule.hint}>
+          <Switch
+            on={!off.has(rule.kind)}
+            label={rule.label}
+            onChange={(on) => {
+              setStyleRule(rule.kind, on);
+              setOff(disabledStyleRules());
+            }}
+          />
+        </SettingField>
+      ))}
       <span className="k-help">The ignore list and the dictionary are the same ones the grammar check uses. Only a flagged sentence you ask to rewrite ever goes to the model.</span>
     </section>
   );

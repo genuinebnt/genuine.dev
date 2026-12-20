@@ -2,7 +2,10 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
-import { SaveState, Segmented, Switch } from "../../../../components/admin/settings/controls";
+import SettingField from "../../../../components/admin/settings/SettingField";
+import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import { Segmented, Switch } from "../../../../components/admin/settings/controls";
+import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import { CODE_FONTS, DEFAULT_FONT_SETTINGS, UI_FONTS, applyFonts, type FontSettings } from "../../../../lib/fonts";
 import { DEFAULT_SITE_LAYOUT, WIDTH_RANGES, applyLayout, type PostRails, type SiteLayout } from "../../../../lib/siteLayout";
 import {
@@ -39,6 +42,13 @@ export default function AppearanceSettingsPage() {
 
 type Look = { theme: SiteTheme; fonts: FontSettings };
 
+/** The theme and font settings side by side, so one count covers both. */
+const lookFields = (look: Look) => ({ ...look.theme, ...look.fonts });
+
+/** Readers can always pick the default theme, so every edit to the list keeps it, in catalogue order. */
+const familiesWith = (keys: string[], required: string) =>
+  THEME_FAMILIES.map((f) => f.key).filter((key) => keys.includes(key) || key === required);
+
 function AppearancePanel() {
   const [saved, setSaved] = useState<Look>({ theme: SITE_THEME_FALLBACK, fonts: DEFAULT_FONT_SETTINGS });
   const [look, setLook] = useState<Look>(saved);
@@ -52,7 +62,6 @@ function AppearancePanel() {
     });
   }, []);
 
-  const dirty = JSON.stringify(look) !== JSON.stringify(saved);
   const setTheme = (patch: Partial<SiteTheme>) => setLook((prev) => ({ ...prev, theme: { ...prev.theme, ...patch } }));
   const setFonts = (patch: Partial<FontSettings>) => setLook((prev) => ({ ...prev, fonts: { ...prev.fonts, ...patch } }));
 
@@ -61,7 +70,7 @@ function AppearancePanel() {
     // The default stays pickable: readers must be able to return to where they started.
     if (key === look.theme.theme) return;
     const next = picks.includes(key) ? picks.filter((k) => k !== key) : [...picks, key];
-    setTheme({ reader_families: THEME_FAMILIES.map((f) => f.key).filter((k) => next.includes(k)) });
+    setTheme({ reader_families: familiesWith(next, look.theme.theme) });
   }
 
   async function save() {
@@ -78,65 +87,93 @@ function AppearancePanel() {
     }
   }
 
+  useSettingsDraft({
+    changes: countChanges(lookFields(saved), lookFields(look)),
+    saving,
+    error,
+    onSave: save,
+    onDiscard: () => setLook(saved),
+  });
+
+  const themeField = (key: keyof SiteTheme) => ({ changed: isChanged(saved.theme, look.theme, key) });
+  const fontField = <K extends keyof FontSettings>(key: K) => ({
+    changed: isChanged(saved.fonts, look.fonts, key),
+    onReset: () => setFonts({ [key]: saved.fonts[key] }),
+  });
   const defaults = THEME_FAMILIES.filter((f) => look.theme.reader_families.includes(f.key));
 
   return (
     <>
-    <section className="ly-pn set-pn">
-      <h5 className="ly-pnh">
-        <span>Appearance</span>
-        {(dirty || saving || error) && <SaveState dirty={dirty} saving={saving} error={error} onSave={() => void save()} />}
-      </h5>
-      <div className="k-fld">
-        <span className="k-fld-l">Default theme</span>
-        <Segmented
+      <section className="ly-pn set-pn">
+        <h5 className="ly-pnh">
+          <span>Appearance</span>
+        </h5>
+        <SettingField
+          id="default-theme"
           label="Default theme"
-          value={look.theme.theme}
-          options={defaults.map((f) => ({ value: f.key, label: f.name }))}
-          onChange={(theme) => setTheme({ theme })}
-        />
-      </div>
-      <div className="k-fld">
-        <span className="k-fld-l">Themes readers can pick</span>
-        <div className="k-chips" role="group" aria-label="Themes readers can pick">
-          {THEME_FAMILIES.map((family) => {
-            const on = look.theme.reader_families.includes(family.key);
-            return (
-              <button
-                key={family.key}
-                type="button"
-                className={`k-chip sm${on ? " on" : ""}`}
-                style={on ? GREEN : undefined}
-                aria-pressed={on}
-                disabled={family.key === look.theme.theme}
-                data-tip={family.key === look.theme.theme ? "The default theme is always offered" : undefined}
-                onClick={() => toggleReaderFamily(family.key)}
-              >
-                {on && "✓ "}
-                {family.name}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div className="k-g2" style={{ gap: 12 }}>
-        <div className="k-fld">
-          <label htmlFor="font-reading">Reading font</label>
+          help="What a first-time visitor sees; light or dark follows their system."
+          wide
+          {...themeField("theme")}
+          onReset={() =>
+            setTheme({ theme: saved.theme.theme, reader_families: familiesWith(look.theme.reader_families, saved.theme.theme) })
+          }
+        >
+          <Segmented
+            label="Default theme"
+            value={look.theme.theme}
+            options={defaults.map((f) => ({ value: f.key, label: f.name }))}
+            onChange={(theme) => setTheme({ theme })}
+          />
+        </SettingField>
+        <SettingField
+          id="reader-themes"
+          label="Themes readers can pick"
+          help="The header's theme picker offers these; the default is always offered."
+          wide
+          {...themeField("reader_families")}
+          onReset={() => setTheme({ reader_families: familiesWith(saved.theme.reader_families, look.theme.theme) })}
+        >
+          <div className="k-chips" role="group" aria-label="Themes readers can pick">
+            {THEME_FAMILIES.map((family) => {
+              const on = look.theme.reader_families.includes(family.key);
+              return (
+                <button
+                  key={family.key}
+                  type="button"
+                  className={`k-chip sm${on ? " on" : ""}`}
+                  style={on ? GREEN : undefined}
+                  aria-pressed={on}
+                  disabled={family.key === look.theme.theme}
+                  data-tip={family.key === look.theme.theme ? "The default theme is always offered" : undefined}
+                  onClick={() => toggleReaderFamily(family.key)}
+                >
+                  {on && "✓ "}
+                  {family.name}
+                </button>
+              );
+            })}
+          </div>
+        </SettingField>
+        <SettingField id="reading-font" label="Reading font" labelFor="font-reading" {...fontField("ui_font")}>
           <Select id="font-reading" value={look.fonts.ui_font} onChange={(ui_font) => setFonts({ ui_font })} options={UI_FONTS.map((font) => ({ value: font.key, label: font.label }))} />
-        </div>
-        <div className="k-fld">
-          <label htmlFor="font-code">Code font</label>
+        </SettingField>
+        <SettingField id="code-font" label="Code font" labelFor="font-code" {...fontField("code_font")}>
           <Select id="font-code" value={look.fonts.code_font} onChange={(code_font) => setFonts({ code_font })} options={CODE_FONTS.map((font) => ({ value: font.key, label: font.label }))} />
-        </div>
-      </div>
-      <Switch on={look.fonts.ligatures_enabled} onChange={(on) => setFonts({ ligatures_enabled: on })}>
-        Ligatures in prose and code
-      </Switch>
-      <Switch on={look.theme.accent_words} onChange={(on) => setTheme({ accent_words: on })}>
-        Animated accent words
-      </Switch>
-    </section>
-    <PreviewPanel family={look.theme.theme} />
+        </SettingField>
+        <SettingField id="ligatures" label="Ligatures" help="In prose and code." {...fontField("ligatures_enabled")}>
+          <Switch on={look.fonts.ligatures_enabled} label="Ligatures in prose and code" onChange={(on) => setFonts({ ligatures_enabled: on })} />
+        </SettingField>
+        <SettingField
+          id="accent-words"
+          label="Animated accent words"
+          help="The multicolour words in headings."
+          {...themeField("accent_words")}
+          onReset={() => setTheme({ accent_words: saved.theme.accent_words })}
+        >
+          <Switch on={look.theme.accent_words} label="Animated accent words" onChange={(on) => setTheme({ accent_words: on })} />
+        </SettingField>
+      </section>
+      <PreviewPanel family={look.theme.theme} />
     </>
   );
 }
@@ -153,44 +190,40 @@ function PreviewPanel({ family }: { family: string }) {
       <h5 className="ly-pnh">
         <span>Preview</span>
       </h5>
-      <div className="k-g2" style={{ gap: 12, alignItems: "end" }}>
-        <div className="k-fld">
-          <span className="k-fld-l">Mode</span>
-          <Segmented
-            label="Preview mode"
-            value={mode}
-            options={[
-              { value: "dark", label: "Dark" },
-              { value: "light", label: "Light" },
-            ]}
-            onChange={setMode}
+      <SettingField id="preview-mode" label="Mode" help="A try-out; it is not saved.">
+        <Segmented
+          label="Preview mode"
+          value={mode}
+          options={[
+            { value: "dark", label: "Dark" },
+            { value: "light", label: "Light" },
+          ]}
+          onChange={setMode}
+        />
+      </SettingField>
+      <SettingField id="preview-accent" label="Accent" help="A try-out; it is not saved." wide>
+        <div className="thp-acs" role="group" aria-label="Preview accent">
+          <button
+            type="button"
+            className={accent === "theme" ? "on" : ""}
+            style={{ "--sw": "conic-gradient(var(--acc), var(--vio), var(--grn), var(--acc))" } as CSSProperties}
+            aria-label="Theme default"
+            aria-pressed={accent === "theme"}
+            onClick={() => setAccent("theme")}
           />
-        </div>
-        <div className="k-fld">
-          <span className="k-fld-l">Accent</span>
-          <div className="thp-acs" role="group" aria-label="Preview accent">
+          {ACCENT_PRESETS.map((name) => (
             <button
+              key={name}
               type="button"
-              className={accent === "theme" ? "on" : ""}
-              style={{ "--sw": "conic-gradient(var(--acc), var(--vio), var(--grn), var(--acc))" } as CSSProperties}
-              aria-label="Theme default"
-              aria-pressed={accent === "theme"}
-              onClick={() => setAccent("theme")}
+              data-accent-swatch={name}
+              className={accent === name ? "on" : ""}
+              aria-label={name}
+              aria-pressed={accent === name}
+              onClick={() => setAccent(name)}
             />
-            {ACCENT_PRESETS.map((name) => (
-              <button
-                key={name}
-                type="button"
-                data-accent-swatch={name}
-                className={accent === name ? "on" : ""}
-                aria-label={name}
-                aria-pressed={accent === name}
-                onClick={() => setAccent(name)}
-              />
-            ))}
-          </div>
+          ))}
         </div>
-      </div>
+      </SettingField>
       <ThemePreview family={family} light={mode === "light"} accent={accent} />
     </section>
   );
@@ -202,11 +235,12 @@ const INDEX_CHOICES: { value: string; label: string; width: number | null }[] = 
   { value: "1440", label: "1440", width: 1440 },
   { value: "full", label: "Full", width: null },
 ];
-const SLIDERS: { key: "reading_column" | "left_rail" | "right_rail"; label: string }[] = [
-  { key: "reading_column", label: "Reading column" },
-  { key: "left_rail", label: "Left panel" },
-  { key: "right_rail", label: "Right panel" },
+const SLIDERS: { key: "reading_column" | "left_rail" | "right_rail"; label: string; help: string }[] = [
+  { key: "reading_column", label: "Reading column", help: `Width of article text. Default ${DEFAULT_SITE_LAYOUT.reading_column} px.` },
+  { key: "left_rail", label: "Left panel", help: `Side column on the left. Default ${DEFAULT_SITE_LAYOUT.left_rail} px.` },
+  { key: "right_rail", label: "Right panel", help: `Side column on the right. Default ${DEFAULT_SITE_LAYOUT.right_rail} px.` },
 ];
+
 const STEP = 20;
 
 function LayoutPanel() {
@@ -222,15 +256,13 @@ function LayoutPanel() {
     });
   }, []);
 
-  const dirty = JSON.stringify(layout) !== JSON.stringify(saved);
-
-  async function save(next: SiteLayout) {
+  async function save() {
     setSaving(true);
     setError(null);
     try {
-      await saveSiteLayout(next);
-      applyLayout(next);
-      setSaved(next);
+      await saveSiteLayout(layout);
+      applyLayout(layout);
+      setSaved(layout);
     } catch {
       setError("not saved");
     } finally {
@@ -238,50 +270,58 @@ function LayoutPanel() {
     }
   }
 
+  useSettingsDraft({
+    changes: countChanges(saved, layout),
+    saving,
+    error,
+    onSave: save,
+    onDiscard: () => setLayout(saved),
+  });
+
+  const field = <K extends keyof SiteLayout>(key: K) => ({
+    changed: isChanged(saved, layout, key),
+    onReset: () => setLayout((prev) => ({ ...prev, [key]: saved[key] })),
+  });
+
   const indexValue = layout.index_pages === null ? "full" : String(layout.index_pages);
   return (
     <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
         <span>Layout · page widths</span>
-        {dirty || saving || error ? (
-          <SaveState dirty={dirty} saving={saving} error={error} onSave={() => void save(layout)} />
-        ) : (
-          <button type="button" onClick={() => setLayout(DEFAULT_SITE_LAYOUT)}>
-            reset
-          </button>
-        )}
+        <button type="button" onClick={() => setLayout(DEFAULT_SITE_LAYOUT)}>
+          reset
+        </button>
       </h5>
       <div className="set-lay">
         <div className="set-lay-f">
-          {SLIDERS.map(({ key, label }) => {
+          {SLIDERS.map(({ key, label, help }) => {
             const range = WIDTH_RANGES[key];
             return (
-              <div key={key} className="set-width">
-                <span>{label}</span>
-                <Slider
-                  label={label}
-                  valueText={`${layout[key]} px`}
-                  min={range.min}
-                  max={range.max}
-                  step={STEP}
-                  value={layout[key]}
-                  onChange={(next) => setLayout((prev) => ({ ...prev, [key]: next }))}
-                />
-                <span className="num">{layout[key]} px</span>
-              </div>
+              <SettingField key={key} id={`width-${key}`} label={label} help={help} wide {...field(key)}>
+                <div className="set-range">
+                  <Slider
+                    label={label}
+                    valueText={`${layout[key]} px`}
+                    min={range.min}
+                    max={range.max}
+                    step={STEP}
+                    value={layout[key]}
+                    onChange={(next) => setLayout((prev) => ({ ...prev, [key]: next }))}
+                  />
+                  <span className="num">{layout[key]} px</span>
+                </div>
+              </SettingField>
             );
           })}
-          <div className="k-fld">
-            <span className="k-fld-l">Index pages</span>
+          <SettingField id="width-index_pages" label="Index pages" help="Lists, Home, Discover." wide {...field("index_pages")}>
             <Segmented<string>
               label="Index pages"
               value={indexValue}
               options={INDEX_CHOICES.map(({ value, label }) => ({ value, label }))}
               onChange={(value) => setLayout((prev) => ({ ...prev, index_pages: INDEX_CHOICES.find((choice) => choice.value === value)!.width }))}
             />
-          </div>
-          <div className="k-fld">
-            <span className="k-fld-l">Panels on articles</span>
+          </SettingField>
+          <SettingField id="post-rails" label="Panels on articles" wide {...field("post_rails")}>
             <Segmented<PostRails>
               label="Panels on articles"
               value={layout.post_rails}
@@ -293,7 +333,7 @@ function LayoutPanel() {
               ]}
               onChange={(post_rails) => setLayout((prev) => ({ ...prev, post_rails }))}
             />
-          </div>
+          </SettingField>
         </div>
         <LayoutPreview layout={layout} />
       </div>

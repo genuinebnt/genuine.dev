@@ -10,7 +10,6 @@
 }
 .ox-n { font: 600 12px var(--mono); color: var(--fg); text-align: right; }
 .ox-ago { font: 500 11px var(--mono); color: var(--dim); text-align: right; }
-.ox-none { padding: 22px; }
 .ox-cap { margin: 0; font-size: 12px; color: var(--dim); }
 
 // Settings → Deploy (docs/redesign `Deploy`).
@@ -31,4 +30,3 @@
   &::-webkit-scrollbar { display: none; }
   div { overflow-wrap: anywhere; white-space: pre-wrap; }
 }
-.dp-none { padding: 22px; }

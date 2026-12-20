@@ -2,8 +2,13 @@
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
+import SettingField from "../../../../components/admin/settings/SettingField";
+import TestAction, { useTestAction } from "../../../../components/admin/settings/TestAction";
+import { useSettingsDraft } from "../../../../components/admin/settings/draft";
 import { Segmented, SecretField } from "../../../../components/admin/settings/controls";
+import EmptyState from "../../../../components/ui/EmptyState";
 import { failureReason } from "../../../../lib/admin/client";
+import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import {
   applyBackupImport,
   getBackup,
@@ -11,7 +16,6 @@ import {
   runBackupNow,
   saveBackup,
   testBackupConnection,
-  type BackupConnection,
   type BackupImportReport,
   type BackupRun,
   type BackupSchedule,
@@ -20,7 +24,6 @@ import {
 import { relativeTime } from "../../../../lib/library";
 import { DrillList, RestoreDrillPanel, useRestoreDrills } from "../../../../components/admin/settings/RestoreDrillPanel";
 
-const GREEN = { "--c": "var(--grn)" } as CSSProperties;
 const BAD = { "--c": "var(--bad)" } as CSSProperties;
 
 const SCHEDULES: { value: BackupSchedule; label: string }[] = [
@@ -29,7 +32,10 @@ const SCHEDULES: { value: BackupSchedule; label: string }[] = [
   { value: "weekly", label: "Weekly" },
 ];
 
-type Connection = { state: "idle" } | { state: "testing" } | { state: "ok"; info: BackupConnection } | { state: "failed"; detail: string };
+/** A reachable repository the backup still cannot use; its message says what to change. */
+class UnusableRepository extends Error {}
+
+const connectionFailure = (err: unknown) => (err instanceof UnusableRepository ? err.message : failureReason(err, "Couldn't reach GitHub."));
 
 /**
  * Settings → Backup (docs/redesign `Backup`): copies every word written to a private GitHub
@@ -39,7 +45,9 @@ type Connection = { state: "idle" } | { state: "testing" } | { state: "ok"; info
 export default function BackupSettingsPage() {
   const [settings, setSettings] = useState<BackupSettings | null>(null);
   const [repo, setRepo] = useState("");
-  const [connection, setConnection] = useState<Connection>({ state: "idle" });
+  const [schedule, setSchedule] = useState<BackupSchedule>("off");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [report, setReport] = useState<BackupImportReport | null>(null);
   const [importing, setImporting] = useState(false);
@@ -50,27 +58,20 @@ export default function BackupSettingsPage() {
   const adopt = useCallback((next: BackupSettings) => {
     setSettings(next);
     setRepo(next.repo);
+    setSchedule(next.schedule);
   }, []);
   useEffect(() => void getBackup().then(adopt).catch(() => setError("couldn't load")), [adopt]);
 
-  async function save(change: { token?: string; schedule?: BackupSchedule }) {
-    if (!settings) return;
-    setError(null);
+  async function save(token?: string) {
+    setSaving(true);
+    setSaveError(null);
     try {
-      adopt(await saveBackup({ repo, token: change.token, schedule: change.schedule ?? settings.schedule }));
-      setConnection({ state: "idle" });
+      adopt(await saveBackup({ repo, token, schedule }));
     } catch (err) {
-      setError(failureReason(err, "not saved"));
+      setSaveError(failureReason(err, "not saved"));
       throw err;
-    }
-  }
-
-  async function test() {
-    setConnection({ state: "testing" });
-    try {
-      setConnection({ state: "ok", info: await testBackupConnection() });
-    } catch (err) {
-      setConnection({ state: "failed", detail: failureReason(err, "Couldn't reach GitHub.") });
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -114,8 +115,20 @@ export default function BackupSettingsPage() {
     }
   }
 
+  const draft = { repo: repo.trim(), schedule };
+  const savedDraft = settings ? { repo: settings.repo, schedule: settings.schedule } : draft;
+  useSettingsDraft({
+    changes: countChanges(savedDraft, draft),
+    saving,
+    error: saveError,
+    onSave: () => save().catch(() => {}),
+    onDiscard: () => {
+      setRepo(savedDraft.repo);
+      setSchedule(savedDraft.schedule);
+    },
+  });
+
   const last = settings?.runs[0];
-  const dirtyRepo = settings !== null && repo.trim() !== settings.repo;
   const configured = !!settings?.repo && settings.has_token;
   const newItems = report ? report.new_documents.length + report.replaced_sample_documents.length : 0;
 
@@ -138,7 +151,7 @@ export default function BackupSettingsPage() {
             <h5 className="ly-pnh">
               <span>Last runs</span>
             </h5>
-            {settings?.runs.length === 0 && <span className="k-help">No backup has run yet.</span>}
+            {settings?.runs.length === 0 && <EmptyState title="No backup has run yet" text="Each run, scheduled or manual, is listed here." />}
             {settings?.runs.map((run) => (
               <RunRow key={run.id} run={run} />
             ))}
@@ -163,57 +176,39 @@ export default function BackupSettingsPage() {
       <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Repository</span>
-          <ConnectionPill connection={connection} />
         </h5>
-        <div className="k-g2">
-          <div className="k-fld" style={{ gridColumn: "1 / -1" }}>
-            <label htmlFor="backup-repo">Private repository</label>
-            <div className="k-inpw" style={{ "--pl": "88px", "--pr": "70px" } as CSSProperties}>
-              <span className="pre">github.com/</span>
-              <input
-                id="backup-repo"
-                className="k-inp mono"
-                value={repo}
-                placeholder="owner/name"
-                spellCheck={false}
-                onChange={(event) => setRepo(event.target.value)}
-              />
-              {dirtyRepo && (
-                <span className="suf">
-                  <button className="k-btn xs" type="button" onClick={() => void save({}).catch(() => {})}>
-                    Save
-                  </button>
-                </span>
-              )}
-            </div>
-            <span className="k-help">Use a private repo. Everything you write, drafts included, is copied there as Markdown.</span>
-          </div>
-          {settings && (
-            <SecretField
-              id="backup-token"
-              label="Access token"
-              masked={settings.has_token ? `github_pat_••••••••••••••••${settings.token_hint ?? ""}` : null}
-              placeholder="github_pat_…"
-              onSave={(token) => save({ token })}
-              extraAction={
-                <button className="k-btn xs" type="button" disabled={!configured || connection.state === "testing"} onClick={() => void test()}>
-                  Test
-                </button>
-              }
+        <SettingField
+          id="backup-repo"
+          label="Private repository"
+          labelFor="backup-repo-input"
+          help="Use a private repo. Everything you write, drafts included, is copied there as Markdown."
+          wide
+          changed={isChanged(savedDraft, draft, "repo")}
+          onReset={() => setRepo(savedDraft.repo)}
+        >
+          <div className="k-inpw" style={{ "--pl": "88px" } as CSSProperties}>
+            <span className="pre">github.com/</span>
+            <input
+              id="backup-repo-input"
+              className="k-inp mono"
+              value={repo}
+              placeholder="owner/name"
+              spellCheck={false}
+              onChange={(event) => setRepo(event.target.value)}
             />
-          )}
-        </div>
-        {connection.state === "failed" && <p className="k-help err" role="alert">{connection.detail}</p>}
-        {connection.state === "ok" && !connection.info.private && (
-          <p className="k-help err" role="alert">This repository is public. Backups only go to private repositories.</p>
+          </div>
+        </SettingField>
+        {settings && (
+          <SecretField
+            id="backup-token"
+            label="Access token"
+            masked={settings.has_token ? `github_pat_••••••••••••••••${settings.token_hint ?? ""}` : null}
+            placeholder="github_pat_…"
+            help="A fine-grained token for that one repository with Contents: read and write. Nothing else."
+            onSave={(token) => save(token)}
+          />
         )}
-        {connection.state === "ok" && connection.info.private && !connection.info.can_push && (
-          <p className="k-help err" role="alert">The token can read this repository but not write to it.</p>
-        )}
-        <div className="callout callout-note">
-          <div className="ctitle">token</div>
-          <p>A fine-grained token for that one repository with Contents: read and write. Nothing else.</p>
-        </div>
+        {configured && <ConnectionTest key={`${settings?.repo}|${settings?.token_hint}`} />}
       </section>
 
       <section className="ly-pn set-pn">
@@ -222,25 +217,25 @@ export default function BackupSettingsPage() {
           {error && <span className="k-pill c" style={BAD}>{error}</span>}
           {!error && notice && <span className="k-pill c k-st-pub">{notice}</span>}
         </h5>
-        <div className="k-fld">
-          <span className="k-fld-l">Back up</span>
-          <Segmented
-            label="Backup schedule"
-            value={settings?.schedule ?? "off"}
-            options={SCHEDULES}
-            color="var(--grn)"
-            onChange={(schedule) => void save({ schedule }).catch(() => {})}
-          />
-          <span className="k-help">Runs at 03:00 UTC. A run with no changes makes no commit.</span>
-        </div>
-        <div className="set-actions">
-          <button className="k-btn go sm" type="button" disabled={!configured || running} onClick={() => void backUpNow()}>
+        <SettingField
+          id="backup-schedule"
+          label="Back up"
+          help="Runs at 03:00 UTC. A run with no changes makes no commit."
+          changed={isChanged(savedDraft, draft, "schedule")}
+          onReset={() => setSchedule(savedDraft.schedule)}
+        >
+          <Segmented label="Backup schedule" value={schedule} options={SCHEDULES} color="var(--grn)" onChange={setSchedule} />
+        </SettingField>
+        <SettingField id="backup-run" label="Manual backup" help="Copies everything to the repository now.">
+          <button className="set-btn p" type="button" disabled={!configured || running} onClick={() => void backUpNow()}>
             {running ? "Backing up…" : "Back up now"}
           </button>
-          <button className="k-btn sm" type="button" disabled={!configured} onClick={() => void previewImport()}>
+        </SettingField>
+        <SettingField id="backup-import" label="Import" help="Previews what the repository has that this database lacks before anything is added.">
+          <button className="set-btn" type="button" disabled={!configured} onClick={() => void previewImport()}>
             Import from backup…
           </button>
-        </div>
+        </SettingField>
       </section>
 
       <RestoreDrillPanel overview={drills.overview} error={drills.error} starting={drills.starting} onStart={() => void drills.start()} />
@@ -274,10 +269,10 @@ export default function BackupSettingsPage() {
             <p key={problem} className="k-help err">{problem}</p>
           ))}
           <div className="set-actions">
-            <button className="k-btn sm" type="button" onClick={() => setReport(null)}>
+            <button className="set-btn" type="button" onClick={() => setReport(null)}>
               Cancel
             </button>
-            <button className="k-btn go sm" type="button" disabled={importing} onClick={() => void runImport()}>
+            <button className="set-btn p" type="button" disabled={importing} onClick={() => void runImport()}>
               {importing ? "Importing…" : `Import ${newItems} items`}
             </button>
           </div>
@@ -287,17 +282,21 @@ export default function BackupSettingsPage() {
   );
 }
 
-function ConnectionPill({ connection }: { connection: Connection }) {
-  if (connection.state === "testing") return <span className="k-pill">testing…</span>;
-  if (connection.state === "failed") return <span className="k-pill c" style={BAD}>not connected</span>;
-  if (connection.state === "ok") {
-    return connection.info.private && connection.info.can_push ? (
-      <span className="k-pill c k-st-pub" style={GREEN}>connected · {connection.info.default_branch}</span>
-    ) : (
-      <span className="k-pill c" style={BAD}>check access</span>
-    );
-  }
-  return null;
+/** The saved repository and token are what the server tests; the key restarts it from "Not tested" after a save. */
+function ConnectionTest() {
+  const [branch, setBranch] = useState<string | null>(null);
+  const run = useCallback(async () => {
+    const info = await testBackupConnection();
+    if (!info.private) throw new UnusableRepository("This repository is public. Backups only go to private repositories.");
+    if (!info.can_push) throw new UnusableRepository("The token can read this repository but not write to it.");
+    setBranch(info.default_branch);
+  }, []);
+  const [state, start] = useTestAction(run, connectionFailure);
+  return (
+    <SettingField id="backup-test" label="Connection" help={branch ? `Connected. Branch ${branch}.` : "Checks that the saved token can write to the saved private repository."}>
+      <TestAction state={state} onTest={start} label="Test connection" />
+    </SettingField>
+  );
 }
 
 function RunRow({ run }: { run: BackupRun }) {
