@@ -77,6 +77,10 @@ code changes both go here so the history is complete.
 - Header at 761–1040px sheds the clock and timer widgets and the Subscribe hint and turns the search into an icon, so nothing runs over the area tabs (the review's overlap detector found it). Graph's head wraps on a phone.
 - Diff checkers: spec for M300 (`parity/refresh/specs.mjs`); the overlap detector now ignores the part of a row that is scrolled out of its own scroll box.
 - Board 20 (an Ask slot in every search): nothing to draw yet. The ⌘K palette already has its Ask scope and the board says the slot stays hidden until the assistant ships.
+## 2026-12-20 — Reader: tile specs for the link and glossary cards; touch targets for read-first chips and presets
+- `parity/refresh/specs.mjs` has M143 (link card) and M144 (glossary card), both passing `npm run parity:tiles`; the card parts carry `data-tile`. M181's figure card has no spec: the figure it needs lives in a post's stored HTML, which a test cannot add without breaking hydration.
+- Read-first chips and the Aa preset chips get the 44px touch hit area like the other chips.
+
 ## 2026-12-20 — Reader: a post's history slider (board 29, M266)
 - "What changed" has a slider over the updates that kept their words, oldest to newest: drag and the update's day, note and changed words show (struck and lit), above the list of notes, which stays. From two updates with diffs (ADR 138).
 

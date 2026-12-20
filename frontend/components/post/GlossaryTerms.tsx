@@ -170,6 +170,7 @@ export function GlossaryTerms({ rootRef, html }: { rootRef: RefObject<HTMLElemen
     <div
       ref={cardRef}
       className="hc hc-gl"
+      data-tile="glossary-card"
       role="tooltip"
       style={{ top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" }}
       onPointerEnter={() => window.clearTimeout(closeTimer.current)}
