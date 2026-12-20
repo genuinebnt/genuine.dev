@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import Link from "next/link";
+import ItemAssist from "../assistant/ItemAssist";
 import {
   COLLECTIONS,
   COLLECTION_ORDER,
@@ -109,16 +110,19 @@ export function PhoneRows({ rows, bookTitles, now }: { rows: LibraryRow[]; bookT
       {rows.map((row) => {
         const facts = phoneRowFacts(row, bookTitles, now);
         return (
-          <Link key={row.slug} href={`/admin/edit/${row.slug}`} className="lb-r" data-tile="library-row">
-            <b>{row.title}</b>
-            <span className="n">{facts.figure}</span>
-            <div className="m">
-              <span className="k-tp" style={{ "--c": facts.color } as CSSProperties}>
-                {facts.label}
-              </span>
-              {facts.detail}
-            </div>
-          </Link>
+          <div key={row.slug} className="lb-rw ag-host">
+            <Link href={`/admin/edit/${row.slug}`} className="lb-r" data-tile="library-row">
+              <b>{row.title}</b>
+              <span className="n">{facts.figure}</span>
+              <div className="m">
+                <span className="k-tp" style={{ "--c": facts.color } as CSSProperties}>
+                  {facts.label}
+                </span>
+                {facts.detail}
+              </div>
+            </Link>
+            <ItemAssist item={{ kind: "document", id: row.slug }} title={row.title} />
+          </div>
         );
       })}
     </div>

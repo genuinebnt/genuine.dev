@@ -55,3 +55,5 @@
   .ct-pair { grid-template-columns: minmax(0, 1fr); }
   .ct-red { grid-template-columns: minmax(0, 1fr) 24px; .head & { display: none; } > :nth-child(2), > :nth-child(4) { display: none; } }
 }
+
+.ct-idea > .ag-ia { grid-column: 1 / -1; }

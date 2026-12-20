@@ -398,6 +398,11 @@ async fn a_run_waiting_for_an_answer_is_listed_as_live_and_waiting_until_it_ends
     assert_eq!(live[0].run, id(30));
     assert!(live[0].waiting, "the client tool is waiting for its result");
     assert_eq!(live[0].steps, 1);
+    assert_eq!(
+        live[0].latest_call.as_ref().map(|call| call.id.clone()),
+        Some(CallId::new("c1").expect("id")),
+        "the list says which call it started last"
+    );
 
     answer_client(&hub, id(30));
     while let Some(frame) = next_within(&mut watch).await {

@@ -284,6 +284,9 @@ export function changesOf(entries: JournalEntry[]): Change[] {
   return changes;
 }
 
+/** The words for one change, as the "What changed" list says it. */
+export const labelOf = (entry: JournalEntry): string => labelFor(entry);
+
 const headers = () => ({ "content-type": "application/json", authorization: `Bearer ${getToken() ?? ""}` });
 
 async function check(res: Response, fallback: string): Promise<Response> {

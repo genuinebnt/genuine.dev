@@ -13,6 +13,7 @@ import {
 } from "../../../lib/library";
 import { topicColor } from "../../../lib/topic";
 import RowMenu from "./RowMenu";
+import ItemAssist from "../assistant/ItemAssist";
 import StatusLabel from "../../ui/StatusLabel";
 import { docStatusKind } from "../../../lib/statusLabel";
 
@@ -70,10 +71,13 @@ export default function LibraryTable({
             <span>
               <StatusLabel kind={docStatusKind(row.status)} />
             </span>
-            <Link href={`/admin/edit/${row.slug}`} className="k-pt">
-              {row.title}
-              <small>{rowSubtitle(row, bookTitles, now)}</small>
-            </Link>
+            <div className="lb-tc ag-host">
+              <Link href={`/admin/edit/${row.slug}`} className="k-pt">
+                {row.title}
+                <small>{rowSubtitle(row, bookTitles, now)}</small>
+              </Link>
+              <ItemAssist item={{ kind: "document", id: row.slug }} title={row.title} />
+            </div>
             <span className="k-tp lb-topic" style={{ "--c": topic ? topicColor(topic) : "var(--dim)" } as CSSProperties}>
               {topic || "—"}
             </span>

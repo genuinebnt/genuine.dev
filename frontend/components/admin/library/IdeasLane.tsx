@@ -1,5 +1,6 @@
 "use client";
 
+import ItemAssist from "../assistant/ItemAssist";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
@@ -85,7 +86,7 @@ export default function IdeasLane({
       {lane.ideas.map((idea) => (
         <div
           key={idea.id}
-          className="ct-idea"
+          className="ct-idea ag-host"
           draggable
           onDragStart={(e) => {
             e.dataTransfer.effectAllowed = "move";
@@ -109,6 +110,7 @@ export default function IdeasLane({
               ✕
             </button>
           </div>
+          <ItemAssist item={{ kind: "idea", id: idea.id }} title={idea.title} />
         </div>
       ))}
       <div className="ct-pair">
