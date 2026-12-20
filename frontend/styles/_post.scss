@@ -100,7 +100,8 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   font-variant-ligatures: common-ligatures discretionary-ligatures contextual;
   font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "dlig" 1;
   p, li { text-wrap: pretty; }
-  p { margin: 18px 0; }
+  :is(h2, h3, h4) { text-wrap: balance; }
+  p { margin: calc(var(--px-pgap, 18px) * var(--px-gap-scale, 1)) 0; }
   strong { color: var(--fg); font-weight: 600; }
   em { color: var(--fg); }
   h2 { position: relative; margin: 56px 0 0; font-size: 26px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; color: var(--fg); scroll-margin-top: calc(var(--nav-h) + 17px); }
@@ -135,6 +136,8 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
 // The owner sets the measure (Settings → Appearance); the reader's width steps around it.
 html[data-prose-width="narrow"] :is(.px, .post-main) { --px-w: calc(var(--read-w) - 100px); }
 html[data-prose-width="wide"] :is(.px, .post-main) { --px-w: calc(var(--read-w) + 140px); }
+// Balanced titles leave no lone last word (M183).
+.post-main > .h-hero { text-wrap: balance; }
 // Refresh board 5 (M22, M23, M28): near-white 18px text at 1.6 on a phone, long words hyphenate so the right edge is even, and
 // inline code is slimmer. The title keeps the Mobile board's 28/1.08.
 @media (max-width: $phone-max) {
@@ -143,17 +146,23 @@ html[data-prose-width="wide"] :is(.px, .post-main) { --px-w: calc(var(--read-w) 
     // Board 5 draws the code at 13/1.7 and the paragraphs 14px apart.
     --code-size: calc(13px * var(--px-scale)); --code-lh: 1.7;
     :is(p, li) { color: color-mix(in oklab, var(--fg) 90%, var(--mut)); }
-    p { margin: 14px 0; }
+    --px-pgap: 14px;
     strong { font-weight: 700; }
     // Hyphenation is for prose: a hyphen in a wrapped line of code would change what it says.
     :is(.cb, code, pre) { hyphens: manual; }
     .cb pre { padding: 12px 0; }
     .cb .ln { padding: 0 14px; }
+    // Tables scroll sideways: the first column stays put (M179, board 26).
+    .tbl-x :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); box-shadow: 1px 0 0 var(--line2); }
+    .tbl-x th:first-child { background: var(--panel); }
   }
   .post-main > .h-hero { font-size: 28px; line-height: 1.08; }
   html[data-line-spacing="compact"] .px { --px-lh: 1.45; }
   html[data-line-spacing="relaxed"] .px { --px-lh: 1.8; }
 }
+// Aa > Paragraphs (M182): the gap between paragraphs scales; Normal is the board's 18px (14px on a phone).
+html[data-paragraph-spacing="tight"] .px { --px-gap-scale: 0.6; }
+html[data-paragraph-spacing="airy"] .px { --px-gap-scale: 1.5; }
 html[data-font-scale="small"] .px { --px-scale: 0.912; }
 html[data-font-scale="large"] .px { --px-scale: 1.088; }
 html[data-font-scale="xlarge"] .px { --px-scale: 1.176; }

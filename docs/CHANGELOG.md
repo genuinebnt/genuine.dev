@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Reader, refresh board 26 (plan M179, M182, M183)
+- Aa > Paragraphs: Tight | Normal | Airy scales the gap between paragraphs (`paragraphSpacing` in the reading prefs, `html[data-paragraph-spacing]`); Normal is the board's 18px (14px on a phone) (M182).
+- Phone tables keep their first column in place while the table scrolls sideways (M179). Post titles and section headings balance their lines so no word is left alone on the last one (M183).
+- Left for the owner's call or other lanes: M146 (a series bar in the phone header competes with board 5's section label), M150 (needs one reliable dark marker on `html`), M151 (backend sizes at upload), M152 (search), M176 (needs a "read first" field on posts), M180/M181 (wide figures, numbered figures: renderer).
+
 ## 2026-12-20 — Reader, refresh board 15 (plan M84, M86, M88)
 - Contents sheet: minutes per section ("2 min", a green tick for sections already read), shared out from the words each section has (`lib/sectionTimes.ts`). Wiki pages now carry `id="reading-target"` like posts, so their progress is the article's, not the page's (M84).
 - Aa > Page: Site | Sepia. Sepia is the warm paper of Zen's Paper page, on reading pages only (`pageTone` in the reading prefs, `html[data-page-tone]`) (M86).

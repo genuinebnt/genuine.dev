@@ -36,6 +36,11 @@ const LINES: { id: ReadingPrefs["lineSpacing"]; label: string }[] = [
   { id: "default", label: "Normal" },
   { id: "relaxed", label: "Airy" },
 ];
+const PARAGRAPHS: { id: ReadingPrefs["paragraphSpacing"]; label: string }[] = [
+  { id: "tight", label: "Tight" },
+  { id: "normal", label: "Normal" },
+  { id: "airy", label: "Airy" },
+];
 const PAGES: { id: Exclude<ReadingPrefs["zenPage"], "site">; label: string }[] = [
   { id: "night", label: "Night" },
   { id: "paper", label: "Paper" },
@@ -143,6 +148,10 @@ function ReadingSettings({ prefs, moved, onResetPosition }: { prefs: ReadingPref
           <div className="rdl-row">
             <span className="k-lab">Lines</span>
             <Seg label="Lines" options={LINES} value={prefs.lineSpacing} onPick={(lineSpacing) => writeReadingPrefs({ lineSpacing })} />
+          </div>
+          <div className="rdl-row">
+            <span className="k-lab">Paragraphs</span>
+            <Seg label="Paragraph spacing" options={PARAGRAPHS} value={prefs.paragraphSpacing} onPick={(paragraphSpacing) => writeReadingPrefs({ paragraphSpacing })} />
           </div>
         </>
       )}
