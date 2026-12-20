@@ -19,7 +19,7 @@ import { fetchFeatured } from "../../../lib/featured";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { fetchTopics } from "../../../lib/topic";
 
-export type SettingsSection = "site" | "appearance" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "ai" | "newsletter" | "publish" | "deploy" | "comments" | "security" | "sample-content" | "backup";
+export type SettingsSection = "site" | "appearance" | "reading" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "ai" | "newsletter" | "publish" | "deploy" | "comments" | "security" | "sample-content" | "backup";
 
 type SectionDef = { id: SettingsSection; group: "Site" | "Content" | "Services"; title: string; why: string; color: string };
 
@@ -27,6 +27,7 @@ type SectionDef = { id: SettingsSection; group: "Site" | "Content" | "Services";
 const SECTIONS: SectionDef[] = [
   { id: "site", group: "Site", title: "Profile and SEO", why: "Name, tagline, canonical domain, social card.", color: "var(--fnc)" },
   { id: "appearance", group: "Site", title: "Appearance", why: "Default theme family, accents readers can pick, fonts.", color: "var(--acc)" },
+  { id: "reading", group: "Site", title: "Reading and motion", why: "What new readers start with, and how much the site moves.", color: "var(--acc)" },
   { id: "navigation", group: "Site", title: "Navigation", why: "Areas, tabs and header widgets.", color: "var(--acc)" },
   { id: "featured", group: "Site", title: "Featured", why: "Which articles Home features, and their order.", color: "var(--acc)" },
   { id: "topics", group: "Site", title: "Topics", why: "Colour, description and start-here posts.", color: "var(--grn)" },

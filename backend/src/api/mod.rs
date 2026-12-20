@@ -41,6 +41,7 @@ mod saved_views;
 mod search;
 mod security;
 pub(crate) mod series;
+mod site_reading;
 mod state;
 mod status;
 mod theme;
@@ -80,6 +81,7 @@ fn api_routes() -> Router<AppState> {
         .route("/fonts", get(theme::get_fonts))
         .route("/layout", get(theme::get_layout))
         .route("/profile", get(profile::get))
+        .route("/reading-defaults", get(site_reading::get))
         .route("/featured", get(featured::get))
         .route("/status", get(status::get))
         .route("/status/history", get(status::history))
@@ -274,6 +276,7 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/fonts", put(theme::put_fonts))
         .route("/admin/layout", put(theme::put_layout))
+        .route("/admin/reading-defaults", put(site_reading::put))
         .route("/admin/newsletter/stats", get(newsletter::stats))
         .route("/admin/newsletter/preview", get(newsletter::preview))
         .route("/admin/newsletter/test", post(newsletter::send_test))

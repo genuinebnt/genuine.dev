@@ -40,7 +40,8 @@ export function applyMotion(prefs: MotionPrefs, siteAccentWords: boolean) {
   const root = document.documentElement;
   if (prefs.accentWords ?? siteAccentWords) delete root.dataset.accentWords;
   else root.dataset.accentWords = "off";
-  if (prefs.reduceMotion) root.dataset.motion = "reduce";
+  // The owner's "Off" (data-site-motion) is the same switch chosen for everyone, so a reader's own change leaves it on.
+  if (prefs.reduceMotion || root.dataset.siteMotion === "off") root.dataset.motion = "reduce";
   else delete root.dataset.motion;
 }
 

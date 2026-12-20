@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Refresh lane F, part 5: Reading and motion settings (board 27, M205, M206)
+- Settings → Reading and motion (new rail section): text size S/M/L, line spacing, footnote placement, code wrap and code line numbers as the defaults for readers who never opened Aa, and the site's motion level (Full, Calm at half the duration, Off for everyone) with a switch for the finished-reading moment and for cover loops. Built on `SettingField` and the save bar.
+- Backend: `domain::SiteReading` (closed enums, no free text), `site_settings.site_reading`, public `GET /api/reading-defaults`, JWT `PUT /api/admin/reading-defaults` (ADR-131). No migration: the key/JSONB table already holds it.
+- Readers: the boot script sets `window.__siteReading` and the motion attributes before first paint; a reader's own stored choice still wins field by field. `claimMoment` refuses a moment the owner switched off, and `applyMotion` keeps the owner's Off when a reader changes their own switch.
+
 ## 2026-12-20 — Refresh lane F, part 4: Settings shared parts (board 27, M219–M225, M232) and every page moved onto them
 - `SettingField` (M219): label with changed dot and anchor, help, control, Reset, error; replaces the hand-built `k-fld` / `set-row` rows on all 15 Settings pages.
 - One save bar (M223): `useSettingsDraft` joins each page's draft to `SettingsDraftProvider` (`app/admin/settings/layout.tsx`); the frame shows "2 changes · Discard · Save ⌘S" and guards leaving. `SaveState` and the per-panel save pills are gone.
