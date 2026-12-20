@@ -71,7 +71,7 @@
 .ft-acts { display: flex; align-items: center; gap: 14px; margin-top: 22px; flex-wrap: wrap; > a { z-index: 1; } }
 // The title's link covers the whole card; the action buttons sit above it.
 .ft-go { display: inline; min-height: 0; padding: 0; white-space: normal; text-overflow: clip; font: inherit; letter-spacing: inherit; color: inherit; text-decoration: none; &::after { content: ""; position: absolute; inset: 0; } &:focus-visible { outline: none; } }
-.ft-lead:focus-within { outline: 2px solid var(--acc); outline-offset: 3px; }
+.ft-lead:focus-within { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
 // The lead's art (the board's diagram): the topic's animated motif, then the post's code glyph, one chip per line.
 .ft-art { display: grid; grid-template-columns: minmax(0, 420px); gap: 14px; place-content: center; justify-items: center; min-height: 200px; }
 .ft-dia { position: relative; display: block; width: 420px; max-width: 100%; height: 96px; }
@@ -121,7 +121,7 @@
 .hm-topics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
 .tp-card {
   display: grid; gap: 12px; align-content: start; padding: 18px; border: 1px solid var(--line2); border-radius: 16px; background: var(--panel);
-  &:focus-within { outline: 2px solid var(--acc); outline-offset: 3px; }
+  &:focus-within { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
   h4 {
     margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 700;
     > a { font: 700 14px var(--sans); text-decoration: none; }

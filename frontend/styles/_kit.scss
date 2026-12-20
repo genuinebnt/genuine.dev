@@ -111,7 +111,7 @@
   button {
     width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--c); cursor: pointer;
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--fg) 20%, transparent);
-    &[aria-pressed="true"] { outline: 2px solid var(--acc); outline-offset: 2px; }
+    &[aria-pressed="true"] { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
   }
 }
 .k-menu.k-cal {
@@ -201,7 +201,7 @@ html[data-motion="reduce"] .k-menu { animation: none; }
     position: absolute; left: var(--v); width: 16px; height: 16px; margin-left: -8px; border-radius: 50%;
     background: var(--panel); border: 2px solid var(--acc); box-shadow: 0 2px 6px var(--shadow); pointer-events: none;
   }
-  &:focus-visible b { outline: 2px solid var(--acc); outline-offset: 2px; }
+  &:focus-visible b { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
   @media (pointer: coarse) { height: 44px; }
 }
 
@@ -355,11 +355,13 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   em { font-style: normal; color: var(--dim); }
 }
 
-// ── empty states ────────────────────────────────────────────────────────────
+// ── empty states (board 27, M225): what is missing, why, one button ─────────
+// `EmptyState` renders this; a container with nothing in it never draws a bare dashed box.
 .k-empty {
-  display: grid; place-items: center; gap: 12px; padding: 56px 24px; border: 1px dashed var(--line); border-radius: 12px; text-align: center;
-  h4 { margin: 0; font-size: 16px; font-weight: 700; }
-  p { margin: 0; max-width: 380px; font-size: 13.5px; color: var(--dim); }
+  display: grid; justify-items: center; gap: 6px; padding: 22px 12px; text-align: center;
+  h4 { margin: 0; font: 600 13px var(--sans); color: var(--fg); }
+  p { margin: 0; max-width: 240px; font: 400 11.5px/1.4 var(--sans); color: var(--dim); }
+  .k-btn { margin-top: 4px; }
 }
 
 // ── key / value rows ────────────────────────────────────────────────────────
@@ -444,7 +446,7 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   transition: transform 0.25s var(--ease), border-color 0.2s, background 0.2s, box-shadow 0.25s;
   animation: k-rise 0.45s var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms);
   &:hover { transform: translateY(-2px); border-color: var(--line); box-shadow: 0 14px 24px -20px var(--shadow); }
-  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
+  &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
   &.on { border-color: color-mix(in oklab, var(--acc) 40%, var(--line)); background: var(--acc-bg); .k-rail-t { color: var(--acc); } }
 }
 .k-rail-top { display: flex; align-items: baseline; gap: 10px; }
@@ -661,10 +663,6 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   .k-ly-page :is(.k-ly-tiles, .k-ly-lp, .k-ly-cp, .k-ly-rp) > * { animation: none; }
 }
-.k-empty .ic {
-  width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--raise); color: var(--dim);
-  svg { width: 20px; height: 20px; }
-}
 .k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
 
 // A touch screen has no keyboard to press a shortcut on, so every hint goes (`KeyHint`; raw `<kbd>` keycaps too).
@@ -699,3 +697,67 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   // every surface sets its own field size with a more specific selector.
   :is(input:not([type=checkbox], [type=radio], [type=range], [type=hidden], [type=color], [type=file]), textarea, select) { font-size: 16px !important; }
 }
+
+// ── Refresh foundations (lane 0, docs/redesign/REFRESH.md) ──────────────────────
+// Icon button (board 27 M226, header board): one square control for an icon with no text. `IconButton` renders it and
+// requires the label that becomes its tooltip and accessible name; the coarse-pointer block below gives it a 44px hit area.
+.hd-ib {
+  position: relative; width: 34px; height: 34px; display: grid; place-items: center; flex: none;
+  border: 1px solid var(--line2); border-radius: 12px; background: none; padding: 0; color: var(--mut); cursor: pointer; text-decoration: none;
+  transition: border-color var(--dur), transform var(--dur) var(--ease), background var(--dur), color var(--dur);
+  &:hover, &.is-open { border-color: var(--line); background: var(--raise); transform: translateY(-1px); color: var(--fg); }
+  &.md { width: 32px; height: 32px; border-radius: 9px; }
+  &.sm { width: 26px; height: 26px; border-radius: 7px; }
+  svg { width: 15px; height: 15px; }
+  .hd-aa { font: 700 12px var(--sans); }
+}
+
+// Status label (M111; boards 11 and 12): mono capitals in the state colour, one style for posts, series, Library and jobs.
+.k-status {
+  font: 800 11px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap;
+  font-variant-numeric: tabular-nums; color: var(--dim);
+  &[data-tone="good"] { color: var(--grn); }
+  &[data-tone="active"] { color: var(--vio); }
+  &[data-tone="fresh"] { color: var(--fnc); }
+  &[data-tone="accent"] { color: var(--acc); }
+  &[data-tone="warn"] { color: var(--warn); }
+  &[data-tone="bad"] { color: var(--bad); }
+}
+
+// Rank number (M259, M260; board 1): only on lists that are a ranking, in the topic colour.
+.k-rank {
+  font: 800 32px/0.95 var(--mono); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--c, var(--acc));
+  &.lg { font-size: 36px; }
+}
+
+// Numbers that change or sit in columns keep their width (M149, board 24).
+:where(.k-num, table, time, .k-kv b) { font-variant-numeric: tabular-nums; }
+
+// The assistant's mark (M276, board 28). Four of its five states are a still glyph or an animation of transform and opacity; all of them are
+// timed by the clock, so they run the same at 60, 120 and 144Hz. Under Reduce motion the glyph stays still and `.k-mark-word` says the state.
+.k-mark {
+  position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px;
+  font: 700 15px var(--sans); color: var(--acc);
+  &[data-state="thinking"] .k-mark-glyph {
+    background: linear-gradient(90deg, var(--acc) 30%, var(--fg) 50%, var(--acc) 70%) 0 0 / 300% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; animation: k-mark-shimmer 1.6s linear infinite;
+  }
+  &[data-state="done"] .k-mark-glyph { color: var(--grn); animation: k-mark-done 2.6s var(--spring) both; }
+  .k-mark-ring { position: absolute; inset: 0; }
+  .k-mark-ring circle { transform: rotate(-90deg); transform-origin: center; }
+  .k-mark-ring .k-mark-arc { transition: stroke-dashoffset var(--dur-slow) var(--ease); }
+  .k-mark-ring text { font: 700 9px var(--mono); fill: var(--fg); }
+  .k-mark-dot {
+    position: absolute; right: 1px; top: 1px; width: 9px; height: 9px; border-radius: 50%; background: var(--warn);
+    animation: k-mark-pulse 1.4s infinite;
+  }
+  .k-mark-word { display: none; position: absolute; top: 100%; margin-top: 4px; font: 600 9.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+}
+@keyframes k-mark-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes k-mark-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--warn) 70%, transparent); } 60%, 100% { box-shadow: 0 0 0 8px transparent; } }
+@keyframes k-mark-done { 0%, 10% { opacity: 0; transform: scale(0.6); } 25%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@mixin mark-still {
+  .k-mark { .k-mark-glyph { animation: none !important; background: none; color: var(--acc); } &[data-state="done"] .k-mark-glyph { color: var(--grn); opacity: 1; transform: none; } .k-mark-dot { animation: none; } .k-mark-ring .k-mark-arc { transition: none; } .k-mark-word { display: block; } }
+}
+html[data-motion="reduce"] { @include mark-still; }
+@media (prefers-reduced-motion: reduce) { :root { @include mark-still; } }

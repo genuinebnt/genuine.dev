@@ -11,8 +11,3 @@
   body { letter-spacing: 0.012em; word-spacing: 0.06em; font-feature-settings: normal; }
 }
 
-// Keyboard focus stays visible on every control, whichever partial styled it.
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--acc);
-  outline-offset: 2px;
-}

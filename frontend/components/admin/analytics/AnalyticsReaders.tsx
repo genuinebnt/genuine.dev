@@ -30,6 +30,7 @@ import { Kpi, RowSpark, VisitorsChart } from "./charts";
 import PostPerformancePanel from "./PostPerformancePanel";
 import LiveReading, { useAnalyticsLive } from "./LiveReading";
 import CountUp from "../../ui/CountUp";
+import EmptyState from "../../ui/EmptyState";
 
 /** Reading now is the live part of the view; the rest barely moves in a minute. */
 const REFRESH_MS = 30_000;
@@ -556,18 +557,15 @@ function BeforeTraffic({ data }: { data: Readers }) {
           <small>form is live</small>
         </div>
       </div>
-      <div className="k-empty" style={{ padding: 30 }}>
-        <span className="ic">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-            <path d="M2.5 13.5h11M4.5 11V7M8 11V3.5M11.5 11V8.5" />
-          </svg>
-        </span>
-        <h4>Charts appear after the first visits</h4>
-        <p>Readers are counted without cookies. Share your first post to get going.</p>
-        <button className="k-btn xs" type="button" onClick={() => void copyLatestPost()}>
-          {copied ? "Link copied" : "Copy post link"}
-        </button>
-      </div>
+      <EmptyState
+        title="Charts appear after the first visits"
+        text="Readers are counted without cookies. Share your first post to get going."
+        action={
+          <button className="k-btn xs" type="button" onClick={() => void copyLatestPost()}>
+            {copied ? "Link copied" : "Copy post link"}
+          </button>
+        }
+      />
     </div>
   );
 }

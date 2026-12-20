@@ -8,7 +8,7 @@
   .rdl-bar, .rdl-panel { opacity: 0.6; pointer-events: none; }
   user-select: none;
 }
-.rdl-fab:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
+.rdl-fab:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
 
 .rdl-panel.cmp { width: 296px; gap: 10px; }
 

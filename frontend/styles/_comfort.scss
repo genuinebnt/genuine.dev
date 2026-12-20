@@ -10,5 +10,5 @@ html[data-zoom="125"] { zoom: 1.25; }
   --dim: color-mix(in oklab, var(--fg) 72%, var(--bg));
   --line: color-mix(in oklab, var(--fg) 45%, var(--bg));
   --line2: color-mix(in oklab, var(--fg) 32%, var(--bg));
-  :where(button, a, input, select, textarea):focus-visible { outline-width: 3px; }
+  --focus-w: 3px;
 }

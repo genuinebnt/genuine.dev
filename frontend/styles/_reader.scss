@@ -94,7 +94,7 @@ html[data-font-family="mono"] { #{$reader-prose} { font-family: var(--mono); } }
     position: absolute; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid color-mix(in oklab, #fff 22%, transparent);
     border-radius: 50%; background: color-mix(in oklab, #000 55%, transparent); color: #fff; font: 400 22px/1 var(--sans); cursor: pointer;
     &:hover { background: color-mix(in oklab, #fff 18%, transparent); }
-    &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+    &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
     &.x { top: 16px; right: 16px; font-size: 16px; }
     &.l { left: 16px; top: 50%; translate: 0 -50%; }
     &.r { right: 16px; top: 50%; translate: 0 -50%; }

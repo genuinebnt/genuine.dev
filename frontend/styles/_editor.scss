@@ -166,7 +166,7 @@
   b { margin-left: auto; font-weight: 500; letter-spacing: 0; }
   &:hover { color: var(--fg); }
 }
-.ed-ws .tree .it:focus-visible { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: -2px; }
+.ed-ws .tree .it:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: -2px; }
 .ed-ws .ed-find { display: grid; gap: 8px; .chips { display: flex; gap: 6px; flex-wrap: wrap; } .acts { display: flex; gap: 6px; } }
 // A live document's notes for readers, above its versions.
 .ed-ws .ed-notes {
@@ -586,7 +586,7 @@
   &.drag { border-color: var(--acc); background: var(--acc-bg); color: var(--acc); }
   b { color: inherit; }
   small { font: 500 11px var(--mono); color: var(--mut); }
-  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
 }
 .ed-dialog .ed-prog { width: 220px; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); } }
 .ed-dialog .k-btn.bad { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 45%, var(--line)); }
@@ -829,7 +829,7 @@
 }
 .ed-ws .cpe-checks {
   list-style: none; margin: 0; padding: 0; display: grid; gap: 8px;
-  li { display: flex; align-items: center; gap: 10px; font: 400 12.5px/1.5 var(--sans); color: var(--mut); span, .cpe-checklink { flex: 1; min-inline-size: 0; } .cpe-checklink { padding: 0; text-align: start; color: inherit; text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 40%, transparent); text-underline-offset: 3px; &:hover { text-decoration-color: currentColor; } &:focus-visible { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: 2px; border-radius: 3px; } } &.error { color: var(--bad); } &.warning { color: var(--warn); } }
+  li { display: flex; align-items: center; gap: 10px; font: 400 12.5px/1.5 var(--sans); color: var(--mut); span, .cpe-checklink { flex: 1; min-inline-size: 0; } .cpe-checklink { padding: 0; text-align: start; color: inherit; text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 40%, transparent); text-underline-offset: 3px; &:hover { text-decoration-color: currentColor; } &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); border-radius: 3px; } } &.error { color: var(--bad); } &.warning { color: var(--warn); } }
 }
 .ed-ws .cpe-check.ok { font: 400 12.5px/1.5 var(--sans); color: var(--grn); }
 
@@ -895,7 +895,7 @@
     display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 8px; border-radius: 7px; cursor: pointer; font: 500 12px/1.5 var(--mono); color: var(--mut);
     &:hover { background: var(--raise); }
     inline-size: 100%; text-align: start;
-    &:focus-visible .ck { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: 1px; }
+    &:focus-visible .ck { outline: var(--focus-w) solid var(--acc); outline-offset: 1px; }
     .ck { inline-size: 15px; block-size: 15px; margin-block-start: 2px; display: grid; place-items: center; border-radius: 4px; border: 1px solid var(--line); font-size: 9px; color: var(--on-acc); }
     &[aria-checked="true"] .ck { background: var(--acc); border-color: var(--acc); }
     .tx { min-inline-size: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -963,6 +963,6 @@
 // The bubble over a selection in the code area: add a step on the lines, or light them.
 .ed-ws .nv-codebase .cpe .cpe-bub {
   position: absolute; z-index: 3; inset-inline-start: 56px; display: flex; align-items: center; block-size: 34px; padding-inline: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 24px 60px -20px var(--shadow);
-  button { block-size: 26px; padding-inline: 9px; border-radius: 8px; white-space: nowrap; font: 600 12px var(--sans); color: var(--fg); &:hover { background: var(--raise); } &:focus-visible { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: -2px; } }
+  button { block-size: 26px; padding-inline: 9px; border-radius: 8px; white-space: nowrap; font: 600 12px var(--sans); color: var(--fg); &:hover { background: var(--raise); } &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: -2px; } }
   i { inline-size: 1px; block-size: 16px; background: var(--line); }
 }
