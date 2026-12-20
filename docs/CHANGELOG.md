@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: resolve a review comment, show or hide the sample content
+- Why: AGENT-PLAN §60 (T2 review comments, T3 sample content). `reviews.resolve_comment` (`infra/agent/resolve_pack.rs`, tier T2) marks a reviewer's comment resolved or open again through the editor's own route; the comment is found by id among the draft's review links, so no link token is ever handed to the model, and what the reviewer wrote is not returned either. `sample.set_shown` (`sample_pack.rs`, domain `sample`, tier T3) shows or hides the built-in demo posts, wiki and activity through Settings' route, so the app keeps its own featured-list bookkeeping.
+- Both are journaled (`review_comment`, `sample` sides) and Undo is the other choice; a request that changes nothing is refused before the card. Admin roster is 49 tools, BUILT_IN is 18 contracts.
+- Not built: replying to a reviewer (`POST /admin/review-links/{token}/comments`; a posted reply has no delete route to undo it) and marking notifications read.
+- Frontend: Allow card words and What changed labels; vitest for both.
+- Tests: two `assistant_undo.rs` cases (a comment no link has, the reviewer's words never returned, Undo and Redo; hide, refuse a repeat, Undo).
+
 ## 2026-12-20 — Editor: review before publish, slug proposal, unlinked mentions (W7, W6, W5)
 - Why: AGENT-PLAN §34 W7, W6 and W5, the parts that need no model or only the compose route.
 - AI tab chip **Review before publish** (`ReportCard.tsx`, `lib/editor/report.ts`): every check from the Checks tab ranked errors first, then warnings and notes, with its area (structure, links, media, style, directives) and a Go to that moves the caret to the block. It runs locally, so it works with the assistant off, and ends with a button that opens the publish dialog. `checks.ts` gains `area` and `pos`, derived from the check id by `whereOf`, so a check cannot have an area that disagrees with its id.
