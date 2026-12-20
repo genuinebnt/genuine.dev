@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Board 28: review deck, flip for why and the hand-off card (lane E, ADR-136)
+- Review deck (M279): the Inbox offers "Review one by one" when two or more changes wait. A stack with the count on top; swipe right applies, left dismisses, up looks again later, or use the arrow keys or the three buttons. A card leaves only once the answer was sent. `components/ai/ReviewDeck.tsx`, logic and tests in `lib/agent/deck.ts`.
+- Flip for why (M280): "Why?" turns the card to the call's tool, arguments and age, with "Open the run →" into the panel.
+- Hand-off card (M288): the jobs tray's "Hand off" shows the job's progress with a link, a scannable code, "Open on desktop/phone" (share sheet, else copies the link) and "Copy link". A link `/admin?agent=<conversation>` opens that conversation's panel on the device that follows it, then drops the parameter. `lib/qr.ts` draws the code (checked against OpenCV for every link length 1 to 213), `components/ui/QrCode.tsx`.
+- Tile specs M279, M280, M288. Known differences: the board's deck card is a short animation without before and after or "Why?"; the board's flip front is an Analytics insight; the board's code is 34px and says "on 2 devices".
+
 ## 2026-12-20 — Refresh lane F, part 5: Reading and motion settings (board 27, M205, M206)
 - Settings → Reading and motion (new rail section): text size S/M/L, line spacing, footnote placement, code wrap and code line numbers as the defaults for readers who never opened Aa, and the site's motion level (Full, Calm at half the duration, Off for everyone) with a switch for the finished-reading moment and for cover loops. Built on `SettingField` and the save bar.
 - Backend: `domain::SiteReading` (closed enums, no free text), `site_settings.site_reading`, public `GET /api/reading-defaults`, JWT `PUT /api/admin/reading-defaults` (ADR-135). No migration: the key/JSONB table already holds it.

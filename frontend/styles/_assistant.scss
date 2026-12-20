@@ -349,3 +349,52 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-inbox .what pre{margin:6px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line2);font:500 12px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-block-size:240px;overflow:auto;overscroll-behavior:contain}
 .ag-inbox .acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 @media (max-width:560px){.ag-inbox .list li{grid-template-columns:minmax(0,1fr)}.ag-inbox .acts{justify-content:flex-start}}
+
+/* Review deck (board 28, M279 and M280): many proposals as a stack, swiped or keyed, "Why?" flips to the facts. */
+.ag-rd-switch{display:flex;justify-content:flex-end}
+.ag-rd{display:grid;gap:10px;justify-items:center;padding-block:6px 4px}
+.ag-rd-count{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ag-rd-stack{position:relative;inline-size:min(100%,360px);perspective:900px;outline:none;touch-action:pan-y}
+.ag-rd-stack:focus-visible{outline:2px solid var(--focus,var(--acc));outline-offset:6px;border-radius:14px}
+.ag-rd-card{border:1px solid var(--line);border-radius:12px;background:var(--raise);box-shadow:0 14px 30px -18px color-mix(in oklab,#000 80%,transparent);transform-style:preserve-3d;user-select:none;-webkit-user-select:none}
+.ag-rd-card.behind{position:absolute;inset:0;display:grid;align-content:start;gap:6px;padding:10px 12px;pointer-events:none;overflow:hidden}
+.ag-rd-card.behind.b1{transform:translate(6px,6px) scale(.97)}
+.ag-rd-card.behind.b2{transform:translate(12px,12px) scale(.94);opacity:.5}
+.ag-rd-card.behind b{font:800 14px/1.25 var(--sans);color:var(--fg);letter-spacing:-.01em}
+.ag-rd-card .k{font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--vio)}
+.ag-rd-card.top{position:relative;z-index:2;display:grid;cursor:grab;touch-action:none;transition:transform var(--dur-slow) var(--ease),opacity var(--dur-slow) var(--ease)}
+.ag-rd-card.top.dragging{cursor:grabbing}
+.ag-rd-card.top.flipped{transform:rotateY(180deg);cursor:default;touch-action:auto}
+.ag-rd-card.top.out.apply{transform:translateX(110%) rotate(14deg);opacity:0}
+.ag-rd-card.top.out.dismiss{transform:translateX(-110%) rotate(-14deg);opacity:0}
+.ag-rd-card.top.out.later{transform:translateY(-60%);opacity:0}
+.ag-rd-card .face{grid-area:1/1;display:grid;align-content:start;gap:6px;padding:10px 12px;border-radius:inherit;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.ag-rd-card .face.back{transform:rotateY(180deg)}
+.ag-rd-card .face b{font:800 14px/1.25 var(--sans);color:var(--fg);letter-spacing:-.01em;overflow-wrap:anywhere}
+.ag-rd-card .old{font:500 12px/1.35 var(--sans);color:var(--dim);text-decoration:line-through;overflow-wrap:anywhere}
+.ag-rd-card .new{font:700 12.5px/1.35 var(--sans);color:var(--fg);overflow-wrap:anywhere}
+.ag-rd-card .eff{font:500 10.5px var(--mono);color:var(--mut);overflow-wrap:anywhere}
+.ag-rd-card .why{justify-self:start}
+.ag-rd-card .stamp{position:absolute;inset-inline-end:10px;inset-block-start:10px;padding:2px 8px;border:2px solid var(--grn);border-radius:6px;color:var(--grn);font:800 12px var(--mono);letter-spacing:.1em;transform:rotate(-8deg);pointer-events:none}
+.ag-rd-card .stamp.dismiss{border-color:var(--bad);color:var(--bad)}
+.ag-rd-card .stamp.later{border-color:var(--warn);color:var(--warn)}
+.ag-rd-facts{display:grid;gap:5px;overflow-wrap:anywhere}
+.ag-rd-facts .meta{font:500 10.5px var(--mono);color:var(--dim);letter-spacing:.02em}
+.ag-rd-facts .link{justify-self:start;padding:0;border:0;background:none;font:600 11.5px var(--sans);color:var(--acc);cursor:pointer}
+.ag-rd-keys{display:flex;justify-content:space-between;inline-size:min(100%,360px)}
+.ag-rd-keys button{min-block-size:32px;padding-inline:6px;border:0;background:none;font:500 10.5px var(--mono);color:var(--dim);cursor:pointer}
+.ag-rd-keys button:hover:not(:disabled){color:var(--fg)}
+.ag-rd-keys button.go{color:var(--grn)}
+.ag-rd-keys button:disabled{opacity:.4;cursor:default}
+@media (pointer:coarse){.ag-rd-keys button{min-block-size:44px;padding-inline:12px}.ag-rd-card .why{min-block-size:36px}}
+@media (prefers-reduced-motion:reduce){.ag-rd-card.top{transition:none}}
+
+/* Hand-off card (board 28, M288): the running job with a code that opens it on the other device. */
+.ag-ho{display:grid;gap:8px;margin-block-start:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--raise)}
+.ag-ho .top{display:flex;align-items:center;gap:10px}
+.ag-ho .who{display:grid;gap:2px;min-inline-size:0;flex:1}
+.ag-ho .who b{font:700 13px/1.25 var(--sans);color:var(--fg);overflow-wrap:anywhere}
+.ag-ho .who small{font:500 10.5px var(--mono);color:var(--dim)}
+.ag-ho .acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ag-ho .ghost{border-color:transparent;color:var(--dim)}
+.k-qr{flex:none;border-radius:4px}
