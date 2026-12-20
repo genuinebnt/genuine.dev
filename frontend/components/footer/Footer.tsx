@@ -84,7 +84,7 @@ export default async function Footer({
       </div>
 
       <div className="ft2-cols">
-        <div>
+        <div className="ft2-read">
           <h6>Read</h6>
           <ul>
             <li><Link href="/writing">All articles</Link></li>
@@ -93,7 +93,7 @@ export default async function Footer({
             <li><Link href="/wiki">Wiki</Link></li>
           </ul>
         </div>
-        <div>
+        <div className="ft2-explore">
           <h6>Explore</h6>
           <ul>
             <li><Link href="/graph">Graph</Link></li>
@@ -102,7 +102,7 @@ export default async function Footer({
             <li><OverlayLink event="open-kbd-help" label="Shortcuts" shortcut="?" /></li>
           </ul>
         </div>
-        <div>
+        <div className="ft2-family">
           <h6>The family</h6>
           <ul>
             {FAMILY.map((link) => (
@@ -110,7 +110,7 @@ export default async function Footer({
             ))}
           </ul>
         </div>
-        <div>
+        <div className="ft2-elsewhere">
           <h6>Elsewhere</h6>
           <ul>
             {profile.github_enabled && profile.github_url && (
@@ -129,12 +129,18 @@ export default async function Footer({
 
       <div className="ft2-bot">
         <div>
-          <SystemStatus />
-          <span>Rust · axum · Next.js · Postgres</span>
-          <span>build {build}</span>
-          <span className="sp" />
-          <span>© {year} {profile.brand}</span>
-          <a className="ft2-up" href="#" aria-label="Back to top">↑ Top</a>
+          <div className="ft2-stat">
+            <SystemStatus />
+            <span className="ft2-stack">Rust · axum · Next.js · Postgres</span>
+            <span className="sp" />
+            <span>build {build}</span>
+          </div>
+          <div className="ft2-copy">
+            <span>© {year} {profile.brand}</span>
+            <span className="sp" />
+            <Link className="ft2-signin" href="/admin/login">Sign in</Link>
+            <a className="ft2-up" href="#" aria-label="Back to top">↑ Top</a>
+          </div>
         </div>
       </div>
     </footer>
