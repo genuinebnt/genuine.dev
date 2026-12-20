@@ -17,6 +17,8 @@
     "parity:leaks": "node parity/leaks.mjs",
     "review": "node parity/review/run.mjs",
     "review:selftest": "node parity/review/selftest.mjs",
+    "parity:tiles": "node parity/refresh/tiles.mjs",
+    "parity:tiles:selftest": "node parity/refresh/selftest.mjs",
     "covers:cards": "node cover-sheet/cards.mjs",
     "smoke": "node smoke/run.mjs"
   },

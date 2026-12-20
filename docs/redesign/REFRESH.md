@@ -15,7 +15,7 @@ Open `Refresh01-...` to `Refresh30-...` in a browser (they use `folio.css` and `
 3. **Owner rule M260: big and bold.** Rank numbers 32 to 36 px mono 800 in the topic colour, titles 17 to 20 px sans 800, as drawn.
 4. **Delete the old.** Code a board replaces is removed in the same change (project rule: no old styles survive).
 5. **Motion is time-based** (60/120/144 Hz), transform and opacity only, and off under Reduce motion, as board 25 sets out.
-6. **After building:** run the diff checkers (see `frontend/parity/refresh`), attach the side-by-side screenshots to the PR, and fix every overlap, padding, alignment and clipping finding.
+6. **After building:** add a spec for the tile in `frontend/parity/refresh/specs.mjs`, run `npm run parity:tiles -- --only M###` (pixels, boxes, style and copy against the board) and `npm run review -- --target app --only <screen> --sizes 1440,820,390` (overlap, hit areas, padding, alignment, clipping). Attach the side-by-side images to the PR and fix every finding. How both work: `frontend/parity/refresh/README.md`.
 7. Every container has loading, empty and error states (M156).
 
 ## Owner decisions that change a board

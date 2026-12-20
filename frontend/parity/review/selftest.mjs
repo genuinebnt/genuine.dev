@@ -47,6 +47,25 @@ check("tap targets are not judged on a desktop width", !desktop.some((finding) =
 
 const clean = await run(fixture("clean.html"), 390);
 check("clean page raises nothing", clean.length === 0, JSON.stringify(clean.map((finding) => `${finding.detector}: ${finding.selector}`)));
+// Layout detectors: overlap, touch hit areas, tight padding and almost-aligned stacks.
+async function runTouch(html, width) {
+  const context = await browser.newContext({ viewport: { width, height: 800 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.setContent(html);
+  const raw = await page.evaluate(detectInPage, { tapTargetPx: TAP_TARGET_PX, touchMaxWidth: TOUCH_MAX_WIDTH });
+  await context.close();
+  return raw;
+}
+const layoutBugs = await runTouch(fixture("layout-bugs.html"), 390);
+const seen = (detector, fragment, severity) => layoutBugs.some((finding) => finding.detector === detector && (finding.selector.includes(fragment) || finding.message.includes(fragment)) && (!severity || finding.severity === severity));
+check("two things in flow on top of each other is an error", seen("overlap", "btn", "error"), JSON.stringify(layoutBugs.filter((f) => f.detector === "overlap").map((f) => f.selector)));
+check("a positioned button over the next paragraph is a warning", layoutBugs.some((finding) => finding.detector === "overlap" && finding.severity === "warn" && (finding.selector.includes("ghost") || finding.message.includes("ghost"))));
+check("two small controls claiming the same touch area", seen("hit-area-overlap", "button"));
+check("text touching the edge of its box", seen("tight-padding", "card"));
+check("blocks almost on one left edge", seen("misaligned", "stack"));
+const layoutClean = await runTouch(fixture("layout-clean.html"), 390);
+const layoutKinds = ["overlap", "hit-area-overlap", "tight-padding", "misaligned"];
+check("a well laid out page raises no layout finding", !layoutClean.some((finding) => layoutKinds.includes(finding.detector)), JSON.stringify(layoutClean.filter((finding) => layoutKinds.includes(finding.detector)).map((f) => `${f.detector}: ${f.selector}`)));
 await browser.close();
 
 // Source detectors on a small stylesheet pair that holds the textarea-size kind of clash.

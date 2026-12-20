@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Diff checkers for the refresh build
+- Tile parity checker (`frontend/parity/refresh`): compares a refresh board's tile with the app's version by pixels, item boxes, computed style and copy, and writes a board | app | diff image. Self-test runs in CI (`parity:tiles:selftest`).
+- Review detectors gain `overlap`, `hit-area-overlap`, `tight-padding` and `misaligned`, with fixtures and self-test cases, so overlaps, crowded padding and almost-aligned blocks are found by a run, not by eye.
+
 ## 2026-12-20 — Refresh boards 1 to 30 land in docs/redesign (planning only)
 - Redesign: boards `Refresh01` to `Refresh30` (phone and desktop upgrades, agentic cards, editor side panels, motion, settings and analytics), their plan `REFRESH-PLAN.md` and the build map `REFRESH.md` land in `docs/redesign/`. No app code changes; the build follows lane by lane.
 

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Known layout bugs</title>
+<style>
+  body { margin: 0; padding: 12px; font: 16px sans-serif; }
+  section { margin-bottom: 24px; }
+  .btn { display: inline-block; min-height: 48px; padding: 0 16px; border: 1px solid #888; background: #eee; }
+  .pull { margin-left: -24px; }
+  .block { position: relative; padding: 8px; }
+  .ghost { position: absolute; left: 8px; bottom: -30px; height: 32px; padding: 0 10px; border: 1px solid #888; background: #fff; }
+  .icons button { width: 24px; height: 24px; margin-right: 2px; padding: 0; }
+  .card { display: inline-block; border: 1px solid #888; border-radius: 8px; padding: 0; }
+  .stack > div { height: 24px; padding: 0 8px; background: #ddd; margin-bottom: 4px; }
+  .stack > div:nth-child(2) { margin-left: 2px; }
+</style></head>
+<body>
+  <section id="flow"><button class="btn" id="one">First action</button><button class="btn pull" id="two">Second action</button></section>
+  <section id="layer"><div class="block" id="blk">Paragraph one of the block.<button class="ghost" id="gh">Accept</button></div><p id="next">The next paragraph starts right under the block and is covered.</p></section>
+  <section id="hit" class="icons"><button aria-label="Bold" id="b1">B</button><button aria-label="Italic" id="b2">I</button></section>
+  <section id="pad"><span class="card" id="tight">Tight card</span></section>
+  <section id="align" class="stack"><div>one</div><div>two</div><div>three</div></section>
+</body></html>
