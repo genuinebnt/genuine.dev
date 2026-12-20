@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — CI: the Rust advisories job passes again, so master can deploy
+- Why: the repo went public and Actions started jobs for the first time since the billing block; the `Rust advisories` job failed on 20 findings and the deploy job needs it, so nothing shipped.
+- Lockfile bumps to patched versions: lettre 0.11.26 (SMTP and header injection), ammonia 4.2.6 (mutation XSS), serde_json 1.0.157, plus serde and pin-project-lite (yanked releases). Our own `zip` dependency moved 8 to 9 (epub export only writes, API unchanged).
+- `backend/.cargo/audit.toml` ignores zip 7 and 8 (held by candle-core and harper-core, neither opens untrusted archives) and libsqlite3-sys (locked by sqlx but never compiled); each entry says why and what removes it.
+
 ## 2026-12-20 — Assistant: prepared actions (T3), documents and records first
 - Why: AGENT-PLAN §60 T3 and the owner's decision (2026-12-18) that the Allow card in the chat is the press for publish and delete. The assistant can now propose `docs.set_status` (publish now, schedule for a time, or back to draft), `docs.delete`, `ideas.delete`, `glossary.delete`, `redirects.delete` (hand-made ones only) and `series.delete` (only with no parts). Each is checked before the card (the document exists, the time is in the future, nothing to change is refused), shows exactly what it will do, and performs the one named call only when the owner presses Allow.
 - Undo: a deleted idea, term, redirect or series is made again; a deleted document comes back as a DRAFT from the copy the journal holds (revision history is not kept) and a redo removes it again only while nobody has written in it; a status change is put back, except that it is never put back to published, because subscribers would be emailed a second time.
