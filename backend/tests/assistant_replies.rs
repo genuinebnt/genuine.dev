@@ -97,7 +97,9 @@ impl AdminDispatch for Thread {
             WriteVerb::Delete if uri.contains("/review-comments/") => {
                 let id = uri.rsplit('/').next().unwrap_or("").to_owned();
                 let before = comments.len();
-                comments.retain(|comment| !(comment["id"] == id.as_str() && comment["from_owner"] == true));
+                comments.retain(|comment| {
+                    !(comment["id"] == id.as_str() && comment["from_owner"] == true)
+                });
                 if comments.len() < before {
                     (204, Value::Null)
                 } else {
@@ -116,7 +118,10 @@ async fn a_reply_is_withdrawn_by_undo_posted_again_by_redo_and_never_shows_the_r
     let thread = Thread::new();
     let run = Uuid::now_v7();
     let reply = only(reply_pack::tools(thread.clone(), pool.clone()).expect("tools"));
-    assert!(reply.descriptor().requires_owner, "the reviewer reads it, so the owner presses");
+    assert!(
+        reply.descriptor().requires_owner,
+        "the reviewer reads it, so the owner presses"
+    );
 
     let ask = |id: &str, body: &str| json!({ "slug": "wal", "id": id, "body": body });
     for refused in [
@@ -143,12 +148,24 @@ async fn a_reply_is_withdrawn_by_undo_posted_again_by_redo_and_never_shows_the_r
         "the link's secret is not handed back either"
     );
     assert_eq!(thread.owner_replies(), ["Fixed in the next draft."]);
-    let posted = thread.comments.lock().expect("lock").last().cloned().expect("reply");
-    assert_eq!(posted["anchor"], "the log", "the reply sits under the comment's passage");
+    let posted = thread
+        .comments
+        .lock()
+        .expect("lock")
+        .last()
+        .cloned()
+        .expect("reply");
+    assert_eq!(
+        posted["anchor"], "the log",
+        "the reply sits under the comment's passage"
+    );
 
     let own_reply = posted["id"].as_str().expect("id").to_owned();
     assert!(
-        reply.preflight(&ask(&own_reply, "And again")).await.is_err(),
+        reply
+            .preflight(&ask(&own_reply, "And again"))
+            .await
+            .is_err(),
         "an owner's own reply is not something to reply to"
     );
 
@@ -157,7 +174,11 @@ async fn a_reply_is_withdrawn_by_undo_posted_again_by_redo_and_never_shows_the_r
         panic!("the reply is withdrawn");
     };
     assert!(thread.owner_replies().is_empty());
-    assert_eq!(thread.comments.lock().expect("lock").len(), 1, "the reviewer's comment stays");
+    assert_eq!(
+        thread.comments.lock().expect("lock").len(),
+        1,
+        "the reviewer's comment stays"
+    );
     let Undo::Done(_) = undo(&*thread, &pool, &redo).await.expect("redo") else {
         panic!("the reply is posted again");
     };
@@ -171,7 +192,10 @@ async fn a_reply_is_refused_when_the_link_is_closed_and_redo_is_refused_with_a_r
     let run = Uuid::now_v7();
     let reply = only(reply_pack::tools(thread.clone(), pool.clone()).expect("tools"));
     reply
-        .call(ctx(run), json!({ "slug": "wal", "id": COMMENT, "body": "Thanks" }))
+        .call(
+            ctx(run),
+            json!({ "slug": "wal", "id": COMMENT, "body": "Thanks" }),
+        )
         .await
         .expect("replied");
     let entries = journal::for_run(&pool, run).await.expect("journal");
@@ -204,14 +228,24 @@ impl Inbox {
         Arc::new(Self {
             read: Mutex::new(
                 (0..count)
-                    .map(|n| (format!("0198a7a0-0000-7000-8000-00000000010{n}"), n < already_read))
+                    .map(|n| {
+                        (
+                            format!("0198a7a0-0000-7000-8000-00000000010{n}"),
+                            n < already_read,
+                        )
+                    })
                     .collect(),
             ),
         })
     }
 
     fn unread(&self) -> usize {
-        self.read.lock().expect("lock").iter().filter(|(_, read)| !read).count()
+        self.read
+            .lock()
+            .expect("lock")
+            .iter()
+            .filter(|(_, read)| !read)
+            .count()
     }
 }
 
@@ -335,11 +369,15 @@ impl AdminDispatch for Slots {
 }
 
 async fn journal_of(pool: &PgPool, run: Uuid) -> journal::Entry {
-    journal::for_run(pool, run).await.expect("journal").remove(0)
+    journal::for_run(pool, run)
+        .await
+        .expect("journal")
+        .remove(0)
 }
 
 #[tokio::test]
-async fn a_scheduled_post_moves_to_another_slot_and_undo_puts_the_old_time_back_unless_it_moved_since() {
+async fn a_scheduled_post_moves_to_another_slot_and_undo_puts_the_old_time_back_unless_it_moved_since()
+ {
     let pool = fresh_database().await;
     let slots = Slots::with("scheduled", json!("2099-01-01T09:00:00Z"));
     let run = Uuid::now_v7();
@@ -354,7 +392,10 @@ async fn a_scheduled_post_moves_to_another_slot_and_undo_puts_the_old_time_back_
     }
 
     mover
-        .call(ctx(run), json!({ "slug": "wal", "scheduled_at": "2099-01-02T09:00:00Z" }))
+        .call(
+            ctx(run),
+            json!({ "slug": "wal", "scheduled_at": "2099-01-02T09:00:00Z" }),
+        )
         .await
         .expect("moved");
     assert_eq!(slots.scheduled_at(), json!("2099-01-02T09:00:00Z"));
@@ -390,7 +431,11 @@ async fn only_a_scheduled_post_can_be_moved() {
         .preflight(&json!({ "slug": "wal", "scheduled_at": "2099-01-02T09:00:00Z" }))
         .await
         .expect_err("a draft is scheduled with docs.set_status");
-    assert!(refused.message.contains("docs.set_status"), "{}", refused.message);
+    assert!(
+        refused.message.contains("docs.set_status"),
+        "{}",
+        refused.message
+    );
 }
 
 mod storage {
@@ -428,15 +473,28 @@ mod storage {
             .await
             .expect("link");
         let reviewer = links
-            .add_comment(link.id, &ReviewComment::new("Rae", "", "Typo here").expect("comment"), false)
+            .add_comment(
+                link.id,
+                &ReviewComment::new("Rae", "", "Typo here").expect("comment"),
+                false,
+            )
             .await
             .expect("reviewer comment");
         let reply = links
-            .add_comment(link.id, &ReviewComment::new("Site", "", "Fixed").expect("reply"), true)
+            .add_comment(
+                link.id,
+                &ReviewComment::new("Site", "", "Fixed").expect("reply"),
+                true,
+            )
             .await
             .expect("owner reply");
 
-        assert!(!links.delete_owner_reply(reviewer.id).await.expect("refused"));
+        assert!(
+            !links
+                .delete_owner_reply(reviewer.id)
+                .await
+                .expect("refused")
+        );
         assert!(links.delete_owner_reply(reply.id).await.expect("withdrawn"));
         assert!(!links.delete_owner_reply(reply.id).await.expect("again"));
         let left = links.comments(link.id).await.expect("comments");
@@ -448,8 +506,14 @@ mod storage {
     async fn notifications_go_back_to_unread_only_for_the_ids_given() {
         let pool = fresh_database().await;
         let repo = PgNotificationRepository::new(pool);
-        let first = repo.insert("comment", "a", "x", None, None).await.expect("first");
-        let second = repo.insert("comment", "b", "y", None, None).await.expect("second");
+        let first = repo
+            .insert("comment", "a", "x", None, None)
+            .await
+            .expect("first");
+        let second = repo
+            .insert("comment", "b", "y", None, None)
+            .await
+            .expect("second");
         repo.mark_all_read().await.expect("read");
         assert_eq!(repo.count_unread().await.expect("count"), 0);
 

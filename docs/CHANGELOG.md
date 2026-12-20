@@ -14,6 +14,12 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — The working strip on an item's card: one bar, no ring (lane E)
 - The strip drew a progress ring with "2/5" inside and a line along the bottom, and said "2 of 5" a third time. It is now two rows: the assistant's mark, what it is doing (two lines) and Stop, then one rounded bar with the count on its right. A job that counts nothing shows its step count and no bar, so no progress is made up. Paused shows the still mark.
 
+## 2026-12-20 — Assistant tools: reply to a reviewer, mark notifications read, move a scheduled post (plan §60; ADR-154)
+- `reviews.reply` (T3): the assistant proposes a reply under a reviewer's comment; the Allow card shows the words, the reviewer reads it on their link. The link's secret and the reviewer's words never reach the model. Undo withdraws the reply (new owner-only `DELETE /admin/review-comments/{id}`, which refuses a reviewer's comment); Redo posts it again, and is refused with a reason once the link is closed.
+- `notifications.mark_read` (T2): marks the newest 50 unread notifications (or named ids) read and journals exactly which; Undo puts those back to unread (new owner-only `POST /admin/notifications/unread`), so a notification the owner had already read stays read.
+- `calendar.move_post` (T2): moves an already scheduled post to another slot; scheduling, publishing and unscheduling stay `docs.set_status` (T3). Undo puts the old time back unless the post was changed since.
+- The per-day limit in Settings → AI (now "Preference changes per day") counts every T2 tool, not only settings and dictionary words: saved views, comment resolving, calendar moves and notification changes too. A test fails when a T2 tool is not counted.
+
 ## 2026-12-20 — Refresh lane F, part 14: Media settings (board 27, M212; ADR-154)
 - Settings → Media: widest original kept (1600 / 2400 / 3200 / as uploaded), quality of the WebP and AVIF copies, remove location data from JPEGs, and require alt text (the editor's missing-alt check becomes an error). Applies to new uploads. `GET/PUT /api/admin/media-settings`, tracked in Settings history, Reset panel. The media library records the stored size.
 
