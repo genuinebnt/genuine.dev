@@ -420,6 +420,8 @@ html[data-motion="reduce"] {
 // The end-of-post subscribe prompt: a panel in the flow, never a popup.
 .nlp { display: grid; gap: 12px; }
 .nlp-t { margin: 0; color: var(--mut); font-size: 14px; }
+// What the email is (M88, board 15 `.mx2-sub .pv`).
+.nlp-pv { margin: 0; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); font: 400 12.5px/1.5 var(--sans); color: var(--dim); }
 .nlp-seg { justify-self: start; }
 .nlp-form { max-width: none; }
 .nlp-f { margin: 0; font: 500 12px var(--mono); color: var(--dim); a { color: var(--dim); &:hover { color: var(--fg); } } }
@@ -745,6 +747,8 @@ html.ambient:not([data-contrast="high"]) {
     &.l3 { padding-left: 20px; }
     &.read { color: var(--dim); &::before { background: var(--grn); } }
     &.on { background: var(--acc-bg); color: var(--fg); &::before { background: var(--acc); } }
+    small { margin-left: auto; padding-left: 10px; flex: none; font: 500 12px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
+    &.read small { color: var(--grn); }
   }
 }
 .rdl-sheet-seg { flex: none; width: 100%; margin-top: 10px; }
@@ -795,8 +799,8 @@ html.focus-mode.focus-para:has(.zen-bar) :is(.px-lede, .px-body > p, .prose > p)
   &.zcur { opacity: 1; }
 }
 html.focus-mode.hide-images:has(.zen-bar) :is(.px-body, .prose) :is(img, picture, figure, video) { display: none; }
-// Paper: warm page tokens over the reader's light variant.
-html[data-zen-page="paper"] {
+// Paper: warm page tokens over the reader's light variant. Sepia (M86, Aa > Page) is the same paper outside Zen.
+html:is([data-zen-page="paper"], [data-page-tone="sepia"]) {
   --bg: #f6f1e7; --panel: #fbf8f1; --raise: #efe8da; --line: #d9cfbd; --line2: #e7dfcf;
   --fg: #2a251d; --mut: #4a4236; --dim: #6e6455; --acc-base: #a8521c; --acc: var(--acc-base);
   --vio: #6d4c8f; --grn: #3f7a52; --bad: #a93a2e; --warn: #8d6a12; --fnc: #2d5f8a; --on-acc: #fbf8f1;

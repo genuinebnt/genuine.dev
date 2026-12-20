@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_READING_PREFS, codeLinesShown, codeWrapShown, parseReadingPrefs } from "./siteExtras";
 
+describe("page tone", () => {
+  it("defaults to the site's theme and keeps sepia when stored", () => {
+    expect(DEFAULT_READING_PREFS.pageTone).toBe("site");
+    expect(parseReadingPrefs(JSON.stringify({ pageTone: "sepia" })).pageTone).toBe("sepia");
+    expect(parseReadingPrefs(JSON.stringify({ pageTone: "neon" })).pageTone).toBe("site");
+  });
+});
+
 describe("parseReadingPrefs", () => {
   it("gives the defaults for nothing stored or an unreadable value", () => {
     expect(parseReadingPrefs(null)).toEqual(DEFAULT_READING_PREFS);

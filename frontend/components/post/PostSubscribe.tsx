@@ -34,8 +34,9 @@ function remember() {
 /**
  * The end-of-post subscribe prompt (docs/redesign `Post`): in the flow after the end bar, never a popup.
  * "Not now", or subscribing, hides it on this browser. It offers the digest only while the owner has one.
+ * A preview line says what the email is (M88): the next part of the series when this post has one, else what every email carries.
  */
-export function PostSubscribe() {
+export function PostSubscribe({ nextPart = null }: { nextPart?: { title: string } | null }) {
   const router = useRouter();
   const [visible, setVisible] = useState(false);
   const [offer, setOffer] = useState<DigestCadence | null>(null);
@@ -68,7 +69,7 @@ export function PostSubscribe() {
   return (
     <section className="ly-pn nlp" aria-label="Subscribe">
       <h5 className="ly-pnh">
-        <span>Get the next one</span>
+        <span>{nextPart ? "Get the next part by email" : "Get the next one"}</span>
         <button
           type="button"
           onClick={() => {
@@ -80,6 +81,7 @@ export function PostSubscribe() {
         </button>
       </h5>
       <p className="nlp-t">One email when a new post goes up. No tracking pixels, leave in one click.</p>
+      <p className="nlp-pv">{nextPart ? <>Next up: “{nextPart.title}”</> : "Each email: the post’s title, a short summary and one link."}</p>
       {offer && (
         <div className="k-seg nlp-seg" role="radiogroup" aria-label="How often">
           <button type="button" role="radio" aria-checked={!digest} className={digest ? "" : "on"} onClick={() => setDigest(false)}>

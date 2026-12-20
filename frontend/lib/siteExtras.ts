@@ -17,6 +17,8 @@ export type ReadingPrefs = {
   focusMode: boolean;
   /** Zen's page colour. `site` keeps the theme the reader already has. */
   zenPage: "site" | "night" | "paper" | "day";
+  /** The page colour while reading outside Zen. `sepia` is warm paper; it follows the reader on reading pages only. */
+  pageTone: (typeof PAGE_TONES)[number];
   /** Zen dims every paragraph but the one being read. */
   focusParagraph: boolean;
   /** Zen leaves images and figures out. */
@@ -49,6 +51,8 @@ export const FONT_FAMILIES = ["sans", "serif", "mono"] as const;
 export const LINE_SPACINGS = ["compact", "default", "relaxed"] as const;
 export const NOTE_PLACEMENTS = ["side", "hover", "end"] as const;
 export const ZEN_PAGES = ["site", "night", "paper", "day"] as const;
+/** The reading page's own colour outside Zen: the site's theme, or warm paper with brown ink (M86). */
+export const PAGE_TONES = ["site", "sepia"] as const;
 
 export const DEFAULT_READING_PREFS: ReadingPrefs = {
   proseWidth: "standard",
@@ -59,6 +63,7 @@ export const DEFAULT_READING_PREFS: ReadingPrefs = {
   ligatures: true,
   focusMode: false,
   zenPage: "site",
+  pageTone: "site",
   focusParagraph: true,
   hideImages: false,
   ambient: false,
@@ -89,6 +94,7 @@ export function parseReadingPrefs(raw: string | null): ReadingPrefs {
     ligatures: typeof stored.ligatures === "boolean" ? stored.ligatures : d.ligatures,
     focusMode: typeof stored.focusMode === "boolean" ? stored.focusMode : d.focusMode,
     zenPage: oneOf(ZEN_PAGES, stored.zenPage, d.zenPage),
+    pageTone: oneOf(PAGE_TONES, stored.pageTone, d.pageTone),
     focusParagraph: typeof stored.focusParagraph === "boolean" ? stored.focusParagraph : d.focusParagraph,
     hideImages: typeof stored.hideImages === "boolean" ? stored.hideImages : d.hideImages,
     ambient: typeof stored.ambient === "boolean" ? stored.ambient : d.ambient,
