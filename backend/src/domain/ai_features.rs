@@ -90,6 +90,21 @@ pub const DEFAULT_GUEST_PER_HOUR: u32 = 20;
 /// The highest hourly allowance the form accepts.
 pub const MAX_GUEST_PER_HOUR: u32 = 200;
 
+/// How long the assistant's action journal keeps what it needs to take a change back, in days.
+pub const DEFAULT_JOURNAL_KEEP_DAYS: u32 = 30;
+pub const MAX_JOURNAL_KEEP_DAYS: u32 = 365;
+/// How many changes to site settings the assistant may make in a day.
+pub const DEFAULT_SETTING_CHANGES_PER_DAY: u32 = 30;
+pub const MAX_SETTING_CHANGES_PER_DAY: u32 = 500;
+
+fn default_journal_keep_days() -> u32 {
+    DEFAULT_JOURNAL_KEEP_DAYS
+}
+
+fn default_setting_changes_per_day() -> u32 {
+    DEFAULT_SETTING_CHANGES_PER_DAY
+}
+
 fn default_guest_per_hour() -> u32 {
     DEFAULT_GUEST_PER_HOUR
 }
@@ -112,6 +127,16 @@ pub struct AiFeatures {
     /// How many questions one visitor may ask the guests' helper per hour (Settings → AI → Audiences).
     #[serde(default = "default_guest_per_hour")]
     pub guest_per_ip_per_hour: u32,
+    /// How many days a change the assistant made can be taken back. After that the journal keeps one summary line.
+    #[serde(default = "default_journal_keep_days")]
+    pub journal_keep_days: u32,
+    /// The most changes to site settings (theme, fonts, header, the checker's dictionary…) the assistant may make in a day.
+    #[serde(default = "default_setting_changes_per_day")]
+    pub setting_changes_per_day: u32,
+    /// "Turn on and tell me": a change to a site setting is made without the Allow card, and told in the What changed
+    /// list with Undo. Off by default. A run that has read what visitors wrote still asks first.
+    #[serde(default)]
+    pub settings_without_card: bool,
 }
 
 impl Default for AiFeatures {
@@ -122,6 +147,9 @@ impl Default for AiFeatures {
             monthly_cap_cents: default_cap_cents(),
             selection_only: true,
             guest_per_ip_per_hour: DEFAULT_GUEST_PER_HOUR,
+            journal_keep_days: DEFAULT_JOURNAL_KEEP_DAYS,
+            setting_changes_per_day: DEFAULT_SETTING_CHANGES_PER_DAY,
+            settings_without_card: false,
         }
     }
 }
@@ -156,6 +184,16 @@ impl AiFeatures {
         if !(1..=MAX_GUEST_PER_HOUR).contains(&self.guest_per_ip_per_hour) {
             return Err(DomainError::Validation(format!(
                 "guests may ask between 1 and {MAX_GUEST_PER_HOUR} questions an hour"
+            )));
+        }
+        if !(7..=MAX_JOURNAL_KEEP_DAYS).contains(&self.journal_keep_days) {
+            return Err(DomainError::Validation(format!(
+                "changes can be kept for between 7 and {MAX_JOURNAL_KEEP_DAYS} days"
+            )));
+        }
+        if !(1..=MAX_SETTING_CHANGES_PER_DAY).contains(&self.setting_changes_per_day) {
+            return Err(DomainError::Validation(format!(
+                "the assistant may make between 1 and {MAX_SETTING_CHANGES_PER_DAY} setting changes a day"
             )));
         }
         Ok(())
@@ -219,6 +257,33 @@ mod tests {
             assert!(features.validate().is_err(), "{hourly}");
         }
         assert!(AiFeatures::default().validate().is_ok());
+    }
+
+    #[test]
+    fn the_journal_and_setting_limits_must_be_real_numbers_and_default_sanely() {
+        let defaults = AiFeatures::default();
+        assert_eq!(defaults.journal_keep_days, 30);
+        assert!(!defaults.settings_without_card);
+        for keep in [6, MAX_JOURNAL_KEEP_DAYS + 1] {
+            assert!(
+                AiFeatures {
+                    journal_keep_days: keep,
+                    ..AiFeatures::default()
+                }
+                .validate()
+                .is_err()
+            );
+        }
+        for per_day in [0, MAX_SETTING_CHANGES_PER_DAY + 1] {
+            assert!(
+                AiFeatures {
+                    setting_changes_per_day: per_day,
+                    ..AiFeatures::default()
+                }
+                .validate()
+                .is_err()
+            );
+        }
     }
 
     #[test]

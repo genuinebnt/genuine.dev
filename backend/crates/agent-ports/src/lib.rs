@@ -107,6 +107,9 @@ pub struct ToolOutput {
     pub new_artifact: bool,
     /// If it made a proposal, a key for the text range it targeted.
     pub proposal_range: Option<u64>,
+    /// Whether the result carries text people outside wrote (a reader's comment). Once a run has one, a tool that asks only
+    /// when tainted asks.
+    pub outside_text: bool,
 }
 
 impl ToolOutput {
@@ -116,6 +119,15 @@ impl ToolOutput {
             content,
             new_artifact: false,
             proposal_range: None,
+            outside_text: false,
+        }
+    }
+
+    /// A result that carries text people outside wrote.
+    pub fn outside(content: Value) -> Self {
+        Self {
+            outside_text: true,
+            ..Self::content(content)
         }
     }
 }

@@ -14,10 +14,21 @@ use super::{check_ai_rate_limit, load};
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{AiMessage, AiRequest, Role, SiteSettingsRepository};
-use crate::domain::{AiAvailability, AiFeature, AiFeatures, DEFAULT_GUEST_PER_HOUR};
+use crate::domain::{
+    AiAvailability, AiFeature, AiFeatures, DEFAULT_GUEST_PER_HOUR, DEFAULT_JOURNAL_KEEP_DAYS,
+    DEFAULT_SETTING_CHANGES_PER_DAY,
+};
 
 fn default_guest_per_hour() -> u32 {
     DEFAULT_GUEST_PER_HOUR
+}
+
+fn default_journal_keep_days() -> u32 {
+    DEFAULT_JOURNAL_KEEP_DAYS
+}
+
+fn default_setting_changes_per_day() -> u32 {
+    DEFAULT_SETTING_CHANGES_PER_DAY
 }
 use crate::infra::ai;
 use crate::infra::ai_usage::{self, CallKind, UsageSummary};
@@ -40,6 +51,12 @@ pub struct AiFeaturesView {
     /// Older clients that do not send it keep the default.
     #[serde(default = "default_guest_per_hour")]
     guest_per_ip_per_hour: u32,
+    #[serde(default = "default_journal_keep_days")]
+    journal_keep_days: u32,
+    #[serde(default = "default_setting_changes_per_day")]
+    setting_changes_per_day: u32,
+    #[serde(default)]
+    settings_without_card: bool,
 }
 
 impl From<&AiFeatures> for AiFeaturesView {
@@ -55,6 +72,9 @@ impl From<&AiFeatures> for AiFeaturesView {
             monthly_cap_cents: settings.monthly_cap_cents,
             selection_only: settings.selection_only,
             guest_per_ip_per_hour: settings.guest_per_ip_per_hour,
+            journal_keep_days: settings.journal_keep_days,
+            setting_changes_per_day: settings.setting_changes_per_day,
+            settings_without_card: settings.settings_without_card,
         }
     }
 }
@@ -77,6 +97,9 @@ impl From<AiFeaturesView> for AiFeatures {
             monthly_cap_cents: view.monthly_cap_cents,
             selection_only: view.selection_only,
             guest_per_ip_per_hour: view.guest_per_ip_per_hour,
+            journal_keep_days: view.journal_keep_days,
+            setting_changes_per_day: view.setting_changes_per_day,
+            settings_without_card: view.settings_without_card,
         }
     }
 }

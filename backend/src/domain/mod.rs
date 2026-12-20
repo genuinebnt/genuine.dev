@@ -44,8 +44,9 @@ mod topic;
 mod wiki;
 
 pub use ai_features::{
-    AiAvailability, AiFeature, AiFeatures, AiRefusal, DEFAULT_GUEST_PER_HOUR, MAX_GUEST_PER_HOUR,
-    MAX_MONTHLY_CAP_CENTS,
+    AiAvailability, AiFeature, AiFeatures, AiRefusal, DEFAULT_GUEST_PER_HOUR,
+    DEFAULT_JOURNAL_KEEP_DAYS, DEFAULT_SETTING_CHANGES_PER_DAY, MAX_GUEST_PER_HOUR,
+    MAX_JOURNAL_KEEP_DAYS, MAX_MONTHLY_CAP_CENTS, MAX_SETTING_CHANGES_PER_DAY,
 };
 pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView, is_disallowed_ip};
 pub use analytics::{

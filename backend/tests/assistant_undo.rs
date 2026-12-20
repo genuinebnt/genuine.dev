@@ -1686,7 +1686,7 @@ impl AdminDispatch for Site {
 }
 
 fn setting_tool(site: &Arc<Site>, pool: &PgPool, name: &str) -> Arc<dyn agent_ports::Tool> {
-    settings_pack::tools(site.clone(), pool.clone())
+    settings_pack::tools(site.clone(), pool.clone(), false)
         .expect("tools")
         .into_iter()
         .find(|tool| tool.descriptor().name.as_str() == name)
@@ -1883,7 +1883,7 @@ async fn a_dictionary_word_and_a_checker_rule_are_changed_and_put_back_by_undo()
         off: Mutex::new(Vec::new()),
     });
     let run = Uuid::now_v7();
-    let tools = grammar_pack::tools(checker.clone(), pool.clone()).expect("tools");
+    let tools = grammar_pack::tools(checker.clone(), pool.clone(), false).expect("tools");
     let (add, remove, rule) = (&tools[0], &tools[1], &tools[2]);
 
     assert!(
@@ -1944,4 +1944,123 @@ async fn a_dictionary_word_and_a_checker_rule_are_changed_and_put_back_by_undo()
         vec!["Postgres".to_owned()]
     );
     assert!(checker.off.lock().expect("lock").is_empty());
+}
+
+async fn store_features(pool: &PgPool, features: Value) {
+    sqlx::query(
+        "insert into site_settings (key, value) values ('ai_features', $1)
+         on conflict (key) do update set value = excluded.value",
+    )
+    .bind(features)
+    .execute(pool)
+    .await
+    .expect("store the AI switches");
+}
+
+#[tokio::test]
+async fn an_old_change_is_shrunk_to_its_summary_and_can_no_longer_be_undone() {
+    let (pool, _keep) = fresh_database().await;
+    let site = Site::with(&[(
+        "/api/theme",
+        json!({ "theme": "genuine", "reader_families": ["genuine", "nord"], "accent_words": true }),
+    )]);
+    let run = Uuid::now_v7();
+    setting_tool(&site, &pool, "settings.set_theme")
+        .call(ctx(run), json!({ "theme": "nord" }))
+        .await
+        .expect("set");
+    let fresh = journal::for_run(&pool, run).await.expect("journal");
+    assert!(!journal::is_compacted(&fresh[0]));
+
+    // Nothing is older than a week yet, so nothing shrinks.
+    assert_eq!(journal::compact(&pool, 7).await.expect("compact"), 0);
+
+    sqlx::query("update action_journal set created_at = now() - interval '40 days'")
+        .execute(&pool)
+        .await
+        .expect("age it");
+    store_features(&pool, json!({ "journal_keep_days": 30 })).await;
+    let old = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Refused(why) = undo(&*site, &pool, &old[0]).await.expect("undo") else {
+        panic!("a change past the keep time is refused even before it is shrunk");
+    };
+    assert!(why.contains("30 days"), "{why}");
+    assert_eq!(
+        site.at("/api/theme")["theme"],
+        "nord",
+        "nothing was changed"
+    );
+
+    assert_eq!(journal::compact(&pool, 30).await.expect("compact"), 1);
+    let shrunk = journal::for_run(&pool, run).await.expect("journal");
+    assert!(journal::is_compacted(&shrunk[0]));
+    assert_eq!(
+        shrunk[0].tool, "settings.set_theme",
+        "the summary line stays"
+    );
+    assert_eq!(
+        journal::compact(&pool, 30).await.expect("compact"),
+        0,
+        "once is enough"
+    );
+    assert!(matches!(
+        undo(&*site, &pool, &shrunk[0]).await.expect("undo"),
+        Undo::Refused(_)
+    ));
+}
+
+#[tokio::test]
+async fn the_assistant_stops_at_the_days_limit_of_setting_changes_before_the_owner_is_asked() {
+    let (pool, _keep) = fresh_database().await;
+    let site = Site::with(&[(
+        "/api/theme",
+        json!({ "theme": "genuine", "reader_families": ["genuine", "nord"], "accent_words": true }),
+    )]);
+    store_features(&pool, json!({ "setting_changes_per_day": 2 })).await;
+    let run = Uuid::now_v7();
+    let theme = setting_tool(&site, &pool, "settings.set_theme");
+
+    theme
+        .call(ctx(run), json!({ "theme": "nord" }))
+        .await
+        .expect("first");
+    theme
+        .call(ctx(run), json!({ "theme": "genuine" }))
+        .await
+        .expect("second");
+    let refused = theme
+        .preflight(&json!({ "accent_words": false }))
+        .await
+        .expect_err("the third is over the limit");
+    assert!(refused.message.contains("limit"), "{}", refused.message);
+    assert!(
+        theme
+            .call(ctx(run), json!({ "accent_words": false }))
+            .await
+            .is_err()
+    );
+
+    // Taking a change back is not a new change, so the limit does not trap the owner.
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(_) = undo(&*site, &pool, &entries[1]).await.expect("undo") else {
+        panic!("undo works at the limit");
+    };
+}
+
+#[tokio::test]
+async fn preference_tools_ask_every_time_or_only_after_outside_text_when_the_owner_says_so() {
+    let (pool, _keep) = fresh_database().await;
+    let site = Site::with(&[]);
+    let asks = |without_card| {
+        settings_pack::tools(site.clone(), pool.clone(), without_card)
+            .expect("tools")
+            .into_iter()
+            .map(|tool| {
+                let descriptor = tool.descriptor();
+                (descriptor.requires_owner, descriptor.owner_when_tainted)
+            })
+            .collect::<Vec<_>>()
+    };
+    assert!(asks(false).iter().all(|&flags| flags == (true, false)));
+    assert!(asks(true).iter().all(|&flags| flags == (false, true)));
 }

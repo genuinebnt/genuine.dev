@@ -322,6 +322,30 @@ await step("assistant page: change the writing goal, Allow, Undo, Redo", async (
     present: async () => (await goal()) === target,
   });
 });
+await step("assistant page: with 'turn on and tell me' on, a setting is applied with no card and Undo takes it back", async () => {
+  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  const headers = { "content-type": "application/json", authorization: `Bearer ${login.token}` };
+  const features = await (await fetch(`${API}/api/admin/ai/features`, { headers })).json();
+  const put = (next) => fetch(`${API}/api/admin/ai/features`, { method: "PUT", headers, body: JSON.stringify(next) });
+  const goal = async () => (await ownerGet("/api/admin/writing/goal")).posts_per_month;
+  const was = await goal();
+  const target = was === 13 ? 14 : 13;
+  await put({ ...features, settings_without_card: true });
+  try {
+    await owner.goto(`${BASE}/admin/assistant`);
+    await owner.locator("textarea").first().fill(`Set my writing goal to ${target} posts a month. Use settings.set_writing_goal.`);
+    await owner.keyboard.press("Control+Enter");
+    await owner.locator(".ag-hs").first().waitFor({ timeout: 120_000 });
+    if (await owner.locator(".ag-prop").count()) throw new Error("the Allow card was shown with the switch on");
+    if ((await goal()) !== target) throw new Error("the change was not applied without the card");
+    await owner.locator(".ag-hs").getByRole("button", { name: "Undo" }).click();
+    await owner.locator(".ag-hs").getByRole("button", { name: "Redo" }).waitFor({ timeout: 30_000 });
+    if ((await goal()) !== was) throw new Error("Undo did not take it back");
+  } finally {
+    await put(features);
+    await fetch(`${API}/api/admin/writing/goal`, { method: "PUT", headers, body: JSON.stringify({ posts_per_month: was }) });
+  }
+});
 await step("assistant page: change the code font, Allow, Undo, Redo", async () => {
   const font = async () => (await (await fetch(`${API}/api/fonts`)).json()).code_font;
   const target = (await font()) === "jetbrains-mono" ? "fira-code" : "jetbrains-mono";

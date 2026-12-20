@@ -41,6 +41,7 @@ fn read_descriptor(
         output_cap_bytes: READ_OUTPUT_CAP_BYTES,
         idempotency: Idempotency::Natural,
         requires_owner: false,
+        owner_when_tainted: false,
     })
 }
 

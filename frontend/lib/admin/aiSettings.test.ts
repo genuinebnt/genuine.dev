@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCost, parseGuestPerHour } from "./aiSettings";
+import { formatCost, parseGuestPerHour, parseWholeIn } from "./aiSettings";
 
 describe("formatCost", () => {
   it("shows whole dollars without decimals and the rest to the cent", () => {
@@ -23,5 +23,17 @@ describe("parseGuestPerHour", () => {
 
   it("refuses zero, too many, decimals, signs and words", () => {
     for (const text of ["0", "201", "2.5", "-3", "+4", "", "many"]) expect(parseGuestPerHour(text)).toBeNull();
+  });
+});
+
+describe("parseWholeIn", () => {
+  it("takes a whole number inside the range the server accepts", () => {
+    expect(parseWholeIn(" 30 ", 7, 365)).toBe(30);
+    expect(parseWholeIn("7", 7, 365)).toBe(7);
+    expect(parseWholeIn("365", 7, 365)).toBe(365);
+  });
+
+  it("refuses what the server would refuse", () => {
+    for (const text of ["6", "366", "3.5", "-7", "", "a week"]) expect(parseWholeIn(text, 7, 365)).toBeNull();
   });
 });

@@ -242,6 +242,7 @@ pub fn tools(
             output_cap_bytes: OUTPUT_CAP_BYTES,
             idempotency: Idempotency::Keyed,
             requires_owner: true,
+            owner_when_tainted: false,
         })
     };
     let merge = descriptor(

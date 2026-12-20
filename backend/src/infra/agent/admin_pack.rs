@@ -179,7 +179,14 @@ impl Tool for Read {
             let uri = admin_ops::request_for(op, &args.params).map_err(invalid)?;
             let (status, body) = self.dispatch.get(uri).await.map_err(failed)?;
             match status {
-                200..=299 => Ok(ToolOutput::content(fit(body, OUTPUT_CAP_BYTES - 512))),
+                200..=299 => {
+                    let content = fit(body, OUTPUT_CAP_BYTES - 512);
+                    Ok(if op.returns_outside_text() {
+                        ToolOutput::outside(content)
+                    } else {
+                        ToolOutput::content(content)
+                    })
+                }
                 404 => Err(invalid(format!(
                     "{} found nothing for those parameters",
                     op.name
@@ -210,6 +217,7 @@ fn descriptor(
         output_cap_bytes: u32::try_from(OUTPUT_CAP_BYTES).unwrap_or(u32::MAX),
         idempotency: Idempotency::Natural,
         requires_owner: false,
+        owner_when_tainted: false,
     })
 }
 

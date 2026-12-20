@@ -117,7 +117,7 @@ impl Policy {
         if !input.budget_left {
             return Decision::Deny(DenyReason::BudgetExhausted);
         }
-        if tool.requires_owner {
+        if tool.requires_owner || (tool.owner_when_tainted && input.untrusted_context) {
             return Decision::NeedsOwner;
         }
         Decision::Allow
@@ -241,6 +241,21 @@ mod tests {
             policy.authorize(&request),
             Decision::Deny(DenyReason::RunNotActive)
         );
+    }
+
+    #[test]
+    fn a_tool_that_asks_only_when_tainted_is_allowed_until_untrusted_text_is_in() {
+        let mut tool = descriptor("set_theme", EffectClass::Propose, Site::Server);
+        tool.owner_when_tainted = true;
+        let policy = policy_allowing(&tool, &[EffectClass::Propose]);
+        let role = role();
+        assert_eq!(
+            policy.authorize(&input(&role, Some(&tool))),
+            Decision::Allow
+        );
+        let mut tainted = input(&role, Some(&tool));
+        tainted.untrusted_context = true;
+        assert_eq!(policy.authorize(&tainted), Decision::NeedsOwner);
     }
 
     #[test]

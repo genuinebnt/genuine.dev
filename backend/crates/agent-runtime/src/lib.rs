@@ -657,6 +657,7 @@ fn tool_event(
                 result_hash: hash_value(&output.content),
                 new_artifact: output.new_artifact,
                 proposal_range: output.proposal_range,
+                outside_text: output.outside_text,
             };
             let message = tool_message(call, output.content, false);
             (event_for(now_ms, call, outcome), vec![message])

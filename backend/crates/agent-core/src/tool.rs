@@ -66,6 +66,10 @@ pub struct ToolDescriptor {
     pub idempotency: Idempotency,
     /// Whether each call waits for the owner's yes before it runs.
     pub requires_owner: bool,
+    /// For a tool that needs no yes by itself: it needs one once the run has taken in text that people outside wrote
+    /// (a reader's comment, a guestbook note), so such text cannot steer it unseen.
+    #[serde(default)]
+    pub owner_when_tainted: bool,
 }
 
 /// Why a registry could not be built.
@@ -172,6 +176,7 @@ pub mod testing {
                 Idempotency::Keyed
             },
             requires_owner: false,
+            owner_when_tainted: false,
         }
     }
 }

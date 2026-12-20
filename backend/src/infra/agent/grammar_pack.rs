@@ -15,7 +15,7 @@ use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::Request;
 use super::undo::Reversal;
-use super::writes::{journal_change, send};
+use super::writes::{asks_words, journal_change, send, within_daily_limit};
 
 pub const ADD_WORD: &str = "grammar.add_word";
 pub const REMOVE_WORD: &str = "grammar.remove_word";
@@ -211,6 +211,7 @@ impl Tool for Change {
 
     fn preflight<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
         Box::pin(async move {
+            within_daily_limit(&self.pool).await?;
             plan(&*self.dispatch, self.descriptor.name.as_str(), args)
                 .await
                 .map(|_| ())
@@ -224,6 +225,7 @@ impl Tool for Change {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let tool = self.descriptor.name.as_str();
+            within_daily_limit(&self.pool).await?;
             let (item, was, wanted) = plan(&*self.dispatch, tool, &args).await?;
             send(
                 &*self.dispatch,
@@ -249,17 +251,23 @@ impl Tool for Change {
     }
 }
 
-fn descriptor(name: &str, description: &str, schema: Value) -> Result<ToolDescriptor, IdError> {
+fn descriptor(
+    name: &str,
+    description: &str,
+    schema: Value,
+    without_card: bool,
+) -> Result<ToolDescriptor, IdError> {
     Ok(ToolDescriptor {
         name: ToolName::new(name)?,
-        description: format!("{description} The owner sees it and must allow it."),
+        description: format!("{description} {}", asks_words(without_card)),
         input_schema: schema,
         effect: EffectClass::Propose,
         site: Site::Server,
         timeout_ms: TIMEOUT_MS,
         output_cap_bytes: OUTPUT_CAP_BYTES,
         idempotency: Idempotency::Keyed,
-        requires_owner: true,
+        requires_owner: !without_card,
+        owner_when_tainted: without_card,
     })
 }
 
@@ -267,6 +275,7 @@ fn descriptor(name: &str, description: &str, schema: Value) -> Result<ToolDescri
 pub fn tools(
     dispatch: Arc<dyn AdminDispatch>,
     pool: PgPool,
+    without_card: bool,
 ) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     let word = json!({
         "type": "object",
@@ -278,11 +287,13 @@ pub fn tools(
             ADD_WORD,
             "Proposes adding a word to the owner's dictionary, so the grammar checker stops marking it as a mistake.",
             word.clone(),
+            without_card,
         )?,
         descriptor(
             REMOVE_WORD,
             "Proposes removing a word from the owner's dictionary, so the checker marks it again.",
             word,
+            without_card,
         )?,
         descriptor(
             SET_RULE,
@@ -295,6 +306,7 @@ pub fn tools(
                 },
                 "required": ["rule", "enabled"]
             }),
+            without_card,
         )?,
     ]
     .into_iter()

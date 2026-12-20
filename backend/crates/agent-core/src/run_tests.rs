@@ -29,12 +29,15 @@ fn call(id: &str, name: &str, args: serde_json::Value) -> ToolCall {
 fn config_with(limits: Limits) -> Config {
     let mut ask = descriptor("ask_me", EffectClass::Propose, Site::Client);
     ask.requires_owner = true;
+    let mut settle = descriptor("settle", EffectClass::Propose, Site::Client);
+    settle.owner_when_tainted = true;
     let registry = Registry::build(
         [
             descriptor("get_draft", EffectClass::Read, Site::Client),
             descriptor("read_post", EffectClass::Read, Site::Server),
             descriptor("propose_edit", EffectClass::Propose, Site::Client),
             ask,
+            settle,
             descriptor("forbidden", EffectClass::Read, Site::Server),
         ],
         &["publish", "delete", "send", "deploy"],
@@ -44,7 +47,7 @@ fn config_with(limits: Limits) -> Config {
     let policy = Policy::new().with_role(
         role.clone(),
         RolePolicy {
-            allowed_tools: ["get_draft", "read_post", "propose_edit", "ask_me"]
+            allowed_tools: ["get_draft", "read_post", "propose_edit", "ask_me", "settle"]
                 .iter()
                 .map(|n| tool(n))
                 .collect(),
@@ -74,6 +77,16 @@ fn ok(result_hash: u64) -> ToolOutcome {
         result_hash,
         new_artifact: false,
         proposal_range: None,
+        outside_text: false,
+    }
+}
+
+fn ok_with_outside_text(result_hash: u64) -> ToolOutcome {
+    ToolOutcome::Ok {
+        result_hash,
+        new_artifact: false,
+        proposal_range: None,
+        outside_text: true,
     }
 }
 
@@ -209,6 +222,39 @@ fn a_tool_that_needs_the_owner_waits_for_a_yes() {
         }]
     );
     assert_eq!(approved.run.state, RunState::AwaitingClientTool);
+}
+
+#[test]
+fn a_tool_that_asks_only_when_tainted_runs_freely_until_outside_text_has_been_read() {
+    let cfg = config();
+    let clean = apply(
+        started(&cfg),
+        model(vec![call("c1", "settle", json!({}))]),
+        &cfg,
+    );
+    assert_eq!(
+        clean.run.state,
+        RunState::AwaitingClientTool,
+        "no card while the run is clean"
+    );
+
+    let read = apply(
+        started(&cfg),
+        model(vec![call("r1", "get_draft", json!({}))]),
+        &cfg,
+    );
+    let after_read = apply(read.run, result("r1", ok_with_outside_text(7)), &cfg);
+    assert!(after_read.run.outside_text);
+    let tainted = apply(
+        after_read.run,
+        model(vec![call("c2", "settle", json!({}))]),
+        &cfg,
+    );
+    assert_eq!(
+        tainted.run.state,
+        RunState::AwaitingOwner,
+        "the owner is asked once outside text is in"
+    );
 }
 
 #[test]
@@ -702,6 +748,7 @@ fn replaying_the_log_reproduces_the_live_run_and_its_effects() {
                 result_hash: 3,
                 new_artifact: true,
                 proposal_range: Some(11),
+                outside_text: false,
             },
         ),
         model(vec![]),

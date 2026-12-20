@@ -144,6 +144,9 @@ pub struct Run {
     pub nudged: bool,
     /// A nudge waiting for the next model call.
     pub nudge: Option<Nudge>,
+    /// Whether a tool result has brought in text that people outside wrote. From then on the run counts as untrusted.
+    #[serde(default)]
+    pub outside_text: bool,
 }
 
 /// An event that cannot happen in the run's current state.
@@ -192,6 +195,7 @@ impl Run {
             detector: Detector::new(),
             nudged: false,
             nudge: None,
+            outside_text: false,
         }
     }
 
@@ -346,7 +350,7 @@ pub fn step(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject>
                 let decision = config.policy.authorize(&PolicyInput {
                     role: &config.role,
                     tool: descriptor,
-                    untrusted_context: config.untrusted_context,
+                    untrusted_context: config.untrusted_context || run.outside_text,
                     budget_left: true,
                     run_active: true,
                 });
@@ -447,8 +451,10 @@ pub fn step(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject>
                     result_hash,
                     new_artifact,
                     proposal_range,
+                    outside_text,
                 } => {
                     run.consecutive_tool_errors = 0;
+                    run.outside_text |= *outside_text;
                     if let Some(pattern) = run.detector.observe_result(
                         &config.detectors,
                         *result_hash,

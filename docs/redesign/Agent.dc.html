@@ -1742,6 +1742,20 @@ let next = pack(ptr, tag.wrapping_add(1));</pre></div>
     <ul class="nt"><li>Turning Guests off hides the helper on the site at once. A visitor who is over a limit sees a plain message and the posts still read normally.</li><li>Section 15 of the settings map. Built as a panel on Settings → AI, next to the other switches.</li></ul>
   </section>
 
+  <section class="w2">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · Changes the assistant makes</div>
+    <h3>How long Undo lasts, how many changes a day, and whether it asks</h3>
+    <p class="why"><b>Every change the assistant makes is written to a journal you can Undo.</b> Three controls sit under the Audiences panel. Undo lasts 30 days by default (7 to 365); after that the old text is dropped and the line stays as a summary. The assistant stops after 30 setting changes in a day (1 to 500) and says so before it asks you. <b>“Turn on and tell me”</b> is off by default: with it on, theme, fonts, layout, navigation, profile, featured, topics, writing goal and dictionary changes apply at once and show in What changed with Undo, <b>unless the run has read text a stranger wrote</b> (a comment, a guestbook note), when the Allow card comes back.</p>
+    <div class="ly-pn ag-set">
+      <div class="ag-caps" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <div class="fld"><label for="jk-d">Keep Undo for (days)</label><input id="jk-d" class="inp mono" value="30"><span class="help">7 to 365. Older changes can no longer be taken back.</span></div>
+        <div class="fld"><label for="jk-n">Setting changes per day</label><input id="jk-n" class="inp mono" value="30"><span class="help">1 to 500. Taking a change back never counts.</span></div>
+      </div>
+      <div class="row"><div><b>Turn on and tell me</b><span class="d">Apply preference changes without the Allow card, and list them with Undo. Pages, posts and anything that publishes always ask.</span></div><span class="sw"><span class="tr0"></span></span></div>
+    </div>
+    <ul class="nt"><li>Plan §56 (journal, retention) and §60 T2 (per-day cap, “turn on and tell me”); the outside-text rule is the taint rule A6 in the review.</li><li>Owner decisions: the defaults are 30 days, 30 a day, switch off.</li></ul>
+  </section>
+
   <section class="w3">
     <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assistant · history</div>
     <h3>Conversations you can find again</h3>

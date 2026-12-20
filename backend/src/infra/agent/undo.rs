@@ -43,6 +43,14 @@ pub async fn undo(
     if entry.state != "applied" {
         return Ok(Undo::AlreadyUndone);
     }
+    let keep = crate::infra::ai_usage::load_features(pool)
+        .await
+        .journal_keep_days;
+    if journal::is_compacted(entry) || journal::is_expired(entry, keep) {
+        return Ok(Undo::Refused(format!(
+            "This change is more than {keep} days old, so it can't be undone any more. Nothing was changed"
+        )));
+    }
     let reversal = match entry.tool.as_str() {
         docs_pack::TOOL_NAME => docs_pack::reverse(dispatch, entry).await?,
         ideas_pack::ADD | ideas_pack::UPDATE => ideas_pack::reverse(dispatch, entry).await?,

@@ -82,6 +82,9 @@ pub enum ToolOutcome {
         new_artifact: bool,
         /// If the call made a proposal, a key for the text range it targeted.
         proposal_range: Option<u64>,
+        /// Whether the result carries text people outside wrote, which the run must not trust to steer a change.
+        #[serde(default)]
+        outside_text: bool,
     },
     /// The tool failed.
     Err {
