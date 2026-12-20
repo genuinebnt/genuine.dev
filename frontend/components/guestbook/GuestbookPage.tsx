@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { GuestbookNote } from "../../lib/guestbook";
 import { GuestbookForm } from "./GuestbookForm";
+import EmptyState from "../ui/EmptyState";
 
 /** "Say hello" (Community board): a short form, then the notes the owner has read and approved. */
 export function GuestbookPage({ notes }: { notes: GuestbookNote[] }) {
@@ -19,10 +20,7 @@ export function GuestbookPage({ notes }: { notes: GuestbookNote[] }) {
           <span className="rule" />
         </div>
         {notes.length === 0 ? (
-          <div className="k-empty">
-            <h4>No notes yet</h4>
-            <p>Be the first to say hello.</p>
-          </div>
+          <EmptyState title="No notes yet" text="Be the first to say hello." />
         ) : (
           <div className="ly-pn gb-list">
             {notes.map((note) => (

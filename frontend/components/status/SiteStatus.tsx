@@ -118,10 +118,7 @@ export function SiteStatus({ history, now }: { history: StatusHistory; now: numb
         <section className="ly-pn">
           <h5 className="ly-pnh"><span>Incidents</span><span className="ax-leg">last 90 days</span></h5>
           {history.incidents.length === 0 ? (
-            <div className="k-empty su-none">
-              <h4>No incidents</h4>
-              <p>The site has answered every check for the last 90 days.</p>
-            </div>
+            <EmptyState className="su-none" title="No incidents" text="The site has answered every check for the last 90 days." />
           ) : (
             history.incidents.map((incident) => (
               <div key={incident.started_at} className={incident.ended_at ? "su-inc" : "su-inc open"}>

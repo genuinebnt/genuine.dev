@@ -4,6 +4,7 @@ import type { PostItem } from "../../lib/api";
 import { tilDay, tilDetail } from "../../lib/til";
 import { deriveTopic } from "../../lib/topic";
 import { labelFor, type TopicLabel } from "../series/topicLabel";
+import EmptyState from "../ui/EmptyState";
 
 /** "Short notes, between posts" (Extras board): a dated feed of notes that don't need a full post. */
 export function TilPage({ notes, topics }: { notes: PostItem[]; topics: Record<string, TopicLabel> }) {
@@ -16,10 +17,7 @@ export function TilPage({ notes, topics }: { notes: PostItem[]; topics: Record<s
         </div>
         <h1>Short notes, between posts</h1>
         {notes.length === 0 ? (
-          <div className="k-empty">
-            <h4>No notes yet</h4>
-            <p>Small things learned along the way land here, without needing a full post.</p>
-          </div>
+          <EmptyState title="No notes yet" text="Small things learned along the way land here, without needing a full post." />
         ) : (
           <div className="ly-pn til-list">
             {notes.map((note) => {

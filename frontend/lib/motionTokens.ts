@@ -1,6 +1,6 @@
 /**
  * The motion tokens for script-driven motion (board 25, M174). `styles/_tokens.scss` holds the same
- * numbers as `--dur-fast`, `--dur` and `--dur-slow`; `motionTokens.test.ts` fails if the two drift.
+ * numbers as `--dur-fast`, `--dur`, `--dur-slow` and `--stagger`; `motionTokens.test.ts` fails if the two drift.
  */
 export const DURATION_MS = { fast: 120, base: 180, slow: 280 } as const;
 

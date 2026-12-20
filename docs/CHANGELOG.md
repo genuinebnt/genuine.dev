@@ -10,6 +10,14 @@ code changes both go here so the history is complete.
 ## 2026-12-20 — Calendar extras board 32 (M320–M339)
 - New board `Refresh32-Calendar-extras.dc.html` draws twenty Calendar ideas on top of the existing Calendar board: goal meter, week with hours, year view, ideas on the grid, quiet gaps, quick add, drag feedback with Undo, topic filter, newsletter days, a private calendar feed, keyboard navigation, hover preview, checks, list search, phone agenda, empty month, spread a series and push later posts back. Listed in `REFRESH-PLAN.md` (owner R40), `REFRESH.md` and `README.md`; `dc-files.js` rebuilt. No app code yet: each tile waits for keep, change or drop, except M320 and M322 which the Calendar board already draws.
 
+## 2026-12-20 — Leftover screens onto the shared parts, motion test and duration ratchet (M225, M226, M173, M174; ADR-152)
+- Thirteen places (Guestbook, Glossary, TIL, Newsletter archive, Changelog, Status, Discover and its four views, Graph, ⌘K), the Highlights panel and the code project's file area now render `EmptyState`; Comments shows skeleton bars while loading and an `EmptyState` when there are none (M249). Deleted `cp-empty`, `hl-empty` and `cm-empty` styling.
+- Header, reader bar, theme picker and the bell render `IconButton`; each gets the site tooltip and name from one `label`.
+- Home series cards use `StatusLabel` (Ongoing, Complete) in the board 3 size. Deleted the retired `.rd` pill on covers and the dead `.ct-row`/`.ct-red` (`npm run parity:legacy` is clean again).
+- Fixed: a second, older `.k-stag` rule won over the tokenised one, so staggered lists took 450 ms, had no eight-item limit and ignored Slow motion. `--stagger` is now a token and `.rail-row` uses it.
+- New `npm run motion` (M173): 60 and 120 Hz on a virtual clock, Slow motion ×5 and Reduce motion, in CI's parity job.
+- New `scripts/check-motion-durations.py`: CI fails an added raw duration in SCSS (M174).
+
 ## 2026-12-20 — Refresh lane F, part 12: Writing defaults (board 27, M213; ADR-150)
 - Settings → Writing defaults: the topic a new post starts in, a Markdown template for its body, and how long after the last keystroke an existing draft saves (2.5 / 5 / 10 s). Smart quotes and spellcheck language are listed as planned. `GET/PUT /api/admin/writing-defaults`, tracked in Settings history, with a Reset panel.
 - A multi-line settings field (`.set-area`) was drawn 30px tall because `.set-f .k-inp` out-ranked it; it now grows by its rows, on touch too.
