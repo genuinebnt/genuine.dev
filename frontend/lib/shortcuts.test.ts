@@ -11,6 +11,11 @@ const press = (key: string, extra: Partial<ShortcutInput> = {}): ShortcutInput =
 });
 
 describe("resolveShortcut", () => {
+  it("turns focus reading on with F as well as Z", () => {
+    expect(resolveShortcut(press("f"), null).action).toEqual({ kind: "toggle-zen" });
+    expect(resolveShortcut(press("z"), null).action).toEqual({ kind: "toggle-zen" });
+  });
+
   it("jumps with G then a letter inside the window", () => {
     const first = resolveShortcut(press("g"), null);
     expect(first.action).toBeNull();

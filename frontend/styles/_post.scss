@@ -77,15 +77,22 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   u { display: block; height: 100%; background: var(--c, var(--acc)); border-radius: 2px; }
 }
 // The rail bar is the link's ::after: touch screens give every link in a side rail a 44px ::before hit area (_a11y.scss).
+// M113: one marker slides along the rail to the section in view; it is positioned by `PostContents` (`--mk-y`), and only
+// after the first measure, so the page does not load with it sliding in from the top.
 .toc {
-  display: grid; gap: 1px; font-size: 13px;
+  position: relative; display: grid; gap: 1px; font-size: 13px;
+  .toc-mk {
+    position: absolute; left: -1px; top: 0; width: 4px; height: 18px; border-radius: 2px; background: var(--c, var(--acc)); opacity: 0; pointer-events: none;
+    transform: translateY(var(--mk-y, 0)); z-index: 1;
+  }
+  &[data-marker="on"] .toc-mk { opacity: 1; transition: transform var(--dur-slow) cubic-bezier(0.3, 0.8, 0.3, 1); }
   a {
     position: relative; display: block; padding: 6px 10px 6px 14px; border-radius: 6px; color: var(--dim);
     line-height: 1.35; text-decoration: none; transition: color 0.15s, background 0.15s;
     &::after { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; border-radius: 2px; background: var(--line2); }
     &:hover { color: var(--fg); background: var(--raise); }
     &.read { color: var(--mut); &::after { background: var(--grn); } }
-    &.on { color: var(--fg); font-weight: 600; background: color-mix(in oklab, var(--c, var(--acc)) 8%, transparent); &::after { background: var(--c, var(--acc)); } }
+    &.on { color: var(--fg); font-weight: 600; background: color-mix(in oklab, var(--c, var(--acc)) 8%, transparent); &::after { background: transparent; } }
     &.l3 { padding-left: 26px; font-size: 12.5px; }
   }
 }
@@ -126,6 +133,8 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   li { margin: 6px 0; }
   li::marker { color: var(--dim); }
   ul li::marker { content: "▪  "; color: var(--c, var(--acc)); font-size: 0.8em; }
+  // M148: a selection takes the topic's colour, like the progress bar, the anchors and the finish ring.
+  ::selection { background: color-mix(in oklab, var(--acc) 35%, transparent); color: var(--fg); }
   mark { background: color-mix(in oklab, var(--warn) 24%, transparent); color: var(--fg); padding: 0 2px; border-radius: 2px; }
   hr { border: 0; margin: 48px 0; height: 1px; background: var(--line2); }
   img { max-width: 100%; height: auto; border-radius: 8px; cursor: zoom-in; }
@@ -258,6 +267,12 @@ html[data-code-wrap="on"] { @include code-wrapped; }
 .k-mac { color: var(--mac); }
 .k-lt { color: var(--lt); }
 .k-com { color: var(--com); font-style: italic; }
+
+// M180: a table or diagram the column cannot hold is let out to the page frame's width (`lib/wideFiguresDom.ts` sets the offset and width).
+// It sits above the rails it passes over, so it needs its own background.
+.px :is(.tbl-x, .tableWrapper, .diagram-wrap, .pl).is-wide {
+  position: relative; z-index: 2; width: var(--wide-w); max-width: none; margin-left: var(--wide-ml); box-sizing: border-box; background: var(--bg);
+}
 
 // Tables and the other directive blocks, as the board draws them. The editor's own table wrapper is the published `.tbl-x`.
 .px :is(.tbl-x, .tableWrapper) {
@@ -674,22 +689,36 @@ html.ambient:not([data-contrast="high"]) {
 .ls-bar { height: 3px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); transition: width 0.3s var(--ease); } }
 .ls-say { border-radius: 6px; background: var(--acc-bg); box-shadow: 0 0 0 6px var(--acc-bg); transition: background 0.2s var(--ease), box-shadow 0.2s var(--ease); }
 
-// Hover previews (Extras board `.hc`): a page's card over a link to it.
+// Link previews and glossary cards (board 24, M143 and M144): one small raised card, `.mx8-card`.
+// The link card is a strip in the topic colour, the title and "RUST · 9 MIN · READ"; the glossary card is a
+// violet label, the definition and an open link. A phone opens them with a press or a tap.
 .hc {
-  position: fixed; z-index: 45; width: min(340px, calc(100vw - 16px)); padding: 14px; pointer-events: auto;
-  border: 1px solid color-mix(in oklab, var(--line) 80%, transparent); border-radius: 12px;
-  background: color-mix(in oklab, var(--panel) 82%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
-  box-shadow: 0 20px 44px -22px var(--shadow); animation: nt-in 0.25s var(--ease) both;
+  position: fixed; z-index: 45; width: 210px; max-width: calc(100vw - 16px); pointer-events: auto; box-sizing: border-box;
+  display: grid; gap: 4px; padding: 8px 10px; text-decoration: none; color: inherit;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--raise);
+  box-shadow: 0 14px 30px -16px var(--shadow); animation: nt-in var(--dur) var(--ease) both;
   font-family: var(--sans);
-  h5 { margin: 6px 0 0; font-size: 14.5px; font-weight: 700; line-height: 1.3; color: var(--fg); }
-  p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
-  .rdbar { --c: var(--acc); margin-top: 10px; }
+  &.hc-gl { width: 260px; }
+  b { font: 600 12.5px var(--sans); color: var(--fg); }
+  .hc-img { display: block; height: 28px; border-radius: 7px; background: linear-gradient(135deg, var(--c, var(--acc)), color-mix(in oklab, var(--c, var(--acc)) 40%, var(--raise))); }
+  .hc-meta { font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.02em; text-transform: uppercase; }
+  .k-status { font: 600 10px var(--mono); letter-spacing: 0.1em; }
+  .hc-k { font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--vio); }
+  .hc-def { font: 400 12px/1.45 var(--sans); color: var(--mut); }
+  .hc-open { font: 600 11.5px var(--sans); color: var(--acc); text-decoration: underline; text-underline-offset: 3px; }
 }
 
-// Glossary terms (Extras board): dotted where a defined term first appears; the card is `.hc`.
+// Numbered figures (M181): the caption is "FIGURE 3 · THE CAS LOOP" under the drawing; "Figure 3" in the text is `.fig-ref`.
+figure.diagram-wrap { margin-inline: 0; figcaption { margin-top: 10px; font: 500 10.5px var(--mono); letter-spacing: 0.02em; text-transform: uppercase; color: var(--dim); &[data-n]::before { content: "Figure " attr(data-n) " · "; } } }
+.px a.fig-ref { text-decoration: underline; text-decoration-color: var(--acc); }
+.hc-fig {
+  width: 220px;
+  .hc-dg { display: grid; place-items: center; padding: 6px; border-radius: 7px; background: var(--bg); border: 1px solid var(--line2); svg { max-width: 100%; max-height: 120px; height: auto; } }
+}
+// Glossary terms: dotted where a defined term first appears.
 .gl-term { border-bottom: 1px dotted var(--vio); color: var(--fg); cursor: help; }
-.hc .k-chips { margin-top: 8px; }
+// A held link opens its card instead of the system's link menu.
+.px a { -webkit-touch-callout: none; }
 
 // Highlights and notes (ReaderPlus board): the marks, the selection bubble, the note
 // and the pill's "My highlights" panel. Popovers take the board's glass.

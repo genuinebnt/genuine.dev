@@ -1,11 +1,15 @@
 "use client";
 
 import { SmoothFill } from "../SmoothFill";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import RollingNumber from "../ui/RollingNumber";
 import type { Heading } from "../../lib/api";
 import { minutesLeft, sectionStates, stepSection } from "../../lib/postOutline";
 import { isTyping } from "../../lib/shortcuts";
 import { useCurrentSection, useScrollProgress } from "../../lib/useReadingPosition";
+
+/** The marker is 18px tall (board 22), centred on the link it marks. */
+const MARKER_H = 18;
 
 function sectionUrl(id: string): string {
   return `${window.location.origin}${window.location.pathname}#${id}`;
@@ -48,6 +52,21 @@ export function PostContents({
     return () => window.removeEventListener("keydown", onKey);
   }, [current, headings]);
 
+  // The marker slides to the section in view (M113): its place is the link's, measured, so wrapped titles and levels fit.
+  const toc = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const nav = toc.current;
+    const link = nav?.querySelectorAll("a")[current];
+    if (!nav || !link) return;
+    const place = () => {
+      nav.style.setProperty("--mk-y", `${link.offsetTop + (link.offsetHeight - MARKER_H) / 2}px`);
+      nav.dataset.marker = "on";
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [current, headings]);
+
   const states = sectionStates(headings.length, current);
   const percent = Math.round(progress);
 
@@ -58,7 +77,7 @@ export function PostContents({
         <div className="t">
           <span>On this page</span>
           <b>
-            {percent}% · {minutesLeft(readingMin, progress)} min left
+            {percent}% · <RollingNumber value={minutesLeft(readingMin, progress)} countUp={false} /> min left
           </b>
         </div>
         <i>
@@ -67,7 +86,8 @@ export function PostContents({
       </div>
       )}
       {headings.length > 0 && (
-        <nav className="toc" aria-label="On this page">
+        <nav ref={toc} className="toc" aria-label="On this page">
+          <i className="toc-mk" aria-hidden="true" />
           {headings.map((h, i) => (
             <a
               key={h.id}

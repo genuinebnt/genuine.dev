@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import RollingNumber from "./RollingNumber";
+import RollingNumber from "../../ui/RollingNumber";
 import { useFlip, useHeldWhileHovered } from "./liveHooks";
 import { motionIsReduced } from "../../../lib/motion";
 import { isBusy } from "../../../lib/admin/liveMotion";
