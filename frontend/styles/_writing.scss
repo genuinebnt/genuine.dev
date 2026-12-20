@@ -108,8 +108,8 @@
 .wri-ph-h h1 { margin: 0; font: 800 30px/1.05 var(--sans); letter-spacing: -0.03em; color: var(--fg); em { font-style: normal; color: var(--acc); } }
 .wri-big {
   display: flex; gap: 18px; align-items: baseline;
-  span { font: 500 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
-  b { margin-inline-end: 5px; font: 800 22px var(--sans); letter-spacing: -0.02em; color: var(--fg); text-transform: none; }
+  span { font: 500 11px/26px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+  b { margin-inline-end: 5px; font: 800 22px/26px var(--sans); letter-spacing: -0.02em; color: var(--fg); text-transform: none; }
 }
 .wri-find.wri-find {
   position: relative; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px;
@@ -139,7 +139,7 @@
 .wri-mb { display: grid; gap: 8px; }
 .wri-mh {
   position: sticky; top: var(--nav-h); z-index: 2; display: flex; justify-content: space-between; align-items: baseline; padding: 6px 5px 4px; margin-inline: -3px;
-  background: var(--bg); font: 800 11.5px var(--mono); letter-spacing: 0.14em; color: var(--fg);
+  background: var(--bg); font: 800 11.5px/15px var(--mono); letter-spacing: 0.14em; color: var(--fg);
   span { font-weight: 600; letter-spacing: 0.04em; color: var(--dim); }
 }
 .wri-rows { display: grid; align-content: start; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel); overflow: hidden; }
@@ -147,14 +147,14 @@
   display: grid; gap: 6px; padding: 14px 14px 13px; border-top: 1px solid var(--line2); color: inherit; text-decoration: none;
   &:first-child { border-top: 0; }
   b { font: 800 16.5px/1.3 var(--sans); letter-spacing: -0.015em; color: var(--fg); }
-  .m { display: flex; gap: 9px; align-items: center; font: 600 11.5px var(--mono); color: var(--dim); .k { margin-inline-start: auto; } }
-  .m .k-tp { font: 500 11.5px var(--mono); }
+  .m { display: flex; gap: 9px; align-items: center; font: 600 11.5px/15px var(--mono); color: var(--dim); .k { margin-inline-start: auto; } }
+  .m .k-tp { font: 500 11.5px/15px var(--mono); }
   .pb { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--vio) var(--w), var(--line2) 0); }
 }
-.wri-showing { margin: 0; font: 500 11.5px var(--mono); color: var(--dim); }
+.wri-showing { margin: 0; font: 500 11.5px/15px var(--mono); color: var(--dim); }
 .wri-yr {
   display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel);
-  .h { display: flex; justify-content: space-between; font: 600 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+  .h { display: flex; justify-content: space-between; font: 600 11px/16px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
   .heat {
     --c: var(--grn); display: grid; grid-template-columns: repeat(26, minmax(0, 1fr)); gap: 3px;
     i { height: 22px; border-radius: 3px; background: var(--line2); }

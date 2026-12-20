@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 const STORAGE_KEY = "editor-folds";
 const listeners = new Set<() => void>();
@@ -37,11 +37,38 @@ export function useFold(id: string, startsOpen: boolean): [boolean, () => void] 
   return [open, toggle];
 }
 
-/** A collapsible group of fields in the inspector. `hint` stays visible when the fold is closed. */
-export function Fold({ id, title, hint, startsOpen = true, children }: { id: string; title: string; hint?: ReactNode; startsOpen?: boolean; children: ReactNode }) {
-  const [open, toggle] = useFold(id, startsOpen);
+/** Opens a fold for good, e.g. before a jump link focuses a field inside it. */
+export function openFold(id: string) {
+  const without = (JSON.parse(readClosed()) as string[]).filter((entry) => entry !== id && entry !== `+${id}`);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...without, `+${id}`]));
+  } catch {
+    // Storage blocked: the fold stays as it was.
+  }
+  listeners.forEach((listener) => listener());
+}
+
+export type FoldEntry = { id: string; title: string; keywords: string };
+
+/** The Document tab's search: what is typed, and where the folds say they exist so it can count and filter them. */
+export const FoldFilter = createContext<{ query: string; register: (entry: FoldEntry) => () => void }>({ query: "", register: () => () => {} });
+
+export function foldMatches(entry: FoldEntry, query: string): boolean {
+  const needle = query.trim().toLowerCase();
+  return !needle || `${entry.title} ${entry.keywords}`.toLowerCase().includes(needle);
+}
+
+/** A collapsible group of fields in the inspector. `hint` stays visible when the fold is closed; `keywords` are what the section search also finds it by. */
+export function Fold({ id, title, hint, keywords = "", startsOpen = true, children }: { id: string; title: string; hint?: ReactNode; keywords?: string; startsOpen?: boolean; children: ReactNode }) {
+  const [stored, toggle] = useFold(id, startsOpen);
+  const { query, register } = useContext(FoldFilter);
+  useEffect(() => register({ id, title, keywords }), [register, id, title, keywords]);
+  const searching = query.trim() !== "";
+  // A search shows the sections it finds, open, and nothing else.
+  if (searching && !foldMatches({ id, title, keywords }, query)) return null;
+  const open = stored || searching;
   return (
-    <section className={`ed-fold${open ? " open" : ""}`}>
+    <section className={`ed-fold${open ? " open" : ""}`} data-fold={id}>
       <button type="button" className="ed-fold-h" aria-expanded={open} onClick={toggle}>
         <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
           <path d="m4.5 3 3 3-3 3" />
