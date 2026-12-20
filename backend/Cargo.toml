@@ -119,15 +119,21 @@ testcontainers = "0.28"
 
 [profile.release]
 opt-level = "s"   # optimize for size; the workload is I/O-bound, not CPU-bound
-# Thin LTO with the default 16 codegen units: a code-only release rebuild took 25 s instead of
-# 88 s with fat LTO + 1 unit (measured 2026-11-01), for a 33 MB binary instead of 24 MB. Every
-# deploy waits on this build; the extra megabytes cost about a second of image pull.
-lto = "thin"
+# No cross-crate LTO. Every deploy waits on this build, and with thin LTO each of the four binaries re-ran the
+# optimiser over the whole app: 190 s in CI against about 75 s for the library alone and a second or two to link
+# each binary (measured 2026-12-20, cold deps, 4 cores: 6 m 09 s thin, 4 m 21 s off). The binary is 3 MB larger
+# (53 MB, 49 MB with thin LTO); the workload is I/O-bound, so the lost inlining across crates costs nothing visible.
+lto = false
 strip = true      # drop symbols — biggest single size win
 # panic stays "unwind" on purpose: a panicking request must not abort the server.
 
-# The editor's WASM build (`just render-wasm`): downloaded once per editor session, so size
-# matters more than build time.
+# Debug builds (and so tests and CI) keep file and line for our own code only: dependency debug info is most
+# of the target directory and the link time, and nobody steps through it. Panics still report file and line.
+[profile.dev]
+debug = "line-tables-only"
+[profile.dev.package."*"]
+debug = false
+
 # The AVIF encoder (upload pipeline) is the one CPU-heavy dependency: unoptimised it takes tens of seconds
 # per image in tests, and at "s" it is several times slower than at 3.
 [profile.dev.package.rav1e]
@@ -135,6 +141,8 @@ opt-level = 3
 [profile.release.package.rav1e]
 opt-level = 3
 
+# The editor's WASM build (`just render-wasm`): downloaded once per editor session, so size
+# matters more than build time.
 [profile.wasm]
 inherits = "release"
 lto = "fat"

@@ -35,7 +35,7 @@ async fn published_post(pool: &PgPool, slug: &str, series: Option<Uuid>) -> Uuid
 
 #[tokio::test]
 async fn a_neighbour_in_a_series_is_listed_when_the_post_asked_about_is_in_none() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let series = Uuid::now_v7();
     sqlx::query("insert into series (id, slug, name) values ($1, 'locks', 'Locks')")
         .bind(series)

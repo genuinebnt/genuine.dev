@@ -57,7 +57,7 @@ fn slug(value: &str) -> Slug {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn hiding_sample_content_keeps_the_owners_writing_and_showing_it_again_never_clashes() {
-    let (pool, _server) = fresh_database().await;
+    let pool = fresh_database().await;
     seed_control::apply_choice(&pool).await.unwrap();
     let sample_before = count(
         &pool,
@@ -188,7 +188,7 @@ async fn hiding_sample_content_keeps_the_owners_writing_and_showing_it_again_nev
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_backup_imported_into_an_empty_database_reproduces_the_original() {
-    let (source, _a) = fresh_database().await;
+    let source = fresh_database().await;
     let repo = PgContentRepository::new(source.clone());
     let published = Lifecycle::Published {
         at: OffsetDateTime::from_unix_timestamp(1_762_000_000).unwrap(),
@@ -246,7 +246,7 @@ async fn a_backup_imported_into_an_empty_database_reproduces_the_original() {
             .all(|path| !path.contains("secret") && !path.contains("token"))
     );
 
-    let (target, _b) = fresh_database().await;
+    let target = fresh_database().await;
     let preview = import::import(&target, &backup, false).await.unwrap();
     assert!(preview.restoring_into_empty);
     assert_eq!(preview.new_documents.len(), 3);
@@ -274,7 +274,7 @@ async fn a_backup_imported_into_an_empty_database_reproduces_the_original() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn importing_into_a_database_with_writing_never_overwrites_it() {
-    let (source, _a) = fresh_database().await;
+    let source = fresh_database().await;
     let published = Lifecycle::Published {
         at: OffsetDateTime::from_unix_timestamp(1_762_000_000).unwrap(),
     };
@@ -284,7 +284,7 @@ async fn importing_into_a_database_with_writing_never_overwrites_it() {
         .unwrap();
     let backup = export::snapshot(&source).await.unwrap();
 
-    let (target, _b) = fresh_database().await;
+    let target = fresh_database().await;
     let repo = PgContentRepository::new(target.clone());
     repo.upsert(&owner_post("shared", "written here since", published, None))
         .await
@@ -308,7 +308,7 @@ async fn importing_into_a_database_with_writing_never_overwrites_it() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn sample_posts_start_without_a_seeded_cover_and_an_owner_pick_survives_every_start() {
-    let (pool, _server) = fresh_database().await;
+    let pool = fresh_database().await;
     seed_control::apply_choice(&pool).await.unwrap();
     let covered = "select count(*) from documents \
                    where kind = 'post' and origin = 'seed' and metadata ? 'cover'";

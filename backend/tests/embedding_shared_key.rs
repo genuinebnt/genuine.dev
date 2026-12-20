@@ -24,7 +24,7 @@ async fn put(pool: &PgPool, key: &str, value: serde_json::Value) {
 
 #[tokio::test]
 async fn gemini_embeddings_borrow_the_chat_key_without_storing_it() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     put(
         &pool,
         "ai_settings",
@@ -47,7 +47,7 @@ async fn gemini_embeddings_borrow_the_chat_key_without_storing_it() {
 
 #[tokio::test]
 async fn an_embedding_key_of_its_own_wins_and_other_chat_providers_lend_nothing() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     put(
         &pool,
         "ai_settings",

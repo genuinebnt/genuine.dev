@@ -56,8 +56,8 @@ fn uploads_with(names: &[&str]) -> PathBuf {
     dir
 }
 
-async fn live_with_two_posts() -> (PgPool, Option<Box<dyn std::any::Any>>) {
-    let (live, server) = fresh_database().await;
+async fn live_with_two_posts() -> PgPool {
+    let live = fresh_database().await;
     let repo = PgContentRepository::new(live.clone());
     repo.upsert(&post(
         "with-image",
@@ -69,7 +69,7 @@ async fn live_with_two_posts() -> (PgPool, Option<Box<dyn std::any::Any>>) {
     repo.upsert(&post("a-draft", "unfinished", Lifecycle::Draft))
         .await
         .unwrap();
-    (live, server)
+    live
 }
 
 fn check<'a>(result: &'a DrillResult, name_part: &str) -> &'a DrillCheck {
@@ -89,7 +89,7 @@ async fn scratch_databases(live: &PgPool) -> i64 {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_faithful_backup_passes_every_check_and_leaves_no_scratch_database() {
-    let (live, _server) = live_with_two_posts().await;
+    let live = live_with_two_posts().await;
     let backup = export::snapshot(&live).await.unwrap();
     let uploads = uploads_with(&["diagram.png"]);
 
@@ -113,7 +113,7 @@ async fn a_faithful_backup_passes_every_check_and_leaves_no_scratch_database() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn an_image_missing_from_the_uploads_folder_fails_the_drill_by_name() {
-    let (live, _server) = live_with_two_posts().await;
+    let live = live_with_two_posts().await;
     let backup = export::snapshot(&live).await.unwrap();
 
     let result = content::drill_files(
@@ -133,7 +133,7 @@ async fn an_image_missing_from_the_uploads_folder_fails_the_drill_by_name() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_document_older_than_the_backup_but_absent_from_it_fails_the_drill() {
-    let (live, _server) = live_with_two_posts().await;
+    let live = live_with_two_posts().await;
     let mut backup: BTreeMap<String, Vec<u8>> = export::snapshot(&live).await.unwrap();
     backup.remove("content/posts/a-draft.md");
 
@@ -153,7 +153,7 @@ async fn a_document_older_than_the_backup_but_absent_from_it_fails_the_drill() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_dump_drill_is_queued_claimed_once_and_its_failure_raises_the_alert() {
-    let (live, _server) = fresh_database().await;
+    let live = fresh_database().await;
     let hub = NotificationHub::new();
 
     restore_drill::start(&live, &hub, "unused", Trigger::Manual)

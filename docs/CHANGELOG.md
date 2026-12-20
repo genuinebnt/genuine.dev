@@ -58,6 +58,12 @@ code changes both go here so the history is complete.
 - New tools that run through the composer: Define this term, Transition, Complexity note, Explain the command, Explain the regular expression, TL;DR. Ids of the old `/ai` actions changed (`draft` is now `draft-section`, and so on); nothing else stored them.
 - Why: the same actions lived in three places and the assistant could reach none of them; adding a tool should be one entry.
 
+## 2026-12-20 — CI, tests and deploy: faster (ADR-127)
+- Why: the owner wants lint, tests, deploy and development to be fast. Measured before: backend job 8 min (tests 4 m 47 s), backend image 5 min, a pull request's parity job 10 min (a cold 3 m 17 s Rust build every time).
+- Integration tests share one Postgres per test binary and clone a migrated template per test (`backend/tests/support`, `agent-store-postgres/tests`), instead of a container and 85 migrations per test; `repo_integration.rs` lost its private copy of that code. Those binaries: about 87 s to about 19 s. No test was removed or weakened: all of them pass unchanged against the shared server.
+- `ci.yml`: backend lint and tests, and frontend checks and build, are separate jobs; tests run against a pgvector service container; the Rust cache is saved only on master and shared with the parity job; the deploy job no longer sets up buildx.
+- Release profile: `lto = false`, so the four binaries link in seconds instead of each re-running the optimiser (binary 49 to 53 MB). Debug builds keep line tables for our crates only, now in `Cargo.toml`, not CI env vars.
+- `just test-backend` (dev Postgres, no container per run); `just ci-local` runs the backend and frontend halves side by side.
 ## 2026-12-20 — Assistant: hooks around the model call, run cassettes (C3, C5, C6)
 - Why: plan §62. A key pasted into a message went to the provider; there was no way to refuse a prompt or check an answer; a bad production run could not be reproduced without the provider.
 - `Hook::before_model` and `Hook::after_model` (`hooks.rs`), run by the driver around every model call; a refusal ends the run as `refused` with the reason in the log. The scrubber masks its secrets in the prompt and the answer too. Tests: a pasted key is masked in the request the model receives, a refusing hook means the model is never called, refusal beats revision in any order.

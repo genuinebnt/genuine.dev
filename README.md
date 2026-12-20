@@ -84,7 +84,8 @@ Production uses a **separate host `.env`** next to `docker-compose.prod.yml` (se
 | `just frontend-clean` | Clear the Next.js build cache (fixes HMR/500s) |
 | `just seed` | Insert missing seed documents (skips existing slugs) |
 | `just seed-refresh` | Re-render and upsert all seed documents |
-| `just ci-local` | Everything CI checks, locally: migration safety, fmt, clippy (workspace and WASM), backend tests, frontend lint, types, tests and build |
+| `just ci-local` | Everything CI checks, locally: migration safety, fmt, clippy (workspace and WASM), backend tests, frontend lint, types, tests and build; backend and frontend run side by side (`just ci-local-backend`, `just ci-local-frontend`) |
+| `just test-backend` | The backend tests against the dev Postgres (each test clones its own database from a migrated template, so no container starts per test) |
 | `just test-frontend` / `just lint-frontend` / `just build-frontend` | Frontend Vitest / ESLint / production build |
 | `just prod-deploy [sha]` | Deploy CI-built images (latest, or a commit to roll back to) via `deploy/deploy.sh` |
 | `just deploy-manual [sha]` | On the VM: build master's images there and deploy them, with no CI or registry (use when Actions can't run) |
