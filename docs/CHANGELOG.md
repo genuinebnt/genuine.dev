@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Review detectors for loose gaps and empty bands
+- `frontend/parity/review` gains `loose-gap` (a row far further from its neighbour than the rest are from each other) and `empty-band` (a box with a lot of empty floor under its content), with fixtures and two self-test cases (26 pass). Both are warnings, since a hero or a dialog can be airy on purpose. The owner pointed out components with big gaps between rows; this finds them in the built app and on the boards. Run on boards 12, 30 and 33 it raises a handful of findings, all of them real empty areas.
+
 ## 2026-12-20 — Refresh board 33: more components and states (M340–M358)
 - New board `Refresh33-More-components.dc.html` draws nineteen ideas the owner approved ("Ya"): browser colour that follows the page, Back closing the top sheet, phone landscape and the tablet tier, pull to refresh on live lists, reading fonts, one selection menu, Cite and copy as Markdown, balanced titles, container-query cards, the right keyboard per field, a Graph list view, a finished date picker, a site health board, a session that never eats a draft, a banner when a post is open elsewhere, a cover focal point and instant actions with a soft undo. Added to `REFRESH-PLAN.md` (R41) and the build map in `REFRESH.md`; no product code changes. Checked against master first: read aloud, saved posts, Surprise me, the pinch lightbox and read ahead already exist and are left out.
 
