@@ -3,6 +3,7 @@
 import { useEffect, useReducer, useRef, useState, type CSSProperties } from "react";
 import { adminReviewSection, adminReviewSections, type ReviewFinding, type ReviewKind, type ReviewSection } from "../../lib/admin/client";
 import { applyFinding, locate, ordered, runReview, sectionStart, type ReviewItem, type ReviewRun } from "../../lib/editor/review";
+import { createRewrite } from "./extensions/aiSuggestion";
 import type { EditorSession } from "./useEditorSession";
 
 const KIND_TITLE: Record<ReviewKind, string> = { directive: "Directives", code: "Code", fact: "Facts", wording: "Wording" };
@@ -101,13 +102,14 @@ export function ReviewCard({ session, onClose }: { session: EditorSession; onClo
     const replacement = item.finding.replacement;
     if (!match.source && replacement !== null) {
       editor.chain().focus().setTextSelection({ from: match.from, to: match.to }).scrollIntoView().run();
-      editor.commands.showRewrite({
-        from: match.from,
-        to: match.to,
-        content: replacement ? [{ type: "text", text: replacement }] : [],
-        text: replacement,
-        action: "Review",
-      });
+      editor.commands.showRewrites([
+        createRewrite(editor.state.doc, {
+          from: match.from,
+          to: match.to,
+          content: replacement ? [{ type: "text", text: replacement }] : [],
+          kind: "Review",
+        }),
+      ]);
     } else if (match.source) {
       editor.chain().focus().setNodeSelection(match.from).scrollIntoView().run();
     } else {

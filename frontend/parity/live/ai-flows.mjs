@@ -458,6 +458,84 @@ await step("assistant page: delete a draft, Allow, Undo brings it back as a draf
     await ownerCall("DELETE", `/api/admin/docs/${slug}`);
   }
 });
+const publicPost = async (path, body) => {
+  const res = await fetch(`${API}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(`POST ${path} answered ${res.status} (a public form is limited to a few a few minutes)`);
+  return res;
+};
+const notesOf = async () => (await ownerGet("/api/admin/guestbook")) ?? [];
+await step("assistant page: approve a guestbook note, Allow, Undo, Redo", async () => {
+  const name = `Visitor${Date.now() % 100000}`;
+  await publicPost("/api/guestbook", { name, email: "", body: "A note left for the live check", website: "" });
+  const note = async () => (await notesOf()).find((one) => one.name === name);
+  try {
+    await allowThenUndo({
+      ask: `Approve the guestbook note from ${name}. Use guestbook.approve; look the note up with admin.read guestbook.list first.`,
+      allowName: "Approve the note",
+      present: async () => (await note())?.approved === true,
+    });
+  } finally {
+    const found = await note();
+    if (found) await ownerCall("DELETE", `/api/admin/guestbook/${found.id}`);
+  }
+});
+await step("assistant page: delete a guestbook note, Allow, Undo, Redo", async () => {
+  const name = `Visitor${Date.now() % 100000}`;
+  await publicPost("/api/guestbook", { name, email: "", body: "Another note left for the live check", website: "" });
+  const note = async () => (await notesOf()).find((one) => one.name === name);
+  try {
+    await allowThenUndo({
+      ask: `Delete the guestbook note from ${name}. Use guestbook.delete; look the note up with admin.read guestbook.list first.`,
+      allowName: "Delete the note",
+      present: async () => !(await note()),
+    });
+  } finally {
+    const found = await note();
+    if (found) await ownerCall("DELETE", `/api/admin/guestbook/${found.id}`);
+  }
+});
+await step("assistant page: delete a comment, Allow, Undo, Redo", async () => {
+  const name = `Reader${Date.now() % 100000}`;
+  await publicPost(`/api/posts/${POST_SLUG}/comments`, { name, body: "A comment left for the live check", website: "" });
+  const comment = async () => ((await ownerGet("/api/admin/comments")) ?? []).find((one) => one.name === name);
+  try {
+    await allowThenUndo({
+      ask: `Delete the comment by ${name} on ${POST_SLUG}. Use comments.delete; look the comment up with admin.read comments.list first.`,
+      allowName: "Delete the comment",
+      present: async () => !(await comment()),
+    });
+  } finally {
+    const found = await comment();
+    if (found) await ownerCall("DELETE", `/api/admin/comments/${found.id}`);
+  }
+});
+await step("assistant page: remove a change note, Allow, Undo, Redo", async () => {
+  const note = `Live check note ${Date.now() % 100000}`;
+  const made = await (await ownerCall("POST", `/api/admin/docs/${POST_SLUG}/changes`, { note })).json();
+  const has = async () => ((await ownerGet(`/api/admin/docs/${POST_SLUG}/changes`)) ?? []).some((one) => one.id === made.id);
+  try {
+    await allowThenUndo({
+      ask: `Remove the change note "${note}" from my post ${POST_SLUG}. Use docs.remove_change_note; find its id with admin.read docs.changes first.`,
+      allowName: "Remove the note",
+      present: async () => !(await has()),
+    });
+  } finally {
+    await ownerCall("DELETE", `/api/admin/docs/${POST_SLUG}/changes/${made.id}`);
+  }
+});
+await step("assistant page: close a review link, Allow, Undo, Redo", async () => {
+  const made = await (await ownerCall("POST", `/api/admin/docs/${SLUG}/review-links`, { access: "read", expires: "1d" })).json();
+  const state = async () => (((await ownerGet(`/api/admin/docs/${SLUG}/review-links`)) ?? []).find((one) => one.token === made.token) ?? {}).state;
+  try {
+    await allowThenUndo({
+      ask: `Close the review link to my draft ${SLUG} that I opened a moment ago (created_at ${made.created_at}). Use reviews.revoke_link.`,
+      allowName: "Close the link",
+      present: async () => (await state()) === "revoked",
+    });
+  } finally {
+    await ownerCall("DELETE", `/api/admin/review-links/${made.token}`);
+  }
+});
 await step("assistant page: open a review link, Allow, Undo, Redo", async () => {
   const open = async () => ((await ownerGet(`/api/admin/docs/${SLUG}/review-links`)) ?? []).filter((link) => link.state === "open").length;
   const before = await open();

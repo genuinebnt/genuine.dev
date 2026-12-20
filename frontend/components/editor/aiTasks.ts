@@ -1,8 +1,11 @@
 "use client";
 
+import type { Node as ProseNode } from "@tiptap/pm/model";
 import type { CheckAction, EditableField } from "../../lib/editor/checks";
-import { diffWords, wordDelta } from "../../lib/editor/wordDiff";
-import type { AiAction } from "./FormatStrip";
+import { blockAtLine } from "../../lib/editor/blockLines";
+import { MAX_REWRITE_BLOCKS, rewriteTargets, type RewriteTarget } from "../../lib/editor/rewriteTargets";
+import { createRewrite, type Rewrite } from "./extensions/aiSuggestion";
+import { AI_ACTIONS, type AiAction } from "./FormatStrip";
 import type { EditorSession } from "./useEditorSession";
 
 /** Field ids the Document tab gives its inputs, so a check or a meta chip can focus one. */
@@ -108,7 +111,54 @@ export function runCheckAction(
     case "showLine":
       ui.showLine(action.line);
       return;
+    case "mendDirective":
+      mendDirectives(session, action.line);
+      return;
+    case "repairDirective":
+      if (!repairDirective(session, action.line, action.problem)) ui.showLine(action.line);
+      return;
   }
+}
+
+/**
+ * Applies the directive linter's deterministic fixes (all of them, or the one at `line`) to the draft. The text is
+ * replaced as one edit, so ⌘Z undoes the whole pass; what the linter cannot settle is reported, not touched.
+ */
+export function mendDirectives(session: EditorSession, line?: number) {
+  const { renderer, editor, layout } = session;
+  const before = session.markdown();
+  const mended = renderer.mendDirectives(before, line);
+  if (mended.mended === 0 || mended.markdown === before) {
+    session.notify({ icon: "✓", tone: "var(--dim)", text: "Nothing to fix by rule", detail: "the rest needs the assistant or you" });
+    return;
+  }
+  if (layout.view === "markdown") session.editMarkdown(mended.markdown);
+  else editor?.commands.setContent(renderer.parse(mended.markdown));
+  session.dispatchSave({ type: "edited" });
+  const left = mended.left.length;
+  session.notify({
+    icon: "✓",
+    tone: "var(--grn)",
+    text: `Fixed ${mended.mended} directive${mended.mended === 1 ? "" : "s"}`,
+    detail: left ? `${left} left for the assistant or you · ⌘Z undoes it` : "⌘Z undoes it",
+  });
+}
+
+/**
+ * Asks the assistant to repair the block a directive problem is in: the composer checks every answer with the
+ * renderer (three rounds at most) and shows it as a card, so nothing changes until Accept. False when the block
+ * cannot be found in the editor, and the caller shows the line instead.
+ */
+function repairDirective(session: EditorSession, line: number, problem: string): boolean {
+  const { editor, renderer } = session;
+  if (!editor) return false;
+  const block = blockAtLine(editor.state.doc, session.markdown(), line, (node) => renderer.serialize(editor.schema.topNodeType.create(null, node)));
+  if (!block) return false;
+  void session.composer.run(
+    `Repair this block so it renders with no problems. The renderer reports: "${problem}". Fix only its syntax and structure (directive names, arguments, required child blocks, closing fences); keep what it says.`,
+    { mode: "replace", ...block },
+  );
+  return true;
 }
 
 /** What each of the strip's AI actions asks for. */
@@ -119,42 +169,90 @@ const REWRITE_INSTRUCTIONS: Record<AiAction, string> = {
   "Fix tone": "Fix the tone of this text: plain, direct and friendly, no hype, no filler. Keep any Markdown in it. Answer with the new text only.",
 };
 
+/** The text of the blocks just above and below `pos`, so a one-block ask stays in the draft's voice without sending the draft. */
+function neighbours(doc: ProseNode, pos: number): { before: string; after: string } {
+  const index = doc.resolve(pos).index(0);
+  const text = (i: number) => (i >= 0 && i < doc.childCount ? doc.child(i).textContent.slice(0, NEIGHBOUR_CHARS) : "");
+  return { before: text(index - 1), after: text(index + 1) };
+}
+
+const NEIGHBOUR_CHARS = 600;
+/** Blocks asked about at once; the rate limit and the provider both prefer a few at a time. */
+const PARALLEL_BLOCKS = 3;
+
 /**
- * Asks for a rewrite of `from`–`to` and shows it in the text as a word-level diff. The range must
- * sit inside one paragraph: the answer replaces inline text, never whole blocks. `tweaks` are the
- * author's follow-ups ("shorter"); each asks again from the original text, not from the last answer.
+ * One block's proposal: asks about that block and its neighbours only (a small run), reads the answer as inline
+ * content and measures its diff. `tweaks` are the author's follow-ups; each asks again from the text now there.
  */
-export async function requestRewrite(
-  session: EditorSession,
-  action: AiAction,
-  from: number,
-  to: number,
-  tweaks: string[] = [],
-): Promise<void> {
+async function proposeRewrite(session: EditorSession, kind: AiAction, target: RewriteTarget, tweaks: string[]): Promise<Rewrite | null> {
+  const { editor } = session;
+  if (!editor) return null;
+  const { doc } = editor.state;
+  const original = doc.textBetween(target.from, target.to);
+  const instruction = tweaks.length ? `${REWRITE_INSTRUCTIONS[kind]} Also: ${tweaks.join("; ")}.` : REWRITE_INSTRUCTIONS[kind];
+  const answer = await session.ask(instruction, original, neighbours(doc, target.from));
+  if (!answer) return null;
+  const place = relocated(editor.state.doc, target, original);
+  return place ? createRewrite(editor.state.doc, { ...place, content: session.inlineFrom(answer), kind, tweaks }) : null;
+}
+
+/**
+ * Where `original` is now. Blocks taken or edited while the model wrote shift positions, so a range that no
+ * longer reads as it did is looked for as a whole block; if it is gone or ambiguous it is not rewritten.
+ */
+function relocated(doc: ProseNode, target: RewriteTarget, original: string): RewriteTarget | null {
+  if (target.to <= doc.content.size && doc.textBetween(target.from, target.to) === original) return target;
+  const matches: RewriteTarget[] = [];
+  doc.descendants((node, pos) => {
+    if (node.isTextblock && node.textContent === original) matches.push({ from: pos + 1, to: pos + node.nodeSize - 1 });
+    return !node.isTextblock;
+  });
+  return matches.length === 1 ? matches[0] : null;
+}
+
+/**
+ * Asks for a rewrite of every prose block the selection touches and shows each as its own word-level diff, as
+ * it arrives. A selection inside one block is rewritten as selected. Nothing changes until Accept.
+ */
+export async function requestRewrite(session: EditorSession, action: AiAction, from: number, to: number): Promise<void> {
   const { editor } = session;
   if (!editor || from >= to) return;
-  const { doc } = editor.state;
-  if (!doc.resolve(from).sameParent(doc.resolve(to))) {
-    session.notify({ icon: "✦", tone: "var(--warn)", text: "Select text inside one paragraph", detail: "a rewrite replaces words, not blocks" });
+  const { targets, tooMany } = rewriteTargets(editor.state.doc, from, to);
+  if (targets.length === 0) {
+    session.notify({ icon: "✦", tone: "var(--warn)", text: "Nothing to rewrite there", detail: "select some paragraph or heading text" });
     return;
   }
-  const original = doc.textBetween(from, to);
-  const instruction = tweaks.length ? `${REWRITE_INSTRUCTIONS[action]} Also: ${tweaks.join("; ")}.` : REWRITE_INSTRUCTIONS[action];
-  const answer = await session.ask(instruction, original);
-  if (!answer) return;
-  const content = session.inlineFrom(answer);
-  const text = content.map((part) => part.text ?? "").join("");
-  const ops = diffWords(original, text);
-  const delta = wordDelta(ops);
-  editor.commands.showRewrite({
-    from,
-    to,
-    content,
-    text,
-    ops,
-    request: { kind: action, tweaks },
-    action: `${action}${tweaks.length ? " · tweaked" : ""} · ${delta <= 0 ? "−" : "+"}${Math.abs(delta)} words`,
-  });
+  if (tooMany) session.notify({ icon: "✦", tone: "var(--warn)", text: `Rewriting the first ${MAX_REWRITE_BLOCKS} blocks`, detail: "select fewer to choose which" });
+  else if (targets.length > 1) session.notify({ icon: "✦", tone: "var(--vio)", text: `Rewriting ${targets.length} blocks`, detail: "each gets its own diff" });
+
+  let first = true;
+  let failure: unknown = null;
+  const queue = [...targets];
+  const worker = async () => {
+    for (let target = queue.shift(); target; target = queue.shift()) {
+      try {
+        const rewrite = await proposeRewrite(session, action, target, []);
+        if (!rewrite) continue;
+        if (first) editor.commands.showRewrites([rewrite]);
+        else editor.commands.putRewrite(rewrite);
+        first = false;
+      } catch (error) {
+        failure ??= error;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(PARALLEL_BLOCKS, targets.length) }, worker));
+  if (failure) throw failure;
+}
+
+/** Asks again for one block with one more instruction from the author ("shorter"), keeping the other blocks' proposals. */
+export async function tweakRewrite(session: EditorSession, rewrite: Rewrite, instruction: string): Promise<void> {
+  const { editor } = session;
+  if (!editor) return;
+  const kind = AI_ACTIONS.find((action) => action === rewrite.kind);
+  if (!kind) return;
+  const next = await proposeRewrite(session, kind, rewrite, [...rewrite.tweaks, instruction]);
+  if (next) editor.commands.putRewrite({ ...next, id: rewrite.id });
 }
 
 /** Grey text after the cursor continuing its paragraph, taken with Tab. */

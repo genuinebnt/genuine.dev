@@ -470,13 +470,14 @@ export function useEditorSession(initial: EditDoc) {
 
   // ── AI ──
   const ask = useCallback(
-    async (instruction: string, text: string): Promise<string> => {
+    async (instruction: string, text: string, around?: { before: string; after: string }): Promise<string> => {
       const { markdown: answer } = await adminAiCompose({
         instruction,
         selection: text,
-        before: "",
-        after: "",
-        document: markdown(),
+        before: around?.before ?? "",
+        after: around?.after ?? "",
+        // A block-level ask sees the block and its neighbours; the draft is sent only when no neighbours are given.
+        document: around ? "" : markdown(),
         meta: emptyMeta,
         text_only: true,
       });

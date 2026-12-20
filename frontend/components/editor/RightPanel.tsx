@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 import { toFix, type Check } from "../../lib/editor/checks";
 import type { RightTab } from "../../lib/editor/layout";
 import { AiTab } from "./AiTab";
+import { mendDirectives } from "./aiTasks";
 import { BlockTab } from "./BlockTab";
 import { DocumentTab } from "./DocumentTab";
 import { PanelGrip } from "./PanelGrip";
@@ -25,6 +26,7 @@ const SEVERITY_CLASS: Record<Check["severity"], string> = { error: "e", warning:
 export function ChecksTab({ session, onAction }: { session: EditorSession; onAction: (check: Check) => void }) {
   const { checks, stats, grammarOn, grammarIssues } = session;
   const blocking = toFix(checks);
+  const mendable = checks.filter((check) => check.action?.run.kind === "mendDirective").length;
   const notes = checks.length - blocking;
   // Each problem takes a share off a full bar; a clean document is the whole bar, in green.
   const ready = Math.max(8, 100 - blocking * 14 - notes * 4);
@@ -45,6 +47,14 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
           <SmoothFill percent={checks.length ? ready : 100} />
         </i>
       </div>
+      {mendable > 0 && (
+        <div className="k-ai-acts">
+          <button type="button" className="go" onClick={() => mendDirectives(session)}>
+            Fix {mendable} directive{mendable === 1 ? "" : "s"}
+          </button>
+          <span className="ag-cnt">by rule first; what is left goes to the assistant or to you</span>
+        </div>
+      )}
       {checks.map((check) => (
         <button key={check.id} type="button" className={`k-diag ed-diag ${SEVERITY_CLASS[check.severity]}`} disabled={!check.action} onClick={() => onAction(check)}>
           <i />

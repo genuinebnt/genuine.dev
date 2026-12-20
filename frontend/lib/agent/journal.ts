@@ -26,6 +26,12 @@ export type JournalSide = {
   lifecycle?: { status: string; scheduled_at: string | null };
   /** A deleted document as it was (`null` once it is gone). */
   document?: { slug: string; title: string; status: string } | null;
+  /** A guestbook note, a reader's comment, a change note and a review link, as moderation left them (`null` once gone). */
+  note?: { name: string; body: string; approved: boolean } | null;
+  comment?: { name: string; body: string; post_slug: string } | null;
+  review_link?: { slug: string; access: string; state: string } | null;
+  /** An upload removed from the media library, as it was (`null` once it is gone). */
+  media?: { url: string; original_name: string; mime: string; byte_size: number } | null;
 };
 export type SeriesFields = { name: string; description: string; status: string; planned_parts: string[]; outcomes: unknown[]; completion: string };
 export type IdeaFields = { title: string; topic: string | null; target_date: string | null; note: string | null };
@@ -196,7 +202,24 @@ function lifecycleLabel(root: JournalEntry): string {
   return `Moved ${root.target_id} back to a draft`;
 }
 
+function moderationLabel(root: JournalEntry): string {
+  switch (root.tool) {
+    case "guestbook.approve":
+      return `Approved the note from ${shorten(root.after.note?.name ?? "a visitor")}`;
+    case "guestbook.delete":
+      return `Deleted the note from ${shorten(root.before.note?.name ?? "a visitor")}: “${shorten(root.before.note?.body ?? "")}”`;
+    case "comments.delete":
+      return `Deleted ${shorten(root.before.comment?.name ?? "a reader")}’s comment on ${root.before.comment?.post_slug ?? "a post"}: “${shorten(root.before.comment?.body ?? "")}”`;
+    case "docs.remove_change_note":
+      return `Removed the change note “${shorten(root.before.change_note?.note ?? "")}” from ${root.before.change_note?.slug ?? "a post"}`;
+    default:
+      return `Closed the ${root.before.review_link?.access ?? "review"} link to ${root.before.review_link?.slug ?? "a draft"}`;
+  }
+}
+
 function labelFor(root: JournalEntry): string {
+  if (root.tool === "media.delete") return `Removed the file “${shorten(root.before.media?.original_name ?? root.target_id)}”`;
+  if (["guestbook.approve", "guestbook.delete", "comments.delete", "docs.remove_change_note", "reviews.revoke_link"].includes(root.tool)) return moderationLabel(root);
   if (root.tool === "docs.set_status" || root.tool === "docs.delete") return lifecycleLabel(root);
   if (root.tool.startsWith("grammar.")) return grammarLabel(root);
   if (root.tool.startsWith("settings.")) return settingLabel(root);

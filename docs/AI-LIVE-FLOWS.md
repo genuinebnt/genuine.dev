@@ -41,6 +41,8 @@ Nothing here runs in CI: it spends provider money. Record what was run in the PR
 - [x] Assistant page: change the writing goal, the code font and add a dictionary word; each Allow card is the press, Undo and Redo checked against the admin routes (2026-12-20)
 - [x] Assistant page: two changes in one run, Undo run takes both back (2026-12-20)
 - [x] Assistant page: delete a glossary term, schedule a draft, delete a draft; each Allow card is the press, Undo and Redo checked (2026-12-20)
+- [x] Assistant page: approve a guestbook note, delete a guestbook note, delete a comment, close a review link; Allow, Undo and Redo checked (2026-12-20; the free key needs spacing between steps)
+- [ ] Assistant page: remove a change note (step written; the free key was rate limited for 4 minutes when it ran, the same journal path is covered by `assistant_undo` and `moderation_restore`)
 - [x] Assistant page: with "turn on and tell me" on, a setting is applied with no card and Undo takes it back (2026-12-20; the settings panel has no sideways overflow at 390 px)
 - [x] Inbox: a change left waiting is listed and Accept applies it (2026-12-20)
 - [x] Assistant page: copy a post into a draft, turn an idea into a draft, start a series from a template; Allow, Undo (draft removed, idea back on the lane), Redo (2026-12-20)

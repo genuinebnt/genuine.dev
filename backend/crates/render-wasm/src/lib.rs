@@ -50,6 +50,8 @@ struct RenderOut<'a> {
     html: &'a str,
     reading_min: i32,
     diagnostics: &'a [Diagnostic],
+    /// The diagnostics sorted by what can be done about them, so the Checks tab can offer an honest button.
+    directives: Vec<render::lint::DirectiveIssue>,
     links: Vec<LinkOut<'a>>,
 }
 
@@ -130,6 +132,7 @@ pub unsafe extern "C" fn render(pointer: *mut u8, len: usize, capacity: usize) {
         html: &rendered.html,
         reading_min: rendered.reading_min,
         diagnostics: &rendered.diagnostics,
+        directives: render::lint::issues_from(&markdown, &rendered.diagnostics),
         links: rendered.links.iter().map(LinkOut::from).collect(),
     });
 }
@@ -188,6 +191,29 @@ pub unsafe extern "C" fn codebase_write(pointer: *mut u8, len: usize, capacity: 
     write_bytes(markdown.into_bytes());
 }
 
+/// `{markdown, line?}` → `{markdown, mended, left}`: the text with every deterministic directive mend
+/// applied (or only the one at `line`), and what is still wrong. A request that is not that JSON
+/// replies with nothing, which the host treats as a bug.
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mend_directives(pointer: *mut u8, len: usize, capacity: usize) {
+    #[derive(Deserialize)]
+    struct Request {
+        markdown: String,
+        line: Option<usize>,
+    }
+    let json = unsafe { take_input(pointer, len, capacity) };
+    match serde_json::from_str::<Request>(&json) {
+        Ok(request) => write_json(&render::lint::mend_directives(
+            &request.markdown,
+            request.line,
+        )),
+        Err(_) => write_bytes(Vec::new()),
+    }
+}
+
 fn write_json<T: Serialize + ?Sized>(value: &T) {
     write_bytes(serde_json::to_vec(value).unwrap_or_default());
 }
@@ -220,6 +246,17 @@ mod tests {
         assert_eq!(parsed["problems"], serde_json::json!([]));
         assert_eq!(parsed["project"]["entry"], "a.rs");
         assert_eq!(call(codebase_write, &parsed["project"].to_string()), BLOCK);
+    }
+
+    #[test]
+    fn a_mend_request_replies_with_the_mended_text() {
+        let request =
+            serde_json::json!({ "markdown": ":::callout info \"Hi\"\nBody.\n" }).to_string();
+        let reply: serde_json::Value =
+            serde_json::from_str(&call(mend_directives, &request)).unwrap();
+        assert_eq!(reply["markdown"], ":::callout info \"Hi\"\nBody.\n:::\n");
+        assert_eq!(reply["mended"], 1);
+        assert_eq!(call(mend_directives, "not json"), "");
     }
 
     #[test]

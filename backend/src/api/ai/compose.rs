@@ -236,13 +236,24 @@ async fn text_task(
 }
 
 /// What a plain-text task sends: the draft for context (unless the owner keeps it private), the
-/// instruction, and the material it works on.
+/// blocks just around the material when the caller sends those instead of the draft, the
+/// instruction, and the material itself.
 fn text_task_prompt(req: &ComposeReq, selection_only: bool) -> String {
     let mut user = String::new();
     if !selection_only && !req.document.trim().is_empty() {
         user.push_str("The document being edited (context only, do not repeat it back):\n---\n");
         user.push_str(super::fit_context(&req.document).trim());
         user.push_str("\n---\n\n");
+    }
+    if !selection_only {
+        for (label, text) in [("before", &req.before), ("after", &req.after)] {
+            if !text.trim().is_empty() {
+                user.push_str(&format!(
+                    "The text just {label} the material (context only, do not repeat it):\n---\n{}\n---\n\n",
+                    text.trim()
+                ));
+            }
+        }
     }
     user.push_str(&format!("Instruction: {}\n", req.instruction.trim()));
     if !req.selection.trim().is_empty() {
@@ -664,6 +675,24 @@ mod tests {
         let private = text_task_prompt(&req, true);
         assert!(!private.contains("Caches") && private.contains("Write alt text."));
         assert!(!TEXT_TASK_PROMPT.contains(":::"));
+    }
+
+    #[test]
+    fn a_text_task_on_one_block_sends_its_neighbours_unless_the_draft_is_private() {
+        let req = ComposeReq {
+            instruction: "Shorten this.".to_owned(),
+            selection: "The middle block.".to_owned(),
+            before: "The block above.".to_owned(),
+            after: "The block below.".to_owned(),
+            document: String::new(),
+            meta: DocMeta::default(),
+            text_only: true,
+        };
+        let open = text_task_prompt(&req, false);
+        assert!(open.contains("just before the material") && open.contains("The block above."));
+        assert!(open.contains("just after the material") && open.contains("The block below."));
+        let private = text_task_prompt(&req, true);
+        assert!(!private.contains("above") && !private.contains("below"));
     }
 
     #[test]

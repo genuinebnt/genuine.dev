@@ -62,11 +62,6 @@
     input { flex: 1; min-width: 0; height: 28px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); padding: 0 10px; font: 400 12.5px var(--sans); color: var(--fg); outline: 0; &:focus { border-color: var(--vio); } }
   }
 }
-// The rewrite card's Tweak row (board section 11): same field as the compose card's.
-.ed-ws .ed-aicard .tw {
-  display: flex; gap: 8px; align-items: center; margin-top: 8px;
-  input { flex: 1; min-width: 0; height: 28px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); padding: 0 10px; font: 400 12.5px var(--sans); color: var(--fg); outline: 0; &:focus { border-color: var(--vio); } }
-}
 // The Review card's list of findings (board section 37): the exact words struck through, what replaces them, and why.
 .ed-ws .ag-cardx .ag-rv {
   display: grid; gap: 8px;
@@ -87,12 +82,40 @@
     }
   }
 }
+// One proposed block (board section 11): its own card in the flow right after the block, so a run of blocks never covers the next.
+.ed-ws .ag-slot { margin-block: 6px 12px; }
+.ed-ws .ag-bk {
+  display: grid; gap: 8px; padding: 10px 12px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px;
+  background: color-mix(in oklab, var(--vio) 6%, var(--panel)); font-family: var(--sans);
+  .hd { display: flex; align-items: center; gap: 8px; font: 500 11px var(--mono); color: var(--dim); b { color: var(--fg); } .sp { flex: 1; } }
+  .tp {
+    font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; padding: 2px 8px; border-radius: 100px;
+    border: 1px solid color-mix(in oklab, var(--c) 40%, var(--line2)); color: var(--c);
+  }
+  // The board's Inline / Side by side switch is a fixed 260px, not the width of the column.
+  .k-seg { width: min(260px, 100%); justify-self: start; button { font: 600 12px var(--mono); height: 30px; padding: 0 12px; } }
+  .ag-df {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border: 1px solid var(--line2); border-radius: 12px; overflow: hidden; background: var(--panel);
+    > div { padding: 12px 14px; font-size: 13.5px; line-height: 1.65; color: var(--mut); display: grid; gap: 6px; align-content: start; }
+    > div + div { border-inline-start: 1px solid var(--line2); }
+    .lb { font: 600 10px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+    @media (max-width: 560px) { grid-template-columns: minmax(0, 1fr); > div + div { border-inline-start: 0; border-block-start: 1px solid var(--line2); } }
+  }
+  .ag-tw {
+    flex-wrap: wrap;
+    input { flex: 1 1 160px; min-width: 0; height: 28px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); padding: 0 10px; font: 400 12.5px var(--sans); color: var(--fg); outline: 0; &:focus { border-color: var(--vio); } }
+    kbd { font: 500 10.5px var(--mono); opacity: 0.7; margin-inline-start: 4px; }
+  }
+}
+.ed-ws .ag-cnt { font: 500 11px var(--mono); color: var(--dim); }
+// In side-by-side mode the text itself only shows which block the card is about.
+.ed-ws .ProseMirror .ai-target { background: color-mix(in oklab, var(--vio) 10%, transparent); border-radius: 3px; }
 @keyframes ag-sweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
 @media (prefers-reduced-motion: reduce) { .ed-ws .ag-cardx .bar u { animation: none; width: 100%; opacity: 0.5; } }
 
 // `.ed-ws button` resets border and padding with the same specificity as the kit's `.k-ai-acts button` and loads
 // later, so the kit's bordered AI buttons came out as bare text inside the editor. This puts them back.
-.ed-ws .k-ai-acts button, .ed-ws .ag-cardx .tw button, .ed-ws .ed-aicard .tw button {
+.ed-ws .k-ai-acts button, .ed-ws .ag-cardx .tw button {
   height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; font: 600 11.5px var(--sans); color: var(--fg);
   transition: border-color 0.15s, transform 0.15s var(--ease);
   &:hover:not(:disabled) { border-color: var(--vio); transform: translateY(-1px); }

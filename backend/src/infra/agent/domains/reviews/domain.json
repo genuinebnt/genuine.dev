@@ -15,6 +15,18 @@
       "bind": {
         "kind": "host"
       }
+    },
+    {
+      "name": "reviews.revoke_link",
+      "tier": "T3",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
     }
   ]
 }

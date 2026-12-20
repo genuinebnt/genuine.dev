@@ -618,6 +618,72 @@ pub async fn media_delete(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[derive(Deserialize)]
+pub struct MediaShelveBody {
+    url: String,
+}
+
+/// `POST /api/admin/media/shelve`: takes an upload out of the library and off the web like the delete route, but keeps
+/// the file on a shelf so [`media_unshelve`] can bring it back. The assistant's Undo relies on this; a shelf is purged once
+/// the journal can no longer undo it.
+pub async fn media_shelve(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(body): Json<MediaShelveBody>,
+) -> Result<StatusCode, ApiError> {
+    let storage = LocalDiskStorage::new(crate::config::upload_dir());
+    let media = PgMediaRepository::new(pool);
+    let Some(asset) = media.list().await?.into_iter().find(|a| a.url == body.url) else {
+        return Err(ApiError::NotFound);
+    };
+    storage.shelve(&body.url).await?;
+    if let Err(error) = media.delete(&body.url).await {
+        // A row that stays must not point at a file that is gone.
+        storage.unshelve(&body.url).await?;
+        return Err(error.into());
+    }
+    tracing::info!(url = %asset.url, "an upload was shelved");
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+pub struct MediaUnshelveBody {
+    url: String,
+    original_name: String,
+    mime: String,
+    byte_size: i64,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+}
+
+/// `POST /api/admin/media/unshelve`: puts a shelved upload and its library row back as they were.
+pub async fn media_unshelve(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(body): Json<MediaUnshelveBody>,
+) -> Result<StatusCode, ApiError> {
+    let storage = LocalDiskStorage::new(crate::config::upload_dir());
+    if !storage.unshelve(&body.url).await? {
+        return Err(ApiError::NotFound);
+    }
+    let media = PgMediaRepository::new(pool);
+    let restored = media
+        .restore(
+            &body.url,
+            &body.original_name,
+            &body.mime,
+            body.byte_size,
+            body.created_at,
+        )
+        .await?;
+    if !restored {
+        return Err(ApiError::Conflict(
+            "the library already has a file at that address".to_owned(),
+        ));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
 /// Identify a supported image from its leading bytes; `None` rejects the upload.
 fn sniff_image_extension(bytes: &[u8]) -> Option<&'static str> {
     if bytes.starts_with(&[0x89, 0x50, 0x4E, 0x47]) {
@@ -652,6 +718,9 @@ pub struct AdminCommentOut {
     date: String,
     post_slug: String,
     post_title: String,
+    /// The exact moment, so a removed comment can be put back at its place.
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
 }
 
 /// Every comment across all posts, newest first (JWT-guarded).
@@ -669,6 +738,7 @@ pub async fn list_comments(
             date: c.created_at.date().to_string(),
             post_slug: c.post_slug,
             post_title: c.post_title,
+            created_at: c.created_at,
         })
         .collect();
     Ok(Json(out))
@@ -682,6 +752,40 @@ pub async fn delete_comment(
 ) -> Result<StatusCode, ApiError> {
     PgCommentRepository::new(pool).delete(id).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+pub struct RestoreCommentIn {
+    id: Uuid,
+    post_slug: String,
+    name: String,
+    body: String,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+}
+
+/// Puts a deleted comment back under its post as it was. The Undo of deleting one; the page has no button for it.
+pub async fn restore_comment(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(comment): Json<RestoreCommentIn>,
+) -> Result<StatusCode, ApiError> {
+    match PgCommentRepository::new(pool)
+        .restore(
+            comment.id,
+            &comment.post_slug,
+            &comment.name,
+            &comment.body,
+            comment.created_at,
+        )
+        .await?
+    {
+        repo::CommentRestored::Done => Ok(StatusCode::NO_CONTENT),
+        repo::CommentRestored::AlreadyThere => Err(ApiError::Conflict(
+            "a comment with that id is there already".to_owned(),
+        )),
+        repo::CommentRestored::NoPost => Err(ApiError::NotFound),
+    }
 }
 
 #[cfg(test)]

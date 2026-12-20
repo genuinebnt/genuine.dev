@@ -240,6 +240,8 @@ fn api_routes() -> Router<AppState> {
             "/admin/media",
             get(admin::media_list).delete(admin::media_delete),
         )
+        .route("/admin/media/shelve", post(admin::media_shelve))
+        .route("/admin/media/unshelve", post(admin::media_unshelve))
         .route("/admin/theme", put(theme::put))
         .route("/admin/topics", put(topics::replace_all))
         .route("/admin/tags", get(topics::overview))
@@ -305,12 +307,22 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/review-links/{token}", delete(reviews::revoke_link))
         .route(
+            "/admin/review-links/{token}/reopen",
+            post(reviews::reopen_link),
+        )
+        .route(
             "/admin/docs/{slug}/changes",
             get(changes::list).post(changes::add),
         )
         .route("/admin/docs/{slug}/changes/{id}", delete(changes::remove))
+        .route("/admin/docs/{slug}/changes/restore", post(changes::restore))
         .route("/admin/guestbook", get(guestbook::list_for_owner))
         .route("/admin/guestbook/{id}/approve", post(guestbook::approve))
+        .route(
+            "/admin/guestbook/{id}/unapprove",
+            post(guestbook::unapprove),
+        )
+        .route("/admin/guestbook/restore", post(guestbook::restore))
         .route("/admin/guestbook/{id}", delete(guestbook::remove))
         .route("/admin/glossary", post(glossary::add))
         .route(
@@ -348,6 +360,7 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/comments", get(admin::list_comments))
         .route("/admin/comments/{id}", delete(admin::delete_comment))
+        .route("/admin/comments/restore", post(admin::restore_comment))
         .route("/admin/analytics/readers", get(analytics::readers))
         .route(
             "/admin/analytics/posts/{slug}",
