@@ -15,6 +15,7 @@ use crate::domain::analytics_rules::AnalyticsRules;
 use crate::domain::feed_settings::FeedSettings;
 use crate::domain::home_layout::HomeLayout;
 use crate::domain::owner_alerts::OwnerAlerts;
+use crate::domain::writing_defaults::WritingDefaults;
 use crate::domain::{DomainError, SiteReading};
 use crate::infra::cache::SharedSiteSettingsRepo;
 
@@ -46,6 +47,14 @@ impl SiteBlob for AnalyticsRules {
 
 impl SiteBlob for FeedSettings {
     const KEY: &'static str = FeedSettings::SETTINGS_KEY;
+}
+
+impl SiteBlob for WritingDefaults {
+    const KEY: &'static str = WritingDefaults::SETTINGS_KEY;
+
+    fn validate(&self) -> Result<(), DomainError> {
+        WritingDefaults::validate(self)
+    }
 }
 
 impl SiteBlob for OwnerAlerts {

@@ -49,6 +49,7 @@ mod text_diff;
 mod theme;
 mod topic;
 mod wiki;
+pub mod writing_defaults;
 
 pub use ai_features::{
     AiAvailability, AiFeature, AiFeatures, AiRefusal, DEFAULT_GUEST_PER_HOUR,

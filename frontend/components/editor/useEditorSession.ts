@@ -38,6 +38,7 @@ import { loadedRenderer, type Rendered } from "../../lib/editor/renderWasm";
 import { INITIAL_SAVE_STATE, hasUnsavedChanges, saveReducer, type SaveState } from "../../lib/editor/saveState";
 import { lifecycleRequest, type DocStatus } from "../../lib/lifecycle";
 import { publicDocPath } from "../../lib/cmsPages";
+import { autosaveMs, fetchWritingDefaults } from "../../lib/writingDefaults";
 import { clearEditorAutosave, readEditorAutosave, writeEditorAutosave, type EditorAutosavePayload } from "../../lib/siteExtras";
 import { fetchTopics, type Topic } from "../../lib/topic";
 import type { SeriesRecord } from "../../lib/series";
@@ -72,6 +73,7 @@ const emptyMeta = { title: "", summary: "", tags: [] as string[], kind: "", seri
 
 const draftAsContext = (doc: { title: string; body: string }) => `Title: ${doc.title}\n\n${doc.body}`;
 
+/** Until the owner's Writing defaults arrive, or when they cannot be read. */
 const AUTOSAVE_DELAY_MS = 2500;
 const LOCAL_AUTOSAVE_MS = 8000;
 const RENDER_DELAY_MS = 300;
@@ -372,11 +374,18 @@ export function useEditorSession(initial: EditDoc) {
   // slug comes from the title, and half a title makes a poor slug), and a live or scheduled one
   // waits for Update, because saving it changes what readers get.
   const autosaves = Boolean(initial.slug) && fields.status === "draft";
+  const [autosaveDelay, setAutosaveDelay] = useState(AUTOSAVE_DELAY_MS);
+  useEffect(() => {
+    void fetchWritingDefaults().then(
+      (defaults) => setAutosaveDelay(autosaveMs(defaults.autosave)),
+      () => undefined,
+    );
+  }, []);
   useEffect(() => {
     if (!autosaves || save.kind !== "dirty") return;
-    const timer = window.setTimeout(() => void persist(), AUTOSAVE_DELAY_MS);
+    const timer = window.setTimeout(() => void persist(), autosaveDelay);
     return () => window.clearTimeout(timer);
-  }, [autosaves, save, persist]);
+  }, [autosaves, save, persist, autosaveDelay]);
 
   // A local copy every few seconds while changed, for the "unsaved changes" restore.
   useEffect(() => {

@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Refresh lane F, part 12: Writing defaults (board 27, M213; ADR-150)
+- Settings → Writing defaults: the topic a new post starts in, a Markdown template for its body, and how long after the last keystroke an existing draft saves (2.5 / 5 / 10 s). Smart quotes and spellcheck language are listed as planned. `GET/PUT /api/admin/writing-defaults`, tracked in Settings history, with a Reset panel.
+- A multi-line settings field (`.set-area`) was drawn 30px tall because `.set-f .k-inp` out-ranked it; it now grows by its rows, on touch too.
+
 ## 2026-12-20 — Refresh lane F, part 11: Settings history with Undo (board 27, M218; ADR-149)
 - Settings → Settings history lists the recent changes to the owner's settings (which setting, what changed as `field: old → new`, when, who) and offers Undo on the newest change to each. Migration 0091 `settings_history`; the settings repository writes the row in the save's transaction; `GET /api/admin/settings/history`, `POST /api/admin/settings/history/{id}/undo`. Credentials are never tracked.
 
