@@ -137,6 +137,18 @@ export function describeCall(call: ToolCall): CallDescription {
       refuse: "Leave it",
     };
   }
+  if (call.tool === "reviews.resolve_comment") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const resolving = args.resolved !== false;
+    const slug = typeof args.slug === "string" ? args.slug : "";
+    return { title: resolving ? "Resolve a review comment" : "Reopen a review comment", detail: slug ? `Draft: ${slug}` : undefined, allow: resolving ? "Resolve it" : "Reopen it", refuse: "Leave it" };
+  }
+  if (call.tool === "sample.set_shown") {
+    const hiding = (call.args as { shown?: unknown } | undefined)?.shown === false;
+    return hiding
+      ? { title: "Hide the sample content", detail: "The demo posts, wiki pages and activity leave the site; your own documents stay. Undo shows them again.", allow: "Hide the samples", refuse: "Keep them" }
+      : { title: "Show the sample content", detail: "The demo posts, wiki pages and activity come back on the site. Undo hides them again.", allow: "Show the samples", refuse: "Keep them hidden" };
+  }
   if (call.tool === "library.save_view") {
     const args = (call.args ?? {}) as Record<string, unknown>;
     const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");

@@ -28,14 +28,14 @@ use super::dir_files::DirFiles;
 use super::router_port::{LateRouter, RouterPort};
 use super::{
     docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack, media_pack,
-    moderation_pack, notes_pack, redirects_pack, removals_pack, reviews_pack, series_pack,
-    settings_pack, social_pack, tags_pack, views_pack,
+    moderation_pack, notes_pack, redirects_pack, removals_pack, resolve_pack, reviews_pack,
+    sample_pack, series_pack, settings_pack, social_pack, tags_pack, views_pack,
 };
 use super::{memory_pack, site_pack};
 use crate::error::AppError;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 17] = [
+const BUILT_IN: [&str; 18] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -51,6 +51,7 @@ const BUILT_IN: [&str; 17] = [
     include_str!("domains/comments/domain.json"),
     include_str!("domains/media/domain.json"),
     include_str!("domains/library/domain.json"),
+    include_str!("domains/sample/domain.json"),
     include_str!("domains/admin/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
@@ -507,8 +508,12 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let grammar = grammar_pack::tools(port.clone(), pool.clone(), settings_without_card)
         .map_err(|error| config_error("tools", error))?;
-    let views = views_pack::tools(port.clone(), pool.clone())
+    let mut views = views_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
+    views.extend(
+        resolve_pack::tools(port.clone(), pool.clone())
+            .map_err(|error| config_error("tools", error))?,
+    );
     let mut hard = lifecycle_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
     hard.extend(
@@ -521,6 +526,10 @@ fn host_bindings(
     );
     hard.extend(
         media_pack::tools(port.clone(), pool.clone())
+            .map_err(|error| config_error("tools", error))?,
+    );
+    hard.extend(
+        sample_pack::tools(port.clone(), pool.clone())
             .map_err(|error| config_error("tools", error))?,
     );
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
@@ -657,7 +666,9 @@ mod tests {
                 "redirects.delete",
                 "redirects.set",
                 "reviews.create_link",
+                "reviews.resolve_comment",
                 "reviews.revoke_link",
+                "sample.set_shown",
                 "series.create",
                 "series.delete",
                 "series.from_template",
@@ -691,7 +702,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 47);
+        assert_eq!(registered(&admin).len(), 49);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 

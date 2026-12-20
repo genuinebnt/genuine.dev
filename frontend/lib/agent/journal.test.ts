@@ -233,6 +233,15 @@ describe("saved views", () => {
   });
 });
 
+describe("review comments and sample content", () => {
+  it("names what changed without the comment's words", () => {
+    const base = row("a", null, "", "");
+    const resolved = { ...base, tool: "reviews.resolve_comment", target_id: "c", before: { review_comment: { slug: "wal", resolved: false } }, after: { review_comment: { slug: "wal", resolved: true } } };
+    const hidden = { ...base, id: "b", tool: "sample.set_shown", target_id: "content", before: { sample: { shown: true } }, after: { sample: { shown: false } } };
+    expect(changesOf([resolved, hidden]).map((change) => change.label)).toEqual(["Resolved a review comment on wal", "Hid the sample content"]);
+  });
+});
+
 describe("media", () => {
   const entry = (tool: string, before: JournalEntry["before"], after: JournalEntry["after"]): JournalEntry => ({
     id: "o",

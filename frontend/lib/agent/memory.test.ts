@@ -146,3 +146,19 @@ describe("describeCall for a saved view", () => {
     expect(card.detail).toBe("Name: Stale drafts\nStatus: draft\nSort: updated");
   });
 });
+
+describe("describeCall for review comments and sample content", () => {
+  const call = (tool: string, args: Record<string, unknown>) => describeCall({ id: "c1", tool, args } as Parameters<typeof describeCall>[0]);
+
+  it("says whether a comment is resolved or opened again", () => {
+    expect(call("reviews.resolve_comment", { slug: "wal", id: "c" })).toMatchObject({ title: "Resolve a review comment", allow: "Resolve it" });
+    expect(call("reviews.resolve_comment", { slug: "wal", id: "c", resolved: false })).toMatchObject({ allow: "Reopen it" });
+  });
+
+  it("says what hiding the samples leaves", () => {
+    const hide = call("sample.set_shown", { shown: false });
+    expect(hide.allow).toBe("Hide the samples");
+    expect(hide.detail).toContain("your own documents stay");
+    expect(call("sample.set_shown", { shown: true }).allow).toBe("Show the samples");
+  });
+});

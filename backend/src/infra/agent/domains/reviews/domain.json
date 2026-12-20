@@ -27,6 +27,18 @@
       "bind": {
         "kind": "host"
       }
+    },
+    {
+      "name": "reviews.resolve_comment",
+      "tier": "T2",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
     }
   ]
 }
