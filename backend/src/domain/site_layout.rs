@@ -81,6 +81,17 @@ mod tests {
     }
 
     #[test]
+    fn right_only_post_rails_round_trip_as_kebab_case() {
+        let layout = SiteLayout {
+            post_rails: PostRails::Right,
+            ..SiteLayout::default()
+        };
+        let json = serde_json::to_value(&layout).unwrap();
+        assert_eq!(json["post_rails"], "right");
+        assert_eq!(serde_json::from_value::<SiteLayout>(json).unwrap(), layout);
+    }
+
+    #[test]
     fn rejects_a_reading_column_wider_than_the_range() {
         let layout = SiteLayout {
             reading_column: 1200,
