@@ -249,7 +249,7 @@ function YourReading({ history, now }: { history: ReaderState["history"]; now: D
 }
 
 /** Minutes, read state, kind and sort in one sheet: the controls the desktop bar spreads over two rows. */
-function FilterSheet({ query, shown, onFilter, onClose }: { query: WritingQuery; shown: number; onFilter: (patch: Partial<WritingQuery>) => void; onClose: () => void }) {
+export function FilterSheet({ query, shown, onFilter, onClose }: { query: WritingQuery; shown: number; onFilter: (patch: Partial<WritingQuery>) => void; onClose: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   useEffect(() => {

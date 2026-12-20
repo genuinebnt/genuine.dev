@@ -78,6 +78,12 @@ code changes both go here so the history is complete.
 - Reading hours outlines the current hour and pulses it when a view lands in it (M243).
 - Hover is calm: a number or chart under the pointer is held until the pointer leaves, touch is ignored (M244–M245, `useHeldWhileHovered`).
 - All of it honours reduced motion. Board 27's live tiles are motion, not stills, so there is no pixel spec; `parity/refresh/live-analytics.mjs` sends three views and checks the dot, feed, roll and "+n".
+## 2026-12-20 — Refresh lane A, part 3b: the Articles page on a desktop (board 4)
+- `/writing` on a desktop is board 4: "All articles." at 38px with "25 posts · 9 read · newest first", a left pane (find field, then every topic with "3 / 8" read and a progress bar), one row of topic chips + "Unread only" + the Filters button + sort + view, and the posts as two-column cards (meta line with the READ / IN PROGRESS / NEW label, title, two lines of summary, a 64px cover, one progress bar). The four head tiles, the old rail (and its series list), the two filter bars and the old grid card are deleted.
+- The Filters button opens the same sheet as the phone (centred on a desktop). Cards are the new default view, so `/writing` no longer needs `?view=grid`; List and Timeline stay behind the view switch (keys L, G, T).
+- The publishing heatmap, Recently revised, Most read and Follow are not on the board; they now sit below the cards in one row instead of beside them.
+- The cover sheet script waits for `.wri-card`.
+
 ## 2026-12-20 — Refresh lane A, part 3a: the Articles page on a phone (boards 11 and 4)
 - `/writing` at ≤700px follows board 11 ("B improved"): the title with three big numbers (posts, read, reading time), a find field with the "Ask later ✦" slot, topic chips that fade at the edge beside a Filters button, then posts as rows under sticky month headers ("DECEMBER · 10 posts"), each row with the status label (READ, IN PROGRESS · 62% with a thin bar, NEW), "Showing 1–10 of 25 · 3 pinned above", and "Your reading" (26 weeks of the reader's own history) below. The head tiles, heatmap, rail and table are desktop-only now; Recently revised, Most read and Follow stay below the list.
 - The Filters button opens a bottom sheet with read state, minutes, kind and sort (the controls the desktop bar spreads over two rows), live count on its "Show N posts" button, Escape and the scrim close it and focus goes back to the button.

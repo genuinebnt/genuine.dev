@@ -12,7 +12,7 @@ const results = [];
 for (const [name, width, height, theme] of [["desk-dark", 1440, 900, "dark"], ["desk-light", 1440, 900, "light"], ["phone-dark", 390, 844, "dark"]]) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, colorScheme: theme });
   const page = await ctx.newPage();
-  for (const [route, wait] of [["/", ".k-pc"], ["/writing?view=grid", ".k-pc"]]) {
+  for (const [route, wait] of [["/", ".k-pc"], ["/writing?view=grid", ".wri-card"]]) {
     await page.goto(BASE + route, { waitUntil: "networkidle", timeout: 120000 }).catch(() => {});
     if (route.startsWith("/writing")) await page.getByRole("button", { name: /^Grid/ }).first().click().catch(() => {});
     await page.waitForSelector(wait, { timeout: 60000 }).catch(() => {});
