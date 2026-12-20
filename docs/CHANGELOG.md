@@ -4,6 +4,16 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Refresh lane F, part 3: live Analytics motion (board 27, M236–M245)
+- New events slide into the top of the live feed and a finished read gets a drawn check (M236); Reading now re-sorts with a FLIP slide and a changed count bumps once (M240). `useFlip` in `components/admin/analytics/liveHooks.ts`.
+- The last 30 minutes are minute bars that slide left when a minute rolls; the newest bar grows (M237). Replaces the line.
+- Every KPI and the reader counts roll to their new value, with "+3" for a rise (M238, `RollingNumber`); the first paint still counts up once.
+- Charts glide to new values instead of jumping: a new point grows the line at its end, a range change morphs the shape (M239, `useTweenedSeries`, `blendSeries` and `resample` in `lib/admin/liveMotion.ts`).
+- The live dot pulses once per message received, not in a loop, and says Connecting…, Live · busy, Live · quiet or Reconnecting… (M241).
+- Server: disk, CPU and memory use one `Gauge`/level colour (warn 70%, limit 85%); gauges ease and crossing a limit flashes the row once (M242).
+- Reading hours outlines the current hour and pulses it when a view lands in it (M243).
+- Hover is calm: a number or chart under the pointer is held until the pointer leaves, touch is ignored (M244–M245, `useHeldWhileHovered`).
+- All of it honours reduced motion. Board 27's live tiles are motion, not stills, so there is no pixel spec; `parity/refresh/live-analytics.mjs` sends three views and checks the dot, feed, roll and "+n".
 ## 2026-12-20 — Library on phone gets a search field (owner R40, board 13)
 - Board 13 now draws a 44px search field with typeahead under the chip row (`.mx13-search`), and the phone Library builds it (`LibrarySearch`, the same `Typeahead` and recent searches as the desktop bar). The label is the touch target; the input keeps the board's 24px. Tile spec M52c.
 ## 2026-12-20 — Reader on phone, refresh board 5 (plan M22, M23, M28, M61–M64)
