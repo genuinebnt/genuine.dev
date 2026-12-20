@@ -24,8 +24,9 @@ Source of truth: `genuinebnt/anneal` `web/src` (design.css, layout.css, kit.css,
 | Skeleton shimmer | `k-shim` | `_kit.scss` |
 | Header clock, focus timer (`MiniTimer`, `FocusTimer` card) | `HeaderClock`, `HeaderTimer`, `lib/focusTimer.ts` | `components/header/`, `_header.scss` |
 | Accent tints (`--acc-bg`, `--sel`, presets) | one rule on `:root, [data-topic]`; anneal's nine presets | `_tokens.scss` |
-| Motion tokens (board 25, M174) | `--dur-fast` 120ms, `--dur` 180ms, `--dur-slow` 280ms times `--motion-scale`; `lib/motionTokens.ts` for script (a test keeps them equal) | `_tokens.scss`, `lib/` |
+| Motion tokens (board 25, M174) | `--dur-fast` 120ms, `--dur` 180ms, `--dur-slow` 280ms, `--stagger` 45ms, each times `--motion-scale`; `lib/motionTokens.ts` for script (a test keeps them equal) | `_tokens.scss`, `lib/` |
 | One moment at a time, stagger stops at 8 (M171) | `claimMoment`/`releaseMoment`, `staggerDelayMs`, `.k-stag` | `lib/oneMoment.ts`, `lib/motionTokens.ts` |
+| Motion test at 60 and 120 Hz (M173), raw-duration ratchet (M174) | `npm run motion` plays the compiled stylesheet and `CountUp` on a virtual frame clock; `scripts/check-motion-durations.py` fails an added raw `ms`/`s` in SCSS (opt out with `motion: <why>`) | `frontend/motion/`, `scripts/` |
 | Loops pause off screen and in a hidden tab (M172) | `useLoopPause` sets `data-loop-paused` | `components/ui/useLoopPause.ts`, `_motion.scss` |
 | Assistant mark, five states (M276) | `AgentMark` / `.k-mark` | `components/ui/AgentMark.tsx`, `_kit.scss` |
 

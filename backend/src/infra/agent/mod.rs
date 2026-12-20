@@ -31,6 +31,7 @@ pub mod retention;
 pub mod reviews_pack;
 pub mod router_port;
 pub mod run_index;
+pub mod run_notices;
 pub mod sample_pack;
 pub mod series_pack;
 pub mod settings_pack;

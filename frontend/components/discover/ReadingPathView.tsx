@@ -1,6 +1,7 @@
 import type { ReadingPath } from "../../lib/api";
 import { ReadStep } from "./ReadFilter";
 import { SaveReadingList } from "./SaveReadingList";
+import EmptyState from "../ui/EmptyState";
 
 /**
  * "Read first": the pages to read before the source, in order, ending at it.
@@ -9,13 +10,10 @@ import { SaveReadingList } from "./SaveReadingList";
 export function ReadingPathView({ path }: { path: ReadingPath | null }) {
   if (!path || path.steps.length <= 1) {
     return (
-      <div className="k-empty">
-        <h4>No path to this page yet</h4>
-        <p>
-          Nothing links to it, so there is nothing to read first. A page reached only through shared tags has
-          neighbours, not prerequisites.
-        </p>
-      </div>
+      <EmptyState
+        title="No path to this page yet"
+        text="Nothing links to it, so there is nothing to read first. A page reached only through shared tags has neighbours, not prerequisites."
+      />
     );
   }
   const last = path.steps.length - 1;

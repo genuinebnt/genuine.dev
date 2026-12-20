@@ -25,6 +25,7 @@ pub mod email_templates;
 pub mod embeddings_repo;
 pub mod epub;
 pub mod errors;
+pub mod events;
 pub mod gist;
 pub mod github_publish;
 pub mod github_repo;

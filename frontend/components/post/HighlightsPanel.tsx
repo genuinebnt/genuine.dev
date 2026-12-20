@@ -5,6 +5,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { dayLabel, highlightsMarkdown, useHighlights, type Highlight, type HighlightColour } from "../../lib/highlights";
 import { quoteUrl } from "./highlightDom";
 import { MISSING_HIGHLIGHTS_EVENT, lastMissingHighlights } from "./Highlighter";
+import EmptyState from "../ui/EmptyState";
 
 const COLOUR: Record<HighlightColour, string> = { y: "var(--warn)", v: "var(--vio)", g: "var(--grn)" };
 
@@ -55,7 +56,7 @@ export function HighlightsPanel({ slug, onPick }: { slug: string; onPick: () => 
         )}
       </div>
       {all.length === 0 ? (
-        <p className="hl-empty">Select text in a post to highlight it, or press H. Highlights stay on this device.</p>
+        <EmptyState title="No highlights yet" text="Select text in a post to highlight it, or press H. Highlights stay on this device." />
       ) : (
         <div className="hlist">
           {[...here, ...elsewhere].map((h) => {

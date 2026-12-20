@@ -24,6 +24,7 @@ mod history;
 pub mod home_layout;
 mod import;
 mod login_policy;
+pub mod media_settings;
 mod navigation;
 pub mod owner_alerts;
 mod pinned;

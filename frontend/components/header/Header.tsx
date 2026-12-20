@@ -46,8 +46,7 @@ import { usePillDrag } from "../../hooks/usePillDrag";
 import { LibraryBar } from "./LibraryBar";
 import { ThemePicker } from "./ThemePicker";
 import { crumbSteps } from "../../lib/breadcrumbs";
-import { Tip } from "../ui/Tip";
-import { tipText } from "../../lib/shortcuts";
+import IconButton from "../ui/IconButton";
 import { KeyHint } from "../KeyHint";
 
 /** How often the owner's header re-measures the API's round trip. */
@@ -383,17 +382,15 @@ export default function Header() {
                   </span>
                 )}
                 <span className="hd-vsep" />
-                <Link className="hd-ib hd-site" href="/" data-tip="View the site" aria-label="View the site">
+                <IconButton label="View the site" className="hd-site" href="/">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
                     <path d="M9.5 2.5h4v4M13.5 2.5 7 9M11.5 9.5v4h-9v-9h4" />
                   </svg>
                   <span>Site</span>
-                </Link>
-                <Tip label={modeTitle} hint="theme">
-                  <button className="hd-ib" type="button" onClick={toggleMode}>
-                    {light ? <SunIcon /> : <MoonIcon />}
-                  </button>
-                </Tip>
+                </IconButton>
+                <IconButton label={modeTitle} hint="theme" onClick={toggleMode}>
+                  {light ? <SunIcon /> : <MoonIcon />}
+                </IconButton>
                 {signedIn && <Notifications />}
                 {signedIn && <AssistantButtons />}
                 <Link className="hd-cta go" href="/admin/new">
@@ -407,39 +404,31 @@ export default function Header() {
               </>
             ) : (
               <>
-                <Link className="hd-ib hd-widget" href="/feeds" data-tip="RSS and JSON feeds" aria-label="Feeds">
+                <IconButton label="RSS and JSON feeds" className="hd-widget" href="/feeds">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
                     <path d="M3 3.5a9.5 9.5 0 0 1 9.5 9.5M3 7.5A5.5 5.5 0 0 1 8.5 13" />
                     <circle cx="3.6" cy="12.4" r="1" fill="currentColor" />
                   </svg>
-                </Link>
+                </IconButton>
                 {widgets.reading && readable && (
-                  <button
-                    className="hd-ib"
-                    type="button"
-                    onClick={() => window.dispatchEvent(new Event(OPEN_READING_SETTINGS_EVENT))}
-                    data-tip={tipText("Reading settings")}
-                    aria-label="Reading settings"
-                  >
+                  <IconButton label="Reading settings" onClick={() => window.dispatchEvent(new Event(OPEN_READING_SETTINGS_EVENT))}>
                     <span className="hd-aa">Aa</span>
-                  </button>
+                  </IconButton>
                 )}
-                <Tip label={modeTitle} hint="theme">
-                  <button className="hd-ib" type="button" onClick={toggleMode}>
-                    {light ? <SunIcon /> : <MoonIcon />}
-                  </button>
-                </Tip>
+                <IconButton label={modeTitle} hint="theme" onClick={toggleMode}>
+                  {light ? <SunIcon /> : <MoonIcon />}
+                </IconButton>
                 {widgets.theme && <ThemePicker />}
                 {signedIn ? (
                   <>
                     <span className="hd-vsep" />
                     {edit && (
-                      <Link className="hd-ib" href={edit} data-tip={tipText("Edit this page", "edit")} aria-label="Edit this page">
+                      <IconButton label="Edit this page" hint="edit" href={edit}>
                         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                           <path d="M10.5 2.5 13.5 5.5 6 13H3v-3z" />
                           <path d="M9 4l3 3" />
                         </svg>
-                      </Link>
+                      </IconButton>
                     )}
                   </>
                 ) : (

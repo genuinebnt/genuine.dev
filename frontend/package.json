@@ -20,6 +20,7 @@
     "parity:tiles": "node parity/refresh/tiles.mjs",
     "parity:tiles:selftest": "node parity/refresh/selftest.mjs",
     "covers:cards": "node cover-sheet/cards.mjs",
+    "motion": "node motion/run.mjs",
     "smoke": "node smoke/run.mjs"
   },
   "dependencies": {

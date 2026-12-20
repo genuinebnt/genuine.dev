@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { BridgeStep, DiscoverPassage, Surprise } from "../../lib/api";
 import { parseSnippet } from "../../lib/searchSnippet";
 import { passageHref } from "./Passages";
+import EmptyState from "../ui/EmptyState";
 
 const HOP_WORDS: Record<BridgeStep["hop"], string> = {
   authored: "links to",
@@ -29,10 +30,7 @@ function quote(passage: DiscoverPassage) {
 export function SurpriseView({ surprise, anotherHref }: { surprise: Surprise | null; anotherHref: string }) {
   if (!surprise || (!surprise.far && !surprise.same_idea)) {
     return (
-      <div className="k-empty">
-        <h4>Nothing to surprise you with yet</h4>
-        <p>Surprises are drawn from page embeddings, and this page has none yet.</p>
-      </div>
+      <EmptyState title="Nothing to surprise you with yet" text="Surprises are drawn from page embeddings, and this page has none yet." />
     );
   }
   const { source, far, same_idea: sameIdea } = surprise;

@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { ChangelogList } from "../../components/changelog/Changelog";
 import { fetchChangelog } from "../../lib/changelog";
 import { fetchTopics } from "../../lib/topic";
+import EmptyState from "../../components/ui/EmptyState";
 
 export const metadata: Metadata = { title: "Changelog", alternates: { types: { "application/rss+xml": "/changelog.xml" } } };
 export const dynamic = "force-dynamic";
@@ -35,10 +36,7 @@ export default async function Changelog({ searchParams }: { searchParams: Promis
           </a>
         </div>
         {first.items.length === 0 ? (
-          <div className="k-empty">
-            <h4>Nothing has changed yet</h4>
-            <p>When a published post is revised, the note about it shows up here.</p>
-          </div>
+          <EmptyState title="Nothing has changed yet" text="When a published post is revised, the note about it shows up here." />
         ) : (
           <ChangelogList key={topic ?? "all"} first={first} topic={topic} />
         )}

@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { CommentsProvider, useComments } from "../hooks/useComments";
 import { avatarColor, initials } from "../lib/avatar";
+import EmptyState from "./ui/EmptyState";
+import { Bar } from "./ui/Skeleton";
 
 export function PostCommentsProvider({
   slug,
@@ -49,9 +51,12 @@ export function Comments() {
       </div>
       <div className="cm-list">
         {loading ? (
-          <p className="cm-empty">Loading comments…</p>
+          <div className="cm-wait" aria-busy="true" aria-label="Loading comments">
+            <Bar height={14} radius={10} />
+            <Bar width="70%" height={14} radius={10} delay={80} />
+          </div>
         ) : comments.length === 0 ? (
-          <p className="cm-empty">No comments yet.</p>
+          <EmptyState title="No comments yet" text="Be the first to reply." />
         ) : (
           comments.map((c) => (
             <div key={c.id} className="cm">
