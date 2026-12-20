@@ -1616,9 +1616,15 @@ async fn others_asked_shows_a_question_only_once_two_visitors_asked_it() {
 async fn most_asked_questions_need_two_askers_and_carry_the_answering_pages_topic() {
     let pool = fresh_database().await;
     let repo = PgContentRepository::new(pool.clone());
-    repo.create(&doc("raft", Kind::Post, Status::Published, "Raft", "Consensus."))
-        .await
-        .unwrap();
+    repo.create(&doc(
+        "raft",
+        Kind::Post,
+        Status::Published,
+        "Raft",
+        "Consensus.",
+    ))
+    .await
+    .unwrap();
     sqlx::query("update documents set metadata = jsonb_set(metadata, '{topic}', '\"distributed\"') where slug = 'raft'")
         .execute(&pool)
         .await
@@ -1636,7 +1642,11 @@ async fn most_asked_questions_need_two_askers_and_carry_the_answering_pages_topi
 
     let asked = discover::most_asked_questions(&pool, 30, 10).await.unwrap();
 
-    assert_eq!(asked.len(), 1, "a question one visitor asked is theirs, not the site's");
+    assert_eq!(
+        asked.len(),
+        1,
+        "a question one visitor asked is theirs, not the site's"
+    );
     assert_eq!(asked[0].askers, 3);
     assert_eq!(asked[0].topic.as_deref(), Some("distributed"));
 }

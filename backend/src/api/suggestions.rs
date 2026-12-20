@@ -66,7 +66,12 @@ async fn next_to_feature(
     if featured.is_full() {
         return Ok(None);
     }
-    let read = most_read_posts(pool, READ_WINDOW_DAYS, crate::domain::MAX_FEATURED as i64 * 2).await?;
+    let read = most_read_posts(
+        pool,
+        READ_WINDOW_DAYS,
+        crate::domain::MAX_FEATURED as i64 * 2,
+    )
+    .await?;
     Ok(read
         .into_iter()
         .find(|post| !featured.slugs.contains(&post.slug))

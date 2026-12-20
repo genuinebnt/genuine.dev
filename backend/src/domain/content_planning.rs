@@ -84,7 +84,9 @@ pub fn idea_suggestions(
         .collect();
     questions
         .into_iter()
-        .filter(|asked| super::search::question_key(&asked.question).is_some_and(|key| !already.contains(&key)))
+        .filter(|asked| {
+            super::search::question_key(&asked.question).is_some_and(|key| !already.contains(&key))
+        })
         .filter_map(|asked| {
             let note = format!("Asked by {} readers in Discover.", asked.askers);
             let idea = IdeaDraft::new(&asked.question, asked.topic.as_deref(), None, &note).ok()?;
@@ -184,7 +186,11 @@ mod tests {
 
     #[test]
     fn suggests_the_most_asked_questions_in_the_order_given() {
-        let suggestions = idea_suggestions(vec![asked("Why do CAS loops spin?", 5), asked("ARC vs LRU?", 3)], &[], 5);
+        let suggestions = idea_suggestions(
+            vec![asked("Why do CAS loops spin?", 5), asked("ARC vs LRU?", 3)],
+            &[],
+            5,
+        );
         let titles: Vec<_> = suggestions.iter().map(|s| s.title.as_str()).collect();
         assert_eq!(titles, ["Why do CAS loops spin?", "ARC vs LRU?"]);
         assert_eq!(suggestions[0].topic.as_deref(), Some("rust"));
@@ -194,7 +200,11 @@ mod tests {
     #[test]
     fn leaves_out_a_question_that_is_already_an_open_idea_however_it_is_typed() {
         let open = vec!["why do CAS  loops spin".to_owned()];
-        let suggestions = idea_suggestions(vec![asked("Why do CAS loops spin?", 5), asked("ARC vs LRU?", 3)], &open, 5);
+        let suggestions = idea_suggestions(
+            vec![asked("Why do CAS loops spin?", 5), asked("ARC vs LRU?", 3)],
+            &open,
+            5,
+        );
         assert_eq!(suggestions.len(), 1);
         assert_eq!(suggestions[0].title, "ARC vs LRU?");
     }
@@ -202,7 +212,16 @@ mod tests {
     #[test]
     fn leaves_out_a_question_an_idea_could_not_hold_and_stops_at_the_limit() {
         let too_long = "x ".repeat(MAX_IDEA_TITLE);
-        let suggestions = idea_suggestions(vec![asked(&too_long, 9), asked("a?", 4), asked("b?", 3), asked("c?", 2)], &[], 2);
+        let suggestions = idea_suggestions(
+            vec![
+                asked(&too_long, 9),
+                asked("a?", 4),
+                asked("b?", 3),
+                asked("c?", 2),
+            ],
+            &[],
+            2,
+        );
         let titles: Vec<_> = suggestions.iter().map(|s| s.title.as_str()).collect();
         assert_eq!(titles, ["a?", "b?"]);
     }
