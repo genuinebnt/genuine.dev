@@ -1194,6 +1194,29 @@ impl MediaRepository for PgMediaRepository {
             .await?;
         Ok(result.rows_affected() > 0)
     }
+
+    async fn restore(
+        &self,
+        url: &str,
+        original_name: &str,
+        mime: &str,
+        byte_size: i64,
+        created_at: OffsetDateTime,
+    ) -> Result<bool, AppError> {
+        let result = sqlx::query(
+            "insert into media (id, url, original_name, mime, byte_size, created_at) \
+             values ($1, $2, $3, $4, $5, $6) on conflict (url) do nothing",
+        )
+        .bind(Uuid::now_v7())
+        .bind(url)
+        .bind(original_name)
+        .bind(mime)
+        .bind(byte_size)
+        .bind(created_at)
+        .execute(&self.pool)
+        .await?;
+        Ok(result.rows_affected() > 0)
+    }
 }
 
 // ── Reactions ───────────────────────────────────────────────────────────────────

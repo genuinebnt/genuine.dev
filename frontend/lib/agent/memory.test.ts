@@ -130,3 +130,11 @@ describe("describeCall for moderation", () => {
     expect(call("docs.remove_change_note", { slug: "wal", id: "x1" })).toMatchObject({ allow: "Remove the note" });
   });
 });
+
+describe("describeCall for media", () => {
+  it("names the file a removal takes out of the library", () => {
+    const removal = describeCall({ id: "c1", tool: "media.delete", args: { url: "/uploads/a-1000x500.png" } } as Parameters<typeof describeCall>[0]);
+    expect(removal).toMatchObject({ title: "Delete a file from the library", allow: "Remove the file" });
+    expect(removal.detail).toContain("File: /uploads/a-1000x500.png");
+  });
+});

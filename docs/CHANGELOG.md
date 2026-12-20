@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: remove an unused file from the media library, with Undo (ADR-122)
+- Why: AGENT-PLAN §60 T3 (media delete). `media.delete` is an Allow card; Undo must bring the file back byte for byte, which a journal row cannot hold, so the file is shelved, not deleted.
+- `infra/storage.rs`: `LocalDiskStorage::shelve`, `unshelve` and `purge_shelves` move an upload and its resized copies to `.shelf/<name>/` inside the upload root. The uploads server refuses any dot folder (`reaches_hidden_folder`), so a shelved file is not served. The daily journal job purges shelves older than the keep time.
+- New owner routes `POST /admin/media/shelve` (a tool route) and `POST /admin/media/unshelve` (Undo only, classified EXCLUDED); `MediaRepository::restore` puts the row back with its old upload time. The library's own Delete stays permanent and is now classified EXCLUDED for the assistant.
+- `infra/agent/media_pack.rs` (`Upload` record, domain `media`): a file a post, cover or saved revision still shows is refused before the card. Journal side `{"media": fields|null}`; Undo and Redo use the shared record rule. Admin roster is 45 tools, BUILT_IN is 16 contracts.
+- Frontend: Allow card words and the What changed label.
+- Tests: storage (shelve and back, purge by age), the hidden-folder rule, a Postgres test for `restore`, and `assistant_undo.rs` (used and missing files refused first, removal, Undo keeps the upload time, Redo), vitest for the words and label.
+
 ## 2026-12-20 — Assistant: moderation as prepared actions, and a longer wait for rate limits
 - Why: AGENT-PLAN §60 T3 (moderation) with the Allow card as the press. New tools `guestbook.approve`, `guestbook.delete`, `comments.delete`, `docs.remove_change_note` and `reviews.revoke_link` (`infra/agent/moderation_pack.rs`, new contracts `guestbook` and `comments`). Each is checked before the card, journaled and undoable: an approved note is un-approved, a deleted note, comment or change note is made again with its own id and date, a revoked review link is reopened. The link's token is never shown to the model.
 - New owner routes for the inverses (`/admin/guestbook/{id}/unapprove`, `/admin/guestbook/restore`, `/admin/comments/restore`, `/admin/docs/{slug}/changes/restore`, `/admin/review-links/{token}/reopen`), all classified as Undo-only in `admin_ops.rs`.

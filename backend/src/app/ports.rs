@@ -442,6 +442,15 @@ pub trait MediaRepository {
     async fn list(&self) -> Result<Vec<MediaAsset>, AppError>;
     /// Removes the row, reporting whether one existed so the caller can answer 404.
     async fn delete(&self, url: &str) -> Result<bool, AppError>;
+    /// Puts a removed row back with its original upload time. `false` when something already holds that url.
+    async fn restore(
+        &self,
+        url: &str,
+        original_name: &str,
+        mime: &str,
+        byte_size: i64,
+        created_at: OffsetDateTime,
+    ) -> Result<bool, AppError>;
 }
 
 // ── Reactions ──────────────────────────────────────────────────────────────────────

@@ -1,0 +1,20 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "media",
+  "version": 1,
+  "description": "Remove unused files from the media library, when the owner allows it",
+  "tools": [
+    {
+      "name": "media.delete",
+      "tier": "T3",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}

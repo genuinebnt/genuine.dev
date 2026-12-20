@@ -15,7 +15,7 @@ use genuine_dev::infra::agent::admin_pack::{AdminDispatch, WriteVerb};
 use genuine_dev::infra::agent::journal;
 use genuine_dev::infra::agent::undo::{Undo, undo};
 use genuine_dev::infra::agent::{
-    docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack,
+    docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack, media_pack,
     moderation_pack, notes_pack, redirects_pack, removals_pack, reviews_pack, series_pack,
     settings_pack, social_pack, tags_pack,
 };
@@ -2685,4 +2685,98 @@ async fn a_review_link_is_closed_and_opened_again_and_its_token_is_never_shown_t
         panic!("closed again");
     };
     assert_eq!(wall.links.lock().expect("lock")[1]["state"], "revoked");
+}
+
+/// The media library: one file a post shows and one nothing uses. A shelve takes a row out, an unshelve puts it back.
+struct Files {
+    items: Mutex<Vec<Value>>,
+}
+
+impl AdminDispatch for Files {
+    fn get(&self, uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let found = (uri == "/api/admin/media").then(|| self.items.lock().expect("lock").clone());
+        Box::pin(
+            async move { Ok(found.map_or((404, Value::Null), |list| (200, Value::Array(list)))) },
+        )
+    }
+
+    fn write(
+        &self,
+        verb: WriteVerb,
+        uri: String,
+        body: Option<Value>,
+        _run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let mut items = self.items.lock().expect("lock");
+        let body = body.unwrap_or_default();
+        let ok = match (verb, uri.as_str()) {
+            (WriteVerb::Post, "/api/admin/media/shelve") => {
+                let before = items.len();
+                items.retain(|item| item["url"] != body["url"]);
+                items.len() < before
+            }
+            (WriteVerb::Post, "/api/admin/media/unshelve") => {
+                let mut item = body;
+                item["unused"] = json!(true);
+                items.push(item);
+                true
+            }
+            _ => false,
+        };
+        Box::pin(async move { Ok((if ok { 204 } else { 404 }, Value::Null)) })
+    }
+}
+
+#[tokio::test]
+async fn a_file_nothing_uses_is_shelved_and_comes_back_on_undo_but_a_used_one_is_refused_first() {
+    let (pool, _keep) = fresh_database().await;
+    let file = |url: &str, unused: bool| {
+        json!({ "url": url, "original_name": "diagram.png", "mime": "image/png", "byte_size": 4096,
+            "created_at": "2026-12-01T10:00:00Z", "unused": unused })
+    };
+    let files = Arc::new(Files {
+        items: Mutex::new(vec![
+            file("/uploads/used-100x50.png", false),
+            file("/uploads/spare-100x50.png", true),
+        ]),
+    });
+    let run = Uuid::now_v7();
+    let delete = hard_tool(
+        media_pack::tools(files.clone(), pool.clone()).expect("tools"),
+        media_pack::DELETE,
+    );
+    assert!(delete.descriptor().requires_owner);
+
+    for refused in [
+        json!({ "url": "/uploads/used-100x50.png" }),
+        json!({ "url": "/uploads/missing.png" }),
+        json!({ "url": "/uploads/../secret" }),
+        json!({}),
+    ] {
+        assert!(
+            delete.preflight(&refused).await.is_err(),
+            "{refused} never reaches the owner"
+        );
+    }
+
+    delete
+        .call(ctx(run), json!({ "url": "/uploads/spare-100x50.png" }))
+        .await
+        .expect("removed");
+    assert_eq!(files.items.lock().expect("lock").len(), 1);
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(redo) = undo(&*files, &pool, &entries[0]).await.expect("undo") else {
+        panic!("the file comes back");
+    };
+    let back = files.items.lock().expect("lock")[1].clone();
+    assert_eq!(back["original_name"], "diagram.png");
+    assert_eq!(
+        back["created_at"], "2026-12-01T10:00:00Z",
+        "it keeps its upload time"
+    );
+    let Undo::Done(_) = undo(&*files, &pool, &redo).await.expect("redo") else {
+        panic!("removed again");
+    };
+    assert_eq!(files.items.lock().expect("lock").len(), 1);
 }

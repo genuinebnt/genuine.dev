@@ -240,6 +240,8 @@ fn api_routes() -> Router<AppState> {
             "/admin/media",
             get(admin::media_list).delete(admin::media_delete),
         )
+        .route("/admin/media/shelve", post(admin::media_shelve))
+        .route("/admin/media/unshelve", post(admin::media_unshelve))
         .route("/admin/theme", put(theme::put))
         .route("/admin/topics", put(topics::replace_all))
         .route("/admin/tags", get(topics::overview))

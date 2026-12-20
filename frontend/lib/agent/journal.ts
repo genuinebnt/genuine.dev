@@ -30,6 +30,8 @@ export type JournalSide = {
   note?: { name: string; body: string; approved: boolean } | null;
   comment?: { name: string; body: string; post_slug: string } | null;
   review_link?: { slug: string; access: string; state: string } | null;
+  /** An upload removed from the media library, as it was (`null` once it is gone). */
+  media?: { url: string; original_name: string; mime: string; byte_size: number } | null;
 };
 export type SeriesFields = { name: string; description: string; status: string; planned_parts: string[]; outcomes: unknown[]; completion: string };
 export type IdeaFields = { title: string; topic: string | null; target_date: string | null; note: string | null };
@@ -216,6 +218,7 @@ function moderationLabel(root: JournalEntry): string {
 }
 
 function labelFor(root: JournalEntry): string {
+  if (root.tool === "media.delete") return `Removed the file “${shorten(root.before.media?.original_name ?? root.target_id)}”`;
   if (["guestbook.approve", "guestbook.delete", "comments.delete", "docs.remove_change_note", "reviews.revoke_link"].includes(root.tool)) return moderationLabel(root);
   if (root.tool === "docs.set_status" || root.tool === "docs.delete") return lifecycleLabel(root);
   if (root.tool.startsWith("grammar.")) return grammarLabel(root);

@@ -220,3 +220,24 @@ describe("the labels of moderation", () => {
     expect(label("reviews.revoke_link", { review_link: { slug: "wal", access: "comment", state: "open" } }, { review_link: { slug: "wal", access: "comment", state: "revoked" } })).toBe("Closed the comment link to wal");
   });
 });
+
+describe("media", () => {
+  const entry = (tool: string, before: JournalEntry["before"], after: JournalEntry["after"]): JournalEntry => ({
+    id: "o",
+    run_id: "r1",
+    actor: "assistant",
+    tool,
+    target_kind: "operation",
+    target_id: tool,
+    before,
+    after,
+    state: "applied",
+    parent_id: null,
+    created_at: "2026-12-20T00:00:00Z",
+  });
+
+  it("names the file a removal took and keeps Undo", () => {
+    const [removed] = changesOf([entry("media.delete", { media: { url: "/uploads/a.png", original_name: "diagram.png", mime: "image/png", byte_size: 10 } }, { media: null })]);
+    expect(removed).toMatchObject({ canUndo: true, label: "Removed the file “diagram.png”" });
+  });
+});

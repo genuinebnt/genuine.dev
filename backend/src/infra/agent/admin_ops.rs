@@ -405,7 +405,7 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("DELETE", "/admin/series/{slug}", "T3"),
     ("PUT", "/admin/series/{slug}/parts", "T1"),
     ("POST", "/admin/wiki/reorder", "T1"),
-    ("DELETE", "/admin/media", "T3"),
+    ("POST", "/admin/media/shelve", "T3"),
     ("PUT", "/admin/theme", "T2"),
     ("PUT", "/admin/topics", "T2"),
     ("POST", "/admin/tags/preview", "T0"),
@@ -454,6 +454,16 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
 
 /// Operations the assistant never gets, with the reason.
 pub const EXCLUDED: &[(&str, &str, &str)] = &[
+    (
+        "DELETE",
+        "/admin/media",
+        "deletes the file for good; the assistant removes files through /admin/media/shelve so Undo can bring them back",
+    ),
+    (
+        "POST",
+        "/admin/media/unshelve",
+        "puts a shelved upload back after Undo; Undo calls it, a model never does",
+    ),
     ("PUT", "/admin/auth/password", "changes who can sign in"),
     (
         "POST",

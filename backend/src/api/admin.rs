@@ -618,6 +618,72 @@ pub async fn media_delete(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[derive(Deserialize)]
+pub struct MediaShelveBody {
+    url: String,
+}
+
+/// `POST /api/admin/media/shelve`: takes an upload out of the library and off the web like the delete route, but keeps
+/// the file on a shelf so [`media_unshelve`] can bring it back. The assistant's Undo relies on this; a shelf is purged once
+/// the journal can no longer undo it.
+pub async fn media_shelve(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(body): Json<MediaShelveBody>,
+) -> Result<StatusCode, ApiError> {
+    let storage = LocalDiskStorage::new(crate::config::upload_dir());
+    let media = PgMediaRepository::new(pool);
+    let Some(asset) = media.list().await?.into_iter().find(|a| a.url == body.url) else {
+        return Err(ApiError::NotFound);
+    };
+    storage.shelve(&body.url).await?;
+    if let Err(error) = media.delete(&body.url).await {
+        // A row that stays must not point at a file that is gone.
+        storage.unshelve(&body.url).await?;
+        return Err(error.into());
+    }
+    tracing::info!(url = %asset.url, "an upload was shelved");
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+pub struct MediaUnshelveBody {
+    url: String,
+    original_name: String,
+    mime: String,
+    byte_size: i64,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+}
+
+/// `POST /api/admin/media/unshelve`: puts a shelved upload and its library row back as they were.
+pub async fn media_unshelve(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(body): Json<MediaUnshelveBody>,
+) -> Result<StatusCode, ApiError> {
+    let storage = LocalDiskStorage::new(crate::config::upload_dir());
+    if !storage.unshelve(&body.url).await? {
+        return Err(ApiError::NotFound);
+    }
+    let media = PgMediaRepository::new(pool);
+    let restored = media
+        .restore(
+            &body.url,
+            &body.original_name,
+            &body.mime,
+            body.byte_size,
+            body.created_at,
+        )
+        .await?;
+    if !restored {
+        return Err(ApiError::Conflict(
+            "the library already has a file at that address".to_owned(),
+        ));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
 /// Identify a supported image from its leading bytes; `None` rejects the upload.
 fn sniff_image_extension(bytes: &[u8]) -> Option<&'static str> {
     if bytes.starts_with(&[0x89, 0x50, 0x4E, 0x47]) {
