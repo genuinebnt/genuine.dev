@@ -13,6 +13,7 @@ import {
   fetchSiteTheme,
   fetchSiteLayout,
   fetchFontSettings,
+  fetchSiteReading,
 } from "../lib/siteTheme";
 import { fetchTopics, topicsCss } from "../lib/topic";
 import { fetchSiteProfile } from "../lib/siteProfile";
@@ -87,12 +88,13 @@ export default async function RootLayout({
 }) {
   // Server-rendered so a visitor's first paint uses the owner's theme, not a default
   // that a client-side effect then swaps out.
-  const [siteTheme, layout, topics, fonts, profile] = await Promise.all([
+  const [siteTheme, layout, topics, fonts, profile, reading] = await Promise.all([
     fetchSiteTheme(),
     fetchSiteLayout(),
     fetchTopics(),
     fetchFontSettings(),
     fetchSiteProfile(),
+    fetchSiteReading(),
   ]);
   // Only the two fonts actually in play ever load on the public site — the
   // admin settings page loads the full catalog separately, for live preview.
@@ -104,6 +106,7 @@ export default async function RootLayout({
           siteTheme={siteTheme}
           fonts={fonts}
           layout={layout}
+          reading={reading}
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

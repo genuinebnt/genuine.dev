@@ -4,6 +4,7 @@ import { MOTION_PREFS_KEY, applyMotion, readMotionPrefs } from "./motion";
 import { saveSiteTheme } from "./siteTheme";
 import { CODE_FONTS, DEFAULT_FONT_SETTINGS, UI_FONTS, fontFamilyStack, type FontSettings } from "./fonts";
 import { DEFAULT_SITE_LAYOUT, layoutProperties, type SiteLayout } from "./siteLayout";
+import { DEFAULT_SITE_READING, motionAttributes, readingDefaults, type SiteReading } from "./siteReading";
 
 export const THEME_PRESETS = [
   "genuine", "genuine-light",
@@ -300,6 +301,7 @@ export function themeBootScript(
   site: SiteTheme,
   fonts: FontSettings = DEFAULT_FONT_SETTINGS,
   layout: SiteLayout = DEFAULT_SITE_LAYOUT,
+  reading: SiteReading = DEFAULT_SITE_READING,
 ): string {
   // Resolved here so the boot script only writes plain CSS strings.
   const uiFont = UI_FONTS.find((f) => f.key === fonts.ui_font) ?? UI_FONTS[0];
@@ -308,10 +310,13 @@ export function themeBootScript(
   const sansStack = fontFamilyStack(uiFont, "system-ui, sans-serif");
   const families = Object.fromEntries(THEME_FAMILIES.map((f) => [f.key, { d: f.dark, l: f.light }]));
   const widths = layoutProperties(layout);
+  const readerDefaults = readingDefaults(reading);
   return `(function(){
 var __site=${scriptSafeJson(site)};
 var __fam=${scriptSafeJson(families)};
 window.__siteTheme=__site;
+var __sr=${scriptSafeJson(readerDefaults)};
+window.__siteReading=__sr;
 function __setTheme(t){var r=document.documentElement;r.setAttribute('data-theme',t);r.dataset.scheme=/light$/.test(t)?'light':'dark';}
 var __presets=${JSON.stringify(ACCENT_PRESETS)};
 function __applyRouteTheme(){
@@ -335,11 +340,11 @@ try{__applyRouteTheme();}catch(e){}
 // A reader following their system sees it change live.
 try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',function(){try{if(!document.documentElement.dataset.zenPage)__applyRouteTheme();}catch(e){}});}catch(e){}
 // Motion: the reader's own switches, else the owner's accent-words default (mirrors applyMotion).
-try{var __mp=JSON.parse(localStorage.getItem('${MOTION_PREFS_KEY}')||'{}');var __aw=typeof __mp.accentWords==='boolean'?__mp.accentWords:__site.accent_words;if(!__aw)document.documentElement.dataset.accentWords='off';if(__mp.reduceMotion===true)document.documentElement.dataset.motion='reduce';}catch(e){}
+try{var __sm=${scriptSafeJson(motionAttributes(reading))};for(var __a in __sm){if(Object.prototype.hasOwnProperty.call(__sm,__a))document.documentElement.dataset[__a]=__sm[__a];}var __mp=JSON.parse(localStorage.getItem('${MOTION_PREFS_KEY}')||'{}');var __aw=typeof __mp.accentWords==='boolean'?__mp.accentWords:__site.accent_words;if(!__aw)document.documentElement.dataset.accentWords='off';if(__mp.reduceMotion===true)document.documentElement.dataset.motion='reduce';}catch(e){}
 // Comfort: page size, high contrast and readable font (mirrors applyComfort).
 try{var __cp=JSON.parse(localStorage.getItem('${COMFORT_PREFS_KEY}')||'{}');if(__cp.zoom==='110'||__cp.zoom==='125')document.documentElement.dataset.zoom=__cp.zoom;if(__cp.highContrast===true)document.documentElement.dataset.contrast='high';if(__cp.readableFont===true)document.documentElement.dataset.readable='on';}catch(e){}
 // Reading width/focus before first paint, so articles don't flash a wider column.
-try{var __rp=JSON.parse(localStorage.getItem('readingPrefs')||'{}');var __rd=document.documentElement;__rd.dataset.proseWidth=__rp.proseWidth||'standard';__rd.dataset.fontScale=__rp.fontScale||'default';__rd.dataset.fontFamily=__rp.fontFamily||'sans';__rd.dataset.lineSpacing=__rp.lineSpacing||'default';__rd.dataset.paragraphSpacing=__rp.paragraphSpacing||'normal';__rd.dataset.notes=__rp.notes||'side';__rd.dataset.codeLines=__rp.codeLines||'auto';__rd.dataset.codeWrap=__rp.codeWrap||'auto';if(__rp.ligatures===false)__rd.classList.add('nolig');if(__rp.focusMode)__rd.classList.add('focus-mode');if(__rp.focusParagraph!==false)__rd.classList.add('focus-para');if(__rp.hideImages)__rd.classList.add('hide-images');if(__rp.ambient)__rd.classList.add('ambient');}catch(e){}
+try{var __rp=JSON.parse(localStorage.getItem('readingPrefs')||'{}');var __rd=document.documentElement;__rd.dataset.proseWidth=__rp.proseWidth||'standard';__rd.dataset.fontScale=__rp.fontScale||__sr.fontScale;__rd.dataset.fontFamily=__rp.fontFamily||'sans';__rd.dataset.lineSpacing=__rp.lineSpacing||__sr.lineSpacing;__rd.dataset.paragraphSpacing=__rp.paragraphSpacing||'normal';__rd.dataset.notes=__rp.notes||__sr.notes;__rd.dataset.codeLines=__rp.codeLines||__sr.codeLines;__rd.dataset.codeWrap=__rp.codeWrap||__sr.codeWrap;if(__rp.ligatures===false)__rd.classList.add('nolig');if(__rp.focusMode)__rd.classList.add('focus-mode');if(__rp.focusParagraph!==false)__rd.classList.add('focus-para');if(__rp.hideImages)__rd.classList.add('hide-images');if(__rp.ambient)__rd.classList.add('ambient');}catch(e){}
 // Owner-chosen fonts and page widths, before first paint. Inline styles on html win
 // over the stylesheet's defaults for the same custom properties.
 try{

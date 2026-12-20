@@ -75,6 +75,11 @@ export const DEFAULT_READING_PREFS: ReadingPrefs = {
   codeWrap: "auto",
 };
 
+/** What the owner chose for readers who have not chosen (set by the boot script). Absent on the server and in tests. */
+function siteReadingDefaults(): Partial<ReadingPrefs> {
+  return typeof window === "undefined" ? {} : (window.__siteReading ?? {});
+}
+
 function oneOf<T extends string>(options: readonly T[], value: unknown, fallback: T): T {
   return options.includes(value as T) ? (value as T) : fallback;
 }
@@ -88,7 +93,7 @@ export function parseReadingPrefs(raw: string | null): ReadingPrefs {
   } catch {
     // An unreadable value is the same as none.
   }
-  const d = DEFAULT_READING_PREFS;
+  const d = { ...DEFAULT_READING_PREFS, ...siteReadingDefaults() };
   return {
     proseWidth: oneOf(PROSE_WIDTHS, stored.proseWidth, d.proseWidth),
     fontScale: oneOf(FONT_SCALES, stored.fontScale, d.fontScale),

@@ -35,6 +35,7 @@ pub mod search;
 mod series;
 mod series_template;
 pub mod site_layout;
+pub mod site_reading;
 mod slug;
 mod social;
 mod tag_cleanup;
@@ -104,6 +105,7 @@ pub use series::{
 };
 pub use series_template::{SERIES_TEMPLATES, SeriesTemplate, TemplatePart, template_by_key};
 pub use site_layout::{PostRails, SiteLayout};
+pub use site_reading::SiteReading;
 pub use slug::Slug;
 pub use social::{SocialCard, SocialLayout};
 pub use tag_cleanup::{

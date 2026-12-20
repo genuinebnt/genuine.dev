@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { themeBootScript, type SiteTheme } from "../lib/theme";
 import { DEFAULT_FONT_SETTINGS, type FontSettings } from "../lib/fonts";
 import { DEFAULT_SITE_LAYOUT, type SiteLayout } from "../lib/siteLayout";
+import { DEFAULT_SITE_READING, type SiteReading } from "../lib/siteReading";
 
 /**
  * Blocking theme boot — must run before first paint (no flash). Injected via
@@ -28,10 +29,12 @@ export default function ThemeBootScript({
   siteTheme,
   fonts = DEFAULT_FONT_SETTINGS,
   layout = DEFAULT_SITE_LAYOUT,
+  reading = DEFAULT_SITE_READING,
 }: {
   siteTheme: SiteTheme;
   fonts?: FontSettings;
   layout?: SiteLayout;
+  reading?: SiteReading;
 }) {
   const inserted = useRef(false);
   useServerInsertedHTML(() => {
@@ -41,7 +44,7 @@ export default function ThemeBootScript({
       <script
         id="theme-boot"
         dangerouslySetInnerHTML={{
-          __html: themeBootScript(siteTheme, fonts, layout),
+          __html: themeBootScript(siteTheme, fonts, layout, reading),
         }}
       />
     );

@@ -3,6 +3,7 @@ import { authed } from "./admin/client";
 import { SITE_THEME_FALLBACK, type SiteTheme } from "./theme";
 import { DEFAULT_SITE_LAYOUT, type SiteLayout } from "./siteLayout";
 import { DEFAULT_FONT_SETTINGS, type FontSettings } from "./fonts";
+import { DEFAULT_SITE_READING, type SiteReading } from "./siteReading";
 
 /**
  * Fetches a public (unauthenticated) endpoint, falling back to `fallback` on any
@@ -44,4 +45,12 @@ export const fetchFontSettings = (): Promise<FontSettings> =>
 /** Admin save. */
 export async function saveFontSettings(fonts: FontSettings): Promise<void> {
   await authed("/api/admin/fonts", { method: "PUT", body: JSON.stringify(fonts) });
+}
+
+/** Public read, server-side before first paint; falls back to the defaults if the API is unreachable. */
+export const fetchSiteReading = (): Promise<SiteReading> => publicGet("/api/reading-defaults", DEFAULT_SITE_READING);
+
+/** Admin save. Rejects on a non-2xx so the caller can surface the failure. */
+export async function saveSiteReading(reading: SiteReading): Promise<void> {
+  await authed("/api/admin/reading-defaults", { method: "PUT", body: JSON.stringify(reading) });
 }

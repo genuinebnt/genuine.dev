@@ -3,6 +3,10 @@
 // Motion shared across pages (docs/redesign folio.css "motion"). Everything here
 // stops for readers who ask for reduced motion.
 
+// The owner's "Calm" (Settings → Reading and motion): the same motion at half the duration. Review tools that
+// slow motion down set the property inline on <html>, which wins over this.
+html[data-site-motion="calm"] { --motion-scale: 0.5; }
+
 // Words lit by a slow RGB wave, like a backlit keyboard (titles: "shortcuts.", "on pace").
 .rgb {
   font-style: normal;

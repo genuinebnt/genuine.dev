@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Refresh lane F, part 5: Reading and motion settings (board 27, M205, M206)
+- Settings → Reading and motion (new rail section): text size S/M/L, line spacing, footnote placement, code wrap and code line numbers as the defaults for readers who never opened Aa, and the site's motion level (Full, Calm at half the duration, Off for everyone) with a switch for the finished-reading moment and for cover loops. Built on `SettingField` and the save bar.
+- Backend: `domain::SiteReading` (closed enums, no free text), `site_settings.site_reading`, public `GET /api/reading-defaults`, JWT `PUT /api/admin/reading-defaults` (ADR-135). No migration: the key/JSONB table already holds it.
+- Readers: the boot script sets `window.__siteReading` and the motion attributes before first paint; a reader's own stored choice still wins field by field. `claimMoment` refuses a moment the owner switched off, and `applyMotion` keeps the owner's Off when a reader changes their own switch.
+
 ## 2026-12-20 — Fix the /writing layout shift on a phone
 - The phone list now sets pixel line heights on its mono and heading text (month header, row meta line, "showing" line, big counts, "Your reading" heading). Rows used `line-height: normal`, so when the web fonts replaced the fallback each row changed height by 1 px and the rows below moved up and back (CLS 0.0141 for a reader with history, 0.0066 without; now 0.0021 in both). The 0.09 in the page-speed note came from the heat map panel, which the phone layout no longer shows.
 
