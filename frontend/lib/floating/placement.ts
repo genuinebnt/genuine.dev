@@ -11,6 +11,9 @@ export type Place = { fx: number; fy: number };
 
 const STORAGE_KEY = "genuine:companion.place";
 
+/** Sent on `window` when a bar marked `data-float-clear` appears or goes, so a floating pill moves clear of it. */
+export const FLOAT_CLEAR_CHANGED = "float-clear-changed";
+
 /** The space kept clear between the pill (or what it opens) and the viewport's edge. */
 export const EDGE_PX = 8;
 const BAR_GAP_PX = 8;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { EditorContent, useEditorState } from "@tiptap/react";
 import { NodeSelection } from "@tiptap/pm/state";
 import { adminMetadata, postTags } from "../../lib/metadata";
@@ -135,26 +136,25 @@ function MetaChips({ session }: { session: EditorSession }) {
   );
 }
 
-/** Accept or replace ghost text, under the line it continues. */
-function GhostActions({ session, column }: { session: EditorSession; column: HTMLElement | null }) {
+/** Accept or replace ghost text, in the slot the editor leaves after the line it continues so the next block moves down. */
+function GhostActions({ session }: { session: EditorSession }) {
   const { editor } = session;
   const ghost = useEditorState({ editor, selector: ({ editor: e }) => (e ? aiSuggestion(e.state).ghost : null) });
-  const [top, setTop] = useState<number | null>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (!ghost || !editor || !column) return setTop(null);
-    const block = editor.view.nodeDOM(editor.view.state.doc.resolve(ghost.pos).before(1));
-    setTop(block instanceof HTMLElement ? block.getBoundingClientRect().bottom - column.getBoundingClientRect().top + 2 : null);
-  }, [ghost, editor, column]);
-  if (!editor || !ghost || top === null) return null;
-  return (
-    <div className="k-ai-acts" style={{ position: "absolute", top, left: 0, zIndex: 5 }}>
+    setSlot(ghost && editor ? editor.view.dom.querySelector<HTMLElement>("[data-ai-ghost]") : null);
+  }, [ghost, editor]);
+  if (!editor || !ghost || !slot) return null;
+  return createPortal(
+    <div className="k-ai-acts">
       <button type="button" className="go" onClick={() => editor.chain().focus().acceptGhost().run()}>
         Accept · Tab
       </button>
       <button type="button" onClick={() => void continueWriting(session).catch(session.aiFailed)}>
         Next suggestion · ⌥]
       </button>
-    </div>
+    </div>,
+    slot,
   );
 }
 
@@ -310,7 +310,7 @@ export function Canvas({ session }: { session: EditorSession }) {
           <SelectionTooltip session={session} column={column} />
           <ComposeCard session={session} column={column} />
           <RewriteCards session={session} />
-          <GhostActions session={session} column={column} />
+          <GhostActions session={session} />
           <TableActions session={session} column={column} />
         </div>
       </div>

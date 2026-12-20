@@ -10,6 +10,16 @@ code changes both go here so the history is complete.
 - Deploys stay a button in Settings > Deploy: the route asks for the owner's passphrase, which the assistant never has.
 - Tests: a Postgres test with a recording fake (journal sentence, Undo refusal, template check), the domain roster tests, vitest for the Allow words and the list; live Gemini: the test mail is refused before any card.
 
+## 2026-12-20 — Fix: block gutter, ghost text, selection tooltip, tables and the assistant on a phone
+- Why: the owner's photos of the editor (buttons vanishing as the pointer reached them, labels on top of each other) and a request to look over every agentic screen for padding, alignment and overlap.
+- **Block gutter** (`+` and `⋮⋮`): the buttons sat 6 px short of the column, so crossing that gap ended the hover and removed them. The gutter now spans the whole margin up to the column.
+- **Ghost text actions** (Accept · Tab, Next suggestion) were absolutely placed under the line and covered the next block; they are now rendered into an in-flow slot after the block, like the rewrite cards. The inline `Tab` hint has space either side.
+- **Selection tooltip** opens only for a text selection. A selected diagram, table or other block has its own toolbar, which the tooltip used to sit on. On a phone the bar wraps instead of running off the screen (it is measured, then placed), and its Make block / Tools menus put the hint under the label.
+- **Tables in the editor** were unstyled (no padding, no borders, rows that did not read as rows) and their wrapper clipped the selected block's `TABLE` tag. The editor table now uses the published `.tbl-x` rules (one selector list in `_post.scss`), and the wrapper no longer clips.
+- **Assistant page**: the chat shell was 150 px short of the real header, so its bottom edge sat below the window; on a phone the header wrapped "History" and "New chat" onto two lines and left the title one letter wide (the title now has a row of its own and the history list is placed over the grid rows under the header, so it follows whatever height that is). Memory and Inbox no longer squeeze their intro beside the "Assistant" link.
+- **Floating assistant** keeps clear of the editor's status bar (`data-float-clear`, `FLOAT_CLEAR_CHANGED`), which its default corner used to cover.
+- Not changed: the header's focus timer overlaps the Analytics tab at 820 px (site header, not agentic).
+
 ## 2026-12-20 — Editor: three readers, link suggestions, a share title, claim notes (W7, W5, W6, H6)
 - Why: the rest of the writer bundle that can be built on the compose and review routes.
 - **Readers** (§63 H6): AI tab chips "Skimmer reads", "Newcomer reads" and "AI reader reads". `POST /admin/ai/review` takes an optional `reader`; the model then reads each section as that reader and reports only where they get lost (new finding kind `flow`, quote copied from the section, no fix). The renderer's own checks are left to the editor's review. Same card, same section-by-section run and Stop/Read again as "Review the whole draft".

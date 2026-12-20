@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
+import { FLOAT_CLEAR_CHANGED } from "../../lib/floating/placement";
 import { COLLECTIONS } from "../../lib/library";
 import { parseWordGoal } from "../../lib/editor/formState";
 import { describeSaveState, hasUnsavedChanges } from "../../lib/editor/saveState";
@@ -289,8 +290,14 @@ export function StatusBar({ session, where, revisions, onShortcuts }: { session:
   const problems = toFix(checks);
   const goal = parseWordGoal(session.fields.wordGoal);
   const synced = !hasUnsavedChanges(save) && save.kind !== "saving";
+  useEffect(() => {
+    window.dispatchEvent(new Event(FLOAT_CLEAR_CHANGED));
+    return () => {
+      window.dispatchEvent(new Event(FLOAT_CLEAR_CHANGED));
+    };
+  }, []);
   return (
-    <div className="statusb">
+    <div className="statusb" data-float-clear>
       <span className={synced ? "ok" : save.kind === "failed" ? "bad" : "warn"}>
         ● {synced ? "Synced" : save.kind === "saving" ? "Saving" : "Unsaved"}
         {revisions > 0 ? ` · v${revisions}` : ""}

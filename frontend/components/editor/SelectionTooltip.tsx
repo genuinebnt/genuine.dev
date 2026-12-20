@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
+import { TextSelection } from "@tiptap/pm/state";
 import { AI_ACTIONS } from "./FormatStrip";
 import { requestRewrite } from "./aiTasks";
 import { MAKE_BLOCK_OPTIONS, makeBlockInstruction } from "../../lib/editor/compose";
@@ -30,6 +31,8 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     selector: ({ editor: e }) => {
       if (!e) return null;
       const { from, to, empty } = e.state.selection;
+      // A selected diagram, table cell range or other block has its own toolbar; the words tooltip would sit on top of it.
+      if (!(e.state.selection instanceof TextSelection)) return null;
       const inCode = e.isActive("codeBlock");
       return empty ? null : { from, to, inCode, focused: e.isFocused, kind: caretKind(e.state.doc, from) };
     },
@@ -58,16 +61,18 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     setQuestion("");
   }, [from, to]);
 
+  // The bar is drawn hidden first so its real size, which wraps on a phone, decides where it goes.
   useLayoutEffect(() => {
     if (!open || !editor || !column || from === undefined || to === undefined) return setPlace(null);
+    const bar = barRef.current;
+    if (!bar) return;
     const start = editor.view.coordsAtPos(from);
     const columnBox = column.getBoundingClientRect();
-    const width = barRef.current?.offsetWidth ?? 360;
-    const left = Math.min(Math.max(start.left - columnBox.left, 0), Math.max(columnBox.width - width, 0));
-    setPlace({ top: start.top - columnBox.top - 42 - GAP, left });
+    const left = Math.min(Math.max(start.left - columnBox.left, 0), Math.max(columnBox.width - bar.offsetWidth, 0));
+    setPlace({ top: start.top - columnBox.top - bar.offsetHeight - GAP, left });
   }, [open, editor, column, from, to, mode]);
 
-  if (!open || !editor || !selection || !place) return null;
+  if (!open || !editor || !selection) return null;
 
   const target = { mode: "replace" as const, from: selection.from, to: selection.to };
   const ask = () => {
@@ -80,7 +85,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     <div
       ref={barRef}
       className={`ag-tip${mode === "ask" ? " ask" : ""}`}
-      style={{ position: "absolute", zIndex: 7, top: place.top, left: place.left } as CSSProperties}
+      style={{ position: "absolute", zIndex: 7, top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" } as CSSProperties}
       role="toolbar"
       aria-label="Assistant actions for the selection"
       onMouseDown={mode === "ask" ? undefined : keepSelection}

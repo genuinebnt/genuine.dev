@@ -202,8 +202,8 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
 .k-lt { color: var(--lt); }
 .k-com { color: var(--com); font-style: italic; }
 
-// Tables and the other directive blocks, as the board draws them.
-.px .tbl-x {
+// Tables and the other directive blocks, as the board draws them. The editor's own table wrapper is the published `.tbl-x`.
+.px :is(.tbl-x, .tableWrapper) {
   margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; overflow-x: auto; overscroll-behavior-x: contain;
   table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
   th { padding: 10px 16px; text-align: left; background: var(--panel); border-bottom: 1px solid var(--line2); font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }

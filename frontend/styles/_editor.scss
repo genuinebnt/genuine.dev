@@ -264,7 +264,13 @@
   td, th { position: relative; vertical-align: top; p { margin: 0; } }
   .selectedCell::after { content: ""; position: absolute; inset: 0; background: var(--sel); pointer-events: none; }
   .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: var(--acc); pointer-events: none; }
-  .tableWrapper { overflow-x: auto; overscroll-behavior-x: contain; }
+  // The table is fixed-layout and as wide as the column, so nothing here scrolls sideways; the wrapper must not clip, or the
+  // selected block's kind tag (`.ed-selb::after`, above the top edge) is cut off. Corners are rounded on the cells instead.
+  .tableWrapper { overflow: visible; }
+  .tableWrapper table { border-collapse: separate; border-spacing: 0; }
+  .tableWrapper th:first-child { border-start-start-radius: 7px; }
+  .tableWrapper th:last-child { border-start-end-radius: 7px; }
+  .tableWrapper td code { white-space: normal; }
 }
 .ed-ws .ProseMirror-dropcursor {
   height: 3px; border-radius: 2px; background: var(--acc); box-shadow: 0 0 0 3px var(--acc-bg);
@@ -276,8 +282,9 @@
   .ed-prog { flex: none; width: 160px; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); transition: width 0.2s linear; } }
 }
 @media (prefers-reduced-motion: reduce) { .ed-ws .ed-upload .ed-prog u { transition: none; } }
+// The gutter spans the whole margin up to the column, so the pointer never crosses a gap that would end the hover on its way to the buttons.
 .ed-ws .ed-gut {
-  position: absolute; z-index: 4; display: flex; gap: 2px;
+  position: absolute; z-index: 4; display: flex; justify-content: flex-end; gap: 2px; width: 60px; padding-inline-end: 6px; box-sizing: border-box;
   button { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; color: var(--dim); }
   button:hover { background: var(--raise); color: var(--fg); }
   button[draggable] { cursor: grab; }
@@ -289,7 +296,7 @@
 // AI on a selection: a diff you accept or discard, and ghost text you take with Tab.
 .ed-ws .ghosttx {
   color: color-mix(in oklab, var(--dim) 80%, transparent); font-style: italic; pointer-events: none;
-  kbd { font-style: normal; margin-left: 6px; font-size: 10px; color: var(--vio); border-color: color-mix(in oklab, var(--vio) 40%, transparent); }
+  kbd { font-style: normal; margin-inline: 6px; font-size: 10px; color: var(--vio); border-color: color-mix(in oklab, var(--vio) 40%, transparent); }
 }
 .ed-ws .ed-aicard { position: absolute; z-index: 6; width: min(520px, calc(100% - 32px)); }
 .ed-ws .k-ai-acts button.go, .ed-dialog .k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
