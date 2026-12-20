@@ -202,6 +202,7 @@ export function FigureRefs({ rootRef, html }: { rootRef: RefObject<HTMLElement |
     <div
       ref={cardRef}
       className="hc hc-fig"
+      data-tile="figure-card"
       style={{ top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" }}
       onPointerEnter={() => window.clearTimeout(closeTimer.current)}
       onPointerLeave={() => setShown(null)}

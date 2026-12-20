@@ -63,6 +63,37 @@ async function seedBoardWords(page) {
 }
 
 
+/** The reader's cards on board 24 and 26 open on hover; the post is a seeded one with a link to another post, so the title and meta are its own. */
+const READER_POST = "/writing/consistent-hashing-virtual-nodes";
+const hoverCard = (selector, tile) => async (page) => {
+  await page.waitForSelector(".px", { timeout: 60_000 });
+  await page.waitForTimeout(1200);
+  const target = page.locator(selector).first();
+  await target.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(900); // the page scrolls smoothly, and a scroll closes the card
+  const box = await target.boundingBox();
+  await page.mouse.move(box.x + 4, box.y + 4);
+  await page.waitForSelector(`[data-tile=${tile}]`);
+  await page.waitForTimeout(400);
+};
+/** The card for a post the reader has finished, with the board's words: the same markup the app draws, so the comparison is about the design. */
+const linkCardWithBoardWords = async (page) => {
+  await hoverCard('.px a[href^="/writing/"]', "link-card")(page);
+  await page.evaluate(() => {
+    const card = document.querySelector("[data-tile=link-card]");
+    card.querySelector("b").textContent = "The ABA problem, step by step";
+    card.querySelector(".hc-meta").innerHTML = 'Rust · 9 min · <span class="k-status" data-tone="good">Read</span>';
+  });
+};
+
+/** Board 24's glossary card (M144): one defined term, and a wiki page of the same name, so the card offers "Open in wiki". */
+const glossaryCard = async (page) => {
+  await page.route("**/api/glossary", (route) => route.fulfill({ json: [{ id: "t1", term: "virtual nodes", definition: "Each reader sees a snapshot; a write makes a new row version.", used_in: 1 }] }));
+  await page.route("**/api/search/index", (route) => route.fulfill({ json: { code_blocks: 0, documents: [{ slug: "vn", kind: "wiki", href: "/wiki/db/vn", title: "virtual nodes", summary: null, reading_min: 3, date: null, topic: "distributed", tags: [] }] } }));
+  await page.reload({ waitUntil: "load" });
+  await hoverCard(".gl-term", "glossary-card")(page);
+};
+
 const REFRESH21 = "Refresh21-Editor-panel-phone";
 const EDITOR_ROUTE = "/admin/edit/how-the-assistant-works";
 const EDITOR_PHONE = { width: 390, height: 700 };
@@ -580,5 +611,36 @@ export const TILES = [
     },
     // The board's stage is a 90px column in a mock layout; the app's zone is as tall as the canvas.
     text: "ignore",
+  },
+  {
+    id: "M143",
+    name: "Link preview card",
+    board: "Refresh24-Design-ideas",
+    boardStage: ".mx3-t:has(.tag:text('M143')) .mx8-card",
+    viewport: DESKTOP,
+    app: { route: READER_POST, setup: linkCardWithBoardWords, root: "[data-tile=link-card]" },
+    ignoreStyle: ["textTransform"], // the board types the meta in capitals; the app sets it in capitals
+    text: "ignore", // so "Rust · 9 min" and "RUST · 9 MIN" are the same words
+    ignoreExtra: true, // the whole card is a link to the post; the board draws a div
+    tolerancePx: 3,
+    maxPixelRatio: 0.35, // the strip is the post's topic colour; the board draws a sample gradient
+  },
+  {
+    id: "M144",
+    name: "Glossary card",
+    board: "Refresh24-Design-ideas",
+    boardStage: ".mx3-t:has(.tag:text('M144')) .mx8-card",
+    viewport: DESKTOP,
+    app: { route: READER_POST, setup: glossaryCard, root: "[data-tile=glossary-card]" },
+    // The board draws the link as a span and the app as a link; make them the same kind so they pair.
+    board_setup: async (page) => {
+      await page.evaluate(() => document.querySelectorAll(".mx3-t .mx8-card .mx8-a").forEach((span) => {
+        const link = document.createElement("a"); link.className = span.className; link.setAttribute("style", span.getAttribute("style") ?? ""); link.innerHTML = span.innerHTML; link.href = "#"; span.replaceWith(link);
+      }));
+    },
+    text: "ignore", // the term is the seeded post's own word
+    ignoreStyle: ["textTransform", "color", "borderTopColor", "borderRightColor", "borderBottomColor", "borderLeftColor"], // "Wiki · MVCC" is typed in capitals on the board and set in capitals in the app; the link takes the post's topic colour, the board's is the sample's
+    tolerancePx: 3,
+    maxPixelRatio: 0.1,
   },
 ];
