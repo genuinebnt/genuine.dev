@@ -93,6 +93,23 @@ describe("runChecks", () => {
     rendered: { html: "", reading_min: 1, diagnostics: [], links: [] },
   };
 
+  it("notes a word typed twice, and a post that reads at a very high grade, but stays quiet on a short note", () => {
+    const repeated = runChecks({ ...base, doc: testDoc([p(text("It flushes the the log before commit."))]) });
+    expect(repeated.map((check) => check.id.split("-")[0])).toContain("repeat");
+    const dense = "Notwithstanding considerable architectural heterogeneity, transactional serialization necessitates comprehensive synchronization mechanisms throughout implementation. ".repeat(10);
+    const hard = runChecks({ ...base, doc: testDoc([p(text(dense))]) });
+    expect(hard.find((check) => check.id === "readability")?.title).toMatch(/^Reads at grade \d+$/);
+    expect(runChecks(base).some((check) => check.id === "readability")).toBe(false);
+  });
+
+  it("says the grade in the passed list when the prose is plain", () => {
+    const plain = "The cat sat on the mat. The dog ran to the park. We like to play in the sun. ".repeat(12);
+    const doc = testDoc([p(text(plain))]);
+    const input = { ...base, doc };
+    const facts = { title: base.title, summary: base.summary, tagCount: base.tagCount, seriesName: "", seriesPart: "1", stats: documentStats(doc, base.rendered) };
+    expect(passedChecks(runChecks(input), facts).map((row) => row.id)).toContain("readability");
+  });
+
   it("passes a complete document", () => {
     const checks = runChecks(base);
     expect(checks).toEqual([]);
@@ -109,7 +126,7 @@ describe("runChecks", () => {
     const wall = Array.from({ length: 160 }, (_, i) => `word${i}`).join(" ") + ".";
     const link = (label: string, href: string) => ({ type: "text", text: label, marks: [{ type: "link", attrs: { href } }] });
     const checks = runChecks({ ...base, doc: testDoc([p(text(wall)), p(link("here", "http://example.com"))]) });
-    expect(checks.map((c) => c.id.split("-")[0])).toEqual(["insecure", "wall", "vague"]);
+    expect(checks.map((c) => c.id.split("-")[0])).toEqual(["insecure", "wall", "vague", "readability"]);
   });
 
   it("reports a link the server found gone as an error, and a silent one as a distinct warning", () => {

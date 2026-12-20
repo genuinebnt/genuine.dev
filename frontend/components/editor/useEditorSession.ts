@@ -560,7 +560,7 @@ export function useEditorSession(initial: EditDoc) {
     return () => window.clearTimeout(timer);
   }, [editor, rendered, linkStates]);
   const stats = useMemo(
-    () => (editor ? documentStats(editor.state.doc, rendered) : { words: 0, readingMinutes: 0, links: 0, brokenLinks: 0, images: 0, headings: 0 }),
+    () => (editor ? documentStats(editor.state.doc, rendered) : { words: 0, readingMinutes: 0, links: 0, brokenLinks: 0, images: 0, headings: 0, grade: null }),
     [rendered, editor],
   );
 
