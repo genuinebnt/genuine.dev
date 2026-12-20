@@ -51,6 +51,18 @@
       "bind": {
         "kind": "host"
       }
+    },
+    {
+      "name": "series.delete",
+      "tier": "T3",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
     }
   ]
 }

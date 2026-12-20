@@ -22,6 +22,10 @@ export type JournalSide = {
   grammar?: { word?: string; rule?: string; on: boolean };
   /** A site setting: its whole value (an object, or the list of topics). */
   setting?: unknown;
+  /** A document's status, and for a scheduled one the time it goes live. */
+  lifecycle?: { status: string; scheduled_at: string | null };
+  /** A deleted document as it was (`null` once it is gone). */
+  document?: { slug: string; title: string; status: string } | null;
 };
 export type SeriesFields = { name: string; description: string; status: string; planned_parts: string[]; outcomes: unknown[]; completion: string };
 export type IdeaFields = { title: string; topic: string | null; target_date: string | null; note: string | null };
@@ -86,11 +90,13 @@ function termLabel(root: JournalEntry): string {
   if (!was && now) return `Defined “${shorten(now.term)}”`;
   if (was && now && was.term !== now.term) return `Renamed “${shorten(was.term)}” to “${shorten(now.term)}”`;
   if (was && now) return `Changed the definition of “${shorten(now.term)}”`;
+  if (was) return `Deleted the term “${shorten(was.term)}”`;
   return "Changed a glossary term";
 }
 
 function redirectLabel(root: JournalEntry): string {
   const now = root.after.redirect;
+  if (!now && root.before.redirect) return `Removed the redirect from ${shorten(root.before.redirect.from)}`;
   if (!now) return "Changed a redirect";
   return root.before.redirect ? `Changed the redirect from ${shorten(now.from)} to lead to ${shorten(now.to)}` : `Redirected ${shorten(now.from)} to ${shorten(now.to)}`;
 }
@@ -119,6 +125,7 @@ function seriesLabel(root: JournalEntry): string {
   const was = root.before.series;
   if (!was && now) return `Started the series “${shorten(now.name)}”`;
   if (was && now && was.name !== now.name) return `Renamed the series “${shorten(was.name)}” to “${shorten(now.name)}”`;
+  if (was && !now) return `Deleted the series “${shorten(was.name)}”`;
   if (was && now) {
     const changed = SERIES_PARTS.filter(([key]) => JSON.stringify(was[key]) !== JSON.stringify(now[key])).map(([, name]) => name);
     return `Changed the ${changed.join(", ") || "series"} of “${shorten(now.name)}”`;
@@ -179,7 +186,18 @@ function grammarLabel(root: JournalEntry): string {
   return `${now?.on ? "Added" : "Removed"} “${root.target_id}” ${now?.on ? "to" : "from"} the dictionary`;
 }
 
+const WHEN = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+
+function lifecycleLabel(root: JournalEntry): string {
+  if (root.tool === "docs.delete") return `Deleted the document “${shorten(root.before.document?.title ?? root.target_id)}”`;
+  const now = root.after.lifecycle;
+  if (now?.status === "published") return `Published ${root.target_id}`;
+  if (now?.status === "scheduled" && now.scheduled_at) return `Scheduled ${root.target_id} for ${WHEN.format(new Date(now.scheduled_at))} UTC`;
+  return `Moved ${root.target_id} back to a draft`;
+}
+
 function labelFor(root: JournalEntry): string {
+  if (root.tool === "docs.set_status" || root.tool === "docs.delete") return lifecycleLabel(root);
   if (root.tool.startsWith("grammar.")) return grammarLabel(root);
   if (root.tool.startsWith("settings.")) return settingLabel(root);
   if (root.tool === "docs.duplicate" || root.tool === "ideas.make_draft" || root.tool === "series.from_template") return draftsLabel(root);

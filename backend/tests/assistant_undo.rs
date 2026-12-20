@@ -15,8 +15,9 @@ use genuine_dev::infra::agent::admin_pack::{AdminDispatch, WriteVerb};
 use genuine_dev::infra::agent::journal;
 use genuine_dev::infra::agent::undo::{Undo, undo};
 use genuine_dev::infra::agent::{
-    docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, notes_pack, redirects_pack,
-    reviews_pack, series_pack, settings_pack, social_pack, tags_pack,
+    docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack, notes_pack,
+    redirects_pack, removals_pack, reviews_pack, series_pack, settings_pack, social_pack,
+    tags_pack,
 };
 use genuine_dev::infra::repo::PgContentOrderingRepository;
 use genuine_dev::infra::restored::Restored;
@@ -2063,4 +2064,362 @@ async fn preference_tools_ask_every_time_or_only_after_outside_text_when_the_own
     };
     assert!(asks(false).iter().all(|&flags| flags == (true, false)));
     assert!(asks(true).iter().all(|&flags| flags == (false, true)));
+}
+
+fn hard_tool(tools: Vec<Arc<dyn agent_ports::Tool>>, name: &str) -> Arc<dyn agent_ports::Tool> {
+    tools
+        .into_iter()
+        .find(|tool| tool.descriptor().name.as_str() == name)
+        .expect("tool")
+}
+
+#[tokio::test]
+async fn deleting_an_idea_a_term_and_a_redirect_is_taken_back_and_done_again_by_redo() {
+    let (pool, _keep) = fresh_database().await;
+    let run = Uuid::now_v7();
+
+    // An idea: removed by id, put back under a new id, removed again.
+    let lane = Lane::new();
+    let idea = hard_tool(
+        removals_pack::tools(lane.clone(), pool.clone()).expect("tools"),
+        removals_pack::IDEAS,
+    );
+    assert!(idea.descriptor().requires_owner && !idea.descriptor().owner_when_tainted);
+    ideas_pack::tools(lane.clone(), pool.clone()).expect("tools")[0]
+        .call(ctx(run), json!({ "title": "A post about vacuum" }))
+        .await
+        .expect("added");
+    let id = lane.id_of("A post about vacuum");
+    assert!(idea.preflight(&json!({ "id": "nope" })).await.is_err());
+    idea.call(ctx(run), json!({ "id": id }))
+        .await
+        .expect("removed");
+    assert!(lane.titles().is_empty());
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let removal = entries
+        .iter()
+        .find(|entry| entry.tool == removals_pack::IDEAS)
+        .expect("journaled");
+    let Undo::Done(inverse) = undo(&*lane, &pool, removal).await.expect("undo") else {
+        panic!("the idea comes back");
+    };
+    assert_eq!(lane.titles(), ["A post about vacuum"]);
+    let Undo::Done(_) = undo(&*lane, &pool, &inverse).await.expect("redo") else {
+        panic!("redo removes it again");
+    };
+    assert!(lane.titles().is_empty());
+
+    // A term: found by its name, whatever the case.
+    let book = Arc::new(Book {
+        terms: Mutex::new(Vec::new()),
+    });
+    let run = Uuid::now_v7();
+    glossary_pack::tools(book.clone(), pool.clone()).expect("tools")[0]
+        .call(
+            ctx(run),
+            json!({ "term": "Checkpoint", "definition": "A point the log is flushed to" }),
+        )
+        .await
+        .expect("added");
+    let term = hard_tool(
+        removals_pack::tools(book.clone(), pool.clone()).expect("tools"),
+        removals_pack::GLOSSARY,
+    );
+    assert!(term.preflight(&json!({ "term": "Unknown" })).await.is_err());
+    term.call(ctx(run), json!({ "term": "checkpoint" }))
+        .await
+        .expect("removed");
+    assert!(book.terms.lock().expect("lock").is_empty());
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let removal = entries
+        .iter()
+        .find(|entry| entry.tool == removals_pack::GLOSSARY)
+        .expect("journaled");
+    let Undo::Done(_) = undo(&*book, &pool, removal).await.expect("undo") else {
+        panic!("the term comes back");
+    };
+    assert_eq!(book.terms.lock().expect("lock").len(), 1);
+
+    // A redirect: a hand-made one goes, an automatic one from a rename never does.
+    let rules = Arc::new(Rules {
+        rules: Mutex::new(vec![
+            json!({ "from": "/renamed", "to": "/now", "kind": "rename" }),
+            json!({ "from": "/old", "to": "/new", "kind": "manual" }),
+        ]),
+    });
+    let run = Uuid::now_v7();
+    let redirect = hard_tool(
+        removals_pack::tools(rules.clone(), pool.clone()).expect("tools"),
+        removals_pack::REDIRECTS,
+    );
+    assert!(
+        redirect
+            .preflight(&json!({ "from": "/renamed" }))
+            .await
+            .is_err()
+    );
+    redirect
+        .call(ctx(run), json!({ "from": "/old" }))
+        .await
+        .expect("removed");
+    assert_eq!(rules.rules.lock().expect("lock").len(), 1);
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(_) = undo(&*rules, &pool, &entries[0]).await.expect("undo") else {
+        panic!("the redirect comes back");
+    };
+    assert_eq!(rules.rules.lock().expect("lock").len(), 2);
+}
+
+#[tokio::test]
+async fn a_series_is_deleted_only_when_it_has_no_parts_and_comes_back_on_undo() {
+    let (pool, _keep) = fresh_database().await;
+    let library = Arc::new(Library { pool: pool.clone() });
+    let run = Uuid::now_v7();
+    series_pack::tools(library.clone(), pool.clone()).expect("tools")[0]
+        .call(
+            ctx(run),
+            json!({ "name": "Inside Postgres", "description": "How it works" }),
+        )
+        .await
+        .expect("created");
+    let remove = hard_tool(
+        removals_pack::tools(library.clone(), pool.clone()).expect("tools"),
+        removals_pack::SERIES,
+    );
+    remove
+        .call(ctx(run), json!({ "slug": "inside-postgres" }))
+        .await
+        .expect("removed");
+    let repo = PgSeriesRepository::new(pool.clone());
+    let slug = Slug::parse("inside-postgres").unwrap();
+    assert!(
+        repo.get(&slug, PartVisibility::IncludingDrafts)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let removal = entries
+        .iter()
+        .find(|entry| entry.tool == removals_pack::SERIES)
+        .expect("journaled");
+    let Undo::Done(_) = undo(&*library, &pool, removal).await.expect("undo") else {
+        panic!("the series comes back");
+    };
+    assert!(
+        repo.get(&slug, PartVisibility::IncludingDrafts)
+            .await
+            .unwrap()
+            .is_some()
+    );
+}
+
+/// Documents held in memory, answering the routes the lifecycle tools use.
+struct Shelf {
+    docs: Mutex<Vec<Value>>,
+    emailed: Mutex<u32>,
+}
+
+impl Shelf {
+    fn with(docs: Vec<Value>) -> Arc<Self> {
+        Arc::new(Self {
+            docs: Mutex::new(docs),
+            emailed: Mutex::new(0),
+        })
+    }
+
+    fn status_of(&self, slug: &str) -> Option<String> {
+        self.docs
+            .lock()
+            .expect("lock")
+            .iter()
+            .find(|doc| doc["slug"] == slug)
+            .map(|doc| doc["status"].as_str().unwrap_or("").to_owned())
+    }
+}
+
+fn post(slug: &str, status: &str, body: &str) -> Value {
+    json!({ "slug": slug, "kind": "post", "title": "On the log", "summary": "s", "status": status,
+        "scheduled_at": null, "body_markdown": body, "cover_image": null, "series": null, "metadata": {} })
+}
+
+impl AdminDispatch for Shelf {
+    fn get(&self, uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let slug = uri.rsplit('/').next().unwrap_or("").to_owned();
+        let found = self
+            .docs
+            .lock()
+            .expect("lock")
+            .iter()
+            .find(|doc| doc["slug"] == slug.as_str())
+            .cloned();
+        Box::pin(async move { Ok(found.map_or((404, Value::Null), |doc| (200, doc))) })
+    }
+
+    fn write(
+        &self,
+        verb: WriteVerb,
+        uri: String,
+        body: Option<Value>,
+        _run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let mut docs = self.docs.lock().expect("lock");
+        let answer = match verb {
+            WriteVerb::Put if uri.ends_with("/lifecycle") => {
+                let slug = uri
+                    .trim_end_matches("/lifecycle")
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or("")
+                    .to_owned();
+                let body = body.unwrap_or_default();
+                match docs.iter_mut().find(|doc| doc["slug"] == slug.as_str()) {
+                    Some(doc) => {
+                        if body["status"] == "published" && doc["status"] != "published" {
+                            *self.emailed.lock().expect("lock") += 1;
+                        }
+                        doc["status"] = body["status"].clone();
+                        doc["scheduled_at"] =
+                            body.get("scheduled_at").cloned().unwrap_or(Value::Null);
+                        (204, Value::Null)
+                    }
+                    None => (404, json!({})),
+                }
+            }
+            WriteVerb::Post => {
+                let body = body.unwrap_or_default();
+                docs.push(json!({ "slug": body["slug"], "kind": body["kind"], "title": body["title"], "summary": body["summary"],
+                    "status": body["status"], "scheduled_at": null, "body_markdown": body["body"], "cover_image": null,
+                    "series": null, "metadata": body["metadata"] }));
+                (200, json!({ "slug": body["slug"] }))
+            }
+            WriteVerb::Delete => {
+                let slug = uri.rsplit('/').next().unwrap_or("").to_owned();
+                docs.retain(|doc| doc["slug"] != slug.as_str());
+                (204, Value::Null)
+            }
+            WriteVerb::Put => (404, json!({})),
+        };
+        Box::pin(async move { Ok(answer) })
+    }
+}
+
+#[tokio::test]
+async fn a_post_is_published_and_moved_back_and_undo_never_publishes_it_a_second_time() {
+    let (pool, _keep) = fresh_database().await;
+    let shelf = Shelf::with(vec![post("wal", "draft", "The log protects commits.")]);
+    let run = Uuid::now_v7();
+    let set = hard_tool(
+        lifecycle_pack::tools(shelf.clone(), pool.clone()).expect("tools"),
+        lifecycle_pack::SET_STATUS,
+    );
+    assert!(set.descriptor().requires_owner && !set.descriptor().owner_when_tainted);
+
+    for refused in [
+        json!({ "slug": "wal", "status": "draft" }),
+        json!({ "slug": "wal", "status": "retired" }),
+        json!({ "slug": "wal", "status": "scheduled" }),
+        json!({ "slug": "wal", "status": "scheduled", "scheduled_at": "2020-01-01T09:00:00Z" }),
+        json!({ "slug": "wal", "status": "published", "scheduled_at": "2099-01-01T09:00:00Z" }),
+        json!({ "slug": "missing", "status": "published" }),
+    ] {
+        assert!(
+            set.preflight(&refused).await.is_err(),
+            "{refused} never reaches the owner"
+        );
+    }
+
+    set.call(ctx(run), json!({ "slug": "wal", "status": "published" }))
+        .await
+        .expect("published");
+    assert_eq!(shelf.status_of("wal").as_deref(), Some("published"));
+    assert_eq!(*shelf.emailed.lock().expect("lock"), 1);
+    set.call(
+        ctx(run),
+        json!({ "slug": "wal", "status": "scheduled", "scheduled_at": "2099-01-01T09:00:00Z" }),
+    )
+    .await
+    .expect("scheduled");
+    assert_eq!(shelf.status_of("wal").as_deref(), Some("scheduled"));
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    assert_eq!(entries.len(), 2);
+    // Taking the schedule back puts the post to published, which would email again: refused, nothing changes.
+    let Undo::Refused(why) = undo(&*shelf, &pool, &entries[1]).await.expect("undo") else {
+        panic!("a second publish is refused");
+    };
+    assert!(why.contains("email"), "{why}");
+    assert_eq!(shelf.status_of("wal").as_deref(), Some("scheduled"));
+    // Taking the publish back (draft is where it was) is fine, but not while it was changed since: it is scheduled now.
+    assert!(matches!(
+        undo(&*shelf, &pool, &entries[0]).await.expect("undo"),
+        Undo::Refused(_)
+    ));
+    assert_eq!(*shelf.emailed.lock().expect("lock"), 1);
+}
+
+#[tokio::test]
+async fn scheduling_a_draft_is_taken_back_to_a_draft_and_scheduled_again_by_redo() {
+    let (pool, _keep) = fresh_database().await;
+    let shelf = Shelf::with(vec![post("wal", "draft", "x")]);
+    let run = Uuid::now_v7();
+    let set = hard_tool(
+        lifecycle_pack::tools(shelf.clone(), pool.clone()).expect("tools"),
+        lifecycle_pack::SET_STATUS,
+    );
+    set.call(
+        ctx(run),
+        json!({ "slug": "wal", "status": "scheduled", "scheduled_at": "2099-01-01T09:00:00Z" }),
+    )
+    .await
+    .expect("scheduled");
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(inverse) = undo(&*shelf, &pool, &entries[0]).await.expect("undo") else {
+        panic!("it goes back to a draft");
+    };
+    assert_eq!(shelf.status_of("wal").as_deref(), Some("draft"));
+    let Undo::Done(_) = undo(&*shelf, &pool, &inverse).await.expect("redo") else {
+        panic!("redo schedules it again");
+    };
+    assert_eq!(shelf.status_of("wal").as_deref(), Some("scheduled"));
+}
+
+#[tokio::test]
+async fn a_deleted_document_comes_back_as_a_draft_and_a_redo_removes_it_unless_it_was_edited() {
+    let (pool, _keep) = fresh_database().await;
+    let shelf = Shelf::with(vec![post("wal", "published", "The log protects commits.")]);
+    let run = Uuid::now_v7();
+    let delete = hard_tool(
+        lifecycle_pack::tools(shelf.clone(), pool.clone()).expect("tools"),
+        lifecycle_pack::DELETE,
+    );
+    assert!(delete.preflight(&json!({ "slug": "nope" })).await.is_err());
+    delete
+        .call(ctx(run), json!({ "slug": "wal" }))
+        .await
+        .expect("deleted");
+    assert_eq!(shelf.status_of("wal"), None);
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(inverse) = undo(&*shelf, &pool, &entries[0]).await.expect("undo") else {
+        panic!("the document comes back");
+    };
+    assert_eq!(
+        shelf.status_of("wal").as_deref(),
+        Some("draft"),
+        "never straight back to published"
+    );
+    assert_eq!(*shelf.emailed.lock().expect("lock"), 0);
+
+    // Somebody writes in the restored draft: a redo must not delete their work.
+    shelf.docs.lock().expect("lock")[0]["body_markdown"] = json!("Rewritten since.");
+    assert!(matches!(
+        undo(&*shelf, &pool, &inverse).await.expect("redo"),
+        Undo::Refused(_)
+    ));
+    shelf.docs.lock().expect("lock")[0]["body_markdown"] = json!("The log protects commits.");
+    let Undo::Done(_) = undo(&*shelf, &pool, &inverse).await.expect("redo") else {
+        panic!("redo deletes the untouched copy again");
+    };
+    assert_eq!(shelf.status_of("wal"), None);
 }

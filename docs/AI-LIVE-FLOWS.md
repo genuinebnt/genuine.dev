@@ -40,6 +40,7 @@ Nothing here runs in CI: it spends provider money. Record what was run in the PR
 - [x] Assistant page: add a change note to a published post, set its social card, open a review link; each Allow card is the press, Undo and Redo checked against the admin routes (2026-12-20)
 - [x] Assistant page: change the writing goal, the code font and add a dictionary word; each Allow card is the press, Undo and Redo checked against the admin routes (2026-12-20)
 - [x] Assistant page: two changes in one run, Undo run takes both back (2026-12-20)
+- [x] Assistant page: delete a glossary term, schedule a draft, delete a draft; each Allow card is the press, Undo and Redo checked (2026-12-20)
 - [x] Assistant page: with "turn on and tell me" on, a setting is applied with no card and Undo takes it back (2026-12-20; the settings panel has no sideways overflow at 390 px)
 - [x] Inbox: a change left waiting is listed and Accept applies it (2026-12-20)
 - [x] Assistant page: copy a post into a draft, turn an idea into a draft, start a series from a template; Allow, Undo (draft removed, idea back on the lane), Redo (2026-12-20)

@@ -1124,6 +1124,25 @@ mod hardening {
     }
 
     #[test]
+    fn a_tier_three_tool_that_does_not_ask_the_owner_is_refused_wherever_it_is_declared() {
+        let mut decl = archive_decl();
+        decl["tier"] = json!("T3");
+        decl["requires_owner"] = json!(false);
+        let found = found_with(&host_with_archive(), &with_archive(decl));
+        assert!(
+            found
+                .iter()
+                .any(|p| p.contains("a T3 tool must say requires_owner")),
+            "{found:?}"
+        );
+        // Asking is what makes it acceptable, so the same tool declared as asking has no such complaint.
+        let mut decl = archive_decl();
+        decl["tier"] = json!("T3");
+        let found = found_with(&host_with_archive(), &with_archive(decl));
+        assert!(!found.iter().any(|p| p.contains("T3 tool")), "{found:?}");
+    }
+
+    #[test]
     fn a_host_may_ask_less_than_the_contract_only_by_asking_once_outside_text_was_read() {
         let host_with = |tool| {
             let mut host = host();
