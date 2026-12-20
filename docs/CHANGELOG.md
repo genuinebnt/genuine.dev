@@ -11,6 +11,9 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — The working strip on an item's card: one bar, no ring (lane E)
 - The strip drew a progress ring with "2/5" inside and a line along the bottom, and said "2 of 5" a third time. It is now two rows: the assistant's mark, what it is doing (two lines) and Stop, then one rounded bar with the count on its right. A job that counts nothing shows its step count and no bar, so no progress is made up. Paused shows the still mark.
 
+## 2026-12-20 — Refresh lane F, part 14: Media settings (board 27, M212; ADR-154)
+- Settings → Media: widest original kept (1600 / 2400 / 3200 / as uploaded), quality of the WebP and AVIF copies, remove location data from JPEGs, and require alt text (the editor's missing-alt check becomes an error). Applies to new uploads. `GET/PUT /api/admin/media-settings`, tracked in Settings history, Reset panel. The media library records the stored size.
+
 ## 2026-12-20 — Refresh lane F, part 13: Search settings (board 27, M210; ADR-151)
 - Settings → Search: switch Posts, Wiki or TIL out of reader search and ⌘K, add synonyms ("pg" also finds "postgres"), and pin a published page to the top for an exact query. `GET/PUT /api/admin/search-settings`, tracked in Settings history, Reset panel. Pages are always searched.
 

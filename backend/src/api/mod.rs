@@ -65,6 +65,7 @@ use crate::domain::SiteReading;
 use crate::domain::analytics_rules::AnalyticsRules;
 use crate::domain::feed_settings::FeedSettings;
 use crate::domain::home_layout::HomeLayout;
+use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::search_settings::SearchSettings;
 use crate::domain::writing_defaults::WritingDefaults;
@@ -328,6 +329,10 @@ fn api_routes() -> Router<AppState> {
         .route(
             "/admin/writing-defaults",
             get(site_blob::get_for_owner::<WritingDefaults>).put(site_blob::put::<WritingDefaults>),
+        )
+        .route(
+            "/admin/media-settings",
+            get(site_blob::get_for_owner::<MediaSettings>).put(site_blob::put::<MediaSettings>),
         )
         .route(
             "/admin/search-settings",
