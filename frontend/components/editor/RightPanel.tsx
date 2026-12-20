@@ -4,7 +4,7 @@ import { SmoothFill } from "../SmoothFill";
 import type { CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
 import { toFix, type Check } from "../../lib/editor/checks";
-import { isZen, type RightTab } from "../../lib/editor/layout";
+import { isMovable, isZen, rightViews, type RightTab } from "../../lib/editor/layout";
 import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
 import type { StyleKind } from "../../lib/editor/styleChecks";
 import { AiTab } from "./AiTab";
@@ -12,19 +12,22 @@ import { mendDirectives } from "./aiTasks";
 import { BlockTab } from "./BlockTab";
 import { DocumentTab } from "./DocumentTab";
 import { aiSuggestion } from "./extensions/aiSuggestion";
+import { Outline } from "./OutlinePanel";
 import { PanelGrip } from "./PanelGrip";
 import { PanelHeader } from "./PanelHeader";
 import { useFloatingPanels } from "./usePhoneEditor";
 import { ToolsTab } from "./ToolsTab";
+import { useViewSources } from "./ViewDrag";
 import type { EditorSession } from "./useEditorSession";
 
-const TABS: { id: RightTab; label: string; name: string }[] = [
-  { id: "block", label: "Block", name: "Block" },
-  { id: "document", label: "Document", name: "Document" },
-  { id: "checks", label: "Checks", name: "Checks" },
-  { id: "ai", label: "✦ AI", name: "AI" },
-  { id: "tools", label: "Tools", name: "Tools" },
-];
+const TABS: Record<RightTab, { label: string; name: string }> = {
+  block: { label: "Block", name: "Block" },
+  document: { label: "Document", name: "Document" },
+  checks: { label: "Checks", name: "Checks" },
+  ai: { label: "✦ AI", name: "AI" },
+  tools: { label: "Tools", name: "Tools" },
+  outline: { label: "Outline", name: "Outline" },
+};
 
 /** What the Checks tab offers per style rule: padding words fix in one go, the rest are looked at one by one. */
 const STYLE_ACTION: Record<StyleKind, { label: string; fixAll: boolean }> = {
@@ -163,13 +166,13 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
 }
 
 /** What each right-panel tab is called, and the glyph it shrinks to in a narrow panel and on the closed panel's rail (Refresh30, M311, M313). */
-const TAB_GLYPH: Record<RightTab, string> = { block: "▢", document: "▤", checks: "✓", ai: "✦", tools: "⚒" };
+const TAB_GLYPH: Record<RightTab, string> = { block: "▢", document: "▤", checks: "✓", ai: "✦", tools: "⚒", outline: "☰" };
 
 /** The counts the tabs carry: how many checks are open, and how many assistant proposals wait for an answer. */
-function useTabCounts(session: EditorSession): Record<RightTab, number> {
+export function useTabCounts(session: EditorSession): Record<RightTab, number> {
   const { editor, checks } = session;
   const waiting = useEditorState({ editor, selector: ({ editor: e }) => (e ? aiSuggestion(e.state).rewrites.length : 0) }) ?? 0;
-  return { block: 0, document: 0, checks: checks.length, ai: waiting, tools: 0 };
+  return { block: 0, document: 0, checks: checks.length, ai: waiting, tools: 0, outline: 0 };
 }
 
 /** The closed (or floating) right panel's rail: the five tabs as icons with their counts; a click opens that tab (Refresh30, M313). */
@@ -181,21 +184,22 @@ export function PanelRail({ session }: { session: EditorSession }) {
   const hidden = isZen(layout) && !floating;
   return (
     <nav className="ed-rail" data-tile="editor-rail" aria-label="Inspector tabs" aria-hidden={hidden}>
-      {TABS.map((tab, index) => {
-        const on = layout.rightOpen && layout.right === tab.id;
+      {rightViews(layout).map((id, index) => {
+        const on = layout.rightOpen && layout.right === id;
+        const tab = TABS[id];
         return (
           <button
-            key={tab.id}
+            key={id}
             type="button"
-            className={`${on ? "on " : ""}${tab.id}`.trim()}
+            className={`${on ? "on " : ""}${id}`.trim()}
             aria-label={tab.name}
             aria-pressed={on}
             tabIndex={hidden ? -1 : 0}
-            data-tip={`${tab.name} ⌘⌥${index + 1}`}
-            onClick={() => dispatchLayout(on ? { type: "toggleRight" } : { type: "openRight", tab: tab.id })}
+            data-tip={`${tab.name}${index < 5 ? ` ⌘⌥${index + 1}` : ""}`}
+            onClick={() => dispatchLayout(on ? { type: "toggleRight" } : { type: "openRight", tab: id })}
           >
-            {TAB_GLYPH[tab.id]}
-            {counts[tab.id] > 0 && <b>{counts[tab.id]}</b>}
+            {TAB_GLYPH[id]}
+            {counts[id] > 0 && <b>{counts[id]}</b>}
           </button>
         );
       })}
@@ -207,29 +211,32 @@ export function PanelRail({ session }: { session: EditorSession }) {
 export function RightPanel({ session, width, onResize, onResizing, onCheckAction, onPublish }: { session: EditorSession; width: number; onResize: (side: "left" | "right", width: number | null, final?: boolean) => void; onResizing: (on: boolean) => void; onCheckAction: (check: Check) => void; onPublish: () => void }) {
   const { layout, dispatchLayout } = session;
   const counts = useTabCounts(session);
+  const viewSource = useViewSources();
   return (
     <section className={`pane r${layout.rightOpen ? "" : " gone"}`} style={{ "--pw": `${width}px` } as CSSProperties} aria-label="Inspector" aria-hidden={!layout.rightOpen}>
       <div className="inner">
         <PanelHeader session={session} side="right">
           <div className="ed-pts" role="tablist">
-            {TABS.map((tab, index) => {
-              const on = layout.right === tab.id;
+            {rightViews(layout).map((id, index) => {
+              const on = layout.right === id;
+              const tab = TABS[id];
               return (
                 <button
-                  key={tab.id}
+                  key={id}
                   type="button"
                   role="tab"
                   aria-selected={on}
                   aria-label={tab.name}
-                  className={`ed-pt ${tab.id}${on ? " on" : ""}`}
-                  data-tip={`${tab.name} ⌘⌥${index + 1}`}
-                  onClick={() => dispatchLayout({ type: "openRight", tab: tab.id })}
+                  className={`ed-pt ${id}${on ? " on" : ""}`}
+                  data-tip={`${tab.name}${index < 5 ? ` ⌘⌥${index + 1}` : ""}${isMovable(id) ? " · drag to the left panel" : ""}`}
+                  onClick={() => dispatchLayout({ type: "openRight", tab: id })}
+                  {...viewSource(id)}
                 >
                   <span className="gl" aria-hidden="true">
-                    {TAB_GLYPH[tab.id]}
+                    {TAB_GLYPH[id]}
                   </span>
                   <span className="tx">{tab.label}</span>
-                  {counts[tab.id] > 0 && <em className={tab.id === "checks" ? "w" : ""}>{counts[tab.id]}</em>}
+                  {counts[id] > 0 && <em className={id === "checks" ? "w" : ""}>{counts[id]}</em>}
                 </button>
               );
             })}
@@ -241,6 +248,7 @@ export function RightPanel({ session, width, onResize, onResizing, onCheckAction
           {layout.right === "checks" && <ChecksTab session={session} onAction={onCheckAction} />}
           {layout.right === "ai" && <AiTab session={session} onAction={onCheckAction} onPublish={onPublish} />}
           {layout.right === "tools" && <ToolsTab session={session} />}
+          {layout.right === "outline" && <Outline session={session} />}
         </div>
       </div>
       {layout.rightOpen && <PanelGrip side="right" width={width} onResize={onResize} onResizing={onResizing} />}

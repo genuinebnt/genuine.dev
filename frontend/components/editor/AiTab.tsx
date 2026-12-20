@@ -7,6 +7,7 @@ import { tabHref } from "../../lib/editor/openTabs";
 import { continueWriting, draftSummary } from "./aiTasks";
 import { LinksCard } from "./LinksCard";
 import { MetadataCard } from "./MetadataCard";
+import { PendingProposals } from "./PendingProposals";
 import { ReportCard } from "./ReportCard";
 import type { ReviewReader } from "../../lib/admin/client";
 import { READERS, ReviewCard } from "./ReviewCard";
@@ -176,6 +177,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
 
   return (
     <div style={{ display: "grid", gap: 12 }}>
+      <PendingProposals session={session} />
       <div className="chips" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         {CHIPS.map((chip) => (
           <button key={chip.label} className="k-chip sm" type="button" disabled={busy || (!aiModel && !chip.local)} style={chip.tone ? ({ "--c": chip.tone } as CSSProperties) : undefined} onClick={chip.go}>

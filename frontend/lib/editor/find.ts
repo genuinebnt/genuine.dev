@@ -27,6 +27,8 @@ export type FindMatch = {
   source: { start: number; end: number } | null;
   /** The block's short code, e.g. `P`, `</>`, `SEQ`. */
   code: string;
+  /** The heading the match sits under; empty before the document's first heading. */
+  section: string;
   before: string;
   match: string;
   after: string;
@@ -91,13 +93,17 @@ export function findMatches(doc: Node, options: FindOptions): FindResult {
   // The top-level block a match is in names it in the results; a paragraph in a callout is
   // listed as the callout's.
   let topLevel = doc.firstChild;
+  let section = "";
   doc.descendants((node, pos, parent) => {
-    if (parent === doc) topLevel = node;
+    if (parent === doc) {
+      topLevel = node;
+      if (node.type.name === "heading") section = node.textContent;
+    }
     const code = topLevel ? describeBlock(topLevel).code : "P";
     if (node.isTextblock) {
       const haystack = blockText(node);
       for (const [start, end] of matchesIn(haystack, re)) {
-        matches.push({ from: pos + 1 + start, to: pos + 1 + end, source: null, code, ...excerpt(haystack, start, end) });
+        matches.push({ from: pos + 1 + start, to: pos + 1 + end, source: null, code, section, ...excerpt(haystack, start, end) });
         blocks.add(pos);
       }
       return false;
@@ -105,7 +111,7 @@ export function findMatches(doc: Node, options: FindOptions): FindResult {
     if (node.type.name === "directive" || node.type.name === "rawBlock") {
       const haystack = String(node.attrs.source ?? "");
       for (const [start, end] of matchesIn(haystack, re)) {
-        matches.push({ from: pos, to: pos + node.nodeSize, source: { start, end }, code, ...excerpt(haystack, start, end) });
+        matches.push({ from: pos, to: pos + node.nodeSize, source: { start, end }, code, section, ...excerpt(haystack, start, end) });
         blocks.add(pos);
       }
       return false;
@@ -147,4 +153,15 @@ export function replaceMatches(tr: Transaction, matches: FindMatch[], options: F
     if (node) tr.setNodeMarkup(match.from, undefined, { ...node.attrs, source });
   }
   return tr;
+}
+
+/** The matches grouped by the section they sit in, in document order, each keeping its index in `matches`. */
+export function groupBySection(matches: FindMatch[]): { section: string; items: { match: FindMatch; index: number }[] }[] {
+  const groups: { section: string; items: { match: FindMatch; index: number }[] }[] = [];
+  matches.forEach((match, index) => {
+    const last = groups.at(-1);
+    if (last && last.section === match.section) last.items.push({ match, index });
+    else groups.push({ section: match.section, items: [{ match, index }] });
+  });
+  return groups;
 }
