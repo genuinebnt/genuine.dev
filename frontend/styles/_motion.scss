@@ -95,3 +95,17 @@ html[data-accent-words="off"] .rgb { animation: none; }
 html[data-motion="reduce"] { @include reduced-motion; }
 // The OS setting gets the same blanket rule, so a stylesheet without its own block is still covered.
 @media (prefers-reduced-motion: reduce) { html { @include reduced-motion; } }
+
+// Copy turns into a check that draws itself (M71, M166), then changes back after 1.2 s. Under Reduce motion it just appears.
+.k-chk { flex: none; vertical-align: -2px; margin-right: 5px; path { stroke-dasharray: 16; animation: k-chk-draw calc(240ms * var(--motion-scale)) var(--ease) both; } }
+@keyframes k-chk-draw { from { stroke-dashoffset: 16; } to { stroke-dashoffset: 0; } }
+
+// The heading you land on from Contents gets an accent underline that sweeps across its text and fades (M70).
+.px :is(h2, h3, h4):is(:target, :has(> a[id]:target)) {
+  width: fit-content; max-width: 100%;
+  &::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 2px; border-radius: 1px; background: var(--acc); transform-origin: left; pointer-events: none;
+    animation: k-sweep calc(1400ms * var(--motion-scale)) var(--ease) both;
+  }
+}
+@keyframes k-sweep { from { transform: scaleX(0); opacity: 1; } 35%, 70% { transform: none; opacity: 1; } to { transform: none; opacity: 0; } }
