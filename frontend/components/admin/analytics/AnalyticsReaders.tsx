@@ -30,7 +30,7 @@ import AnalyticsHead from "./AnalyticsHead";
 import { Kpi, RowSpark, VisitorsChart } from "./charts";
 import PostPerformancePanel from "./PostPerformancePanel";
 import LiveReading, { useAnalyticsLive } from "./LiveReading";
-import RollingNumber from "./RollingNumber";
+import RollingNumber from "../../ui/RollingNumber";
 import EmptyState from "../../ui/EmptyState";
 
 /** Reading now is the live part of the view; the rest barely moves in a minute. */

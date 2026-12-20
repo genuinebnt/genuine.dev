@@ -1,6 +1,6 @@
 "use client";
 
-import RollingNumber from "./RollingNumber";
+import RollingNumber from "../../ui/RollingNumber";
 import { useEffect, useState, type CSSProperties } from "react";
 import {
   SERVER_RANGES,

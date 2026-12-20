@@ -2,9 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import { activateRenderedDoc, highlightCodeLineFromHash } from "../DocInteractive";
+import { FigureRefs } from "./FigureRefs";
 import { GlossaryTerms } from "./GlossaryTerms";
 import { Highlighter, type HighlightPage } from "./Highlighter";
 import { LinkPreview } from "./LinkPreview";
+import { applyWideFigures } from "../../lib/wideFiguresDom";
 
 /**
  * The rendered article in the reading column, with its interactive parts switched on:
@@ -30,7 +32,11 @@ export function PostBody({
     // `#L12` links to a line of code.
     highlightCodeLineFromHash();
     window.addEventListener("hashchange", highlightCodeLineFromHash);
+    const widen = () => applyWideFigures(root);
+    widen();
+    window.addEventListener("resize", widen);
     return () => {
+      window.removeEventListener("resize", widen);
       deactivate();
       window.removeEventListener("hashchange", highlightCodeLineFromHash);
     };
@@ -41,6 +47,7 @@ export function PostBody({
       {lede && <p className="px-lede">{lede}</p>}
       <div ref={ref} className="px-body" dangerouslySetInnerHTML={{ __html: html }} />
       <LinkPreview rootRef={ref} />
+      <FigureRefs rootRef={ref} html={html} />
       <GlossaryTerms rootRef={ref} html={html} />
       {page && <Highlighter rootRef={ref} page={page} />}
     </div>
