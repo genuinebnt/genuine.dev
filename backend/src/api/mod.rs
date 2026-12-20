@@ -57,6 +57,7 @@ use axum::extract::DefaultBodyLimit;
 use axum::routing::{delete, get, post, put};
 
 use crate::domain::SiteReading;
+use crate::domain::analytics_rules::AnalyticsRules;
 use crate::domain::home_layout::HomeLayout;
 use crate::domain::owner_alerts::OwnerAlerts;
 
@@ -95,6 +96,7 @@ fn api_routes() -> Router<AppState> {
         .route("/profile", get(profile::get))
         .route("/reading-defaults", get(site_blob::get::<SiteReading>))
         .route("/home-layout", get(site_blob::get::<HomeLayout>))
+        .route("/analytics-rules", get(site_blob::get::<AnalyticsRules>))
         .route("/featured", get(featured::get))
         .route("/status", get(status::get))
         .route("/status/history", get(status::history))
@@ -301,6 +303,10 @@ fn api_routes() -> Router<AppState> {
             put(site_blob::put::<SiteReading>),
         )
         .route("/admin/home-layout", put(site_blob::put::<HomeLayout>))
+        .route(
+            "/admin/analytics-rules",
+            put(site_blob::put::<AnalyticsRules>),
+        )
         .route(
             "/admin/owner-alerts",
             get(site_blob::get_for_owner::<OwnerAlerts>).put(site_blob::put::<OwnerAlerts>),

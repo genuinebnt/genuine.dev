@@ -5,6 +5,7 @@ import { DEFAULT_SITE_LAYOUT, type SiteLayout } from "./siteLayout";
 import { DEFAULT_FONT_SETTINGS, type FontSettings } from "./fonts";
 import { DEFAULT_SITE_READING, type SiteReading } from "./siteReading";
 import { DEFAULT_HOME_LAYOUT, type HomeLayout } from "./homeLayout";
+import { DEFAULT_ANALYTICS_RULES, type AnalyticsRules } from "./analyticsRules";
 
 /**
  * Fetches a public (unauthenticated) endpoint, falling back to `fallback` on any
@@ -62,4 +63,12 @@ export const fetchHomeLayout = (): Promise<HomeLayout> => publicGet("/api/home-l
 /** Admin save. Rejects with the server's reason if a section is missing or the hero is moved. */
 export async function saveHomeLayout(layout: HomeLayout): Promise<void> {
   await authed("/api/admin/home-layout", { method: "PUT", body: JSON.stringify(layout) });
+}
+
+/** What the tracker leaves out. Server-read, so the beacon knows before the first view opens. */
+export const fetchAnalyticsRules = (): Promise<AnalyticsRules> => publicGet("/api/analytics-rules", DEFAULT_ANALYTICS_RULES);
+
+/** Admin save. */
+export async function saveAnalyticsRules(rules: AnalyticsRules): Promise<void> {
+  await authed("/api/admin/analytics-rules", { method: "PUT", body: JSON.stringify(rules) });
 }
