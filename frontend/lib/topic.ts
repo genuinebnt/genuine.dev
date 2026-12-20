@@ -30,13 +30,12 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 /** Every topic, by label. Empty when the API is unreachable: pages still render,
  *  with every topic on its derived hue. */
 /**
- * A topic's colour as a CSS value: its custom hex, else its theme slot. The `acc` slot is the theme's own
- * accent (`--acc-base`): a topic scope sets `--acc` itself, so naming `--acc` here would make `--acc` and
- * `--t-<key>` refer to each other wherever the scope sits on `<html>` (every post page), and the browser
- * then drops `--acc` for the whole page.
+ * A topic's colour as a CSS value: its custom hex, else its theme slot. The accent slot is read as `--acc-base`:
+ * a topic page sets `--acc` to this value, so naming `--acc` here would make it refer to itself and drop the page's accent.
  */
 export function topicInk(topic: Pick<Topic, "tone" | "color">): string {
-  return topic.color ?? `var(--${topic.tone === "acc" ? "acc-base" : topic.tone})`;
+  if (topic.color) return topic.color;
+  return topic.tone === "acc" ? "var(--acc-base)" : `var(--${topic.tone})`;
 }
 
 export async function fetchTopics(): Promise<Topic[]> {

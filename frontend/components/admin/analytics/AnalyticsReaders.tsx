@@ -4,6 +4,7 @@ import Link from "next/link";
 import AskAiButton from "../../ai/AskAiButton";
 import { useAiGate } from "../../../lib/ai/useAiGate";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { currentHeatCell } from "../../../lib/admin/liveMotion";
 import {
   READER_RANGES,
   WEEKDAY_LABELS,
@@ -29,7 +30,7 @@ import AnalyticsHead from "./AnalyticsHead";
 import { Kpi, RowSpark, VisitorsChart } from "./charts";
 import PostPerformancePanel from "./PostPerformancePanel";
 import LiveReading, { useAnalyticsLive } from "./LiveReading";
-import CountUp from "../../ui/CountUp";
+import RollingNumber from "./RollingNumber";
 import EmptyState from "../../ui/EmptyState";
 
 /** Reading now is the live part of the view; the rest barely moves in a minute. */
@@ -170,7 +171,7 @@ export default function AnalyticsReaders() {
               <Referrers data={data} />
               <DepthFunnel depth={data.depth} />
             </div>
-            <ReadingHours hours={data.hours} />
+            <ReadingHours hours={data.hours} viewsSince={live.viewsSince} />
           </div>
 
           <aside className="k-ly-rp">
@@ -233,28 +234,28 @@ function ReaderKpis({ data, liveViews }: { data: Readers; liveViews: number }) {
     <div className="ax-kpis">
       <Kpi
         label="Visitors"
-        value={<CountUp value={visitors.value} format={compactNumber} />}
+        value={<RollingNumber value={visitors.value} format={compactNumber} />}
         spark={visitors.spark}
         color="var(--acc)"
         note={changeText(visitors.value, visitors.previous) ?? `in ${data.range}`}
       />
       <Kpi
         label="Page views"
-        value={<CountUp value={views.value + liveViews} format={compactNumber} />}
+        value={<RollingNumber value={views.value + liveViews} format={compactNumber} />}
         spark={views.spark}
         color="var(--fnc)"
         note={changeText(views.value, views.previous)?.replace(" vs previous", "") ?? `in ${data.range}`}
       />
       <Kpi
         label="Read to end"
-        value={read_to_end.value === null ? "–" : <CountUp value={read_to_end.value} format={(n) => `${Math.round(n)}%`} />}
+        value={read_to_end.value === null ? "–" : <RollingNumber value={read_to_end.value} format={(n) => `${Math.round(n)}%`} />}
         spark={read_to_end.spark}
         color="var(--grn)"
         note={read_to_end.value === null ? "needs a few reads" : (pointsText(read_to_end.value, read_to_end.previous) ?? "of measured views")}
       />
       <Kpi
         label="Subscribers"
-        value={<CountUp value={subscribers.value} format={(n) => Math.round(n).toLocaleString()} />}
+        value={<RollingNumber value={subscribers.value} format={(n) => Math.round(n).toLocaleString()} />}
         spark={subscribers.spark}
         color="var(--vio)"
         note={`+${subscribers_this_week} in ${data.range}`}
@@ -382,7 +383,14 @@ function DepthFunnel({ depth }: { depth: Readers["depth"] }) {
   );
 }
 
-function ReadingHours({ hours }: { hours: Readers["hours"] }) {
+/** The grid of when people read: this hour is outlined, and a view arriving brightens its cell (M243). */
+function ReadingHours({ hours, viewsSince }: { hours: Readers["hours"]; viewsSince: number }) {
+  const [clock, setClock] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const here = currentHeatCell(clock);
   const busiest = useMemo(() => Math.max(0, ...hours.grid.flat()), [hours.grid]);
   const zone = useMemo(() => {
     const name = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -403,7 +411,8 @@ function ReadingHours({ hours }: { hours: Readers["hours"] }) {
             <span>{WEEKDAY_LABELS[day]}</span>
             {row.map((views, hour) => (
               <i
-                key={hour}
+                key={day === here.day && hour === here.hour ? `now-${viewsSince}` : hour}
+                className={day === here.day && hour === here.hour ? (viewsSince > 0 ? "now hit" : "now") : undefined}
                 style={{ "--o": heatLevel(views, busiest) } as CSSProperties}
                 data-tip={`${WEEKDAY_LABELS[day]} ${String(hour).padStart(2, "0")}:00 · ${views} views`}
               />

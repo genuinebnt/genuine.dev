@@ -1,6 +1,6 @@
 "use client";
 
-import CountUp from "../../ui/CountUp";
+import RollingNumber from "./RollingNumber";
 import { useEffect, useState, type CSSProperties } from "react";
 import {
   SERVER_RANGES,
@@ -14,7 +14,8 @@ import {
   type ServerRange,
 } from "../../../lib/admin/analytics";
 import AnalyticsHead from "./AnalyticsHead";
-import { Kpi, LineChart } from "./charts";
+import { Gauge, Kpi, LineChart } from "./charts";
+import { gaugeLevel } from "../../../lib/admin/liveMotion";
 
 /** The live log says "every 15 s"; the whole view refreshes with it. */
 const REFRESH_MS = 15_000;
@@ -63,7 +64,7 @@ export default function AnalyticsServer() {
       <div className="k-ly-tl">
         <em>Host CPU</em>
         <strong>
-          <CountUp value={Math.round(now.cpu_pct)} />
+          <RollingNumber value={Math.round(now.cpu_pct)} />
           <span>%</span>
         </strong>
         <small>{now.load ? `load ${now.load.map((l) => l.toFixed(2)).join(" ")}` : "no load average"}</small>
@@ -71,7 +72,7 @@ export default function AnalyticsServer() {
       <div className="k-ly-tl">
         <em>Host memory</em>
         <strong>
-          <CountUp value={pct(now.mem_used_bytes, now.mem_total_bytes)} />
+          <RollingNumber value={pct(now.mem_used_bytes, now.mem_total_bytes)} />
           <span>%</span>
         </strong>
         <small>
@@ -168,9 +169,7 @@ export default function AnalyticsServer() {
                   <span>Host disk</span>
                   <span className="ax-note">root</span>
                 </h5>
-                <div className="ax-disk">
-                  <i style={{ width: `${pct(now.disk_used_bytes, now.disk_total_bytes)}%` }} />
-                </div>
+                <Gauge percent={pct(now.disk_used_bytes, now.disk_total_bytes)} />
                 <p>
                   {formatBytes(now.disk_used_bytes)} used of {formatBytes(now.disk_total_bytes)} ·{" "}
                   {formatBytes(now.disk_total_bytes - now.disk_used_bytes)} free
@@ -183,9 +182,7 @@ export default function AnalyticsServer() {
                   <span>Postgres volume</span>
                   <span className="ax-note">host</span>
                 </h5>
-                <div className="ax-disk">
-                  <i style={{ width: `${pct(now.data_disk.used_bytes, now.data_disk.total_bytes)}%` }} />
-                </div>
+                <Gauge percent={pct(now.data_disk.used_bytes, now.data_disk.total_bytes)} />
                 <p>
                   {formatBytes(now.data_disk.used_bytes)} used of {formatBytes(now.data_disk.total_bytes)} ·{" "}
                   {formatBytes(now.data_disk.total_bytes - now.data_disk.used_bytes)} free
@@ -344,15 +341,17 @@ export function ServerKpis({ data }: { data: Server }) {
     <div className="ax-kpis">
       <Kpi
         label="Host CPU"
-        value={now ? <><CountUp value={Math.round(now.cpu_pct)} />%</> : "–"}
+        value={now ? <><RollingNumber value={Math.round(now.cpu_pct)} />%</> : "–"}
         spark={numbers(series.cpu_pct)}
+        level={now ? gaugeLevel(now.cpu_pct) : undefined}
         color="var(--grn)"
         note={`${data.host?.cpus ?? "?"} CPUs`}
       />
       <Kpi
         label="Host memory"
-        value={now ? <><CountUp value={pct(now.mem_used_bytes, now.mem_total_bytes)} />%</> : "–"}
+        value={now ? <><RollingNumber value={pct(now.mem_used_bytes, now.mem_total_bytes)} />%</> : "–"}
         spark={numbers(series.mem_pct)}
+        level={now ? gaugeLevel(pct(now.mem_used_bytes, now.mem_total_bytes)) : undefined}
         color="var(--vio)"
         note={memNote}
       />
@@ -365,7 +364,7 @@ export function ServerKpis({ data }: { data: Server }) {
       />
       <Kpi
         label="Requests"
-        value={<CountUp value={requests.total} format={(n) => compactNumber(Math.round(n))} />}
+        value={<RollingNumber value={requests.total} format={(n) => compactNumber(Math.round(n))} />}
         spark={requests.steps.map((s) => s.requests)}
         color="var(--acc)"
         note={`${requests.errors} errors · ${Math.round(requests.avg_ms)} ms avg`}

@@ -1,4 +1,4 @@
-//! `GET /api/popular`: the Writing rail's "Most read this month".
+//! `GET /api/popular`: "Most read this month" on Home and the Writing rail.
 
 use axum::Json;
 use axum::extract::{Query, State};
@@ -25,8 +25,8 @@ fn default_limit() -> i64 {
     3
 }
 
-/// Titles and ranks, never raw counts: `share` is views relative to the most
-/// read post (1.0 for #1), enough to draw the board's bars.
+/// What the Home "Most read" rows show: rank, the post's view count and `share`,
+/// its views relative to the most read post (1.0 for #1), which draws the bars.
 #[derive(Serialize)]
 pub struct PopularItem {
     slug: String,
@@ -34,6 +34,7 @@ pub struct PopularItem {
     topic: Option<String>,
     href: String,
     rank: usize,
+    views: i64,
     share: f64,
 }
 
@@ -54,6 +55,7 @@ pub async fn get(
                 title: post.title,
                 topic: post.topic,
                 rank: index + 1,
+                views: post.views,
             })
             .collect(),
     ))

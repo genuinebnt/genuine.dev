@@ -44,7 +44,7 @@ html[data-chrome="away"] .hdr.reading:not(:focus-within) {
 // so 60, 120 and 144 Hz displays all look the same (the easing lives in lib/smoothScale.ts). `--sp` is written by useScrollProgressLine.
 .hd-prog {
   position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; z-index: 2; pointer-events: none;
-  container-type: inline-size;
+  container-type: inline-size; transition: opacity calc(400ms * var(--motion-scale)) var(--ease);
 }
 .hd-prog-fill {
   position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--sp, 0));
@@ -396,7 +396,8 @@ html.focus-mode .hd-prog { opacity: 0; }
 @media (max-width: 1100px) { .hd-ttime, .hd-treset { display: none; } .hd-timer { padding: 0 3px; } }
 
 // The card under the timer: a ring, controls, the four-session dots and a one-line summary.
-.ft {
+// `.hd-ft`, not `.ft`: the post cards' footer is `.ft` and took this card's absolute position.
+.hd-ft {
   --fc: var(--grn);
   position: absolute; right: 0; top: calc(100% + 10px); z-index: 40; width: min(300px, calc(100vw - 24px)); padding: 14px 16px 12px;
   border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); box-shadow: 0 30px 70px -24px var(--shadow);

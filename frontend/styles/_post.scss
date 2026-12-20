@@ -76,15 +76,16 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   i { display: block; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; }
   u { display: block; height: 100%; background: var(--c, var(--acc)); border-radius: 2px; }
 }
+// The rail bar is the link's ::after: touch screens give every link in a side rail a 44px ::before hit area (_a11y.scss).
 .toc {
   display: grid; gap: 1px; font-size: 13px;
   a {
     position: relative; display: block; padding: 6px 10px 6px 14px; border-radius: 6px; color: var(--dim);
     line-height: 1.35; text-decoration: none; transition: color 0.15s, background 0.15s;
-    &::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; border-radius: 2px; background: var(--line2); }
+    &::after { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; border-radius: 2px; background: var(--line2); }
     &:hover { color: var(--fg); background: var(--raise); }
-    &.read { color: var(--mut); &::before { background: var(--grn); } }
-    &.on { color: var(--fg); font-weight: 600; background: color-mix(in oklab, var(--c, var(--acc)) 8%, transparent); &::before { background: var(--c, var(--acc)); } }
+    &.read { color: var(--mut); &::after { background: var(--grn); } }
+    &.on { color: var(--fg); font-weight: 600; background: color-mix(in oklab, var(--c, var(--acc)) 8%, transparent); &::after { background: var(--c, var(--acc)); } }
     &.l3 { padding-left: 26px; font-size: 12.5px; }
   }
 }
@@ -385,6 +386,37 @@ html[data-notes="hover"] .px {
 // ── end of a post ────────────────────────────────────────────────────────────
 // One vertical rhythm for everything under the article; children carry no margins of their own.
 .post-end { display: grid; gap: 14px; margin-top: 44px; }
+// "You finished it" (M72; board 14 `.m72`): a ring in the topic colour closes, a check draws inside it, "Finished · n min" and READ fade up,
+// and 300 ms after that the next step slides up. Hidden until the post is read; the space stays reserved so nothing jumps when it appears.
+.fm {
+  display: flex; align-items: center; gap: 10px; min-height: 34px;
+  svg { flex: none; overflow: visible; }
+  .fm-track { stroke: var(--line2); }
+  .fm-ring, .fm-check { stroke: var(--acc); }
+  .fm-ring { transform: rotate(-90deg); transform-origin: center; }
+  .fm-t { display: inline-flex; align-items: baseline; gap: 8px; font: 600 15px var(--sans); color: var(--fg); .k-status { font-size: 10px; letter-spacing: 0.1em; } }
+  &[data-phase="hidden"] { visibility: hidden; }
+  &[data-phase="playing"] {
+    .fm-ring { animation: fm-ring calc(560ms * var(--motion-scale)) var(--ease) both; }
+    .fm-check { animation: fm-check calc(240ms * var(--motion-scale)) var(--ease) calc(480ms * var(--motion-scale)) both; }
+    .fm-t { animation: fm-text calc(280ms * var(--motion-scale)) var(--ease) calc(600ms * var(--motion-scale)) both; }
+  }
+}
+@keyframes fm-ring { from { stroke-dashoffset: 88; } to { stroke-dashoffset: 0; } }
+@keyframes fm-check { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+@keyframes fm-text { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fm-next { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+// The next step waits for the words, then 300 ms more; the top reading line has completed and fades while the ring closes.
+html[data-finish="playing"] {
+  .post-pnav { animation: fm-next calc(280ms * var(--motion-scale)) var(--ease) calc(1180ms * var(--motion-scale)) both; }
+  .hd-prog { opacity: 0; transition-delay: calc(200ms * var(--motion-scale)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-finish="playing"] .post-pnav, .fm[data-phase="playing"] :is(.fm-ring, .fm-check, .fm-t) { animation-delay: 0s; }
+}
+html[data-motion="reduce"] {
+  &[data-finish="playing"] .post-pnav, .fm[data-phase="playing"] :is(.fm-ring, .fm-check, .fm-t) { animation-delay: 0s; }
+}
 // The end-of-post subscribe prompt: a panel in the flow, never a popup.
 .nlp { display: grid; gap: 12px; }
 .nlp-t { margin: 0; color: var(--mut); font-size: 14px; }
