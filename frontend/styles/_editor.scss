@@ -25,7 +25,7 @@
 
 // ── the strip of open documents ─────────────────────────────────────────────
 .ed-ws .vtabs { height: 38px; flex: none; display: flex; align-items: stretch; border-bottom: 1px solid var(--line2); background: var(--inset); }
-.ed-ws .vtabs .scroll { display: flex; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; }
+.ed-ws .vtabs .scroll { flex: 1 1 0; display: flex; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; }
 .ed-ws .vtab {
   position: relative; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 14px; border-right: 1px solid var(--line2);
   font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; text-decoration: none; transition: color 0.15s, background 0.15s;
@@ -38,10 +38,11 @@
   &.add { padding: 0 12px; color: var(--dim); }
 }
 .ed-ws .lay {
-  margin-left: auto; display: flex; align-items: center; gap: 2px; padding: 0 8px; border-left: 1px solid var(--line2);
+  // The tab list shrinks and scrolls; the switch and the panel toggles never do, or they run into each other.
+  flex: none; margin-left: auto; display: flex; align-items: center; gap: 2px; padding: 0 8px; border-left: 1px solid var(--line2);
   > i { width: 1px; height: 16px; background: var(--line2); margin: 0 4px; }
   // The seg sits inside `.k-lay`, whose icon buttons are a fixed 30px square.
-  .k-seg { padding: 2px; button { width: auto; height: 26px; display: inline-flex; } }
+  .k-seg { flex: none; padding: 2px; button { flex: none; width: auto; height: 26px; padding: 0 12px; display: inline-flex; } }
 }
 
 // ── the document bar ────────────────────────────────────────────────────────
@@ -368,6 +369,11 @@
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
   kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); }
   .gh { display: block; padding: 8px 10px 4px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+}
+.ed-why {
+  width: min(300px, calc(100vw - 24px)); padding: 14px; display: grid; gap: 8px; justify-items: start;
+  b { font: 600 14px var(--sans); }
+  p { margin: 0; font: 400 13px/1.5 var(--sans); color: var(--mut); overflow-wrap: anywhere; }
 }
 .ed-slash { width: 340px; padding: 6px; display: grid; gap: 1px; }
 .ed-slash .q {
