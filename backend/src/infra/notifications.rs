@@ -184,6 +184,17 @@ impl NotificationRepository for PgNotificationRepository {
         Ok(())
     }
 
+    async fn mark_unread(&self, ids: &[Uuid]) -> Result<(), AppError> {
+        if ids.is_empty() {
+            return Ok(());
+        }
+        sqlx::query("update notifications set read_at = null where id = any($1)")
+            .bind(ids)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
     async fn alert_routing(&self) -> Result<OwnerAlerts, AppError> {
         let stored = sqlx::query_scalar::<_, serde_json::Value>(
             "select value from site_settings where key = $1",

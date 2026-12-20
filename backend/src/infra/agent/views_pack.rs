@@ -19,7 +19,7 @@ use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::{self, Record, Request};
 use super::undo::Reversal;
-use super::writes::send;
+use super::writes::{send, within_daily_limit};
 
 pub const SAVE: &str = "library.save_view";
 
@@ -174,7 +174,10 @@ impl Tool for Save {
     }
 
     fn preflight<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
-        Box::pin(async move { plan(&*self.dispatch, args).await.map(|_| ()) })
+        Box::pin(async move {
+            within_daily_limit(&self.pool).await?;
+            plan(&*self.dispatch, args).await.map(|_| ())
+        })
     }
 
     fn call<'a>(
@@ -183,6 +186,7 @@ impl Tool for Save {
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
+            within_daily_limit(&self.pool).await?;
             let (key, before, next) = plan(&*self.dispatch, &args).await?;
             send(
                 &*self.dispatch,

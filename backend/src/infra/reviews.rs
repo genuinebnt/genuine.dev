@@ -222,6 +222,16 @@ impl PgReviewLinks {
         .await?)
     }
 
+    /// Takes one of the owner's own replies out of a link's thread. A reviewer's comment is never removed here: it is theirs.
+    /// Returns false when there is no such reply.
+    pub async fn delete_owner_reply(&self, comment_id: Uuid) -> Result<bool, AppError> {
+        let result = sqlx::query("delete from review_comments where id = $1 and from_owner")
+            .bind(comment_id)
+            .execute(&self.pool)
+            .await?;
+        Ok(result.rows_affected() > 0)
+    }
+
     /// Marks a comment dealt with, or open again. Returns false for an unknown comment.
     pub async fn set_resolved(&self, comment_id: Uuid, resolved: bool) -> Result<bool, AppError> {
         let result = sqlx::query(
