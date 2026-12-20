@@ -5,6 +5,7 @@ import { SeriesDone } from "./SeriesDone";
 import { SeriesDownload } from "./SeriesDownload";
 import { SeriesHero } from "./SeriesHero";
 import { SeriesOutcomes } from "./SeriesOutcomes";
+import AskSeriesCard from "../companion/AskSeriesCard";
 import { SeriesParts } from "./SeriesParts";
 import { SeriesPhoneDetail, SeriesPhoneIndex } from "./SeriesPhone";
 import { SeriesRail } from "./SeriesRail";
@@ -43,6 +44,7 @@ export function SeriesPage({
               </div>
               <SeriesDownload series={current} />
               <SeriesOutcomes outcomes={current.outcomes} />
+              <AskSeriesCard series={current.slug} />
             </>
           ) : (
             <EmptyState title="No series yet" text="Multi-part deep dives show up here once their first part is out." />

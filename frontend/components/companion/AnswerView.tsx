@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { Heading } from "../../lib/api";
 import { answerParts, type AnswerState } from "../../lib/companion/answer";
 
@@ -48,6 +49,10 @@ export default function AnswerView({ answer, headings, onStop, onClear }: { answ
               <a key={i} className="cmp-cite" href={`#${part.id}`}>
                 § {part.cite}
               </a>
+            ) : "link" in part ? (
+              <Link key={i} className="cmp-cite" href={part.href}>
+                {part.link}
+              </Link>
             ) : (
               <span key={i}>{part.text}</span>
             ),

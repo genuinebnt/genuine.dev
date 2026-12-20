@@ -55,4 +55,13 @@ describe("answerParts", () => {
   it("matches the heading regardless of case", () => {
     expect(answerParts("[§ the cost]", headings)).toEqual([{ cite: "the cost", id: "cost" }]);
   });
+
+  it("links a post of this site and nothing outside it", () => {
+    const parts = answerParts("Start with [Part 1: Tokens](/writing/tokens), then [elsewhere](https://example.com/x) or [odd](/admin/secret).", headings);
+    expect(parts).toEqual([
+      { text: "Start with " },
+      { link: "Part 1: Tokens", href: "/writing/tokens" },
+      { text: ", then [elsewhere](https://example.com/x) or [odd](/admin/secret)." },
+    ]);
+  });
 });

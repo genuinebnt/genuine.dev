@@ -26,19 +26,23 @@ use uuid::Uuid;
 
 use super::ai::{check_ai_rate_limit, check_max_len, load};
 use super::content::readable_doc;
+use super::parse_slug_or_404;
 use super::state::GuestHub;
 use super::{ApiError, AppState};
-use crate::domain::{AiAvailability, AiFeature};
+use crate::app::ports::ContentRepository;
+use crate::domain::{AiAvailability, AiFeature, Document, metadata_topic, public_path};
 use crate::infra::agent::assistant::{self, Audience};
 use crate::infra::agent::domains::AgentDomains;
 use crate::infra::agent::reader_context::{
-    self, MAX_HEADING_LEN, MAX_QUESTION_LEN, MAX_SELECTION_LEN, ReaderRequest, Task,
+    self, CatalogueEntry, MAX_HEADING_LEN, MAX_QUESTION_LEN, MAX_SELECTION_LEN, ReaderRequest,
+    SeriesPartText, Task,
 };
 use crate::infra::agent::run_index;
 use crate::infra::ai::resolve_api_key;
 use crate::infra::ai_usage;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::ratelimit::RateLimiter;
+use crate::infra::series::{PartVisibility, PgSeriesRepository};
 
 /// A burst guard under the owner's hourly allowance, so one visitor cannot spend it in a few seconds.
 const BURST_PER_MINUTE: usize = 6;
@@ -59,6 +63,8 @@ pub struct AskReq {
     question: Option<String>,
     /// The post being read. The server reads it; nothing else about the page is trusted.
     slug: Option<String>,
+    /// The series being read, instead of a post: the server reads its published parts.
+    series: Option<String>,
     #[serde(default)]
     task: Task,
     /// The passage the visitor selected.
@@ -132,6 +138,103 @@ fn event_line(event: &Value) -> Bytes {
     Bytes::from(line)
 }
 
+/// What a request is about: one post, one series, the whole site (for a reading path), or nothing in particular.
+enum Scope<'a> {
+    Post(&'a str),
+    Series(&'a str),
+    Site,
+    Nothing,
+}
+
+impl<'a> Scope<'a> {
+    /// A request names one scope; naming two, or a task that does not fit the scope, is refused before anything is spent.
+    fn of(req: &'a AskReq) -> Result<Self, ApiError> {
+        let refuse = |words: &str| Err(ApiError::BadRequest(words.to_owned()));
+        match (req.slug.as_deref(), req.series.as_deref(), req.task) {
+            (Some(_), Some(_), _) => refuse("ask about a post or a series, not both"),
+            (None, None, Task::Path) => Ok(Self::Site),
+            (_, _, Task::Path) => refuse("a reading path is made from the whole site"),
+            (None, Some(series), Task::Ask) => Ok(Self::Series(series)),
+            (None, Some(_), _) => refuse("ask a question about the series"),
+            (Some(slug), None, _) => Ok(Self::Post(slug)),
+            (None, None, _) => Ok(Self::Nothing),
+        }
+    }
+}
+
+/// The note that gives the helper a series' published parts, in reading order.
+async fn series_reading(
+    pool: &PgPool,
+    content_repo: &SharedContentRepo,
+    slug: &str,
+) -> Result<String, ApiError> {
+    let found = PgSeriesRepository::new(pool.clone())
+        .get(&parse_slug_or_404(slug)?, PartVisibility::PublishedOnly)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    let mut docs = Vec::with_capacity(found.parts.len());
+    for part in &found.parts {
+        // A part the owner has retired is left out rather than failing the whole series.
+        if let Ok(doc) = readable_doc(content_repo, &part.slug).await {
+            docs.push((part.part, doc));
+        }
+    }
+    if docs.is_empty() {
+        return Err(ApiError::NotFound);
+    }
+    let hrefs: Vec<String> = docs.iter().map(|(_, doc)| href_of(doc)).collect();
+    let parts: Vec<SeriesPartText<'_>> = docs
+        .iter()
+        .zip(&hrefs)
+        .map(|((part, doc), href)| SeriesPartText {
+            part: *part,
+            title: &doc.title,
+            href,
+            markdown: &doc.body_markdown,
+        })
+        .collect();
+    let context = reader_context::series_context(&parts);
+    Ok(reader_context::series_note(
+        &found.series.name,
+        &found.series.description,
+        &context,
+    ))
+}
+
+/// The note that gives the helper every published post, one line each, to build a reading path from.
+async fn catalogue_reading(content_repo: &SharedContentRepo) -> Result<String, ApiError> {
+    let posts: Vec<Document> = content_repo
+        .list_published_posts()
+        .await?
+        .into_iter()
+        .filter(|doc| crate::domain::Retirement::from_metadata(&doc.metadata).is_none())
+        .collect();
+    let hrefs: Vec<String> = posts.iter().map(href_of).collect();
+    let topics: Vec<String> = posts
+        .iter()
+        .map(|doc| metadata_topic(&doc.metadata))
+        .collect();
+    let entries: Vec<CatalogueEntry<'_>> = posts
+        .iter()
+        .zip(hrefs.iter().zip(&topics))
+        .map(|(doc, (href, topic))| CatalogueEntry {
+            title: &doc.title,
+            href,
+            topic,
+            reading_min: doc.reading_min,
+            summary: doc.summary.as_deref(),
+        })
+        .collect();
+    Ok(reader_context::catalogue_note(
+        &reader_context::catalogue_context(&entries),
+    ))
+}
+
+fn href_of(doc: &Document) -> String {
+    public_path(doc.kind, &doc.slug, &doc.metadata)
+        .unwrap_or_else(|| format!("/writing/{}", doc.slug))
+}
+
 /// Streams a visitor's answer as lines of JSON: `{"t":"text"}` pieces, then `{"t":"done"}` or `{"t":"error"}`.
 /// A visitor who leaves does not stop the run; its own time and cost limits end it.
 pub async fn ask(
@@ -172,14 +275,17 @@ pub async fn ask(
         selection: req.selection.as_deref(),
     })
     .map_err(|error| ApiError::BadRequest(error.to_string()))?;
+    let scope = Scope::of(&req)?;
     ai_usage::admit(&pool, Audience::Guest.feature()).await?;
-    let reading = match req.slug.as_deref() {
-        Some(slug) => {
+    let reading = match scope {
+        Scope::Post(slug) => {
             let doc = readable_doc(&content_repo, slug).await?;
             let context = reader_context::post_context(&doc.body_markdown, req.through.as_deref());
             Some(reader_context::reading_note(&doc.title, &context))
         }
-        None => None,
+        Scope::Series(slug) => Some(series_reading(&pool, &content_repo, slug).await?),
+        Scope::Site => Some(catalogue_reading(&content_repo).await?),
+        Scope::Nothing => None,
     };
     let settings = load(&pool).await?;
     let assistant =
@@ -332,6 +438,44 @@ mod tests {
             "x".repeat(2_001)
         );
         assert_eq!(ask_with(&app, &too_long).await, StatusCode::BAD_REQUEST);
+    }
+
+    fn request(json: &str) -> AskReq {
+        serde_json::from_str(json).expect("a request")
+    }
+
+    #[test]
+    fn a_request_names_one_scope_and_a_task_that_fits_it() {
+        let scope = |json: &str| {
+            Scope::of(&request(json)).map(|scope| match scope {
+                Scope::Post(_) => "post",
+                Scope::Series(_) => "series",
+                Scope::Site => "site",
+                Scope::Nothing => "nothing",
+            })
+        };
+        assert_eq!(scope(r#"{"slug": "a"}"#).ok(), Some("post"));
+        assert_eq!(
+            scope(r#"{"series": "s", "question": "q"}"#).ok(),
+            Some("series")
+        );
+        assert_eq!(
+            scope(r#"{"task": "path", "question": "q"}"#).ok(),
+            Some("site")
+        );
+        assert_eq!(scope(r#"{"question": "q"}"#).ok(), Some("nothing"));
+        assert!(
+            scope(r#"{"slug": "a", "series": "s"}"#).is_err(),
+            "one scope at a time"
+        );
+        assert!(
+            scope(r#"{"series": "s", "task": "tldr"}"#).is_err(),
+            "a series is asked about, not summarised"
+        );
+        assert!(
+            scope(r#"{"slug": "a", "task": "path"}"#).is_err(),
+            "a path is not about one post"
+        );
     }
 
     #[test]

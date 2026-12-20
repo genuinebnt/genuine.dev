@@ -37,6 +37,11 @@ code changes both go here so the history is complete.
 - Not built: M308 (History named versions, ✦ assistant marks, the scrubber) needs the backend to keep a name and an author per revision; it waits for that.
 - Moved out of `LeftPanels.tsx`: `ExplorerPanel`, `FindPanel`, `OutlinePanel`, `panelTree`. The Find typeahead exemption moved with it.
 
+## 2026-12-20 — Board 28: Ask this series and Make me a path (M287, lane E, ADR-148)
+- Backend: `POST /agent/guest/ask` takes a `series` slug (instead of `slug`) and the task `path`. A series is read from its published parts in order, each under a heading with its address, sharing 24,000 characters equally so the last part is not the one cut off; a part the owner retired is left out. A path is made from the list of every published post (title, address, topic, minutes, a 160-character summary; at most 150), so it needs no tool call. A request names one scope, and a task that does not fit it (a summary of a series, a path about one post) is refused before anything is spent. Same switch, allowance and burst guard as before.
+- Frontend: `AskCard` is the one card (`AskPostCard`, `AskSeriesCard` and `MakePathCard` are thin); `answerParts` now turns `[Title](/writing/slug)` into a link, only for an address under `/writing/`, so an answer cannot link outside the site. "Ask this series" ends a series page; "Make me a path · Discover" is a dashed card under Discover's question box that opens into one line.
+- Tests: scope choice, series sharing, catalogue cap, link whitelist.
+
 ## 2026-12-20 — Board 28: live cards pinned to the admin home (M283, lane E, ADR-147)
 - Migration 0090 `pinned_cards` (one row per kind, last count and when). `domain::PinKind` is the closed catalogue: broken links (hourly), drafts idle 14 d (daily), readers this week with its trend (live), confirmed subscribers (live). `Refresh::is_due` says when a stored count is old enough.
 - `api/pins.rs`: `GET /admin/pins` (cards, plus the ones not pinned), `POST /admin/pins`, `DELETE /admin/pins/{id}`, `POST /admin/pins/{id}/run`; a worker (`spawn_pinned_cards_worker`, every minute) counts the cards that are due. A live card is counted when asked and stores nothing. `health::build_report` is now shared with the content-health route so the broken-link count is the one Author tools shows.
