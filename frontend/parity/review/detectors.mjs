@@ -147,15 +147,29 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
 
   // Overlap: two things you can read or press that sit on top of each other. Two things in normal flow cannot
   // overlap on purpose, so that is an error; a positioned layer (a badge, a floating bar) may, so it is a warning.
+  // The part of a box a reader can see: what an ancestor that clips or scrolls cuts away cannot overlap anything
+  // (a chip row that fades at its edge keeps its later chips under the button beside it).
+  const shownRect = (element) => {
+    const rect = element.getBoundingClientRect();
+    let { left, right, top, bottom } = rect;
+    for (let node = element.parentElement; node && node !== document.documentElement; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      const box = node.getBoundingClientRect();
+      if (/(auto|scroll|hidden|clip)/.test(style.overflowX)) { left = Math.max(left, box.left); right = Math.min(right, box.right); }
+      if (/(auto|scroll|hidden|clip)/.test(style.overflowY)) { top = Math.max(top, box.top); bottom = Math.min(bottom, box.bottom); }
+    }
+    return { left, right, top, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+  };
+  const shown = new Map(meaningful.map((element) => [element, shownRect(element)]));
   const MAX_OVERLAPS = 30;
   let overlaps = 0;
   for (let i = 0; i < meaningful.length && overlaps < MAX_OVERLAPS; i++) {
     const a = meaningful[i];
-    const ra = a.getBoundingClientRect();
+    const ra = shown.get(a);
     for (let j = i + 1; j < meaningful.length && overlaps < MAX_OVERLAPS; j++) {
       const b = meaningful[j];
       if (a.contains(b) || b.contains(a) || layerOf(a) !== layerOf(b)) continue;
-      const rb = b.getBoundingClientRect();
+      const rb = shown.get(b);
       const width = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const height = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
       if (width < 3 || height < 3) continue;
