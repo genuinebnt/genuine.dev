@@ -113,6 +113,8 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const searchParams = useSearchParams();
 
   const starts = useMemo(() => startCandidates(graph.nodes, 5), [graph.nodes]);
+  /** Fixed at mount so "new" does not flicker while the page is open. */
+  const [renderedAt] = useState(() => Date.now());
   const [interaction, dispatch] = useReducer(interact, starts[0]?.slug ?? null, initialInteraction);
   const { mode, selected, picking, pathFrom, pathTo } = interaction;
   const [similarity, setSimilarity] = useState<Similarity>("tags");
@@ -328,7 +330,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
 
   /** READ, IN PROGRESS or NEW after a pick's meta line (M111); a plain unread page has none. */
   const nodeStatus = (n: GraphNode) => {
-    const recent = n.date !== null && Date.now() - Date.parse(n.date) < NEW_DAYS * 86_400_000;
+    const recent = n.date !== null && renderedAt - Date.parse(n.date) < NEW_DAYS * 86_400_000;
     const status = postStatus(read.has(n.slug) ? 100 : null, recent);
     return status ? <> · <StatusLabel kind={status.kind} percent={status.percent} /></> : null;
   };

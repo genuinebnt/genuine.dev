@@ -84,7 +84,7 @@ export function LibraryBar({ tabs, current }: { tabs: HeaderTab[]; current: Head
 
   return (
     <nav className="hd-lib" aria-label="Library">
-      <div className="hd-lib-row pd-host" ref={row}>
+      <div className="hd-lib-row pd-host" ref={row} data-tile="library-bar">
         {thumb && <span className="hd-thumb hd-lib-thumb" style={{ transform: `translateX(${thumb.x}px)`, width: thumb.w } as CSSProperties} />}
         {tabs.map((tab, index) => {
           const on = tab === current;
