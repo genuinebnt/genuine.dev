@@ -1437,7 +1437,7 @@ can only say "not seen" for certain), and it ships only if a benchmark (§57) sh
 - [ ] P0 Read the save path end to end (`api/admin.rs`, `infra/repo.rs`, lifecycle transitions, restore) and list every place a document is written
 - [ ] P1 Migration: `documents.version`, compare-and-set on save, conflict response, editor conflict state; test two concurrent saves
 - [ ] P1 Migration: `document_revisions.source` and `run_id`; every writer sets `source`; the run-start revision is pinned
-- [ ] P1 Migration: `domain_events`, `event_cursors`; events written in the repository's save and lifecycle functions in the same transaction; append-only trigger; consumer runner with cursor and idempotent handlers
+- [ ] P1 Migration: `domain_events`, `event_cursors`; events written in the repository's save and lifecycle functions in the same transaction; append-only trigger; consumer runner with cursor and idempotent handlers (2026-12-20, ADR-153: table, cursors, trigger, runner and the agent run events are done; the repository's save and lifecycle events are not written yet)
 - [ ] P1 Text-quote anchor type in `agent-core` and the codec; fuzzy re-anchor with table tests (moved, edited, deleted text)
 - [ ] P2 Move the link index, then embeddings, onto `domain_events` consumers one at a time; delete each inline call in the same change
 - [ ] P2 Projector versions and rebuild commands for embeddings, links and the new claims index
@@ -2572,7 +2572,7 @@ Writer and reader:
 - [x] A6 taint marks on outside text; tainted arguments need the owner's card; adversarial test (2026-12-20: run-level, stricter than per argument: once a run has read outside text every `owner_when_tainted` tool asks; `ToolOutput::outside`, `Run.outside_text`, `admin.read` marks comments, guestbook, discussions, review comments, analytics sources, errors, notifications and audit; runtime test with an injected comment. Per-part provenance is H8, not built)
 - [x] A7 per-turn tool findings in threads; summarise instead of drop (2026-12-20: migration 0088, `findings.rs`; old turns are shortened to a line, not summarised by a model; results with outside text are never kept)
 - [x] A8 retention job before guests go live (2026-12-20: `retention.rs`, step logs of finished runs deleted after 30 days, fixed until the Data and privacy screen exists)
-- [ ] C1 child runs (waits for W1 Tweak or the verifier); ~~C2 typed partial frames~~ (done 2026-12-20 with A4: `progress`, `partial`, `heartbeat`; proposals streamed as they form are not built); ~~C3 model hooks~~ (done 2026-12-20, ADR-125); C4 run events to the outbox (waits for the §39 `domain_events` table and a first consumer); ~~C5 cassettes~~ (done 2026-12-20: `Cassette::from_log`); ~~C6 MCP packs~~ (done by `agent-connect`, ADR-121)
+- [ ] C1 child runs (waits for W1 Tweak or the verifier); ~~C2 typed partial frames~~ (done 2026-12-20 with A4: `progress`, `partial`, `heartbeat`; proposals streamed as they form are not built); ~~C3 model hooks~~ (done 2026-12-20, ADR-125); ~~C4 run events to the outbox~~ (done 2026-12-20, ADR-153: migration 0092 `domain_events` and `event_cursors`, `infra/events.rs`, the run index appends `agent.run_*`, `RunNotices` puts waiting and failed runs in the tray; document events of §39 are not written yet); ~~C5 cassettes~~ (done 2026-12-20: `Cassette::from_log`); ~~C6 MCP packs~~ (done by `agent-connect`, ADR-121)
 - [ ] 62.4 items, each ticked where its own section lives (§41, §52, §53, §60) or here
 
 ## 63. What applies from the owner's two feature checklists (2026-12-19)

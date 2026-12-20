@@ -56,7 +56,11 @@ impl OwnerAlerts {
     pub fn channel_for(&self, kind: &str) -> Channel {
         match kind {
             "guestbook_note" | "review_comment" => self.comment,
-            "topic_suggestion" | "reembed_failed" | "review_link_expiring" => self.job,
+            "topic_suggestion"
+            | "reembed_failed"
+            | "review_link_expiring"
+            | "agent_waiting"
+            | "agent_run_failed" => self.job,
             "deploy_failed" => self.deploy_failed,
             "new_subscriber" => self.new_subscriber,
             "error_new" => self.errors,
@@ -117,6 +121,16 @@ mod tests {
         assert_eq!(alerts.channel_for("review_comment"), Channel::Off);
         assert_eq!(alerts.channel_for("deploy_failed"), Channel::Email);
         assert_eq!(alerts.channel_for("topic_suggestion"), Channel::Tray);
+    }
+
+    #[test]
+    fn what_the_assistant_leaves_for_the_owner_follows_the_jobs_setting() {
+        let alerts = OwnerAlerts {
+            job: Channel::Off,
+            ..OwnerAlerts::default()
+        };
+        assert_eq!(alerts.channel_for("agent_waiting"), Channel::Off);
+        assert_eq!(alerts.channel_for("agent_run_failed"), Channel::Off);
     }
 
     #[test]
