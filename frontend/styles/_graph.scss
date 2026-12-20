@@ -250,13 +250,3 @@
 .gr-nb li button { transition: background 0.15s; }
 .ly-it .ly-pat, .gr-badges .ly-pat { height: 20px; }
 
-// The selected page floats over the canvas's top-right corner and only exists once a page is picked (board 19 draws the
-// canvas with its full width). On a phone it is the bottom sheet above.
-@media (min-width: 901px) {
-  .gr-lay > .ly-cp { grid-column: 2; grid-row: 1; }
-  .gr-lay > .ly-rp {
-    grid-column: 2; grid-row: 1; position: relative; top: auto; z-index: 5; justify-self: end; width: var(--panel-r);
-    margin: 14px 14px 0 0; max-height: calc(100% - 28px);
-  }
-  .gr-lay:not(.sheet) > .ly-rp { display: none; }
-}
