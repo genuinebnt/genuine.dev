@@ -615,6 +615,8 @@ Live analytics motion (Readers has a live socket for reading now, per-minute vie
 
 ## Areas not reviewed before (owner R28, 2026-12-20: "any more suggestions?")
 
+**Drawn on board 31 (`Refresh31-Unboarded-areas.dc.html`), one tile per item below. Waiting for keep, change or drop.**
+
 Read on master 0754e37. Already there and left alone: Wiki history, backlinks and prev/next across books; the newsletter archive (so **M189 exists**, drop it), per-topic subscriptions, digest and one-click unsubscribe; dark-mode emails; series as EPUB; the sign-in throttle; offline, gone, forbidden and slow-down pages; the admin notification hub (so M208 builds on it rather than starting fresh).
 
 - **M246. Comments: replies one level deep**, with the reply under its parent and "Reply" on each comment. Backend: a parent column.

@@ -11,6 +11,7 @@ use serde::de::DeserializeOwned;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::SiteSettingsRepository;
+use crate::domain::home_layout::HomeLayout;
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::{DomainError, SiteReading};
 use crate::infra::cache::SharedSiteSettingsRepo;
@@ -27,6 +28,14 @@ pub trait SiteBlob: Serialize + DeserializeOwned + Default + Send + Sync + 'stat
 
 impl SiteBlob for SiteReading {
     const KEY: &'static str = SiteReading::SETTINGS_KEY;
+}
+
+impl SiteBlob for HomeLayout {
+    const KEY: &'static str = HomeLayout::SETTINGS_KEY;
+
+    fn validate(&self) -> Result<(), DomainError> {
+        HomeLayout::validate(self)
+    }
 }
 
 impl SiteBlob for OwnerAlerts {

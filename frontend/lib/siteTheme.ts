@@ -4,6 +4,7 @@ import { SITE_THEME_FALLBACK, type SiteTheme } from "./theme";
 import { DEFAULT_SITE_LAYOUT, type SiteLayout } from "./siteLayout";
 import { DEFAULT_FONT_SETTINGS, type FontSettings } from "./fonts";
 import { DEFAULT_SITE_READING, type SiteReading } from "./siteReading";
+import { DEFAULT_HOME_LAYOUT, type HomeLayout } from "./homeLayout";
 
 /**
  * Fetches a public (unauthenticated) endpoint, falling back to `fallback` on any
@@ -53,4 +54,12 @@ export const fetchSiteReading = (): Promise<SiteReading> => publicGet("/api/read
 /** Admin save. Rejects on a non-2xx so the caller can surface the failure. */
 export async function saveSiteReading(reading: SiteReading): Promise<void> {
   await authed("/api/admin/reading-defaults", { method: "PUT", body: JSON.stringify(reading) });
+}
+
+/** Home's sections and their order. Server-read, so the page renders in the owner's order on first paint. */
+export const fetchHomeLayout = (): Promise<HomeLayout> => publicGet("/api/home-layout", DEFAULT_HOME_LAYOUT);
+
+/** Admin save. Rejects with the server's reason if a section is missing or the hero is moved. */
+export async function saveHomeLayout(layout: HomeLayout): Promise<void> {
+  await authed("/api/admin/home-layout", { method: "PUT", body: JSON.stringify(layout) });
 }

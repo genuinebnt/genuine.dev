@@ -24,6 +24,14 @@ code changes both go here so the history is complete.
 - Hand-off card (M288): the jobs tray's "Hand off" shows the job's progress with a link, a scannable code, "Open on desktop/phone" (share sheet, else copies the link) and "Copy link". A link `/admin?agent=<conversation>` opens that conversation's panel on the device that follows it, then drops the parameter. `lib/qr.ts` draws the code (checked against OpenCV for every link length 1 to 213), `components/ui/QrCode.tsx`.
 - Tile specs M279, M280, M288. Known differences: the board's deck card is a short animation without before and after or "Why?"; the board's flip front is an Analytics insight; the board's code is 34px and says "on 2 devices".
 
+## 2026-12-20 — Refresh board 31: the areas that were never drawn (M246–M258)
+- `docs/redesign/Refresh31-Unboarded-areas.dc.html`: one tile per item (comment replies, Markdown with Preview, awaiting approval, loading and empty, reply emails, TIL chips and search, guestbook replies, welcome email, 404, error page, sign-in on phone, status page, Deploy/Backup/Security). `refresh.css` gains the `mx31-*` classes; `REFRESH.md` and `REFRESH-PLAN.md` list it. Nothing is built from it until the owner answers keep, change or drop.
+
+## 2026-12-20 — Refresh lane F, part 7: Settings → Home builder (board 29, M289)
+- Settings → Home: reorder Home's sections by drag or the handle's arrow keys, hide any but the hero, pick Latest's card style (Cover or List), with Home drawn as blocks beside the list. The hero stays first and shown (ADR-140).
+- Home renders the sections in the owner's order; a reader's own list or grid choice still wins over the owner's default for Latest.
+- Backend: `domain::HomeLayout` (each section once, style only on Latest, hero pinned), public `GET /api/home-layout`, JWT `PUT /api/admin/home-layout`. No migration.
+
 ## 2026-12-20 — Refresh lane F, part 6: Notifications, Your account and reader shortcuts (board 27, M207, M208, M216)
 - Settings → Notifications: five events (new comment, job needs you, deploy failed, new subscriber, error spike) each to Tray, Email or Off, and the address email goes to. Routing is applied once in `insert_notification` (Off stores nothing, Email also queues an `owner.alert` outbox mail); a confirmed subscriber now raises `new_subscriber`. Saving Email with no address is refused (ADR-139).
 - Settings → Your account: the passphrase form moved here from Profile and SEO, plus "Sign out everywhere" (asks for the passphrase again, ends every session, keeps this browser signed in). Tokens carry `iat`; the cutoff survives restarts. Passkeys show as planned.

@@ -1,5 +1,7 @@
+import { Fragment } from "react";
 import type { PostItem } from "../../lib/api";
 import { featuredRow, newestFirst, topicCounts, type LeadStats } from "../../lib/home";
+import { DEFAULT_HOME_LAYOUT, latestView, visibleSections, type HomeLayout } from "../../lib/homeLayout";
 import { postTags } from "../../lib/metadata";
 import type { SeriesRecord } from "../../lib/series";
 import type { Topic } from "../../lib/topic";
@@ -30,6 +32,7 @@ export function HomePage({
   topics,
   leadStats,
   popular,
+  layout = DEFAULT_HOME_LAYOUT,
   now,
 }: {
   tagline: string;
@@ -43,6 +46,8 @@ export function HomePage({
   leadStats: LeadStats | null;
   /** The month's most-read posts, from real visits; empty hides the section. */
   popular: PopularPost[];
+  /** Which sections show and in what order (Settings → Home). */
+  layout?: HomeLayout;
   now: Date;
 }) {
   const featured = featuredRow(posts, featuredOrder);
@@ -62,9 +67,9 @@ export function HomePage({
   const sorted = newestFirst(posts);
   const continuePosts = posts.map((p) => ({ slug: p.slug, title: p.title, readingMin: p.reading_min, color: lookOf(p, looks).color }));
 
-  return (
-    <div className="k-page">
-      <div className="k-wrap lg hm-wrap">
+  const sections = {
+    hero: (
+      <>
         <HomeIntro tagline={tagline} leadHtml={leadHtml} posts={posts} series={series} now={now} />
         <Featured
           lead={featured.lead}
@@ -75,16 +80,27 @@ export function HomePage({
           rail={<HomeRail posts={continuePosts} series={series} popular={popular} />}
         />
         <ContinueStrip posts={continuePosts} series={series} />
-        <LatestPosts posts={posts} topics={counts} looks={looks} now={now} />
-        <MostRead popular={popular} posts={posts} looks={looks} postCount={posts.length} now={now} />
-        {series.length > 0 && (
-          <section className="hm-sec hm-series">
-            <SectionHead title="Series" href="/series" link={`All ${series.length} →`} />
-            <SeriesCards series={series.slice(0, SERIES_SHOWN)} />
-          </section>
-        )}
-        {counts.length > 0 && <TopicCards posts={posts} topics={counts} looks={looks} tagCount={tagCount} />}
-        <YearGlance posts={posts} year={now.getUTCFullYear()} />
+      </>
+    ),
+    latest: <LatestPosts posts={posts} topics={counts} looks={looks} now={now} defaultView={latestView(layout)} />,
+    "most-read": <MostRead popular={popular} posts={posts} looks={looks} postCount={posts.length} now={now} />,
+    series:
+      series.length > 0 ? (
+        <section className="hm-sec hm-series">
+          <SectionHead title="Series" href="/series" link={`All ${series.length} →`} />
+          <SeriesCards series={series.slice(0, SERIES_SHOWN)} />
+        </section>
+      ) : null,
+    topics: counts.length > 0 ? <TopicCards posts={posts} topics={counts} looks={looks} tagCount={tagCount} /> : null,
+    month: <YearGlance posts={posts} year={now.getUTCFullYear()} />,
+  };
+
+  return (
+    <div className="k-page">
+      <div className="k-wrap lg hm-wrap">
+        {visibleSections(layout).map((key) => (
+          <Fragment key={key}>{sections[key]}</Fragment>
+        ))}
       </div>
       <Marquee posts={sorted.slice(0, 10)} looks={looks} />
     </div>
