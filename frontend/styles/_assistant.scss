@@ -460,3 +460,5 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-pins-pick{grid-column:1 / -1;gap:6px}
 .ag-pins-pick button{padding:4px 0;border:0;background:none;color:var(--fg);font:600 12px var(--sans);text-align:start;cursor:pointer}
 .ag-pins-pick button:hover:not(:disabled){color:var(--acc)}
+.ag-path{inline-size:auto;max-inline-size:640px;margin-block:12px 0;padding-block:6px}
+.ag-path b{font-size:12px}

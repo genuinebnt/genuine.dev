@@ -62,25 +62,27 @@ export function answerReducer(state: AnswerState, action: AnswerAction): AnswerS
   }
 }
 
-/** A stretch of an answer: plain text, or a reference to a section of the post. */
-export type AnswerPart = { text: string } | { cite: string; id: string };
+/** A stretch of an answer: plain text, a reference to a section of the post, or a link to another post of the site. */
+export type AnswerPart = { text: string } | { cite: string; id: string } | { link: string; href: string };
 
-const CITATION = /\[§\s*([^\]]+?)\s*\]/g;
+/** "[§ Heading]" (a section of this post) or "[Title](/writing/slug)" (another post of this site, never an outside address). */
+const REFERENCE = /\[§\s*([^\]]+?)\s*\]|\[([^\]]+)\]\((\/writing\/[a-z0-9-]+)\)/g;
 
 /**
- * Splits an answer at its "[§ Heading]" citations. A citation naming a heading the post has
- * becomes a jump; one naming nothing real stays as plain text so nothing links to a made-up section.
+ * Splits an answer at its references. A citation naming a heading the post has becomes a jump, and a link to a post of this
+ * site becomes a link; one naming nothing real stays as plain text so nothing links to a made-up section or an outside page.
  */
 export function answerParts(text: string, headings: Heading[]): AnswerPart[] {
   const byName = new Map(headings.map((h) => [h.text.trim().toLowerCase(), h.id]));
   const parts: AnswerPart[] = [];
   let from = 0;
-  for (const match of text.matchAll(CITATION)) {
-    const id = byName.get(match[1].toLowerCase());
-    if (!id) continue;
+  for (const match of text.matchAll(REFERENCE)) {
+    const [whole, cited, label, href] = match;
+    const part: AnswerPart | null = href ? { link: label, href } : byName.has(cited.toLowerCase()) ? { cite: cited, id: byName.get(cited.toLowerCase()) as string } : null;
+    if (!part) continue;
     if (match.index > from) parts.push({ text: text.slice(from, match.index) });
-    parts.push({ cite: match[1], id });
-    from = match.index + match[0].length;
+    parts.push(part);
+    from = match.index + whole.length;
   }
   if (from < text.length) parts.push({ text: text.slice(from) });
   return parts;

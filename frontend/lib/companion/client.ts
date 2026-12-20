@@ -14,9 +14,12 @@ export async function fetchCompanionState(): Promise<CompanionState> {
   }
 }
 
+/** What a request is about: a post, a series, or (for a reading path) the whole site. */
 export type CompanionRequest = {
-  slug: string;
-  task: "ask" | "tldr" | "explain";
+  slug?: string;
+  /** The series being read, instead of a post. */
+  series?: string;
+  task: "ask" | "tldr" | "explain" | "path";
   question?: string;
   selection?: string;
   /** Heading text of the section the reader is in. */
