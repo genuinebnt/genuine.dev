@@ -115,3 +115,18 @@ describe("describeCall for the actions that cannot be taken lightly", () => {
     expect(call("series.delete", { slug: "inside-postgres" }).detail).toContain("Series: inside-postgres");
   });
 });
+
+describe("describeCall for moderation", () => {
+  const call = (tool: string, args: Record<string, unknown>) => describeCall({ id: "c1", tool, args } as Parameters<typeof describeCall>[0]);
+
+  it("says what approving and closing do and how to take them back", () => {
+    expect(call("guestbook.approve", { id: "n1" })).toMatchObject({ allow: "Approve the note" });
+    expect(call("guestbook.approve", { id: "n1" }).detail).toContain("Undo hides it again");
+    expect(call("reviews.revoke_link", { slug: "wal" })).toMatchObject({ title: "Close a review link early", allow: "Close the link" });
+  });
+
+  it("names the thing a moderation deletion removes", () => {
+    expect(call("comments.delete", { id: "c1" })).toMatchObject({ title: "Delete a reader’s comment", allow: "Delete the comment" });
+    expect(call("docs.remove_change_note", { slug: "wal", id: "x1" })).toMatchObject({ allow: "Remove the note" });
+  });
+});

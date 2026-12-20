@@ -71,6 +71,33 @@ impl PgGuestbook {
         Ok(done.rows_affected() > 0)
     }
 
+    /// Hides an approved note again; `false` when there is no such note.
+    pub async fn unapprove(&self, id: Uuid) -> Result<bool, AppError> {
+        let done = sqlx::query("update guestbook_notes set approved_at = null where id = $1")
+            .bind(id)
+            .execute(&self.pool)
+            .await?;
+        Ok(done.rows_affected() > 0)
+    }
+
+    /// Puts a removed note back exactly as it was (same id, same time, same approval). `false` when a note with that id
+    /// is there already.
+    pub async fn restore(&self, note: &StoredNote) -> Result<bool, AppError> {
+        let done = sqlx::query(
+            "insert into guestbook_notes (id, name, email, body, approved_at, created_at) \
+             values ($1, $2, $3, $4, case when $5 then now() end, $6) on conflict (id) do nothing",
+        )
+        .bind(note.id)
+        .bind(&note.name)
+        .bind(&note.email)
+        .bind(&note.body)
+        .bind(note.approved)
+        .bind(note.created_at)
+        .execute(&self.pool)
+        .await?;
+        Ok(done.rows_affected() > 0)
+    }
+
     pub async fn remove(&self, id: Uuid) -> Result<bool, AppError> {
         let done = sqlx::query("delete from guestbook_notes where id = $1")
             .bind(id)

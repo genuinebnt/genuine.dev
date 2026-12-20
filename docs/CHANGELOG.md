@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: moderation as prepared actions, and a longer wait for rate limits
+- Why: AGENT-PLAN §60 T3 (moderation) with the Allow card as the press. New tools `guestbook.approve`, `guestbook.delete`, `comments.delete`, `docs.remove_change_note` and `reviews.revoke_link` (`infra/agent/moderation_pack.rs`, new contracts `guestbook` and `comments`). Each is checked before the card, journaled and undoable: an approved note is un-approved, a deleted note, comment or change note is made again with its own id and date, a revoked review link is reopened. The link's token is never shown to the model.
+- New owner routes for the inverses (`/admin/guestbook/{id}/unapprove`, `/admin/guestbook/restore`, `/admin/comments/restore`, `/admin/docs/{slug}/changes/restore`, `/admin/review-links/{token}/reopen`), all classified as Undo-only in `admin_ops.rs`.
+- Privacy: what `admin.read` returns to the model no longer carries visitors' email addresses (`admin_ops::withhold`); visitors' text is outside text, so a run that read it asks the owner for every write.
+- Rate limits: the runtime now waits out a provider rate limit up to four times (5 s, 10 s, 20 s, 40 s, or what the provider asks, at most 65 s) before the run fails; a provider hiccup still gets two tries and 20 s. Found live: a free Gemini key's per-minute limit ended five runs in a row.
+- Tests: 3 Postgres tests for the restore routes, 3 more in `assistant_undo.rs`, the withhold unit test and the two runtime tests for the new count; live Gemini steps for approve and delete a guestbook note, delete a comment and close a review link (Allow, Undo, Redo); the change-note step is written but the key was rate limited when it ran.
+
 ## 2026-12-20 — CI: a test that hung master's backend job now waits for the owner's card
 - Why: master's `cargo test --workspace` ran for 40+ minutes on every push (about 4 of 5 runs, also locally): `a_tool_that_asks_only_when_tainted_runs_at_once_until_the_run_has_read_outside_text` queued the owner's answer for call `c2` before `c2` existed, so the run dropped it and then waited for it forever.
 - The test now releases the answer only once the run has asked the owner (`OwnerAnswersWhenAsked`, `AskedSink`), as a person tapping Allow on a visible card would. No product code changed.

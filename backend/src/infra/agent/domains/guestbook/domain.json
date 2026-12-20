@@ -1,0 +1,32 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "guestbook",
+  "version": 1,
+  "description": "Approve or delete guestbook notes, when the owner allows it",
+  "tools": [
+    {
+      "name": "guestbook.approve",
+      "tier": "T3",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "guestbook.delete",
+      "tier": "T3",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}

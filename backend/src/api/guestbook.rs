@@ -45,16 +45,21 @@ pub struct OwnerNoteOut {
     note: PublicNoteOut,
     email: Option<String>,
     approved: bool,
+    /// The exact moment, so a removed note can be put back at its place.
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: time::OffsetDateTime,
 }
 
 impl From<StoredNote> for OwnerNoteOut {
     fn from(stored: StoredNote) -> Self {
         let email = stored.email.clone();
         let approved = stored.approved;
+        let created_at = stored.created_at;
         Self {
             note: stored.into(),
             email,
             approved,
+            created_at,
         }
     }
 }
@@ -131,6 +136,53 @@ pub async fn approve(
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::NotFound)
+    }
+}
+
+/// Hides an approved note again. The Undo of approving one (docs/AGENT-PLAN.md §56); the page has no button for it.
+pub async fn unapprove(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    if PgGuestbook::new(pool).unapprove(id).await? {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
+}
+
+#[derive(Deserialize)]
+pub struct RestoreNoteIn {
+    id: Uuid,
+    name: String,
+    email: Option<String>,
+    body: String,
+    approved: bool,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: time::OffsetDateTime,
+}
+
+/// Puts a removed note back as it was. The Undo of removing one; the page has no button for it.
+pub async fn restore(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(note): Json<RestoreNoteIn>,
+) -> Result<StatusCode, ApiError> {
+    let stored = StoredNote {
+        id: note.id,
+        name: note.name,
+        email: note.email,
+        body: note.body,
+        approved: note.approved,
+        created_at: note.created_at,
+    };
+    if PgGuestbook::new(pool).restore(&stored).await? {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::Conflict(
+            "a note with that id is there already".to_owned(),
+        ))
     }
 }
 

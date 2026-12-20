@@ -75,6 +75,18 @@
       "bind": {
         "kind": "host"
       }
+    },
+    {
+      "name": "docs.remove_change_note",
+      "tier": "T3",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
     }
   ]
 }
