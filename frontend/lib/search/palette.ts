@@ -84,6 +84,8 @@ export function fuse(lists: RankedMatch[][]): RankedMatch[] {
 
 /** Where a command is listed, in display order. */
 export const COMMAND_SECTIONS = [
+  { section: "ask", label: "Ask" },
+  { section: "agent", label: "On this page" },
   { section: "page", label: "This page" },
   { section: "headings", label: "On this page" },
   { section: "go", label: "Go to" },
@@ -101,6 +103,8 @@ export type Command = {
   /** Other words that find it: "dark" finds "Toggle theme". */
   keywords?: string[];
   sub?: string;
+  /** What the group is called when this command opens it, for a group whose name depends on the page ("On this post"). */
+  sectionLabel?: string;
   /** The keys that do the same thing outside the palette. */
   keys?: string;
   /** Offered only once a search finds it, not in the list before anything is typed. */
@@ -240,12 +244,14 @@ export function buildGroups(input: GroupInput): PaletteGroup[] {
       const own = input.commands.filter((command) => command.section === section);
       groups.push({
         key: `cmd-${section}`,
-        label,
+        label: own[0]?.sectionLabel ?? label,
         items: own.slice(0, inCommandScope ? undefined : cap).map((command): PaletteItem => ({ type: "command", command })),
       });
     }
   }
-  return groups.filter((group) => group.items.length > 0);
+  // Asking is the first thing the palette offers; the assistant's actions lead while nothing is typed, and follow the documents once something is.
+  const lead = (group: PaletteGroup) => (group.key === "cmd-ask" ? 0 : group.key === "cmd-agent" && !typed ? 1 : 2);
+  return groups.filter((group) => group.items.length > 0).sort((a, b) => lead(a) - lead(b));
 }
 
 /** Every tag across the documents, with how many documents carry it. */

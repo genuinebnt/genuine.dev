@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — ⌘K offers the assistant's actions and an Ask row (refresh lane E, M102)
+- For the signed-in owner with the assistant on, ⌘K lists "On this post" (editor and reading pages) or "On this page" first while nothing is typed: the page's own assistant actions from `lib/agent/actions.ts`, the same list as the panel's chips ("Check all links" says "runs in the tray"). Choosing one opens the panel and sends it; an action that ends in an open sentence ("Find drafts about…") fills the panel's box instead (`DockRequest.draft`).
+- Typing anything puts "Ask: <what you typed>" first in All; ↵ moves the question to the ✦ Ask tab. An answer there gains "Open in panel →", which opens that conversation in the docked panel.
+- Not built from board 16's palette tile: the answer and source chips inline in All (the answer lives in the Ask tab), and ⇥ as "open in panel" (⇥ still moves between scopes).
 ## 2026-12-20 — Reader, refresh board 26 (plan M179, M182, M183)
 - Aa > Paragraphs: Tight | Normal | Airy scales the gap between paragraphs (`paragraphSpacing` in the reading prefs, `html[data-paragraph-spacing]`); Normal is the board's 18px (14px on a phone) (M182).
 - Phone tables keep their first column in place while the table scrolls sideways (M179). Post titles and section headings balance their lines so no word is left alone on the last one (M183).

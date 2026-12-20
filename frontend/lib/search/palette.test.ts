@@ -174,3 +174,23 @@ describe("buildGroups with utility answers", () => {
     expect(keysOf({ results: [answer], forced: true, commandLike: false })).toEqual(["tool"]);
   });
 });
+
+describe("the assistant's rows", () => {
+  const ask: Command = { id: "ask-query", section: "ask", label: "Ask: que", run: () => {} };
+  const summarise: Command = { id: "agent-summarise", section: "agent", sectionLabel: "On this post", label: "Summarise this post", run: () => {} };
+
+  it("puts Ask before the documents a query finds", () => {
+    const groups = buildGroups(input({ commands: [theme, summarise, ask] }));
+    expect(groups[0].key).toBe("cmd-ask");
+  });
+
+  it("lists the page's assistant actions first while nothing is typed, under the name the page gives them", () => {
+    const groups = buildGroups(input({ query: "", commands: [theme, summarise] }));
+    expect(groups[0]).toMatchObject({ key: "cmd-agent", label: "On this post" });
+  });
+
+  it("lets the documents a query finds come before the assistant's actions", () => {
+    const keys = buildGroups(input({ commands: [theme, summarise] })).map((group) => group.key);
+    expect(keys.indexOf("posts")).toBeLessThan(keys.indexOf("cmd-agent"));
+  });
+});

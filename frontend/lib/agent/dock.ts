@@ -46,15 +46,15 @@ export function setDockOpen(value: boolean) {
 
 export const toggleDock = () => setDockOpen(!open);
 
-/** What the owner asked the panel to show when it opened: a conversation, or a prompt to send. */
-export type DockRequest = { thread?: string; prompt?: string };
+/** What the owner asked the panel to show when it opened: a conversation, a prompt to send, or a sentence to finish in the box. */
+export type DockRequest = { thread?: string; prompt?: string; draft?: string };
 
 /**
  * Opens the panel, and says what to show. The header, the jobs tray and the command palette sit outside the panel's React tree,
  * so they ask through here and the panel picks the request up.
  */
 export function openAssistant(next: DockRequest = {}) {
-  request = next.thread || next.prompt ? next : null;
+  request = next.thread || next.prompt || next.draft ? next : null;
   if (!open) setDockOpen(true);
   else emit();
 }

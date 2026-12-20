@@ -103,6 +103,10 @@ export default function DockChat({ phone }: { phone: boolean }) {
     const taken = takeDockRequest();
     if (taken?.thread) void openThread(taken.thread);
     if (taken?.prompt) submit(taken.prompt);
+    if (taken?.draft) {
+      setDraft(taken.draft);
+      field.current?.focus();
+    }
   }, [request, openThread, submit]);
 
   useEffect(() => {
