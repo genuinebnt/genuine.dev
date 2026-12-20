@@ -181,6 +181,12 @@ $themes: (
   --page-w-index: none;
   --rail-lw: 360px;
   --rail-rw: 320px;
+  // One page frame (M106, board 17). A rail takes a share of the window, and Settings → Layout's Left and Right panel
+  // are the widest it gets: Panels pages have 22% and 20% (330 and 300 at 1512), an article's left rail 17% (260).
+  --panel-l: clamp(244px, 22vw, var(--rail-lw));
+  --panel-r: clamp(270px, 20vw, var(--rail-rw));
+  --read-rail-l: clamp(244px, 17vw, var(--rail-lw));
+  --frame-gutter: 40px;
   --read-w: 720px;   // readable measure for solo pages (about prose, no-TOC posts)
   --read-measure-narrow: min(720px, 100%);
   --read-measure-wide: min(860px, 100%);

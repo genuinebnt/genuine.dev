@@ -23,7 +23,7 @@ export function PostFrame({ left, right, children }: { left: ReactNode; right: R
   // honours it until hydration, then this state takes over so the reader can still toggle.
   useEffect(() => {
     const shown = document.documentElement.dataset.postRails;
-    if (shown === "none") setOpenLeft(false);
+    if (shown === "none" || shown === "right") setOpenLeft(false);
     if (shown === "none" || shown === "contents-only") setOpenRight(false);
     setReady(true);
   }, []);

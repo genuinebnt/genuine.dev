@@ -5,20 +5,26 @@
 
 .gfull { position: relative; height: calc(100dvh - var(--nav-h) - var(--dock-h, 0px)); min-height: 560px; overflow: hidden; }
 
-.gr-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+// Board 19: the title, one line of what the page is, and the find field on one row.
+.gr-head {
+  align-items: end; gap: 24px; margin-bottom: 0; flex-wrap: nowrap;
+  .ly-h1 { font-size: 34px; font-weight: 800; }
+  .ly-crumb { font-size: 11.5px; letter-spacing: 0.12em; }
+  .ly-sub { margin-bottom: 6px; font-size: 15px; max-width: none; min-width: 0; }
+  .gr-sp { flex: 1; }
+}
 .gfind {
-  flex: 1; min-width: 220px; max-width: 420px; height: 38px; display: flex; align-items: center; gap: 9px; padding: 0 12px; border: 1px solid var(--line2);
-  border-radius: 12px; background: var(--panel); color: var(--dim);
-  &:focus-within { border-color: color-mix(in oklab, var(--acc) 45%, var(--line2)); }
+  width: 420px; max-width: 100%; height: 38px; display: flex; align-items: center; gap: 9px; padding: 0 14px; border: 1px solid var(--line2);
+  border-radius: 11px; background: none; color: var(--dim); flex: none;
+  &:focus-within { border-color: color-mix(in oklab, var(--fnc) 50%, var(--line2)); }
   svg { width: 15px; height: 15px; flex: none; }
   input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: 500 13px var(--sans); color: var(--fg); &::placeholder { color: var(--dim); } }
   kbd { font: 600 10px var(--mono); border: 1px solid var(--line2); border-radius: 5px; padding: 1px 6px; background: none; color: var(--dim); }
 }
-.gr-bar .gr-sp { flex: 1; }
 
 // The canvas page: modes on the left, the canvas between, the selected page on the right.
 .gr-wrap {
-  position: relative; height: calc(100dvh - var(--nav-h) - var(--dock-h, 0px) - 270px); min-height: 560px; overflow: hidden;
+  position: relative; height: max(560px, calc(100dvh - var(--nav-h) - var(--dock-h, 0px) - 210px)); overflow: hidden;
   border: 1px solid var(--line2); border-radius: 16px;
 }
 .gr-wrap, .gcanvas {
@@ -36,17 +42,30 @@
 .gcanvas { position: absolute; inset: 0; overflow: hidden; }
 
 // ── left panel ──────────────────────────────────────────────────────────────
+.gr-lay { gap: 28px; margin-top: 22px; }
 .gr-modes {
-  // minmax(0, 1fr) keeps the three tabs equal: "Neighbours" plus its key must fit its column, not stretch it past the track.
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; border: 1px solid var(--line2); border-radius: 12px;
-  background: var(--panel);
+  display: flex; gap: 4px; padding: 3px; border: 1px solid var(--line2); border-radius: 11px; width: max-content; max-width: 100%;
   button {
-    display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; padding: 8px 0; border: 0; border-radius: 9px; white-space: nowrap;
-    background: none; color: var(--dim); font: 600 12px var(--sans); cursor: pointer; transition: background 0.2s, color 0.2s;
-    &.on { background: color-mix(in oklab, var(--fnc) 12%, var(--bg)); color: var(--fg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--fnc) 28%, transparent); }
+    padding: 7px 14px; border: 0; border-radius: 8px; white-space: nowrap; background: none; color: var(--dim);
+    font: 500 13px var(--sans); cursor: pointer; transition: background 0.2s, color 0.2s;
+    &.on { background: var(--raise); color: var(--fg); }
   }
-  // Bare text: a boxed badge inside a boxed pill inside a boxed track read as stacked frames.
-  kbd { font: 600 9.5px var(--mono); color: var(--dim); opacity: 0.75; border: 0; padding: 0; background: none; }
+}
+.gr-sec { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.gr-intro { margin: 0; font: 400 13.5px/1.5 var(--sans); color: var(--mut); }
+.gr-how { padding: 0; border: 0; background: none; color: var(--fnc); font: inherit; cursor: pointer; &:hover { text-decoration: underline; } }
+.gr-picks { display: grid; gap: 12px; }
+.gr-pick {
+  display: grid; gap: 8px; width: 100%; padding: 14px 16px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel);
+  color: inherit; text-align: start; cursor: pointer; transition: border-color 0.2s, transform 0.25s var(--ease);
+  &:hover { border-color: var(--line); transform: translateY(-1px); }
+  &.on { border-color: color-mix(in oklab, var(--c) 55%, transparent); }
+  b { font: 650 15px/1.35 var(--sans); color: var(--fg); }
+}
+.gr-pick-bar { display: block; height: 3px; border-radius: 2px; background: var(--line2); i { display: block; width: var(--w); height: 100%; border-radius: 2px; background: var(--c); } }
+.gr-pick-meta {
+  display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font: 500 11.5px var(--mono); color: var(--dim);
+  .t { padding: 2px 8px; border-radius: 6px; background: color-mix(in oklab, var(--c) 18%, transparent); color: var(--c); }
 }
 .gr-h { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 700; color: var(--fg); }
 .gr-sim {
@@ -80,13 +99,21 @@
 .gr-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 
 // ── legend, controls, minimap ───────────────────────────────────────────────
+// The legend is a chip in the corner (board 19) that opens the full legend, so the canvas keeps its width.
+.gr-legend-wrap { position: absolute; top: 14px; left: 14px; z-index: 3; display: grid; gap: 8px; justify-items: start; max-width: calc(100% - 28px); }
+.gr-lchip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 12px; border: 1px solid var(--line2); border-radius: 999px;
+  background: var(--panel); font: 500 12px var(--sans); color: var(--mut); cursor: pointer;
+  i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-inline-end: 4px; }
+  .gr-lmore { color: var(--dim); }
+  &:hover { color: var(--fg); }
+}
 .gr-legend {
-  position: absolute; top: 12px; left: 12px; z-index: 3; display: grid; gap: 2px; padding: 10px; width: 206px; max-height: calc(100% - 80px);
-  overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
-  border: 1px solid var(--line2); border-radius: 12px; background: color-mix(in oklab, var(--bg) 88%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  &::-webkit-scrollbar { display: none; }
+  display: grid; gap: 2px; padding: 10px; width: 226px; max-height: calc(var(--gr-h, 560px) - 90px);
+  overflow: auto; overscroll-behavior: contain;
+  border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);
+  animation: ly-rise 0.25s var(--ease) both;
+  .k-seg { margin-bottom: 4px; }
 }
 .gr-lh { font: 600 9.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); margin: 6px 2px 2px; &:first-child { margin-top: 0; } }
 .gr-li {
@@ -100,11 +127,6 @@
 .gr-sw { width: 9px; height: 9px; border-radius: 50%; background: var(--mut); &.sq { border-radius: 2px; } &.di { border-radius: 2px; transform: rotate(45deg); } }
 .gr-esw { width: 12px; height: 0; border-top: 2px solid var(--mut); &.d { border-top-style: dashed; } &.s { border-color: var(--vio); } &.w { border-color: var(--grn); } }
 .gr-hint { margin: 6px 2px 0; font-size: 11.5px; color: var(--fnc); }
-.gr-stat {
-  position: absolute; top: 12px; right: 12px; z-index: 3; padding: 4px 9px; border: 1px solid var(--line2); border-radius: 8px;
-  background: color-mix(in oklab, var(--bg) 88%, transparent); font: 500 11px var(--mono); color: var(--dim);
-  b { color: var(--fg); }
-}
 .gr-keys {
   margin: 0; font-size: 11.5px; color: var(--dim);
   kbd { font: 600 10px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 0 4px; background: none; }
@@ -114,7 +136,7 @@
 .gr-insp { display: grid; gap: 8px; }
 
 .gr-ctl {
-  position: absolute; bottom: 12px; left: calc(50% - 80px); translate: -50% 0; z-index: 3; max-width: calc(100% - 190px); display: flex; align-items: center; gap: 2px; padding: 4px;
+  position: absolute; bottom: 12px; left: 50%; translate: -50% 0; z-index: 3; max-width: calc(100% - 280px); display: flex; align-items: center; gap: 2px; padding: 4px;
   border: 1px solid var(--line2); border-radius: 12px; background: color-mix(in oklab, var(--bg) 88%, transparent);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
@@ -138,12 +160,17 @@
 .gempty-card .k-empty { border: 0; padding: 26px; }
 
 // Extras beyond anneal's page, kept to a quiet corner each: the minimap, zoom readout, view options, route pickers, full screen.
+.gr-zm {
+  position: absolute; inset-inline-end: 14px; bottom: 14px; z-index: 3; display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line2);
+  border-radius: 10px; background: var(--panel); font: 600 12px var(--mono); color: var(--mut);
+  button { min-width: 30px; height: 30px; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; cursor: pointer; &:hover { background: var(--raise); color: var(--fg); } }
+  .gr-zoom { min-width: 48px; font-weight: 500; }
+}
 .gmini {
-  position: absolute; right: 12px; bottom: 12px; z-index: 3; width: 150px; height: 110px; border: 1px solid var(--line2); border-radius: 10px;
+  position: absolute; left: 12px; bottom: 12px; z-index: 3; width: 150px; height: 110px; border: 1px solid var(--line2); border-radius: 10px;
   background: color-mix(in oklab, var(--bg) 88%, transparent); overflow: hidden;
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 }
-.gr-ctl .gr-zoom { min-width: 48px; font-family: var(--mono); font-weight: 500; }
 .gr-ctl button.on { color: var(--fg); background: var(--raise); }
 .gr-opt-row { display: grid; gap: 6px; }
 .gr-fromto { display: grid; gap: 6px; }
@@ -222,3 +249,14 @@
 .gr-insp { animation: ly-rise 0.35s var(--ease) both; @media (prefers-reduced-motion: reduce) { animation: none; } }
 .gr-nb li button { transition: background 0.15s; }
 .ly-it .ly-pat, .gr-badges .ly-pat { height: 20px; }
+
+// The selected page floats over the canvas's top-right corner and only exists once a page is picked (board 19 draws the
+// canvas with its full width). On a phone it is the bottom sheet above.
+@media (min-width: 901px) {
+  .gr-lay > .ly-cp { grid-column: 2; grid-row: 1; }
+  .gr-lay > .ly-rp {
+    grid-column: 2; grid-row: 1; position: relative; top: auto; z-index: 5; justify-self: end; width: var(--panel-r);
+    margin: 14px 14px 0 0; max-height: calc(100% - 28px);
+  }
+  .gr-lay:not(.sheet) > .ly-rp { display: none; }
+}

@@ -20,6 +20,8 @@ pub const RIGHT_RAIL: RangeInclusive<u16> = 240..=400;
 pub enum PostRails {
     Both,
     ContentsOnly,
+    /// Only the series and related rail on the right.
+    Right,
     None,
 }
 
