@@ -92,9 +92,9 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
 // ── prose ────────────────────────────────────────────────────────────────────
 // The reader's Aa settings set these on <html>; the column reads them here.
 .px {
-  --px-size: 17px; --px-lh: 1.78; --px-w: var(--read-w);
-  // 13.5px at the board's 17px: code blocks follow the reader's text size in proportion.
-  --code-size: calc(var(--px-size) * 13.5 / 17);
+  // Plan M62: 19px at the owner's measure is about 75 characters a line. The Aa size scales both the text and the code.
+  --px-base: 19px; --px-scale: 1; --px-size: calc(var(--px-base) * var(--px-scale)); --px-lh: 1.78; --px-w: var(--read-w);
+  --code-size: calc(13.5px * var(--px-scale));
   font-size: var(--px-size); line-height: var(--px-lh); color: var(--mut); max-width: var(--px-w);
   font-variant-ligatures: common-ligatures discretionary-ligatures contextual;
   font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "dlig" 1;
@@ -134,16 +134,24 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
 // The owner sets the measure (Settings → Appearance); the reader's width steps around it.
 html[data-prose-width="narrow"] :is(.px, .post-main) { --px-w: calc(var(--read-w) - 100px); }
 html[data-prose-width="wide"] :is(.px, .post-main) { --px-w: calc(var(--read-w) + 140px); }
-// The Mobile board's post draws a 16px body and a 28/1.08 title (Mobile.dc.html); the Aa sizes below still win.
+// Refresh board 5 (M22, M23, M28): near-white 18px text at 1.6 on a phone, long words hyphenate so the right edge is even, and
+// inline code is slimmer. The title keeps the Mobile board's 28/1.08.
 @media (max-width: $phone-max) {
-  .px { --px-size: 16px; }
+  .px {
+    --px-base: 18px; --px-lh: 1.6; hyphens: auto;
+    :is(p, li) { color: color-mix(in oklab, var(--fg) 90%, var(--mut)); }
+  }
   .post-main > .h-hero { font-size: 28px; line-height: 1.08; }
+  html[data-line-spacing="compact"] .px { --px-lh: 1.45; }
+  html[data-line-spacing="relaxed"] .px { --px-lh: 1.8; }
 }
-html[data-font-scale="small"] .px { --px-size: 15.5px; }
-html[data-font-scale="large"] .px { --px-size: 18.5px; }
-html[data-font-scale="xlarge"] .px { --px-size: 20px; }
-html[data-line-spacing="compact"] .px { --px-lh: 1.6; }
-html[data-line-spacing="relaxed"] .px { --px-lh: 1.95; }
+html[data-font-scale="small"] .px { --px-scale: 0.912; }
+html[data-font-scale="large"] .px { --px-scale: 1.088; }
+html[data-font-scale="xlarge"] .px { --px-scale: 1.176; }
+@media (min-width: calc(#{$phone-max} + 1px)) {
+  html[data-line-spacing="compact"] .px { --px-lh: 1.6; }
+  html[data-line-spacing="relaxed"] .px { --px-lh: 1.95; }
+}
 html[data-font-family="serif"] .px { font-family: Georgia, "Iowan Old Style", serif; }
 html[data-font-family="mono"] .px { font-family: var(--mono); }
 html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, "liga" 0, "calt" 0, "dlig" 0; }
@@ -156,17 +164,19 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
     display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line2);
     background: var(--panel); font: 500 12px var(--mono); color: var(--dim);
   }
-  .fn { color: var(--fg); }
-  .lang { padding: 1px 7px; border-radius: 3px; background: var(--raise); font-size: 11px; letter-spacing: 0.06em; }
+  // The name gives way first, so the buttons never wrap onto two lines.
+  .fn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
+  .lang { flex: none; padding: 1px 7px; border-radius: 3px; background: var(--raise); font-size: 11px; letter-spacing: 0.06em; }
   .sp { flex: 1; }
   .cb-cp {
-    height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 1px solid var(--line2);
+    flex: none; height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 1px solid var(--line2); white-space: nowrap;
     border-radius: 4px; background: none; font: 500 11px var(--mono); color: var(--dim); cursor: pointer;
     transition: color 0.15s, border-color 0.15s;
     &:hover { color: var(--fg); border-color: var(--line); }
     &.ok { color: var(--grn); border-color: color-mix(in oklab, var(--grn) 45%, var(--line2)); }
   }
   .cb-h .k-btn { height: 26px; }
+  @media (max-width: $phone-max) { .cb-h { gap: 8px; padding-left: 12px; } }
   // Output of a Run (Extras board `.out`): a status line, then what the program printed.
   .out {
     padding: 10px 14px; border-top: 1px solid var(--line2); background: var(--panel); font: 400 12px/1.7 var(--mono-code); color: var(--mut);
@@ -177,7 +187,7 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
   }
   pre { margin: 0; padding: 14px 0; overflow-x: auto; overscroll-behavior-x: contain; font: 400 var(--code-size)/var(--code-lh) var(--mono-code); color: var(--fg); background: none; border: 0; }
   .ln { display: flex; padding-right: 20px; white-space: pre; }
-  .ln .g { width: 46px; flex: none; text-align: right; padding-right: 16px; color: var(--dim); opacity: 0.7; user-select: none; } // physical: code gutters stay left-to-right
+  .ln .g { width: 46px; flex: none; text-align: right; padding-right: 16px; color: var(--dim); user-select: none; } // physical: code gutters stay left-to-right
   .ln .tx { white-space: pre; }
   .ln.hl { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); }
   .ln.hl-flash { background: color-mix(in oklab, var(--acc) 18%, transparent); }
@@ -188,14 +198,28 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
   .ln.add .g .sg { color: var(--grn); }
   .ln.del .g .sg { color: var(--bad); }
   .ln .g .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .cb-tg { &[aria-pressed="true"] { color: var(--fg); border-color: var(--line); } }
   &.wrap .ln .tx { white-space: pre-wrap; overflow-wrap: anywhere; }
   &.nolines .ln .g { display: none; }
   &.nolines .ln { padding-left: 16px; }
+}
+// The reader's own choice (the header's "1 2 3" and "Wrap", plan M61) beats the device default: a phone starts without line
+// numbers and with wrapped lines (Refresh board 5), everything else the other way round.
+@mixin code-lines-off { .cb .ln .g { display: none; } .cb .ln { padding-left: 16px; } }
+@mixin code-wrapped { .cb .ln .tx { white-space: pre-wrap; overflow-wrap: anywhere; } }
+html[data-code-lines="off"] { @include code-lines-off; }
+html[data-code-wrap="on"] { @include code-wrapped; }
+@media (max-width: $phone-max) {
+  html:not([data-code-lines="on"]) { @include code-lines-off; }
+  html:not([data-code-wrap="off"]) { @include code-wrapped; }
 }
 // Inline code (the board's `.px :not(pre) > code`): em-relative so the chip tracks the text around it. One rule for every
 // place rendered markdown or a change note can put it, so none falls back to the browser's monospace.
 :is(.px, .post-changes, .k-ai-body, .ag-ans) :not(pre) > code {
   font: 500 0.84em var(--mono-code); color: var(--fg); background: var(--raise); padding: 2px 6px; border-radius: 4px;
+  // A chip that wraps keeps its padding and rounding on both lines.
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  @media (max-width: $phone-max) { padding: 1px 4px; }
 }
 .k-kw { color: var(--kw); }
 .k-ty { color: var(--ty); }
@@ -406,7 +430,7 @@ html[data-notes="hover"] .px {
 // Prose is never touched, and high contrast turns the mode off.
 html.ambient:not([data-contrast="high"]) {
   .hdr, .post-rail, .rdl, .pbar:not(.away), .ft2 {
-    opacity: 0.3; transition: opacity 0.4s var(--ease);
+    opacity: 0.3; transition: opacity 0.4s var(--ease), transform 0.18s var(--ease);
     &:is(:hover, :focus-within) { opacity: 1; }
   }
   &[data-ambient-scroll="down"] :is(.hdr, .post-rail, .rdl, .pbar:not(.away), .ft2):not(:hover, :focus-within) { opacity: 0.08; }
@@ -650,31 +674,50 @@ html.ambient:not([data-contrast="high"]) {
   small { display: block; margin-top: 6px; font: 500 11px var(--mono); color: var(--dim); }
 }
 
-// The contents sheet (Mobile board `.sheet`): the contents rail's stand-in where the rail doesn't fit.
+// The contents sheet (Refresh board 5 `.rd-sheet`): the contents rail's stand-in where the rail doesn't fit. On a phone it also
+// holds the reading pill's tools, which a phone does not draw.
 .rdl-sheet {
-  position: fixed; inset: auto 0 0 0; z-index: 40; max-height: 72dvh;
-  display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto;
-  padding: 10px 18px max(28px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line); border-radius: 20px 20px 0 0;
-  background: color-mix(in oklab, var(--panel) 78%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
-  box-shadow: 0 -30px 60px -30px var(--shadow);
+  position: fixed; inset: auto 0 0 0; z-index: 40; max-height: 78dvh;
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 10px 16px max(26px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line); border-radius: 18px 18px 0 0;
+  background: var(--panel); box-shadow: 0 -24px 50px -20px #000;
   animation: rd-up 0.26s var(--ease) both;
-  // A thumb-sized target around the board's 38×5 bar.
+  // The board's 36×4 bar; the button around it reaches to the sheet's edge so a thumb can find it.
   .grab {
-    display: grid; place-items: center; width: 64px; height: 17px; margin: 0 auto; padding: 0 0 12px;
-    border: 0; background: none; cursor: pointer;
-    &::after { content: ""; width: 38px; height: 5px; border-radius: 3px; background: var(--line); }
+    position: relative; flex: none; display: block; width: 36px; height: 12px; margin: 0 auto; padding: 0; border: 0; background: none; cursor: pointer;
+    &::before { content: ""; position: absolute; left: 0; top: 0; width: 36px; height: 4px; border-radius: 2px; background: var(--line); }
+    &::after { content: ""; position: absolute; inset: -10px -14px -6px; }
   }
   header {
-    display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
-    b { font-size: 16px; }
-    .cap { font: 500 var(--fs-cap) var(--mono); color: var(--dim); }
+    flex: none; display: flex; justify-content: space-between; margin-bottom: 4px; font: 600 15px var(--sans); color: var(--fg);
+    .cap { font: 500 12px var(--mono); color: var(--dim); }
   }
-  .toc { --c: var(--acc); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .rdl-toc { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; }
+  .rdl-toc a {
+    display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px; border-radius: 8px; color: var(--mut); text-decoration: none;
+    font: 500 14.5px var(--sans);
+    &::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--line); flex: none; }
+    &.l3 { padding-left: 20px; }
+    &.read { color: var(--dim); &::before { background: var(--grn); } }
+    &.on { background: var(--acc-bg); color: var(--fg); &::before { background: var(--acc); } }
+  }
 }
-.rdl-sheet-seg { width: 100%; margin-top: 12px; }
-.rdl-scrim { position: fixed; inset: 0; z-index: 39; background: oklch(0 0 0 / 0.45); }
+.rdl-sheet-seg { flex: none; width: 100%; margin-top: 10px; }
+.rdl-tools {
+  flex: none; display: grid; margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--line2);
+  button {
+    display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px; border: 0; border-radius: 8px; background: none; cursor: pointer;
+    font: 500 14.5px var(--sans); color: var(--mut); text-align: left;
+    svg { width: 16px; height: 16px; flex: none; }
+    small { margin-left: auto; font: 500 12px var(--mono); color: var(--dim); }
+    &:hover { background: var(--raise); color: var(--fg); }
+  }
+}
+@media (min-width: calc(#{$phone-max} + 1px)) {
+  .rdl-tools, .rdl-scrim.phone-only { display: none; }
+}
+.rdl-scrim { position: fixed; inset: 0; z-index: 39; background: #000a; }
 
 @keyframes rdl-in { from { opacity: 0; transform: translateY(12px) scale(0.9); } }
 @keyframes rd-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -729,6 +772,20 @@ html[data-zen-page="paper"] {
   .rdl-panels { display: none; }
   .px .heading-anchor { display: none; }
   .rdl { left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+}
+// Nothing floats over the text on a phone (Refresh board 5): the pill's tools are rows in the contents sheet, and the
+// panels they open are sheets of the same make.
+@media (max-width: $phone-max) {
+  .rdl { pointer-events: none; }
+  .rdl-fab, .rdl-bar { display: none; }
+  .rdl .rdl-panel {
+    position: fixed; inset: auto 0 0 0; z-index: 40; width: auto; max-width: none; max-height: 78dvh; pointer-events: auto;
+    padding: 18px 16px max(26px, env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line); border-radius: 18px 18px 0 0;
+    background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -24px 50px -20px #000;
+    animation: rd-up 0.26s var(--ease) both;
+  }
+  .pbar { left: 16px; }
+  .post-frame { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
 }
 @media print {
   .post-rail, .rdl, .pbar, .zen-bar, .zprog, .post-end, .endbar, .keep-reading, section.done, .post-pnav, .post-comments { display: none !important; }

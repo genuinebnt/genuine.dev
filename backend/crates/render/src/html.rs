@@ -33,7 +33,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 11;
+pub const RENDERER_VERSION: i64 = 12;
 
 pub struct MarkdownRenderer {
     highlighter: Highlighter,
@@ -88,6 +88,7 @@ impl Renderer for MarkdownRenderer {
         let root = parse_document(&arena, &preprocessed, &options);
         let links = resolve_wikilinks(root, &arena, targets, &mut diagnostics);
         frame_tables(root, &arena);
+        break_long_code_spans(root, &arena);
 
         let mut html = String::new();
         format_html(root, &options, &mut html).expect("formatting into a String cannot fail");
@@ -126,6 +127,57 @@ fn frame_tables<'a>(root: &'a AstNode<'a>, arena: &'a Arena<'a>) {
         };
         table.insert_before(html_block(r#"<div class="tbl-x">"#));
         table.insert_after(html_block("</div>"));
+    }
+}
+
+// ── Inline code ───────────────────────────────────────────────────────────────
+
+/// A code span longer than this gets places to wrap; shorter ones stay whole, so `Vec<T>` never splits.
+const BREAKABLE_CODE_SPAN_CHARS: usize = 16;
+
+/// The span's HTML with a `<wbr>` after each `::`, `_`, `.` and `<`: without them a long path or type
+/// name is one unbreakable word that either overflows a phone's column or leaves a ragged right edge.
+fn code_span_with_break_points(literal: &str) -> String {
+    let mut html = String::from("<code>");
+    let mut chars = literal.chars().peekable();
+    while let Some(c) = chars.next() {
+        html.push_str(&escape_html(&c.to_string()));
+        let colon_pair = c == ':' && chars.peek() == Some(&':');
+        if colon_pair {
+            html.push(':');
+            chars.next();
+        }
+        if colon_pair || matches!(c, '_' | '.' | '<') {
+            html.push_str("<wbr>");
+        }
+    }
+    html.push_str("</code>");
+    html
+}
+
+/// Gives every long inline code span its break points (plan M22).
+fn break_long_code_spans<'a>(root: &'a AstNode<'a>, arena: &'a Arena<'a>) {
+    let spans: Vec<&'a AstNode<'a>> = root
+        .descendants()
+        .filter(|node| matches!(&node.data().value, NodeValue::Code(code) if code.literal.chars().count() > BREAKABLE_CODE_SPAN_CHARS))
+        .collect();
+    for span in spans {
+        let (html, line) = {
+            let data = span.data();
+            let NodeValue::Code(ref code) = data.value else {
+                continue;
+            };
+            (
+                code_span_with_break_points(&code.literal),
+                data.sourcepos.start,
+            )
+        };
+        let replacement = arena.alloc(AstNode::new(std::cell::RefCell::new(Ast::new(
+            NodeValue::HtmlInline(html),
+            line,
+        ))));
+        span.insert_before(replacement);
+        span.detach();
     }
 }
 
@@ -2092,6 +2144,29 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
                 .reading_min,
             1
         );
+    }
+
+    #[test]
+    fn long_code_span_gets_break_points_after_its_separators() {
+        let out = MarkdownRenderer::new()
+            .render("see `std::collections::HashMap<K, V>` here", &NoLinkTargets);
+        assert!(
+            out.html
+                .contains("<code>std::<wbr>collections::<wbr>HashMap&lt;<wbr>K, V&gt;</code>"),
+            "{}",
+            out.html
+        );
+    }
+
+    #[test]
+    fn short_code_span_stays_whole() {
+        let out = MarkdownRenderer::new().render("a `Vec<T>` and a `foo_bar`", &NoLinkTargets);
+        assert!(
+            out.html.contains("<code>Vec&lt;T&gt;</code>"),
+            "{}",
+            out.html
+        );
+        assert!(out.html.contains("<code>foo_bar</code>"), "{}", out.html);
     }
 
     #[test]

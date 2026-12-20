@@ -8,6 +8,7 @@ import { openImageLightbox } from "../lib/imageLightbox";
 import { findScrollRoot, scrollToHashTarget } from "../lib/scrollRoot";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
 import { activateCodeProjects } from "../lib/codeProject/activate";
+import { attachCodeToggles } from "../lib/codeToggles";
 
 /**
  * Both libraries are only needed on pages that actually contain a mermaid
@@ -425,6 +426,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   };
   root.addEventListener("keydown", handleDirectiveKeydown);
 
+  const detachCodeToggles = attachCodeToggles(root);
   attachNoteBodies(root);
   const detachNoteControls = attachNoteHovercardControls(root);
   attachHeadingAnchors(root);
@@ -436,6 +438,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     copyBtns.forEach((btn) => btn.removeEventListener("click", handleCopy));
     deactivateRunnable();
     deactivateCodeProjects();
+    detachCodeToggles();
     detachNoteControls();
     root.removeEventListener("click", handleDirectiveClick);
     root.removeEventListener("keydown", handleDirectiveKeydown);
