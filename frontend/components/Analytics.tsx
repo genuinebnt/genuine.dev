@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { getToken } from "../lib/auth/session";
 import { closePageView, openPageView } from "../lib/analytics";
 import { pageProgress } from "../lib/scrollProgress";
 
@@ -9,13 +10,15 @@ import { pageProgress } from "../lib/scrollProgress";
  * First-party page-view beacon. Reports each view when it opens (so the owner can
  * see who is reading now) and once when it closes: on hide, unload or the next
  * route, with the read time and the deepest point reached. Admin pages are left
- * out; that traffic is only the owner.
+ * out, and so are public pages in a browser signed in as the owner when Settings says so.
  */
-export default function Analytics() {
+export default function Analytics({ skipOwnerVisits = false }: { skipOwnerVisits?: boolean }) {
   const pathname = usePathname();
 
   useEffect(() => {
     if (pathname.startsWith("/admin")) return;
+    // Settings → Analytics: the owner's own reading is not a reader.
+    if (skipOwnerVisits && getToken()) return;
 
     const startedAt = Date.now();
     const viewId = openPageView(pathname);
@@ -44,7 +47,7 @@ export default function Analytics() {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", close);
     };
-  }, [pathname]);
+  }, [pathname, skipOwnerVisits]);
 
   return null;
 }

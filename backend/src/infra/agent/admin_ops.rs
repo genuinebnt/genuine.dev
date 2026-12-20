@@ -422,6 +422,7 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("PUT", "/admin/layout", "T2"),
     ("PUT", "/admin/reading-defaults", "T2"),
     ("PUT", "/admin/home-layout", "T2"),
+    ("PUT", "/admin/analytics-rules", "T2"),
     ("POST", "/admin/newsletter/test", "T3"),
     ("PUT", "/admin/newsletter/digest", "T2"),
     ("PUT", "/admin/navigation", "T2"),

@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Refresh lane F, part 8: leave out my own visits (board 27, M215; ADR-142)
+- Settings → Analytics and comments gains "Leave out my own visits": while a browser is signed in as the owner it sends no page-view beacon. Stored as `site_settings.analytics_rules`, public `GET /api/analytics-rules`, JWT `PUT /api/admin/analytics-rules`; the page now saves comments and this rule through one Save bar.
+
 ## 2026-12-20 — Reader: code names across a series (board 29, M263)
 - In a later part of a series, resting on a function or type name in a code block (a tap on a phone) shows a card "Defined in part N · title", the first lines of the definition and "Open part N →". The earlier parts are fetched the first time a name is looked up; the definition is found by keyword in the code text (`lib/symbols.ts`, tested), the nearest earlier part winning. A name no earlier part defines shows nothing, and Esc or moving away closes it (`components/post/SymbolPeeks.tsx`, one `.hc` card like links and glossary; ADR 141).
 
