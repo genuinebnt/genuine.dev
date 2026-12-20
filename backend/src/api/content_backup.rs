@@ -2,6 +2,8 @@
 
 use axum::Json;
 use axum::extract::State;
+use axum::http::header;
+use axum::response::IntoResponse;
 use serde::{Deserialize, Serialize};
 
 use crate::api::ApiError;
@@ -85,4 +87,28 @@ pub async fn import_apply(
     let report = content_backup::import_from_repository(&state.pool, true).await?;
     state.content_repo.invalidate_all().await;
     Ok(Json(report))
+}
+
+/// `GET /admin/backup/download`: everything written, as one zip. The same files the GitHub backup
+/// copies, so a download can be unpacked and imported like a repository.
+pub async fn download(
+    _user: AuthUser,
+    State(state): State<AppState>,
+) -> Result<impl IntoResponse, ApiError> {
+    let files = content_backup::export::snapshot(&state.pool).await?;
+    // Deflating a large archive is CPU work that should not hold a request thread.
+    let bytes = tokio::task::spawn_blocking(move || content_backup::archive::zip_files(&files))
+        .await
+        .map_err(|_| ApiError::Internal)??;
+    let day = time::OffsetDateTime::now_utc().date();
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/zip".to_owned()),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"genuine-dev-export-{day}.zip\""),
+            ),
+        ],
+        bytes,
+    ))
 }

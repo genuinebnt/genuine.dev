@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
+import ResetSection from "../../../../components/admin/settings/ResetSection";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
 import { Segmented, Switch } from "../../../../components/admin/settings/controls";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
@@ -28,12 +29,13 @@ export default function FeedsSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const reload = useCallback(() => {
     void fetchFeedSettings().then((value) => {
       setSaved(value);
       setDraft(value);
     });
   }, []);
+  useEffect(reload, [reload]);
 
   async function save() {
     setSaving(true);
@@ -97,6 +99,7 @@ export default function FeedsSettingsPage() {
           <Switch on={draft.topic_feeds} label="Every topic and series has its own feed" onChange={(topic_feeds) => setDraft((c) => ({ ...c, topic_feeds }))} />
         </SettingField>
       </section>
+      <ResetSection section="feeds" name="Feeds" onDone={reload} />
     </SettingsFrame>
   );
 }

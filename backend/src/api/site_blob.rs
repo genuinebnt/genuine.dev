@@ -91,3 +91,11 @@ pub async fn put<T: SiteBlob>(
     settings.put(T::KEY, &value).await?;
     Ok(StatusCode::NO_CONTENT)
 }
+
+/// Writes the default back over what the owner saved, so the next read is the default.
+pub async fn reset<T: SiteBlob>(settings: &SharedSiteSettingsRepo) -> Result<(), ApiError> {
+    let value = serde_json::to_value(T::default())
+        .map_err(|_| ApiError::BadRequest(format!("could not encode {}", T::KEY)))?;
+    settings.put(T::KEY, &value).await?;
+    Ok(())
+}

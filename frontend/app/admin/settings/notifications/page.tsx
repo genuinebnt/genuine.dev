@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
+import ResetSection from "../../../../components/admin/settings/ResetSection";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
 import { Segmented } from "../../../../components/admin/settings/controls";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
@@ -30,12 +31,13 @@ export default function NotificationsSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const reload = useCallback(() => {
     void fetchOwnerAlerts().then((value) => {
       setSaved(value);
       setAlerts(value);
     });
   }, []);
+  useEffect(reload, [reload]);
 
   const needsAddress = usesEmail(alerts) && !alerts.email?.trim();
 
@@ -114,6 +116,7 @@ export default function NotificationsSettingsPage() {
           />
         </SettingField>
       </section>
+      <ResetSection section="notifications" name="Notifications" onDone={reload} />
     </SettingsFrame>
   );
 }

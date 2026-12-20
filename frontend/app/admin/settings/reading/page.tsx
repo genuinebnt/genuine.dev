@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
+import ResetSection from "../../../../components/admin/settings/ResetSection";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
 import { Segmented, Switch } from "../../../../components/admin/settings/controls";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
@@ -56,12 +57,14 @@ export default function ReadingSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const reload = useCallback(() => {
     void fetchSiteReading().then((value) => {
       setSaved(value);
       setReading(value);
+      applySiteMotion(value);
     });
   }, []);
+  useEffect(reload, [reload]);
 
   async function save() {
     setSaving(true);
@@ -148,6 +151,7 @@ export default function ReadingSettingsPage() {
           <Switch on={reading.reader_shortcuts} label="Single-key shortcuts for readers" onChange={(on) => set("reader_shortcuts", on)} />
         </SettingField>
       </section>
+      <ResetSection section="reading" name="Reading and motion" onDone={reload} />
     </SettingsFrame>
   );
 }

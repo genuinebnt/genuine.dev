@@ -42,6 +42,7 @@ mod saved_views;
 mod search;
 mod security;
 pub(crate) mod series;
+mod settings_reset;
 mod site_blob;
 mod state;
 mod status;
@@ -316,6 +317,7 @@ fn api_routes() -> Router<AppState> {
             put(site_blob::put::<AnalyticsRules>),
         )
         .route("/admin/feed-settings", put(site_blob::put::<FeedSettings>))
+        .route("/admin/settings/reset", post(settings_reset::reset))
         .route(
             "/admin/owner-alerts",
             get(site_blob::get_for_owner::<OwnerAlerts>).put(site_blob::put::<OwnerAlerts>),
@@ -342,6 +344,7 @@ fn api_routes() -> Router<AppState> {
             get(content_backup::get).put(content_backup::put),
         )
         .route("/admin/backup/test", get(content_backup::test))
+        .route("/admin/backup/download", get(content_backup::download))
         .route("/admin/backup/run", post(content_backup::run_now))
         .route(
             "/admin/backup/import",
