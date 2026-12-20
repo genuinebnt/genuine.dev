@@ -32,6 +32,10 @@ pub enum AiProviderKind {
 pub struct AiSettings {
     pub provider: AiProviderKind,
     pub model: String,
+    /// A smaller, cheaper model of the same provider for work that needs no deep thought (a reader's question). Empty or
+    /// missing means the main model does it all. When it is unavailable the main model answers instead.
+    #[serde(default)]
+    pub fast_model: Option<String>,
     #[serde(default)]
     pub api_key: Option<String>,
     /// Only meaningful (and shown) for `OpenAiCompatible`.
@@ -46,9 +50,18 @@ impl AiSettings {
         Self {
             provider: AiProviderKind::Anthropic,
             model: "claude-sonnet-5".to_owned(),
+            fast_model: None,
             api_key: None,
             base_url: None,
         }
+    }
+
+    /// The fast model's name, or `None` when none is set (a blank field counts as none).
+    pub fn fast_model_name(&self) -> Option<&str> {
+        self.fast_model
+            .as_deref()
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
     }
 
     pub fn validate(&self) -> Result<(), DomainError> {
@@ -125,6 +138,7 @@ pub fn is_disallowed_ip(ip: IpAddr) -> bool {
 pub struct AiSettingsView {
     pub provider: AiProviderKind,
     pub model: String,
+    pub fast_model: Option<String>,
     /// `None` when no key is stored; otherwise a masked display copy (`"sk-...ab12"`).
     pub api_key_masked: Option<String>,
     pub base_url: Option<String>,
@@ -135,6 +149,7 @@ impl From<&AiSettings> for AiSettingsView {
         Self {
             provider: settings.provider,
             model: settings.model.clone(),
+            fast_model: settings.fast_model.clone(),
             api_key_masked: settings.api_key.as_deref().map(mask_key),
             base_url: settings.base_url.clone(),
         }
@@ -164,11 +179,29 @@ mod tests {
         let settings = AiSettings {
             provider: AiProviderKind::Anthropic,
             model: "claude-sonnet-5".to_owned(),
+            fast_model: None,
             api_key: Some("sk-ant-abcdefgh1234".to_owned()),
             base_url: None,
         };
         let view = AiSettingsView::from(&settings);
         assert_eq!(view.api_key_masked.as_deref(), Some("sk-...1234"));
+    }
+
+    #[test]
+    fn a_blank_fast_model_means_the_main_model_does_everything() {
+        let mut settings = AiSettings::default_unconfigured();
+        assert_eq!(settings.fast_model_name(), None);
+        settings.fast_model = Some("  ".to_owned());
+        assert_eq!(settings.fast_model_name(), None);
+        settings.fast_model = Some(" claude-haiku-5 ".to_owned());
+        assert_eq!(settings.fast_model_name(), Some("claude-haiku-5"));
+    }
+
+    #[test]
+    fn settings_saved_before_the_fast_model_existed_still_load() {
+        let stored = serde_json::json!({ "provider": "anthropic", "model": "claude-sonnet-5" });
+        let settings: AiSettings = serde_json::from_value(stored).expect("old settings load");
+        assert_eq!(settings.fast_model, None);
     }
 
     #[test]
@@ -189,6 +222,7 @@ mod tests {
         let settings = AiSettings {
             provider: AiProviderKind::OpenAiCompatible,
             model: "local-model".to_owned(),
+            fast_model: None,
             api_key: None,
             base_url: None,
         };
@@ -200,6 +234,7 @@ mod tests {
         let settings = AiSettings {
             provider: AiProviderKind::OpenAiCompatible,
             model: "local-model".to_owned(),
+            fast_model: None,
             api_key: None,
             base_url: Some("http://169.254.169.254/latest/meta-data/".to_owned()),
         };
@@ -212,6 +247,7 @@ mod tests {
             let settings = AiSettings {
                 provider: AiProviderKind::OpenAiCompatible,
                 model: "local-model".to_owned(),
+                fast_model: None,
                 api_key: None,
                 base_url: Some(raw.to_owned()),
             };
@@ -227,6 +263,7 @@ mod tests {
         let settings = AiSettings {
             provider: AiProviderKind::OpenAiCompatible,
             model: "local-model".to_owned(),
+            fast_model: None,
             api_key: None,
             base_url: Some("file:///etc/passwd".to_owned()),
         };
@@ -238,6 +275,7 @@ mod tests {
         let settings = AiSettings {
             provider: AiProviderKind::OpenAiCompatible,
             model: "local-model".to_owned(),
+            fast_model: None,
             api_key: None,
             base_url: Some("https://api.together.xyz/v1".to_owned()),
         };

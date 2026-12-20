@@ -45,7 +45,11 @@ mod writes;
 
 pub use router_port::ASSISTANT_RUN_HEADER;
 
+use std::sync::Arc;
+
 use agent_model_rig::RigModel;
+use agent_ports::ModelPort;
+use agent_runtime::router::{Chain, Models};
 use agent_store_postgres::{PgLedger, PgRunStore};
 use sqlx::PgPool;
 
@@ -57,11 +61,29 @@ use crate::infra::ai::{completion_model, resolve_api_key};
 /// reply.
 const MAX_STEP_TOKENS: u64 = 4_096;
 
-/// The assistant's model, built from the same provider settings every other AI feature uses, so one key, one base URL
-/// check and one monthly cap serve them all.
-pub async fn model_from_settings(settings: &AiSettings) -> Result<RigModel, AppError> {
+/// The models an agent's route can name, built from the same provider settings every other AI feature uses, so one key,
+/// one base URL check and one monthly cap serve them all. `balanced` is the main model. `fast` is the smaller one the
+/// owner may set beside it, with the main model behind it for when it is unavailable; with none set, `fast` is the main
+/// model itself.
+pub async fn models_from_settings(settings: &AiSettings) -> Result<Models, AppError> {
     let api_key = resolve_api_key(settings)
         .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
+    let main: Arc<dyn ModelPort> = Arc::new(rig_model(settings, api_key.clone()).await?);
+    let fast = match settings.fast_model_name() {
+        Some(name) => {
+            let smaller = AiSettings {
+                model: name.to_owned(),
+                ..settings.clone()
+            };
+            let small: Arc<dyn ModelPort> = Arc::new(rig_model(&smaller, api_key).await?);
+            Arc::new(Chain::of(vec![small, main.clone()])) as Arc<dyn ModelPort>
+        }
+        None => main.clone(),
+    };
+    Ok(Models::new().with("balanced", main).with("fast", fast))
+}
+
+async fn rig_model(settings: &AiSettings, api_key: String) -> Result<RigModel, AppError> {
     let model = completion_model(settings, api_key).await?;
     Ok(RigModel::new(model).with_max_tokens(MAX_STEP_TOKENS))
 }
@@ -78,6 +100,23 @@ pub fn ledger(pool: PgPool) -> PgLedger {
 
 #[cfg(test)]
 mod tests {
+    use crate::domain::{AiProviderKind, AiSettings};
+
+    #[tokio::test]
+    async fn every_route_a_contract_may_name_has_a_model_with_or_without_a_fast_model() {
+        let mut settings = AiSettings::default_unconfigured();
+        settings.provider = AiProviderKind::Anthropic;
+        settings.api_key = Some("sk-test".to_owned());
+        for fast in [None, Some("claude-haiku-5".to_owned())] {
+            settings.fast_model = fast;
+            let models = super::models_from_settings(&settings)
+                .await
+                .expect("models");
+            assert_eq!(models.names().collect::<Vec<_>>(), ["balanced", "fast"]);
+            assert!(models.chain("fast", &[]).is_ok());
+        }
+    }
+
     /// The crate ships its tables as `MIGRATION_SQL`; the app applies a numbered copy. They must not drift, or a crate
     /// test would pass against tables the app never created.
     #[test]
