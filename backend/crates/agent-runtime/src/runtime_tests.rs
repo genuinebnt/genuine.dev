@@ -806,6 +806,8 @@ async fn a_rate_limit_before_any_text_is_waited_out_and_tried_again() {
     let state = run_with(vec![
         rate_limited(),
         rate_limited(),
+        rate_limited(),
+        rate_limited(),
         answer("here you go", vec![]),
     ])
     .await;
@@ -813,8 +815,10 @@ async fn a_rate_limit_before_any_text_is_waited_out_and_tried_again() {
 }
 
 #[tokio::test]
-async fn a_rate_limit_that_does_not_clear_ends_the_run_after_two_retries() {
+async fn a_rate_limit_that_does_not_clear_ends_the_run_after_four_retries() {
     let state = run_with(vec![
+        rate_limited(),
+        rate_limited(),
         rate_limited(),
         rate_limited(),
         rate_limited(),

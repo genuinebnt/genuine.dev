@@ -34,6 +34,30 @@ const OUTSIDE_TEXT: &[&str] = &[
     "security.rate_limits",
 ];
 
+/// Fields a read answers with that the model never reads, because the answer goes to the model provider: visitors' email
+/// addresses (the guestbook keeps one so the owner can reply). The owner's own pages still show them.
+const WITHHELD: &[(&str, &str)] = &[("guestbook.list", "email")];
+
+/// Takes the withheld fields out of an answer, wherever they sit.
+pub fn withhold(op: &ReadOp, answer: &mut Value) {
+    for (name, field) in WITHHELD {
+        if *name == op.name {
+            strip(answer, field);
+        }
+    }
+}
+
+fn strip(value: &mut Value, field: &str) {
+    match value {
+        Value::Object(map) => {
+            map.remove(field);
+            map.values_mut().for_each(|inner| strip(inner, field));
+        }
+        Value::Array(items) => items.iter_mut().for_each(|inner| strip(inner, field)),
+        _ => {}
+    }
+}
+
 impl ReadOp {
     /// Whether the answer can hold text strangers wrote. The run treats itself as tainted from then on, so a tool that asks
     /// only when tainted asks.
@@ -443,6 +467,31 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ),
     (
         "POST",
+        "/admin/guestbook/{id}/unapprove",
+        "hides a note again after Undo took its approval back; Undo calls it, a model never does",
+    ),
+    (
+        "POST",
+        "/admin/guestbook/restore",
+        "puts a removed note back after Undo; Undo calls it, a model never does",
+    ),
+    (
+        "POST",
+        "/admin/comments/restore",
+        "puts a deleted comment back after Undo; Undo calls it, a model never does",
+    ),
+    (
+        "POST",
+        "/admin/docs/{slug}/changes/restore",
+        "puts a removed change note back after Undo; Undo calls it, a model never does",
+    ),
+    (
+        "POST",
+        "/admin/review-links/{token}/reopen",
+        "opens a revoked review link again after Undo; Undo calls it, a model never does",
+    ),
+    (
+        "POST",
         "/admin/series/placements/restore",
         "puts a journaled change of series parts back; Undo calls it, a model never does",
     ),
@@ -651,7 +700,25 @@ pub fn describe(op: &ReadOp) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
     use std::collections::BTreeSet;
+
+    #[test]
+    fn a_visitors_email_address_is_never_part_of_what_the_model_reads() {
+        let mut answer = json!([{ "id": "1", "name": "Ada", "email": "ada@example.org", "body": "Hi", "approved": false }]);
+        withhold(read_op("guestbook.list").expect("op"), &mut answer);
+        assert_eq!(
+            answer,
+            json!([{ "id": "1", "name": "Ada", "body": "Hi", "approved": false }])
+        );
+        let mut other = json!([{ "email": "kept@example.org" }]);
+        withhold(read_op("comments.list").expect("op"), &mut other);
+        assert_eq!(
+            other,
+            json!([{ "email": "kept@example.org" }]),
+            "only the guestbook list is touched"
+        );
+    }
 
     #[test]
     fn what_visitors_wrote_and_what_their_requests_left_behind_taints_a_run_and_owner_data_does_not()

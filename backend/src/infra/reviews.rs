@@ -181,6 +181,15 @@ impl PgReviewLinks {
         Ok(result.rows_affected() > 0)
     }
 
+    /// Opens a link that was closed early again. Returns false for an unknown token.
+    pub async fn reopen(&self, token: &str) -> Result<bool, AppError> {
+        let result = sqlx::query("update review_links set revoked_at = null where token = $1")
+            .bind(token)
+            .execute(&self.pool)
+            .await?;
+        Ok(result.rows_affected() > 0)
+    }
+
     pub async fn add_comment(
         &self,
         link_id: Uuid,

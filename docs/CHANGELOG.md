@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: moderation as prepared actions, and a longer wait for rate limits
+- Why: AGENT-PLAN §60 T3 (moderation) with the Allow card as the press. New tools `guestbook.approve`, `guestbook.delete`, `comments.delete`, `docs.remove_change_note` and `reviews.revoke_link` (`infra/agent/moderation_pack.rs`, new contracts `guestbook` and `comments`). Each is checked before the card, journaled and undoable: an approved note is un-approved, a deleted note, comment or change note is made again with its own id and date, a revoked review link is reopened. The link's token is never shown to the model.
+- New owner routes for the inverses (`/admin/guestbook/{id}/unapprove`, `/admin/guestbook/restore`, `/admin/comments/restore`, `/admin/docs/{slug}/changes/restore`, `/admin/review-links/{token}/reopen`), all classified as Undo-only in `admin_ops.rs`.
+- Privacy: what `admin.read` returns to the model no longer carries visitors' email addresses (`admin_ops::withhold`); visitors' text is outside text, so a run that read it asks the owner for every write.
+- Rate limits: the runtime now waits out a provider rate limit up to four times (5 s, 10 s, 20 s, 40 s, or what the provider asks, at most 65 s) before the run fails; a provider hiccup still gets two tries and 20 s. Found live: a free Gemini key's per-minute limit ended five runs in a row.
+- Tests: 3 Postgres tests for the restore routes, 3 more in `assistant_undo.rs`, the withhold unit test and the two runtime tests for the new count; live Gemini steps for approve and delete a guestbook note, delete a comment and close a review link (Allow, Undo, Redo); the change-note step is written but the key was rate limited when it ran.
+
 ## 2026-12-20 — CI: the Rust advisories job passes again, so master can deploy
 - Why: the repo went public and Actions started jobs for the first time since the billing block; the `Rust advisories` job failed on 20 findings and the deploy job needs it, so nothing shipped.
 - Lockfile bumps to patched versions: lettre 0.11.26 (SMTP and header injection), ammonia 4.2.6 (mutation XSS), serde_json 1.0.157, plus serde and pin-project-lite (yanked releases). Our own `zip` dependency moved 8 to 9 (epub export only writes, API unchanged).

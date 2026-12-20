@@ -1,0 +1,20 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "comments",
+  "version": 1,
+  "description": "Delete reader comments, when the owner allows it",
+  "tools": [
+    {
+      "name": "comments.delete",
+      "tier": "T3",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}
