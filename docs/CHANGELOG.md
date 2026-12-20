@@ -19,6 +19,7 @@ code changes both go here so the history is complete.
 - Phone Details, Review group: the draft's review links as "N readers asked", the comments left and how many are not yet resolved, and Open comments (to Author tools for this document). Readers group: "Most re-read ¶ 5 Virtual nodes".
 - Most re-read: when a reader's view closes, the browser reports the paragraph it came back to most and the heading it sits under (`reread_para`, `reread_section` on `page_views`; `lib/rereads.ts`). The post's performance returns `most_reread` only once 3 or more views went back to the same paragraph. ADR-143.
 - The Document tab's jump link for the summary says "Summary", the field's own name.
+- The scrubber's track starts and ends a knob's radius in, so the knob stays inside the panel at either end.
 
 ## 2026-12-20 — Editor side panels, part 2: Outline drag, Explorer cards, grouped Find, the AI proposal card, views change sides (board 30, M306, M307, M309, M315, M317)
 - Outline (M306): a heading row has a grip; dragging a heading (grip with a mouse, a 350 ms press on touch) moves its whole section, a drop line shows where, "↕ +N blocks" travels with it, Esc cancels. ⌥↑ / ⌥↓ move the section from the keyboard and a live line says where it went. A heading whose section has a rewrite waiting wears the ✦ ring. Non-heading blocks stay listed, indented, so nothing in the old outline is lost. Section maths is in `lib/editor/outline.ts` (`sectionAt`, `dropSlots`, `moveSection`, tested).
