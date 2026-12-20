@@ -40,8 +40,8 @@ function watch(page, who) {
 }
 
 async function step(name, run) {
-  // ONLY="change a draft" runs just the steps whose name contains it.
-  if (process.env.ONLY && !name.includes(process.env.ONLY)) return;
+  // ONLY="change a draft" runs just the steps whose name contains it; ONLY="editor open|AI tab" lists several.
+  if (process.env.ONLY && !process.env.ONLY.split("|").some((part) => name.includes(part))) return;
   const before = calls.length;
   try {
     await run();
@@ -68,7 +68,7 @@ await step("editor open (cover suggestion)", async () => {
   await owner.waitForTimeout(6_000);
 });
 
-if (!process.env.ONLY || process.env.ONLY.startsWith("AI tab")) await owner.getByRole("tab", { name: /AI/ }).click();
+if (!process.env.ONLY || process.env.ONLY.includes("AI tab")) await owner.getByRole("tab", { name: /AI/ }).click();
 for (const chip of ["Suggest 3 titles", "Write the summary", "Posts to link", "Check the code claims", "Suggest an outline", "Tighten section", "Continue writing"]) {
   await step(`AI tab: ${chip}`, async () => {
     await owner.getByRole("button", { name: chip, exact: true }).first().click();
@@ -88,6 +88,20 @@ await step("AI tab: Review the whole draft", async () => {
     if (before === (await owner.locator(".ProseMirror").innerText())) throw new Error("Accept did not change the draft");
     await owner.keyboard.press("Control+z");
   }
+});
+
+await step("AI tab: Check metadata", async () => {
+  await owner.getByRole("button", { name: "Check metadata", exact: true }).click();
+  const card = owner.locator('.ag-cardx[aria-label="Metadata"]');
+  await card.getByText(/suggestion|Nothing to add/).first().waitFor({ timeout: 180_000 });
+  if ((await card.locator(".ag-serp").count()) === 0) throw new Error("the search preview is missing");
+  // A suggested description is accepted into the summary field, then taken back with the field's own value restored.
+  const accept = card.locator(".row button.go").first();
+  if (await accept.count()) {
+    await accept.click();
+    await card.getByText("accepted").first().waitFor({ timeout: 10_000 });
+  }
+  await card.getByRole("button", { name: "Close" }).click();
 });
 
 await step("⌘K Ask: answered by the assistant, follow-up keeps the draft in view", async () => {
