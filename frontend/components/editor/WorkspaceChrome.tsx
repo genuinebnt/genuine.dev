@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
+import { useConfirm } from "../ui/ConfirmDialog";
+import IconButton from "../ui/IconButton";
+import { Popover } from "./Popover";
 import { FLOAT_CLEAR_CHANGED } from "../../lib/floating/placement";
 import { COLLECTIONS } from "../../lib/library";
 import { parseWordGoal } from "../../lib/editor/formState";
@@ -115,22 +119,53 @@ export function useNow(intervalMs: number): number {
 /** The phone's top bar (Mobile board, `.mh`): close, status, whether it's saved, Publish. */
 export function PhoneBar({ session, onPublish }: { session: EditorSession; onPublish: () => void }) {
   const { fields, save, persist } = session;
+  const router = useRouter();
+  const confirm = useConfirm();
+  const [reason, setReason] = useState<HTMLElement | null>(null);
   const status = fields.status;
   const live = status === "published";
   const savedColour = save.kind === "failed" ? "var(--bad)" : hasUnsavedChanges(save) ? "var(--warn)" : "var(--grn)";
   const saved = save.kind === "failed" ? "not saved" : save.kind === "saving" ? "saving" : hasUnsavedChanges(save) ? "unsaved" : "saved";
+
+  const close = async () => {
+    if (hasUnsavedChanges(save) && !(await confirm({ title: "Leave without saving?", body: "This draft has changes that aren't saved yet. Leaving drops them.", confirmLabel: "Discard", cancelLabel: "Keep editing", danger: true }))) return;
+    router.push("/admin");
+  };
+
   return (
     <div className="ed-mh">
-      <Link className="hd-ib" href="/admin" aria-label="Close the editor">
+      <IconButton label="Close the editor" onClick={() => void close()}>
         ×
-      </Link>
+      </IconButton>
       <span className="k-pill c" style={{ "--c": STATUS_COLOUR[status] } as CSSProperties}>
         {live ? "LIVE" : status.toUpperCase()}
       </span>
       <span className="sp" />
-      <span className="cap" style={{ color: savedColour }} data-tip={save.kind === "failed" ? save.message : undefined}>
-        ● {saved}
-      </span>
+      {save.kind === "failed" ? (
+        <button type="button" className="cap" style={{ color: savedColour }} aria-haspopup="dialog" aria-expanded={Boolean(reason)} onClick={(event) => setReason(reason ? null : event.currentTarget)}>
+          ● {saved}
+        </button>
+      ) : (
+        <span className="cap" style={{ color: savedColour }}>
+          ● {saved}
+        </span>
+      )}
+      {reason && save.kind === "failed" && (
+        <Popover anchor={reason} align="end" onClose={() => setReason(null)} className="ed-why">
+          <b>Couldn&apos;t save this draft</b>
+          <p>{save.message}</p>
+          <button
+            type="button"
+            className="k-btn go sm"
+            onClick={() => {
+              setReason(null);
+              void persist();
+            }}
+          >
+            Try again
+          </button>
+        </Popover>
+      )}
       {live ? (
         <button className="k-btn go xs" type="button" onClick={() => void persist()} disabled={save.kind === "saving"}>
           Update

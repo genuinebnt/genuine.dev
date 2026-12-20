@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Editor: Visual / Markdown switch, phone save state (M299, M59)
+- The Visual / Markdown switch in the open-documents strip ran its two words together: `.ed-ws button` resets padding at higher specificity than the kit's `.k-seg` buttons, so they had none. The strip now gives them the kit's 12px sides, and `.lay` (switch and panel toggles) is `flex: none` while the tab list shrinks and scrolls, so nothing squeezes the switch from 600 to 1280 px with one tab or six.
+- Phone editor: closing a draft with unsaved changes asks "Leave without saving?" (Keep editing / Discard); tapping "not saved" opens the reason with Try again. `ConfirmRequest` gained `cancelLabel`.
 ## 2026-12-20 — Refresh lane 0: shared foundations (status label, rank, empty state, icon button, assistant mark, focus ring, motion tokens)
 - Status label `StatusLabel` / `.k-status` (M111): READ, IN PROGRESS · n%, NEW, COMPLETE, DRAFT, SCHEDULED, LIVE, RUNNING, NEEDS YOU and more in one style (mono 800 11px, state colour); `postStatus` chooses the post label from the reader's percent. Lanes replace the old "✓ read" pill and the per-screen series words with it.
 - Rank numbers `RankNumber` / `.k-rank` (M259, M260): 32px, or 36px for a list's first item, in the topic colour.
