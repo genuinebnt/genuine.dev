@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Fix the /writing layout shift on a phone
+- The phone list now sets pixel line heights on its mono and heading text (month header, row meta line, "showing" line, big counts, "Your reading" heading). Rows used `line-height: normal`, so when the web fonts replaced the fallback each row changed height by 1 px and the rows below moved up and back (CLS 0.0141 for a reader with history, 0.0066 without; now 0.0021 in both). The 0.09 in the page-speed note came from the heat map panel, which the phone layout no longer shows.
+
 ## 2026-12-20 — Editor side panels, part 1: one header, a rail, floating panels, the Document tab (board 30, M310–M314, M316, M318)
 - Both side panels share one 40px header (`PanelHeader`): the left one is its title and «, the right one is Block / Document / Checks / ✦ AI / Tools and ». Counts sit on the tabs: Checks (open checks) and ✦ AI (proposals waiting). The tab row no longer paints AI and Tools in violet (M310).
 - Under 300px the five tabs become the glyphs ▢ ▤ ✓ ✦ ⚒ (a container query on the panel); the tooltip carries the name and its key, the counts stay. ⌘⌥1 to ⌘⌥5 open the tabs, listed in ⌘/ (M311).
