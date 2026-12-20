@@ -29,13 +29,13 @@ use super::router_port::{LateRouter, RouterPort};
 use super::{
     docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack, media_pack,
     moderation_pack, notes_pack, redirects_pack, removals_pack, reviews_pack, series_pack,
-    settings_pack, social_pack, tags_pack,
+    settings_pack, social_pack, tags_pack, views_pack,
 };
 use super::{memory_pack, site_pack};
 use crate::error::AppError;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 16] = [
+const BUILT_IN: [&str; 17] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -50,6 +50,7 @@ const BUILT_IN: [&str; 16] = [
     include_str!("domains/guestbook/domain.json"),
     include_str!("domains/comments/domain.json"),
     include_str!("domains/media/domain.json"),
+    include_str!("domains/library/domain.json"),
     include_str!("domains/admin/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
@@ -506,6 +507,8 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let grammar = grammar_pack::tools(port.clone(), pool.clone(), settings_without_card)
         .map_err(|error| config_error("tools", error))?;
+    let views = views_pack::tools(port.clone(), pool.clone())
+        .map_err(|error| config_error("tools", error))?;
     let mut hard = lifecycle_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
     hard.extend(
@@ -535,6 +538,7 @@ fn host_bindings(
         coded(drafts, Tier::T1, &["admin"]),
         coded(settings, Tier::T2, &["admin"]),
         coded(grammar, Tier::T2, &["admin"]),
+        coded(views, Tier::T2, &["admin"]),
         coded(hard, Tier::T3, &["admin"]),
     ]
     .into_iter()
@@ -647,6 +651,7 @@ mod tests {
                 "ideas.delete",
                 "ideas.make_draft",
                 "ideas.update",
+                "library.save_view",
                 "media.delete",
                 "memory.remember",
                 "redirects.delete",
@@ -658,6 +663,7 @@ mod tests {
                 "series.from_template",
                 "series.set_parts",
                 "series.update",
+                "settings.set_digest",
                 "settings.set_featured",
                 "settings.set_fonts",
                 "settings.set_layout",
@@ -685,7 +691,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 45);
+        assert_eq!(registered(&admin).len(), 47);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 

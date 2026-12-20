@@ -138,3 +138,11 @@ describe("describeCall for media", () => {
     expect(removal.detail).toContain("File: /uploads/a-1000x500.png");
   });
 });
+
+describe("describeCall for a saved view", () => {
+  it("lists the filter the owner is asked to keep", () => {
+    const card = describeCall({ id: "c1", tool: "library.save_view", args: { name: "Stale drafts", status: "draft", sort: "updated" } } as Parameters<typeof describeCall>[0]);
+    expect(card).toMatchObject({ title: "Save a Library view", allow: "Save the view" });
+    expect(card.detail).toBe("Name: Stale drafts\nStatus: draft\nSort: updated");
+  });
+});
