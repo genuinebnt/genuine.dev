@@ -20,6 +20,7 @@ code changes both go here so the history is complete.
 - `frontend/lib/referenceDetect.ts` (R1): finds links, DOIs, arXiv ids, RFC numbers and the crates and npm packages that code blocks import, skips code and images, and skips what the post already lists under any spelling of the address.
 - `frontend/lib/editor/styleChecks.ts` (G1 to G4): the local style rules, answering in the same text offsets as Harper so one mapping serves both.
 - None of the three is reachable from the editor yet; each is wired when its board section is approved.
+
 ## 2026-12-20 — Assistant: tools can be told to stop and say what they are doing, threads remember what tools found, old run logs go (A4, A7, A8, C2)
 - Why: plan §62. A tool whose time ran out or whose run was stopped kept working in anything it had spawned; a long wait showed nothing; a follow-up could not see what the last turn's tools had found; guests' questions were stored with no end date.
 - `ToolContext` has `cancel`, `progress` and `budget` (`ToolContext::detached` for tests and direct calls). The driver cancels a call's token when it times out and every call's token when the run ends. Tests: timeout and Stop each tell a spawned task to stop; a tool sees the steps and tokens left; reports reach the client before the result; a 12 s call sends two heartbeats.
