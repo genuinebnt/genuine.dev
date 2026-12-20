@@ -293,6 +293,41 @@ async fn a_tool_that_needs_the_owner_waits_for_a_yes_and_never_runs_on_a_no() {
     }
 }
 
+/// An owner who taps Allow only once the card is on screen. A scripted answer queued from the start is read during
+/// an earlier model call, before the call it names exists, and the run then waits for it forever.
+struct OwnerAnswersWhenAsked {
+    asked: Arc<tokio::sync::Notify>,
+    answer: Option<Inbound>,
+}
+
+impl agent_ports::Inbox for OwnerAnswersWhenAsked {
+    async fn next(&mut self) -> Option<Inbound> {
+        // The answer is taken only after the wait, so a `select!` that drops this future does not lose it.
+        if self.answer.is_some() {
+            self.asked.notified().await;
+            return self.answer.take();
+        }
+        std::future::pending().await
+    }
+}
+
+/// Records every effect like [`RecordingSink`] and tells the owner's side when the run asks them.
+struct AskedSink {
+    effects: Vec<Effect>,
+    asked: Arc<tokio::sync::Notify>,
+}
+
+impl ChunkSink for AskedSink {
+    fn text(&mut self, _chunk: &str) {}
+
+    fn effect(&mut self, effect: &Effect) {
+        if matches!(effect, Effect::RequestOwner { .. }) {
+            self.asked.notify_one();
+        }
+        self.effects.push(effect.clone());
+    }
+}
+
 #[tokio::test]
 async fn a_tool_that_asks_only_when_tainted_runs_at_once_until_the_run_has_read_outside_text() {
     for (reads_outside, asked) in [(false, false), (true, true)] {
@@ -327,12 +362,18 @@ async fn a_tool_that_asks_only_when_tainted_runs_at_once_until_the_run_has_read_
             Arc::new(InMemoryRunStore::new()),
             ScriptedAdmission::default(),
         );
-        let yes = Inbound::OwnerDecision {
-            call: CallId::new("c2").expect("id"),
-            approve: true,
+        let card_shown = Arc::new(tokio::sync::Notify::new());
+        let mut sink = AskedSink {
+            effects: Vec::new(),
+            asked: card_shown.clone(),
         };
-        let mut sink = RecordingSink::default();
-        let mut inbox = ScriptedInbox::then_silent([yes]);
+        let mut inbox = OwnerAnswersWhenAsked {
+            asked: card_shown,
+            answer: Some(Inbound::OwnerDecision {
+                call: CallId::new("c2").expect("id"),
+                approve: true,
+            }),
+        };
 
         let finished = runtime
             .start(run_id(), opening(), &config, &mut inbox, &mut sink)
