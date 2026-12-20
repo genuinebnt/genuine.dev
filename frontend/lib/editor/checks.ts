@@ -11,6 +11,7 @@ import type { Node } from "@tiptap/pm/model";
 import type { LinkState } from "../admin/client";
 import type { Rendered } from "./renderWasm";
 import { soleImage } from "./blocks";
+import { readingGrade, repeatedWord } from "./readability";
 
 export type CheckSeverity = "error" | "warning" | "note";
 
@@ -58,6 +59,8 @@ export type DocumentStats = {
   brokenLinks: number;
   images: number;
   headings: number;
+  /** The reading grade of the prose, or null when there is too little of it. */
+  grade: number | null;
 };
 
 const SUMMARY_LIMIT = 160;
@@ -65,10 +68,21 @@ const TITLE_LIMIT = 70;
 const LONG_PARAGRAPH_WORDS = 150;
 const LONG_SENTENCE_WORDS = 45;
 const HEADINGLESS_WORDS = 800;
+/** Above this school grade the post is hard going for most readers. */
+const HARD_GRADE = 14;
 const VAGUE_LINK_TEXT = /^(here|click here|this|link|read more|more)$/i;
 
 const wordsIn = (text: string) => text.split(/\s+/).filter(Boolean).length;
 const longestSentence = (text: string) => Math.max(0, ...text.split(/(?<=[.!?])\s+/).map(wordsIn));
+
+/** The plain paragraphs of a document, which is what a reading grade is worked out from (code and headings are not prose). */
+export function proseGrade(doc: Node): number | null {
+  const paragraphs: string[] = [];
+  doc.forEach((node) => {
+    if (node.type.name === "paragraph") paragraphs.push(node.textContent);
+  });
+  return readingGrade(paragraphs.join(" "));
+}
 
 /** Outbound links the server can check, once each, in document order. */
 export function outboundLinks(doc: Node, cap = 40): string[] {
@@ -161,6 +175,10 @@ export function runChecks(input: CheckInput): Check[] {
     }
     if (node.type.name === "paragraph") {
       const text = node.textContent;
+      const repeated = repeatedWord(text);
+      if (repeated) {
+        add({ id: `repeat-${pos}`, severity: "note", title: "Repeated word", detail: `Block ${block} says “${repeated} ${repeated}”; fine if meant`, action: null });
+      }
       if (wordsIn(text) > LONG_PARAGRAPH_WORDS) {
         add({ id: `wall-${pos}`, severity: "note", title: "Wall of text", detail: `Block ${block} runs ${wordsIn(text)} words; split it or add a subheading`, action: null });
       } else if (longestSentence(text) > LONG_SENTENCE_WORDS) {
@@ -194,6 +212,11 @@ export function runChecks(input: CheckInput): Check[] {
 
   if (headings === 0 && wordsIn(input.doc.textContent) > HEADINGLESS_WORDS) {
     add({ id: "no-headings", severity: "note", title: "No headings", detail: "A long post reads better with subheadings, and the outline needs them", action: null });
+  }
+
+  const grade = proseGrade(input.doc);
+  if (grade !== null && grade > HARD_GRADE) {
+    add({ id: "readability", severity: "note", title: `Reads at grade ${grade}`, detail: "Shorter sentences and plainer words reach more readers", action: null });
   }
 
   const seen = new Set<string>();
@@ -240,6 +263,7 @@ export function documentStats(doc: Node, rendered: Rendered | null): DocumentSta
     brokenLinks: wikilinks.filter((link) => !link.resolved).length,
     images,
     headings,
+    grade: proseGrade(doc),
   };
 }
 
@@ -280,6 +304,8 @@ export function passedChecks(
   if (stats.images > 0 && !has("alt-")) passed.push({ id: "alt", title: "Every image has alt text", detail: `${stats.images} image${stats.images === 1 ? "" : "s"}` });
   if (stats.links > 0 && !has("dead-") && !has("link-")) passed.push({ id: "links", title: "No broken links", detail: `${stats.links} link${stats.links === 1 ? "" : "s"} checked` });
   if (stats.headings > 0 && !has("heading-")) passed.push({ id: "headings", title: "Headings in order", detail: `${stats.headings} heading${stats.headings === 1 ? "" : "s"}` });
+  const grade = stats.grade;
+  if (grade !== null && !has("readability")) passed.push({ id: "readability", title: `Reads at grade ${grade}`, detail: "Plain enough for most readers" });
   passed.push({ id: "length", title: `${stats.readingMinutes} min read`, detail: `${stats.words.toLocaleString("en-US")} words` });
   return passed;
 }

@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Checks: repeated words and reading grade
+- Why: AGENT-PLAN §34 W7 P1 (deterministic checks for the review before publish). The Checks tab and the publish dialog already carried the structural checks; two local ones were missing.
+- `lib/editor/readability.ts`: `repeatedWord` ("the the", a note per paragraph, fine if meant), `readingGrade` (Flesch–Kincaid over plain paragraphs only, silent under 120 words) and a note "Reads at grade N" above grade 14; plain prose adds "Reads at grade N" to the publish dialog's passed list. No model, no request.
+- Tests: `readability.test.ts`, two cases in `editorLib.test.ts`. Seen in the real Checks tab (typed "the the", the note appeared).
+- Not built (W7): claim pass, code-block results, reviewer for flow and transitions, the ranked report with "Go to", the "Prepared by the assistant" dialog.
+
 ## 2026-12-20 — AI tab: "Check metadata" (one card for description, tags and alt text)
 - Why: AGENT-PLAN §34 W6 P1 (board section 14). The pieces existed one by one (summary chip, tag suggest, per-image "write alt"); now one card runs them together and each result is accepted or skipped on its own.
 - `components/editor/MetadataCard.tsx`, `lib/editor/metadata.ts` (merge tags, measure the description against the 160-character limit, images without alt, title length note). Rows: Description (old struck, new shown, "n of 160 characters"), Tags (added to the ones on the document, existing tags preferred), Alt text per image (an image that changed or got alt text since is left alone). Under it the search result preview and a title-length note. Nothing is written until Accept; ⌘Z takes an accepted row back.
