@@ -44,7 +44,7 @@ export interface LiveReaders {
  * panel is never empty while the socket connects; `resetKey` changes when that fetch
  * is replaced, which already includes the views counted here.
  */
-export function useAnalyticsLive(initial: Readers["reading_now"], resetKey: unknown): LiveReaders {
+export function useAnalyticsLive(initial: Readers["reading_now"], resetKey: unknown, enabled = true): LiveReaders {
   const [connection, setConnection] = useState<Connection>("connecting");
   const [reading, setReading] = useState(initial);
   const [perMinute, setPerMinute] = useState<number[]>([]);
@@ -88,8 +88,9 @@ export function useAnalyticsLive(initial: Readers["reading_now"], resetKey: unkn
           break;
       }
     };
+    if (!enabled) return;
     return connectAnalyticsLive(onFrame, setConnection);
-  }, []);
+  }, [enabled]);
 
   // The window moves on every minute even in silence, so the line scrolls instead of freezing.
   useEffect(() => {
@@ -105,12 +106,14 @@ export function useAnalyticsLive(initial: Readers["reading_now"], resetKey: unkn
     return () => window.clearInterval(timer);
   }, []);
 
-  return { state: liveState(connection, reading, perMinute), reading, perMinute, feed, viewsSince, beat, lastEventAt, rolls };
+  return { state: enabled ? liveState(connection, reading, perMinute) : "off", reading, perMinute, feed, viewsSince, beat, lastEventAt, rolls };
 }
 
 /** What the dot says, as board 27 words it; "busy" is a live socket that delivered something in the last minute. */
 function stateLabel(state: LiveState, busy: boolean): string {
   switch (state) {
+    case "off":
+      return "Live view off";
     case "connecting":
       return "Connecting…";
     case "offline":
@@ -120,6 +123,16 @@ function stateLabel(state: LiveState, busy: boolean): string {
     case "idle":
       return "Live · quiet";
   }
+}
+
+function emptyTitle(state: LiveState): string {
+  if (state === "off") return "Live view is off";
+  return state === "offline" ? "Live feed is offline" : "Nobody is reading right now";
+}
+
+function emptyText(state: LiveState): string {
+  if (state === "off") return "Switch it on in Settings → Analytics to see readers as they arrive.";
+  return state === "offline" ? "Reconnecting." : "Pages being read appear here the moment a reader opens one.";
 }
 
 /** The last half hour of views as bars: each new minute slides in from the right and the window moves left (M237). */
@@ -193,7 +206,7 @@ export default function LiveReading({ live }: { live: LiveReaders }) {
         </div>
       )}
       {live.reading.length === 0 ? (
-        <EmptyState title={live.state === "offline" ? "Live feed is offline" : "Nobody is reading right now"} text={live.state === "offline" ? "Reconnecting." : "Pages being read appear here the moment a reader opens one."} />
+        <EmptyState title={emptyTitle(live.state)} text={emptyText(live.state)} />
       ) : (
         <div className="ax-log" ref={pagesRef} {...pages.handlers}>
           {pages.shown.map((page) => (

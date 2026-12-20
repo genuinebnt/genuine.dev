@@ -84,6 +84,9 @@ pub struct DepthCounts {
     pub past_half: i64,
     pub past_three_quarters: i64,
     pub reached_end: i64,
+    /// Views that count as a read under Settings → Analytics (depth and time), which is the
+    /// whole page by default.
+    pub finished: i64,
 }
 
 impl DepthCounts {
@@ -94,7 +97,7 @@ impl DepthCounts {
     }
 
     pub fn read_to_end(&self) -> Option<u8> {
-        self.share(self.reached_end)
+        self.share(self.finished)
     }
 
     /// Measured views per deepest quarter reached: 0, 25, 50, 75 and 100 percent.
@@ -305,7 +308,7 @@ mod tests {
     fn depth_share_rounds_to_whole_percent() {
         let counts = DepthCounts {
             measured: 3,
-            reached_end: 1,
+            finished: 1,
             ..DepthCounts::default()
         };
         assert_eq!(counts.read_to_end(), Some(33));
@@ -373,6 +376,7 @@ mod tests {
             past_half: 6,
             past_three_quarters: 5,
             reached_end: 2,
+            finished: 2,
         };
         assert_eq!(depth.distribution(), [2, 2, 1, 3, 2]);
     }

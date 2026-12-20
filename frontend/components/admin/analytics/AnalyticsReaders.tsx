@@ -30,6 +30,8 @@ import AnalyticsHead from "./AnalyticsHead";
 import { Kpi, RowSpark, VisitorsChart } from "./charts";
 import PostPerformancePanel from "./PostPerformancePanel";
 import LiveReading, { useAnalyticsLive } from "./LiveReading";
+import { readRuleSentence, readShareLabel, type AnalyticsRules } from "../../../lib/analyticsRules";
+import { useAnalyticsRules } from "../../../lib/useAnalyticsRules";
 import RollingNumber from "../../ui/RollingNumber";
 import EmptyState from "../../ui/EmptyState";
 
@@ -75,7 +77,8 @@ export default function AnalyticsReaders() {
   const [topic, setTopic] = useState<string | null>(null);
   const { data, failed } = useReaders(range, compare, topic);
   const [openPost, setOpenPost] = useState<string | null>(null);
-  const live = useAnalyticsLive(data?.reading_now ?? [], data);
+  const rules = useAnalyticsRules();
+  const live = useAnalyticsLive(data?.reading_now ?? [], data, rules.live_view);
 
   return (
     <div className="k-ly-page">
@@ -139,7 +142,7 @@ export default function AnalyticsReaders() {
           </aside>
 
           <div className="k-ly-cp">
-            <ReaderKpis data={data} liveViews={live.viewsSince} />
+            <ReaderKpis data={data} liveViews={live.viewsSince} rules={rules} />
             <section className="k-pn">
               <h5 className="k-pnh">
                 <span>Visitors per {data.bucket === "hour" ? "hour" : "day"}</span>
@@ -166,7 +169,7 @@ export default function AnalyticsReaders() {
               <Axis labels={axisLabels(data)} />
             </section>
             {openPost && <PostPerformancePanel slug={openPost} range={range} onClose={() => setOpenPost(null)} />}
-            <TopContent data={data} onOpenPost={setOpenPost} />
+            <TopContent data={data} onOpenPost={setOpenPost} readLabel={readShareLabel(rules)} />
             <div className="ax-grid">
               <Referrers data={data} />
               <DepthFunnel depth={data.depth} />
@@ -228,7 +231,7 @@ function Axis({ labels }: { labels: string[] }) {
   );
 }
 
-function ReaderKpis({ data, liveViews }: { data: Readers; liveViews: number }) {
+function ReaderKpis({ data, liveViews, rules }: { data: Readers; liveViews: number; rules: AnalyticsRules }) {
   const { visitors, views, read_to_end, subscribers, subscribers_this_week } = data.kpis;
   return (
     <div className="ax-kpis">
@@ -247,11 +250,11 @@ function ReaderKpis({ data, liveViews }: { data: Readers; liveViews: number }) {
         note={changeText(views.value, views.previous)?.replace(" vs previous", "") ?? `in ${data.range}`}
       />
       <Kpi
-        label="Read to end"
+        label={readShareLabel(rules)}
         value={read_to_end.value === null ? "–" : <RollingNumber value={read_to_end.value} format={(n) => `${Math.round(n)}%`} />}
         spark={read_to_end.spark}
         color="var(--grn)"
-        note={read_to_end.value === null ? "needs a few reads" : (pointsText(read_to_end.value, read_to_end.previous) ?? "of measured views")}
+        note={read_to_end.value === null ? "needs a few reads" : (pointsText(read_to_end.value, read_to_end.previous) ?? readRuleSentence(rules))}
       />
       <Kpi
         label="Subscribers"
@@ -266,12 +269,12 @@ function ReaderKpis({ data, liveViews }: { data: Readers; liveViews: number }) {
 
 const TOP_COLUMNS = { "--cols": "minmax(0,1.6fr) 80px minmax(0,1fr) 90px" } as CSSProperties;
 
-function TopContent({ data, onOpenPost }: { data: Readers; onOpenPost: (slug: string) => void }) {
+function TopContent({ data, onOpenPost, readLabel }: { data: Readers; onOpenPost: (slug: string) => void; readLabel: string }) {
   return (
     <section className="k-pn">
       <h5 className="k-pnh">
         <span>Top content</span>
-        <span className="ax-note">views · read to end · {data.range}</span>
+        <span className="ax-note">views · {readLabel.toLowerCase()} · {data.range}</span>
       </h5>
       {data.top_content.length === 0 ? (
         <EmptyState title="No views" text="Nothing was read in this range." />
@@ -280,7 +283,7 @@ function TopContent({ data, onOpenPost }: { data: Readers; onOpenPost: (slug: st
           <div className="ax-tr th" role="row" style={TOP_COLUMNS}>
             <span>Page</span>
             <span>Views</span>
-            <span>Read to end</span>
+            <span>{readLabel}</span>
             <span>Trend</span>
           </div>
           {data.top_content.map((row) => {

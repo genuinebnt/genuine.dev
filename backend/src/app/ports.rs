@@ -587,7 +587,7 @@ pub struct VisitorStep {
     pub visitors: i64,
     pub views: i64,
     pub measured: i64,
-    pub reached_end: i64,
+    pub finished: i64,
     pub top_path: Option<String>,
 }
 
