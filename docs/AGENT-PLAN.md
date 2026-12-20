@@ -2832,4 +2832,8 @@ Owner: no floating chat window; the agent lives in the page's workflow (REFRESH-
 - [x] ⌘K agent rows (M102): Ask row first, "On this post" / "On this page" actions, "Open in panel →" on an Ask answer
 - [ ] ⌘K inline answer with source chips in All, and ⇥ as "open in panel" (board 16 palette tile)
 - [ ] Library reports its selection to "Looking at" (`setLookingDetail`, lane F)
-- [ ] Board 28 cards (M276 to M288)
+- [x] Board 28, M276: one mark with five states (lane 0's `AgentMark`, used in the hand-off card)
+- [x] Board 28, M279 review deck and M280 flip for why: `ReviewDeck`, Inbox "Review one by one" (ADR-136)
+- [x] Board 28, M288 hand-off card: tray "Hand off", `?agent=<conversation>` deep link, `lib/qr.ts` (ADR-136)
+- [ ] Board 28, M277 working strip, M278 proposal card (Apply / Edit / Dismiss), M281 edited badge, M282 ask in a card, M283 live pinned cards, M284 ghost cards, M285 cost and time chip, M286 autonomy dial, M287 reader cards
+
