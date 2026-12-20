@@ -15,7 +15,17 @@ export type RunningJob = {
   steps: number;
   /** The owner paused it. */
   paused: boolean;
+  /** The item its latest tool call is about, when it names one. */
+  target: ItemRef | null;
 };
+
+/** An item of the site as the assistant's tools name it: `document` (a slug), `series` (a slug) or `idea` (an id). */
+export type ItemRef = { kind: "document" | "series" | "idea"; id: string };
+
+/** The running job that is working on `item` now, if any. */
+export function workOn(running: RunningJob[], item: ItemRef): RunningJob | null {
+  return running.find((job) => job.target?.kind === item.kind && job.target.id === item.id) ?? null;
+}
 
 /** A change waiting for the owner's answer, and the conversation it came from. */
 export type NeedsYouJob = Waiting & { thread: string | null };

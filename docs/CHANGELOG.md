@@ -4,8 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
-## 2026-12-20 — Refresh lane F, part 8: leave out my own visits (board 27, M215; ADR-141)
+## 2026-12-20 — Refresh lane F, part 8: leave out my own visits (board 27, M215; ADR-142)
 - Settings → Analytics and comments gains "Leave out my own visits": while a browser is signed in as the owner it sends no page-view beacon. Stored as `site_settings.analytics_rules`, public `GET /api/analytics-rules`, JWT `PUT /api/admin/analytics-rules`; the page now saves comments and this rule through one Save bar.
+## 2026-12-20 — Reader: code names across a series (board 29, M263)
+- In a later part of a series, resting on a function or type name in a code block (a tap on a phone) shows a card "Defined in part N · title", the first lines of the definition and "Open part N →". The earlier parts are fetched the first time a name is looked up; the definition is found by keyword in the code text (`lib/symbols.ts`, tested), the nearest earlier part winning. A name no earlier part defines shows nothing, and Esc or moving away closes it (`components/post/SymbolPeeks.tsx`, one `.hc` card like links and glossary; ADR 141).
 
 ## 2026-12-20 — Editor side panels, part 2: Outline drag, Explorer cards, grouped Find, the AI proposal card, views change sides (board 30, M306, M307, M309, M315, M317)
 - Outline (M306): a heading row has a grip; dragging a heading (grip with a mouse, a 350 ms press on touch) moves its whole section, a drop line shows where, "↕ +N blocks" travels with it, Esc cancels. ⌥↑ / ⌥↓ move the section from the keyboard and a live line says where it went. A heading whose section has a rewrite waiting wears the ✦ ring. Non-heading blocks stay listed, indented, so nothing in the old outline is lost. Section maths is in `lib/editor/outline.ts` (`sectionAt`, `dropSlots`, `moveSection`, tested).
@@ -15,6 +17,11 @@ code changes both go here so the history is complete.
 - Views change sides (M315): Outline, Checks and ✦ AI can be dragged to the other panel, where a dashed "drop here" zone shows at the canvas edge; ⌥⇧← / ⌥⇧→ does the same from the keyboard and a toast says where the view went. A moved view keeps its tab, count, badge and key (⌘⌥N follows the tab order), and "open Checks" from the status bar or a check card opens whichever side it is on now. The choice is stored with the layout (`moved` in `lib/editor/layout.ts`; `leftViews` / `rightViews` give each side's tabs). The stored layout is now only written after it was read once: a strict-mode remount had overwritten it with the default.
 - Not built: M308 (History named versions, ✦ assistant marks, the scrubber) needs the backend to keep a name and an author per revision; it waits for that.
 - Moved out of `LeftPanels.tsx`: `ExplorerPanel`, `FindPanel`, `OutlinePanel`, `panelTree`. The Find typeahead exemption moved with it.
+
+## 2026-12-20 — Board 28: the assistant on an item's own card (M277, M281, M282, lane E, ADR-141)
+- Backend: the hub's `LiveRun` carries the last tool call, so `jobs::target_of` can name the item a running job is about (docs → `document` slug, series → `series` slug, ideas → `idea` id); `GET /admin/agent/jobs` rows gain `target`. `journal::recently_edited` and `GET /admin/agent/edited` list items the assistant changed in the last 14 days with the changes that still stand (an undo cancels its change, a redo brings it back).
+- Frontend: `ItemAssist` (`components/admin/assistant`) draws the working strip with Stop, the "edited 2 h ago · 3 changes" badge that opens the old and new words with Undo, and a ✦ corner that asks one line about the item. It is on the Library table, board, phone rows, series header and the ideas lane, and nowhere while the assistant is off. `lib/agent/edited.ts` and `editedStore.ts` (polls every 30 s while a badge is on screen) feed it.
+- Tests: target mapping, the edited list through undo and redo, and `workOn` and `editedLine`.
 
 ## 2026-12-20 — Board 28: "Ask this post" card at the end of a post (M287, lane E)
 - `components/companion/AskPostCard.tsx`: a one-line question, two starters and the answer growing in the card, on the reading companion's engine (`/agent/guest/ask`), so its switch, allowance and section citations apply. Not drawn when the companion is off. Enter sends; a phone also shows an Ask button. Wired into `PostPage` at the end of a post (one line).

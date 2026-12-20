@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { headline, noJobs, pollDelayMs, progressText, share, type RunningJob } from "./jobs";
+import { headline, noJobs, pollDelayMs, progressText, share, workOn, type RunningJob } from "./jobs";
 
-const job = (over: Partial<RunningJob> = {}): RunningJob => ({ run: "r", thread: null, title: "Check all links", note: null, done: null, total: null, steps: 0, paused: false, ...over });
+const job = (over: Partial<RunningJob> = {}): RunningJob => ({ run: "r", thread: null, title: "Check all links", note: null, done: null, total: null, steps: 0, paused: false, target: null, ...over });
 
 describe("headline", () => {
   it("names only what there is, and agrees with the count", () => {
@@ -34,5 +34,15 @@ describe("pollDelayMs", () => {
     expect(pollDelayMs(noJobs, false)).toBe(30_000);
     expect(pollDelayMs(noJobs, true)).toBe(3_000);
     expect(pollDelayMs({ ...noJobs, running: [job()] }, false)).toBe(3_000);
+  });
+});
+
+describe("workOn", () => {
+  it("finds the job working on an item and no other", () => {
+    const here = job({ run: "a", target: { kind: "document", id: "wal" } });
+    const there = job({ run: "b", target: { kind: "series", id: "wal" } });
+    expect(workOn([there, here, job({ run: "c" })], { kind: "document", id: "wal" })?.run).toBe("a");
+    expect(workOn([there], { kind: "document", id: "wal" })).toBeNull();
+    expect(workOn([], { kind: "idea", id: "i1" })).toBeNull();
   });
 });

@@ -80,6 +80,73 @@ pub async fn get(pool: &PgPool, id: Uuid) -> Result<Option<Entry>, sqlx::Error> 
     .await
 }
 
+/// What the assistant changed in one item lately: the changes that stand, newest first.
+#[derive(Debug, Serialize)]
+pub struct Edited {
+    pub target_kind: String,
+    pub target_id: String,
+    /// How many changes stand.
+    pub changes: usize,
+    #[serde(with = "time::serde::rfc3339")]
+    pub last_at: OffsetDateTime,
+    /// The newest few, for the small diff on a card.
+    pub entries: Vec<Entry>,
+}
+
+/// The most changes one item lists for its card; the rest are counted.
+const EDITED_ENTRIES: usize = 3;
+
+/// The assistant's changes of the last `days` days that still stand, grouped by item, newest item first. A change stands when it
+/// is applied and an even number of undos lies between it and the original: an undo is a row that points at the one it undid, and
+/// undoing that undo (a redo) points at it again.
+pub async fn recently_edited(pool: &PgPool, days: i32) -> Result<Vec<Edited>, sqlx::Error> {
+    let rows: Vec<Entry> = sqlx::query_as(concat!(
+        "with recursive chain(id, depth) as (
+             select id, 0 from action_journal where parent_id is null
+             union all
+             select j.id, c.depth + 1 from action_journal j join chain c on j.parent_id = c.id
+         )
+         select ",
+        columns!(),
+        " from action_journal
+         where actor = 'assistant' and state = 'applied'
+           and created_at > now() - make_interval(days => $1)
+           and id in (select id from chain where depth % 2 = 0)
+         order by created_at desc, id desc limit 500"
+    ))
+    .bind(days)
+    .fetch_all(pool)
+    .await?;
+    Ok(group_by_item(rows))
+}
+
+/// Groups newest-first entries by item, keeping the first appearance order and the newest few of each.
+pub fn group_by_item(rows: Vec<Entry>) -> Vec<Edited> {
+    let mut groups: Vec<Edited> = Vec::new();
+    for entry in rows {
+        let at = groups.iter().position(|group| {
+            group.target_kind == entry.target_kind && group.target_id == entry.target_id
+        });
+        match at {
+            Some(index) => {
+                let group = &mut groups[index];
+                group.changes += 1;
+                if group.entries.len() < EDITED_ENTRIES {
+                    group.entries.push(entry);
+                }
+            }
+            None => groups.push(Edited {
+                target_kind: entry.target_kind.clone(),
+                target_id: entry.target_id.clone(),
+                changes: 1,
+                last_at: entry.created_at,
+                entries: vec![entry],
+            }),
+        }
+    }
+    groups
+}
+
 /// Records that `entry` was taken back (`target` is the new address of the thing when putting it back gave it one): it becomes `undone` and its inverse is added as an applied row. Returns the
 /// inverse, or `None` when another undo got there first (the change was already taken back, which is what was wanted).
 pub async fn mark_undone(

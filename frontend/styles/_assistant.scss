@@ -398,3 +398,36 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-ho .acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .ag-ho .ghost{border-color:transparent;color:var(--dim)}
 .k-qr{flex:none;border-radius:4px}
+
+/* The assistant on an item's own card or row (board 28, M277, M281, M282). The host wraps its title in .ag-host. */
+.ag-host{position:relative;min-inline-size:0}
+.ag-ia{display:grid;gap:6px;min-inline-size:0}
+.ag-ia:empty{display:none}
+.ag-ia-strip{position:relative;display:flex;align-items:center;gap:8px;min-block-size:30px;padding-inline:8px;border:1px solid var(--line2);border-radius:8px;overflow:hidden;font:600 11px var(--sans);color:var(--fg)}
+.ag-ia-strip .k-mark{flex:none}
+.ag-ia-strip .t{min-inline-size:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag-ia-strip small{font:500 10.5px var(--mono);color:var(--dim);white-space:nowrap}
+.ag-ia-strip .bar{position:absolute;inset-inline-start:0;inset-block-end:0;block-size:2px;inline-size:100%;background:var(--vio);transform-origin:left;transform:scaleX(var(--w,0));transition:transform var(--dur) var(--ease)}
+.ag-ia-badge{display:inline-flex;align-items:center;gap:5px;block-size:20px;padding-inline:7px;border:0;border-radius:6px;background:color-mix(in oklab,var(--vio) 18%,transparent);color:var(--fg);font:600 10px var(--mono);letter-spacing:.04em;white-space:nowrap;cursor:pointer}
+.ag-ia-badge:hover{background:color-mix(in oklab,var(--vio) 28%,transparent)}
+.ag-ia-ed{display:grid;gap:6px;justify-items:start}
+.ag-ia-pop{display:grid;gap:6px;inline-size:100%;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--raise)}
+.ag-ia-pop .e{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center}
+.ag-ia-pop .old{grid-column:1;font:500 11px/1.35 var(--sans);color:var(--dim);text-decoration:line-through;overflow-wrap:anywhere}
+.ag-ia-pop .new{grid-column:1;font:600 11px/1.35 var(--sans);color:var(--grn);overflow-wrap:anywhere}
+.ag-ia-pop .e .k-btn{grid-column:2;grid-row:1 / span 2;align-self:center}
+.ag-ia-pop .more,.ag-ia-pop .err{font:500 10.5px var(--mono);color:var(--dim)}
+.ag-ia-pop .err{color:var(--bad)}
+.ag-ia-ask{display:grid;gap:6px}
+.ag-ia-corner{position:absolute;inset-block-start:0;inset-inline-end:0;inline-size:22px;block-size:22px;display:grid;place-items:center;border:0;border-radius:6px;background:var(--acc-bg);color:var(--fg);font-size:12px;cursor:pointer;opacity:0;transition:opacity var(--dur-fast) var(--ease)}
+.ag-host:hover .ag-ia-corner,.ag-host:focus-within .ag-ia-corner,.ag-ia-corner[aria-expanded="true"]{opacity:1}
+@media (pointer:coarse){.ag-ia-corner{opacity:1;inline-size:32px;block-size:32px}}
+.ag-ia-q{display:flex;align-items:center;gap:6px;block-size:28px;padding-inline:8px 3px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.ag-ia-q input{flex:1;min-inline-size:0;border:0;outline:0;background:none;font:500 12px var(--sans);color:var(--fg)}
+.ag-ia-q button{block-size:22px;padding-inline:9px;border:0;border-radius:6px;background:var(--acc);color:var(--on-acc);font:600 11px var(--sans);cursor:pointer}
+.ag-ia-q button:disabled{opacity:.45;cursor:default}
+.ag-ia-w{font:500 11px var(--mono);color:var(--dim)}
+.ag-ia-a{display:grid;gap:4px;font:400 12px/1.45 var(--sans);color:var(--mut)}
+.ag-ia-a .link{justify-self:start;padding:0;border:0;background:none;font:600 11px var(--sans);color:var(--acc);cursor:pointer}
+.ag-ia .err{margin:0;font:500 11px var(--mono);color:var(--bad)}
+@media (prefers-reduced-motion:reduce){.ag-ia-strip .bar,.ag-ia-corner{transition:none}}
