@@ -10,8 +10,8 @@ use agent_ports::ToolError;
 use super::admin_pack::AdminDispatch;
 use super::journal::{self, Entry};
 use super::{
-    docs_pack, glossary_pack, ideas_pack, notes_pack, redirects_pack, reviews_pack, series_pack,
-    social_pack, tags_pack,
+    docs_pack, drafts_pack, glossary_pack, ideas_pack, notes_pack, redirects_pack, reviews_pack,
+    series_pack, social_pack, tags_pack,
 };
 
 /// How taking a change back ended.
@@ -52,6 +52,9 @@ pub async fn undo(
         redirects_pack::SET => redirects_pack::reverse(dispatch, entry).await?,
         series_pack::CREATE | series_pack::UPDATE | series_pack::SET_PARTS => {
             series_pack::reverse(dispatch, entry).await?
+        }
+        drafts_pack::DUPLICATE | drafts_pack::MAKE_DRAFT | drafts_pack::FROM_TEMPLATE => {
+            drafts_pack::reverse(dispatch, entry).await?
         }
         notes_pack::ADD => notes_pack::reverse(dispatch, entry).await?,
         social_pack::SET => social_pack::reverse(dispatch, entry).await?,

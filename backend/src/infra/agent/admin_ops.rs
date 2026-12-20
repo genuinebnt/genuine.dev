@@ -415,6 +415,11 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ),
     (
         "POST",
+        "/admin/ideas/{id}/unpromote",
+        "puts an idea back on the lane after Undo took its draft back; Undo calls it, a model never does",
+    ),
+    (
+        "POST",
         "/admin/series/placements/restore",
         "puts a journaled change of series parts back; Undo calls it, a model never does",
     ),

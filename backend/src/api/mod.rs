@@ -262,6 +262,7 @@ fn api_routes() -> Router<AppState> {
             put(ideas::update).delete(ideas::delete),
         )
         .route("/admin/ideas/{id}/draft", post(ideas::make_draft))
+        .route("/admin/ideas/{id}/unpromote", post(ideas::unpromote))
         .route("/admin/series/templates", get(series::templates))
         .route(
             "/admin/series/from-template",

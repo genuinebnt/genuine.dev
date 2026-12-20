@@ -322,6 +322,36 @@ await step("assistant page: open a review link, Allow, Undo, Redo", async () => 
     present: async () => (await open()) > before,
   });
 });
+await step("assistant page: copy a document into a draft, Allow, Undo, Redo", async () => {
+  const copies = async () => ((await ownerGet("/api/admin/docs")) ?? []).filter((doc) => doc.slug.startsWith(`${POST_SLUG}-copy`)).length;
+  const before = await copies();
+  await allowThenUndo({
+    ask: `Copy my post ${POST_SLUG} into a new draft. Use docs.duplicate.`,
+    allowName: "Make the copy",
+    present: async () => (await copies()) > before,
+  });
+});
+await step("assistant page: turn an idea into a draft, Allow, Undo, Redo", async () => {
+  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  const title = `Live check idea ${Date.now() % 100000}`;
+  const made = await (await fetch(`${API}/api/admin/ideas`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${login.token}` }, body: JSON.stringify({ title, note: "" }) })).json();
+  const onLane = async () => ((await ownerGet("/api/admin/ideas")).ideas ?? []).some((idea) => idea.id === made.id);
+  await allowThenUndo({
+    ask: `Turn the idea with id ${made.id} into a draft. Use ideas.make_draft.`,
+    allowName: "Make the draft",
+    present: async () => !(await onLane()),
+  });
+});
+await step("assistant page: start a series from a template, Allow, Undo, Redo", async () => {
+  const templates = (await ownerGet("/api/admin/series/templates")) ?? [];
+  if (templates.length === 0) throw new Error("the app has no series template");
+  const name = `Template check ${Date.now() % 100000}`;
+  await allowThenUndo({
+    ask: `Start a series called "${name}" from the template "${templates[0].key}". Use series.from_template.`,
+    allowName: "Start the series",
+    present: async () => ((await ownerGet("/api/admin/series")) ?? []).some((series) => series.name === name),
+  });
+});
 await step("assistant page: 9,000-character paste", async () => {
   await owner.locator("textarea").first().fill(`Check the technical claims in this text:\n\n${"A write-ahead log is appended before pages are flushed. ".repeat(170)}`);
   await owner.keyboard.press("Control+Enter");

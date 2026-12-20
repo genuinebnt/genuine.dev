@@ -58,6 +58,11 @@ describe("describeCall", () => {
     expect(describeCall({ id: "c13", tool: "reviews.create_link", args: { slug: "wal", access: "read", expires: "1d" } })).toMatchObject({ allow: "Open the link", detail: "Draft: wal\nReviewers can: read\nOpen for: 1d" });
   });
 
+  it("words the draft-making tools for the Allow card", () => {
+    expect(describeCall({ id: "c14", tool: "docs.duplicate", args: { slug: "wal" } })).toMatchObject({ allow: "Make the copy", detail: "Copy: wal" });
+    expect(describeCall({ id: "c15", tool: "series.from_template", args: { template: "deep-dive", name: "Inside" } })).toMatchObject({ allow: "Start the series", detail: "Name: Inside\nTemplate: deep-dive" });
+  });
+
   it("falls back to the tool's name for any other call", () => {
     expect(describeCall({ id: "c2", tool: "docs.delete", args: {} })).toMatchObject({ detail: "docs.delete", allow: "Allow", refuse: "Refuse" });
   });

@@ -7,6 +7,7 @@ pub mod assistant;
 pub mod dir_files;
 pub mod docs_pack;
 pub mod domains;
+pub mod drafts_pack;
 pub mod glossary_pack;
 pub mod ideas_pack;
 pub mod journal;

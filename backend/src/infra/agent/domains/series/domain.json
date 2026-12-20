@@ -39,6 +39,18 @@
       "bind": {
         "kind": "host"
       }
+    },
+    {
+      "name": "series.from_template",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
     }
   ]
 }

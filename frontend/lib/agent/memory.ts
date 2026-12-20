@@ -118,6 +118,18 @@ export function describeCall(call: ToolCall): CallDescription {
       refuse: "Leave it",
     };
   }
+  if (call.tool === "docs.duplicate" || call.tool === "ideas.make_draft" || call.tool === "series.from_template") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");
+    if (call.tool === "docs.duplicate") return { title: "Copy a document", detail: text("slug") && `Copy: ${text("slug")}`, allow: "Make the copy", refuse: "Leave it" };
+    if (call.tool === "ideas.make_draft") return { title: "Make a draft from an idea", detail: text("id") && `Idea: ${text("id")}`, allow: "Make the draft", refuse: "Leave it" };
+    return {
+      title: "Start a series from a template",
+      detail: [text("name") && `Name: ${text("name")}`, text("template") && `Template: ${text("template")}`, text("description") && `About: ${text("description")}`].filter(Boolean).join("\n") || undefined,
+      allow: "Start the series",
+      refuse: "Leave it",
+    };
+  }
   if (call.tool === "docs.add_change_note" || call.tool === "docs.set_social" || call.tool === "reviews.create_link") {
     const args = (call.args ?? {}) as Record<string, unknown>;
     const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");

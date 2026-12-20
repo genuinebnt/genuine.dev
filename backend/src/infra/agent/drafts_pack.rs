@@ -1,0 +1,668 @@
+//! The tools that make new drafts (docs/AGENT-PLAN.md §60 batch 2, tier T1): `docs.duplicate` copies a document into a new
+//! draft, `ideas.make_draft` turns an idea into an empty draft, and `series.from_template` starts a series with one draft per
+//! part of a template. Each needs the owner's yes on the Allow card, goes through the same route the Library uses, and is
+//! journaled.
+//!
+//! Undo removes what the tool made, and only while it is exactly as made: a draft the owner has written in since is left
+//! alone, and nothing is deleted unless every draft in the change is untouched. Redo makes them again from what the journal
+//! kept. Undoing an idea's draft also puts the idea back on the lane.
+
+use std::sync::Arc;
+
+use agent_core::{EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolName};
+use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use super::admin_ops::safe_segment;
+use super::admin_pack::{AdminDispatch, WriteVerb};
+use super::docs_pack::{failed, invalid};
+use super::journal;
+use super::records::Request;
+use super::undo::Reversal;
+use super::writes::{journal_change, send};
+use crate::domain::Slug;
+
+pub const DUPLICATE: &str = "docs.duplicate";
+pub const MAKE_DRAFT: &str = "ideas.make_draft";
+pub const FROM_TEMPLATE: &str = "series.from_template";
+
+const SIDE: &str = "drafts";
+const DOCS: &str = "/api/admin/docs";
+const TIMEOUT_MS: u32 = 60_000;
+const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
+
+/// What a draft holds that the owner would lose if it were deleted, as the journal keeps it.
+fn snapshot_of(doc: &Value) -> Value {
+    json!({
+        "slug": doc.get("slug"),
+        "kind": doc.get("kind"),
+        "title": doc.get("title"),
+        "summary": doc.get("summary"),
+        "status": doc.get("status"),
+        "body": doc.get("body_markdown"),
+        "cover_image": doc.get("cover_image"),
+        "metadata": doc.get("metadata").cloned().unwrap_or_else(|| json!({})),
+    })
+}
+
+async fn fetch_snapshot(
+    dispatch: &dyn AdminDispatch,
+    slug: &str,
+) -> Result<Option<Value>, ToolError> {
+    if !safe_segment(slug) {
+        return Err(invalid("`slug` is not a document address"));
+    }
+    let (status, doc) = dispatch
+        .get(format!("{DOCS}/{slug}"))
+        .await
+        .map_err(failed)?;
+    match status {
+        200..=299 => Ok(Some(snapshot_of(&doc))),
+        404 => Ok(None),
+        _ => Err(failed(format!(
+            "reading the document failed with status {status}"
+        ))),
+    }
+}
+
+/// The journal sides for a change that made `made` (before: nothing, after: these), with what redo needs to make them again.
+fn made_side(made: Vec<Value>, again: Value) -> (Value, Value) {
+    (
+        json!({ SIDE: { "made": [], "again": again } }),
+        json!({ SIDE: { "made": made, "again": again } }),
+    )
+}
+
+fn drafts_of(side: &Value) -> Option<&Vec<Value>> {
+    side.get(SIDE)?.get("made")?.as_array()
+}
+
+/// Whether every draft a change made is still exactly as it was made.
+async fn all_untouched(
+    dispatch: &dyn AdminDispatch,
+    made: &[Value],
+) -> Result<Result<(), String>, ToolError> {
+    for draft in made {
+        let slug = draft
+            .get("slug")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        match fetch_snapshot(dispatch, slug).await? {
+            Some(now) if now == *draft => {}
+            Some(_) => {
+                return Ok(Err(format!(
+                    "`{slug}` was written in since, so nothing was removed"
+                )));
+            }
+            None => {
+                return Ok(Err(format!(
+                    "`{slug}` is not there any more, so nothing was changed"
+                )));
+            }
+        }
+    }
+    Ok(Ok(()))
+}
+
+/// Takes the change back (removes what it made) or, for a redo, makes it again.
+pub async fn reverse(
+    dispatch: &dyn AdminDispatch,
+    entry: &journal::Entry,
+) -> Result<Reversal, ToolError> {
+    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
+    let (Some(now), Some(then)) = (drafts_of(&entry.after), drafts_of(&entry.before)) else {
+        return Ok(Reversal::Refused(
+            "this change was not written down in a way that can be taken back".to_owned(),
+        ));
+    };
+    let again = entry.after[SIDE]["again"].clone();
+    let refuse = |reason: String| Ok(Reversal::Refused(format!("{reason}. Nothing was changed")));
+    if !now.is_empty() && then.is_empty() {
+        if let Err(reason) = all_untouched(dispatch, now).await? {
+            return Ok(Reversal::Refused(reason));
+        }
+        match entry.tool.as_str() {
+            MAKE_DRAFT => {
+                let draft = now[0]
+                    .get("slug")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                let (status, _) = dispatch
+                    .write(
+                        WriteVerb::Post,
+                        format!("/api/admin/ideas/{}/unpromote", entry.target_id),
+                        Some(json!({ "slug": draft })),
+                        run.clone(),
+                    )
+                    .await
+                    .map_err(failed)?;
+                if !(200..300).contains(&status) {
+                    return refuse("the idea no longer points at that draft".to_owned());
+                }
+            }
+            FROM_TEMPLATE => {
+                // Drafts first, then the series: removing the series alone would leave its parts as single posts.
+                if let Err(reason) = series_holds_only(dispatch, &entry.target_id, now).await? {
+                    return Ok(Reversal::Refused(reason));
+                }
+            }
+            _ => {}
+        }
+        for draft in now {
+            let slug = draft
+                .get("slug")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let (status, _) = dispatch
+                .write(
+                    WriteVerb::Delete,
+                    format!("{DOCS}/{slug}"),
+                    None,
+                    run.clone(),
+                )
+                .await
+                .map_err(failed)?;
+            if !(200..300).contains(&status) {
+                return refuse(format!("`{slug}` could not be removed ({status})"));
+            }
+        }
+        if entry.tool == FROM_TEMPLATE {
+            let (status, _) = dispatch
+                .write(
+                    WriteVerb::Delete,
+                    format!("/api/admin/series/{}", entry.target_id),
+                    None,
+                    run,
+                )
+                .await
+                .map_err(failed)?;
+            if !(200..300).contains(&status) {
+                return refuse(format!("the series could not be removed ({status})"));
+            }
+        }
+        return Ok(Reversal::Reversed { target: None });
+    }
+    if now.is_empty() && !then.is_empty() {
+        return redo(dispatch, entry, &again, then, run).await;
+    }
+    refuse("this change was not written down in a way that can be taken back".to_owned())
+}
+
+/// A series made from a template is removed only while it holds exactly the drafts the template made.
+async fn series_holds_only(
+    dispatch: &dyn AdminDispatch,
+    series: &str,
+    made: &[Value],
+) -> Result<Result<(), String>, ToolError> {
+    let (status, list) = dispatch
+        .get("/api/admin/series".to_owned())
+        .await
+        .map_err(failed)?;
+    if !(200..300).contains(&status) {
+        return Ok(Err(
+            "the series could not be read. Nothing was changed".to_owned()
+        ));
+    }
+    let parts: Vec<&str> = list
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|one| one.get("slug").and_then(Value::as_str) == Some(series))
+        .and_then(|one| one.get("parts").and_then(Value::as_array))
+        .into_iter()
+        .flatten()
+        .filter_map(|part| part.get("slug").and_then(Value::as_str))
+        .collect();
+    let drafts: Vec<&str> = made
+        .iter()
+        .filter_map(|draft| draft.get("slug").and_then(Value::as_str))
+        .collect();
+    if parts.len() != drafts.len() || !drafts.iter().all(|slug| parts.contains(slug)) {
+        return Ok(Err(
+            "the series has other parts now, so nothing was removed. Nothing was changed"
+                .to_owned(),
+        ));
+    }
+    Ok(Ok(()))
+}
+
+/// Makes the drafts again the way the tool first did, from what the journal kept.
+async fn redo(
+    dispatch: &dyn AdminDispatch,
+    entry: &journal::Entry,
+    again: &Value,
+    made: &[Value],
+    run: String,
+) -> Result<Reversal, ToolError> {
+    let fail = |what: &str, status: u16| {
+        Ok(Reversal::Refused(format!(
+            "{what} ({status}). Nothing was changed"
+        )))
+    };
+    match entry.tool.as_str() {
+        DUPLICATE => {
+            let Some(draft) = made.first() else {
+                return fail("there is nothing to make again", 0);
+            };
+            let mut body = json!({
+                "slug": draft["slug"], "kind": draft["kind"], "title": draft["title"], "summary": draft["summary"],
+                "status": "draft", "scheduled_at": null, "body": draft["body"], "cover_image": draft["cover_image"],
+                "series": null, "metadata": draft["metadata"],
+            });
+            if body["metadata"].is_null() {
+                body["metadata"] = json!({});
+            }
+            let (status, _) = dispatch
+                .write(WriteVerb::Post, DOCS.to_owned(), Some(body), run)
+                .await
+                .map_err(failed)?;
+            if !(200..300).contains(&status) {
+                return fail("the copy could not be made again", status);
+            }
+            Ok(Reversal::Reversed { target: None })
+        }
+        MAKE_DRAFT => {
+            let (status, answer) = dispatch
+                .write(
+                    WriteVerb::Post,
+                    format!("/api/admin/ideas/{}/draft", entry.target_id),
+                    None,
+                    run,
+                )
+                .await
+                .map_err(failed)?;
+            if !(200..300).contains(&status) {
+                return fail("the draft could not be made again", status);
+            }
+            let _ = answer;
+            Ok(Reversal::Reversed { target: None })
+        }
+        _ => {
+            let (status, _) = dispatch
+                .write(
+                    WriteVerb::Post,
+                    "/api/admin/series/from-template".to_owned(),
+                    Some(again.clone()),
+                    run,
+                )
+                .await
+                .map_err(failed)?;
+            if !(200..300).contains(&status) {
+                return fail("the series could not be made again", status);
+            }
+            Ok(Reversal::Reversed { target: None })
+        }
+    }
+}
+
+// ── docs.duplicate ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+#[derive(Deserialize)]
+struct SlugArgs {
+    slug: String,
+}
+
+struct Duplicate {
+    descriptor: ToolDescriptor,
+    dispatch: Arc<dyn AdminDispatch>,
+    pool: PgPool,
+}
+
+async fn plan_duplicate(dispatch: &dyn AdminDispatch, args: &Value) -> Result<String, ToolError> {
+    let args: SlugArgs =
+        serde_json::from_value(args.clone()).map_err(|error| invalid(error.to_string()))?;
+    if fetch_snapshot(dispatch, &args.slug).await?.is_none() {
+        return Err(invalid(format!("there is no document `{}`", args.slug)));
+    }
+    Ok(args.slug)
+}
+
+impl Tool for Duplicate {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn preflight<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
+        Box::pin(async move { plan_duplicate(&*self.dispatch, args).await.map(|_| ()) })
+    }
+
+    fn call<'a>(
+        &'a self,
+        context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let slug = plan_duplicate(&*self.dispatch, &args).await?;
+            let answer = send(
+                &*self.dispatch,
+                &context,
+                Request {
+                    verb: WriteVerb::Post,
+                    uri: format!("{DOCS}/{slug}/duplicate"),
+                    body: None,
+                },
+                "duplicating the document",
+                "there is no such document",
+            )
+            .await?;
+            let copy = answer
+                .get("slug")
+                .and_then(Value::as_str)
+                .ok_or_else(|| failed("the copy came back without its address"))?
+                .to_owned();
+            let draft = fetch_snapshot(&*self.dispatch, &copy)
+                .await?
+                .ok_or_else(|| failed("the copy is not there"))?;
+            let (before, after) = made_side(vec![draft], json!({ "from": slug }));
+            let entry = journal_change(
+                &self.pool,
+                &context,
+                DUPLICATE,
+                ("drafts", &copy),
+                &before,
+                &after,
+            )
+            .await;
+            Ok(ToolOutput::content(
+                json!({ "copied": true, "draft": copy, "journal": entry }),
+            ))
+        })
+    }
+}
+
+// ── ideas.make_draft ───────────────────────────────────────────────────────────────────────────────────────────────
+
+#[derive(Deserialize)]
+struct IdeaArgs {
+    id: Uuid,
+}
+
+struct MakeDraft {
+    descriptor: ToolDescriptor,
+    dispatch: Arc<dyn AdminDispatch>,
+    pool: PgPool,
+}
+
+/// The idea, if it is still on the lane (not yet a draft).
+async fn plan_make_draft(dispatch: &dyn AdminDispatch, args: &Value) -> Result<String, ToolError> {
+    let args: IdeaArgs =
+        serde_json::from_value(args.clone()).map_err(|error| invalid(error.to_string()))?;
+    let id = args.id.to_string();
+    let (status, answer) = dispatch
+        .get("/api/admin/ideas".to_owned())
+        .await
+        .map_err(failed)?;
+    if !(200..300).contains(&status) {
+        return Err(failed(format!(
+            "reading the ideas failed with status {status}"
+        )));
+    }
+    let on_lane = answer
+        .get("ideas")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .any(|idea| idea.get("id").and_then(Value::as_str) == Some(&id));
+    if !on_lane {
+        return Err(invalid(format!(
+            "there is no idea `{id}` on the lane (look at admin.read ideas.list); one that already became a draft is not on it"
+        )));
+    }
+    Ok(id)
+}
+
+impl Tool for MakeDraft {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn preflight<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
+        Box::pin(async move { plan_make_draft(&*self.dispatch, args).await.map(|_| ()) })
+    }
+
+    fn call<'a>(
+        &'a self,
+        context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let id = plan_make_draft(&*self.dispatch, &args).await?;
+            let answer = send(
+                &*self.dispatch,
+                &context,
+                Request {
+                    verb: WriteVerb::Post,
+                    uri: format!("/api/admin/ideas/{id}/draft"),
+                    body: None,
+                },
+                "making the draft",
+                "there is no such idea",
+            )
+            .await?;
+            let draft = answer
+                .get("slug")
+                .and_then(Value::as_str)
+                .ok_or_else(|| failed("the draft came back without its address"))?
+                .to_owned();
+            let snapshot = fetch_snapshot(&*self.dispatch, &draft)
+                .await?
+                .ok_or_else(|| failed("the draft is not there"))?;
+            let (before, after) = made_side(vec![snapshot], json!({ "idea": id }));
+            let entry = journal_change(
+                &self.pool,
+                &context,
+                MAKE_DRAFT,
+                ("idea", &id),
+                &before,
+                &after,
+            )
+            .await;
+            Ok(ToolOutput::content(
+                json!({ "made": true, "draft": draft, "journal": entry }),
+            ))
+        })
+    }
+}
+
+// ── series.from_template ───────────────────────────────────────────────────────────────────────────────────────────
+
+#[derive(Deserialize)]
+struct TemplateArgs {
+    template: String,
+    name: String,
+    #[serde(default)]
+    description: Option<String>,
+}
+
+struct FromTemplate {
+    descriptor: ToolDescriptor,
+    dispatch: Arc<dyn AdminDispatch>,
+    pool: PgPool,
+}
+
+/// The request for the route, once the template exists and the series' address is free.
+async fn plan_template(
+    dispatch: &dyn AdminDispatch,
+    args: &Value,
+) -> Result<(String, Value), ToolError> {
+    let args: TemplateArgs =
+        serde_json::from_value(args.clone()).map_err(|error| invalid(error.to_string()))?;
+    let name = args.name.trim().to_owned();
+    let slug = Slug::from_title(&name)
+        .map_err(|_| invalid("the series name needs a letter or digit"))?
+        .as_str()
+        .to_owned();
+    let (status, templates) = dispatch
+        .get("/api/admin/series/templates".to_owned())
+        .await
+        .map_err(failed)?;
+    if !(200..300).contains(&status) {
+        return Err(failed(format!(
+            "reading the templates failed with status {status}"
+        )));
+    }
+    let known: Vec<&str> = templates
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|template| template.get("key").and_then(Value::as_str))
+        .collect();
+    if !known.contains(&args.template.as_str()) {
+        return Err(invalid(format!(
+            "there is no template `{}`; the templates are: {} (admin.read series.templates)",
+            args.template,
+            known.join(", ")
+        )));
+    }
+    let (status, series) = dispatch
+        .get("/api/admin/series".to_owned())
+        .await
+        .map_err(failed)?;
+    if !(200..300).contains(&status) {
+        return Err(failed(format!(
+            "reading the series failed with status {status}"
+        )));
+    }
+    if series
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|one| one.get("slug").and_then(Value::as_str) == Some(slug.as_str()))
+    {
+        return Err(invalid(format!(
+            "a series already has the address `{slug}` (its name decides it); choose another name"
+        )));
+    }
+    let mut body = json!({ "template": args.template, "name": name });
+    if let Some(description) = args.description.filter(|text| !text.trim().is_empty()) {
+        body["description"] = json!(description);
+    }
+    Ok((slug, body))
+}
+
+impl Tool for FromTemplate {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn preflight<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
+        Box::pin(async move { plan_template(&*self.dispatch, args).await.map(|_| ()) })
+    }
+
+    fn call<'a>(
+        &'a self,
+        context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let (slug, body) = plan_template(&*self.dispatch, &args).await?;
+            let answer = send(
+                &*self.dispatch,
+                &context,
+                Request {
+                    verb: WriteVerb::Post,
+                    uri: "/api/admin/series/from-template".to_owned(),
+                    body: Some(body.clone()),
+                },
+                "starting the series",
+                "there is no such template",
+            )
+            .await?;
+            let mut made = Vec::new();
+            for part in answer
+                .get("parts")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                let draft = part.get("slug").and_then(Value::as_str).unwrap_or_default();
+                if let Some(snapshot) = fetch_snapshot(&*self.dispatch, draft).await? {
+                    made.push(snapshot);
+                }
+            }
+            let count = made.len();
+            let (before, after) = made_side(made, body);
+            let entry = journal_change(
+                &self.pool,
+                &context,
+                FROM_TEMPLATE,
+                ("series", &slug),
+                &before,
+                &after,
+            )
+            .await;
+            Ok(ToolOutput::content(
+                json!({ "started": true, "series": slug, "drafts": count, "journal": entry }),
+            ))
+        })
+    }
+}
+
+fn descriptor(
+    name: &str,
+    description: &str,
+    input_schema: Value,
+) -> Result<ToolDescriptor, IdError> {
+    Ok(ToolDescriptor {
+        name: ToolName::new(name)?,
+        description: description.to_owned(),
+        input_schema,
+        effect: EffectClass::Propose,
+        site: Site::Server,
+        timeout_ms: TIMEOUT_MS,
+        output_cap_bytes: OUTPUT_CAP_BYTES,
+        idempotency: Idempotency::Keyed,
+        requires_owner: true,
+    })
+}
+
+/// The pack's tools, ready to register.
+pub fn tools(
+    dispatch: Arc<dyn AdminDispatch>,
+    pool: PgPool,
+) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+    Ok(vec![
+        Arc::new(Duplicate {
+            descriptor: descriptor(
+                DUPLICATE,
+                "Proposes copying a document into a new draft with a `-copy` address. The owner sees it and must allow it. \
+                 Undo removes the copy again, but only while it has not been written in.",
+                json!({ "type": "object", "properties": { "slug": { "type": "string", "description": "The document to copy" } }, "required": ["slug"] }),
+            )?,
+            dispatch: dispatch.clone(),
+            pool: pool.clone(),
+        }),
+        Arc::new(MakeDraft {
+            descriptor: descriptor(
+                MAKE_DRAFT,
+                "Proposes turning an idea from the ideas lane into an empty draft titled after it (look at admin.read ideas.list for \
+                 the id). The owner sees it and must allow it. Undo removes the draft and puts the idea back on the lane.",
+                json!({ "type": "object", "properties": { "id": { "type": "string", "description": "The idea's id" } }, "required": ["id"] }),
+            )?,
+            dispatch: dispatch.clone(),
+            pool: pool.clone(),
+        }),
+        Arc::new(FromTemplate {
+            descriptor: descriptor(
+                FROM_TEMPLATE,
+                "Proposes starting a series from one of the built-in templates: the series and one empty, labelled draft per part. \
+                 Nothing is published. See admin.read series.templates for the keys. The owner sees it and must allow it. Undo removes \
+                 the series and its drafts while none of them was written in.",
+                json!({
+                    "type": "object",
+                    "properties": {
+                        "template": { "type": "string", "description": "The template's key" },
+                        "name": { "type": "string", "description": "The series' name; its address follows from it" },
+                        "description": { "type": "string", "description": "Optional; the template's own words are used when empty" }
+                    },
+                    "required": ["template", "name"]
+                }),
+            )?,
+            dispatch,
+            pool,
+        }),
+    ])
+}

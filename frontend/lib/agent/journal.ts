@@ -9,6 +9,8 @@ export type JournalSide = {
   term?: { term: string; definition: string } | null;
   redirect?: { from: string; to: string } | null;
   series?: SeriesFields | null;
+  /** Drafts a tool made: what each held when made, and what redo needs to make them again. */
+  drafts?: { made: { slug: string; title: string }[]; again: Record<string, unknown> };
   change_note?: { slug: string; note: string; date: string } | null;
   social?: { layout: string; title?: string; quote?: string } | null;
   link?: { slug: string; access: string; expires: string } | null;
@@ -130,7 +132,16 @@ function postLabel(root: JournalEntry): string {
   return `Opened a ${link?.access ?? "review"} link to ${link?.slug ?? "a draft"} for ${link?.expires ?? "a while"}`;
 }
 
+function draftsLabel(root: JournalEntry): string {
+  const made = root.after.drafts?.made ?? [];
+  const first = made[0]?.slug ?? root.target_id;
+  if (root.tool === "docs.duplicate") return `Copied ${String(root.after.drafts?.again.from ?? "a document")} into the draft ${first}`;
+  if (root.tool === "ideas.make_draft") return `Made the draft ${first} from an idea`;
+  return `Started the series ${root.target_id} from a template (${made.length} ${made.length === 1 ? "draft" : "drafts"})`;
+}
+
 function labelFor(root: JournalEntry): string {
+  if (root.tool === "docs.duplicate" || root.tool === "ideas.make_draft" || root.tool === "series.from_template") return draftsLabel(root);
   if (root.tool === "docs.add_change_note" || root.tool === "docs.set_social" || root.tool === "reviews.create_link") return postLabel(root);
   if (root.tool.startsWith("series.")) return seriesLabel(root);
   if (root.tool.startsWith("tags.")) return tagLabel(root);

@@ -96,6 +96,20 @@ impl PgIdeaRepository {
         Ok(())
     }
 
+    /// Puts an idea back on the lane, but only if it is still the one that became the draft `slug`: an idea promoted to a
+    /// different draft since is left alone. `false` when nothing changed.
+    pub async fn clear_promoted(&self, id: Uuid, slug: &str) -> Result<bool, AppError> {
+        let cleared = sqlx::query(
+            "update content_ideas set promoted_slug = null where id = $1 and promoted_slug = $2",
+        )
+        .bind(id)
+        .bind(slug)
+        .execute(&self.pool)
+        .await?
+        .rows_affected();
+        Ok(cleared > 0)
+    }
+
     /// Publish times of the newest published posts, for the cadence indicator.
     pub async fn recent_publish_times(&self, limit: i64) -> Result<Vec<OffsetDateTime>, AppError> {
         Ok(sqlx::query_scalar(
