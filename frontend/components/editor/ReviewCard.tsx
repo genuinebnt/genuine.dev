@@ -1,13 +1,20 @@
 "use client";
 
 import { useEffect, useReducer, useRef, useState, type CSSProperties } from "react";
-import { adminReviewSection, adminReviewSections, type ReviewFinding, type ReviewKind, type ReviewSection } from "../../lib/admin/client";
+import { adminReviewSection, adminReviewSections, type ReviewFinding, type ReviewKind, type ReviewReader, type ReviewSection } from "../../lib/admin/client";
 import { applyFinding, locate, ordered, runReview, sectionStart, type ReviewItem, type ReviewRun } from "../../lib/editor/review";
 import { createRewrite } from "./extensions/aiSuggestion";
 import type { EditorSession } from "./useEditorSession";
 
-const KIND_TITLE: Record<ReviewKind, string> = { directive: "Directives", code: "Code", fact: "Facts", wording: "Wording" };
-const KIND_ORDER: ReviewKind[] = ["directive", "code", "fact", "wording"];
+const KIND_TITLE: Record<ReviewKind, string> = { directive: "Directives", code: "Code", fact: "Facts", wording: "Wording", flow: "Where this reader gets lost" };
+const KIND_ORDER: ReviewKind[] = ["directive", "code", "fact", "wording", "flow"];
+
+/** The three readers of "Read as a reader" (§63 H6): what each one is, for the card's title and its clean result. */
+export const READERS: Record<ReviewReader, { chip: string; label: string; clean: string }> = {
+  skimmer: { chip: "Skimmer reads", label: "a skimming senior engineer", clean: "Nothing stops a skimmer: the headings, the code and the first lines carry the point." },
+  beginner: { chip: "Newcomer reads", label: "a newcomer", clean: "Nothing stops a newcomer: every term is explained before it is used." },
+  scraper: { chip: "AI reader reads", label: "an AI reader of the Markdown", clean: "Nothing trips a model reading the Markdown: claims stand on their own." },
+};
 const SEVERITY: Record<ReviewFinding["severity"], { label: string; tone: string }> = {
   error: { label: "error", tone: "var(--bad)" },
   warn: { label: "not sure", tone: "var(--warn)" },
@@ -18,7 +25,8 @@ const SEVERITY: Record<ReviewFinding["severity"], { label: string; tone: string 
  * Reviews the whole draft section by section and lists what it finds, each as the exact words and
  * what to put there instead (board section 37). Nothing is written into the draft until Accept.
  */
-export function ReviewCard({ session, onClose }: { session: EditorSession; onClose: () => void }) {
+/** Reviews the draft section by section; with `reader` it reads as that reader and reports only where they get lost. */
+export function ReviewCard({ session, onClose, reader }: { session: EditorSession; onClose: () => void; reader?: ReviewReader }) {
   const { editor } = session;
   const [run, setRun] = useState<ReviewRun | null>(null);
   const [data, setData] = useState<{ sections: ReviewSection[]; outline: string } | null>(null);
@@ -38,7 +46,7 @@ export function ReviewCard({ session, onClose }: { session: EditorSession; onClo
 
   const ask = (outline: string) => async (section: ReviewSection) => {
     try {
-      return (await adminReviewSection({ title: session.fields.title, outline, section: section.markdown })).findings;
+      return (await adminReviewSection({ title: session.fields.title, outline, section: section.markdown, reader })).findings;
     } catch (error) {
       if (!reported.current) {
         reported.current = true;
@@ -62,7 +70,9 @@ export function ReviewCard({ session, onClose }: { session: EditorSession; onClo
     let cancelled = false;
     (async () => {
       try {
-        const loaded = await adminReviewSections(session.markdown());
+        const split = await adminReviewSections(session.markdown());
+        // A reader reports how it reads; the renderer's own complaints belong to the editor's review.
+        const loaded = reader ? { ...split, sections: split.sections.map((section) => ({ ...section, checks: [] })) } : split;
         if (cancelled) return;
         setData(loaded);
         await read(loaded);
@@ -144,10 +154,10 @@ export function ReviewCard({ session, onClose }: { session: EditorSession; onClo
   const stop = () => abort.current?.abort();
 
   return (
-    <div className="ag-cardx" role="group" aria-label="Review of the draft">
+    <div className="ag-cardx" role="group" aria-label={reader ? `Read as ${READERS[reader].label}` : "Review of the draft"}>
       <div className="ph">
         <span>
-          ✦ Review · {running ? `${Math.min(read_ + 1, sections.length || 1)} of ${sections.length || "…"} section${sections.length === 1 ? "" : "s"}` : "done"}
+          ✦ {reader ? `Read as ${READERS[reader].label}` : "Review"} · {running ? `${Math.min(read_ + 1, sections.length || 1)} of ${sections.length || "…"} section${sections.length === 1 ? "" : "s"}` : "done"}
         </span>
         <span className="sp" />
         {!running && run && (
@@ -172,7 +182,7 @@ export function ReviewCard({ session, onClose }: { session: EditorSession; onClo
       {!running && run && (
         <p className="sub">
           {read_ - failed.length} of {sections.length} section{sections.length === 1 ? "" : "s"} read
-          {open.length ? ` · ${counts.error} error${counts.error === 1 ? "" : "s"}, ${counts.warn} not sure, ${counts.nit} nit${counts.nit === 1 ? "" : "s"}` : ". Nothing found: no wrong claim, no code error, every directive renders."}
+          {open.length ? ` · ${counts.error} error${counts.error === 1 ? "" : "s"}, ${counts.warn} not sure, ${counts.nit} nit${counts.nit === 1 ? "" : "s"}` : `. ${reader ? READERS[reader].clean : "Nothing found: no wrong claim, no code error, every directive renders."}`}
           {failed.length ? ` · ${failed.length} section${failed.length === 1 ? "" : "s"} could not be read` : ""}
         </p>
       )}

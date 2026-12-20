@@ -68,7 +68,7 @@ describe("buildDocMetadata", () => {
       kind: "post",
       coverAlt: "",
       metaDescription: "",
-      ogImage: "",
+      ogImage: "", ogTitle: "",
       canonical: "",
       noindex: false,
       emailSubscribers: true,
@@ -117,7 +117,7 @@ describe("BLANK_DOC", () => {
 });
 
 describe("cover metadata", () => {
-  const fields = { ...{ topic: "", glyph: "", cover: null, wordGoal: "", wikiBook: "", wikiParent: "", ctfEvent: "", ctfCategory: "", ctfDifficulty: "", ctfPlatform: "", ctfPoints: "", tags: "", kind: "post", coverAlt: "", metaDescription: "", ogImage: "", canonical: "", noindex: false, emailSubscribers: true, references: [] } };
+  const fields = { ...{ topic: "", glyph: "", cover: null, wordGoal: "", wikiBook: "", wikiParent: "", ctfEvent: "", ctfCategory: "", ctfDifficulty: "", ctfPlatform: "", ctfPoints: "", tags: "", kind: "post", coverAlt: "", metaDescription: "", ogImage: "", ogTitle: "", canonical: "", noindex: false, emailSubscribers: true, references: [] } };
 
   it("stores only the motif and seed of a chosen cover", () => {
     const md = buildDocMetadata({}, { ...fields, cover: { motif: "sec-rop", seed: 7 } });
@@ -148,7 +148,7 @@ describe("ctf metadata", () => {
       scheduleAt: "",
       coverAlt: "",
       metaDescription: "",
-      ogImage: "",
+      ogImage: "", ogTitle: "",
       canonical: "",
       noindex: false,
       emailSubscribers: true,
@@ -188,5 +188,22 @@ describe("parseWordGoal", () => {
     expect(parseWordGoal("0")).toBeNull();
     expect(parseWordGoal("-3")).toBeNull();
     expect(parseWordGoal("abc")).toBeNull();
+  });
+});
+
+describe("share title in metadata.social", () => {
+  const fields = { topic: "", glyph: "", cover: null, wordGoal: "", wikiBook: "", wikiParent: "", ctfEvent: "", ctfCategory: "", ctfDifficulty: "", ctfPlatform: "", ctfPoints: "", tags: "", kind: "post", coverAlt: "", metaDescription: "", ogImage: "", ogTitle: "", canonical: "", noindex: false, emailSubscribers: true, references: [] };
+
+  it("keeps the layout and quote the Social card tool set while changing the title", () => {
+    const md = buildDocMetadata({ social: { layout: "quote", quote: "A line" } }, { ...fields, ogTitle: " A shorter title " });
+    expect(md.social).toEqual({ layout: "quote", quote: "A line", title: "A shorter title" });
+  });
+
+  it("drops a card that is left holding only the default layout", () => {
+    expect(buildDocMetadata({ social: { layout: "title", title: "Old" } }, fields).social).toBeUndefined();
+  });
+
+  it("keeps a quote card when only the title is cleared", () => {
+    expect(buildDocMetadata({ social: { layout: "quote", quote: "A line", title: "Old" } }, fields).social).toEqual({ layout: "quote", quote: "A line" });
   });
 });

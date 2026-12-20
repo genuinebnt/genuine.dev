@@ -7,6 +7,7 @@ import { IMAGE_ACCEPT, IMAGE_LIMITS_HINT, imageFileProblem } from "../../lib/adm
 import { adminMetadata, docWiki, postTags, CTF_DIFFICULTIES } from "../../lib/metadata";
 import { topicColor } from "../../lib/topic";
 import { SITE_URL } from "../../lib/site";
+import { CARD_TITLE_MAX } from "../../lib/socialCard";
 import { CoverSelector } from "../cover/CoverSelector";
 import { Fold } from "./Fold";
 import { MoreLikeThis } from "./MoreLikeThis";
@@ -371,6 +372,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         <span className="k-fld-l">Meta description</span>
         <textarea className="k-inp" style={{ minHeight: 56 }} placeholder="Meta description: the summary when empty" aria-label="Meta description" value={fields.metaDescription} onChange={(event) => setField("metaDescription", event.target.value)} />
         {fields.metaDescription && <span className={`k-help${fields.metaDescription.length > 160 ? " err" : ""}`}>{fields.metaDescription.length} / 160</span>}
+        <input className="k-inp" placeholder="Share title: the post title when empty" aria-label="Share title" maxLength={CARD_TITLE_MAX} value={fields.ogTitle} onChange={(event) => setField("ogTitle", event.target.value)} />
         <input className="k-inp" placeholder="Social image: the cover when empty" aria-label="Social image" value={fields.ogImage} onChange={(event) => setField("ogImage", event.target.value)} />
         <input className="k-inp" placeholder="Canonical URL, for a cross-post" aria-label="Canonical URL" value={fields.canonical} onChange={(event) => setField("canonical", event.target.value)} />
         <Switch on={fields.noindex} label="Hide from search engines" onChange={(on) => setField("noindex", on)} />

@@ -5,14 +5,18 @@ import type { Node } from "@tiptap/pm/model";
 import type { Check } from "../../lib/editor/checks";
 import { tabHref } from "../../lib/editor/openTabs";
 import { continueWriting, draftSummary } from "./aiTasks";
+import { LinksCard } from "./LinksCard";
 import { MetadataCard } from "./MetadataCard";
 import { ReportCard } from "./ReportCard";
-import { ReviewCard } from "./ReviewCard";
+import type { ReviewReader } from "../../lib/admin/client";
+import { READERS, ReviewCard } from "./ReviewCard";
 import type { EditorSession } from "./useEditorSession";
 
 type Card =
   | { kind: "titles"; options: { title: string; note: string }[]; picked: number }
   | { kind: "review"; run: number }
+  | { kind: "links"; run: number }
+  | { kind: "reader"; run: number; reader: ReviewReader }
   | { kind: "metadata"; run: number }
   | { kind: "report"; run: number }
   | { kind: "section"; doc: Node; from: number; to: number; heading: string; markdown: string; delta: number };
@@ -164,7 +168,9 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
     { label: "Tighten section", go: tightenSection },
     { label: "Continue writing", go: continueFromCursor },
     { label: "Review the whole draft", go: () => setCard({ kind: "review", run: Date.now() }), tone: "var(--vio)" },
+    { label: "Suggest links", go: () => setCard({ kind: "links", run: Date.now() }), tone: "var(--vio)" },
     { label: "Check metadata", go: () => setCard({ kind: "metadata", run: Date.now() }), tone: "var(--vio)" },
+    ...(Object.keys(READERS) as ReviewReader[]).map((reader) => ({ label: READERS[reader].chip, go: () => setCard({ kind: "reader", run: Date.now(), reader }), tone: "var(--vio)" })),
     { label: "Review before publish", go: () => setCard({ kind: "report", run: Date.now() }), tone: "var(--vio)", local: true },
   ];
 
@@ -266,6 +272,8 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
         {card?.kind === "metadata" && <MetadataCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "report" && <ReportCard key={card.run} session={session} onAction={onAction} onPublish={onPublish} onClose={() => setCard(null)} />}
         {card?.kind === "review" && <ReviewCard key={card.run} session={session} onClose={() => setCard(null)} />}
+        {card?.kind === "links" && <LinksCard key={card.run} session={session} onClose={() => setCard(null)} />}
+        {card?.kind === "reader" && <ReviewCard key={card.run} session={session} reader={card.reader} onClose={() => setCard(null)} />}
 
         {(chatBusy || busy) && (
           <div className="k-msg ai" style={{ justifySelf: "start" }}>

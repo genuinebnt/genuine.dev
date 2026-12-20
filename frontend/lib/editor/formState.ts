@@ -7,6 +7,7 @@
 import type { DocMetadata, EditDoc, SaveReq } from "../admin/types";
 import { parseCover, type CoverSpec } from "../cover/schema";
 import { docWiki, postCtf } from "../metadata";
+import { socialSettings } from "../socialCard";
 import { draftsFromMetadata, referencesFromDrafts, type ReferenceDraft } from "../references";
 import { localInputFromIso, type DocStatus } from "../lifecycle";
 
@@ -62,6 +63,8 @@ export type EditorFields = {
   scheduleAt: string;
   metaDescription: string;
   ogImage: string;
+  /** `metadata.social.title`: wording for the share card and `og:title`; empty keeps the post's title. */
+  ogTitle: string;
   canonical: string;
   noindex: boolean;
   /** The publish dialog's "Email subscribers": off stores `metadata.notify: false`. */
@@ -104,6 +107,7 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     scheduleAt: localInputFromIso(doc.scheduled_at),
     metaDescription: seo.description ?? "",
     ogImage: seo.image ?? "",
+    ogTitle: socialSettings(md).title ?? "",
     canonical: seo.canonical ?? "",
     noindex: Boolean(seo.noindex),
     emailSubscribers: md.notify !== false,
@@ -136,7 +140,7 @@ export function buildDocMetadata(
     EditorFields,
     | "topic" | "glyph" | "cover" | "wordGoal" | "wikiBook" | "wikiParent"
     | "tags" | "kind"
-    | "coverAlt" | "metaDescription" | "ogImage" | "canonical" | "noindex"
+    | "coverAlt" | "metaDescription" | "ogImage" | "ogTitle" | "canonical" | "noindex"
     | "ctfEvent" | "ctfCategory" | "ctfDifficulty" | "ctfPlatform" | "ctfPoints"
     | "emailSubscribers" | "references"
   >,
@@ -192,10 +196,24 @@ export function buildDocMetadata(
   if (fields.noindex) seo.noindex = true;
   if (Object.keys(seo).length) next.seo = seo;
   else delete next.seo;
+  next.social = withShareTitle(base.social, fields.ogTitle);
+  if (next.social === undefined) delete next.social;
   const references = referencesFromDrafts(fields.references);
   if (references.length) next.references = references;
   else delete next.references;
   if (fields.emailSubscribers) delete next.notify;
   else next.notify = false;
   return next;
+}
+
+/**
+ * `metadata.social` with the editor's share title applied. The layout and quote belong to the Author tools' Social card
+ * and pass through untouched; a card left holding only the default layout is dropped rather than stored empty.
+ */
+function withShareTitle(stored: unknown, title: string): Record<string, unknown> | undefined {
+  const card: Record<string, unknown> = stored && typeof stored === "object" ? { ...(stored as Record<string, unknown>) } : {};
+  if (title.trim()) card.title = title.trim();
+  else delete card.title;
+  const plain = Object.keys(card).every((key) => key === "layout") && (card.layout === undefined || card.layout === "title");
+  return plain ? undefined : card;
 }
