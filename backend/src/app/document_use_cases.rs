@@ -1165,6 +1165,17 @@ mod tests {
         async fn delete(&self, _url: &str) -> Result<bool, AppError> {
             Ok(false)
         }
+
+        async fn restore(
+            &self,
+            _url: &str,
+            _original_name: &str,
+            _mime: &str,
+            _byte_size: i64,
+            _created_at: time::OffsetDateTime,
+        ) -> Result<bool, AppError> {
+            Ok(false)
+        }
     }
 
     fn imported(title: &str, body: &str) -> ImportedDraft {

@@ -4,6 +4,7 @@
 use axum::Router;
 use axum::extract::MatchedPath;
 use axum::http::{HeaderName, HeaderValue, Request, header};
+use axum::response::IntoResponse;
 use tower::ServiceBuilder;
 use tower_http::cors::CorsLayer;
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
@@ -107,11 +108,33 @@ const AFTER_DRAIN: std::time::Duration = std::time::Duration::from_secs(5);
 /// (or an upstream proxy) didn't already supply one.
 const REQUEST_ID_HEADER: &str = "x-request-id";
 
+/// Whether an upload path reaches into a dot folder (the shelf of deleted uploads waiting for Undo). Percent-encoded dots
+/// count, because the file server decodes the path before it looks on disk.
+fn reaches_hidden_folder(path: &str) -> bool {
+    path.split('/').any(|segment| {
+        segment.starts_with('.')
+            || segment
+                .get(..3)
+                .is_some_and(|c| c.eq_ignore_ascii_case("%2e"))
+    })
+}
+
+async fn refuse_hidden_upload(
+    request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    if reaches_hidden_folder(request.uri().path()) {
+        return axum::http::StatusCode::NOT_FOUND.into_response();
+    }
+    next.run(request).await
+}
+
 fn build_router(state: AppState, upload_dir: String) -> Router {
     // Uploads may include SVG, which can carry scripts and is served same-origin as
     // the post HTML that embeds it. `sandbox` neuters scripts when an upload is
     // opened directly; `nosniff` stops content-type second-guessing.
     let uploads = ServiceBuilder::new()
+        .layer(axum::middleware::from_fn(refuse_hidden_upload))
         .layer(SetResponseHeaderLayer::overriding(
             header::CONTENT_SECURITY_POLICY,
             HeaderValue::from_static("sandbox"),
@@ -348,4 +371,22 @@ async fn shutdown_signal(
         );
     }
     let _ = drained.send(());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::reaches_hidden_folder;
+
+    #[test]
+    fn uploads_can_not_be_read_from_the_shelf_however_the_dot_is_written() {
+        for hidden in [
+            "/.shelf/a.png/a.png",
+            "/.env",
+            "/%2eshelf/a.png/a.png",
+            "/%2Eshelf/a.png/a.png",
+        ] {
+            assert!(reaches_hidden_folder(hidden), "{hidden}");
+        }
+        assert!(!reaches_hidden_folder("/a-1000x500.png"));
+    }
 }

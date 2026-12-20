@@ -220,6 +220,15 @@ export function describeCall(call: ToolCall): CallDescription {
     }
     return { title: `Move “${slug}” back to a draft`, detail: "It disappears from the site until it is published again.", allow: "Move to draft", refuse: "Leave it" };
   }
+  if (call.tool === "guestbook.approve") {
+    const id = typeof (call.args as { id?: unknown } | undefined)?.id === "string" ? ((call.args as { id: string }).id) : "";
+    return { title: "Approve a guestbook note", detail: `${id && `Note: ${id}\n`}It shows on the public guestbook at once. Undo hides it again.`, allow: "Approve the note", refuse: "Leave it" };
+  }
+  if (call.tool === "reviews.revoke_link") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const slug = typeof args.slug === "string" ? args.slug : "";
+    return { title: "Close a review link early", detail: `${slug && `Draft: ${slug}\n`}Reviewers lose access now. Undo opens the same link again.`, allow: "Close the link", refuse: "Keep it open" };
+  }
   const removal = REMOVALS[call.tool];
   if (removal) {
     const args = (call.args ?? {}) as Record<string, unknown>;
@@ -235,6 +244,10 @@ const REMOVALS: Record<string, { field: string; label: string; what: string; all
   "ideas.delete": { field: "id", label: "Idea", what: "an idea", allow: "Delete the idea", note: "Undo puts it back on the lane." },
   "glossary.delete": { field: "term", label: "Term", what: "a glossary term", allow: "Delete the term", note: "Undo defines it again." },
   "redirects.delete": { field: "from", label: "From", what: "a redirect", allow: "Remove the redirect", note: "The old address stops working. Undo sets it again." },
+  "guestbook.delete": { field: "id", label: "Note", what: "a guestbook note", allow: "Delete the note", note: "Undo puts it back as it was." },
+  "comments.delete": { field: "id", label: "Comment", what: "a reader’s comment", allow: "Delete the comment", note: "Undo puts it back under the post." },
+  "docs.remove_change_note": { field: "id", label: "Change note", what: "a change note", allow: "Remove the note", note: "Readers stop seeing it. Undo puts it back, without its “Show changes” link." },
+  "media.delete": { field: "url", label: "File", what: "a file from the library", allow: "Remove the file", note: "Only a file no post shows can go. Undo puts it back while the journal still holds it." },
   "series.delete": { field: "slug", label: "Series", what: "a series", allow: "Delete the series", note: "Only a series with no parts can go. Undo starts it again." },
 };
 

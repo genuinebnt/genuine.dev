@@ -825,9 +825,51 @@ pub struct PgCommentRepository {
     pool: PgPool,
 }
 
+/// What putting a deleted comment back came to.
+pub enum CommentRestored {
+    Done,
+    AlreadyThere,
+    /// The post it was under is gone.
+    NoPost,
+}
+
 impl PgCommentRepository {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
+    }
+
+    /// Puts a deleted comment back under the post `post_slug` as it was: same id, name, text and time.
+    pub async fn restore(
+        &self,
+        id: Uuid,
+        post_slug: &str,
+        name: &str,
+        body: &str,
+        created_at: OffsetDateTime,
+    ) -> Result<CommentRestored, AppError> {
+        let post: Option<Uuid> = sqlx::query_scalar("select id from documents where slug = $1")
+            .bind(post_slug)
+            .fetch_optional(&self.pool)
+            .await?;
+        let Some(post) = post else {
+            return Ok(CommentRestored::NoPost);
+        };
+        let done = sqlx::query(
+            "insert into comments (id, document_id, name, body, created_at) \
+             values ($1, $2, $3, $4, $5) on conflict (id) do nothing",
+        )
+        .bind(id)
+        .bind(post)
+        .bind(name)
+        .bind(body)
+        .bind(created_at)
+        .execute(&self.pool)
+        .await?;
+        Ok(if done.rows_affected() > 0 {
+            CommentRestored::Done
+        } else {
+            CommentRestored::AlreadyThere
+        })
     }
 }
 
@@ -1150,6 +1192,29 @@ impl MediaRepository for PgMediaRepository {
             .bind(url)
             .execute(&self.pool)
             .await?;
+        Ok(result.rows_affected() > 0)
+    }
+
+    async fn restore(
+        &self,
+        url: &str,
+        original_name: &str,
+        mime: &str,
+        byte_size: i64,
+        created_at: OffsetDateTime,
+    ) -> Result<bool, AppError> {
+        let result = sqlx::query(
+            "insert into media (id, url, original_name, mime, byte_size, created_at) \
+             values ($1, $2, $3, $4, $5, $6) on conflict (url) do nothing",
+        )
+        .bind(Uuid::now_v7())
+        .bind(url)
+        .bind(original_name)
+        .bind(mime)
+        .bind(byte_size)
+        .bind(created_at)
+        .execute(&self.pool)
+        .await?;
         Ok(result.rows_affected() > 0)
     }
 }

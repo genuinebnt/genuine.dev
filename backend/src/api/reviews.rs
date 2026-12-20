@@ -136,6 +136,19 @@ pub async fn revoke_link(
     }
 }
 
+/// Opens a link that was closed early again. The Undo of revoking one; the page has no button for it.
+pub async fn reopen_link(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(token): Path<String>,
+) -> Result<StatusCode, ApiError> {
+    if PgReviewLinks::new(pool).reopen(&token).await? {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
+}
+
 pub async fn link_comments(
     _user: AuthUser,
     State(pool): State<PgPool>,

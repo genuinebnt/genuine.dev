@@ -10,9 +10,9 @@ use agent_ports::ToolError;
 use super::admin_pack::AdminDispatch;
 use super::journal::{self, Entry};
 use super::{
-    docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack, notes_pack,
-    redirects_pack, removals_pack, reviews_pack, series_pack, settings_pack, social_pack,
-    tags_pack,
+    docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack, media_pack,
+    moderation_pack, notes_pack, redirects_pack, removals_pack, reviews_pack, series_pack,
+    settings_pack, social_pack, tags_pack,
 };
 
 /// How taking a change back ended.
@@ -75,6 +75,8 @@ pub async fn undo(
         removals_pack::GLOSSARY => glossary_pack::reverse(dispatch, entry).await?,
         removals_pack::REDIRECTS => redirects_pack::reverse(dispatch, entry).await?,
         removals_pack::SERIES => series_pack::reverse(dispatch, entry).await?,
+        media_pack::DELETE => media_pack::reverse(dispatch, entry).await?,
+        tool if moderation_pack::owns(tool) => moderation_pack::reverse(dispatch, entry).await?,
         tool if grammar_pack::owns(tool) => grammar_pack::reverse(dispatch, entry).await?,
         tool if settings_pack::owns(tool) => settings_pack::reverse(dispatch, entry).await?,
         other => Reversal::Refused(format!("`{other}` changes cannot be taken back yet")),

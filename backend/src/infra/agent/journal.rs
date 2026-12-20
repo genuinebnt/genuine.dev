@@ -161,7 +161,7 @@ pub async fn setting_changes_since(
 /// How often the journal is shrunk: once a day is plenty for a keep time counted in days.
 const COMPACT_EVERY: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
 
-/// Starts the daily job that shrinks journal rows older than the keep time in Settings → AI.
+/// Starts the daily job that shrinks journal rows, and deletes shelved uploads, older than the keep time in Settings → AI.
 pub fn spawn_compaction(pool: PgPool) {
     tokio::spawn(async move {
         // Not at the very start: a deploy restarts the server, and the first minute is busy enough.
@@ -170,6 +170,13 @@ pub fn spawn_compaction(pool: PgPool) {
             let keep = crate::infra::ai_usage::load_features(&pool)
                 .await
                 .journal_keep_days;
+            let uploads = crate::infra::storage::LocalDiskStorage::new(crate::config::upload_dir());
+            let keep_for = std::time::Duration::from_secs(u64::from(keep) * 24 * 60 * 60);
+            match uploads.purge_shelves(keep_for).await {
+                Ok(0) => {}
+                Ok(purged) => tracing::info!(purged, "old shelved uploads were deleted"),
+                Err(error) => tracing::warn!(%error, "shelved uploads could not be purged"),
+            }
             match compact(&pool, keep).await {
                 Ok(0) => {}
                 Ok(shrunk) => {

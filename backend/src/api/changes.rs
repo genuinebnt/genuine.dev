@@ -103,6 +103,50 @@ pub async fn remove(
     }
 }
 
+#[derive(Deserialize)]
+pub struct ChangeRestoreIn {
+    id: Uuid,
+    /// `YYYY-MM-DD`, the day it showed under.
+    date: String,
+    note: String,
+    #[serde(with = "time::serde::rfc3339")]
+    at: OffsetDateTime,
+}
+
+/// Puts a removed note back as it was. The Undo of removing one; the page has no button for it.
+pub async fn restore(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(content): State<SharedContentRepo>,
+    Path(slug): Path<String>,
+    Json(req): Json<ChangeRestoreIn>,
+) -> Result<StatusCode, ApiError> {
+    let doc = document(&content, &slug).await?;
+    let noted_on = time::Date::parse(
+        &req.date,
+        &time::format_description::well_known::Iso8601::DATE,
+    )
+    .map_err(|_| DomainError::Validation("`date` is not a day (YYYY-MM-DD)".to_owned()))?;
+    let note = ChangeNote::parse(&req.note)?;
+    let change = StoredChange {
+        id: req.id,
+        noted_on,
+        note: note.as_str().to_owned(),
+        created_at: req.at,
+        has_diff: false,
+    };
+    if PgDocumentChanges::new(pool)
+        .restore(doc.id, &change)
+        .await?
+    {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::Conflict(
+            "a note with that id is there already".to_owned(),
+        ))
+    }
+}
+
 /// `GET /api/changes/{id}/diff`: what changed in the document between the note's two kept
 /// revisions. A note whose revisions were not kept is a 404, which the page words as "no
 /// diff kept".

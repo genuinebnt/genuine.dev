@@ -132,6 +132,27 @@ impl PgDocumentChanges {
         Ok(change)
     }
 
+    /// Puts a removed note back as it was (same id, day and time). The two revisions it compared are not linked again, so
+    /// "Show changes" has nothing to show for it. `false` when a note with that id is there already.
+    pub async fn restore(
+        &self,
+        document_id: Uuid,
+        change: &StoredChange,
+    ) -> Result<bool, AppError> {
+        let done = sqlx::query(
+            "insert into document_changes (id, document_id, noted_on, note, created_at) \
+             values ($1, $2, $3, $4, $5) on conflict (id) do nothing",
+        )
+        .bind(change.id)
+        .bind(document_id)
+        .bind(change.noted_on)
+        .bind(&change.note)
+        .bind(change.created_at)
+        .execute(&self.pool)
+        .await?;
+        Ok(done.rows_affected() > 0)
+    }
+
     /// Removes one of a document's notes; false when it has no note with that id.
     pub async fn remove(&self, document_id: Uuid, id: Uuid) -> Result<bool, AppError> {
         let removed =
