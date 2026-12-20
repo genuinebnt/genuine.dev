@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Phone: long code lines no longer grow on iPhone (the 2026-11-02 fix never shipped)
+- **Root cause:** Next's default browserslist names desktop Safari but not iOS Safari, so Lightning CSS treated `-webkit-text-size-adjust` (read only by iOS) as unneeded and dropped it from the build, leaving `-moz-` and the unprefixed property. iOS kept autosizing every code line wider than its block (the long lines drew larger than the short ones). Confirmed on prod's stylesheet and by running the bundled Lightning CSS with and without `ios_saf`.
+- **Fix:** `browserslist` in `frontend/package.json` = Next's defaults plus `ios_saf 16.4`, so the build keeps the prefixes iOS needs.
+- **Why it kept coming back:** the smoke check read the computed style in Chromium, which supports the unprefixed property and accepted an empty value, so it could not fail. It now reads the shipped stylesheets and fails unless `-webkit-text-size-adjust: 100%` is in them.
+
 ## 2026-12-20 — CI: a test that hung master's backend job now waits for the owner's card
 - Why: master's `cargo test --workspace` ran for 40+ minutes on every push (about 4 of 5 runs, also locally): `a_tool_that_asks_only_when_tainted_runs_at_once_until_the_run_has_read_outside_text` queued the owner's answer for call `c2` before `c2` existed, so the run dropped it and then waited for it forever.
 - The test now releases the answer only once the run has asked the owner (`OwnerAnswersWhenAsked`, `AskedSink`), as a person tapping Allow on a visible card would. No product code changed.

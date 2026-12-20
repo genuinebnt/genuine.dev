@@ -127,11 +127,14 @@ const checks = [
     await page.goto(base + "/writing");
     const href = await page.locator("main a[href^='/writing/']").first().getAttribute("href");
     await page.goto(base + href);
-    const measured = await page.evaluate(() => {
+    const measured = await page.evaluate(async () => {
       const rect = (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
       const code = document.querySelector(".cb pre");
+      // iOS Safari reads only the prefixed property, and Chromium's computed style can't show whether the build kept
+      // it (the CSS compiler once stripped it while the unprefixed one stayed), so read the shipped stylesheets.
+      const sheets = await Promise.all([...document.querySelectorAll("link[rel='stylesheet']")].map((link) => fetch(link.href).then((r) => r.text())));
       return {
-        sizeAdjust: getComputedStyle(document.documentElement).getPropertyValue("-webkit-text-size-adjust") || getComputedStyle(document.documentElement).getPropertyValue("text-size-adjust"),
+        webkitSizeAdjust: sheets.some((css) => /-webkit-text-size-adjust:\s*100%/.test(css)),
         codeSize: code ? parseFloat(getComputedStyle(code).fontSize) : null,
         codeSizes: [...new Set([...document.querySelectorAll(".cb pre")].map((block) => parseFloat(getComputedStyle(block).fontSize)))],
         browserMonospace: [...document.querySelectorAll("code, pre")].filter((element) => getComputedStyle(element).fontFamily === "monospace").length,
@@ -143,7 +146,7 @@ const checks = [
         splitChips: [...document.querySelectorAll(".px-body td code")].filter((chip) => chip.getClientRects().length > 1).length,
       };
     });
-    assert(["100%", ""].includes(measured.sizeAdjust), `text-size-adjust is ${measured.sizeAdjust}, iOS would inflate code`);
+    assert(measured.webkitSizeAdjust, "no stylesheet ships -webkit-text-size-adjust: 100%, so iOS Safari inflates long code lines");
     if (measured.codeSize !== null) assert(measured.codeSize <= 13.5, `code font-size ${measured.codeSize}px, the board draws 13.5px`);
     assert(measured.browserMonospace === 0, `${measured.browserMonospace} code element(s) drawn in the browser's own monospace instead of the site's code font`);
     assert(measured.codeSizes.length <= 1, `code blocks draw at ${measured.codeSizes.join(", ")}px, they share one size`);
