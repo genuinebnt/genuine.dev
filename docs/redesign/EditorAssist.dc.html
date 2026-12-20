@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Editor assistant: select anything, references, style, edit, convert</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+/* Board for the editor assistant's select-anything, references, style, edit and convert features (docs/AGENT-PLAN.md §64 and §65). Every part is a folio.css class or a token; the ea-* rules are the only new ones; ag-* rules are copied from Agent.dc.html so this board stands alone. */
+.ead{display:grid;gap:20px;padding:28px}
+.ead>section{display:grid;gap:14px;align-content:start;padding:22px;border:1px solid var(--line2);border-radius:16px;background:var(--bg);min-width:0}
+.ead h3{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:0}
+.ead .why{font-size:13px;color:var(--dim);max-width:92ch;margin:0}
+.ead .why b{color:var(--mut);font-weight:600}
+.ead kbd{font:500 11px var(--mono);border:1px solid var(--line2);border-radius:4px;padding:1px 6px;background:var(--inset);color:var(--dim)}
+.ead code{font:500 .9em var(--code);padding:1px 5px;border-radius:4px;background:var(--raise);color:var(--fg)}
+.ead ul.nt{margin:0;padding-left:18px;display:grid;gap:6px;font-size:13px;color:var(--mut);line-height:1.55}
+.ead ul.nt li::marker{color:var(--vio)}
+.ea-row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;align-items:start}
+.ea-row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;align-items:start}
+.ea-col{display:grid;gap:12px;align-content:start;min-width:0}
+.ead .ag-tip{flex-wrap:wrap;max-width:100%}.ead .ag-ln b{display:block}
+.ea-pn{border:1px solid var(--line2);border-radius:14px;background:var(--panel);overflow:hidden}
+.ea-pn .tabs{display:flex;gap:14px;padding:0 14px;border-bottom:1px solid var(--line2)}
+.ea-pn .tabs button{height:38px;border:0;border-bottom:2px solid transparent;background:none;font:600 12px var(--sans);color:var(--dim);display:inline-flex;align-items:center;gap:6px}
+.ea-pn .tabs button.on{color:var(--fg)}
+.ea-pn .pbody{display:grid;gap:8px;padding:14px}
+.ea-find{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border:1px solid var(--line2);border-radius:9px;background:var(--bg);color:var(--dim)}
+.ea-find input{flex:1;border:0;background:none;font:400 13px var(--sans);color:var(--fg);outline:0}
+.ea-tg{margin-top:4px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.ea-tool{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--bg)}
+.ea-tool i{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line2);font:700 12px var(--mono);font-style:normal;color:var(--c,var(--mut))}
+.ea-tool b{display:block;font-size:13px;color:var(--fg);font-weight:600}
+.ea-tool small{display:block;font-size:11.5px;line-height:1.4;color:var(--dim)}
+.ea-tool em{font:500 10.5px var(--mono);font-style:normal;color:var(--dim)}
+.ea-tool em.loc{color:var(--grn)}
+.ea-tool.off{opacity:.5}
+.ea-note{font-size:12.5px;color:var(--mut);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ea-sel{padding:10px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);outline:2px solid color-mix(in oklab,var(--acc) 40%,transparent);outline-offset:-2px}
+.ea-img{height:64px;display:grid;place-items:center;border-radius:6px;background:var(--raise);font:500 11px var(--mono);color:var(--dim)}
+.ea-tbl{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 12px;font-size:12.5px;color:var(--mut)}.ea-tbl b{color:var(--fg);font-weight:600}
+.ea-dir{font-size:12px}
+.ea-v{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);font-size:13px;color:var(--mut);line-height:1.5}
+.ea-v.on{border-color:color-mix(in oklab,var(--vio) 55%,var(--line2));box-shadow:0 0 0 3px color-mix(in oklab,var(--vio) 12%,transparent)}
+.ea-v .n{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:var(--raise);font:700 11px var(--mono);color:var(--vio)}
+.ea-v .m{font:500 10.5px var(--mono);color:var(--dim)}
+.ea-q{padding:8px 10px;border-left:2px solid var(--vio);background:var(--raise);border-radius:0 8px 8px 0;font-size:13px;color:var(--fg)}
+.ea-fold{display:flex;align-items:center;gap:8px;font-size:13px}.ea-fold b{color:var(--fg)}.ea-fold .sp{flex:1}
+.ea-ref{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--bg)}
+.ea-ref b{font-size:12.5px;color:var(--fg);font-weight:600}.ea-ref small{grid-column:2;font:500 11px var(--mono);color:var(--dim)}
+.ea-found{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border:1px dashed color-mix(in oklab,var(--vio) 40%,var(--line2));border-radius:8px;background:color-mix(in oklab,var(--vio) 4%,var(--bg))}
+.ea-found b{display:block;font-size:12.5px;color:var(--fg);font-weight:600;overflow-wrap:anywhere}.ea-found small{display:block;font:500 10.5px var(--mono);color:var(--dim)}
+.ea-found .st{grid-column:2;grid-row:2;font:500 10px var(--mono);font-style:normal;color:var(--warn)}.ea-found .chip{grid-column:3;grid-row:1}.ea-found .st.ok{color:var(--grn)}
+.ea-sug{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg)}
+.ea-sug .h{display:flex;gap:8px;align-items:flex-start}.ea-sug .h b{font-size:13px;color:var(--fg);font-weight:600}
+.ea-sug small{font:500 11px var(--mono);color:var(--dim)}.ea-sug p{margin:0;font-size:12.5px;line-height:1.5;color:var(--mut)}.ea-sug .acts{display:flex;gap:6px;flex-wrap:wrap}
+.ea-sug.dim{opacity:.75}
+.ea-read{padding:14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);display:grid;gap:12px}.ea-read p{margin:0;font-size:14px;line-height:1.7;color:var(--mut)}
+.ea-cite{font:600 10px var(--mono);color:var(--acc);margin-left:1px}
+.ea-refs .hd{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+.ea-refs .r{display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 8px;padding:6px 8px;border-radius:8px;font-size:12.5px}
+.ea-refs .r.on{background:color-mix(in oklab,var(--acc) 10%,transparent)}.ea-refs .r span{font:600 11px var(--mono);color:var(--acc)}.ea-refs .r b{color:var(--fg);font-weight:600}.ea-refs .r small{grid-column:2;font:500 10.5px var(--mono);color:var(--dim)}
+.ea-prose{font-size:15px;line-height:1.8;color:var(--mut);padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
+.ea-st{text-decoration:underline dotted var(--vio) 2px;text-underline-offset:4px}
+.ea-st2{text-decoration:underline dotted var(--vio) 2px;text-underline-offset:4px}
+.ea-gr{text-decoration:underline wavy var(--bad) 1.5px;text-underline-offset:4px}
+.ea-cat{display:grid;grid-template-columns:8px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--bg)}
+.ea-cat i{width:8px;height:8px;border-radius:2px;background:var(--c)}.ea-cat b{display:block;font-size:13px;color:var(--fg);font-weight:600}.ea-cat small{font-size:11.5px;color:var(--dim)}.ea-cat em{font:600 12px var(--mono);font-style:normal;color:var(--mut)}
+.ea-ins{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid color-mix(in oklab,var(--vio) 45%,var(--line2));border-radius:10px;background:var(--bg)}
+.ea-ins input{flex:1;border:0;background:none;font:400 13px var(--sans);color:var(--fg);outline:0}
+.ea-fd{display:grid;gap:6px}.ea-fd label{display:flex;gap:8px;align-items:center;font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}.ea-fd.off{opacity:.55;display:flex;gap:10px}
+.ea-bulk{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:13px;color:var(--fg)}.ea-bulk .sp{flex:1}
+.ea-list{padding:10px 14px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);font-size:13.5px;color:var(--mut)}.ea-list ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.ag-menu .mi.dis{opacity:.45}
+.ea-mx{border-collapse:collapse;width:100%;font-size:12.5px}.ea-mx th,.ea-mx td{border:1px solid var(--line2);padding:5px 9px;text-align:left}.ea-mx th{background:var(--raise);color:var(--fg)}.ea-mx td{color:var(--mut)}
+.ea-md{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:12.5px;color:var(--mut)}.ea-md b{font:600 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.ea-lay{display:grid;grid-template-columns:22px 88px minmax(0,1fr);gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);font-size:13px;color:var(--fg)}
+.ea-lay.on{border-color:color-mix(in oklab,var(--vio) 55%,var(--line2));box-shadow:0 0 0 3px color-mix(in oklab,var(--vio) 12%,transparent)}
+.ea-lay .n{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:var(--raise);font:700 11px var(--mono);color:var(--vio)}
+.ea-lay small{display:block;font-size:11.5px;color:var(--dim)}
+.ea-lay .pv{padding:6px;border:1px solid var(--line2);border-radius:6px;background:var(--bg);max-height:none}
+.ea-mini{display:grid;gap:4px}.ea-mini i{display:block;height:14px;border-radius:3px;background:var(--raise);border:1px solid var(--line2)}
+.ea-mini.cards{grid-template-columns:repeat(3,1fr)}.ea-mini.cards i{height:30px}.ea-mini.tabs i:first-child{background:color-mix(in oklab,var(--vio) 25%,var(--raise))}.ea-mini.mx{grid-template-columns:repeat(2,1fr)}
+.ag-phones{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+.ag-phone{width:300px;height:620px;border:1px solid var(--line);border-radius:30px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;position:relative}
+.ag-phone .top{height:48px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line2);font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+.ag-phone .pg{padding:16px;font-size:14px;line-height:1.7;color:var(--mut);display:grid;gap:10px}
+.ag-phone .sh{position:absolute;left:0;right:0;bottom:0;display:grid;gap:10px;padding:14px;border-top:1px solid var(--line);border-radius:20px 20px 0 0;background:var(--panel);box-shadow:0 -24px 50px -24px var(--shadow)}
+.ag-phone .grab{width:36px;height:4px;border-radius:2px;background:var(--line);justify-self:center}
+.ag-menu{display:grid;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 24px 60px -26px var(--shadow);overflow:hidden}
+.ag-menu .mh{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line2);font:500 11px var(--mono);color:var(--dim)}
+.ag-menu .mi{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:38px;padding:0 12px;font-size:13px;color:var(--mut)}
+.ag-menu .mi.on{background:color-mix(in oklab,var(--vio) 10%,var(--panel));color:var(--fg);box-shadow:inset 3px 0 0 var(--vio)}
+.ag-menu .mi i{font-style:normal;font:600 11px var(--mono);color:var(--vio)}
+.ag-menu .mi small{font:500 10.5px var(--mono);color:var(--dim)}
+.ag-tip{display:inline-flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 18px 44px -22px var(--shadow);position:relative}
+.ag-tip button{white-space:nowrap;height:28px;padding:0 10px;border:0;border-radius:8px;background:none;font:600 12px var(--sans);color:var(--mut);display:inline-flex;align-items:center;gap:6px}
+.ag-tip button:hover,.ag-tip button.on{background:var(--inset);color:var(--fg)}
+.ag-tip button.ai{color:var(--vio)}
+.ag-tip i.vr{width:1px;height:16px;background:var(--line2);margin:0 3px}
+.ag-tip::after{content:"";position:absolute;left:24px;bottom:-5px;width:8px;height:8px;background:var(--panel);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+.ag-tip.ask{padding:4px 6px 4px 10px;gap:8px;width:100%;box-sizing:border-box}
+.ag-tip.ask input{flex:1;height:28px;border:0;background:none;font:400 13px var(--sans);color:var(--fg);outline:0}
+.ag-tip.ask kbd{font:500 10.5px var(--mono);color:var(--dim)}
+.ag-sel{background:color-mix(in oklab,var(--acc) 22%,transparent);border-radius:3px}
+.ag-cardx{display:grid;gap:10px;padding:12px 14px;border:1px solid color-mix(in oklab,var(--vio) 35%,var(--line2));border-radius:12px;background:color-mix(in oklab,var(--vio) 6%,var(--panel))}
+.ag-cardx .ph{display:flex;align-items:center;gap:8px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--vio)}
+.ag-cardx .ph .sp{flex:1}
+.ag-cardx .tp{font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border-radius:100px;border:1px solid color-mix(in oklab,var(--c) 40%,var(--line2));color:var(--c)}
+.ag-cardx .pv{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;background:var(--bg);max-height:220px;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+.ag-cardx .sub{margin:0;font-size:12px;color:var(--dim)}
+.ag-cardx .bar{height:3px;border-radius:3px;background:var(--line2);overflow:hidden}
+.ag-cardx .bar u{display:block;height:100%;width:38%;background:var(--vio);border-radius:3px;animation:ag-sweep 1.4s ease-in-out infinite}
+@keyframes ag-sweep{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+.ag-cardx .issue{font:500 12px var(--mono);color:var(--warn);display:grid;gap:2px}
+.ag-cardx .tw{display:flex;gap:8px;align-items:center}
+.ag-cardx .tw input{flex:1;height:28px;border:1px solid var(--line);border-radius:7px;background:var(--bg);padding:0 10px;font:400 12.5px var(--sans);color:var(--fg);outline:0}
+.ag-menu .mg{padding:8px 12px 4px;font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.ag-ln{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 14px;border-top:1px solid var(--line2);font-size:13px;color:var(--mut);line-height:1.5}
+.ag-ln:first-child{border-top:0}
+.ag-ln b{color:var(--fg);font-weight:600}
+.ag-ln small{display:block;font:500 11.5px var(--mono);color:var(--dim);margin-top:2px}
+.ag-rv{display:grid;gap:8px}
+.ag-rv .row{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg)}
+.ag-rv .row .top{display:flex;align-items:center;gap:8px;font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.ag-rv .row .top .sp{flex:1}
+.ag-rv .row .ch{font:400 13px/1.6 var(--sans);color:var(--fg);overflow-wrap:anywhere}
+.ag-rv .row .ch del{background:var(--bad-bg);text-decoration:line-through;color:var(--mut);border-radius:2px}
+.ag-rv .row .ch ins{background:var(--grn-bg);text-decoration:none;border-radius:2px;box-shadow:inset 0 -1.5px 0 var(--grn)}
+.ag-rv .row .why{margin:0;font-size:12px;line-height:1.5;color:var(--mut)}
+.ag-rv .row .acts{display:flex;gap:6px}
+.ag-rv .row .acts button{height:26px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--mut);font:600 11.5px var(--sans)}
+.ag-rv .row .acts button.go{background:var(--vio);border-color:var(--vio);color:var(--on-acc)}
+.ag-rv .row.done{opacity:.55}
+.ag-rv .grp{display:flex;align-items:center;gap:8px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding-top:4px}
+.ag-sv{width:10px;height:10px;border-radius:50%;margin-top:5px;background:var(--grn)}
+.ag-sv.w{background:var(--warn)}.ag-sv.b{background:var(--bad)}.ag-sv.i{background:var(--dim)}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="ead">
+
+  <!-- 1. one tool registry -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · one list of tools</div>
+    <h3>Every built-in tool is one entry; the tooltip, <code>/ai</code>, the Tools tab and the assistant all read it</h3>
+    <p class="why"><b>Today the same actions live in three places</b> (the strip, the <code>/ai</code> menu, the AI tab) and the assistant cannot reach any of them. A tool is now one entry: a name, the selections it accepts, its output (a block diff, an insert, a note or a panel), the checks it passes before you see it, and a cost hint. A tool added once shows up in all four places. Tools that run in the browser say <b>local</b> and never wait.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">Right panel · Tools tab</div>
+        <div class="ea-pn">
+          <div class="tabs" role="tablist"><button type="button">Block</button><button type="button">Document</button><button type="button">Checks<span class="hd-n" style="background: var(--warn-bg); color: var(--warn)">3</span></button><button type="button" style="color: var(--vio)">✦ AI</button><button type="button" class="on" style="color: var(--vio); border-color: var(--vio)">Tools</button></div>
+          <div class="pbody">
+            <div class="ea-find"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><input value="" placeholder="Find a tool…" aria-label="Find a tool"><kbd>/</kbd></div>
+            <div class="ea-tg">Selection · a paragraph, 38 words</div>
+            <div class="ea-tool"><i style="--c: var(--vio)">✦</i><span><b>Clarity pass</b><small>jargon, undefined acronyms, long and passive sentences</small></span><em class="loc">local first</em></div>
+            <div class="ea-tool"><i style="--c: var(--vio)">≈</i><span><b>Consistency</b><small>the same thing written two ways, in this post</small></span><em class="loc">local</em></div>
+            <div class="ea-tool"><i style="--c: var(--vio)">?</i><span><b>Define this term</b><small>a glossary entry or an aside; reuses an existing one</small></span><em>cheap</em></div>
+            <div class="ea-tool"><i style="--c: var(--fnc)">¶</i><span><b>Transition</b><small>the bridge between two sections</small></span><em>cheap</em></div>
+            <div class="ea-tg">Whole post</div>
+            <div class="ea-tool"><i style="--c: var(--acc)">T</i><span><b>Title and hook lab</b><small>five titles and openings, with length and search preview</small></span><em>cheap</em></div>
+            <div class="ea-tool"><i style="--c: var(--acc)">¶</i><span><b>TL;DR</b><small>a one-line and a three-line summary for the top</small></span><em>cheap</em></div>
+            <div class="ea-tool off"><i style="--c: var(--grn)">&lt;/&gt;</i><span><b>Error decoder</b><small>needs a code block selected</small></span><em>off</em></div>
+            <div class="ea-tool off"><i style="--c: var(--grn)">⌥</i><span><b>Version stamp</b><small>needs a code block selected</small></span><em>off</em></div>
+          </div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Selection tooltip · Tools submenu</div>
+        <p class="px" style="font-size:15px;margin:0">The 16 spare high bits can hold a counter, so <span class="ag-sel">a recycled address no longer looks identical</span> to the old one.</p>
+        <div class="ag-tip" role="toolbar" aria-label="Assistant actions for the selection">
+          <button class="ai" type="button"><span class="ai-spark" style="width:13px;height:13px"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span>Ask</button><i class="vr"></i>
+          <button type="button">Rewrite</button><button type="button">Shorten</button><button type="button">Expand</button><button type="button">Fix tone</button><i class="vr"></i>
+          <button type="button">Make block ▾</button><button type="button" class="on">Tools ▾</button>
+        </div>
+        <div class="ag-menu" role="menu" aria-label="Tools for this selection" style="width: 290px; margin-top: 4px">
+          <div class="mg">Clarity</div>
+          <div class="mi on" role="menuitem"><i>✦</i><span>Clarity pass</span><small>local</small></div>
+          <div class="mi" role="menuitem"><i>≈</i><span>Consistency</span><small>local</small></div>
+          <div class="mi" role="menuitem"><i>?</i><span>Define this term</span><small></small></div>
+          <div class="mg">Evidence</div>
+          <div class="mi" role="menuitem"><i>“</i><span>Cite this</span><small>a link or DOI</small></div>
+          <div class="mi" role="menuitem"><i>…</i><span>All tools for a paragraph</span><small>⇥</small></div>
+        </div>
+        <p class="why" style="font-size:12px">Only tools that accept this kind of selection are listed. A code selection lists the Code group instead.</p>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">A result: a diff, with what was checked</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Clarity pass · 3 fixes</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">facts kept</span></div>
+          <p class="sub">Local readability first: grade 13 → 10 · 1 sentence over 30 words · 1 undefined acronym (CAS)</p>
+          <div class="ag-rv">
+            <div class="row"><div class="top"><span class="tp" style="--c: var(--acc)">long sentence</span><span class="sp"></span><span>¶ 14</span></div><div class="ch">The counter lives in the spare bits, <del>which, because the hardware ignores them when it dereferences, means that</del><ins>and the hardware ignores them, so</ins> a recycled address no longer looks identical.</div><div class="acts"><button class="go" type="button">Accept</button><button type="button">Reject</button><button type="button">Tweak</button></div></div>
+            <div class="row"><div class="top"><span class="tp" style="--c: var(--acc)">acronym</span><span class="sp"></span><span>¶ 15</span></div><div class="ch"><del>CAS</del><ins>compare-and-swap (CAS)</ins> fails if another thread got there first.</div><div class="acts"><button class="go" type="button">Accept</button><button type="button">Reject</button></div></div>
+          </div>
+          <div class="ai-acts"><button class="go" type="button">Accept all (2)</button><button type="button">Close</button></div>
+        </div>
+        <ul class="nt"><li>Every result is a block diff (W1): Accept, Reject or Tweak per change; nothing is written without a press.</li><li>The same tool can be run by the assistant in chat; it then proposes the same diff.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. select anything -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · select anything</div>
+    <h3>The tooltip follows what you select: code, an image, a table, a directive, Markdown, or a phone selection</h3>
+    <p class="why"><b>The first group (Ask, Rewrite, Shorten, Expand, Fix tone, Make block) is for text and stays as drawn in the selection board.</b> What follows is what appears for the other kinds of selection. <b>Suggest</b> shows three alternatives side by side; <b>Ask about this</b> answers without editing. ⌘I opens the tooltip from the keyboard; Tab moves through it; Esc closes it.</p>
+    <div class="ea-row2">
+      <div class="ea-col">
+        <div class="mono cap">Code</div>
+        <figure class="cb" style="margin:0"><div class="cb-h"><span class="fn">src/queue.rs</span><span class="cap">rust</span></div><pre><span class="ln"><span class="g">12</span>let head = self.head.load(<span class="k-ty">Acquire</span>);</span><span class="ln hl"><span class="g">13</span>let next = (*head).next.load(<span class="k-ty">Acquire</span>);</span><span class="ln hl"><span class="g">14</span>if next.is_null() { return None; }</span></pre></figure>
+        <div class="ag-tip"><button class="ai" type="button">Ask</button><i class="vr"></i><button type="button">Explain</button><button type="button">Add comments</button><button type="button">Add a test</button><button type="button">Tighten</button><button type="button">Convert ▾</button></div>
+        <div class="ea-note"><b>The runner reported:</b> <code>E0382 borrow of moved value</code> on line 14 <button class="chip sm" type="button" style="--c: var(--vio)">Fix this error</button></div>
+        <ul class="nt"><li>Anything claimed to exist in your code is quoted verbatim from the selection, never written from memory.</li></ul>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Image, table, directive</div>
+        <div class="ea-sel"><div class="ea-img"><span>aba-timeline.png</span></div></div>
+        <div class="ag-tip"><button type="button">Alt text</button><button type="button">Caption</button><button type="button">Describe for a screen reader</button></div>
+        <div class="ea-sel"><div class="ea-tbl"><b>Queue</b><b>Lock</b><b>Wait-free</b><span>Mutex</span><span>yes</span><span>no</span><span>MS queue</span><span>no</span><span>no</span></div></div>
+        <div class="ag-tip"><button type="button">Summarise</button><button type="button">Add a column</button><button type="button">Sort</button><button type="button">Turn into ▾</button></div>
+        <div class="ea-sel"><div class="ea-dir"><code>:::callout warn "Heads up"</code></div></div>
+        <div class="ag-tip"><button type="button">Change variant ▾</button><button type="button">Turn into ▾</button><button type="button">Fix its arguments</button></div>
+      </div>
+    </div>
+    <div class="ea-row3" style="margin-top:8px">
+      <div class="ea-col">
+        <div class="mono cap">Suggest · three versions, pick or mix</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Suggest · selection</span><span class="sp"></span><span class="cap">3 versions · one call</span></div>
+          <div class="ea-v on"><span class="n">A</span><span class="tx">A counter in the spare bits means a recycled address no longer looks identical to the old one.</span><span class="m">−6 words</span></div>
+          <div class="ea-v"><span class="n">B</span><span class="tx">Tag the pointer with a counter: the same address, reused, now compares unequal.</span><span class="m">−10 words</span></div>
+          <div class="ea-v"><span class="n">C</span><span class="tx">The spare high bits hold a counter, so reusing an address is no longer invisible.</span><span class="m">−8 words</span></div>
+          <div class="ai-acts"><button class="go" type="button">Use A <kbd style="background:none;border-color:currentColor;color:inherit">⌘↵</kbd></button><button type="button">Mix…</button><button type="button">Tweak</button><button type="button">Close</button></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Ask about this · answers, does not edit</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ About your selection</span><span class="sp"></span><span class="cap">floating panel</span></div>
+          <div class="ea-q">“a recycled address no longer looks identical”</div>
+          <div class="msg me" style="justify-self:end">Is this true on ARM?</div>
+          <div class="msg ai">Yes, with a caveat: ARM top-byte-ignore lets 8 bits carry a tag, not 16. Your counter would wrap sooner.<div class="src"><a href="#">wiki/pointer-tagging</a></div></div>
+          <div class="ai-acts"><button type="button">Suggest a fix as a diff</button><button type="button">Find a source</button></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Phone and keyboard</div>
+        <div class="ag-phone" style="width:260px;height:340px"><div class="top">Editing</div><div class="pg"><span>The 16 spare high bits can hold a counter, so <span class="ag-sel">a recycled address</span> no longer looks identical.</span></div>
+          <div class="sh"><div class="grab"></div><div class="chips" style="gap:6px;flex-wrap:wrap"><button class="chip sm" type="button" style="--c: var(--vio)">Ask</button><button class="chip sm" type="button">Rewrite</button><button class="chip sm" type="button">Shorten</button><button class="chip sm" type="button">Tools</button></div></div></div>
+        <ul class="nt"><li>On a phone the tooltip is a sheet below the selection, so it never fights the system selection menu.</li><li>In the Markdown view the same tooltip sits over a textarea selection; the result maps back through the codec.</li><li>Off by default: after a pause, one quiet chip with the likeliest action (“Tighten?”); “Never suggest this” is remembered.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. references -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · references</div>
+    <h3>Find what the draft already cites, then suggest more from the web</h3>
+    <p class="why"><b>Nothing is added without Accept.</b> <b>Find in draft</b> reads links, DOIs, arXiv ids, RFC numbers and the crates and packages your code blocks import, and says how each will be checked. <b>Suggest more</b> searches the web; a link is only suggested after it was fetched and its title matches. A saved reference can be tied to the sentence it supports, and the reader then shows a small citation mark.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">Document tab · References fold</div>
+        <div class="ea-pn">
+          <div class="pbody">
+            <div class="ea-fold"><b>References</b><span class="cap">2</span><span class="sp"></span><button class="chip sm" type="button" style="--c: var(--vio)">✦ Find in draft</button></div>
+            <div class="ea-ref"><span class="tp" style="--c: var(--vio)">Paper</span><b>Simple, Fast, and Practical Non-Blocking Queues</b><small>cs.rochester.edu · Michael, Scott</small></div>
+            <div class="ea-ref"><span class="tp" style="--c: var(--acc)">Blog</span><b>Crossbeam: epoch-based reclamation</b><small>aturon.github.io</small></div>
+            <div class="ea-tg">Found in your draft · 5</div>
+            <div class="ea-found"><span class="tp" style="--c: var(--vio)">Paper</span><span><b>arXiv 1706.03762</b><small>“…as in arXiv:1706.03762, attention…” · ¶ 6</small></span><em class="st">will look up</em><button class="chip sm" type="button">Add</button></div>
+            <div class="ea-found"><span class="tp" style="--c: var(--acc)">Article</span><span><b>RFC 9110</b><small>“…the methods in RFC 9110…” · ¶ 9</small></span><em class="st ok">no check needed</em><button class="chip sm" type="button">Add</button></div>
+            <div class="ea-found"><span class="tp" style="--c: var(--acc)">Article</span><span><b>https://doc.rust-lang.org/nomicon/</b><small>bare address · ¶ 11</small></span><em class="st">title from page</em><button class="chip sm" type="button">Add</button></div>
+            <div class="ea-found"><span class="tp" style="--c: var(--grn)">Crate</span><span><b>crossbeam-epoch</b><small>imported in src/queue.rs · code block 2</small></span><em class="st">check on crates.io</em><button class="chip sm" type="button">Add</button></div>
+            <div class="ai-acts"><button class="go" type="button">Add the 5</button><button type="button">Dismiss all</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Suggest more · from the web</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Related references</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">fetched · titles match</span></div>
+          <p class="sub">Searched arXiv, OpenAlex, rust-lang docs · 4 results kept of 11 · budget 2 of 20 searches today</p>
+          <div class="ea-sug"><div class="h"><span class="tp" style="--c: var(--vio)">Paper</span><b>Hazard pointers: safe memory reclamation for lock-free objects</b></div><small>doi.org · Michael, 2004</small><p>Supports <i>“a recycled address looks identical to the old one”</i> (¶ 14): the standard alternative to tagging.</p><div class="acts"><button class="chip sm" type="button" style="--c: var(--vio)">Add</button><button class="chip sm" type="button">Add and tie to ¶ 14</button><button class="chip sm" type="button">Not relevant</button></div></div>
+          <div class="ea-sug"><div class="h"><span class="tp" style="--c: var(--acc)">Article</span><b>std::sync::atomic::Ordering</b></div><small>doc.rust-lang.org</small><p>Defines the orderings you use in ¶ 9.</p><div class="acts"><button class="chip sm" type="button" style="--c: var(--vio)">Add</button><button class="chip sm" type="button">Not relevant</button></div></div>
+          <div class="ea-sug dim"><div class="h"><span class="tp" style="--c: var(--vio)">Paper</span><b>ACM Computing Surveys · lock-free survey</b></div><small>dl.acm.org · <b>paywalled</b></small><p>Fits ¶ 3. The page needs a subscription, so the title could not be checked.</p><div class="acts"><button class="chip sm" type="button">Add anyway</button><button class="chip sm" type="button">Skip</button></div></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Reader · citation mark, and health</div>
+        <div class="ea-read"><p>…so a recycled address no longer looks identical to the old one<sup class="ea-cite">[1]</sup>. The standard alternative is hazard pointers<sup class="ea-cite">[2]</sup>.</p>
+          <div class="ea-refs"><div class="hd">Sources and further reading</div><div class="r on"><span>1</span><b>Simple, Fast, and Practical Non-Blocking Queues</b><small>Paper · Michael, Scott</small></div><div class="r"><span>2</span><b>Hazard pointers</b><small>Paper · Michael</small></div></div></div>
+        <div class="mono cap" style="margin-top:6px">Health · weekly with the link checker</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ References · 2 to look at</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">1 dead link</span></div>
+          <div class="ag-ln"><i class="ag-sv w"></i><span><b>aturon.github.io/blog/…</b>404 since 3 Dec<small>Wayback has a copy from 2023 · <a href="#">use it</a></small></span><span class="mono cap">¶ 12</span></div>
+          <div class="ag-ln"><i class="ag-sv w"></i><span><b>Listed twice</b>Michael–Scott paper, two spellings of the address<small><a href="#">Merge them</a></small></span><span class="mono cap">refs 1, 4</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. style issues beside Harper's -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · writing style</div>
+    <h3>Style issues sit beside Harper’s grammar in the text and in Checks, with the same underline model</h3>
+    <p class="why"><b>Harper stays the instant grammar layer.</b> The style layer adds what it does not say: padding words, claims with no number, long and passive sentences, three sentences opening the same way, and the same thing spelled two ways. It runs in the browser; only a flagged sentence ever goes to the model. Code, inline code and directive arguments are skipped. Grammar keeps its red wavy underline; style uses a violet dotted one, so you can tell which is which.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">In the text</div>
+        <div class="ea-prose">You can <span class="ea-st">simply</span> call <code>load</code> and the cache is <span class="ea-gr">updated</span> teh next time. The parser is <span class="ea-st">fast</span>. <span class="ea-st2">The</span> queue drains. <span class="ea-st2">The</span> worker sleeps.</div>
+        <div class="ed-pop" style="position:relative;width:300px;padding:10px 12px;display:grid;gap:8px">
+          <div style="display:flex;align-items:center;gap:8px"><span class="tp" style="--c: var(--vio)">padding word</span><span class="sp" style="flex:1"></span><span class="cap">style</span></div>
+          <div style="font-size:13px;color:var(--mut)">“simply” adds no information; say it without.</div>
+          <div class="ag-rv"><div class="row"><div class="ch">You can <del>simply </del>call <code>load</code></div></div></div>
+          <div class="ai-acts"><button class="go" type="button">Fix</button><button type="button">Ignore this rule</button><button type="button">Add to dictionary</button></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Checks tab · Writing style</div>
+        <div class="ea-pn"><div class="pbody">
+          <div class="rdbar" style="--c: var(--warn)"><div class="t"><span>Writing style</span><b>11 to look at</b></div><i><u style="width:60%"></u></i></div>
+          <div class="ea-cat"><i style="--c: var(--vio)"></i><span><b>Padding words</b><small>just · simply · really</small></span><em>7</em><button class="chip sm" type="button" style="--c: var(--vio)">Fix all</button></div>
+          <div class="ea-cat"><i style="--c: var(--warn)"></i><span><b>Claims with no number</b><small>“fast”, “scalable”: how much?</small></span><em>2</em><button class="chip sm" type="button">Review</button></div>
+          <div class="ea-cat"><i style="--c: var(--acc)"></i><span><b>Long sentences</b><small>over 30 words</small></span><em>1</em><button class="chip sm" type="button">Split</button></div>
+          <div class="ea-cat"><i style="--c: var(--acc)"></i><span><b>Same opening</b><small>3 sentences in a row start “The”</small></span><em>1</em><button class="chip sm" type="button">Vary</button></div>
+          <div class="ea-cat"><i style="--c: var(--grn)"></i><span><b>Spelled two ways</b><small>GitHub / Github → your glossary</small></span><em>0</em><span class="cap">✓ clean</span></div>
+          <div class="ly-kv" style="font-size:12.5px"><div><span>Read at</span><b>grade 10</b></div><div><span>Your usual</span><b>grade 9 ± 1</b></div></div>
+        </div></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Settings · AI · Writing style</div>
+        <div class="ag-cardx" style="background:var(--panel)">
+          <div class="ph"><span>Style rules</span></div>
+          <span class="sw on"><span class="tr0"></span>Padding words</span><span class="sw on"><span class="tr0"></span>Claims with no number</span><span class="sw on"><span class="tr0"></span>Long sentences (over 30 words)</span><span class="sw on"><span class="tr0"></span>Passive chains</span><span class="sw on"><span class="tr0"></span>Same opening three times</span><span class="sw on"><span class="tr0"></span>Spelled two ways</span><span class="sw"><span class="tr0"></span>Drift from my voice <small class="cap">needs the voice sample</small></span>
+          <p class="sub">The ignore list and the dictionary are the same ones Harper uses.</p>
+        </div>
+        <ul class="nt"><li>The whole-post summary feeds the review before publish (Checks → Writing style).</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. edit with AI on admin forms -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Admin · Edit with AI</div>
+    <h3>One instruction field on a form; the answer is a field-by-field diff; you save</h3>
+    <p class="why"><b>Every admin form that holds your own words gets a ✦ field:</b> post metadata, series, tag and topic descriptions, glossary entries, references, wiki pages, ideas, newsletter drafts, redirects and the site text. The answer is shown as a diff per field; each field has its own tick, and nothing changes until you press Save. <b>Fields that hold secrets (passwords, keys, tokens) never have it.</b> Select several rows in a list and the same instruction runs on each, with its own diff.</p>
+    <div class="ea-row2">
+      <div class="ea-col">
+        <div class="mono cap">A form · Series</div>
+        <div class="ag-cardx" style="background:var(--panel);border-color:var(--line2)">
+          <div class="ea-ins"><span class="ai-spark" style="width:13px;height:13px;color:var(--vio)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span><input value="make the description shorter and mention it is in Rust" aria-label="Edit this series with AI"><kbd>↵</kbd></div>
+          <div class="ea-fd"><span class="sw on"><span class="tr0"></span>Description</span><div class="ag-rv"><div class="row"><div class="ch"><del>A long series about building lock-free data structures from first principles, covering atomics, memory ordering and reclamation.</del><ins>Lock-free data structures in Rust, from atomics to reclamation.</ins></div></div></div></div>
+          <div class="ea-fd"><span class="sw on"><span class="tr0"></span>Title</span><div class="ag-rv"><div class="row"><div class="ch">Lock-free <ins>in Rust</ins></div></div></div></div>
+          <div class="ea-fd off"><span class="sw"><span class="tr0"></span>Order</span><span class="cap">unchanged</span></div>
+          <div class="ai-acts"><button class="go" type="button">Apply 2 to the form</button><button type="button">Try again</button><button type="button">Discard</button></div>
+          <p class="sub">Applied to the form only. Press Save to keep it; Undo restores the saved text.</p>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">A list · Tags</div>
+        <div class="ea-bulk"><b>3 selected</b><span class="sp"></span><button class="chip sm" type="button" style="--c: var(--vio)">✦ Edit with AI</button><button class="chip sm" type="button">Merge</button><button class="chip sm" type="button">Delete</button></div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Edit 3 tags</span><span class="sp"></span><span class="cap">3 calls · cheap model</span></div>
+          <div class="ea-ins"><input value="one plain sentence, no hype" aria-label="Instruction for the 3 tags"><kbd>↵</kbd></div>
+          <div class="ag-rv">
+            <div class="grp">rust · description</div>
+            <div class="row"><div class="ch"><del>The best language ever.</del><ins>Posts about writing Rust.</ins></div><div class="acts"><button class="go" type="button">Accept</button><button type="button">Skip</button></div></div>
+            <div class="grp">atomics · description</div>
+            <div class="row"><div class="ch"><ins>Lock-free building blocks and memory ordering.</ins></div><div class="acts"><button class="go" type="button">Accept</button><button type="button">Skip</button></div></div>
+            <div class="grp">perf · description</div>
+            <div class="row done"><div class="ch">unchanged</div></div>
+          </div>
+          <div class="ai-acts"><button class="go" type="button">Accept 2, save</button><button type="button">Close</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. convert and make it visual -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · convert and make it visual</div>
+    <h3>Turn a block into another kind, or ask for a more visual version; the words stay yours</h3>
+    <p class="why"><b>A block’s “Turn into” menu is the conversion matrix.</b> Lists, stacks, matrices, grids, signals, icon-cards and timelines convert exactly, with no model and no wait; the menu says what each conversion gives up. Prose to a callout, details or a quote needs wording, so it asks the model, and says so. <b>Make it visual</b> proposes two or three layouts for a section, drawn live with the real renderer, using only blocks and colours the site already has. Every result lists any sentence it dropped or added.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">Turn into · a bulleted list</div>
+        <div class="ea-list"><ul><li>Mutex: guards one value</li><li>RwLock: many readers or one writer</li><li>Atomic: lock-free for one word</li></ul></div>
+        <div class="ag-menu" role="menu" aria-label="Turn this list into" style="width:320px">
+          <div class="mg">Exact · no wait</div>
+          <div class="mi on" role="menuitem"><i>▦</i><span>Matrix</span><small>adds a heading row</small></div>
+          <div class="mi" role="menuitem"><i>▥</i><span>Stack</span><small></small></div>
+          <div class="mi" role="menuitem"><i>◫</i><span>Grid</span><small></small></div>
+          <div class="mi" role="menuitem"><i>★</i><span>Icon cards</span><small>same icon on all</small></div>
+          <div class="mi" role="menuitem"><i>1.</i><span>Numbered list</span><small></small></div>
+          <div class="mg">Asks the assistant</div>
+          <div class="mi" role="menuitem"><i>▤</i><span>Cards</span><small>needs colour and role</small></div>
+          <div class="mi dis" role="menuitem"><i>◷</i><span>Timeline</span><small>items need a year</small></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">The result, with a meaning check</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ List → Matrix</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">same words</span></div>
+          <p class="sub">Exact conversion · no model · 3 rows</p>
+          <div class="pv"><table class="ea-mx"><thead><tr><th>Item</th><th>Notes</th></tr></thead><tbody><tr><td>Mutex</td><td>guards one value</td></tr><tr><td>RwLock</td><td>many readers or one writer</td></tr><tr><td>Atomic</td><td>lock-free for one word</td></tr></tbody></table></div>
+          <div class="ea-md"><b>Changes</b><span>adds the heading words <code>Item</code>, <code>Notes</code></span><b>Dropped</b><span>nothing</span></div>
+          <div class="ai-acts"><button class="go" type="button">Accept</button><button type="button">Back</button></div>
+        </div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Paragraph → Callout</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">1 sentence dropped</span></div>
+          <p class="sub">Asked the assistant · tried once</p>
+          <div class="ea-md"><b>Dropped</b><span>“It was fixed in 5.10.” <button class="chip sm" type="button">Keep it</button></span></div>
+          <div class="ai-acts"><button type="button">Accept anyway</button><button class="go" type="button">Try again, keep every sentence</button></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Make it visual · three layouts, live</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Make it visual · “Lock options”</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">all three verified</span></div>
+          <div class="ea-lay on"><span class="n">1</span><div class="pv"><div class="ea-mini cards"><i></i><i></i><i></i></div></div><span>Cards<small>one per lock</small></span></div>
+          <div class="ea-lay"><span class="n">2</span><div class="pv"><div class="ea-mini tabs"><i></i><i></i><i></i></div></div><span>Tabs<small>one lock per tab</small></span></div>
+          <div class="ea-lay"><span class="n">3</span><div class="pv"><div class="ea-mini mx"><i></i><i></i><i></i><i></i></div></div><span>Matrix<small>compare side by side</small></span></div>
+          <p class="sub">Uses only blocks the renderer already has. Words kept: 100% · accessibility and motion audit passed.</p>
+          <div class="ai-acts"><button class="go" type="button">Use layout 1</button><button type="button">Preview full width</button><button type="button">Close</button></div>
+        </div>
+        <ul class="nt"><li><b>Visual pass</b> on a whole post: at most three places where a richer block would help, plus a diagram or cover suggestion; a quiet card in Checks.</li><li><b>Split into a series</b>: a long post becomes a proposed series (parts, titles, a recap on top of each, links between); nothing is published.</li></ul>
+      </div>
+    </div>
+  </section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":5200}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

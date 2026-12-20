@@ -476,6 +476,14 @@
       "page": "author",
       "expand": "fill",
       "is_interactive": true
+    },
+    "EditorAssist.dc.html": {
+      "x": 3400,
+      "y": 45100,
+      "w": 1440,
+      "h": 5200,
+      "title": "Editor assistant tools \u00b7 select anything, references, style, edit, convert",
+      "page": "author"
     }
   },
   "order": [
@@ -497,6 +505,7 @@
     "Extras.dc.html",
     "Codebase.dc.html",
     "Agent.dc.html",
+    "EditorAssist.dc.html",
     "Login.dc.html",
     "Library.dc.html",
     "Editor.dc.html",
