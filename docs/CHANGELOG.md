@@ -14,6 +14,17 @@ code changes both go here so the history is complete.
 - Reading hours outlines the current hour and pulses it when a view lands in it (M243).
 - Hover is calm: a number or chart under the pointer is held until the pointer leaves, touch is ignored (M244–M245, `useHeldWhileHovered`).
 - All of it honours reduced motion. Board 27's live tiles are motion, not stills, so there is no pixel spec; `parity/refresh/live-analytics.mjs` sends three views and checks the dot, feed, roll and "+n".
+
+## 2026-12-20 — Refresh lane A, part 1: Home lower half, series card, Home at 1512 (boards 1, 2, 3, 4, 18)
+- Home "Most read · {month}" is the cover-card ranking of board 1 option B with A's rank numbers: the first post is a cover card, on a phone the rest are rows with a small cover, on desktop all three are cover cards. Ranks use `RankNumber`; each row carries topic, minutes and reads. `GET /api/popular` now also returns `views` (the board prints "612 reads"); it is the same count `share` was derived from.
+- The lone "Show all N posts" button is gone: every Home section heading (`SectionHead`, mono 11px, rule, accent link) carries "All N posts →". Section gaps shrink (44px desktop, 24px phone).
+- Series cards follow board 3: title and status on one line (Ongoing / Complete), each part a named box with "soon" inside its own box, one progress line (Not started / Reading · part n / Caught up / Finished) and one segment bar. `seriesCaption` and the old `k-card` use on Home are deleted.
+- Latest posts on a phone are the shared post card of board 4: meta line (topic, minutes, date, status label), title, two lines of summary, one progress bar; the whole card is one tap target. The "✓ read" pill is now `StatusLabel` (READ / IN PROGRESS / NEW).
+- Home at 1512 gets a third column beside the featured row (continue reading, most read in 30 days, series) and fills the screen (content 1432 wide); under 1500 the same three are the strip and sections lower down.
+- Fix: the focus timer card's `.ft` rule also matched every post card's footer, so Home's and Writing's card footers were positioned absolutely and clipped; the timer card is now `.hd-ft`. Home's featured title link `.ft-go` (which shared a name with the timer's button) is `.ft-title`.
+- Fix: `READ_PERCENT` lives in `lib/readPercent.ts`, so server components can import `RankNumber` and `postStatus` (they pulled `readHistory`'s hooks in).
+- Checkers: `tiles.mjs` `boardStage` takes `boardNth` so the specs of boards 1 to 4, 11, 12 and 18 (several of one kind per board) can pick their element.
+
 ## 2026-12-20 — Library on phone gets a search field (owner R40, board 13)
 - Board 13 now draws a 44px search field with typeahead under the chip row (`.mx13-search`), and the phone Library builds it (`LibrarySearch`, the same `Typeahead` and recent searches as the desktop bar). The label is the touch target; the input keeps the board's 24px. Tile spec M52c.
 ## 2026-12-20 — Reader on phone, refresh board 5 (plan M22, M23, M28, M61–M64)
@@ -2238,7 +2249,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 
 - **Series record** (migration 0018): `series` table (slug, name, description, status, planned parts) and `documents.series_id`/`series_part`, migrated from `metadata.series`. Parts stay unique and gapless; saving a post at part *n* inserts it there. Public `GET /api/series`, `/api/series/{slug}` (published parts only); admin CRUD under `/api/admin/series` and `PUT /api/admin/series/{slug}/parts` (whole membership in one write). Every document DTO carries `series: {slug, name, part} | null`; the save request takes `series: {name, part} | null`.
 - **Topics record**: `topics` table (key, label, colour, description, cover), seeded with the seven curated topics plus any owner colour overrides, replacing `site_settings.topic_colors`. `GET /api/topics`, `PUT /api/admin/topics`. The layout emits `--t-<key>` variables, so `topicColor()` is a CSS value that's right on first paint; the hardcoded `TOPIC_COLORS`, `$topics` and `.t-*` copies are gone.
-- **`GET /api/popular?days=30&limit=3`**: most-read published posts from page views, `{slug, title, topic, href, rank, share}`.
+- **`GET /api/popular?days=30&limit=3`**: most-read published posts from page views, `{slug, title, topic, href, rank, views, share}` (`views` added 2026-12-20).
 - **Reader state** (browser only): `lib/readHistory.ts` now keeps per-post progress (`READ_PERCENT = 90`, `continueReading`, `useReadHistory`, `clearReadHistory`), folding in the old finished-only list; `lib/savedPosts.ts` for saved posts.
 - Admin series board writes one call per drop now, so the partial-failure "retry" state is gone. Dev seed creates three series (one complete, two in progress with planned parts).
 

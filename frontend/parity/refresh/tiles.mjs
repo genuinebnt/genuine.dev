@@ -24,9 +24,9 @@ const boardsDir = resolve(here, "../../../docs/redesign");
 const DEFAULT_MAX_PIXEL_RATIO = 0.01;
 
 async function boardRoot(page, spec) {
-  // Boards that draw a part outside a tagged `.mx3-t` tile (13 and 23) name it directly.
+  // Boards that draw a part outside a tagged `.mx3-t` tile (13 and 23) name it directly; `boardNth` picks which visible match.
   if (spec.boardStage) {
-    const direct = page.locator(spec.boardStage).filter({ visible: true }).first();
+    const direct = page.locator(spec.boardStage).filter({ visible: true }).nth(spec.boardNth ?? 0);
     if ((await direct.count()) === 0) throw new Error(`${spec.id}: nothing matches ${spec.boardStage} on ${spec.board}`);
     return direct;
   }
