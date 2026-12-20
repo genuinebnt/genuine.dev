@@ -63,4 +63,19 @@ describe("changesOf", () => {
     expect(added).toMatchObject({ label: "Added idea “Lock-free queues”", canUndo: true });
     expect(edited).toMatchObject({ label: "Changed the note of “Lock-free queues”", canUndo: true });
   });
+
+  it("describes glossary terms and redirects", () => {
+    const base = row("a", null, "", "");
+    const defined = { ...base, tool: "glossary.add", before: { term: null }, after: { term: { term: "WAL", definition: "Write-ahead log" } } };
+    const renamed = { ...base, id: "b", tool: "glossary.update", before: { term: { term: "WAL", definition: "x" } }, after: { term: { term: "Write-ahead log", definition: "x" } } };
+    const redirected = { ...base, id: "c", tool: "redirects.set", before: { redirect: null }, after: { redirect: { from: "/old", to: "/new" } } };
+    const moved = { ...base, id: "d", tool: "redirects.set", before: { redirect: { from: "/old", to: "/x" } }, after: { redirect: { from: "/old", to: "/new" } } };
+    const labels = changesOf([defined, renamed, redirected, moved]).map((change) => change.label);
+    expect(labels).toEqual([
+      "Defined “WAL”",
+      "Renamed “WAL” to “Write-ahead log”",
+      "Redirected /old to /new",
+      "Changed the redirect from /old to lead to /new",
+    ]);
+  });
 });

@@ -13,7 +13,7 @@ use agent_ports::{BoxFuture, ToolContext};
 use genuine_dev::infra::agent::admin_pack::{AdminDispatch, WriteVerb};
 use genuine_dev::infra::agent::journal;
 use genuine_dev::infra::agent::undo::{Undo, undo};
-use genuine_dev::infra::agent::{docs_pack, ideas_pack};
+use genuine_dev::infra::agent::{docs_pack, glossary_pack, ideas_pack, redirects_pack};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -351,4 +351,198 @@ async fn a_request_the_lane_would_refuse_never_reaches_the_owner() {
             .await
             .is_ok()
     );
+}
+
+/// The glossary held in memory, answering the way its routes do (the add route answers with the new id alone).
+struct Book {
+    terms: Mutex<Vec<Value>>,
+}
+
+impl AdminDispatch for Book {
+    fn get(&self, _uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let terms = self.terms.lock().expect("lock").clone();
+        Box::pin(async move { Ok((200, json!(terms))) })
+    }
+
+    fn write(
+        &self,
+        verb: WriteVerb,
+        uri: String,
+        body: Option<Value>,
+        _run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let mut terms = self.terms.lock().expect("lock");
+        let id = uri.rsplit('/').next().unwrap_or("").to_owned();
+        let answer = match verb {
+            WriteVerb::Post => {
+                let id = Uuid::now_v7().to_string();
+                let mut term = body.unwrap_or_default();
+                term["id"] = json!(id);
+                terms.push(term);
+                (201, json!(id))
+            }
+            WriteVerb::Put => match terms.iter_mut().find(|term| term["id"] == id.as_str()) {
+                Some(term) => {
+                    let mut changed = body.unwrap_or_default();
+                    changed["id"] = json!(id);
+                    *term = changed;
+                    (204, json!({}))
+                }
+                None => (404, json!({})),
+            },
+            WriteVerb::Delete => {
+                terms.retain(|term| term["id"] != id.as_str());
+                (204, json!({}))
+            }
+        };
+        Box::pin(async move { Ok(answer) })
+    }
+}
+
+#[tokio::test]
+async fn a_defined_term_is_found_by_name_changed_and_both_are_taken_back() {
+    let (pool, _keep) = fresh_database().await;
+    let book = Arc::new(Book {
+        terms: Mutex::new(Vec::new()),
+    });
+    let run = Uuid::now_v7();
+    let tools = glossary_pack::tools(book.clone(), pool.clone()).expect("tools");
+    tools[0]
+        .call(
+            ctx(run),
+            json!({ "term": " WAL ", "definition": "Write-ahead\nlog" }),
+        )
+        .await
+        .expect("defined");
+    assert_eq!(
+        book.terms.lock().expect("lock")[0]["definition"],
+        "Write-ahead log"
+    );
+    // Defining it again is refused (any case), and the owner is never asked.
+    assert!(
+        tools[0]
+            .preflight(&json!({ "term": "wal", "definition": "again" }))
+            .await
+            .is_err()
+    );
+    tools[1]
+        .call(
+            ctx(run),
+            json!({ "term": "wal", "definition": "Logs changes before they reach the tables" }),
+        )
+        .await
+        .expect("changed by name");
+    assert_eq!(
+        book.terms.lock().expect("lock")[0]["definition"],
+        "Logs changes before they reach the tables"
+    );
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let update_row = entries
+        .iter()
+        .find(|e| e.tool == "glossary.update")
+        .expect("row");
+    let Undo::Done(_) = undo(&*book, &pool, update_row).await.expect("undo") else {
+        panic!("the definition goes back");
+    };
+    assert_eq!(
+        book.terms.lock().expect("lock")[0]["definition"],
+        "Write-ahead log"
+    );
+    let add_row = entries
+        .iter()
+        .find(|e| e.tool == "glossary.add")
+        .expect("row");
+    let Undo::Done(_) = undo(&*book, &pool, add_row).await.expect("undo") else {
+        panic!("the term comes off");
+    };
+    assert!(book.terms.lock().expect("lock").is_empty());
+}
+
+/// Redirect rules held in memory, keyed by their old path.
+struct Rules {
+    rules: Mutex<Vec<Value>>,
+}
+
+impl AdminDispatch for Rules {
+    fn get(&self, _uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let rules = self.rules.lock().expect("lock").clone();
+        Box::pin(async move { Ok((200, json!(rules))) })
+    }
+
+    fn write(
+        &self,
+        verb: WriteVerb,
+        uri: String,
+        body: Option<Value>,
+        _run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let mut rules = self.rules.lock().expect("lock");
+        match verb {
+            WriteVerb::Put => {
+                let mut rule = body.unwrap_or_default();
+                rule["kind"] = json!("manual");
+                rules.retain(|existing| existing["from"] != rule["from"]);
+                rules.push(rule);
+            }
+            WriteVerb::Delete => {
+                let from = uri.split("from=").nth(1).unwrap_or("").replace("%2F", "/");
+                rules.retain(|existing| existing["from"] != from.as_str());
+            }
+            WriteVerb::Post => {}
+        }
+        Box::pin(async { Ok((204, json!({}))) })
+    }
+}
+
+#[tokio::test]
+async fn a_redirect_is_set_changed_and_taken_back_but_an_automatic_one_is_never_overwritten() {
+    let (pool, _keep) = fresh_database().await;
+    let rules = Arc::new(Rules {
+        rules: Mutex::new(vec![
+            json!({ "from": "/renamed", "to": "/now", "kind": "rename" }),
+        ]),
+    });
+    let run = Uuid::now_v7();
+    let tools = redirects_pack::tools(rules.clone(), pool.clone()).expect("tools");
+    assert!(
+        tools[0]
+            .preflight(&json!({ "from": "/renamed", "to": "/elsewhere" }))
+            .await
+            .is_err(),
+        "a rename's redirect belongs to the app"
+    );
+    assert!(
+        tools[0]
+            .preflight(&json!({ "from": "/api/x", "to": "/y" }))
+            .await
+            .is_err()
+    );
+
+    tools[0]
+        .call(ctx(run), json!({ "from": "/old/", "to": "/new" }))
+        .await
+        .expect("set");
+    tools[0]
+        .call(ctx(run), json!({ "from": "/old", "to": "/newer" }))
+        .await
+        .expect("changed");
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    assert_eq!(entries.len(), 2);
+
+    // Newest first: pointing back at /new, then removing the rule.
+    let Undo::Done(_) = undo(&*rules, &pool, &entries[1]).await.expect("undo") else {
+        panic!("the redirect points back");
+    };
+    let current = rules.rules.lock().expect("lock").clone();
+    assert!(
+        current
+            .iter()
+            .any(|r| r["from"] == "/old" && r["to"] == "/new")
+    );
+    let Undo::Done(_) = undo(&*rules, &pool, &entries[0]).await.expect("undo") else {
+        panic!("the redirect comes off");
+    };
+    let current = rules.rules.lock().expect("lock").clone();
+    assert!(!current.iter().any(|r| r["from"] == "/old"));
 }

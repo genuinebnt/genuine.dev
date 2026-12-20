@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — The assistant can define glossary terms and set redirects, with Undo
+- Why: AGENT-PLAN §60 batch 2, T1, same recipe as ideas. `glossary.add`, `glossary.update` (found by the term's name, ignoring case, so the model needs no id; defining a term twice is refused) and `redirects.set` (an old path to a new one; the app's own rename redirects are never overwritten; loops are refused by the route). All need the owner's yes on the Allow card and are journaled with Undo and Redo.
+- The shared part moved into `infra/agent/records.rs` (the `Record` trait, `journaled`, `reverse`): a tool says how its record is addressed and the rule that a record changed since is left alone is written once. `ideas_pack` now uses it. Contracts `domains/glossary` and `domains/redirects`; the assistant's prompt names the tools.
+- Tests: two more Postgres tests (term found by name, changed, undone; redirect set, changed, undone, automatic rule refused), label and Allow-card tests. `ai-flows.mjs` adds the glossary and redirect flows (Allow, Undo, Redo; passed live on Gemini, the idea flow re-run after the refactor).
+
 ## 2026-12-20 — The assistant can add and change ideas, with Undo
 - Why: AGENT-PLAN §60 batch 2, second write tool group (T1). Ideas are additive and easy to reverse, so they are the next safe step after draft passages.
 - `ideas.add` and `ideas.update` (pack `ideas`, contract `domains/ideas/domain.json`, tier T1, need the owner's yes on the Allow card). They go through the calendar's own routes (`POST`/`PUT /admin/ideas`), are checked with the domain's own `IdeaDraft` rules before the card is shown (a request the lane would refuse never reaches the owner), and write the action journal.

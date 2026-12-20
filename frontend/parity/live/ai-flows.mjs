@@ -201,6 +201,41 @@ await step("assistant page: add an idea, Allow, then Undo", async () => {
   await owner.locator(".ag-hs").getByRole("button", { name: "Undo" }).waitFor({ timeout: 30_000 });
   if (!(await titles()).includes(title)) throw new Error("Redo did not put the idea back");
 });
+// One owner-approved change, then Undo and Redo, checked against what the site holds.
+async function allowThenUndo({ ask, allowName, present }) {
+  await owner.goto(`${BASE}/admin/assistant`);
+  await owner.locator("textarea").first().fill(ask);
+  await owner.keyboard.press("Control+Enter");
+  await owner.locator(".ag-prop").first().waitFor({ timeout: 120_000 });
+  if (await present()) throw new Error("it was made before the owner allowed it");
+  await owner.getByRole("button", { name: allowName }).click();
+  await owner.waitForFunction(() => !document.querySelector(".ag-prop"), null, { timeout: 120_000 });
+  await owner.locator(".ag-hs").first().waitFor({ timeout: 60_000 });
+  if (!(await present())) throw new Error("allowing it did not make the change");
+  await owner.locator(".ag-hs").getByRole("button", { name: "Undo" }).click();
+  await owner.locator(".ag-hs").getByRole("button", { name: "Redo" }).waitFor({ timeout: 30_000 });
+  if (await present()) throw new Error("Undo did not take it back");
+  await owner.locator(".ag-hs").getByRole("button", { name: "Redo" }).click();
+  await owner.locator(".ag-hs").getByRole("button", { name: "Undo" }).waitFor({ timeout: 30_000 });
+  if (!(await present())) throw new Error("Redo did not put it back");
+}
+await step("assistant page: define a glossary term, Allow, Undo, Redo", async () => {
+  const term = `Livelock ${Date.now() % 100000}`;
+  await allowThenUndo({
+    ask: `Add the term "${term}" to my glossary with the definition "Threads keep changing state without making progress". Use glossary.add.`,
+    allowName: "Add the term",
+    present: async () => ((await (await fetch(`${API}/api/glossary`)).json()) ?? []).some((entry) => entry.term === term),
+  });
+});
+await step("assistant page: set a redirect, Allow, Undo, Redo", async () => {
+  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  const from = `/old-notes-${Date.now() % 100000}`;
+  await allowThenUndo({
+    ask: `Redirect ${from} to /writing. Use redirects.set.`,
+    allowName: "Set the redirect",
+    present: async () => ((await (await fetch(`${API}/api/admin/redirects`, { headers: { authorization: `Bearer ${login.token}` } })).json()) ?? []).some((rule) => rule.from === from),
+  });
+});
 await step("assistant page: 9,000-character paste", async () => {
   await owner.locator("textarea").first().fill(`Check the technical claims in this text:\n\n${"A write-ahead log is appended before pages are flushed. ".repeat(170)}`);
   await owner.keyboard.press("Control+Enter");

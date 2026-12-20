@@ -26,16 +26,18 @@ use super::admin_pack;
 use super::assistant::Audience;
 use super::dir_files::DirFiles;
 use super::router_port::{LateRouter, RouterPort};
-use super::{docs_pack, ideas_pack};
+use super::{docs_pack, glossary_pack, ideas_pack, redirects_pack};
 use super::{memory_pack, site_pack};
 use crate::error::AppError;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 6] = [
+const BUILT_IN: [&str; 8] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
     include_str!("domains/ideas/domain.json"),
+    include_str!("domains/glossary/domain.json"),
+    include_str!("domains/redirects/domain.json"),
     include_str!("domains/admin/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
@@ -446,6 +448,10 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let ideas = ideas_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
+    let glossary = glossary_pack::tools(port.clone(), pool.clone())
+        .map_err(|error| config_error("tools", error))?;
+    let redirects = redirects_pack::tools(port.clone(), pool.clone())
+        .map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),
@@ -453,6 +459,8 @@ fn host_bindings(
         coded(admin, Tier::T0, &["admin"]),
         coded(docs, Tier::T1, &["admin"]),
         coded(ideas, Tier::T1, &["admin"]),
+        coded(glossary, Tier::T1, &["admin"]),
+        coded(redirects, Tier::T1, &["admin"]),
     ]
     .into_iter()
     .flatten()
@@ -545,9 +553,12 @@ mod tests {
                 "admin.find",
                 "admin.read",
                 "docs.replace_text",
+                "glossary.add",
+                "glossary.update",
                 "ideas.add",
                 "ideas.update",
                 "memory.remember",
+                "redirects.set",
                 "site.list_recent",
                 "site.search"
             ]
@@ -565,7 +576,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 8);
+        assert_eq!(registered(&admin).len(), 11);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 

@@ -29,6 +29,15 @@ describe("describeCall", () => {
     expect(described.detail).toBe("Title: Lock-free queues\nTopic: databases\nNote: ABA first");
   });
 
+  it("words a glossary term and a redirect for the Allow card", () => {
+    expect(describeCall({ id: "c5", tool: "glossary.add", args: { term: "WAL", definition: "Write-ahead log" } })).toMatchObject({
+      title: "Define a term",
+      allow: "Add the term",
+      detail: "Term: WAL\nDefinition: Write-ahead log",
+    });
+    expect(describeCall({ id: "c6", tool: "redirects.set", args: { from: "/a", to: "/b" } })).toMatchObject({ allow: "Set the redirect", detail: "From: /a\nTo: /b" });
+  });
+
   it("falls back to the tool's name for any other call", () => {
     expect(describeCall({ id: "c2", tool: "docs.delete", args: {} })).toMatchObject({ detail: "docs.delete", allow: "Allow", refuse: "Refuse" });
   });

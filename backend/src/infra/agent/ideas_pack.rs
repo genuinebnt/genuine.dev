@@ -16,6 +16,7 @@ use uuid::Uuid;
 use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::{failed, invalid};
 use super::journal;
+use super::records::{self, Record, Request};
 use super::undo::Reversal;
 use crate::domain::IdeaDraft;
 
@@ -111,33 +112,6 @@ fn saved(answer: &Value) -> Result<(String, Value), ToolError> {
     Ok((id.to_owned(), fields_of(answer)))
 }
 
-async fn journaled(
-    pool: &PgPool,
-    context: &ToolContext,
-    tool: &str,
-    id: &str,
-    before: Value,
-    after: Value,
-) -> Option<Uuid> {
-    // The change is made; a journal that cannot be written is logged, not turned into a failure the model would retry.
-    match journal::record(
-        pool,
-        context.run.0,
-        tool,
-        ("idea", id),
-        &json!({ "idea": before }),
-        &json!({ "idea": after }),
-    )
-    .await
-    {
-        Ok(entry) => Some(entry),
-        Err(error) => {
-            tracing::error!(%error, idea = id, "an assistant change could not be journaled");
-            None
-        }
-    }
-}
-
 struct Add {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
@@ -194,7 +168,9 @@ impl Tool for Add {
                 }
             }
             let (id, stored) = saved(&answer)?;
-            let entry = journaled(&self.pool, &context, ADD, &id, Value::Null, stored).await;
+            let entry =
+                records::journaled(&self.pool, &context, ADD, &Ideas, &id, Value::Null, stored)
+                    .await;
             Ok(ToolOutput::content(
                 json!({ "added": true, "id": id, "journal": entry }),
             ))
@@ -286,7 +262,9 @@ impl Tool for Update {
                 }
             }
             let (_, stored) = saved(&answer)?;
-            let entry = journaled(&self.pool, &context, UPDATE, &id, current, stored).await;
+            let entry =
+                records::journaled(&self.pool, &context, UPDATE, &Ideas, &id, current, stored)
+                    .await;
             Ok(ToolOutput::content(
                 json!({ "changed": true, "id": id, "journal": entry }),
             ))
@@ -294,52 +272,57 @@ impl Tool for Update {
     }
 }
 
-/// Puts an idea back the way a journal row says it was before the change: `after` becomes `before`. The idea must still be
-/// exactly as the change left it; one edited since is refused and left alone.
+/// Ideas as the calendar's routes address them.
+pub struct Ideas;
+
+impl Record for Ideas {
+    fn kind(&self) -> &'static str {
+        "idea"
+    }
+
+    fn fetch<'a>(
+        &'a self,
+        dispatch: &'a dyn AdminDispatch,
+        key: &'a str,
+    ) -> BoxFuture<'a, Result<Option<Value>, ToolError>> {
+        Box::pin(fetch(dispatch, key))
+    }
+
+    fn create(&self, fields: &Value) -> Request {
+        Request {
+            verb: WriteVerb::Post,
+            uri: IDEAS.to_owned(),
+            body: Some(body_of(fields)),
+        }
+    }
+
+    fn update(&self, key: &str, fields: &Value) -> Request {
+        Request {
+            verb: WriteVerb::Put,
+            uri: format!("{IDEAS}/{key}"),
+            body: Some(body_of(fields)),
+        }
+    }
+
+    fn delete(&self, key: &str) -> Request {
+        Request {
+            verb: WriteVerb::Delete,
+            uri: format!("{IDEAS}/{key}"),
+            body: None,
+        }
+    }
+
+    fn key_in(&self, answer: &Value) -> Option<String> {
+        saved(answer).ok().map(|(id, _)| id)
+    }
+}
+
+/// Puts an idea back the way a journal row says it was before the change.
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
 ) -> Result<Reversal, ToolError> {
-    let idea_of = |side: &Value| side.get("idea").cloned();
-    let (Some(now), Some(then)) = (idea_of(&entry.after), idea_of(&entry.before)) else {
-        return Ok(Reversal::Refused(
-            "this change was not written down in a way that can be taken back".to_owned(),
-        ));
-    };
-    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
-    let current = fetch(dispatch, &entry.target_id).await?;
-    let current = current.unwrap_or(Value::Null);
-    if current == then {
-        return Ok(Reversal::Reversed { target: None });
-    }
-    if current != now {
-        return Ok(Reversal::Refused(
-            "the idea was changed since, so it was left as it is. Nothing was changed".to_owned(),
-        ));
-    }
-    let id = &entry.target_id;
-    let (verb, uri, body) = match (now.is_null(), then.is_null()) {
-        (_, true) => (WriteVerb::Delete, format!("{IDEAS}/{id}"), None),
-        (true, false) => (WriteVerb::Post, IDEAS.to_owned(), Some(body_of(&then))),
-        (false, false) => (
-            WriteVerb::Put,
-            format!("{IDEAS}/{id}"),
-            Some(body_of(&then)),
-        ),
-    };
-    let (status, answer) = dispatch.write(verb, uri, body, run).await.map_err(failed)?;
-    if !(200..300).contains(&status) {
-        return Ok(Reversal::Refused(format!(
-            "the ideas lane would not take it ({status}). Nothing was changed"
-        )));
-    }
-    // Putting a removed idea back gives it a new id; the chain continues on that one.
-    let target = if now.is_null() {
-        saved(&answer).ok().map(|(id, _)| id)
-    } else {
-        None
-    };
-    Ok(Reversal::Reversed { target })
+    records::reverse(dispatch, &Ideas, entry).await
 }
 
 fn descriptor(
