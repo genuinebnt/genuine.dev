@@ -5,19 +5,22 @@ import { useEditorState } from "@tiptap/react";
 import { AI_ACTIONS } from "./FormatStrip";
 import { requestRewrite } from "./aiTasks";
 import { MAKE_BLOCK_OPTIONS, makeBlockInstruction } from "../../lib/editor/compose";
+import { caretKind } from "../../lib/editor/composeTargets";
+import { toolsFor } from "../../lib/editor/tools";
+import { runTool } from "./runTool";
 import type { EditorSession } from "./useEditorSession";
 
 const GAP = 10;
 
 /**
  * The tooltip that floats above a text selection (Agent board, "Editor · selection tooltip and block
- * composer"): Ask, the strip's four rewrites, and Make block. It only appears once the mouse is up, while
+ * composer"): Ask, the strip's four rewrites, Make block, and the Tools the registry has for what is selected (board "Editor assistant tools"). It only appears once the mouse is up, while
  * the editor has the focus, and never while the assistant already has a card open.
  */
 export function SelectionTooltip({ session, column }: { session: EditorSession; column: HTMLElement | null }) {
   const { editor, aiModel, composer } = session;
   const [dragging, setDragging] = useState(false);
-  const [mode, setMode] = useState<"bar" | "ask" | "make">("bar");
+  const [mode, setMode] = useState<"bar" | "ask" | "make" | "tools">("bar");
   const [question, setQuestion] = useState("");
   const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -28,7 +31,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
       if (!e) return null;
       const { from, to, empty } = e.state.selection;
       const inCode = e.isActive("codeBlock");
-      return empty ? null : { from, to, inCode, focused: e.isFocused };
+      return empty ? null : { from, to, inCode, focused: e.isFocused, kind: caretKind(e.state.doc, from) };
     },
   });
 
@@ -125,7 +128,32 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
           <button type="button" className={mode === "make" ? "on" : undefined} aria-haspopup="menu" aria-expanded={mode === "make"} onClick={() => setMode(mode === "make" ? "bar" : "make")}>
             Make block ▾
           </button>
+          <button type="button" className={mode === "tools" ? "on" : undefined} aria-haspopup="menu" aria-expanded={mode === "tools"} onClick={() => setMode(mode === "tools" ? "bar" : "tools")}>
+            Tools ▾
+          </button>
         </>
+      )}
+      {mode === "tools" && (
+        <div className="ag-menu mk" role="menu" aria-label="Tools for this selection">
+          {toolsFor(selection.kind, true).map((tool, index, list) => (
+            <div key={tool.id}>
+              {(index === 0 || list[index - 1].group !== tool.group) && <div className="mg">{tool.group}</div>}
+              <button
+                type="button"
+                role="menuitem"
+                className="mi"
+                onClick={() => {
+                  setMode("bar");
+                  runTool(session, tool);
+                }}
+              >
+                <i>✦</i>
+                <span>{tool.label}</span>
+                <small>{tool.hint}</small>
+              </button>
+            </div>
+          ))}
+        </div>
       )}
       {mode === "make" && (
         <div className="ag-menu mk" role="menu" aria-label="Make the selection a block">

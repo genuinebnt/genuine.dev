@@ -8,6 +8,7 @@ import { AiTab } from "./AiTab";
 import { BlockTab } from "./BlockTab";
 import { DocumentTab } from "./DocumentTab";
 import { PanelGrip } from "./PanelGrip";
+import { ToolsTab } from "./ToolsTab";
 import type { EditorSession } from "./useEditorSession";
 
 const TABS: { id: RightTab; label: string }[] = [
@@ -15,6 +16,7 @@ const TABS: { id: RightTab; label: string }[] = [
   { id: "document", label: "Document" },
   { id: "checks", label: "Checks" },
   { id: "ai", label: "✦ AI" },
+  { id: "tools", label: "Tools" },
 ];
 
 const SEVERITY_CLASS: Record<Check["severity"], string> = { error: "e", warning: "w", note: "i" };
@@ -79,7 +81,7 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
   );
 }
 
-/** The right panel: Block, Document, Checks and AI, one at a time (Editor board, right pane). */
+/** The right panel: Block, Document, Checks, AI and Tools, one at a time (Editor board, right pane). */
 export function RightPanel({ session, width, onResize, onResizing, onCheckAction }: { session: EditorSession; width: number; onResize: (side: "left" | "right", width: number | null, final?: boolean) => void; onResizing: (on: boolean) => void; onCheckAction: (check: Check) => void }) {
   const { layout, dispatchLayout, checks } = session;
   const problems = checks.length;
@@ -89,7 +91,8 @@ export function RightPanel({ session, width, onResize, onResizing, onCheckAction
         <div className="tabs" role="tablist" style={{ padding: "0 14px", gap: 14 }}>
           {TABS.map((tab) => {
             const on = layout.right === tab.id;
-            const colour = tab.id === "ai" ? "var(--vio)" : "var(--acc)";
+            const violet = tab.id === "ai" || tab.id === "tools";
+            const colour = violet ? "var(--vio)" : "var(--acc)";
             return (
               <button
                 key={tab.id}
@@ -97,7 +100,7 @@ export function RightPanel({ session, width, onResize, onResizing, onCheckAction
                 role="tab"
                 aria-selected={on}
                 className={on ? "on" : ""}
-                style={{ color: tab.id === "ai" ? "var(--vio)" : undefined, borderColor: on ? colour : undefined }}
+                style={{ color: violet ? "var(--vio)" : undefined, borderColor: on ? colour : undefined }}
                 onClick={() => dispatchLayout({ type: "openRight", tab: tab.id })}
               >
                 {tab.label}
@@ -115,6 +118,7 @@ export function RightPanel({ session, width, onResize, onResizing, onCheckAction
           {layout.right === "document" && <DocumentTab session={session} />}
           {layout.right === "checks" && <ChecksTab session={session} onAction={onCheckAction} />}
           {layout.right === "ai" && <AiTab session={session} />}
+          {layout.right === "tools" && <ToolsTab session={session} />}
         </div>
       </div>
       {layout.rightOpen && <PanelGrip side="right" width={width} onResize={onResize} onResizing={onResizing} />}

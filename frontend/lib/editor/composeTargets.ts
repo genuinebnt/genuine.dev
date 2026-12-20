@@ -4,7 +4,7 @@
  * block is replaced whole) are tested without an editor.
  */
 import type { Node } from "@tiptap/pm/model";
-import type { CaretKind } from "./compose";
+import type { CaretKind } from "./tools";
 import type { ComposeTarget } from "../../components/editor/useComposer";
 
 const LISTS = new Set(["bulletList", "orderedList", "taskList"]);

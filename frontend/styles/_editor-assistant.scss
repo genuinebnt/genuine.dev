@@ -106,3 +106,28 @@
 .ag-serp .t{font-size:16px;font-weight:600;color:var(--acc);overflow-wrap:anywhere}
 .ag-serp .d{font-size:12.5px;line-height:1.5;color:var(--mut);overflow-wrap:anywhere}
 .ag-meta-note{display:flex;align-items:center;gap:8px}
+
+// The Tools tab (board "Editor assistant tools", "one list of tools"): the registry as a searchable list.
+.ed-ws .ed-tools {
+  display: grid; gap: 8px;
+  .cap { margin: 0; }
+}
+.ed-ws .ed-tools-find {
+  display: flex; align-items: center; gap: 8px; height: 34px; padding-inline: 10px; border: 1px solid var(--line2); border-radius: 9px; background: var(--bg); color: var(--dim);
+  &:focus-within { border-color: var(--vio); }
+  input { flex: 1; min-width: 0; border: 0; background: none; font: 400 13px var(--sans); color: var(--fg); outline: 0; }
+}
+.ed-ws .ed-tools-group { margin-block-start: 4px; font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+.ed-ws .ed-tool {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 10px;
+  background: var(--bg); text-align: start; cursor: pointer; color: inherit;
+  &:hover:not(:disabled) { border-color: color-mix(in oklab, var(--vio) 45%, var(--line2)); }
+  &:disabled { cursor: not-allowed; }
+  &.off { opacity: 0.5; }
+  i {
+    width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line2); font: 700 12px var(--mono); font-style: normal; color: var(--c, var(--mut));
+  }
+  b { display: block; font-size: 13px; color: var(--fg); font-weight: 600; }
+  small { display: block; font-size: 11.5px; line-height: 1.4; color: var(--dim); }
+  em { font: 500 10.5px var(--mono); font-style: normal; color: var(--dim); }
+}

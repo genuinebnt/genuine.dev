@@ -35,8 +35,8 @@ describe("composeActionsFor", () => {
   });
 
   it("offers drafting on an empty line and an outline under a heading", () => {
-    expect(composeActionsFor("empty").map((a) => a.id)).toContain("draft");
-    expect(composeActionsFor("heading").map((a) => a.id)).toContain("outline");
+    expect(composeActionsFor("empty").map((a) => a.id)).toContain("draft-section");
+    expect(composeActionsFor("heading").map((a) => a.id)).toContain("outline-under");
   });
 
   it("only names directives that exist", () => {
