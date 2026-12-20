@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: Undo run and Undo to here
+- Why: AGENT-PLAN §56 grouping, board section 34. A run with several changes can be taken back in one press.
+- The "What changed" list shows **Undo run** when two or more changes are in effect, **Undo to here** on every change but the newest, and Undo or Redo as before. Changes are taken back newest first through the same one-change route, so every server check still applies; one that was edited since is left alone and named with its reason, and the rest still go (`undoMany`, `undoSummary` in `lib/agent/journal.ts`).
+- Live run on Gemini: a run that sets the writing goal and adds a dictionary word, then Undo run restores both.
+- Not built: retention and compaction, a page of its own, an undo that spans several runs.
+
 ## 2026-12-20 — Assistant: site settings and the writing checker (tier T2)
 - Why: AGENT-PLAN §60 batch 2 / P4, the preference tools. Each one is behind the Allow card and Undo puts the setting back.
 - `settings.set_theme`, `set_fonts`, `set_layout`, `set_navigation`, `set_profile`, `set_featured`, `set_topic` and `set_writing_goal` (`infra/agent/settings_pack.rs`): a table of settings, one recipe. The tool reads the value as the site serves it, lays only the fields sent over it (objects merge, a field the setting does not have is refused, not dropped), checks the result with the setting's own validation before the Allow card, writes the whole value through the setting's route, and journals the whole value before and after. A topic is found by its key and changed or added.

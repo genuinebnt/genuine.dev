@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changesOf, type JournalEntry } from "./journal";
+import { undoMany, undoSummary, changesOf, type JournalEntry } from "./journal";
 
 function row(id: string, parent: string | null, before: string, after: string, state: "applied" | "undone" = "applied"): JournalEntry {
   return {
@@ -145,5 +145,19 @@ describe("changesOf", () => {
       "Made the draft d0 from an idea",
       "Started the series inside from a template (3 drafts)",
     ]);
+  });
+
+  it("undoes a run newest first, leaves alone what was edited since and says so", async () => {
+    const changes = changesOf([row("a", null, "one", "uno"), row("b", null, "two", "dos"), row("c", null, "three", "tres")]);
+    const order: string[] = [];
+    const { done, skipped } = await undoMany(changes, async (head) => {
+      order.push(head);
+      if (head === "b") throw new Error("You edited this passage since.");
+    });
+    expect(order).toEqual(["c", "b", "a"]);
+    expect(done.map((change) => change.head)).toEqual(["c", "a"]);
+    expect(skipped.map((entry) => entry.change.head)).toEqual(["b"]);
+    expect(undoSummary(done, skipped)).toBe("Undid 2 of 3 changes. “Changed “two” to “dos”” was left alone: You edited this passage since.");
+    expect(undoSummary(done, [])).toBe("Undid 2 changes.");
   });
 });

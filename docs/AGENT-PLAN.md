@@ -2225,7 +2225,7 @@ Live regions are polite for status and assertive only for failures that need you
 - [ ] P1 Message catalogue type, the first entries and the three-part test; toast, inline, banner components on the `k-*` kit
 - [ ] P1 Worker lease, drain on deploy, `interrupted` state and auto-resume (max 3); test: kill the API mid-step, restart, the step is not repeated
 - [ ] P1 Retry policy per layer, circuit breaker, "same failure three times" stop; tests for what is never retried
-- [ ] (partial 2026-12-20: a "What changed" list under each answer with Undo and Redo per change; NOT yet Undo run, Undo to here, Undo what applies, retention, a page of its own) P2 What-changed panel (journal UI), Undo to here, Undo what applies, retention setting and compaction
+- [ ] (partial 2026-12-20: a "What changed" list under each answer with Undo and Redo per change, **Undo run** and **Undo to here** (newest first, each change that was edited since is left alone and named, the rest still go); NOT yet retention, a page of its own, an Undo that spans several runs) P2 What-changed panel (journal UI), Undo to here, Undo what applies, retention setting and compaction
 - [ ] P2 Notification routing, inbox item per run updated in place, quiet hours, live-region rules
 - [ ] P2 Context provider and "Ask the assistant" entry on posts list, calendar, ideas and series, comments, media
 - [ ] P3 Journal for non-document targets (metadata, settings previews are never changed by the assistant, calendar slots you confirmed)
