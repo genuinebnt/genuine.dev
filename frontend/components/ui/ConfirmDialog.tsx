@@ -11,6 +11,8 @@ export interface ConfirmRequest {
   confirmLabel: string;
   /** Styles the confirm button as destructive. */
   danger?: boolean;
+  /** The button that stays put; name what you keep doing ("Keep editing") when "Cancel" would be vague. */
+  cancelLabel?: string;
 }
 
 type Ask = (request: ConfirmRequest) => Promise<boolean>;
@@ -81,7 +83,7 @@ function ConfirmDialog({ request, onAnswer }: { request: ConfirmRequest; onAnswe
         )}
         <div className="mf">
           <button ref={cancelRef} type="button" className="k-btn sm" onClick={() => onAnswer(false)}>
-            Cancel
+            {request.cancelLabel ?? "Cancel"}
           </button>
           <button type="button" className={`k-btn sm ${request.danger ? "bad" : "go"}`} onClick={() => onAnswer(true)}>
             {request.confirmLabel}
