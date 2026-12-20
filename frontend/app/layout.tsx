@@ -6,6 +6,7 @@ import { ConfirmProvider } from "@/components/ui/ConfirmDialog";
 import AppChrome from "../components/AppChrome";
 import Footer from "../components/footer/Footer";
 import PaletteLauncher from "../components/search/PaletteLauncher";
+import FontStylesheet from "../components/FontStylesheet";
 import ThemeBootScript from "../components/ThemeBootScript";
 import { textDirection } from "../lib/direction";
 import {
@@ -106,9 +107,7 @@ export default async function RootLayout({
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {fontsQuery && (
-          <link href={`https://fonts.googleapis.com/css2?${fontsQuery}&display=swap`} rel="stylesheet" />
-        )}
+        {fontsQuery && <FontStylesheet href={`https://fonts.googleapis.com/css2?${fontsQuery}&display=swap`} />}
         {/* Topic colours as `--t-<key>`, so server-rendered markup is coloured on first paint. */}
         <style dangerouslySetInnerHTML={{ __html: topicsCss(topics) }} />
       </head>
