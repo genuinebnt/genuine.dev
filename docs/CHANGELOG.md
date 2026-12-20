@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — CI: a test that hung master's backend job now waits for the owner's card
+- Why: master's `cargo test --workspace` ran for 40+ minutes on every push (about 4 of 5 runs, also locally): `a_tool_that_asks_only_when_tainted_runs_at_once_until_the_run_has_read_outside_text` queued the owner's answer for call `c2` before `c2` existed, so the run dropped it and then waited for it forever.
+- The test now releases the answer only once the run has asked the owner (`OwnerAnswersWhenAsked`, `AskedSink`), as a person tapping Allow on a visible card would. No product code changed.
+
 ## 2026-12-20 — CI: the Rust advisories job passes again, so master can deploy
 - Why: the repo went public and Actions started jobs for the first time since the billing block; the `Rust advisories` job failed on 20 findings and the deploy job needs it, so nothing shipped.
 - Lockfile bumps to patched versions: lettre 0.11.26 (SMTP and header injection), ammonia 4.2.6 (mutation XSS), serde_json 1.0.157, plus serde and pin-project-lite (yanked releases). Our own `zip` dependency moved 8 to 9 (epub export only writes, API unchanged).
