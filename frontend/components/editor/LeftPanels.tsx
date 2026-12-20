@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
 import { Typeahead } from "../ui/Typeahead";
+import EmptyState from "../ui/EmptyState";
+import { Bar } from "../ui/Skeleton";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { diffLines } from "diff";
 import { adminRevision, adminRevisions } from "../../lib/admin/client";
@@ -17,6 +19,7 @@ import type { EditorSession } from "./useEditorSession";
 import { ReaderNotes } from "./ReaderNotes";
 import { useFold } from "./Fold";
 import { PanelGrip } from "./PanelGrip";
+import { PanelHeader } from "./PanelHeader";
 import { useNow } from "./WorkspaceChrome";
 
 function since(iso: string | null, now: number): string {
@@ -187,7 +190,7 @@ function Outline({ session }: { session: EditorSession }) {
       return { entries, current: currentEntry(entries, e.state.selection.from)?.pos ?? -1 };
     },
   });
-  if (!outline || outline.entries.length === 0) return <p className="cap">The outline fills in as you write.</p>;
+  if (!outline || outline.entries.length === 0) return <EmptyState title="No headings yet" text="Type ## to add one." />;
   return (
     <div className="tree" onKeyDown={walkTree}>
       {outline.entries.map((entry) => (
@@ -288,23 +291,43 @@ function wordDelta(before: string, after: string): string {
 }
 
 /** History: the server's revisions, newest first, each comparable with now and restorable. */
-function History({ session, revisions, onCompare }: { session: EditorSession; revisions: RevisionItem[] | null; onCompare: (revision: RevisionDetail, label: string) => void }) {
+function History({ session, history, onCompare }: { session: EditorSession; history: RevisionsState; onCompare: (revision: RevisionDetail, label: string) => void }) {
   const { initial, save, markdown } = session;
-  const [selected, setSelected] = useState<{ id: string; detail: RevisionDetail | null } | null>(null);
+  const [selected, setSelected] = useState<{ id: string; detail: RevisionDetail | null; failed?: boolean } | null>(null);
 
   useEffect(() => {
-    if (!selected || selected.detail || !initial.slug) return;
+    if (!selected || selected.detail || selected.failed || !initial.slug) return;
     let cancelled = false;
     adminRevision(initial.slug, selected.id)
       .then((detail) => !cancelled && setSelected((current) => (current?.id === detail.id ? { id: detail.id, detail } : current)))
-      .catch(() => {});
+      .catch(() => !cancelled && setSelected((current) => (current?.id === selected.id ? { id: selected.id, detail: null, failed: true } : current)));
     return () => {
       cancelled = true;
     };
   }, [selected, initial.slug]);
 
-  if (!initial.slug) return <p className="cap">Save the document once to start its history.</p>;
-  if (revisions === null) return <p className="cap">Loading…</p>;
+  const { revisions } = history;
+  if (!initial.slug) return <EmptyState title="No history yet" text="Save the document once to start its history." />;
+  if (history.failed)
+    return (
+      <EmptyState
+        title="History didn't load"
+        text="The versions couldn't be fetched. Your document is unaffected."
+        action={
+          <button type="button" className="k-btn xs" onClick={history.retry}>
+            Try again
+          </button>
+        }
+      />
+    );
+  if (revisions === null)
+    return (
+      <div className="ed-hsk" role="status" aria-label="Loading history">
+        {[90, 70, 80, 60].map((width, index) => (
+          <Bar key={width} width={`${width}%`} height={12} delay={index * 80} />
+        ))}
+      </div>
+    );
   const live = session.fields.status === "published";
 
   const diff = selected?.detail ? diffLines(selected.detail.body_markdown, markdown()).filter((part) => part.added || part.removed) : [];
@@ -338,8 +361,19 @@ function History({ session, revisions, onCompare }: { session: EditorSession; re
             <small>{selected?.id === revision.id && selected.detail ? wordDelta(selected.detail.body_markdown, markdown()) : ""}</small>
           </button>
         ))}
-        {revisions.length === 0 && <p className="cap">No versions yet: the next save makes the first.</p>}
+        {revisions.length === 0 && <EmptyState title="No versions yet" text="The next save makes the first." />}
       </div>
+      {selected?.failed && (
+        <EmptyState
+          title="That version didn't load"
+          text="Pick it again to try once more."
+          action={
+            <button type="button" className="k-btn xs" onClick={() => setSelected({ id: selected.id, detail: null })}>
+              Try again
+            </button>
+          }
+        />
+      )}
       {selected?.detail && (
         <>
           <div className="diff" style={{ marginTop: 10 }}>
@@ -374,24 +408,19 @@ type ResizeHandler = (side: "left" | "right", width: number | null, final?: bool
 const TITLES = { files: "Explorer", outline: "Outline", find: "Find", history: "History" } as const;
 
 /** The left panel: Explorer, Outline, Find or History, per the activity bar. */
-export function LeftPanel({ session, width, onResize, onResizing, revisions, onCompare }: { session: EditorSession; width: number; onResize: ResizeHandler; onResizing: (on: boolean) => void; revisions: RevisionItem[] | null; onCompare: (revision: RevisionDetail, label: string) => void }) {
-  const { layout, dispatchLayout } = session;
+export function LeftPanel({ session, width, onResize, onResizing, history, onCompare }: { session: EditorSession; width: number; onResize: ResizeHandler; onResizing: (on: boolean) => void; history: RevisionsState; onCompare: (revision: RevisionDetail, label: string) => void }) {
+  const { layout } = session;
   return (
     <section className={`pane l${layout.leftOpen ? "" : " gone"}`} style={{ "--pw": `${width}px` } as CSSProperties} aria-hidden={!layout.leftOpen}>
       <div className="inner">
-        <div className="tabs" style={{ justifyContent: "space-between" }}>
-          <span className="lab" style={{ alignSelf: "center" }}>
-            {TITLES[layout.left]}
-          </span>
-          <button type="button" onClick={() => dispatchLayout({ type: "toggleLeft" })} aria-label="Collapse panel">
-            «
-          </button>
-        </div>
-        <div className="pbody" style={{ padding: 10 }}>
+        <PanelHeader session={session} side="left">
+          <span className="lab">{TITLES[layout.left]}</span>
+        </PanelHeader>
+        <div className="pbody">
           {layout.left === "files" && <Explorer session={session} />}
           {layout.left === "outline" && <Outline session={session} />}
           {layout.left === "find" && <Find session={session} />}
-          {layout.left === "history" && <History session={session} revisions={revisions} onCompare={onCompare} />}
+          {layout.left === "history" && <History session={session} history={history} onCompare={onCompare} />}
         </div>
       </div>
       {layout.leftOpen && <PanelGrip side="left" width={width} onResize={onResize} onResizing={onResizing} />}
@@ -399,19 +428,33 @@ export function LeftPanel({ session, width, onResize, onResizing, revisions, onC
   );
 }
 
+/** The document's versions: the list once it arrived (null while it loads), whether the last fetch failed, and a way to ask again. */
+export type RevisionsState = { revisions: RevisionItem[] | null; failed: boolean; retry: () => void };
+
 /** The document's revisions, reloaded after every save. */
-export function useRevisions(session: EditorSession): RevisionItem[] | null {
+export function useRevisions(session: EditorSession): RevisionsState {
   const { initial, historyVersion } = session;
   const [revisions, setRevisions] = useState<RevisionItem[] | null>(initial.slug ? null : []);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!initial.slug) return;
     let cancelled = false;
     adminRevisions(initial.slug)
-      .then((list) => !cancelled && setRevisions(list))
-      .catch(() => !cancelled && setRevisions([]));
+      .then((list) => {
+        if (cancelled) return;
+        setRevisions(list);
+        setFailed(false);
+      })
+      .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
-  }, [initial.slug, historyVersion]);
-  return revisions;
+  }, [initial.slug, historyVersion, attempt]);
+  const retry = useCallback(() => {
+    setFailed(false);
+    setRevisions(null);
+    setAttempt((count) => count + 1);
+  }, []);
+  return { revisions, failed, retry };
 }

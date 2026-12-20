@@ -25,6 +25,7 @@ export type LayoutAction =
   | { type: "toggleLeft" }
   | { type: "toggleRight" }
   | { type: "toggleZen" }
+  | { type: "closePanels" }
   | { type: "activity"; panel: LeftPanel }
   | { type: "openLeft"; panel: LeftPanel }
   | { type: "openRight"; tab: RightTab }
@@ -56,6 +57,8 @@ export function layoutReducer(layout: Layout, action: LayoutAction): Layout {
       const open = isZen(layout);
       return { ...layout, leftOpen: open, rightOpen: open };
     }
+    case "closePanels":
+      return { ...layout, leftOpen: false, rightOpen: false };
     case "activity":
       return layout.leftOpen && layout.left === action.panel
         ? { ...layout, leftOpen: false }
@@ -70,7 +73,8 @@ export function layoutReducer(layout: Layout, action: LayoutAction): Layout {
 }
 
 const LEFT_PANELS: readonly LeftPanel[] = ["files", "outline", "find", "history"];
-const RIGHT_TABS: readonly RightTab[] = ["block", "document", "checks", "ai", "tools"];
+/** The right panel's tabs in the order of their keys, ⌘⌥1 to ⌘⌥5. */
+export const RIGHT_TABS: readonly RightTab[] = ["block", "document", "checks", "ai", "tools"];
 
 /** Reads a stored layout back, field by field, so a stale or hand-edited value can't break
  *  the editor: anything unrecognised falls back to the default for that field. */
@@ -96,8 +100,8 @@ export function parseLayout(raw: string | null): Layout {
 
 export const LAYOUT_STORAGE_KEY = "editor-layout";
 
-/** Matches the stylesheet's breakpoint (`_editor.scss`) below which the panels slide over the canvas. */
-export const NARROW_LAYOUT_QUERY = "(max-width: 900px)";
+/** Matches the stylesheet's breakpoint (`_editor.scss`) below which the panels float over the page instead of pushing it (Refresh30, M316). */
+export const NARROW_LAYOUT_QUERY = "(max-width: 1200px)";
 
 /** The layout a session opens with: the stored one, except that on a narrow screen, where an
  *  open panel covers the canvas, both panels start closed so the document is what you see first. */
