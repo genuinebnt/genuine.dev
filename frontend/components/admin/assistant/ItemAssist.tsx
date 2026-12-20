@@ -41,16 +41,23 @@ function Working({ item }: { item: ItemRef }) {
   }, [job]);
   if (!job) return null;
   const done = share(job);
-  const small = job.total !== null && job.total > 0 && job.total <= 99;
   return (
     <div className="ag-ia-strip" role="status" aria-label={`The assistant is working on this: ${job.title}`}>
-      <AgentMark state="working" step={small ? (job.done ?? 0) : 0} steps={small ? (job.total ?? 0) : 0} />
-      <span className="t">{job.note ?? job.title}</span>
-      <small>{progressText(job)}</small>
-      <button type="button" className="k-btn xs" onClick={() => void cancelRun(job.run).finally(refreshJobs)}>
-        Stop
-      </button>
-      {done !== null && <i className="bar" style={{ "--w": done } as CSSProperties} />}
+      <div className="top">
+        <AgentMark state={job.paused ? "idle" : "thinking"} />
+        <span className="t">{job.note ?? job.title}</span>
+        <button type="button" className="k-btn xs" onClick={() => void cancelRun(job.run).finally(refreshJobs)}>
+          Stop
+        </button>
+      </div>
+      <div className="prog">
+        {done !== null && (
+          <span className="track" aria-hidden="true">
+            <i style={{ "--w": done } as CSSProperties} />
+          </span>
+        )}
+        <small>{progressText(job)}</small>
+      </div>
     </div>
   );
 }
