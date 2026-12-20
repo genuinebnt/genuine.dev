@@ -52,6 +52,12 @@ describe("describeCall", () => {
     expect(describeCall({ id: "c10", tool: "series.set_parts", args: { series: "alpha", parts: ["a2", "a1"] } })).toMatchObject({ allow: "Set the parts", detail: "Series: alpha\nParts, in order: a2, a1" });
   });
 
+  it("words a change note, a social card and a review link for the Allow card", () => {
+    expect(describeCall({ id: "c11", tool: "docs.add_change_note", args: { slug: "wal", note: "Added checkpoints" } })).toMatchObject({ allow: "Add the note", detail: "Post: wal\nReaders will see: Added checkpoints" });
+    expect(describeCall({ id: "c12", tool: "docs.set_social", args: { slug: "wal", layout: "quote", quote: "Log first" } })).toMatchObject({ allow: "Set the card", detail: "Post: wal\nLayout: quote\nQuote: Log first" });
+    expect(describeCall({ id: "c13", tool: "reviews.create_link", args: { slug: "wal", access: "read", expires: "1d" } })).toMatchObject({ allow: "Open the link", detail: "Draft: wal\nReviewers can: read\nOpen for: 1d" });
+  });
+
   it("falls back to the tool's name for any other call", () => {
     expect(describeCall({ id: "c2", tool: "docs.delete", args: {} })).toMatchObject({ detail: "docs.delete", allow: "Allow", refuse: "Refuse" });
   });

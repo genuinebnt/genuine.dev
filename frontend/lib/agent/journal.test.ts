@@ -101,4 +101,17 @@ describe("changesOf", () => {
       "Changed the parts of the series alpha (1 post moved)",
     ]);
   });
+
+  it("describes a change note, a social card and a review link", () => {
+    const base = row("a", null, "", "");
+    const note = { ...base, tool: "docs.add_change_note", before: { change_note: null }, after: { change_note: { slug: "wal", note: "Added checkpoints", date: "2026-12-20" } } };
+    const card = { ...base, id: "b", tool: "docs.set_social", target_id: "wal", before: { social: { layout: "title" } }, after: { social: { layout: "quote", quote: "x" } } };
+    const link = { ...base, id: "c", tool: "reviews.create_link", before: { link: null }, after: { link: { slug: "wal", access: "read", expires: "1d" } } };
+    expect(changesOf([note, card, link]).every((change) => change.canUndo)).toBe(true);
+    expect(changesOf([note, card, link]).map((change) => change.label)).toEqual([
+      "Added the change note “Added checkpoints” to wal",
+      "Set the social card of wal to the quote layout",
+      "Opened a read link to wal for 1d",
+    ]);
+  });
 });

@@ -26,12 +26,15 @@ use super::admin_pack;
 use super::assistant::Audience;
 use super::dir_files::DirFiles;
 use super::router_port::{LateRouter, RouterPort};
-use super::{docs_pack, glossary_pack, ideas_pack, redirects_pack, series_pack, tags_pack};
+use super::{
+    docs_pack, glossary_pack, ideas_pack, notes_pack, redirects_pack, reviews_pack, series_pack,
+    social_pack, tags_pack,
+};
 use super::{memory_pack, site_pack};
 use crate::error::AppError;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 10] = [
+const BUILT_IN: [&str; 11] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -40,6 +43,7 @@ const BUILT_IN: [&str; 10] = [
     include_str!("domains/redirects/domain.json"),
     include_str!("domains/tags/domain.json"),
     include_str!("domains/series/domain.json"),
+    include_str!("domains/reviews/domain.json"),
     include_str!("domains/admin/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
@@ -446,7 +450,17 @@ fn host_bindings(
     };
     let site = site_pack::tools(pool).map_err(|error| config_error("tools", error))?;
     let memory = memory_pack::tools(pool).map_err(|error| config_error("tools", error))?;
-    let docs = docs_pack::tools(port.clone(), pool.clone())
+    let mut docs = docs_pack::tools(port.clone(), pool.clone())
+        .map_err(|error| config_error("tools", error))?;
+    docs.extend(
+        notes_pack::tools(port.clone(), pool.clone())
+            .map_err(|error| config_error("tools", error))?,
+    );
+    docs.extend(
+        social_pack::tools(port.clone(), pool.clone())
+            .map_err(|error| config_error("tools", error))?,
+    );
+    let reviews = reviews_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
     let ideas = ideas_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
@@ -469,6 +483,7 @@ fn host_bindings(
         coded(redirects, Tier::T1, &["admin"]),
         coded(tags, Tier::T1, &["admin"]),
         coded(series, Tier::T1, &["admin"]),
+        coded(reviews, Tier::T1, &["admin"]),
     ]
     .into_iter()
     .flatten()
@@ -560,13 +575,16 @@ mod tests {
             [
                 "admin.find",
                 "admin.read",
+                "docs.add_change_note",
                 "docs.replace_text",
+                "docs.set_social",
                 "glossary.add",
                 "glossary.update",
                 "ideas.add",
                 "ideas.update",
                 "memory.remember",
                 "redirects.set",
+                "reviews.create_link",
                 "series.create",
                 "series.set_parts",
                 "series.update",
@@ -589,7 +607,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 16);
+        assert_eq!(registered(&admin).len(), 19);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 

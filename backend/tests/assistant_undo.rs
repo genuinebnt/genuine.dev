@@ -15,7 +15,8 @@ use genuine_dev::infra::agent::admin_pack::{AdminDispatch, WriteVerb};
 use genuine_dev::infra::agent::journal;
 use genuine_dev::infra::agent::undo::{Undo, undo};
 use genuine_dev::infra::agent::{
-    docs_pack, glossary_pack, ideas_pack, redirects_pack, series_pack, tags_pack,
+    docs_pack, glossary_pack, ideas_pack, notes_pack, redirects_pack, reviews_pack, series_pack,
+    social_pack, tags_pack,
 };
 use genuine_dev::infra::repo::PgContentOrderingRepository;
 use genuine_dev::infra::restored::Restored;
@@ -1121,5 +1122,260 @@ async fn moving_posts_between_series_is_taken_back_with_every_position_and_label
         placement_of(&pool, "a2").await.0,
         Some("beta".into()),
         "nothing was put back"
+    );
+}
+
+/// One published post `wal` with change notes, a social card and review links, kept in memory the way the routes answer.
+#[derive(Default)]
+struct Post {
+    status: Mutex<&'static str>,
+    notes: Mutex<Vec<(String, String)>>,
+    social: Mutex<Option<Value>>,
+    links: Mutex<Vec<(String, Value)>>,
+    next: Mutex<u32>,
+}
+
+impl Post {
+    fn published() -> Arc<Self> {
+        let post = Self::default();
+        *post.status.lock().expect("lock") = "published";
+        Arc::new(post)
+    }
+
+    fn fresh_id(&self, prefix: &str) -> String {
+        let mut next = self.next.lock().expect("lock");
+        *next += 1;
+        format!("{prefix}{next}")
+    }
+}
+
+impl AdminDispatch for Post {
+    fn get(&self, uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        Box::pin(async move {
+            Ok(match uri.as_str() {
+                "/api/admin/docs/wal" => {
+                    let metadata = match self.social.lock().expect("lock").clone() {
+                        Some(card) => json!({ "social": card }),
+                        None => json!({}),
+                    };
+                    (200, json!({ "slug": "wal", "status": *self.status.lock().expect("lock"), "metadata": metadata }))
+                }
+                "/api/admin/docs/wal/changes" => (
+                    200,
+                    Value::Array(self.notes.lock().expect("lock").iter().map(|(id, note)| json!({ "id": id, "note": note })).collect()),
+                ),
+                "/api/admin/docs/wal/review-links" => (
+                    200,
+                    Value::Array(
+                        self.links
+                            .lock()
+                            .expect("lock")
+                            .iter()
+                            .map(|(token, link)| json!({ "token": token, "state": link["state"], "access": link["access"] }))
+                            .collect(),
+                    ),
+                ),
+                other => (404, json!({ "error": format!("no {other}") })),
+            })
+        })
+    }
+
+    fn write(
+        &self,
+        verb: WriteVerb,
+        uri: String,
+        request: Option<Value>,
+        _run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        Box::pin(async move {
+            let body = request.unwrap_or_default();
+            Ok(match (verb, uri.as_str()) {
+                (WriteVerb::Post, "/api/admin/docs/wal/changes") => {
+                    let id = self.fresh_id("note-");
+                    self.notes
+                        .lock()
+                        .expect("lock")
+                        .push((id.clone(), body["note"].as_str().unwrap_or("").to_owned()));
+                    (
+                        200,
+                        json!({ "id": id, "date": "2026-12-20", "note": body["note"] }),
+                    )
+                }
+                (WriteVerb::Delete, path) if path.starts_with("/api/admin/docs/wal/changes/") => {
+                    let id = path.rsplit('/').next().unwrap_or("");
+                    self.notes
+                        .lock()
+                        .expect("lock")
+                        .retain(|(note, _)| note != id);
+                    (204, Value::Null)
+                }
+                (WriteVerb::Put, "/api/admin/docs/wal/social") => {
+                    *self.social.lock().expect("lock") = Some(body.clone());
+                    (200, body)
+                }
+                (WriteVerb::Post, "/api/admin/docs/wal/review-links") => {
+                    let token = self.fresh_id("tok-");
+                    self.links.lock().expect("lock").push((
+                        token.clone(),
+                        json!({ "state": "open", "access": body["access"] }),
+                    ));
+                    (
+                        200,
+                        json!({ "token": token, "state": "open", "access": body["access"], "expires_at": "2026-12-27T00:00:00Z" }),
+                    )
+                }
+                (WriteVerb::Delete, path) if path.starts_with("/api/admin/review-links/") => {
+                    let token = path.rsplit('/').next().unwrap_or("");
+                    for (id, link) in self.links.lock().expect("lock").iter_mut() {
+                        if id == token {
+                            link["state"] = json!("revoked");
+                        }
+                    }
+                    (204, Value::Null)
+                }
+                (_, other) => (404, json!({ "error": format!("no {other}") })),
+            })
+        })
+    }
+}
+
+#[tokio::test]
+async fn a_change_note_is_removed_by_undo_added_again_by_redo_and_a_draft_never_gets_one() {
+    let (pool, _keep) = fresh_database().await;
+    let post = Post::published();
+    let run = Uuid::now_v7();
+    let tools = notes_pack::tools(post.clone(), pool.clone()).expect("tools");
+
+    tools[0]
+        .call(
+            ctx(run),
+            json!({ "slug": "wal", "note": "Added a section on checkpoints" }),
+        )
+        .await
+        .expect("added");
+    assert_eq!(post.notes.lock().expect("lock").len(), 1);
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(inverse) = undo(&*post, &pool, &entries[0]).await.expect("undo") else {
+        panic!("the note comes off");
+    };
+    assert!(post.notes.lock().expect("lock").is_empty());
+    let Undo::Done(again) = undo(&*post, &pool, &inverse).await.expect("redo") else {
+        panic!("the note goes on again");
+    };
+    assert_eq!(post.notes.lock().expect("lock").len(), 1);
+    assert_ne!(
+        again.target_id, entries[0].target_id,
+        "a new note has a new id, and the chain follows it"
+    );
+    let Undo::Done(_) = undo(&*post, &pool, &again).await.expect("undo again") else {
+        panic!("and comes off once more");
+    };
+    assert!(post.notes.lock().expect("lock").is_empty());
+
+    *post.status.lock().expect("lock") = "draft";
+    assert!(
+        tools[0]
+            .preflight(&json!({ "slug": "wal", "note": "x" }))
+            .await
+            .is_err(),
+        "a draft has no readers to tell"
+    );
+}
+
+#[tokio::test]
+async fn a_social_card_is_set_and_taken_back_to_the_default_and_never_over_a_later_change() {
+    let (pool, _keep) = fresh_database().await;
+    let post = Post::published();
+    let run = Uuid::now_v7();
+    let tools = social_pack::tools(post.clone(), pool.clone()).expect("tools");
+
+    assert!(
+        tools[0]
+            .preflight(&json!({ "slug": "wal", "layout": "quote" }))
+            .await
+            .is_err(),
+        "the quote layout needs a line to quote"
+    );
+    assert!(
+        tools[0]
+            .preflight(&json!({ "slug": "wal", "layout": "title" }))
+            .await
+            .is_err(),
+        "the default card is already there"
+    );
+    tools[0]
+        .call(
+            ctx(run),
+            json!({ "slug": "wal", "layout": "quote", "quote": "Log first, pages later" }),
+        )
+        .await
+        .expect("set");
+    tools[0]
+        .call(
+            ctx(run),
+            json!({ "slug": "wal", "title": "How the WAL works" }),
+        )
+        .await
+        .expect("title");
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    assert_eq!(entries.len(), 2);
+
+    let Undo::Done(_) = undo(&*post, &pool, &entries[1]).await.expect("undo") else {
+        panic!("the title comes off");
+    };
+    let card = post.social.lock().expect("lock").clone().expect("card");
+    assert_eq!(card["layout"], "quote");
+    assert!(card.get("title").is_none());
+    // The owner changes the card by hand: undoing the first change must not overwrite that.
+    *post.social.lock().expect("lock") = Some(json!({ "layout": "diagram" }));
+    let Undo::Refused(_) = undo(&*post, &pool, &entries[0]).await.expect("undo") else {
+        panic!("a card changed since is left alone");
+    };
+    assert_eq!(
+        post.social.lock().expect("lock").clone().expect("card")["layout"],
+        "diagram"
+    );
+}
+
+#[tokio::test]
+async fn a_review_link_is_revoked_by_undo_opened_again_by_redo_and_its_token_is_never_shown_to_the_model()
+ {
+    let (pool, _keep) = fresh_database().await;
+    let post = Post::published();
+    let run = Uuid::now_v7();
+    let tools = reviews_pack::tools(post.clone(), pool.clone()).expect("tools");
+
+    let output = tools[0]
+        .call(
+            ctx(run),
+            json!({ "slug": "wal", "access": "read", "expires": "1d" }),
+        )
+        .await
+        .expect("opened");
+    let shown = serde_json::to_string(&output).expect("json");
+    assert!(
+        !shown.contains("tok-"),
+        "the secret token reaches the model: {shown}"
+    );
+    assert_eq!(post.links.lock().expect("lock").len(), 1);
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(inverse) = undo(&*post, &pool, &entries[0]).await.expect("undo") else {
+        panic!("the link is revoked");
+    };
+    assert_eq!(post.links.lock().expect("lock")[0].1["state"], "revoked");
+    let Undo::Done(again) = undo(&*post, &pool, &inverse).await.expect("redo") else {
+        panic!("a new link opens");
+    };
+    let links = post.links.lock().expect("lock").clone();
+    assert_eq!(links.len(), 2);
+    assert_eq!(links[1].1["state"], "open");
+    assert_eq!(
+        links[1].1["access"], "read",
+        "the new link has the same access"
+    );
+    assert_eq!(
+        again.target_id, links[1].0,
+        "the chain follows the new token"
     );
 }

@@ -118,6 +118,23 @@ export function describeCall(call: ToolCall): CallDescription {
       refuse: "Leave it",
     };
   }
+  if (call.tool === "docs.add_change_note" || call.tool === "docs.set_social" || call.tool === "reviews.create_link") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");
+    if (call.tool === "docs.add_change_note") {
+      return { title: "Add a change note", detail: [text("slug") && `Post: ${text("slug")}`, text("note") && `Readers will see: ${text("note")}`].filter(Boolean).join("\n") || undefined, allow: "Add the note", refuse: "Leave it" };
+    }
+    if (call.tool === "docs.set_social") {
+      const parts = [text("slug") && `Post: ${text("slug")}`, text("layout") && `Layout: ${text("layout")}`, text("title") && `Card title: ${text("title")}`, text("quote") && `Quote: ${text("quote")}`];
+      return { title: "Set the social card", detail: parts.filter(Boolean).join("\n") || undefined, allow: "Set the card", refuse: "Leave it" };
+    }
+    return {
+      title: "Open a review link",
+      detail: [text("slug") && `Draft: ${text("slug")}`, `Reviewers can: ${text("access") === "read" ? "read" : "read and comment"}`, `Open for: ${text("expires") || "7d"}`].filter(Boolean).join("\n"),
+      allow: "Open the link",
+      refuse: "Leave it",
+    };
+  }
   if (call.tool === "series.create" || call.tool === "series.update" || call.tool === "series.set_parts") {
     const args = (call.args ?? {}) as Record<string, unknown>;
     const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");
