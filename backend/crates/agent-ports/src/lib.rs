@@ -168,7 +168,7 @@ impl BudgetLeft {
 /// Something a running tool reports to the run, for the client to show.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Signal {
-    /// What the tool is doing now, with optional counts ("12 of 40 posts").
+    /// What the tool is doing now, with optional counts ("12 of 40 files").
     Progress {
         /// A short phrase in plain words.
         note: String,
