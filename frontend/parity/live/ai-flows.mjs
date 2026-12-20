@@ -90,6 +90,16 @@ await step("AI tab: Review the whole draft", async () => {
   }
 });
 
+await step("Review: a misspelt directive name comes back with its fix (no model)", async () => {
+  // Sent from the page so the response is counted like every other call.
+  const out = await owner.evaluate(async ({ document, pass, api }) => {
+    const login = await (await fetch(`${api}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: pass }) })).json();
+    return (await fetch(`${api}/api/admin/ai/review/sections`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${login.token}` }, body: JSON.stringify({ document }) })).json();
+  }, { api: API, pass: PASSPHRASE, document: "# T\n\nHello.\n\n:::callou note\nBody here.\n:::\n" });
+  const found = out.sections.flatMap((section) => section.checks).find((check) => check.kind === "directive");
+  if (!found || found.replacement !== ":::callout note") throw new Error(`expected the fix ":::callout note", got ${JSON.stringify(found)}`);
+});
+
 await step("AI tab: Check metadata", async () => {
   await owner.getByRole("button", { name: "Check metadata", exact: true }).click();
   const card = owner.locator('.ag-cardx[aria-label="Metadata"]');

@@ -433,3 +433,157 @@ mod tests {
         assert!(!reference.contains("now-status"));
     }
 }
+
+/// Every name a `:::` line may open with: directives, their other names, and the children they own.
+fn known_names() -> impl Iterator<Item = &'static str> {
+    DIRECTIVES.iter().flat_map(|spec| {
+        std::iter::once(spec.name)
+            .chain(spec.aliases.iter().copied())
+            .chain(spec.children.iter().copied())
+    })
+}
+
+/// How many single-character edits turn `a` into `b`.
+fn edit_distance(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, ca) in a.chars().enumerate() {
+        let mut diagonal = row[0];
+        row[0] = i + 1;
+        for (j, cb) in b.iter().enumerate() {
+            let above = row[j + 1];
+            row[j + 1] = (diagonal + usize::from(ca != *cb))
+                .min(above + 1)
+                .min(row[j] + 1);
+            diagonal = above;
+        }
+    }
+    row[b.len()]
+}
+
+/// The one known directive name a misspelling is within two edits of (and under a third of its length away), or `None`
+/// when no name is close or two are equally close, since guessing between them could change the meaning.
+pub fn nearest_name(name: &str) -> Option<&'static str> {
+    let allowed = (name.chars().count() / 3).clamp(1, 2);
+    let mut best: Option<(usize, &'static str)> = None;
+    let mut tied = false;
+    for candidate in known_names() {
+        let distance = edit_distance(name, candidate);
+        if distance == 0 || distance > allowed {
+            continue;
+        }
+        match best {
+            Some((d, found)) if distance == d && found != candidate => tied = true,
+            Some((d, _)) if distance > d => {}
+            _ => {
+                best = Some((distance, candidate));
+                tied = false;
+            }
+        }
+    }
+    best.filter(|_| !tied).map(|(_, name)| name)
+}
+
+/// The name in a renderer message such as "unknown directive `:::callou` — only its body is rendered".
+pub fn unknown_directive_name(message: &str) -> Option<&str> {
+    let rest = message.strip_prefix("unknown directive `:::")?;
+    rest.split('`').next().filter(|name| !name.is_empty())
+}
+
+/// `line` with its misspelt directive name corrected, when `message` says the name is unknown and one known name is close.
+pub fn corrected_line(line: &str, message: &str) -> Option<String> {
+    let name = unknown_directive_name(message)?;
+    let fixed = nearest_name(name)?;
+    let trimmed = line.trim_start();
+    let rest = trimmed.strip_prefix(":::")?.strip_prefix(name)?;
+    // The name must end there: `:::callou` is not the start of `:::callout`.
+    if rest
+        .chars()
+        .next()
+        .is_some_and(|c| c.is_alphanumeric() || c == '-')
+    {
+        return None;
+    }
+    let indent = &line[..line.len() - trimmed.len()];
+    Some(format!("{indent}:::{fixed}{rest}"))
+}
+
+/// The markdown with every misspelt directive name the renderer complained about corrected, or `None` when nothing could be.
+/// Only the name on the opening line changes; nothing else in the text is touched.
+pub fn repair_unknown_directives(
+    markdown: &str,
+    diagnostics: &[crate::Diagnostic],
+) -> Option<String> {
+    let mut lines: Vec<String> = markdown.split('\n').map(str::to_owned).collect();
+    let mut changed = false;
+    for diagnostic in diagnostics {
+        let Some(line) = diagnostic
+            .line
+            .checked_sub(1)
+            .and_then(|i| lines.get_mut(i))
+        else {
+            continue;
+        };
+        if let Some(fixed) = corrected_line(line, &diagnostic.message) {
+            *line = fixed;
+            changed = true;
+        }
+    }
+    changed.then(|| lines.join("\n"))
+}
+
+#[cfg(test)]
+mod repair_tests {
+    use super::*;
+    use crate::Diagnostic;
+
+    fn unknown(line: usize, name: &str) -> Diagnostic {
+        Diagnostic {
+            line,
+            message: format!("unknown directive `:::{name}` — only its body is rendered"),
+        }
+    }
+
+    #[test]
+    fn a_misspelt_name_goes_to_the_one_close_known_name() {
+        assert_eq!(nearest_name("callou"), Some("callout"));
+        assert_eq!(nearest_name("acordion"), Some("accordion"));
+        assert_eq!(nearest_name("mermad"), Some("mermaid"));
+    }
+
+    #[test]
+    fn a_name_far_from_everything_is_left_alone() {
+        assert_eq!(nearest_name("home-divider"), None);
+        assert_eq!(nearest_name("nope"), None);
+    }
+
+    #[test]
+    fn only_the_name_changes_and_the_rest_of_the_line_stays() {
+        let line = r#"  :::callou warn "Heads up""#;
+        let message = unknown(1, "callou").message;
+        assert_eq!(
+            corrected_line(line, &message).as_deref(),
+            Some(r#"  :::callout warn "Heads up""#)
+        );
+        // A name that is only the start of a longer one is not the same name.
+        assert_eq!(
+            corrected_line(":::calloutx", &unknown(1, "callou").message),
+            None
+        );
+    }
+
+    #[test]
+    fn the_markdown_is_repaired_line_by_line_and_unfixable_lines_are_kept() {
+        let markdown = ":::callou warn \"A\"\nbody\n:::\n\n:::home-divider\nx\n:::";
+        let diagnostics = vec![unknown(1, "callou"), unknown(5, "home-divider")];
+        let fixed = repair_unknown_directives(markdown, &diagnostics).expect("one fix");
+        assert_eq!(
+            fixed,
+            ":::callout warn \"A\"\nbody\n:::\n\n:::home-divider\nx\n:::"
+        );
+        assert_eq!(
+            repair_unknown_directives(markdown, &[unknown(5, "home-divider")]),
+            None
+        );
+    }
+}

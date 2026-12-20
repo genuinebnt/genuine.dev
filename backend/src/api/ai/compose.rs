@@ -434,6 +434,15 @@ async fn compose_rounds(
         usage.push(completed.usage);
         let markdown = unwrap_answer(&completed.text);
         let diagnostics = problems(&markdown);
+        // A misspelt directive name is mended here, with no model call: only the name on the opening line changes.
+        let (markdown, diagnostics) =
+            match catalogue::repair_unknown_directives(&markdown, &diagnostics) {
+                Some(fixed) => {
+                    let remaining = problems(&fixed);
+                    (fixed, remaining)
+                }
+                None => (markdown, diagnostics),
+            };
         if diagnostics.is_empty() || attempts >= max_attempts {
             return Ok(Outcome {
                 markdown,
@@ -501,9 +510,19 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_misspelt_directive_name_is_mended_without_asking_the_model_again() {
+        let (seen, ask) = scripted(vec![":::callou tip \"Cache\"\nWarm it first.\n:::"]);
+        let outcome = compose_rounds(opening(), 3, ask).await.unwrap();
+        assert_eq!(outcome.attempts, 1);
+        assert!(outcome.diagnostics.is_empty());
+        assert!(outcome.markdown.starts_with(":::callout tip"));
+        assert_eq!(seen.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
     async fn an_unknown_directive_is_sent_back_with_the_diagnostic_and_fixed() {
         let (seen, ask) = scripted(vec![
-            ":::callou tip \"Cache\"\nWarm it first.\n:::",
+            ":::tip-box tip \"Cache\"\nWarm it first.\n:::",
             ":::callout tip \"Cache\"\nWarm it first.\n:::",
         ]);
         let outcome = compose_rounds(opening(), 3, ask).await.unwrap();
@@ -513,7 +532,7 @@ mod tests {
         let second = seen.lock().unwrap()[1].clone();
         let feedback = &second.last().unwrap().content;
         assert!(
-            feedback.contains("unknown directive `:::callou`"),
+            feedback.contains("unknown directive `:::tip-box`"),
             "{feedback}"
         );
         assert_eq!(second[second.len() - 2].role, Role::Assistant);

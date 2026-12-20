@@ -16,6 +16,8 @@ use axum::http::HeaderMap;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
+use render::Diagnostic;
+
 use super::compose::{outline, problems};
 use super::{
     MAX_DOCUMENT_LEN, check_ai_rate_limit, check_max_len, directive_reference, leading_chars, load,
@@ -95,20 +97,7 @@ pub async fn sections(
     let sections = split_sections(&req.document)
         .into_iter()
         .map(|part| {
-            let checks = diagnostics
-                .iter()
-                .filter(|d| (part.first_line..part.first_line + part.line_count).contains(&d.line))
-                .filter_map(|d| {
-                    let line = req.document.lines().nth(d.line - 1)?.trim();
-                    Some(Finding {
-                        kind: FindingKind::Directive,
-                        severity: Severity::Error,
-                        quote: leading_chars(line, MAX_QUOTE_CHARS).to_owned(),
-                        replacement: None,
-                        why: d.message.clone(),
-                    })
-                })
-                .collect();
+            let checks = renderer_findings(&req.document, &part, &diagnostics);
             Section {
                 heading: part.heading,
                 markdown: part.markdown,
@@ -120,6 +109,25 @@ pub async fn sections(
         outline: outline(&req.document),
         sections,
     }))
+}
+
+/// What the renderer complained about inside one part, as findings. A misspelt directive name carries its obvious fix.
+fn renderer_findings(document: &str, part: &Part, diagnostics: &[Diagnostic]) -> Vec<Finding> {
+    diagnostics
+        .iter()
+        .filter(|d| (part.first_line..part.first_line + part.line_count).contains(&d.line))
+        .filter_map(|d| {
+            let line = document.lines().nth(d.line - 1)?.trim();
+            Some(Finding {
+                kind: FindingKind::Directive,
+                severity: Severity::Error,
+                quote: leading_chars(line, MAX_QUOTE_CHARS).to_owned(),
+                replacement: render::catalogue::corrected_line(line, &d.message)
+                    .filter(|_| line.chars().count() <= MAX_QUOTE_CHARS),
+                why: d.message.clone(),
+            })
+        })
+        .collect()
 }
 
 struct Part {
@@ -475,6 +483,19 @@ mod tests {
     fn an_answer_with_no_array_is_unreadable_and_an_empty_array_is_a_clean_section() {
         assert!(parse_findings("I found nothing.", "text").is_none());
         assert_eq!(parse_findings("[]", "text").expect("array").len(), 0);
+    }
+
+    #[test]
+    fn a_misspelt_directive_name_comes_back_with_its_fix_and_an_unknown_one_without() {
+        let doc = "# T\n\n:::callou tip \"Cache\"\nWarm it.\n:::\n\n:::home-divider\nx\n:::\n";
+        let parts = split_sections(doc);
+        let findings = renderer_findings(doc, &parts[0], &problems(doc));
+        assert_eq!(findings.len(), 2);
+        assert_eq!(
+            findings[0].replacement.as_deref(),
+            Some(":::callout tip \"Cache\"")
+        );
+        assert_eq!(findings[1].replacement, None);
     }
 
     #[test]
