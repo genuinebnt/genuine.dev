@@ -5,7 +5,7 @@ import Header from "../components/header/Header";
 import { ConfirmProvider } from "@/components/ui/ConfirmDialog";
 import AppChrome from "../components/AppChrome";
 import Footer from "../components/footer/Footer";
-import SearchPalette from "../components/search/SearchPalette";
+import PaletteLauncher from "../components/search/PaletteLauncher";
 import ThemeBootScript from "../components/ThemeBootScript";
 import { textDirection } from "../lib/direction";
 import {
@@ -124,7 +124,7 @@ export default async function RootLayout({
         </ConfirmProvider>
         <ToastHost />
         <RouteFocus />
-        <SearchPalette />
+        <PaletteLauncher />
         <KeyboardShortcuts />
         <Analytics />
         <ErrorReporter />

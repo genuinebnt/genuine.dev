@@ -16,14 +16,14 @@ import { TEST_CATALOGUE } from "./catalogue/test";
 import { SYSTEMS_CATALOGUE } from "./catalogue/systems";
 import { WEB_CATALOGUE } from "./catalogue/web";
 import type { CoverFamily, CoverVariant } from "./catalogue/types";
+import type { CoverMotif } from "./spec";
 
 export type { CoverFamily, CoverVariant } from "./catalogue/types";
 export { COVER_FAMILIES, FAMILY_LABELS, variant } from "./catalogue/types";
 
 export const COVER_LIBRARY: CoverVariant[] = [...RUST_CATALOGUE, ...DIST_CATALOGUE, ...SEC_CATALOGUE, ...DB_CATALOGUE, ...SYS_CATALOGUE, ...CLOUD_CATALOGUE, ...SYSTEMS_CATALOGUE, ...WEB_CATALOGUE, ...CS_CATALOGUE, ...CONC_CATALOGUE, ...TEST_CATALOGUE];
 
-/** An animation id from the catalogue; checked at runtime by `parseCover`. */
-export type CoverMotif = string;
+export type { CoverMotif } from "./spec";
 
 export const COVER_MOTIFS: CoverMotif[] = COVER_LIBRARY.map((entry) => entry.id);
 
@@ -32,18 +32,3 @@ export const variantsOf = (family: CoverFamily): CoverVariant[] => COVER_LIBRARY
 export const groupsOf = (family: CoverFamily): string[] => [...new Set(variantsOf(family).map((entry) => entry.group))];
 
 export const familyOf = (motif: CoverMotif): CoverFamily => COVER_LIBRARY.find((entry) => entry.id === motif)?.family ?? "sys";
-
-/**
- * Animations that were removed as near-duplicates of another, mapped to the one that replaced
- * them, so a post that pinned an old id keeps a cover instead of falling back to its topic's.
- */
-export const RETIRED_MOTIFS: Record<string, CoverMotif> = {
-  "devops-branches": "tip-git-branch",
-  "rust-branch": "tip-git-branch",
-  "cloud-cdn": "cache-cdn",
-  "web-load-balancer": "cloud-load-balancer",
-  "micro-token-bucket": "web-rate-limit",
-  "sys-http-multiplexing": "web-http-versions",
-  "dist-mesh": "dist-gossip",
-  "sec-hash": "hash-avalanche",
-};

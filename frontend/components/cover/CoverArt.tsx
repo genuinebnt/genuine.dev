@@ -1,55 +1,17 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
-import type { CoverSpec } from "../../lib/cover/schema";
-import { H, TOP, W, WIDE, drawingTools } from "./motifs/draw";
-import { MOTIF_DRAWS } from "./motifs";
-import { NATIVE_WIDE_MOTIFS } from "./motifs/cs";
-import { widen } from "./motifs/wide";
+import dynamic from "next/dynamic";
+import type { ReactNode } from "react";
+import type { CoverSpec } from "../../lib/cover/spec";
 
-/** Secondary tints a seed can pick, so two posts with one motif differ in palette too. */
-const SECONDARY_TINTS = ["var(--acc)", "var(--vio)", "var(--fnc)", "var(--grn)"];
+/** The drawn cover's frame before its drawing code has arrived, so the card keeps its shape. */
+const Waiting = () => <span className="cov cva" aria-hidden="true" />;
 
-let visibility: IntersectionObserver | null = null;
-const watched = new WeakMap<Element, true>();
+// The drawings are server-rendered into the page, so a reader sees them at once; their code (every
+// motif of the catalogue) loads only on pages that show a chosen cover.
+const DrawnCover = dynamic(() => import("./DrawnCover"), { loading: Waiting });
 
-/** One shared observer pauses covers that are scrolled out of view (`data-off`). */
-function watchVisibility(element: Element) {
-  visibility ??= new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) entry.target.removeAttribute("data-off");
-      else entry.target.setAttribute("data-off", "");
-    }
-  });
-  visibility.observe(element);
-  watched.set(element, true);
-  return () => {
-    visibility?.unobserve(element);
-    watched.delete(element);
-  };
-}
-
-/**
- * A post's cover animation: the chosen motif drawn from its seed, in the surrounding `--c`.
- * The drawing is fitted whole into the frame below the card's badge row, never cropped: it is a vector,
- * so it stays sharp at any size and pixel ratio. Two drawings are emitted and the frame's own shape
- * picks one (`_cover-art.scss`): the wide canvas for the wide cards, the narrow one for near-square
- * frames such as the Library grid. The motion is CSS keyframes (time-based; stilled for reduced motion)
- * and pauses while off-screen.
- */
-export function CoverArt({ spec, caption }: { spec: CoverSpec; caption?: string | null }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => (ref.current ? watchVisibility(ref.current) : undefined), []);
-  const draw = MOTIF_DRAWS[spec.motif];
-  if (!draw) return null;
-  const native = NATIVE_WIDE_MOTIFS.has(spec.motif);
-  const tint = { "--c2": SECONDARY_TINTS[spec.seed % SECONDARY_TINTS.length] } as CSSProperties;
-  const rows = `${TOP} `;
-  return (
-    <span ref={ref} className="cov cva" aria-hidden="true" data-motif={spec.motif} style={tint}>
-      <svg className="cva-wide" viewBox={`0 ${rows}${WIDE} ${H - 2 * TOP}`} preserveAspectRatio="xMidYMid meet">{native ? draw(drawingTools(spec.seed)) : widen(draw(drawingTools(spec.seed)))}</svg>
-      {!native && <svg className="cva-narrow" viewBox={`0 ${rows}${W} ${H - 2 * TOP}`} preserveAspectRatio="xMidYMid meet">{draw(drawingTools(spec.seed))}</svg>}
-      {caption && <em>{caption}</em>}
-    </span>
-  );
+/** A post's chosen cover animation. `fallback` shows instead when the motif has no drawing. */
+export function CoverArt(props: { spec: CoverSpec; caption?: string | null; fallback?: ReactNode }) {
+  return <DrawnCover {...props} />;
 }
