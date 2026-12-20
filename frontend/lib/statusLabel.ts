@@ -15,7 +15,10 @@ export type StatusKind =
   | "needs-you"
   | "done"
   | "failed"
-  | "gap";
+  | "gap"
+  | "ok"
+  | "testing"
+  | "untested";
 
 export type StatusTone = "good" | "active" | "fresh" | "accent" | "warn" | "bad" | "quiet";
 
@@ -35,6 +38,9 @@ export const STATUS: Record<StatusKind, { word: string; tone: StatusTone }> = {
   done: { word: "Done", tone: "good" },
   failed: { word: "Failed", tone: "bad" },
   gap: { word: "Gap", tone: "accent" },
+  ok: { word: "OK", tone: "good" },
+  testing: { word: "Testing…", tone: "quiet" },
+  untested: { word: "Not tested", tone: "quiet" },
 };
 
 /** The label a post card or row carries: READ, IN PROGRESS with its percent, NEW, or nothing for a plain unread post. */

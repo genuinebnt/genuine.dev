@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
-import { DeployConfirm, type DeployConfirmRequest } from "../../../../components/admin/settings/DeployConfirm";
+import { useConfirm, type ConfirmRequest } from "../../../../components/ui/ConfirmDialog";
 import { relativeTime } from "../../../../lib/library";
 import {
   appendLog,
@@ -33,7 +33,7 @@ export default function DeploySettingsPage() {
   const [unreachable, setUnreachable] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [log, setLog] = useState<LogView>({ lines: [], tail: "" });
-  const [asking, setAsking] = useState<DeployConfirmRequest | null>(null);
+  const confirm = useConfirm();
   const [notice, setNotice] = useState<string | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
 
@@ -98,10 +98,11 @@ export default function DeploySettingsPage() {
   const latest = upstream?.latest ?? null;
   const live = shortSha(state?.head ?? null);
 
-  function ask(target: string, request: Omit<DeployConfirmRequest, "run">, via: "agent" | "github" = "agent") {
+  function ask(target: string, request: Omit<Extract<ConfirmRequest, { strength: "passphrase" }>, "strength" | "run">, via: "agent" | "github" = "agent") {
     setNotice(null);
-    setAsking({
+    void confirm({
       ...request,
+      strength: "passphrase",
       run: async (passphrase) => {
         await startDeploy(target, passphrase, via);
         setNotice(via === "github" ? "GitHub is running the checks and will deploy when they pass." : "Deploy started.");
@@ -238,7 +239,6 @@ export default function DeploySettingsPage() {
           )}
         </section>
       )}
-      {asking && <DeployConfirm request={asking} onClose={() => setAsking(null)} />}
     </SettingsFrame>
   );
 }

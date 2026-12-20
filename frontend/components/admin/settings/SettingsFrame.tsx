@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { Typeahead } from "../../ui/Typeahead";
-import { UnsavedChangesContext } from "./controls";
+import { useDraftSummary } from "./draft";
+import SaveBar from "./SaveBar";
 import {
   adminGetAiSettings,
   adminGetEmbeddingSettings,
@@ -106,28 +107,41 @@ export default function SettingsFrame({
   const [query, setQuery] = useState("");
   const router = useRouter();
   const confirm = useConfirm();
-  const dirtyPanels = useRef(new Set<string>());
-
-  const reportUnsavedChanges = useCallback((panelId: string, dirty: boolean) => {
-    if (dirty) dirtyPanels.current.add(panelId);
-    else dirtyPanels.current.delete(panelId);
-  }, []);
+  const { changes, saving, error, unsaved, saveAll, discardAll } = useDraftSummary();
+  const unsavedRef = useRef(unsaved);
+  useEffect(() => {
+    unsavedRef.current = unsaved;
+  }, [unsaved]);
 
   useEffect(() => {
     const warnBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (dirtyPanels.current.size > 0) event.preventDefault();
+      if (unsavedRef.current) event.preventDefault();
     };
     window.addEventListener("beforeunload", warnBeforeUnload);
     return () => window.removeEventListener("beforeunload", warnBeforeUnload);
   }, []);
 
+  // ⌘S / Ctrl+S saves what the bar counts, instead of the browser's "save page".
+  useEffect(() => {
+    if (!unsaved) return;
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        void saveAll().catch(() => {});
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [unsaved, saveAll]);
+
   async function leaveFor(event: React.MouseEvent, href: string) {
-    if (dirtyPanels.current.size === 0) return;
+    if (!unsavedRef.current) return;
     event.preventDefault();
     const leave = await confirm({
       title: "Leave without saving?",
       body: "This section has changes that are not saved yet.",
       confirmLabel: "Discard changes",
+      cancelLabel: "Keep editing",
       danger: true,
     });
     if (leave) router.push(href);
@@ -224,9 +238,10 @@ export default function SettingsFrame({
             ))}
           </div>
         </aside>
-        <UnsavedChangesContext.Provider value={reportUnsavedChanges}>
-          <div className="ly-cp">{children}</div>
-        </UnsavedChangesContext.Provider>
+        <div className="ly-cp">
+          {children}
+          {(unsaved || saving) && <SaveBar changes={changes} saving={saving} error={error} onSave={() => void saveAll().catch(() => {})} onDiscard={discardAll} />}
+        </div>
         {aside && <aside className="ly-rp">{aside}</aside>}
       </div>
     </div>

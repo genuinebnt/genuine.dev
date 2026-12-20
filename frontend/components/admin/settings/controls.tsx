@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 /** The board's switch (`.sw`), as a real `role="switch"` button. */
 export function Switch({
@@ -149,36 +149,4 @@ export function SecretField({
       ) : null}
     </div>
   );
-}
-
-/** Lets panels tell the Settings frame they hold edits that are not saved yet. */
-export const UnsavedChangesContext = createContext<((panelId: string, dirty: boolean) => void) | null>(null);
-
-/** Reports one panel's dirty state so the frame can guard navigation away from it. */
-function useReportUnsavedChanges(dirty: boolean) {
-  const report = useContext(UnsavedChangesContext);
-  const panelId = useId();
-  useEffect(() => {
-    report?.(panelId, dirty);
-    return () => report?.(panelId, false);
-  }, [report, panelId, dirty]);
-}
-
-/** "saved" / "unsaved" / "saving…" in a panel head, with a save button while dirty. */
-export function SaveState({
-  dirty,
-  saving,
-  error,
-  onSave,
-}: {
-  dirty: boolean;
-  saving: boolean;
-  error: string | null;
-  onSave: () => void;
-}) {
-  useReportUnsavedChanges(dirty);
-  if (error) return <span className="k-pill c" style={{ "--c": "var(--bad)" } as React.CSSProperties}>{error}</span>;
-  if (saving) return <span className="k-pill">saving…</span>;
-  if (dirty) return <button type="button" onClick={onSave}>save</button>;
-  return <span className="k-pill c k-st-pub">saved</span>;
 }

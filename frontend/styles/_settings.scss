@@ -288,3 +288,66 @@
 }
 
 .set-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+// ── Shared parts (board 27, M219–M225) ──────────────────────────────────────────
+// One settings row: label (with its changed dot and anchor) and help on the left, the control on the right.
+.set-f {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line2);
+  min-width: 0; scroll-margin-block: 16px;
+  &:last-child { border-bottom: 0; }
+  > b { grid-column: 1; display: flex; align-items: center; gap: 6px; font: 600 12.5px var(--sans); color: var(--fg); min-width: 0; label, span { font: inherit; } }
+  > small { grid-column: 1; font: 400 11.5px/1.4 var(--sans); color: var(--dim); }
+  > .c { grid-row: 1 / 3; grid-column: 2; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  &.changed { border-bottom-color: var(--line2); }
+  // A text field or area takes the full row, under the label.
+  &.wide { grid-template-columns: minmax(0, 1fr); > .c { grid-row: auto; grid-column: 1; } > .c > * { flex: 1 1 auto; min-width: 0; } }
+  > .set-err { grid-column: 1 / -1; font: 500 11.5px var(--sans); color: var(--bad); }
+  .k-inp { height: 30px; font-size: 12.5px; border-radius: 8px; padding: 0 10px; }
+  .k-seg { width: auto; }
+}
+.set-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); flex: none; }
+.set-anchor {
+  font: 500 11px var(--mono); color: var(--dim); text-decoration: none; opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+  .set-f:hover &, &:focus-visible { opacity: 1; }
+  &:hover { color: var(--acc); }
+}
+@media (hover: none) { .set-anchor { display: none; } }
+
+// Buttons the shared parts draw: 26px, 7px radius, mono-free label, as the board's small button.
+.set-btn {
+  height: 26px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: none; color: var(--fg);
+  display: inline-flex; align-items: center; gap: 6px; font: 600 11.5px var(--sans); white-space: nowrap; cursor: pointer;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+  &:hover:not(:disabled) { border-color: var(--dim); background: var(--raise); }
+  &:disabled { opacity: 0.5; cursor: default; }
+  &.p { background: var(--acc); border-color: var(--acc); color: var(--on-acc); &:hover:not(:disabled) { background: var(--acc); filter: brightness(1.08); } }
+  &.bad { border-color: color-mix(in oklab, var(--bad) 60%, transparent); color: var(--bad); }
+  &.push { margin-inline-start: auto; }
+}
+.set-kbd { font: 500 10.5px var(--mono); border: 1px solid currentColor; border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; }
+
+// The save bar: stuck to the bottom of the panels while anything is unsaved.
+.set-save {
+  position: sticky; inset-block-end: 12px; z-index: 5; height: 36px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--raise);
+  display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px; font: 500 12px var(--sans); color: var(--fg);
+  box-shadow: 0 -10px 24px -14px #000; animation: set-save-in var(--dur) var(--ease) both;
+}
+@keyframes set-save-in { from { opacity: 0; transform: translateY(8px); } }
+
+// A Test: its status label sits left of the button.
+.set-test { display: inline-flex; align-items: center; min-width: 0; }
+
+// A list of things in Settings (M221): filter, sort, select, inline edit, and the shared empty state.
+.set-list { display: grid; gap: 4px; }
+.set-list-bar { display: flex; gap: 6px; align-items: center; .k-inp { height: 26px; flex: 1; min-width: 0; } }
+.set-li {
+  display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 8px;
+  font: 500 12px var(--sans); color: var(--fg); background: var(--panel); min-width: 0;
+  &.sel { border-color: var(--acc); }
+  .r { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
+  .meta { font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.02em; }
+  input[type="checkbox"] { accent-color: var(--acc); }
+}
+.set-f .set-card { width: 220px; max-width: 100%; }
+.set-f.wide > .c > .set-card { flex: none; }
