@@ -7,6 +7,7 @@ import type { AdminItem } from "../../../lib/admin/types";
 import type { HealthReport } from "../../../lib/admin/authorTools";
 import { AUTHOR_TOOLS_HREF, CALENDAR_HREF, countdown, formatCount, relativeTime, slotLabel, todayTasks, upNext, type StatusFilter } from "../../../lib/library";
 import EmptyState from "../../ui/EmptyState";
+import PinnedCards from "../assistant/PinnedCards";
 
 /** The right column: what goes out next, linking to the Calendar, and the newsletter at a glance. */
 export default function LibraryAside({
@@ -81,6 +82,7 @@ export default function LibraryAside({
           </ol>
         )}
       </section>
+      <PinnedCards />
       {discussions && <DiscussionsPanel data={discussions} now={now} />}
       {newsletter && <NewsletterPanel stats={newsletter} />}
       {health && <SiteHealthPanel report={health} />}

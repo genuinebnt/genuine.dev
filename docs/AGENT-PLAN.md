@@ -2838,5 +2838,7 @@ Owner: no floating chat window; the agent lives in the page's workflow (REFRESH-
 - [x] Board 28, M287 "Ask this post" card at the end of a post (guests' helper). "Ask this series" and Discover's "Make me a path" wait for a helper that answers about more than one post
 - [x] Board 28, M277 working strip, M281 edited badge, M282 ask in a card: a run names the item its latest call is about (`Running.target`), `GET /admin/agent/edited` lists items changed lately with their standing changes, `ItemAssist` on the Library table, board, phone rows, series and ideas (ADR-141)
 - [x] Board 28, M284 ghost cards: `GET /admin/suggestions` (idea from the questions readers asked, most-read post Home does not feature), `GhostCard` at the end of the Ideas lane and of Settings > Featured; also an assistant read op `ideas.suggested` (ADR-144)
-- [ ] Board 28, M278 proposal card (Apply / Edit / Dismiss), M283 live pinned cards, M285 cost and time chip, M286 autonomy dial
+- [x] Board 28, M283 live pinned cards on the admin home: `pinned_cards` (migration 0090), a closed catalogue of counts (`PinKind`), a worker that counts a card when its schedule says so, `GET/POST /admin/pins`, `DELETE /admin/pins/{id}`, `POST /admin/pins/{id}/run`, `PinnedCards` in the Library aside; the assistant reads them (`pins.list`) (ADR-147)
+- [ ] Pin an answer from Ask or ⌘K (the board's wording): a card is a count the site takes, not a saved question
+- [ ] Board 28, M278 proposal card (Apply / Edit / Dismiss), M285 cost and time chip, M286 autonomy dial
 

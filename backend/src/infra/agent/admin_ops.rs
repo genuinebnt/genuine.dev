@@ -167,6 +167,12 @@ pub const READS: &[ReadOp] = &[
         query: &[],
     },
     ReadOp {
+        name: "pins.list",
+        path: "/admin/pins",
+        summary: "The live cards pinned to the admin home, with their numbers and when each was counted.",
+        query: &[],
+    },
+    ReadOp {
         name: "ideas.suggested",
         path: "/admin/suggestions",
         summary: "Ideas the readers' questions suggest, and the most-read post Home does not feature yet.",
@@ -466,6 +472,26 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
 
 /// Operations the assistant never gets, with the reason.
 pub const EXCLUDED: &[(&str, &str, &str)] = &[
+    (
+        "PUT",
+        "/admin/docs/{slug}/revisions/{id}/name",
+        "names a saved revision, the owner's own bookmark in the history; it changes no words, so there is nothing to prepare",
+    ),
+    (
+        "POST",
+        "/admin/pins",
+        "pins a card on the owner's own home; it changes what the owner sees, not the site, so there is nothing to prepare",
+    ),
+    (
+        "DELETE",
+        "/admin/pins/{id}",
+        "unpins a card from the owner's own home; nothing on the site depends on it",
+    ),
+    (
+        "POST",
+        "/admin/pins/{id}/run",
+        "counts a card again now; the schedule already does this",
+    ),
     (
         "DELETE",
         "/admin/media",

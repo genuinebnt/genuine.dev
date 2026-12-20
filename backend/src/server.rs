@@ -38,6 +38,7 @@ pub async fn run() -> Result<(), BoxError> {
         state.content_repo.clone(),
         state.notifications.clone(),
     );
+    crate::api::spawn_pinned_cards_worker(state.pool.clone());
     state.github_publisher.spawn_worker();
     crate::infra::content_backup::spawn_scheduled_worker(
         state.pool.clone(),
