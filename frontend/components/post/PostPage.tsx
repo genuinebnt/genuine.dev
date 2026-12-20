@@ -288,7 +288,12 @@ export function PostPage({
           <UpdatedSinceRead slug={doc.slug} changes={doc.changes} />
 
           <div style={{ marginTop: "26px" }}>
-            <PostBody lede={doc.summary} html={doc.body_html} page={{ slug: doc.slug, title: doc.title, href: `/writing/${doc.slug}` }} />
+            <PostBody
+              lede={doc.summary}
+              html={doc.body_html}
+              page={{ slug: doc.slug, title: doc.title, href: `/writing/${doc.slug}` }}
+              earlier={series ? series.parts.slice(0, Math.max(0, position - 1)).map((p) => ({ slug: p.slug, title: p.title, part: p.part })) : []}
+            />
           </div>
 
           <PostReferences references={references} />
