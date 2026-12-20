@@ -703,6 +703,13 @@ html.ambient:not([data-contrast="high"]) {
   }
 }
 
+// History slider (board 29, M266): the kit's slider over the dates, the day labels under it, then the update's words.
+.post-changes .hist {
+  display: grid; gap: 8px; padding-bottom: 14px; margin-bottom: 6px; border-bottom: 1px solid var(--line2);
+  .hist-days { display: flex; justify-content: space-between; font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.02em; }
+  .hist-note { margin: 0; font: 400 13px/1.5 var(--sans); color: var(--mut); b { font: 600 12px var(--mono); color: var(--fg); } }
+}
+
 // Reading presets (board 29, M296): the board's `.mx8-chip`, with a dashed one to save the current look.
 .rdl-presets { align-items: flex-start; }
 .rdl-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
