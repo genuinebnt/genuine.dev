@@ -4,12 +4,14 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Node } from "@tiptap/pm/model";
 import { tabHref } from "../../lib/editor/openTabs";
 import { continueWriting, draftSummary } from "./aiTasks";
+import { MetadataCard } from "./MetadataCard";
 import { ReviewCard } from "./ReviewCard";
 import type { EditorSession } from "./useEditorSession";
 
 type Card =
   | { kind: "titles"; options: { title: string; note: string }[]; picked: number }
   | { kind: "review"; run: number }
+  | { kind: "metadata"; run: number }
   | { kind: "section"; doc: Node; from: number; to: number; heading: string; markdown: string; delta: number };
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
@@ -159,6 +161,7 @@ export function AiTab({ session }: { session: EditorSession }) {
     { label: "Tighten section", go: tightenSection },
     { label: "Continue writing", go: continueFromCursor },
     { label: "Review the whole draft", go: () => setCard({ kind: "review", run: Date.now() }), tone: "var(--vio)" },
+    { label: "Check metadata", go: () => setCard({ kind: "metadata", run: Date.now() }), tone: "var(--vio)" },
   ];
 
   return (
@@ -256,6 +259,7 @@ export function AiTab({ session }: { session: EditorSession }) {
           </div>
         )}
 
+        {card?.kind === "metadata" && <MetadataCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "review" && <ReviewCard key={card.run} session={session} onClose={() => setCard(null)} />}
 
         {(chatBusy || busy) && (

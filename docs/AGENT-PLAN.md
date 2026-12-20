@@ -1020,7 +1020,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [ ] P4 W4 Run-all-blocks with expected-output compare, flake check, fix loop; needs the draft path (§31)
 - [ ] P2 W5 Related-post and wikilink suggestions in the sidebar and inbox
 - [ ] P4 W5 `agent_claims` table, publish-time indexer worker, contradiction judge with eval set, both quotes shown
-- [ ] P1 W6 Title, summary, tags, alt text, one Metadata card; P2 slug (draft only), OG copy, SERP and share preview
+- [ ] (partial 2026-12-20: "Check metadata" card in the AI tab with description, tags, alt text per image, title-length note and search preview, each accepted on its own; live run on Gemini; NOT yet a title lab, slug, OG copy, share preview) P1 W6 Title, summary, tags, alt text, one Metadata card; P2 slug (draft only), OG copy, SERP and share preview
 - [ ] P1 W7 Deterministic checks aggregator; P4 LLM reviewer for transitions and flow; report feeds the publish dialog
 - [ ] P3 W8 Four channel templates with validators (length, links); Outputs panel; registry fallbacks to plain Markdown for Dev.to
 - [ ] P1 W9 `propose_block` schema generated from the registry; P3 structured-output mode where the provider supports it
