@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Reader sweep at 390 / 820 / 1440 / 1512, both themes
+- Wiki outline rows on a phone are 44px touch targets. Overlap findings left as they are: collapsed `:::details` bodies and code rows the detector measures although they are clipped, and the 820px header (areas nav against search and timer), which belongs to the shell lane.
+
 ## 2026-12-20 — ⌘K offers the assistant's actions and an Ask row (refresh lane E, M102)
 - For the signed-in owner with the assistant on, ⌘K lists "On this post" (editor and reading pages) or "On this page" first while nothing is typed: the page's own assistant actions from `lib/agent/actions.ts`, the same list as the panel's chips ("Check all links" says "runs in the tray"). Choosing one opens the panel and sends it; an action that ends in an open sentence ("Find drafts about…") fills the panel's box instead (`DockRequest.draft`).
 - Typing anything puts "Ask: <what you typed>" first in All; ↵ moves the question to the ✦ Ask tab. An answer there gains "Open in panel →", which opens that conversation in the docked panel.
