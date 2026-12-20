@@ -28,6 +28,7 @@ const rendering = read([
   ...walk(join(root, "frontend/app"), [".ts", ".tsx"]),
   ...walk(join(root, "frontend/components"), [".ts", ".tsx"]),
   ...walk(join(root, "frontend/lib"), [".ts", ".tsx"]),
+  ...walk(join(root, "frontend/hooks"), [".ts", ".tsx"]),
   ...walk(join(root, "backend/src"), [".rs"]),
   ...walk(join(root, "backend/crates"), [".rs"]),
 ]);
