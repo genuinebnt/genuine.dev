@@ -2524,7 +2524,7 @@ impl AdminDispatch for Wall {
 
 #[tokio::test]
 async fn a_guestbook_note_is_approved_and_hidden_again_and_deleted_and_put_back_exactly() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let wall = Wall::new();
     let run = Uuid::now_v7();
     let tools = moderation_pack::tools(wall.clone(), pool.clone()).expect("tools");
@@ -2575,7 +2575,7 @@ async fn a_guestbook_note_is_approved_and_hidden_again_and_deleted_and_put_back_
 
 #[tokio::test]
 async fn a_comment_and_a_change_note_are_removed_and_come_back_as_they_were() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let wall = Wall::new();
     let run = Uuid::now_v7();
     let tools = moderation_pack::tools(wall.clone(), pool.clone()).expect("tools");
@@ -2627,7 +2627,7 @@ async fn a_comment_and_a_change_note_are_removed_and_come_back_as_they_were() {
 
 #[tokio::test]
 async fn a_review_link_is_closed_and_opened_again_and_its_token_is_never_shown_to_the_model() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let wall = Wall::new();
     let run = Uuid::now_v7();
     let revoke = hard_tool(
@@ -2717,7 +2717,7 @@ impl AdminDispatch for Files {
 
 #[tokio::test]
 async fn a_file_nothing_uses_is_shelved_and_comes_back_on_undo_but_a_used_one_is_refused_first() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let file = |url: &str, unused: bool| {
         json!({ "url": url, "original_name": "diagram.png", "mime": "image/png", "byte_size": 4096,
             "created_at": "2026-12-01T10:00:00Z", "unused": unused })

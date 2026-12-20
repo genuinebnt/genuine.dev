@@ -11,7 +11,7 @@ use support::fresh_database;
 
 #[tokio::test]
 async fn a_removed_upload_comes_back_with_its_old_time_and_only_once() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let media = PgMediaRepository::new(pool);
     let uploaded = datetime!(2026-12-01 10:00 UTC);
     assert!(

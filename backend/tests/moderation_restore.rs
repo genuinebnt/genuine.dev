@@ -30,7 +30,7 @@ async fn post(pool: &PgPool, slug: &str) -> Uuid {
 
 #[tokio::test]
 async fn a_guestbook_note_is_hidden_again_and_a_removed_one_comes_back_exactly() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let book = PgGuestbook::new(pool.clone());
     let id = book
         .add(&GuestbookNote::parse("Ada", "ada@example.org", "Lovely posts").expect("note"))
@@ -76,7 +76,7 @@ async fn a_guestbook_note_is_hidden_again_and_a_removed_one_comes_back_exactly()
 
 #[tokio::test]
 async fn a_deleted_comment_goes_back_under_its_post_with_its_old_time_and_only_once() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let doc = post(&pool, "wal").await;
     let id = Uuid::now_v7();
     let at = OffsetDateTime::now_utc() - time::Duration::days(3);
@@ -127,7 +127,7 @@ async fn a_deleted_comment_goes_back_under_its_post_with_its_old_time_and_only_o
 
 #[tokio::test]
 async fn a_removed_change_note_comes_back_on_its_day_and_a_revoked_link_opens_again() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let doc = post(&pool, "wal").await;
     let changes = PgDocumentChanges::new(pool.clone());
     let note = StoredChange {
