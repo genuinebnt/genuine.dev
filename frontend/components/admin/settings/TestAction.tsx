@@ -33,7 +33,7 @@ export default function TestAction({ state, onTest, label = "Test" }: { state: T
         {state.kind === "testing" && <StatusLabel kind="testing" />}
         {state.kind === "ok" && <StatusLabel kind="ok" detail={`${state.ms} ms`} />}
         {state.kind === "failed" && (
-          <span title={testResultText({ ok: false, reason: state.reason })}>
+          <span data-tip={testResultText({ ok: false, reason: state.reason })}>
             <StatusLabel kind="failed" detail={state.reason} />
           </span>
         )}

@@ -2,30 +2,33 @@
 
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Select } from "@/components/ui/Select";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useCallback, useEffect, useState } from "react";
+import InlineEdit from "../../../../components/admin/settings/InlineEdit";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
+import SettingsList, { SettingsRow, type ListSort } from "../../../../components/admin/settings/SettingsList";
 import { failureReason } from "../../../../lib/admin/client";
 import {
   adminApplyTagChange,
   adminPreviewTagChange,
   adminTags,
-  type AffectedDocument,
   type TagChange,
   type TagOverview,
   type TagUse,
 } from "../../../../lib/contentTools";
 import { showToast } from "../../../../lib/toast";
 
-/** A change the owner asked for, with the documents it would touch, waiting for confirmation. */
-type Pending = { change: TagChange; verb: string; documents: AffectedDocument[] };
+const TAG_SORTS: ListSort<TagUse>[] = [
+  { id: "name", label: "A to Z", compare: (a, b) => a.tag.localeCompare(b.tag) },
+  { id: "used", label: "Most used", compare: (a, b) => b.documents - a.documents || a.tag.localeCompare(b.tag) },
+];
 
 /** Settings → Tags (docs/redesign `ContentTools`): merge near-duplicates, rename or delete, always after a preview. */
 export default function TagSettingsPage() {
+  const confirm = useConfirm();
   const [overview, setOverview] = useState<TagOverview | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [keepByGroup, setKeepByGroup] = useState<Record<number, string>>({});
-  const [renaming, setRenaming] = useState<string | null>(null);
-  const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,27 +37,25 @@ export default function TagSettingsPage() {
   }, []);
   useEffect(load, [load]);
 
-  async function review(change: TagChange, verb: string) {
+  /** Previews the documents a change would touch, asks once (typing the name for a delete), then applies it. */
+  async function review(change: TagChange, verb: string, confirmLabel: string, deleting?: string) {
     setBusy(true);
     setError(null);
     try {
-      setPending({ change, verb, documents: await adminPreviewTagChange(change) });
-    } catch (e) {
-      setError(failureReason(e, "Couldn't preview that change."));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function confirm() {
-    if (!pending) return;
-    setBusy(true);
-    try {
-      const changed = await adminApplyTagChange(pending.change);
-      showToast({ text: `${pending.verb}: ${changed} ${changed === 1 ? "document" : "documents"} updated` });
-      setPending(null);
+      const documents = await adminPreviewTagChange(change);
+      const noun = documents.length === 1 ? "document" : "documents";
+      const titles = documents.slice(0, 5).map((doc) => doc.title).join(", ");
+      const asked = {
+        title: verb,
+        body: documents.length === 0 ? "No document carries it yet." : `Changes ${documents.length} ${noun}: ${titles}${documents.length > 5 ? ` and ${documents.length - 5} more` : ""}. Old tag links keep working.`,
+        confirmLabel,
+        cancelLabel: "Keep as is",
+      };
+      const ok = await confirm(deleting === undefined ? asked : { ...asked, danger: true, strength: "name", typeName: deleting });
+      if (!ok) return;
+      const changed = await adminApplyTagChange(change);
+      showToast({ text: `${verb}: ${changed} ${changed === 1 ? "document" : "documents"} updated` });
       setSelected([]);
-      setRenaming(null);
       load();
     } catch (e) {
       setError(failureReason(e, "That didn't work. Try again."));
@@ -76,29 +77,6 @@ export default function TagSettingsPage() {
           </span>
         </h5>
         {error && <span className="k-help err">{error}</span>}
-
-        {pending && (
-          <div className="ct-grp" role="region" aria-label="Review the change">
-            <div className="k-lab">
-              {pending.verb} changes {pending.documents.length} {pending.documents.length === 1 ? "document" : "documents"}
-            </div>
-            {pending.documents.slice(0, 8).map((doc) => (
-              <div key={doc.slug} className="ct-row">
-                <span>{doc.title}</span>
-                <span className="n">{doc.status}</span>
-              </div>
-            ))}
-            {pending.documents.length > 8 && <span className="k-help">and {pending.documents.length - 8} more</span>}
-            <div className="ct-acts">
-              <button type="button" className="k-btn go xs" disabled={busy} onClick={() => void confirm()}>
-                Apply
-              </button>
-              <button type="button" className="k-btn xs" onClick={() => setPending(null)}>
-                Cancel
-              </button>
-            </div>
-          </div>
-        )}
 
         {groups.length > 0 && <div className="k-lab">Look like the same tag</div>}
         {groups.map((group, index) => {
@@ -125,7 +103,7 @@ export default function TagSettingsPage() {
                   type="button"
                   className="k-btn go xs"
                   disabled={busy}
-                  onClick={() => void review({ from: others, into: keep }, `Merging ${others.length} into ${keep}`)}
+                  onClick={() => void review({ from: others, into: keep }, `Merging ${others.length} into ${keep}`, `Merge into ${keep}`)}
                 >
                   Merge {others.length} into {keep}
                 </button>
@@ -135,61 +113,46 @@ export default function TagSettingsPage() {
         })}
 
         <div className="k-lab">All tags</div>
-        {overview?.tags.map((use) => (
-          <div key={use.tag} className="ct-row">
-            <Checkbox checked={selected.includes(use.tag)} onChange={(on) => toggle(use.tag, on)}>
-              {use.tag}
-            </Checkbox>
-            <span className="n">{use.documents}</span>
-          </div>
-        ))}
-        {overview && overview.tags.length === 0 && <span className="k-help">No post carries a tag yet.</span>}
-
-        {selected.length > 0 && (
-          <div className="ct-acts">
-            {selected.length === 1 && renaming === null && (
-              <button type="button" className="k-btn xs" onClick={() => setRenaming(selected[0])}>
-                Rename…
-              </button>
-            )}
-            {selected.length === 1 && renaming !== null && (
-              <>
-                <input
-                  className="k-inp mono"
-                  aria-label="New tag name"
-                  value={renaming}
-                  onChange={(e) => setRenaming(e.target.value)}
-                />
+        <SettingsList
+          items={overview?.tags ?? null}
+          rowKey={(use) => use.tag}
+          haystack={(use) => use.tag}
+          noun="tags"
+          sorts={TAG_SORTS}
+          empty={{ title: "No tags yet", text: "A tag appears here once a post carries it." }}
+          actions={
+            <>
+              {selected.length > 1 && (
+                <button type="button" className="set-btn" disabled={busy} onClick={() => void review({ from: selected.slice(1), into: selected[0] }, `Merging into ${selected[0]}`, `Merge into ${selected[0]}`)}>
+                  Merge {selected.length}
+                </button>
+              )}
+              {selected.length > 0 && (
                 <button
                   type="button"
-                  className="k-btn go xs"
-                  disabled={busy || !renaming.trim() || renaming.trim().toLowerCase() === selected[0]}
-                  onClick={() => void review({ from: selected, into: renaming }, `Renaming ${selected[0]}`)}
+                  className="set-btn bad"
+                  disabled={busy}
+                  onClick={() => void review({ from: selected, into: null }, `Delete ${selected.length === 1 ? `tag “${selected[0]}”` : `${selected.length} tags`}?`, selected.length === 1 ? "Delete tag" : "Delete tags", selected.length === 1 ? selected[0] : `${selected.length} tags`)}
                 >
-                  Review rename
+                  Delete {selected.length === 1 ? "tag" : selected.length}
                 </button>
-              </>
-            )}
-            {selected.length > 1 && (
-              <button
-                type="button"
-                className="k-btn xs"
-                disabled={busy}
-                onClick={() => void review({ from: selected.slice(1), into: selected[0] }, `Merging into ${selected[0]}`)}
-              >
-                Merge into {selected[0]}
-              </button>
-            )}
-            <button
-              type="button"
-              className="k-btn xs"
-              disabled={busy}
-              onClick={() => void review({ from: selected, into: null }, `Deleting ${selected.length === 1 ? selected[0] : `${selected.length} tags`}`)}
-            >
-              Delete {selected.length === 1 ? "tag" : "tags"}
-            </button>
-          </div>
-        )}
+              )}
+            </>
+          }
+        >
+          {(use) => (
+            <SettingsRow selected={selected.includes(use.tag)} meta={<span className="meta">{use.documents} {use.documents === 1 ? "post" : "posts"}</span>}>
+              <Checkbox checked={selected.includes(use.tag)} onChange={(on) => toggle(use.tag, on)}>
+                <span className="set-vh">Select {use.tag}</span>
+              </Checkbox>
+              <InlineEdit
+                value={use.tag}
+                label={use.tag}
+                onCommit={(next) => void review({ from: [use.tag], into: next }, `Renaming ${use.tag}`, "Rename tag")}
+              />
+            </SettingsRow>
+          )}
+        </SettingsList>
 
         {overview && overview.aliases.length > 0 && (
           <>

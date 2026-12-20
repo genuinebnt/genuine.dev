@@ -761,3 +761,13 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 }
 html[data-motion="reduce"] { @include mark-still; }
 @media (prefers-reduced-motion: reduce) { :root { @include mark-still; } }
+
+// Callout (board 27, M232): a note in the page, tinted by how much it matters.
+.k-callout {
+  display: grid; gap: 4px; padding: 10px 12px; border: 1px solid color-mix(in oklab, var(--tone, var(--acc)) 50%, transparent); border-radius: 8px;
+  background: color-mix(in oklab, var(--tone, var(--acc)) 8%, var(--bg)); font: 400 12px/1.5 var(--sans); color: var(--mut);
+  &[data-tone="warn"] { --tone: var(--warn); }
+  b { font: 600 12.5px var(--sans); color: var(--fg); }
+  p { margin: 0; }
+  code { font: 500 11.5px var(--mono); color: var(--fg); overflow-wrap: anywhere; }
+}

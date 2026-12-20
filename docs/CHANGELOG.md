@@ -4,6 +4,15 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Refresh lane F, part 4: Settings shared parts (board 27, M219–M225, M232) and every page moved onto them
+- `SettingField` (M219): label with changed dot and anchor, help, control, Reset, error; replaces the hand-built `k-fld` / `set-row` rows on all 15 Settings pages.
+- One save bar (M223): `useSettingsDraft` joins each page's draft to `SettingsDraftProvider` (`app/admin/settings/layout.tsx`); the frame shows "2 changes · Discard · Save ⌘S" and guards leaving. `SaveState` and the per-panel save pills are gone.
+- Test action (M220): `useTestAction` + `TestAction` (status label OK · 412 ms / Failed · reason / Testing… / Not tested) on AI, Publish, Backup and the newsletter test email; `ok`, `testing`, `untested` and `planned` joined the status label kinds.
+- One confirm with three strengths (M222): `useConfirm` takes `strength: "plain" | "name" | "passphrase"`. `DeployConfirm` and Tags' own review panel are deleted; delete a tag asks for its name, deploy and roll back ask for the passphrase and stay open with the server's reason.
+- One list (M221): `SettingsList`, `SettingsRow`, `InlineEdit` (filter with typeahead, sort, select, inline rename, skeleton, empty state) on Tags, Redirects, Topics and the audit log; `filterAndSort` and `countListChanges` with tests.
+- `Callout` (M232) for the deploy agent notices; hand-built empty states (`.empty`, `ax-empty`, `k-empty` in the Library, comments, guestbook, glossary and status) now use `EmptyState`; Library and series status pills use `StatusLabel` and the old `STATUS_PILL` is deleted.
+- Stacked Settings (900px and narrower): the section rail is a wrapped row of chips instead of a 60vh scroller the panels overlapped; touch sizes are 44px.
+- Checker: spec M223 (save bar) matches board 27 in both themes; `npm run review` on Settings: 0 errors at 1440, 820 and 390.
 ## 2026-12-20 — Refresh lane F, part 3: live Analytics motion (board 27, M236–M245)
 - New events slide into the top of the live feed and a finished read gets a drawn check (M236); Reading now re-sorts with a FLIP slide and a changed count bumps once (M240). `useFlip` in `components/admin/analytics/liveHooks.ts`.
 - The last 30 minutes are minute bars that slide left when a minute rolls; the newest bar grows (M237). Replaces the line.

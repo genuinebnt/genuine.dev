@@ -8,6 +8,7 @@ import { adminComments, adminDeleteComment, getToken, type AdminComment } from "
 import ReplyDraft from "../../../components/ai/ReplyDraft";
 import { initials } from "../../../lib/avatar";
 import { postPath } from "../../../lib/cmsPages";
+import EmptyState from "../../../components/ui/EmptyState";
 
 export default function AdminCommentsPage() {
   const confirm = useConfirm();
@@ -62,10 +63,7 @@ export default function AdminCommentsPage() {
       {rows === null ? (
         <p className="k-help">Loading…</p>
       ) : rows.length === 0 ? (
-        <div className="k-empty">
-          <h4>No comments yet</h4>
-          <p>Comments left on posts show up here for review, and ring the bell when they arrive.</p>
-        </div>
+        <EmptyState title="No comments yet" text="Comments left on posts show up here for review, and ring the bell when they arrive." />
       ) : (
         <section className="ly-pn cm-mod-list">
           {rows.map((c) => (

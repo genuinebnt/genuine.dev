@@ -29,6 +29,7 @@ import {
 import { adminIdeas, adminUpdateIdea, type IdeasLane as IdeasLaneData } from "../../../lib/contentTools";
 import { topicColor } from "../../../lib/topic";
 import IdeasLane from "./IdeasLane";
+import EmptyState from "../../ui/EmptyState";
 
 type View = "month" | "week" | "list";
 
@@ -577,10 +578,7 @@ function MonthList({
     .flatMap((d) => d.events.filter((e) => e.kind !== "slot").map((e) => ({ day: d, event: e })));
   if (rows.length === 0) {
     return (
-      <div className="k-empty">
-        <h4>Nothing this month</h4>
-        <p>Drag a draft onto a day in the month view to schedule it.</p>
-      </div>
+      <EmptyState title="Nothing this month" text="Drag a draft onto a day in the month view to schedule it." />
     );
   }
   return (

@@ -14,9 +14,13 @@ export default function SaveBar({
   onSave: () => void;
   onDiscard: () => void;
 }) {
+  const text = error ? `Not saved · ${error}` : saving ? "Saving…" : changesText(changes);
   return (
     <div className="set-save" role="region" aria-label="Unsaved changes" data-tile="save-bar">
-      <span aria-live="polite">{error ? `Not saved · ${error}` : saving ? "Saving…" : changesText(changes)}</span>
+      {text}
+      <span className="set-vh" aria-live="polite">
+        {text}
+      </span>
       <button type="button" className="set-btn push" onClick={onDiscard} disabled={saving}>
         Discard
       </button>

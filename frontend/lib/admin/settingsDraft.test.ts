@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changesText, countChanges, isChanged, testResultText } from "./settingsDraft";
+import { changesText, countChanges, countListChanges, isChanged, testResultText } from "./settingsDraft";
 
 describe("countChanges", () => {
   it("counts each field that differs, including lists compared by value", () => {
@@ -29,5 +29,15 @@ describe("texts", () => {
   it("names a test result with its time or reason", () => {
     expect(testResultText({ ok: true, ms: 412 })).toBe("OK · 412 ms");
     expect(testResultText({ ok: false, reason: "sender" })).toBe("Failed · sender");
+  });
+});
+
+describe("countListChanges", () => {
+  const key = (item: { k: string }) => item.k;
+  it("counts records added, removed and edited once each", () => {
+    const saved = [{ k: "a", v: 1 }, { k: "b", v: 1 }, { k: "c", v: 1 }];
+    const draft = [{ k: "a", v: 1 }, { k: "b", v: 2 }, { k: "d", v: 1 }];
+    expect(countListChanges(saved, draft, key)).toBe(3);
+    expect(countListChanges(saved, saved.slice(), key)).toBe(0);
   });
 });

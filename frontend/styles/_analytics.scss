@@ -34,7 +34,6 @@
 }
 .ax-note { letter-spacing: 0; text-transform: none; }
 .ax-ax { display: flex; justify-content: space-between; font: 500 10.5px var(--mono); color: var(--dim); }
-.ax-empty { font-size: 12.5px; color: var(--dim); padding: 20px 0; text-align: center; margin: 0; }
 
 // The visitors chart: an area for this period, a dashed line for the previous one,
 // and a point with its tooltip that follows the pointer.

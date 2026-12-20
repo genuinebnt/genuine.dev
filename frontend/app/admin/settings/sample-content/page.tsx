@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
+import SettingField from "../../../../components/admin/settings/SettingField";
 import { Switch } from "../../../../components/admin/settings/controls";
 import { failureReason } from "../../../../lib/admin/client";
 import {
@@ -81,28 +82,21 @@ export default function SampleContentSettingsPage() {
       <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Sample content</span>
-          {error ? (
-            <span className="k-pill c" style={{ "--c": "var(--bad)" } as React.CSSProperties}>{error}</span>
-          ) : (
-            <span className="k-pill c k-st-pub">{shown ? "shown" : "hidden"}</span>
-          )}
         </h5>
-        <div className="set-row">
-          <div>
-            <b>Show the sample posts, wiki and activity</b>
-            <small>
-              The demo writing, wiki books, series and fake traffic the site ships with. Turn it off to see only your own
-              work; turn it back on any time. Your posts are never touched.
-            </small>
-          </div>
+        <SettingField
+          id="show-sample"
+          label="Show the sample posts, wiki and activity"
+          help="The demo writing, wiki books, series and fake traffic the site ships with. Turn it off to see only your own work; turn it back on any time. Your posts are never touched."
+          error={error}
+        >
           <Switch on={shown} label="Show sample content" disabled={busy || !overview} onChange={(on) => void switchTo(on)} />
-        </div>
+        </SettingField>
         {overview && !overview.decided && (
           <div className="callout callout-info">
             <div className="ctitle">choose once</div>
             <p>You have not chosen yet, so the sample stays on. Pick on or off to dismiss this note.</p>
-            <div className="set-actions" style={{ marginTop: 10 }}>
-              <button className="k-btn sm" type="button" disabled={busy} onClick={() => void apply(true)}>
+            <div className="set-actions" style={{ marginBlockStart: 10 }}>
+              <button className="set-btn" type="button" disabled={busy} onClick={() => void apply(true)}>
                 Keep sample content
               </button>
             </div>
@@ -140,10 +134,10 @@ export default function SampleContentSettingsPage() {
             </p>
           </div>
           <div className="set-actions">
-            <button className="k-btn sm" type="button" onClick={() => setImpact(null)}>
+            <button className="set-btn" type="button" onClick={() => setImpact(null)}>
               Cancel
             </button>
-            <button className="k-btn go sm" type="button" disabled={busy} onClick={() => void apply(false)}>
+            <button className="set-btn bad" type="button" disabled={busy} onClick={() => void apply(false)}>
               Hide sample content
             </button>
           </div>

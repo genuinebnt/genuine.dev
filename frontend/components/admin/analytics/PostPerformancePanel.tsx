@@ -11,6 +11,7 @@ import {
 } from "../../../lib/admin/analytics";
 import { topicColor } from "../../../lib/topic";
 import { VisitorsChart } from "./charts";
+import EmptyState from "../../ui/EmptyState";
 
 const DEPTH_LABELS: Record<number, string> = {
   0: "Left at the top",
@@ -63,8 +64,8 @@ export default function PostPerformancePanel({
         <span>{data ? data.title : "Post"}</span>
         <span className="ax-note">{range}</span>
       </h5>
-      {failed && <p className="ax-empty">Couldn&apos;t load this post.</p>}
-      {!failed && !data && <p className="ax-empty">Loading…</p>}
+      {failed && <EmptyState title="Couldn’t load this post" text="Try again in a moment." />}
+      {!failed && !data && <p className="k-help" role="status">Loading…</p>}
       {data && (
         <>
           <div className="ax-post-actions">
@@ -80,7 +81,7 @@ export default function PostPerformancePanel({
             </button>
           </div>
           {data.views === 0 ? (
-            <p className="ax-empty">No views of this post in {data.range}.</p>
+            <EmptyState title="No views yet" text={`No one read this post in ${data.range}.`} />
           ) : (
             <PostFigures data={data} />
           )}

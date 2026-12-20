@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
+import Callout from "../../../../components/ui/Callout";
+import EmptyState from "../../../../components/ui/EmptyState";
 import { useConfirm, type ConfirmRequest } from "../../../../components/ui/ConfirmDialog";
 import { relativeTime } from "../../../../lib/library";
 import {
@@ -183,7 +185,7 @@ export default function DeploySettingsPage() {
             <span className="ax-leg">{behind === 0 ? "up to date" : `${behind} commit${behind === 1 ? "" : "s"} behind`}</span>
           </h5>
           {upstream.commits.length === 0 ? (
-            <div className="empty dp-none"><h4>Nothing waiting</h4><p>The server is running the newest commit on master.</p></div>
+            <EmptyState title="Nothing waiting" text="The server is running the newest commit on master." />
           ) : (
             <div className="dp-cs">
               {upstream.commits.map((commit) => (
@@ -222,7 +224,7 @@ export default function DeploySettingsPage() {
         <section className="ly-pn set-pn">
           <h5 className="ly-pnh"><span>Recent deploys</span><span className="ax-leg">last 10</span></h5>
           {state.history.length === 0 ? (
-            <div className="empty dp-none"><h4>No deploys from here yet</h4><p>Deploys started by CI or by hand are on the public status page.</p></div>
+            <EmptyState title="No deploys from here yet" text="Deploys started by CI or by hand are on the public status page." />
           ) : (
             <div className="ax-tbl" role="table" aria-label="Recent deploys">
               <div className="ax-tr th dp-tr" role="row"><span>Build</span><span>When</span><span>Result</span><span>Took</span><span>By</span></div>
@@ -269,18 +271,16 @@ function ReleasePanel(props: {
     <section className="ly-pn set-pn">
       <h5 className="ly-pnh"><span>Release</span>{pill}</h5>
       {agent?.status === "unreachable" && (
-        <div className="empty dp-none">
-          <h4>The deploy agent is not answering</h4>
+        <Callout title="The deploy agent is not answering" tone="warn">
           <p>The service on the server may be stopped. On the server run <code>sudo systemctl status genuine-deploy-agent</code>. You can still deploy by hand with <code>just deploy-manual</code>.</p>
-        </div>
+        </Callout>
       )}
       {agent?.status === "not_configured" && (
-        <div className="empty dp-none">
-          <h4>The deploy agent is not installed</h4>
+        <Callout title="The deploy agent is not installed">
           <p>Nothing here can start a deploy until it is. On the server, as root, run:</p>
           <p><code>cd /home/deploy/genuine.dev &amp;&amp; runuser -u deploy -- git pull --ff-only origin master &amp;&amp; scripts/install-deploy-agent.sh</code></p>
           <p>It sets everything up and takes a few minutes. As the deploy user with passwordless sudo, drop the <code>runuser</code> part. Details: docs/DEPLOY.md, “Deploy from the admin UI”.</p>
-        </div>
+        </Callout>
       )}
       {agent?.status === "ready" && overview?.state && (
         <div className="ly-kv" style={{ fontSize: 12.5 }}>

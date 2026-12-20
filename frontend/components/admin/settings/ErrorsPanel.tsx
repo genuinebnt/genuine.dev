@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import EmptyState from "../../ui/EmptyState";
 import { adminErrors, type ErrorGroup } from "../../../lib/admin/client";
 import { groupDetail, sourceLabel } from "../../../lib/admin/errors";
 import { timeAgo } from "../../../lib/admin/notifications";
@@ -24,10 +25,7 @@ export default function ErrorsPanel() {
         {groups.length > 0 && <span className="ax-leg">most recent first</span>}
       </h5>
       {groups.length === 0 ? (
-        <div className="empty ox-none">
-          <h4>No errors recorded</h4>
-          <p>Server errors, crashes and errors the browser reports show up here, once each, with a count.</p>
-        </div>
+        <EmptyState title="No errors recorded" text="Server errors, crashes and errors the browser reports show up here, once each, with a count." />
       ) : (
         <>
           <div className="ox-list">

@@ -3,10 +3,14 @@
 import { SmoothFill } from "../../../../components/SmoothFill";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
+import SettingField from "../../../../components/admin/settings/SettingField";
+import TestAction, { useTestAction } from "../../../../components/admin/settings/TestAction";
+import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import EmptyState from "../../../../components/ui/EmptyState";
 import { AudiencesPanel } from "../../../../components/admin/settings/AudiencesPanel";
 import { StylePanel } from "../../../../components/admin/settings/StylePanel";
 import { ChangesPanel } from "../../../../components/admin/settings/ChangesPanel";
-import { SaveState, Segmented, SecretField, Switch } from "../../../../components/admin/settings/controls";
+import { Segmented, SecretField, Switch } from "../../../../components/admin/settings/controls";
 import {
   adminGetAiFeatures,
   adminGetAiSettings,
@@ -30,6 +34,7 @@ import {
 } from "../../../../lib/admin/client";
 import { refreshAiGate } from "../../../../lib/ai/useAiGate";
 import { FEATURE_COPY, formatCost, monthName, testFailureReason } from "../../../../lib/admin/aiSettings";
+import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 
 const PROVIDERS: { value: AiProviderKind; label: string }[] = [
   { value: "anthropic", label: "Anthropic" },
@@ -109,9 +114,6 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
   const [baseUrl, setBaseUrl] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [test, setTest] = useState<{ state: "idle" | "testing" | "ok" | "failed"; ms?: number; detail?: string }>({
-    state: "idle",
-  });
 
   const load = useCallback(async () => {
     const view = await adminGetAiSettings();
@@ -126,10 +128,6 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
     void load();
   }, [load]);
 
-  const dirty =
-    saved !== null &&
-    (provider !== saved.provider || model !== saved.model || (baseUrl || null) !== (saved.base_url || null));
-
   async function save(apiKey?: string) {
     setSaving(true);
     setError(null);
@@ -141,7 +139,6 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
         ...(apiKey !== undefined ? { api_key: apiKey } : {}),
       });
       await load();
-      setTest({ state: "idle" });
       refreshAiGate();
     } catch {
       setError("check the model");
@@ -151,90 +148,68 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
     }
   }
 
-  async function runTest() {
-    setTest({ state: "testing" });
-    try {
-      const { latency_ms } = await adminTestAi();
-      setTest({ state: "ok", ms: latency_ms });
-    } catch (err) {
-      setTest({ state: "failed", detail: testFailureReason(err) });
-    } finally {
-      onCall();
-      refreshAiGate();
-    }
-  }
+  // A Base URL typed under another provider is hidden, so it is not a change the owner can see or reset.
+  const showsBaseUrl = provider === "openai-compatible";
+  const draft = { provider, model, baseUrl: showsBaseUrl ? baseUrl : "" };
+  const savedDraft = saved ? { provider: saved.provider, model: saved.model, baseUrl: showsBaseUrl ? (saved.base_url ?? "") : "" } : draft;
+  const field = <K extends keyof typeof draft>(key: K, restore: () => void) => ({ changed: isChanged(savedDraft, draft, key), onReset: restore });
 
-  const status = !saved?.api_key_masked ? (
-    <span className="k-pill c k-st-draft">no key</span>
-  ) : test.state === "ok" ? (
-    <span className="k-pill c k-st-pub">connected · {test.ms} ms</span>
-  ) : test.state === "failed" ? (
-    <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties} data-tip={test.detail}>
-      failed
-    </span>
-  ) : test.state === "testing" ? (
-    <span className="k-pill">testing…</span>
-  ) : (
-    <span className="k-pill">key stored</span>
-  );
+  useSettingsDraft({
+    changes: countChanges(savedDraft, draft),
+    saving,
+    error,
+    onSave: () => save().catch(() => {}),
+    onDiscard: () => {
+      if (!saved) return;
+      setProvider(saved.provider);
+      setModel(saved.model);
+      setBaseUrl(saved.base_url ?? "");
+    },
+  });
 
   return (
     <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
         <span>Model</span>
-        {dirty || saving || error ? (
-          <SaveState dirty={dirty} saving={saving} error={error} onSave={() => void save().catch(() => {})} />
-        ) : (
-          status
-        )}
       </h5>
-      <div className="k-g2">
-        <div className="k-fld">
-          <span className="k-fld-l">Provider</span>
-          <Segmented label="Provider" value={provider} options={PROVIDERS} onChange={setProvider} color="var(--vio)" />
-        </div>
-        <div className="k-fld">
-          <label htmlFor="ai-model">Model</label>
-          <input id="ai-model" className="k-inp mono" value={model} onChange={(e) => setModel(e.target.value)} />
-        </div>
-        {provider === "openai-compatible" && (
-          <div className="k-fld" style={{ gridColumn: "1 / -1" }}>
-            <label htmlFor="ai-base">Base URL</label>
-            <input
-              id="ai-base"
-              className="k-inp mono"
-              value={baseUrl}
-              placeholder="https://your-server/v1"
-              onChange={(e) => setBaseUrl(e.target.value)}
-            />
-          </div>
-        )}
-        {saved && (
-          <SecretField
-            id="ai-key"
-            label="API key"
-            masked={saved.api_key_masked}
-            placeholder="sk-…"
-            onSave={(key) => save(key)}
-            extraAction={
-              <button className="k-btn xs" type="button" disabled={test.state === "testing"} onClick={() => void runTest()}>
-                Test connection
-              </button>
-            }
+      <SettingField id="ai-provider" label="Provider" {...field("provider", () => saved && setProvider(saved.provider))}>
+        <Segmented label="Provider" value={provider} options={PROVIDERS} onChange={setProvider} color="var(--vio)" />
+      </SettingField>
+      <SettingField id="ai-model" label="Model" labelFor="ai-model-input" wide {...field("model", () => saved && setModel(saved.model))}>
+        <input id="ai-model-input" className="k-inp mono" value={model} onChange={(e) => setModel(e.target.value)} />
+      </SettingField>
+      {showsBaseUrl && (
+        <SettingField id="ai-base" label="Base URL" labelFor="ai-base-input" wide {...field("baseUrl", () => saved && setBaseUrl(saved.base_url ?? ""))}>
+          <input
+            id="ai-base-input"
+            className="k-inp mono"
+            value={baseUrl}
+            placeholder="https://your-server/v1"
+            onChange={(e) => setBaseUrl(e.target.value)}
           />
-        )}
-        {test.state === "failed" && (
-          <p className="k-help err" role="alert" style={{ gridColumn: "1 / -1" }}>
-            {test.detail}
-          </p>
-        )}
-        {test.state === "ok" && (
-          <p className="k-help" role="status" style={{ gridColumn: "1 / -1" }}>
-            {model} answered in {test.ms} ms. Every Ask AI control that is switched on below now works.
-          </p>
-        )}
-      </div>
+        </SettingField>
+      )}
+      {saved && <SecretField id="ai-key" label="API key" masked={saved.api_key_masked} placeholder="sk-…" onSave={(key) => save(key)} />}
+      {saved?.api_key_masked && <ConnectionTest key={JSON.stringify(saved)} onCall={onCall} />}
     </section>
+  );
+}
+
+/** Starts again from "Not tested" whenever the saved settings change, because the last result described the old ones. */
+function ConnectionTest({ onCall }: { onCall: () => void }) {
+  const run = useCallback(async () => {
+    try {
+      return (await adminTestAi()).latency_ms;
+    } finally {
+      onCall();
+      refreshAiGate();
+    }
+  }, [onCall]);
+  const [state, start] = useTestAction(run, testFailureReason);
+  return (
+    <SettingField id="ai-test" label="Connection" help="Asks the saved model one short question. The Ask AI controls switched on below work once it passes.">
+      <TestAction state={state} onTest={start} label="Test connection" />
+    </SettingField>
   );
 }
 
@@ -245,6 +220,7 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
   const [status, setStatus] = useState<IndexStatus | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reindexError, setReindexError] = useState<string | null>(null);
   const poll = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(async () => {
@@ -272,8 +248,6 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
     };
   }, [load, follow]);
 
-  const dirty = saved !== null && (provider !== saved.provider || model !== saved.model);
-
   async function save(apiKey?: string) {
     setSaving(true);
     setError(null);
@@ -289,14 +263,27 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
   }
 
   async function reindex(changedOnly: boolean) {
-    setError(null);
+    setReindexError(null);
     try {
       await adminReindex(changedOnly);
     } catch {
-      setError("couldn't start");
+      setReindexError("Couldn't start.");
     }
     void follow();
   }
+
+  const draft = { provider, model };
+  const savedDraft = saved ? { provider: saved.provider, model: saved.model } : draft;
+  useSettingsDraft({
+    changes: countChanges(savedDraft, draft),
+    saving,
+    error,
+    onSave: () => save().catch(() => {}),
+    onDiscard: () => {
+      setProvider(savedDraft.provider);
+      setModel(savedDraft.model);
+    },
+  });
 
   const run = status?.reindex;
   const showRun = run && (run.running || run.total > 0);
@@ -311,49 +298,53 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
     <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
         <span>Embeddings</span>
-        {dirty || saving || error ? (
-          <SaveState dirty={dirty} saving={saving} error={error} onSave={() => void save().catch(() => {})} />
-        ) : (
-          <span style={{ letterSpacing: 0, textTransform: "none", fontWeight: 500 }}>
-            {status ? `${status.pages.toLocaleString()} pages · ${status.passages.toLocaleString()} passages` : ""}
-          </span>
-        )}
+        <span className="set-sub">{status ? `${status.pages.toLocaleString()} pages · ${status.passages.toLocaleString()} passages` : ""}</span>
       </h5>
-      <div className="k-g2">
-        <div className="k-fld">
-          <span className="k-fld-l">Provider</span>
-          <Segmented
-            label="Embedding provider"
-            value={provider}
-            options={EMBEDDING_PROVIDERS}
-            onChange={(next) => {
-              setProvider(next);
-              // Keep what the owner typed only while the provider is the saved one.
-              setModel(saved && next === saved.provider ? saved.model : EMBEDDING_DEFAULTS[next].model);
-            }}
-            color="var(--vio)"
-          />
-        </div>
-        <div className="k-fld">
-          <label htmlFor="embed-model">Model</label>
-          <input id="embed-model" className="k-inp mono" value={model} onChange={(e) => setModel(e.target.value)} />
-        </div>
-        {saved && (
-          <SecretField
-            id="embed-key"
-            label="API key"
-            masked={saved.api_key_masked}
-            placeholder={EMBEDDING_DEFAULTS[provider].keyHint}
-            onSave={(key) => save(key)}
-          />
-        )}
-        {provider === "gemini" && (
-          <span className="k-help" style={{ gridColumn: "1 / -1" }}>
-            With no key here, Gemini embeddings use the chat model&apos;s Gemini key above (or GEMINI_API_KEY on the server). A free key
-            is limited per minute, so a full reindex pauses and carries on.
-          </span>
-        )}
-      </div>
+      <SettingField
+        id="embed-provider"
+        label="Provider"
+        changed={isChanged(savedDraft, draft, "provider")}
+        onReset={() => {
+          setProvider(savedDraft.provider);
+          setModel(savedDraft.model);
+        }}
+      >
+        <Segmented
+          label="Embedding provider"
+          value={provider}
+          options={EMBEDDING_PROVIDERS}
+          onChange={(next) => {
+            setProvider(next);
+            // Keep what the owner typed only while the provider is the saved one.
+            setModel(saved && next === saved.provider ? saved.model : EMBEDDING_DEFAULTS[next].model);
+          }}
+          color="var(--vio)"
+        />
+      </SettingField>
+      <SettingField
+        id="embed-model"
+        label="Model"
+        labelFor="embed-model-input"
+        wide
+        changed={isChanged(savedDraft, draft, "model")}
+        onReset={() => setModel(savedDraft.model)}
+      >
+        <input id="embed-model-input" className="k-inp mono" value={model} onChange={(e) => setModel(e.target.value)} />
+      </SettingField>
+      {saved && (
+        <SecretField
+          id="embed-key"
+          label="API key"
+          masked={saved.api_key_masked}
+          placeholder={EMBEDDING_DEFAULTS[provider].keyHint}
+          help={
+            provider === "gemini"
+              ? "With no key here, Gemini embeddings use the chat model's Gemini key above (or GEMINI_API_KEY on the server). A free key is limited per minute, so a full reindex pauses and carries on."
+              : undefined
+          }
+          onSave={(key) => save(key)}
+        />
+      )}
       {showRun && (
         <div className="k-rdbar" style={VIOLET}>
           <div className="t">
@@ -365,20 +356,20 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
           </i>
         </div>
       )}
-      <div style={{ display: "flex", gap: 8 }}>
+      <SettingField id="embed-reindex" label="Reindex" help="Embeds every page again, or only the pages that changed." error={reindexError}>
         {run?.running ? (
-          <button className="k-btn xs" type="button" disabled={run.pausing} onClick={() => void adminPauseReindex().then(() => follow())}>
+          <button className="set-btn" type="button" disabled={run.pausing} onClick={() => void adminPauseReindex().then(() => follow())}>
             Pause
           </button>
         ) : (
-          <button className="k-btn xs" type="button" onClick={() => void reindex(false)}>
+          <button className="set-btn" type="button" onClick={() => void reindex(false)}>
             Reindex everything
           </button>
         )}
-        <button className="k-btn xs" type="button" disabled={run?.running} onClick={() => void reindex(true)}>
+        <button className="set-btn" type="button" disabled={run?.running} onClick={() => void reindex(true)}>
           Reindex changed only
         </button>
-      </div>
+      </SettingField>
     </section>
   );
 }
@@ -421,28 +412,31 @@ function FeaturesPanel({ features, onChange }: { features: AiFeaturesView; onCha
           </button>
         )}
       </h5>
-      <div>
-        {features.features.map(({ feature, on }) => {
-          const copy = FEATURE_COPY[feature];
-          return (
-            <div key={feature} className="set-row">
-              <div>
-                <b>{copy.title}</b>
-                <small>{copy.detail}</small>
-                <div className="where">
+      {features.features.map(({ feature, on }) => {
+        const copy = FEATURE_COPY[feature];
+        return (
+          <SettingField
+            key={feature}
+            id={`ai-feature-${feature}`}
+            label={copy.title}
+            help={
+              <>
+                {copy.detail}
+                <span className="set-where">
                   <span className="k-pill">{copy.where}</span>
                   {copy.readersSee && (
                     <span className="k-pill c" style={{ "--c": "var(--warn)" } as CSSProperties}>
                       readers see this
                     </span>
                   )}
-                </div>
-              </div>
-              <Switch on={on} label={copy.title} onChange={(next) => set(feature, next)} />
-            </div>
-          );
-        })}
-      </div>
+                </span>
+              </>
+            }
+          >
+            <Switch on={on} label={copy.title} onChange={(next) => set(feature, next)} />
+          </SettingField>
+        );
+      })}
     </section>
   );
 }
@@ -463,33 +457,30 @@ function BudgetPanel({ features, onChange }: { features: AiFeaturesView; onChang
         <span>Budget and privacy</span>
         {error && <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties}>{error}</span>}
       </h5>
-      <div className="k-g2">
-        <div className="k-fld">
-          <label htmlFor="ai-cap">Monthly cap</label>
-          <div className="k-inpw">
-            <span className="pre">$</span>
-            <input
-              id="ai-cap"
-              className={`k-inp mono${capValid ? "" : " err"}`}
-              style={{ "--pl": "26px" } as CSSProperties}
-              inputMode="decimal"
-              value={cap}
-              onChange={(e) => setCap(e.target.value)}
-              onBlur={commitCap}
-              onKeyDown={(e) => e.key === "Enter" && commitCap()}
-            />
-          </div>
-          <span className={`k-help${capValid ? "" : " err"}`}>
-            {capValid ? "AI pauses at the cap; the site keeps working." : "Enter an amount from $0 to $1,000."}
-          </span>
+      <SettingField
+        id="ai-cap"
+        label="Monthly cap"
+        labelFor="ai-cap-input"
+        help="AI pauses at the cap; the site keeps working."
+        error={capValid ? null : "Enter an amount from $0 to $1,000."}
+      >
+        <div className="k-inpw set-short">
+          <span className="pre">$</span>
+          <input
+            id="ai-cap-input"
+            className={`k-inp mono${capValid ? "" : " err"}`}
+            style={{ "--pl": "26px" } as CSSProperties}
+            inputMode="decimal"
+            value={cap}
+            onChange={(e) => setCap(e.target.value)}
+            onBlur={commitCap}
+            onKeyDown={(e) => e.key === "Enter" && commitCap()}
+          />
         </div>
-        <div className="k-fld">
-          <span className="k-fld-l">Drafts</span>
-          <Switch on={features.selection_only} onChange={(on) => void save({ ...features, selection_only: on })}>
-            Send only the selected block, not the whole draft
-          </Switch>
-        </div>
-      </div>
+      </SettingField>
+      <SettingField id="ai-selection-only" label="Drafts" help="Send only the selected block, not the whole draft.">
+        <Switch on={features.selection_only} label="Send only the selected block, not the whole draft" onChange={(on) => void save({ ...features, selection_only: on })} />
+      </SettingField>
     </section>
   );
 }
@@ -521,13 +512,8 @@ function UsageAside({ usage, cap }: { usage: AiUsageSummary | null; cap: number 
               <b>{row.calls.toLocaleString()}</b>
             </div>
           ))}
-          {usage && usage.by_feature.length === 0 && (
-            <div>
-              <span>No calls yet this month</span>
-              <b>0</b>
-            </div>
-          )}
         </div>
+        {usage && usage.by_feature.length === 0 && <EmptyState title="No calls yet this month" text="Each feature's calls are counted here." />}
       </section>
       <section className="ly-pn">
         <h5 className="ly-pnh">
@@ -541,14 +527,8 @@ function UsageAside({ usage, cap }: { usage: AiUsageSummary | null; cap: number 
               <span className="cost">{call.cost_usd === null ? "—" : formatCost(call.cost_usd)}</span>
             </div>
           ))}
-          {usage && usage.recent.length === 0 && (
-            <div>
-              <span />
-              <span>None yet</span>
-              <span />
-            </div>
-          )}
         </div>
+        {usage && usage.recent.length === 0 && <EmptyState title="No recent calls" text="The last calls to the model are listed here." />}
       </section>
     </>
   );

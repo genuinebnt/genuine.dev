@@ -20,3 +20,13 @@ export function changesText(changes: number): string {
 export function testResultText(result: { ok: true; ms: number } | { ok: false; reason: string }): string {
   return result.ok ? `OK · ${result.ms} ms` : `Failed · ${result.reason}`;
 }
+
+/** For a list of records: one change per record added, removed or edited (by value), counted by its key. */
+export function countListChanges<T>(saved: T[], draft: T[], keyOf: (item: T) => string): number {
+  const before = new Map(saved.map((item) => [keyOf(item), JSON.stringify(item)]));
+  const after = new Map(draft.map((item) => [keyOf(item), JSON.stringify(item)]));
+  let changes = 0;
+  for (const [key, value] of after) if (before.get(key) !== value) changes += 1;
+  for (const key of before.keys()) if (!after.has(key)) changes += 1;
+  return changes;
+}

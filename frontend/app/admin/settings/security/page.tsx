@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
+import SettingsList, { type ListSort } from "../../../../components/admin/settings/SettingsList";
 import { Segmented } from "../../../../components/admin/settings/controls";
 import {
   AUDIT_PAGE,
@@ -33,6 +34,11 @@ function actionFilter(filter: LogFilter): string | undefined {
   return filter;
 }
 
+const LOG_SORTS: ListSort<AuditEvent>[] = [
+  { id: "newest", label: "Newest first", compare: (a, b) => b.at.localeCompare(a.at) },
+  { id: "oldest", label: "Oldest first", compare: (a, b) => a.at.localeCompare(b.at) },
+];
+
 const STATUS_CLASS: Record<number, string> = { 2: "s2", 3: "s3", 4: "s4", 5: "s5" };
 
 function statusClass(status: number | undefined): string {
@@ -42,7 +48,7 @@ function statusClass(status: number | undefined): string {
 /** Settings → Security (docs/redesign `Security`): the audit log, rate-limit blocks and CSP reports. */
 export default function SecuritySettingsPage() {
   const [filter, setFilter] = useState<LogFilter>("all");
-  const [events, setEvents] = useState<AuditEvent[]>([]);
+  const [events, setEvents] = useState<AuditEvent[] | null>(null);
   const [hasOlder, setHasOlder] = useState(false);
   const [limits, setLimits] = useState<RateLimitDashboard | null>(null);
   const [csp, setCsp] = useState<CspViolation[]>([]);
@@ -51,7 +57,7 @@ export default function SecuritySettingsPage() {
   const loadLog = useCallback(async (which: LogFilter, before?: string) => {
     try {
       const page = await fetchAuditLog({ action: actionFilter(which), before });
-      setEvents((current) => (before ? [...current, ...page] : page));
+      setEvents((current) => (before ? [...(current ?? []), ...page] : page));
       setHasOlder(page.length === AUDIT_PAGE);
     } catch {
       setError("Could not load the audit log.");
@@ -82,7 +88,7 @@ export default function SecuritySettingsPage() {
   const blocked = limits?.rate_limits.blocked_now ?? [];
   const locked = limits?.sign_in_locked ?? [];
   const refusals = limits?.rate_limits.by_bucket ?? [];
-  const olderThan = events[events.length - 1]?.at;
+  const olderThan = events?.[events.length - 1]?.at;
 
   return (
     <SettingsFrame
@@ -119,7 +125,7 @@ export default function SecuritySettingsPage() {
                   <b>{row.id.slice(0, row.id.indexOf("-") + 5)}…</b>
                   <small>{row.refusals} refusals · free in {waitLabel(row.retry_after_seconds)}</small>
                 </div>
-                <button className="k-btn xs" type="button" onClick={() => void release(row.id)}>Release</button>
+                <button className="set-btn" type="button" onClick={() => void release(row.id)}>Release</button>
               </div>
             ))}
             {blocked.length === 0 && <span className="k-help">No one is blocked.</span>}
@@ -130,7 +136,7 @@ export default function SecuritySettingsPage() {
                   <b>{row.id.slice(0, row.id.indexOf("-") + 5)}…</b>
                   <small>free in {waitLabel(row.retry_after_seconds)}</small>
                 </div>
-                <button className="k-btn xs" type="button" onClick={() => void release(row.id)}>Release</button>
+                <button className="set-btn" type="button" onClick={() => void release(row.id)}>Release</button>
               </div>
             ))}
             {locked.length === 0 && <span className="k-help">The sign-in form is open.</span>}
@@ -162,25 +168,36 @@ export default function SecuritySettingsPage() {
         <div className="sec-filter">
           <Segmented value={filter} options={FILTERS} onChange={setFilter} label="Audit log filter" />
         </div>
-        <div className="an-log sec-log">
-          {events.map((event) => {
+        {error && <span className="k-help err">{error}</span>}
+        <SettingsList
+          items={error ? [] : events}
+          rowKey={(event) => event.id}
+          haystack={(event) => {
+            const row = describeEvent(event);
+            return `${row.verb} ${row.path} ${row.who} ${event.detail.status ?? ""}`;
+          }}
+          noun="events"
+          sorts={LOG_SORTS}
+          empty={{ title: "Nothing recorded yet", text: "Sign-ins and every change you make are written here, once each, and cannot be edited." }}
+        >
+          {(event) => {
             const row = describeEvent(event);
             return (
-              <div key={event.id}>
-                <span>{eventTime(event.at)}</span>
-                <span className="act">{row.verb}</span>
-                <span>{row.path}</span>
-                <span>{row.who}</span>
-                <span className={statusClass(event.detail.status)}>{event.detail.status}</span>
+              <div className="an-log sec-log">
+                <div>
+                  <span>{eventTime(event.at)}</span>
+                  <span className="act">{row.verb}</span>
+                  <span>{row.path}</span>
+                  <span>{row.who}</span>
+                  <span className={statusClass(event.detail.status)}>{event.detail.status}</span>
+                </div>
               </div>
             );
-          })}
-        </div>
-        {error && <span className="k-help">{error}</span>}
-        {events.length === 0 && !error && <span className="k-help">Nothing recorded yet.</span>}
+          }}
+        </SettingsList>
         {hasOlder && olderThan && (
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-            <button className="k-btn xs" type="button" onClick={() => void loadLog(filter, olderThan)}>Older</button>
+            <button className="set-btn" type="button" onClick={() => void loadLog(filter, olderThan)}>Older</button>
           </div>
         )}
         <span className="k-help">

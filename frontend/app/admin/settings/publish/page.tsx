@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
-import { SaveState, SecretField, Segmented, Switch } from "../../../../components/admin/settings/controls";
+import SettingField from "../../../../components/admin/settings/SettingField";
+import TestAction, { useTestAction } from "../../../../components/admin/settings/TestAction";
+import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import { SecretField, Segmented, Switch } from "../../../../components/admin/settings/controls";
+import EmptyState from "../../../../components/ui/EmptyState";
 import {
   adminGetPublishSettings,
   adminPublishHistory,
@@ -16,6 +20,7 @@ import {
   type PublishRun,
   type PublishSettingsView,
 } from "../../../../lib/admin/client";
+import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import { relativeTime } from "../../../../lib/library";
 
 const MODES: { value: PublishMode; label: string }[] = [
@@ -30,13 +35,13 @@ const LICENSES: { value: PublishLicense; label: string }[] = [
   { value: "none", label: "None" },
 ];
 
-const GREEN = { "--c": "var(--grn)" } as CSSProperties;
-
 /** What went wrong, from an API error whose message carries the server's explanation. */
 function reason(err: unknown, fallback: string): string {
   const message = err instanceof Error ? err.message : "";
   return /: (.+)$/s.exec(message)?.[1]?.replace(/^\{"error":"(.*)"\}$/, "$1") ?? fallback;
 }
+
+const publishTestReason = (err: unknown) => reason(err, "Couldn't reach the repository.");
 
 /** Settings → Publish (docs/redesign `Publish`): one public repository that mirrors the published posts. */
 export default function PublishSettingsPage() {
@@ -105,28 +110,17 @@ function RepositoryPanel({ saved, onChanged }: { saved: PublishSettingsView; onC
   const [discussions, setDiscussions] = useState(saved.discussions);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"test" | "sync" | null>(null);
+  const [sync, setSync] = useState<{ busy: boolean; ok: string | null; failed: string | null }>({ busy: false, ok: null, failed: null });
 
-  const dirty =
-    repo.trim() !== saved.repo ||
-    mode !== saved.mode ||
-    license !== saved.license ||
-    autoSync !== saved.auto_sync ||
-    discussions !== saved.discussions;
+  const draft = { repo: repo.trim(), mode, license, auto_sync: autoSync, discussions };
+  const savedDraft = { repo: saved.repo, mode: saved.mode, license: saved.license, auto_sync: saved.auto_sync, discussions: saved.discussions };
+  const dirty = countChanges(savedDraft, draft) > 0;
 
   async function save(token?: string) {
     setSaving(true);
     setError(null);
     try {
-      await adminPutPublishSettings({
-        repo: repo.trim(),
-        mode,
-        license,
-        auto_sync: autoSync,
-        discussions,
-        ...(token !== undefined ? { token } : {}),
-      });
+      await adminPutPublishSettings({ ...draft, ...(token !== undefined ? { token } : {}) });
       await onChanged();
     } catch (err) {
       setError(reason(err, "check the repository"));
@@ -136,104 +130,115 @@ function RepositoryPanel({ saved, onChanged }: { saved: PublishSettingsView; onC
     }
   }
 
-  async function test() {
-    setBusy("test");
-    setNotice(null);
-    try {
-      const { default_branch } = await adminTestPublish();
-      setNotice(`Connected. Branch ${default_branch}.`);
-    } catch (err) {
-      setNotice(reason(err, "Couldn't reach the repository."));
-    } finally {
-      setBusy(null);
-    }
-  }
-
   async function syncNow() {
-    setBusy("sync");
-    setNotice(null);
+    setSync({ busy: true, ok: null, failed: null });
     try {
       const result = await adminSyncPublish();
-      setNotice(result.committed ? `Committed ${result.files_changed} files.` : "Already up to date.");
+      setSync({ busy: false, ok: result.committed ? `Committed ${result.files_changed} files.` : "Already up to date.", failed: null });
     } catch (err) {
-      setNotice(reason(err, "The sync failed."));
+      setSync({ busy: false, ok: null, failed: reason(err, "The sync failed.") });
     } finally {
-      setBusy(null);
       await onChanged();
     }
   }
+
+  useSettingsDraft({
+    changes: countChanges(savedDraft, draft),
+    saving,
+    error,
+    onSave: () => save().catch(() => {}),
+    onDiscard: () => {
+      setRepo(saved.repo);
+      setMode(saved.mode);
+      setLicense(saved.license);
+      setAutoSync(saved.auto_sync);
+      setDiscussions(saved.discussions);
+    },
+  });
+  const field = <K extends keyof typeof draft>(key: K, restore: () => void) => ({ changed: isChanged(savedDraft, draft, key), onReset: restore });
 
   return (
     <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
         <span>Public repository</span>
-        {dirty || saving || error ? (
-          <SaveState dirty={dirty} saving={saving} error={error} onSave={() => void save().catch(() => {})} />
-        ) : saved.token_hint ? (
-          <span className="k-pill c k-st-pub">connected</span>
-        ) : (
-          <span className="k-pill c k-st-draft">no token</span>
-        )}
       </h5>
-      <div className="k-g2">
-        <div className="k-fld">
-          <label htmlFor="pub-repo">Repository</label>
-          <div className="k-inpw" style={{ "--pl": "92px" } as CSSProperties}>
-            <span className="pre">github.com/</span>
-            <input id="pub-repo" className="k-inp mono" value={repo} placeholder="owner/articles" onChange={(e) => setRepo(e.target.value)} />
-          </div>
-          <span className="k-help">One repo for every article. Must be public.</span>
+      <SettingField
+        id="pub-repo"
+        label="Repository"
+        labelFor="pub-repo-input"
+        help="One repo for every article. Must be public."
+        wide
+        {...field("repo", () => setRepo(saved.repo))}
+      >
+        <div className="k-inpw" style={{ "--pl": "92px" } as CSSProperties}>
+          <span className="pre">github.com/</span>
+          <input id="pub-repo-input" className="k-inp mono" value={repo} placeholder="owner/articles" onChange={(e) => setRepo(e.target.value)} />
         </div>
-        <SecretField
-          id="pub-token"
-          label="Token"
-          masked={saved.token_hint ? `••••••••••••••••${saved.token_hint}` : null}
-          placeholder="github_pat_…"
-          onSave={(token) => save(token)}
-        />
-        <div className="k-fld" style={{ gridColumn: "1 / -1" }}>
-          <span className="k-fld-l">What goes in the repo</span>
-          <Segmented label="What goes in the repo" value={mode} options={MODES} onChange={setMode} color="var(--grn)" />
-          <span className="k-help">
-            Articles are Markdown with front matter. Code blocks become real files under code/&lt;post&gt;/ so readers can clone and
-            run them. Drafts, scheduled and private posts never go in.
+      </SettingField>
+      <SecretField
+        id="pub-token"
+        label="Token"
+        masked={saved.token_hint ? `••••••••••••••••${saved.token_hint}` : null}
+        placeholder="github_pat_…"
+        help="Fine-grained token for this repository only: Contents and Discussions, read and write."
+        onSave={(token) => save(token)}
+      />
+      <SettingField
+        id="pub-mode"
+        label="What goes in the repo"
+        help="Articles are Markdown with front matter. Code blocks become real files under code/<post>/ so readers can clone and run them. Drafts, scheduled and private posts never go in."
+        {...field("mode", () => setMode(saved.mode))}
+      >
+        <Segmented label="What goes in the repo" value={mode} options={MODES} onChange={setMode} color="var(--grn)" />
+      </SettingField>
+      <SettingField id="pub-license" label="License" {...field("license", () => setLicense(saved.license))}>
+        <Segmented label="License" value={license} options={LICENSES} onChange={setLicense} color="var(--grn)" />
+      </SettingField>
+      <SettingField id="pub-discussions" label="One GitHub Discussion per post" {...field("discussions", () => setDiscussions(saved.discussions))}>
+        <Switch on={discussions} label="One GitHub Discussion per post" onChange={setDiscussions} />
+      </SettingField>
+      <SettingField id="pub-auto-sync" label="Sync automatically on every publish" {...field("auto_sync", () => setAutoSync(saved.auto_sync))}>
+        <Switch on={autoSync} label="Sync automatically on every publish" onChange={setAutoSync} />
+      </SettingField>
+      {saved.repo && <ConnectionTest />}
+      <SettingField
+        id="pub-sync"
+        label="Sync"
+        help={dirty ? "Save your changes first; a sync uses the saved settings." : "Commits what is listed below to the repository."}
+        error={sync.failed}
+      >
+        {sync.ok && (
+          <span className="set-test" role="status">
+            {sync.ok}
           </span>
-        </div>
-        <div className="k-fld">
-          <span className="k-fld-l">License</span>
-          <Segmented label="License" value={license} options={LICENSES} onChange={setLicense} color="var(--grn)" />
-        </div>
-        <div className="k-fld">
-          <span className="k-fld-l">Automation</span>
-          <Switch on={discussions} onChange={setDiscussions}>
-            One GitHub Discussion per post
-          </Switch>
-          <Switch on={autoSync} onChange={setAutoSync}>
-            Sync automatically on every publish
-          </Switch>
-        </div>
-      </div>
-      <span className="k-help">
-        Fine-grained token for this repository only: Contents and Discussions, read and write.
-      </span>
-      <div className="pub-actions">
-        <button className="k-btn xs" type="button" disabled={busy !== null || dirty || !saved.repo} onClick={() => void test()}>
-          Test connection
+        )}
+        <button className="set-btn p" type="button" disabled={sync.busy || dirty || !saved.repo} onClick={() => void syncNow()}>
+          {sync.busy ? "Syncing…" : "Sync now"}
         </button>
-        <button className="k-btn xs pri" type="button" style={GREEN} disabled={busy !== null || dirty || !saved.repo} onClick={() => void syncNow()}>
-          {busy === "sync" ? "Syncing…" : "Sync now"}
-        </button>
-        {notice && <span className="k-help" role="status">{notice}</span>}
-      </div>
+      </SettingField>
     </section>
   );
 }
 
+/** The saved settings are what the server tests, so the row shows only once a repository is saved. */
+function ConnectionTest() {
+  const [branch, setBranch] = useState<string | null>(null);
+  const run = useCallback(async () => {
+    setBranch((await adminTestPublish()).default_branch);
+  }, []);
+  const [state, start] = useTestAction(run, publishTestReason);
+  return (
+    <SettingField id="pub-test" label="Connection" help={branch ? `Connected. Branch ${branch}.` : "Checks the saved repository and token."}>
+      <TestAction state={state} onTest={start} label="Test connection" />
+    </SettingField>
+  );
+}
+
 function PreviewTree({ entries, error, configured }: { entries: PublishPreviewEntry[] | null; error: string | null; configured: boolean }) {
-  if (!configured) return <p className="k-help">Set a repository to see what would be published.</p>;
+  if (!configured) return <EmptyState title="No repository yet" text="Set a repository above to see what would be published." />;
   if (error) return <p className="k-help err">{error}</p>;
   if (!entries) return <p className="k-help">Loading…</p>;
-  if (entries.length === 0) return <p className="k-help">No published posts yet.</p>;
+  if (entries.length === 0) return <EmptyState title="No published posts yet" text="Posts appear here once they are published." />;
   return (
     <div className="pub-tree" role="list" aria-label="Files in the repository">
       {entries.map((entry) => (
@@ -279,7 +284,7 @@ function HistoryAside({ runs }: { runs: PublishRun[] }) {
             )}
           </div>
         ) : (
-          <p className="k-help">Nothing synced yet.</p>
+          <EmptyState title="Nothing synced yet" text="The first sync shows its time and commit here." />
         )}
       </section>
       <section className="ly-pn">

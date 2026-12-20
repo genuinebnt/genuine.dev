@@ -16,6 +16,7 @@ export type StatusKind =
   | "done"
   | "failed"
   | "gap"
+  | "planned"
   | "ok"
   | "testing"
   | "untested";
@@ -38,6 +39,7 @@ export const STATUS: Record<StatusKind, { word: string; tone: StatusTone }> = {
   done: { word: "Done", tone: "good" },
   failed: { word: "Failed", tone: "bad" },
   gap: { word: "Gap", tone: "accent" },
+  planned: { word: "Planned", tone: "quiet" },
   ok: { word: "OK", tone: "good" },
   testing: { word: "Testing…", tone: "quiet" },
   untested: { word: "Not tested", tone: "quiet" },
@@ -53,4 +55,9 @@ export function postStatus(percent: number | null, isNew: boolean): { kind: Stat
 /** Rank numbers are two digits ("01") so a list of ten does not shift its titles (M259). */
 export function formatRank(rank: number): string {
   return String(rank).padStart(2, "0");
+}
+
+/** A document's state in the Library, drawn with the one status label (M111): DRAFT, SCHEDULED, LIVE. */
+export function docStatusKind(status: "draft" | "scheduled" | "published"): StatusKind {
+  return status === "published" ? "live" : status;
 }
