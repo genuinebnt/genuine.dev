@@ -7,6 +7,7 @@ import type { Heading } from "../../lib/api";
 import { minutesLeft } from "../../lib/postOutline";
 import { READ_PERCENT } from "../../lib/readHistory";
 import { useCurrentSection } from "../../lib/useReadingPosition";
+import IconButton from "../ui/IconButton";
 
 /** True when the reader came here from another page of this site, so Back can return there. */
 function cameFromThisSite(): boolean {
@@ -61,9 +62,9 @@ export function ReaderBar({
 
   return (
     <div className="hd-rd">
-      <button className="hd-ib" type="button" onClick={back} aria-label="Back">
+      <IconButton label="Back" onClick={back}>
         ←
-      </button>
+      </IconButton>
       <button className="hd-rd-at" type="button" aria-label={`Contents, ${status}`} aria-haspopup="dialog" onClick={() => window.dispatchEvent(new Event(OPEN_CONTENTS_EVENT))}>
         {copied ? (
           <span className="cap">Link copied</span>
@@ -77,11 +78,11 @@ export function ReaderBar({
           <span className="cap">{percent >= READ_PERCENT ? "Finished" : `${percent}%${left ? ` · ${left}` : ""}`}</span>
         )}
       </button>
-      <button className="hd-ib" type="button" onClick={share} aria-label="Share">
+      <IconButton label="Share" onClick={share}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
           <path d="M8 2.5v8M5 5.5l3-3 3 3M3 9.5v3a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3" />
         </svg>
-      </button>
+      </IconButton>
     </div>
   );
 }
