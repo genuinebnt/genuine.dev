@@ -226,6 +226,13 @@ impl<R: SiteSettingsRepository> SiteSettingsRepository for CachedSiteSettingsRep
         self.by_key.run_pending_tasks().await;
         Ok(())
     }
+
+    async fn delete(&self, key: &str) -> Result<(), AppError> {
+        self.inner.delete(key).await?;
+        self.by_key.invalidate(key).await;
+        self.by_key.run_pending_tasks().await;
+        Ok(())
+    }
 }
 
 #[cfg(test)]

@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Refresh lane F, part 11: Settings history with Undo (board 27, M218; ADR-149)
+- Settings → Settings history lists the recent changes to the owner's settings (which setting, what changed as `field: old → new`, when, who) and offers Undo on the newest change to each. Migration 0091 `settings_history`; the settings repository writes the row in the save's transaction; `GET /api/admin/settings/history`, `POST /api/admin/settings/history/{id}/undo`. Credentials are never tracked.
+
 ## 2026-12-20 — Refresh lane F, part 10: export everything, reset a section (board 27, M217; ADR-146)
 - Settings → Backup: "Download everything" gives one zip of the same files the GitHub backup copies (posts and wiki as Markdown, the rest as JSON, images listed), without needing a repository. `GET /api/admin/backup/download`.
 - Reading and motion, Home, Feeds and Notifications end with a Reset panel: "Reset to defaults" behind a confirm puts the whole page back to what the site shipped with. `POST /api/admin/settings/reset {section}`.

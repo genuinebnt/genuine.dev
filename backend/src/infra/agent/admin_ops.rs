@@ -612,6 +612,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "sends the stored backup credentials outside",
     ),
     (
+        "GET",
+        "/admin/settings/history",
+        "the owner's own change log, kept beside its Undo, which is an owner act",
+    ),
+    (
+        "POST",
+        "/admin/settings/history/{id}/undo",
+        "puts an older setting value back over the current one",
+    ),
+    (
         "POST",
         "/admin/settings/reset",
         "puts a whole settings section back to its defaults",

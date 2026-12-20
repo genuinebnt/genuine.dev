@@ -68,6 +68,7 @@ pub mod seed_control;
 pub mod seed_covers;
 pub mod seed_demo;
 pub mod series;
+pub mod settings_history;
 pub mod site_status;
 pub mod storage;
 pub mod subscribers;

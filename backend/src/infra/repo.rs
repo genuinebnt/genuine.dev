@@ -12,6 +12,7 @@ use crate::domain::{
 };
 use crate::error::AppError;
 use crate::infra::search_text::reader_text;
+use crate::infra::settings_history;
 
 // Columns are unqualified and the series subselects name `documents`, so every
 // query using this reads `from documents` without an alias.
@@ -1189,14 +1190,34 @@ impl SiteSettingsRepository for PgSiteSettingsRepository {
     }
 
     async fn put(&self, key: &str, value: &JsonValue) -> Result<(), AppError> {
+        let mut tx = self.pool.begin().await?;
+        // Locked so two saves of one key cannot both record the same "before".
+        let before = sqlx::query_scalar::<_, JsonValue>(
+            "select value from site_settings where key = $1 for update",
+        )
+        .bind(key)
+        .fetch_optional(&mut *tx)
+        .await?;
         sqlx::query(
             "insert into site_settings (key, value) values ($1, $2) \
              on conflict (key) do update set value = excluded.value, updated_at = now()",
         )
         .bind(key)
         .bind(value)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
+        if settings_history::is_tracked(key) && before.as_ref() != Some(value) {
+            settings_history::record(&mut tx, key, before.as_ref(), value).await?;
+        }
+        tx.commit().await?;
+        Ok(())
+    }
+
+    async fn delete(&self, key: &str) -> Result<(), AppError> {
+        sqlx::query("delete from site_settings where key = $1")
+            .bind(key)
+            .execute(&self.pool)
+            .await?;
         Ok(())
     }
 }
