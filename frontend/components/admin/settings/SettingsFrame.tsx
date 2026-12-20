@@ -19,7 +19,7 @@ import { fetchFeatured } from "../../../lib/featured";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { fetchTopics } from "../../../lib/topic";
 
-export type SettingsSection = "site" | "appearance" | "home" | "reading" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "feeds" | "history" | "ai" | "newsletter" | "publish" | "deploy" | "comments" | "account" | "notifications" | "security" | "sample-content" | "backup";
+export type SettingsSection = "site" | "appearance" | "home" | "reading" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "feeds" | "history" | "writing" | "ai" | "newsletter" | "publish" | "deploy" | "comments" | "account" | "notifications" | "security" | "sample-content" | "backup";
 
 type SectionDef = { id: SettingsSection; group: "Site" | "Content" | "Services"; title: string; why: string; color: string };
 
@@ -36,6 +36,7 @@ const SECTIONS: SectionDef[] = [
   { id: "redirects", group: "Site", title: "Redirects", why: "Old addresses that now lead somewhere else.", color: "var(--acc)" },
   { id: "feeds", group: "Site", title: "Feeds", why: "Summary or full text, how many items, topic and series feeds.", color: "var(--grn)" },
   { id: "history", group: "Site", title: "Settings history", why: "What changed, and when, with Undo for the latest change.", color: "var(--acc)" },
+  { id: "writing", group: "Content", title: "Writing defaults", why: "Topic and template for new posts, how soon drafts save.", color: "var(--grn)" },
   { id: "sample-content", group: "Content", title: "Sample content", why: "Show or hide the demo posts, wiki and activity.", color: "var(--acc)" },
   { id: "backup", group: "Content", title: "Backup", why: "Copy all writing to a private GitHub repository.", color: "var(--grn)" },
   { id: "ai", group: "Services", title: "AI", why: "Provider, embeddings and where AI shows up.", color: "var(--vio)" },

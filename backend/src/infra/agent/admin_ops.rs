@@ -436,6 +436,7 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("PUT", "/admin/home-layout", "T2"),
     ("PUT", "/admin/analytics-rules", "T2"),
     ("PUT", "/admin/feed-settings", "T2"),
+    ("PUT", "/admin/writing-defaults", "T2"),
     ("POST", "/admin/newsletter/test", "T3"),
     ("PUT", "/admin/newsletter/digest", "T2"),
     ("PUT", "/admin/navigation", "T2"),
@@ -620,6 +621,11 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "POST",
         "/admin/settings/history/{id}/undo",
         "puts an older setting value back over the current one",
+    ),
+    (
+        "GET",
+        "/admin/writing-defaults",
+        "the owner's own editor defaults, read by the editor",
     ),
     (
         "POST",

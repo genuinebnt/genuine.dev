@@ -35,4 +35,17 @@ describe("newDocument", () => {
   it("uses a drafted body as the document's text", () => {
     expect(newDocument({ series: null, template: null, body: "## Draft" }, []).body_markdown).toBe("## Draft");
   });
+
+  it("starts in the owner's default topic with their template, unless a series part sets its own topic", () => {
+    const defaults = { default_topic: "security", new_post_template: "## Context\n", autosave: "2.5" as const };
+    const blank = newDocument({ series: null, template: null, body: null }, [], defaults);
+    expect(blank.metadata.topic).toBe("security");
+    expect(blank.body_markdown).toBe("## Context\n");
+    expect(newDocument({ series: "lock-free", template: null, body: null }, [lockFree], defaults).metadata.topic).toBe("rust");
+  });
+
+  it("lets a drafted body replace the template", () => {
+    const defaults = { default_topic: null, new_post_template: "## Context\n", autosave: "2.5" as const };
+    expect(newDocument({ series: null, template: null, body: "notes" }, [], defaults).body_markdown).toBe("notes");
+  });
 });

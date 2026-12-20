@@ -66,6 +66,7 @@ use crate::domain::analytics_rules::AnalyticsRules;
 use crate::domain::feed_settings::FeedSettings;
 use crate::domain::home_layout::HomeLayout;
 use crate::domain::owner_alerts::OwnerAlerts;
+use crate::domain::writing_defaults::WritingDefaults;
 
 /// All routes. `/api/*` is JSON; the top-level routes serve machine/email targets.
 pub fn router() -> Router<AppState> {
@@ -323,6 +324,10 @@ fn api_routes() -> Router<AppState> {
             put(site_blob::put::<AnalyticsRules>),
         )
         .route("/admin/feed-settings", put(site_blob::put::<FeedSettings>))
+        .route(
+            "/admin/writing-defaults",
+            get(site_blob::get_for_owner::<WritingDefaults>).put(site_blob::put::<WritingDefaults>),
+        )
         .route("/admin/settings/reset", post(settings_reset::reset))
         .route("/admin/settings/history", get(settings_history::list))
         .route(

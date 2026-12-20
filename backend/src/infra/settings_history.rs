@@ -12,7 +12,7 @@ use uuid::Uuid;
 use crate::error::AppError;
 
 /// Settings the owner edits on their own pages, none of which carries a secret.
-const TRACKED_KEYS: [&str; 13] = [
+const TRACKED_KEYS: [&str; 14] = [
     "site_profile",
     "site_theme",
     "site_fonts",
@@ -26,6 +26,7 @@ const TRACKED_KEYS: [&str; 13] = [
     "owner_alerts",
     "newsletter_digest",
     "writing_goal",
+    "writing_defaults",
 ];
 
 /// Old rows beyond this many per setting are dropped, so the log stays a recent history, not an archive.
