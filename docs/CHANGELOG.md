@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — CI: the Rust advisories job passes again, so master can deploy
+- Why: the repo went public and Actions started jobs for the first time since the billing block; the `Rust advisories` job failed on 20 findings and the deploy job needs it, so nothing shipped.
+- Lockfile bumps to patched versions: lettre 0.11.26 (SMTP and header injection), ammonia 4.2.6 (mutation XSS), serde_json 1.0.157, plus serde and pin-project-lite (yanked releases). Our own `zip` dependency moved 8 to 9 (epub export only writes, API unchanged).
+- `backend/.cargo/audit.toml` ignores zip 7 and 8 (held by candle-core and harper-core, neither opens untrusted archives) and libsqlite3-sys (locked by sqlx but never compiled); each entry says why and what removes it.
+
 ## 2026-12-20 — Assistant: journal retention, a daily limit, "turn on and tell me", and the outside-text rule
 - Why: AGENT-PLAN §56 (retention), §60 T2 (per-day cap, "turn on and tell me") and §62 A6 (taint). Board section "Settings · AI · Changes the assistant makes". Defaults picked: Undo kept 30 days, 30 setting changes a day, the switch off.
 - Settings → AI has a new panel with the three controls (`ChangesPanel.tsx`; `AiFeatures.journal_keep_days` 7 to 365, `setting_changes_per_day` 1 to 500, `settings_without_card`). A change older than the keep time is refused by Undo with a plain reason, and a daily job (`journal::spawn_compaction`) shrinks such rows to their summary line (tool, target, when); the documents' own revision history is not touched.

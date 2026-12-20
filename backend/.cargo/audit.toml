@@ -13,4 +13,20 @@ ignore = [
   "RUSTSEC-2026-0367",
   "RUSTSEC-2026-0368",
   "RUSTSEC-2026-0369",
+
+  # zip 8.6 via harper-core 3.x (requires zip ^8.6) and zip 7.4 via candle-core. Advisories 0545-0548
+  # and 0429 cover `extract`, the streaming reader, AES entries and legacy decoders on archives we do not
+  # control. harper reads only its own bundled rule packs in memory and candle only opens model files we
+  # ship; neither handles untrusted archives. The app's own zip dependency (epub export) is on 9.x and
+  # only writes. Remove when harper-core and candle-core depend on zip >= 9.
+  "RUSTSEC-2026-0545",
+  "RUSTSEC-2026-0546",
+  "RUSTSEC-2026-0547",
+  "RUSTSEC-2026-0548",
+  "RUSTSEC-2026-0429",
+
+  # libsqlite3-sys via sqlx-sqlite. The lockfile lists it because sqlx's workspace resolves every
+  # driver, but the app enables only the postgres driver, so no SQLite code is compiled or linked
+  # (`cargo tree -i libsqlite3-sys` is empty). Remove when sqlx stops locking unused drivers.
+  "RUSTSEC-2026-0459",
 ]
