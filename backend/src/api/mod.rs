@@ -220,6 +220,10 @@ fn api_routes() -> Router<AppState> {
             put(series::update).delete(series::delete),
         )
         .route("/admin/series/{slug}/parts", put(series::set_parts))
+        .route(
+            "/admin/series/placements/restore",
+            post(series::restore_placements),
+        )
         .route("/admin/wiki/reorder", post(admin::reorder_book))
         .route("/admin/docs/{slug}/revisions", get(admin::list_revisions))
         .route(

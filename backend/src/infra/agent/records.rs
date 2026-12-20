@@ -38,6 +38,21 @@ pub trait Record: Send + Sync {
 
     /// The key a record has after `answer` created it. `None` when a record keeps its key (a redirect's is its path).
     fn key_in(&self, answer: &Value) -> Option<String>;
+
+    /// The key a record has once it holds `fields`, for a record whose key follows one of them (a series' address follows its
+    /// name). `None` when the key never moves.
+    fn key_for(&self, _fields: &Value) -> Option<String> {
+        None
+    }
+
+    /// Why the record may not be removed right now (a series that has parts), or `None` when it may.
+    fn removal_blocked<'a>(
+        &'a self,
+        _dispatch: &'a dyn AdminDispatch,
+        _key: &'a str,
+    ) -> BoxFuture<'a, Result<Option<String>, ToolError>> {
+        Box::pin(async { Ok(None) })
+    }
 }
 
 /// Writes a change to the journal. A journal that cannot be written is logged, never turned into a failure the model
@@ -97,6 +112,11 @@ pub async fn reverse(
         )));
     }
     let key = &entry.target_id;
+    if then.is_null()
+        && let Some(reason) = record.removal_blocked(dispatch, key).await?
+    {
+        return Ok(Reversal::Refused(format!("{reason}. Nothing was changed")));
+    }
     let request = match (now.is_null(), then.is_null()) {
         (_, true) => record.delete(key),
         (true, false) => record.create(then),
@@ -111,11 +131,16 @@ pub async fn reverse(
             "the {side} could not be put back ({status}). Nothing was changed"
         )));
     }
-    // Putting a removed record back can give it a new key; the chain continues on that one.
+    // Putting a removed record back can give it a new key, and so can a change to a field the key follows; the chain
+    // continues on that one.
     let target = if now.is_null() {
         record.key_in(&answer)
-    } else {
+    } else if then.is_null() {
         None
+    } else {
+        record
+            .key_for(then)
+            .filter(|moved| *moved != entry.target_id)
     };
     Ok(Reversal::Reversed { target })
 }

@@ -16,6 +16,16 @@ pub struct SeriesPlacement {
     pub label: Option<String>,
 }
 
+/// Where one document sits, as the series pages store it: the series, the reading position and the part label (`None` for
+/// a post that is in no series). Kept as the state of a change to a series' parts, so it can be put back exactly.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Placement {
+    pub document: String,
+    pub series: Option<String>,
+    pub part: Option<i32>,
+    pub label: Option<String>,
+}
+
 /// Whether the author is still adding parts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SeriesStatus {

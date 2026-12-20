@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: start a series, change it, choose its parts
+- Why: AGENT-PLAN §60 batch 2 (series), with the same exact Undo as the other tools.
+- Tools `series.create`, `series.update` (name, description, status, planned parts, completion note, outcome cards; a rename moves the address) and `series.set_parts` (which posts, in what order; moving a post from another series included). T1, Allow card is the press, checked first (no duplicate address, only posts, not already that order).
+- Undo: fields go back through the same routes and a rename moves the address back too (`Record::key_for`); a series the assistant made is removed again only while it has no parts (`Record::removal_blocked`). A change of parts is kept as every touched post's place (series, position, label) before and after, because moving a post renumbers the series it left and removing one clears its label; new owner route `POST /admin/series/placements/restore` puts each back in one transaction and refuses (409) if any post was moved since. `Restored` is now shared in `infra/restored.rs`.
+- Two Postgres tests (rename, redo, a part added since blocks removing; move between series with labels, undo, redo, a later move blocks it) and a live run on Gemini (create and set parts, each with Allow, Undo, Redo).
+- Not built: series from a template (creates drafts), review links, moderation, a stored proposal inbox.
+
 ## 2026-12-20 — Assistant: rename, merge and remove tags, with an exact Undo
 - Why: AGENT-PLAN §60 batch 2 (tags). A tag cleanup cannot be undone from the new tag names alone: it also writes alias rows (so old tag links keep working), moves aliases that pointed at an old spelling, and re-spells a document's other tags in lower case.
 - `PgTagRepository::rewrite` now returns what it changed with the exact tag data before and after (per document and per alias row); `restore(expect, set)` puts it back in one transaction, only if the data is still exactly `expect`. New owner route `POST /admin/tags/restore` (409 with the reason when something was edited since); `POST /admin/tags/apply` answers with the before and after too (the Settings page only reads `changed`). `/admin/tags/preview` is no longer written to the audit log (it changes nothing).

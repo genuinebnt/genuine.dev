@@ -14,7 +14,8 @@ use crate::domain::{
     TagRewrite, TagState, TagUse, Topic, near_duplicate_groups, parse_tag, validate_topics,
 };
 use crate::infra::cache::SharedContentRepo;
-use crate::infra::topics::{PgTagRepository, PgTopicRepository, Restored};
+use crate::infra::restored::Restored;
+use crate::infra::topics::{PgTagRepository, PgTopicRepository};
 
 pub async fn list(State(pool): State<PgPool>) -> Result<Json<Vec<Topic>>, ApiError> {
     Ok(Json(PgTopicRepository::new(pool).list().await?))

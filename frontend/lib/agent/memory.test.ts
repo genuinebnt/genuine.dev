@@ -47,6 +47,11 @@ describe("describeCall", () => {
     expect(describeCall({ id: "c8", tool: "tags.remove", args: { tags: ["old"] } })).toMatchObject({ allow: "Remove the tags", detail: "Tags: old" });
   });
 
+  it("words the series tools for the Allow card", () => {
+    expect(describeCall({ id: "c9", tool: "series.create", args: { name: "Inside Postgres", status: "in_progress" } })).toMatchObject({ title: "Start a series", allow: "Start the series", detail: "Name: Inside Postgres\nStatus: in_progress" });
+    expect(describeCall({ id: "c10", tool: "series.set_parts", args: { series: "alpha", parts: ["a2", "a1"] } })).toMatchObject({ allow: "Set the parts", detail: "Series: alpha\nParts, in order: a2, a1" });
+  });
+
   it("falls back to the tool's name for any other call", () => {
     expect(describeCall({ id: "c2", tool: "docs.delete", args: {} })).toMatchObject({ detail: "docs.delete", allow: "Allow", refuse: "Refuse" });
   });

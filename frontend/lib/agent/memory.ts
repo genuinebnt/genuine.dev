@@ -118,6 +118,25 @@ export function describeCall(call: ToolCall): CallDescription {
       refuse: "Leave it",
     };
   }
+  if (call.tool === "series.create" || call.tool === "series.update" || call.tool === "series.set_parts") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");
+    const list = (key: string) => (Array.isArray(args[key]) ? (args[key] as unknown[]).filter((item): item is string => typeof item === "string").join(", ") : "");
+    if (call.tool === "series.set_parts") {
+      return { title: "Set the parts of a series", detail: [text("series") && `Series: ${text("series")}`, `Parts, in order: ${list("parts") || "none"}`].filter(Boolean).join("\n"), allow: "Set the parts", refuse: "Leave it" };
+    }
+    const parts = [
+      text("series") && `Series: ${text("series")}`,
+      text("name") && `Name: ${text("name")}`,
+      text("description") && `About: ${text("description")}`,
+      text("status") && `Status: ${text("status")}`,
+      list("planned_parts") && `Planned parts: ${list("planned_parts")}`,
+      text("completion") && `Completion note: ${text("completion")}`,
+      Array.isArray(args.outcomes) && `Outcome cards: ${(args.outcomes as unknown[]).length}`,
+    ].filter(Boolean);
+    const starting = call.tool === "series.create";
+    return { title: starting ? "Start a series" : "Change a series", detail: parts.join("\n") || undefined, allow: starting ? "Start the series" : "Change the series", refuse: "Leave it" };
+  }
   if (call.tool === "tags.merge" || call.tool === "tags.remove") {
     const args = (call.args ?? {}) as { from?: unknown; into?: unknown; tags?: unknown };
     const names = (value: unknown) => (Array.isArray(value) ? value.filter((tag): tag is string => typeof tag === "string").join(", ") : "");

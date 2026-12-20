@@ -8,9 +8,13 @@ export type JournalSide = {
   idea?: IdeaFields | null;
   term?: { term: string; definition: string } | null;
   redirect?: { from: string; to: string } | null;
+  series?: SeriesFields | null;
+  /** A change of series parts: where each post it touched sat (`series` is `null` for a post in none). */
+  placements?: { document: string; series: string | null; part: number | null; label: string | null }[];
   /** A tag cleanup: the tag lists of the posts it changed, and the alias rows it wrote. */
   tags?: { documents: { id: string; tags: string[] }[]; aliases: { alias: string; tag: string | null }[] };
 };
+export type SeriesFields = { name: string; description: string; status: string; planned_parts: string[]; outcomes: unknown[]; completion: string };
 export type IdeaFields = { title: string; topic: string | null; target_date: string | null; note: string | null };
 
 /** One row of the action journal (docs/AGENT-PLAN.md §56): a change the assistant made, or the undo or redo that followed. */
@@ -89,7 +93,32 @@ function tagLabel(root: JournalEntry): string {
   return `Merged tags into “${shorten(root.target_id)}” on ${on}`;
 }
 
+const SERIES_PARTS: [keyof SeriesFields, string][] = [
+  ["description", "description"],
+  ["status", "status"],
+  ["planned_parts", "planned parts"],
+  ["outcomes", "outcomes"],
+  ["completion", "completion note"],
+];
+
+function seriesLabel(root: JournalEntry): string {
+  if (root.tool === "series.set_parts") {
+    const moved = root.after.placements?.length ?? 0;
+    return `Changed the parts of the series ${shorten(root.target_id)} (${moved} ${moved === 1 ? "post" : "posts"} moved)`;
+  }
+  const now = root.after.series;
+  const was = root.before.series;
+  if (!was && now) return `Started the series “${shorten(now.name)}”`;
+  if (was && now && was.name !== now.name) return `Renamed the series “${shorten(was.name)}” to “${shorten(now.name)}”`;
+  if (was && now) {
+    const changed = SERIES_PARTS.filter(([key]) => JSON.stringify(was[key]) !== JSON.stringify(now[key])).map(([, name]) => name);
+    return `Changed the ${changed.join(", ") || "series"} of “${shorten(now.name)}”`;
+  }
+  return "Changed a series";
+}
+
 function labelFor(root: JournalEntry): string {
+  if (root.tool.startsWith("series.")) return seriesLabel(root);
   if (root.tool.startsWith("tags.")) return tagLabel(root);
   if (root.tool.startsWith("ideas.")) return ideaLabel(root);
   if (root.tool.startsWith("glossary.")) return termLabel(root);

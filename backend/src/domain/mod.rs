@@ -99,7 +99,7 @@ pub use related::{Related, RelatedReason, merge_related};
 pub use retirement::{Retirement, RetirementLink};
 pub use review::{ReviewAccess, ReviewComment, ReviewExpiry, ReviewLinkState};
 pub use series::{
-    Arrow, BoxTone, DiagramToken, Series, SeriesOutcome, SeriesPlacement, SeriesStatus,
+    Arrow, BoxTone, DiagramToken, Placement, Series, SeriesOutcome, SeriesPlacement, SeriesStatus,
 };
 pub use series_template::{SERIES_TEMPLATES, SeriesTemplate, TemplatePart, template_by_key};
 pub use site_layout::{PostRails, SiteLayout};

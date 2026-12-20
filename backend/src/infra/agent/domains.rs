@@ -26,12 +26,12 @@ use super::admin_pack;
 use super::assistant::Audience;
 use super::dir_files::DirFiles;
 use super::router_port::{LateRouter, RouterPort};
-use super::{docs_pack, glossary_pack, ideas_pack, redirects_pack, tags_pack};
+use super::{docs_pack, glossary_pack, ideas_pack, redirects_pack, series_pack, tags_pack};
 use super::{memory_pack, site_pack};
 use crate::error::AppError;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 9] = [
+const BUILT_IN: [&str; 10] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -39,6 +39,7 @@ const BUILT_IN: [&str; 9] = [
     include_str!("domains/glossary/domain.json"),
     include_str!("domains/redirects/domain.json"),
     include_str!("domains/tags/domain.json"),
+    include_str!("domains/series/domain.json"),
     include_str!("domains/admin/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
@@ -455,6 +456,8 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let tags = tags_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
+    let series = series_pack::tools(port.clone(), pool.clone())
+        .map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),
@@ -465,6 +468,7 @@ fn host_bindings(
         coded(glossary, Tier::T1, &["admin"]),
         coded(redirects, Tier::T1, &["admin"]),
         coded(tags, Tier::T1, &["admin"]),
+        coded(series, Tier::T1, &["admin"]),
     ]
     .into_iter()
     .flatten()
@@ -563,6 +567,9 @@ mod tests {
                 "ideas.update",
                 "memory.remember",
                 "redirects.set",
+                "series.create",
+                "series.set_parts",
+                "series.update",
                 "site.list_recent",
                 "site.search",
                 "tags.merge",
@@ -582,7 +589,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 13);
+        assert_eq!(registered(&admin).len(), 16);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 
