@@ -136,6 +136,7 @@ html.focus-mode .hd-prog { opacity: 0; }
   &.go { background: var(--grn); color: var(--on-acc); }
 }
 
+.hd-site span { display: none; }
 .hd-bell .hd-n-badge {
   position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
   background: var(--acc); color: var(--on-acc); font: 700 10px/16px var(--mono); text-align: center;
@@ -301,8 +302,19 @@ html.focus-mode .hd-prog { opacity: 0; }
   // The board keeps search and mode; the rest is on the dock, the footer or the reading pill.
   .hdr-r .hd-widget, .hdr-r > .thp-wrap, .hdr-r > .hd-cta:not(.go), .hdr-r .hd-ib:has(.hd-aa), .hdr-r .hd-ib[href^="/admin/edit"] { display: none; }
   .hdr-r > .hd-cta.go { height: 32px; padding: 0 12px; small { display: none; } }
-  // Admin keeps the board's "+ New" and the bell; the page name says where you are.
-  .k-logo b, .hd-scope, .hdr-r > .hd-ib[href="/"], .hdr-r > span.k-av { display: none; }
+  // Admin follows board 7 (option 1): the page's name, "Site" (the way back to the blog), the bell and "+ New".
+  // Search and the mode switch don't fit beside them at 390, so the admin top bar leaves them to the desktop header.
+  .k-logo b, .hd-scope, .hdr-r > span.k-av { display: none; }
+  .hdr.admin {
+    .hd-srch, .hdr-r > .thp-wrap, .hdr-r > button.hd-ib { display: none; }
+    .hd-long { display: none; }
+    .hdr-r > .hd-cta.go { border-radius: 4px; font: 700 13px var(--sans); }
+  }
+  .hdr.admin .hd-site {
+    order: -1; display: inline-flex; width: auto; gap: 6px; padding: 0 10px; font: 600 12px var(--mono);
+    svg { width: 14px; height: 14px; }
+    span { display: inline; }
+  }
 
   .hd-t2 { height: 40px; padding: 0 14px; overflow-x: auto; overscroll-behavior-x: contain; }
   .hdr:not(.phone-tabs) .hd-t2 { display: none; }
