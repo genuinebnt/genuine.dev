@@ -293,6 +293,35 @@ await step("assistant page: choose a series' parts, Allow, Undo, Redo", async ()
     present: async () => ((await seriesList()).find((series) => series.slug === slug)?.parts ?? []).some((part) => part.slug === SLUG),
   });
 });
+const ownerGet = async (path) => {
+  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  return (await fetch(`${API}${path}`, { headers: { authorization: `Bearer ${login.token}` } })).json();
+};
+await step("assistant page: add a change note to a published post, Allow, Undo, Redo", async () => {
+  const note = `Live check note ${Date.now() % 100000}`;
+  await allowThenUndo({
+    ask: `Add the change note "${note}" to my published post ${POST_SLUG}. Use docs.add_change_note.`,
+    allowName: "Add the note",
+    present: async () => ((await ownerGet(`/api/admin/docs/${POST_SLUG}/changes`)) ?? []).some((change) => change.note === note),
+  });
+});
+await step("assistant page: set a social card, Allow, Undo, Redo", async () => {
+  const quote = `Live check quote ${Date.now() % 100000}`;
+  await allowThenUndo({
+    ask: `Set the social card of my post ${POST_SLUG} to the quote layout with the quote "${quote}". Use docs.set_social.`,
+    allowName: "Set the card",
+    present: async () => (await ownerGet(`/api/admin/docs/${POST_SLUG}`)).metadata?.social?.quote === quote,
+  });
+});
+await step("assistant page: open a review link, Allow, Undo, Redo", async () => {
+  const open = async () => ((await ownerGet(`/api/admin/docs/${SLUG}/review-links`)) ?? []).filter((link) => link.state === "open").length;
+  const before = await open();
+  await allowThenUndo({
+    ask: `Open a read-only review link to my draft ${SLUG} that lasts one day. Use reviews.create_link.`,
+    allowName: "Open the link",
+    present: async () => (await open()) > before,
+  });
+});
 await step("assistant page: 9,000-character paste", async () => {
   await owner.locator("textarea").first().fill(`Check the technical claims in this text:\n\n${"A write-ahead log is appended before pages are flushed. ".repeat(170)}`);
   await owner.keyboard.press("Control+Enter");

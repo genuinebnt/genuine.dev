@@ -9,6 +9,9 @@ export type JournalSide = {
   term?: { term: string; definition: string } | null;
   redirect?: { from: string; to: string } | null;
   series?: SeriesFields | null;
+  change_note?: { slug: string; note: string; date: string } | null;
+  social?: { layout: string; title?: string; quote?: string } | null;
+  link?: { slug: string; access: string; expires: string } | null;
   /** A change of series parts: where each post it touched sat (`series` is `null` for a post in none). */
   placements?: { document: string; series: string | null; part: number | null; label: string | null }[];
   /** A tag cleanup: the tag lists of the posts it changed, and the alias rows it wrote. */
@@ -117,7 +120,18 @@ function seriesLabel(root: JournalEntry): string {
   return "Changed a series";
 }
 
+function postLabel(root: JournalEntry): string {
+  if (root.tool === "docs.add_change_note") return `Added the change note “${shorten(root.after.change_note?.note ?? "")}” to ${root.after.change_note?.slug ?? "a post"}`;
+  if (root.tool === "docs.set_social") {
+    const now = root.after.social;
+    return `Set the social card of ${root.target_id}${now ? ` to the ${now.layout} layout` : ""}`;
+  }
+  const link = root.after.link;
+  return `Opened a ${link?.access ?? "review"} link to ${link?.slug ?? "a draft"} for ${link?.expires ?? "a while"}`;
+}
+
 function labelFor(root: JournalEntry): string {
+  if (root.tool === "docs.add_change_note" || root.tool === "docs.set_social" || root.tool === "reviews.create_link") return postLabel(root);
   if (root.tool.startsWith("series.")) return seriesLabel(root);
   if (root.tool.startsWith("tags.")) return tagLabel(root);
   if (root.tool.startsWith("ideas.")) return ideaLabel(root);
@@ -148,7 +162,7 @@ export function changesOf(entries: JournalEntry[]): Change[] {
     changes.push({
       head: head.id,
       inEffect: length % 2 === 1,
-      canUndo: !root.tool.startsWith("docs.") || Boolean((root.after.text ?? "").trim()),
+      canUndo: root.tool !== "docs.replace_text" || Boolean((root.after.text ?? "").trim()),
       label: labelFor(root),
       slug: root.target_id,
       at: root.created_at,

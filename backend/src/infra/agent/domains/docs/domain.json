@@ -2,10 +2,34 @@
   "format": "agent-domain/1.2",
   "domain": "docs",
   "version": 1,
-  "description": "Change a passage of a draft, when the owner allows it",
+  "description": "Change a passage of a draft, add a change note to a published post, or set a post's social card, when the owner allows it",
   "tools": [
     {
       "name": "docs.replace_text",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "docs.add_change_note",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "docs.set_social",
       "tier": "T1",
       "effect": "propose",
       "requires_owner": true,

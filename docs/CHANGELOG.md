@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: change notes, social card, review links
+- Why: AGENT-PLAN §60 batch 2 (the rest of the T1 writes that edit one thing and can be taken back exactly).
+- `docs.add_change_note` (published posts only; undo removes it, redo adds it again under a new id), `docs.set_social` (layout, card title, quote; undo restores the card, or the default card when there was none, which readers cannot tell from none; a card changed since is left alone) and `reviews.create_link` (a private read or comment link to a draft; undo revokes it, redo opens a new one with the same access and expiry). The link's secret token is never handed to the model: the owner copies it from the editor's Review links list.
+- New shared `infra/agent/writes.rs` (`send`, `journal_change`); the series tools use it too. The "What changed" list offered no Undo for any `docs.*` tool except the text edit; it now keys on `docs.replace_text`.
+- Three Postgres tests and a live run on Gemini for each (Allow, Undo, Redo, checked against the admin routes).
+- Moderation (guestbook approve, delete a comment) stays T3: prepared for the owner, not a tool. Not built: series from a template, idea to draft, duplicate (they create drafts, so Undo would delete one), a stored proposal inbox.
+
 ## 2026-12-20 — Assistant: start a series, change it, choose its parts
 - Why: AGENT-PLAN §60 batch 2 (series), with the same exact Undo as the other tools.
 - Tools `series.create`, `series.update` (name, description, status, planned parts, completion note, outcome cards; a rename moves the address) and `series.set_parts` (which posts, in what order; moving a post from another series included). T1, Allow card is the press, checked first (no duplicate address, only posts, not already that order).

@@ -17,11 +17,12 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use super::admin_pack::{AdminDispatch, WriteVerb, fit};
+use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::{self, Record, Request};
 use super::undo::Reversal;
+use super::writes::send;
 use crate::domain::{Placement, Series, SeriesOutcome, SeriesStatus, Slug};
 
 pub const CREATE: &str = "series.create";
@@ -86,10 +87,6 @@ fn check(fields: &Value) -> Result<String, ToolError> {
         .and_then(|series| series.with_completion(text("completion")))
         .map_err(|error| invalid(error.to_string()))?;
     Ok(series.slug.as_str().to_owned())
-}
-
-fn refused(answer: Value) -> ToolError {
-    invalid(format!("the series page refused it: {}", fit(answer, 300)))
 }
 
 fn address_taken(slug: &str) -> ToolError {
@@ -279,29 +276,6 @@ pub async fn reverse(
     })
 }
 
-async fn write(
-    dispatch: &dyn AdminDispatch,
-    context: &ToolContext,
-    request: Request,
-    what: &str,
-) -> Result<Value, ToolError> {
-    let (status, answer) = dispatch
-        .write(
-            request.verb,
-            request.uri,
-            request.body,
-            context.run.0.to_string(),
-        )
-        .await
-        .map_err(failed)?;
-    match status {
-        200..=299 => Ok(answer),
-        404 => Err(invalid("there is no such series")),
-        400 | 409 | 422 => Err(refused(answer)),
-        _ => Err(failed(format!("{what} failed with status {status}"))),
-    }
-}
-
 // ── series.create ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 #[derive(Deserialize)]
@@ -358,11 +332,12 @@ impl Tool for Create {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let (slug, fields) = plan_create(&*self.dispatch, &args).await?;
-            write(
+            send(
                 &*self.dispatch,
                 &context,
                 SeriesRecord.create(&fields),
                 "creating the series",
+                "there is no such series",
             )
             .await?;
             let entry = records::journaled(
@@ -452,11 +427,12 @@ impl Tool for Update {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let (slug, address, current, next) = plan_update(&*self.dispatch, &args).await?;
-            write(
+            send(
                 &*self.dispatch,
                 &context,
                 SeriesRecord.update(&slug, &next),
                 "changing the series",
+                "there is no such series",
             )
             .await?;
             // A rename moves the series to the address its new name makes; the journal follows it there.
@@ -568,7 +544,7 @@ impl Tool for SetParts {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let (args, before) = plan_parts(&*self.dispatch, &args).await?;
-            write(
+            send(
                 &*self.dispatch,
                 &context,
                 Request {
@@ -577,6 +553,7 @@ impl Tool for SetParts {
                     body: Some(json!({ "slugs": args.parts })),
                 },
                 "setting the parts",
+                "there is no such series",
             )
             .await?;
             let after = placements(&all(&*self.dispatch).await?);
