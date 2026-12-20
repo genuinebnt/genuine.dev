@@ -9,13 +9,14 @@ import { HomeEmpty } from "./HomeEmpty";
 import { HomeIntro } from "./HomeIntro";
 import { LatestPosts } from "./LatestPosts";
 import { Marquee } from "./Marquee";
-import { MostReadMonth } from "./MostReadMonth";
+import { HomeRail } from "./HomeRail";
+import { MostRead } from "./MostRead";
 import type { PopularPost } from "../../lib/popular";
+import { SectionHead } from "./SectionHead";
 import { SeriesCards } from "./SeriesCards";
 import { TopicCards } from "./TopicCards";
 import { lookOf, topicLooks } from "./topics";
 import { YearGlance } from "./YearGlance";
-import Link from "next/link";
 
 const SERIES_SHOWN = 3;
 
@@ -59,27 +60,26 @@ export function HomePage({
   const counts = topicCounts(posts);
   const tagCount = new Set(posts.flatMap((p) => postTags(p.metadata))).size;
   const sorted = newestFirst(posts);
+  const continuePosts = posts.map((p) => ({ slug: p.slug, title: p.title, readingMin: p.reading_min, color: lookOf(p, looks).color }));
 
   return (
     <div className="k-page">
-      <div className="k-wrap lg">
+      <div className="k-wrap lg hm-wrap">
         <HomeIntro tagline={tagline} leadHtml={leadHtml} posts={posts} series={series} now={now} />
-        <Featured lead={featured.lead} side={featured.side} series={series} looks={looks} stats={leadStats} />
-        <ContinueStrip
-          posts={posts.map((p) => ({ slug: p.slug, title: p.title, readingMin: p.reading_min, color: lookOf(p, looks).color }))}
+        <Featured
+          lead={featured.lead}
+          side={featured.side}
           series={series}
+          looks={looks}
+          stats={leadStats}
+          rail={<HomeRail posts={continuePosts} series={series} popular={popular} />}
         />
-        <LatestPosts posts={posts} topics={counts} looks={looks} />
-        <MostReadMonth popular={popular} />
+        <ContinueStrip posts={continuePosts} series={series} />
+        <LatestPosts posts={posts} topics={counts} looks={looks} now={now} />
+        <MostRead popular={popular} posts={posts} looks={looks} postCount={posts.length} now={now} />
         {series.length > 0 && (
-          <section className="k-sec wide">
-            <div className="k-sech">
-              <span className="t">Series</span>
-              <span className="rule" />
-              <Link className="c" href="/series">
-                all {series.length} →
-              </Link>
-            </div>
+          <section className="hm-sec hm-series">
+            <SectionHead title="Series" href="/series" link={`All ${series.length} →`} />
             <SeriesCards series={series.slice(0, SERIES_SHOWN)} />
           </section>
         )}

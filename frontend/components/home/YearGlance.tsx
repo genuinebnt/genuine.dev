@@ -8,7 +8,7 @@ const MONTH_TICKS = ["Jan", "Mar", "May", "Jul", "Sep", "Nov"];
 /** The year at a glance: one cell per week, stronger for busier weeks. Links to the timeline. */
 export function YearGlance({ posts, year }: { posts: PostItem[]; year: number }) {
   return (
-    <section style={{ paddingTop: 20 }}>
+    <section className="hm-sec">
       <Link className="k-tbar hm-year k-lift" href="/writing?view=timeline">
         <div>
           <div className="ly-lab">{year} at a glance</div>

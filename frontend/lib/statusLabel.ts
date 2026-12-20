@@ -1,4 +1,4 @@
-import { READ_PERCENT } from "./readHistory";
+import { READ_PERCENT } from "./readPercent";
 
 /** Every state the site names with a status label (M111): posts, series, Library entries, jobs and agent proposals. */
 export type StatusKind =
