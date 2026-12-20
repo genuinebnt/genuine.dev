@@ -34,6 +34,7 @@ mod references;
 mod related;
 mod retirement;
 mod review;
+mod revision;
 pub mod search;
 mod series;
 mod series_template;
@@ -54,8 +55,8 @@ pub use ai_features::{
 };
 pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView, is_disallowed_ip};
 pub use analytics::{
-    Bucket, DepthCounts, MIN_REFERRER_VISITS, ReadDepth, ReaderRange, ServerRange, average_by_step,
-    best_reading_slot, post_topic, visible_referrers,
+    Bucket, DepthCounts, MIN_REFERRER_VISITS, MIN_REREAD_VIEWS, ReadDepth, ReaderRange, Reread,
+    ServerRange, average_by_step, best_reading_slot, post_topic, visible_referrers,
 };
 pub use change_note::ChangeNote;
 pub use connect::{
@@ -103,6 +104,7 @@ pub use references::{
 pub use related::{Related, RelatedReason, merge_related};
 pub use retirement::{Retirement, RetirementLink};
 pub use review::{ReviewAccess, ReviewComment, ReviewExpiry, ReviewLinkState};
+pub use revision::{RevisionAuthor, RevisionName};
 pub use series::{
     Arrow, BoxTone, DiagramToken, Placement, Series, SeriesOutcome, SeriesPlacement, SeriesStatus,
 };

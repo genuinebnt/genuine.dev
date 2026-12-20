@@ -390,6 +390,11 @@ export const adminRevisions = async (slug: string): Promise<RevisionItem[]> =>
 export const adminRevision = async (slug: string, id: string): Promise<RevisionDetail> =>
   (await authed(`/api/admin/docs/${slug}/revisions/${id}`)).json();
 
+/** Names a version, or clears its name with null. A named version is kept past the pruning of old autosaves. */
+export const nameRevision = async (slug: string, id: string, name: string | null): Promise<void> => {
+  await authed(`/api/admin/docs/${slug}/revisions/${id}/name`, { method: "PUT", body: JSON.stringify({ name }) });
+};
+
 /** A live document's "what changed" notes, newest first. */
 export const adminChanges = async (slug: string): Promise<ChangeEntry[]> =>
   (await authed(`/api/admin/docs/${slug}/changes`)).json();

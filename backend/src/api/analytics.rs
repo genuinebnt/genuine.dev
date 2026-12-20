@@ -17,12 +17,12 @@ use uuid::Uuid;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{
-    AnalyticsRepository, ContentRepository, NewsletterIssue, OpenPage, OpenedView, PostViewFilter,
-    ReaderTotals, ViewFilter, VisitorStep,
+    AnalyticsRepository, ClosedView, ContentRepository, NewsletterIssue, OpenPage, OpenedView,
+    PostViewFilter, ReaderTotals, ViewFilter, VisitorStep,
 };
 use crate::domain::{
-    Bucket, DepthCounts, ReadDepth, ReaderRange, ServerRange, average_by_step, best_reading_slot,
-    post_path, post_topic, visible_referrers,
+    Bucket, DepthCounts, MIN_REREAD_VIEWS, ReadDepth, ReaderRange, Reread, ServerRange,
+    average_by_step, best_reading_slot, post_path, post_topic, visible_referrers,
 };
 use crate::infra::analytics::{classify_device, classify_referrer, visitor_hash};
 use crate::infra::analytics_live::{LiveEvent, LiveHub};
@@ -53,6 +53,11 @@ pub enum Beacon {
         read_ms: Option<i32>,
         #[serde(default)]
         depth: Option<i16>,
+        /// The paragraph the reader went back to most, and the heading it sits under.
+        #[serde(default)]
+        reread_para: Option<i16>,
+        #[serde(default)]
+        reread_section: Option<String>,
     },
 }
 
@@ -118,12 +123,21 @@ pub async fn collect(
             view_id,
             read_ms,
             depth,
+            reread_para,
+            reread_section,
         } => {
             // Nonsense read times (negative, or over six hours) are dropped, as is
             // any depth that isn't a whole quarter.
             let read_ms = read_ms.filter(|&ms| (0..6 * 60 * 60 * 1000).contains(&ms));
             let depth = depth.and_then(|d| ReadDepth::try_from(d).ok());
-            repo.close_view(view_id, read_ms, depth).await.map(|path| {
+            let reread =
+                reread_para.and_then(|para| Reread::parse(para, reread_section.as_deref()));
+            let report = ClosedView {
+                read_ms,
+                depth,
+                reread: reread.as_ref(),
+            };
+            repo.close_view(view_id, &report).await.map(|path| {
                 if let (Some(path), Some(depth)) = (path, depth) {
                     live.emit(LiveEvent::Read {
                         path,
@@ -728,6 +742,15 @@ pub struct PostPerformance {
     /// Subscribers confirmed in the 24 hours after publishing; `None` before it is live.
     subscribers_first_day: Option<i64>,
     reactions: ReactionCounts,
+    /// The paragraph several readers went back to; `None` until enough of them did.
+    most_reread: Option<MostRereadOut>,
+}
+
+#[derive(Serialize)]
+struct MostRereadOut {
+    paragraph: i16,
+    section: Option<String>,
+    views: i64,
 }
 
 /// The seconds a post's reading estimate covers.
@@ -769,8 +792,9 @@ pub async fn post_performance(
         .published_at()
         .filter(|published| *published < now)
         .map(|published| (published, published + time::Duration::hours(24)));
-    let (totals, steps, referrers, subscribers_first_day, reactions) = tokio::try_join!(
+    let (totals, most_reread, steps, referrers, subscribers_first_day, reactions) = tokio::try_join!(
         repo.post_totals(&filter),
+        repo.post_most_reread(&filter),
         repo.post_readers_by_step(&filter, range.bucket()),
         repo.post_referrers(&filter),
         async {
@@ -829,6 +853,13 @@ pub async fn post_performance(
         min_referrer_visits: crate::domain::MIN_REFERRER_VISITS,
         subscribers_first_day,
         reactions: reactions.into(),
+        most_reread: most_reread
+            .filter(|found| found.views >= MIN_REREAD_VIEWS)
+            .map(|found| MostRereadOut {
+                paragraph: found.paragraph,
+                section: found.section,
+                views: found.views,
+            }),
     }))
 }
 

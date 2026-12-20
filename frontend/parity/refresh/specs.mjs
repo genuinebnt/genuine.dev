@@ -643,4 +643,48 @@ export const TILES = [
     tolerancePx: 3,
     maxPixelRatio: 0.1,
   },
+  {
+    id: "M308-scrubber",
+    name: "Editor History: the scrubber under the version list",
+    board: REFRESH30,
+    boardStage: ".mx3-t:has(.tag:text('M308')) .mx8-in > div:last-child",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-history-scrubber]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.click(".act button[aria-label=History]");
+        await page.waitForSelector("[data-tile=editor-history-scrubber]");
+      },
+    },
+    // The board's track is the width of its mock panel; the app's is the panel's.
+    text: "ignore",
+  },
+  {
+    id: "M308-named",
+    name: "Editor History: a named version with its label",
+    board: REFRESH30,
+    boardStage: ".mx3-t:has(.tag:text('M308')) .mx8-row:has(b)",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-version-named]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.click(".act button[aria-label=History]");
+        await page.waitForSelector(".ed-ver:nth-child(2)");
+        if (!(await page.$("[data-tile=editor-version-named]"))) {
+          await page.click(".ed-ver:nth-child(2)");
+          await page.fill(".ed-vname input", "Before the rewrite");
+          await page.click(".ed-vname button");
+        }
+        await page.waitForSelector("[data-tile=editor-version-named]");
+      },
+    },
+    // The title is the version's own name, and the second line says which version and when.
+    text: "ignore",
+  },
 ];

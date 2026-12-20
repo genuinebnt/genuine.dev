@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { fetchPostPerformance } from "../../lib/admin/analytics";
+import { fetchPostPerformance, type PostPerformance } from "../../lib/admin/analytics";
+import { listReviewLinks, type ReviewLink } from "../../lib/admin/authorTools";
 import type { Check } from "../../lib/editor/checks";
 import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
 import { AiTab } from "./AiTab";
@@ -159,19 +160,36 @@ function PhoneChecks({ session, onAction }: { session: EditorSession; onAction: 
  */
 function PhoneDetails({ session, form, onForm }: { session: EditorSession; form: boolean; onForm: (form: boolean) => void }) {
   const { fields, topics, initial } = session;
-  const [readToEnd, setReadToEnd] = useState<number | null>(null);
+  const [performance, setPerformance] = useState<PostPerformance | null>(null);
+  const [reviews, setReviews] = useState<ReviewLink[]>([]);
   const live = initial.status === "published";
+  const readToEnd = performance?.read_through ?? null;
+  const mostReread = performance?.most_reread ?? null;
 
   useEffect(() => {
     if (!live) return;
     let cancelled = false;
     fetchPostPerformance(initial.slug, "30d", false)
-      .then((performance) => !cancelled && setReadToEnd(performance.read_through))
+      .then((found) => !cancelled && setPerformance(found))
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, [live, initial.slug]);
+
+  // Who was asked to read the draft, and what they said, from the draft's review links.
+  useEffect(() => {
+    if (!initial.slug) return;
+    let cancelled = false;
+    listReviewLinks(initial.slug)
+      .then((links) => !cancelled && setReviews(links.filter((link) => link.state !== "revoked")))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [initial.slug]);
+  const reviewComments = reviews.reduce((total, link) => total + link.comments, 0);
+  const reviewOpen = reviews.reduce((total, link) => total + link.unresolved, 0);
 
   if (form) {
     return (
@@ -204,13 +222,41 @@ function PhoneDetails({ session, form, onForm }: { session: EditorSession; form:
           </button>
         ))}
       </div>
+      {reviews.length > 0 && (
+        <>
+          <div className="ed-mhd">Review</div>
+          <div className="ed-mck" style={{ "--c": "var(--vio)" } as CSSProperties} data-tile="editor-details-review">
+            <div className="t">
+              <i />
+              {reviews.length} {reviews.length === 1 ? "reader" : "readers"} asked<small>review links</small>
+            </div>
+            <p>
+              {reviewComments === 0
+                ? "Nobody has commented on the draft yet."
+                : `${reviewComments} ${reviewComments === 1 ? "comment" : "comments"} on the draft${reviewOpen > 0 ? `, ${reviewOpen} not yet resolved` : ""}.`}
+            </p>
+            <div className="a">
+              <a href={`/admin/tools?doc=${encodeURIComponent(initial.slug)}`}>Open comments</a>
+            </div>
+          </div>
+        </>
+      )}
       {live && readToEnd !== null && (
         <>
           <div className="ed-mhd">Readers</div>
-          <div className="ed-mmeta">
+          <div className="ed-mmeta" data-tile="editor-details-readers">
             <div>
               Read to end<small>{readToEnd}%</small>
             </div>
+            {mostReread && (
+              <div>
+                Most re-read
+                <small>
+                  ¶ {mostReread.paragraph}
+                  {mostReread.section ? ` ${mostReread.section}` : ""}
+                </small>
+              </div>
+            )}
           </div>
         </>
       )}

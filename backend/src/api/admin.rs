@@ -19,7 +19,7 @@ use crate::app::document_use_cases::{
 use crate::app::ports::{
     CommentRepository, ContentRepository, MediaRepository, RevisionRepository, StorageBackend,
 };
-use crate::domain::Document;
+use crate::domain::{Document, RevisionAuthor, RevisionName};
 use crate::error::AppError;
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::document_index::PgDocumentIndexRepository;
@@ -100,6 +100,9 @@ pub struct SaveReq {
     /// Home's "Feature on home" switch; absent leaves the featured list alone.
     #[serde(default)]
     featured: Option<bool>,
+    /// "assistant" when the assistant made this edit; anything else is the author's own.
+    #[serde(default)]
+    author: Option<String>,
 }
 
 pub async fn list(
@@ -212,6 +215,7 @@ pub async fn save(
     let link_repo = PgDocumentIndexRepository::new(pool.clone());
     let targets = load_slug_index(&pool).await?;
     let saved = SaveDocument::new(content_repo.as_ref(), &renderer, &revision_repo, &link_repo)
+        .authored_by(RevisionAuthor::from_request(req.author.as_deref()))
         .execute(
             SaveDocumentInput {
                 slug: req.slug,
@@ -297,6 +301,12 @@ pub struct RevisionItem {
     status: String,
     /// Unix seconds — the frontend renders relative + absolute time.
     created_at: i64,
+    /// What the author called this version.
+    name: Option<String>,
+    /// "you" or "assistant".
+    author: &'static str,
+    /// Words in the version's text, so History can say how far a version is from the next one.
+    words: usize,
 }
 
 #[derive(Serialize)]
@@ -309,6 +319,8 @@ pub struct RevisionDetail {
     status: String,
     metadata: serde_json::Value,
     created_at: i64,
+    name: Option<String>,
+    author: &'static str,
 }
 
 pub async fn list_revisions(
@@ -325,6 +337,9 @@ pub async fn list_revisions(
                 title: r.title,
                 status: r.status,
                 created_at: r.created_at.unix_timestamp(),
+                name: r.name,
+                author: r.author.as_str(),
+                words: r.body_markdown.split_whitespace().count(),
             })
             .collect(),
     ))
@@ -348,7 +363,37 @@ pub async fn get_revision(
         status: revision.status,
         metadata: revision.metadata,
         created_at: revision.created_at.unix_timestamp(),
+        name: revision.name,
+        author: revision.author.as_str(),
     }))
+}
+
+#[derive(Deserialize)]
+pub struct RevisionNameReq {
+    /// The new name; empty or absent clears it.
+    #[serde(default)]
+    name: Option<String>,
+}
+
+/// Names a version, or clears its name. A named version is kept past the pruning of old autosaves.
+pub async fn name_revision(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path((slug, revision_id)): Path<(String, Uuid)>,
+    Json(req): Json<RevisionNameReq>,
+) -> Result<StatusCode, ApiError> {
+    let name = match req.name.as_deref().map(str::trim) {
+        None | Some("") => None,
+        Some(text) => Some(RevisionName::parse(text)?),
+    };
+    let found = PgRevisionRepository::new(pool)
+        .set_name(&slug, revision_id, name.as_ref())
+        .await?;
+    if found {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
 }
 
 pub async fn delete(

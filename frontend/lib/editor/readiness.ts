@@ -15,7 +15,7 @@ export type ReadinessInput = { kind: string; summary: string; topic: string; tag
 export function missingBeforePublish(input: ReadinessInput): Missing[] {
   const missing: Missing[] = [];
   if (input.coverImage && !input.coverAlt.trim()) missing.push({ id: "cover-alt", label: "Cover alt text", field: "coverAlt" });
-  if (!input.summary.trim()) missing.push({ id: "summary", label: "Description", field: "summary" });
+  if (!input.summary.trim()) missing.push({ id: "summary", label: "Summary", field: "summary" });
   if (input.kind === "post" && !input.topic) missing.push({ id: "topic", label: "Topic", field: "topic" });
   if (input.kind === "post" && input.tagCount === 0) missing.push({ id: "tags", label: "Tags", field: "tags" });
   return missing;

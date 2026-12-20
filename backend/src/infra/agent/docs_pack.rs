@@ -114,6 +114,7 @@ fn save_request(doc: &Value, body: String) -> Value {
         "cover_image": doc.get("cover_image"),
         "series": series,
         "metadata": doc.get("metadata").cloned().unwrap_or_else(|| json!({})),
+        "author": "assistant",
     })
 }
 

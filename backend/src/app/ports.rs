@@ -7,7 +7,10 @@ use uuid::Uuid;
 use render::{CodeBlock, WikiLinkRef};
 
 use crate::domain::owner_alerts::OwnerAlerts;
-use crate::domain::{Bucket, DepthCounts, Document, HourlyViews, ReadDepth, ServerRange, Slug};
+use crate::domain::{
+    Bucket, DepthCounts, Document, HourlyViews, ReadDepth, Reread, RevisionAuthor, RevisionName,
+    ServerRange, Slug,
+};
 use crate::error::AppError;
 
 /// One outgoing email: a plain-text body always, an HTML one when there's a design for it.
@@ -286,6 +289,9 @@ pub struct Revision {
     pub status: String,
     pub metadata: JsonValue,
     pub created_at: OffsetDateTime,
+    /// What the author called this version, if they did.
+    pub name: Option<String>,
+    pub author: RevisionAuthor,
 }
 
 /// Snapshot fields captured on each save (the document's current state).
@@ -296,6 +302,7 @@ pub struct RevisionSnapshot<'a> {
     pub cover_image: Option<&'a str>,
     pub status: &'a str,
     pub metadata: &'a JsonValue,
+    pub author: RevisionAuthor,
 }
 
 /// Persistence for document revision history.
@@ -308,6 +315,14 @@ pub trait RevisionRepository {
     async fn list(&self, slug: &str) -> Result<Vec<Revision>, AppError>;
     /// One revision by id, scoped to `slug` so revisions can't be read across documents.
     async fn get(&self, slug: &str, revision_id: Uuid) -> Result<Option<Revision>, AppError>;
+    /// Names a revision, or clears its name with `None`. A named revision is kept past pruning.
+    /// Returns whether the revision exists for `slug`.
+    async fn set_name(
+        &self,
+        slug: &str,
+        revision_id: Uuid,
+        name: Option<&RevisionName>,
+    ) -> Result<bool, AppError>;
 }
 
 // ── Notifications (persistence only — see `infra::notifications::NotificationHub`
@@ -526,6 +541,21 @@ pub struct PostViewFilter<'a> {
     pub include_demo: bool,
 }
 
+/// What the reader's browser reports when a view closes.
+pub struct ClosedView<'a> {
+    pub read_ms: Option<i32>,
+    pub depth: Option<ReadDepth>,
+    pub reread: Option<&'a Reread>,
+}
+
+/// The paragraph of one post that the most views went back to.
+pub struct MostReread {
+    pub paragraph: i16,
+    pub section: Option<String>,
+    /// Views that went back to this paragraph.
+    pub views: i64,
+}
+
 /// What one post's views add up to.
 pub struct PostTotals {
     pub visitors: i64,
@@ -650,8 +680,7 @@ pub trait AnalyticsRepository {
     async fn close_view(
         &self,
         view_id: Uuid,
-        read_ms: Option<i32>,
-        depth: Option<ReadDepth>,
+        report: &ClosedView<'_>,
     ) -> Result<Option<String>, AppError>;
     /// Views per minute since `since`, for the live sparkline. Minutes without a view are absent.
     async fn views_per_minute(
@@ -664,6 +693,11 @@ pub trait AnalyticsRepository {
     async fn has_views(&self) -> Result<bool, AppError>;
     async fn reader_totals(&self, filter: &ViewFilter<'_>) -> Result<ReaderTotals, AppError>;
     async fn post_totals(&self, filter: &PostViewFilter<'_>) -> Result<PostTotals, AppError>;
+    /// The paragraph most views went back to, whatever its count; `None` when no view reported one.
+    async fn post_most_reread(
+        &self,
+        filter: &PostViewFilter<'_>,
+    ) -> Result<Option<MostReread>, AppError>;
     /// Distinct readers of one post per `bucket`; steps without a view are absent.
     async fn post_readers_by_step(
         &self,
