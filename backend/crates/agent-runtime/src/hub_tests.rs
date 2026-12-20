@@ -383,3 +383,30 @@ async fn a_run_cut_off_while_waiting_for_the_client_carries_on_from_its_log() {
     }
     panic!("the resumed run never finished");
 }
+
+#[tokio::test]
+async fn a_run_waiting_for_an_answer_is_listed_as_live_and_waiting_until_it_ends() {
+    let hub = Hub::new();
+    let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
+    let mut watch = hub
+        .launch(runtime, id(30), opening(), config, |_| {})
+        .expect("launches");
+    until_effect(&mut watch).await;
+
+    let live = hub.live();
+    assert_eq!(live.len(), 1);
+    assert_eq!(live[0].run, id(30));
+    assert!(live[0].waiting, "the client tool is waiting for its result");
+    assert_eq!(live[0].steps, 1);
+
+    answer_client(&hub, id(30));
+    while let Some(frame) = next_within(&mut watch).await {
+        if matches!(frame, Frame::Finished { .. }) {
+            break;
+        }
+    }
+    assert!(
+        hub.live().is_empty(),
+        "an ended run is no longer live, though its frames stay readable"
+    );
+}

@@ -1,0 +1,187 @@
+//! The jobs tray's list (docs/redesign board 16, docs/AGENT-PLAN.md §67): what the assistant is doing, what it is waiting
+//! on the owner for, and what it finished lately. A snapshot, assembled from the live hub (what a run is saying now) and the
+//! run index and conversation tables (what each run is called and how it ended); nothing is stored for it.
+
+use std::collections::HashMap;
+
+use agent_runtime::hub::LiveRun;
+use serde::Serialize;
+use sqlx::{FromRow, PgPool};
+use time::OffsetDateTime;
+use uuid::Uuid;
+
+use crate::error::AppError;
+
+/// Finished runs older than this are not listed: the tray is for today, the Assistant page is for history.
+const RECENT_HOURS: i32 = 24;
+/// The most finished runs one snapshot lists.
+const MAX_RECENT: i64 = 5;
+/// Titles are the owner's own prompt; cut long ones for a row.
+const TITLE_CHARS: usize = 80;
+/// How much of an answer a finished row quotes.
+const SUMMARY_CHARS: usize = 120;
+
+/// A run that is going now.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct Running {
+    pub run: Uuid,
+    pub thread: Option<Uuid>,
+    pub title: String,
+    /// What its tool last said, in plain words.
+    pub note: Option<String>,
+    pub done: Option<u32>,
+    pub total: Option<u32>,
+    pub steps: usize,
+}
+
+/// A run that ended lately.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct Recent {
+    pub run: Uuid,
+    pub thread: Option<Uuid>,
+    pub title: String,
+    /// `finished`, `failed`, `stopped` or `interrupted`.
+    pub ending: String,
+    /// The first words of its answer.
+    pub summary: Option<String>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub ended_at: OffsetDateTime,
+}
+
+/// Which conversation a run belongs to and what it was asked.
+#[derive(Debug, Clone, FromRow)]
+pub struct Named {
+    pub run_id: Uuid,
+    pub thread_id: Uuid,
+    pub prompt: String,
+}
+
+/// The first line of a prompt, cut to a row's width.
+fn title_of(prompt: &str) -> String {
+    let first = prompt.lines().next().unwrap_or_default().trim();
+    if first.chars().count() <= TITLE_CHARS {
+        return first.to_owned();
+    }
+    let cut: String = first.chars().take(TITLE_CHARS - 1).collect();
+    format!("{}…", cut.trim_end())
+}
+
+/// The first sentence of an answer, cut to a row's width.
+fn summary_of(answer: &str) -> Option<String> {
+    let text = answer.split_whitespace().collect::<Vec<_>>().join(" ");
+    if text.is_empty() {
+        return None;
+    }
+    let sentence_end = text
+        .char_indices()
+        .find(|(_, c)| matches!(c, '.' | '!' | '?'))
+        .map(|(index, c)| index + c.len_utf8());
+    let sentence = sentence_end.map_or(text.as_str(), |end| &text[..end]);
+    if sentence.chars().count() <= SUMMARY_CHARS {
+        return Some(sentence.to_owned());
+    }
+    let cut: String = sentence.chars().take(SUMMARY_CHARS - 1).collect();
+    Some(format!("{}…", cut.trim_end()))
+}
+
+/// What the conversations call these runs.
+pub async fn names(pool: &PgPool, runs: &[Uuid]) -> Result<HashMap<Uuid, Named>, AppError> {
+    if runs.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let rows: Vec<Named> = sqlx::query_as(
+        "select run_id, thread_id, prompt from agent_thread_turns where run_id = any($1)",
+    )
+    .bind(runs)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows.into_iter().map(|row| (row.run_id, row)).collect())
+}
+
+/// The runs going now, from the hub's live list. A run waiting for an answer is the owner's to act on, so it is not
+/// "running"; it shows under what needs them.
+pub async fn running(pool: &PgPool, live: Vec<LiveRun>) -> Result<Vec<Running>, AppError> {
+    let going: Vec<LiveRun> = live.into_iter().filter(|run| !run.waiting).collect();
+    let ids: Vec<Uuid> = going.iter().map(|run| run.run.0).collect();
+    let named = names(pool, &ids).await?;
+    let mut rows: Vec<Running> = going
+        .into_iter()
+        .map(|run| {
+            let name = named.get(&run.run.0);
+            let said = run.said;
+            Running {
+                run: run.run.0,
+                thread: name.map(|n| n.thread_id),
+                title: name.map_or_else(|| "Working".to_owned(), |n| title_of(&n.prompt)),
+                note: said.as_ref().and_then(|s| s.note.clone()),
+                done: said.as_ref().and_then(|s| s.done),
+                total: said.as_ref().and_then(|s| s.total),
+                steps: run.steps,
+            }
+        })
+        .collect();
+    // Oldest first so a row does not jump when another run starts.
+    rows.sort_by_key(|row| row.run);
+    Ok(rows)
+}
+
+#[derive(FromRow)]
+struct EndedRow {
+    id: Uuid,
+    state: String,
+    ended_at: OffsetDateTime,
+    thread_id: Option<Uuid>,
+    prompt: Option<String>,
+    answer: Option<String>,
+}
+
+/// The owner's runs that ended lately, newest first.
+pub async fn recent(pool: &PgPool) -> Result<Vec<Recent>, AppError> {
+    let rows: Vec<EndedRow> = sqlx::query_as(
+        "select r.id, r.state, r.ended_at, t.thread_id, t.prompt, t.answer
+         from agent_runs r left join agent_thread_turns t on t.run_id = r.id
+         where r.audience = 'admin' and r.state <> 'running' and r.ended_at > now() - make_interval(hours => $1)
+         order by r.ended_at desc limit $2",
+    )
+    .bind(RECENT_HOURS)
+    .bind(MAX_RECENT)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| Recent {
+            run: row.id,
+            thread: row.thread_id,
+            title: row
+                .prompt
+                .as_deref()
+                .map_or_else(|| "Assistant run".to_owned(), title_of),
+            ending: row.state,
+            summary: row.answer.as_deref().and_then(summary_of),
+            ended_at: row.ended_at,
+        })
+        .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_title_is_the_first_line_of_the_prompt_cut_to_a_row() {
+        assert_eq!(title_of("Check all links\nand tell me"), "Check all links");
+        let long = "a".repeat(200);
+        let title = title_of(&long);
+        assert_eq!(title.chars().count(), TITLE_CHARS);
+        assert!(title.ends_with('…'));
+    }
+
+    #[test]
+    fn a_summary_is_the_first_sentence_and_nothing_when_there_is_no_answer() {
+        assert_eq!(
+            summary_of("Applied after you accepted.  Two more\nfollow."),
+            Some("Applied after you accepted.".to_owned())
+        );
+        assert_eq!(summary_of("   "), None);
+    }
+}

@@ -1,6 +1,5 @@
 // Geometry for anything that floats and can be dragged: where it sits, how a position is remembered as a share of the free range so a
-// different window size never loses it, and where attached bars and panels open. The reading Companion (this file's first user) and
-// the assistant panel both use it. Storage here is the Companion's; the assistant keeps its own state (`lib/floating/panel.ts`).
+// different window size never loses it, and where attached bars and panels open. The reading Companion uses it; its storage is the Companion's.
 
 export type Point = { x: number; y: number };
 export type Size = { width: number; height: number };
@@ -10,9 +9,6 @@ export type Viewport = { width: number; height: number; top: number };
 export type Place = { fx: number; fy: number };
 
 const STORAGE_KEY = "genuine:companion.place";
-
-/** Sent on `window` when a bar marked `data-float-clear` appears or goes, so a floating pill moves clear of it. */
-export const FLOAT_CLEAR_CHANGED = "float-clear-changed";
 
 /** The space kept clear between the pill (or what it opens) and the viewport's edge. */
 export const EDGE_PX = 8;

@@ -1,0 +1,64 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { useCallback, useRef } from "react";
+import { useAssistantOn } from "../../../lib/agent/available";
+import { dockAvailable, toggleDock, useDockOpen } from "../../../lib/agent/dock";
+import { setTrayOpen, useJobs, useTrayOpen } from "../../../lib/agent/jobsStore";
+import IconButton from "../../ui/IconButton";
+import JobsTray from "./JobsTray";
+
+/**
+ * The owner's two assistant buttons in the header (docs/redesign board 16): the jobs tray, badged with how many runs are going,
+ * and the assistant itself, badged with how many changes wait for an answer. Nothing shows until the assistant is switched on.
+ */
+export default function AssistantButtons() {
+  const pathname = usePathname();
+  const on = useAssistantOn();
+  const docked = useDockOpen();
+  const { jobs, failed, loaded } = useJobs();
+  const tray = useTrayOpen();
+  const anchor = useRef<HTMLSpanElement>(null);
+
+  const close = useCallback(() => {
+    setTrayOpen(false);
+  }, []);
+
+  if (!on) return null;
+  const running = jobs.running.length;
+  const waiting = jobs.needs_you.length;
+  const onAssistantPage = !dockAvailable(pathname) && pathname.startsWith("/admin/assistant");
+
+  return (
+    <>
+      <span ref={anchor} className="ag-anchor">
+        <IconButton
+          label={running > 0 ? `Assistant jobs, ${running} running` : "Assistant jobs"}
+          className="ag-jobs"
+          open={tray}
+          onClick={() => setTrayOpen(!tray)}
+        >
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+            <path d="M2.5 4h11M2.5 8h7M2.5 12h4" />
+          </svg>
+          {running > 0 && <span className="ag-badge run">{running}</span>}
+        </IconButton>
+        {tray && <JobsTray jobs={jobs} failed={failed} loaded={loaded} onClose={close} anchor={anchor} />}
+      </span>
+      {(dockAvailable(pathname) || onAssistantPage) && (
+        <IconButton
+          label={waiting > 0 ? `Assistant, ${waiting} waiting for you` : "Assistant"}
+          className="ag-ask"
+          open={docked}
+          onClick={() => {
+            if (onAssistantPage) document.querySelector<HTMLTextAreaElement>(".ag-cb textarea")?.focus();
+            else toggleDock();
+          }}
+        >
+          <span aria-hidden="true">✦</span>
+          {waiting > 0 && <span className="ag-badge">{waiting}</span>}
+        </IconButton>
+      )}
+    </>
+  );
+}

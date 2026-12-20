@@ -597,10 +597,10 @@ await step("assistant page: 9,000-character paste", async () => {
   await owner.keyboard.press("Control+Enter");
   await owner.waitForTimeout(12_000);
 });
-await step("floating panel", async () => {
+await step("docked panel", async () => {
   await owner.goto(`${BASE}/admin/analytics`);
-  await owner.locator(".ag-lch").first().click();
-  await owner.locator(".ag-fp textarea").first().fill("How many posts have I published? One sentence.");
+  await owner.locator(".ag-ask").first().click();
+  await owner.locator(".ag-dk textarea").first().fill("How many posts have I published? One sentence.");
   await owner.keyboard.press("Control+Enter");
   await owner.waitForTimeout(10_000);
 });

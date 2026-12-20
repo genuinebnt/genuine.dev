@@ -1,0 +1,60 @@
+import type { ToolCall } from "./wire";
+
+/** One argument of a call as text, trimmed, or empty when the call did not pass it. */
+function argument(call: ToolCall, ...names: string[]): string {
+  const args = (call.args ?? {}) as Record<string, unknown>;
+  for (const name of names) {
+    const value = args[name];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return "";
+}
+
+const quoted = (text: string) => (text ? ` “${text}”` : "");
+
+/** What a step of a run is called in the run card: the tool's work in words, with the post or search it was about. */
+export function stepLabel(call: ToolCall): string {
+  switch (call.tool) {
+    case "docs.get":
+    case "docs.rendered":
+      return `Read${quoted(argument(call, "slug"))}`;
+    case "docs.list":
+      return "Listed your documents";
+    case "docs.related":
+      return `Looked for posts related to${quoted(argument(call, "slug")) || " this one"}`;
+    case "docs.review_links":
+      return `Checked the links in${quoted(argument(call, "slug")) || " your drafts"}`;
+    case "docs.changes":
+    case "docs.revision":
+    case "docs.revisions":
+      return `Read the history of${quoted(argument(call, "slug")) || " a post"}`;
+    case "site.search":
+      return `Searched the site for${quoted(argument(call, "query", "q"))}`;
+    case "site.list_recent":
+      return "Listed the latest posts";
+    case "admin.find":
+      return `Looked through your library for${quoted(argument(call, "query", "q"))}`;
+    case "admin.read":
+      return `Opened${quoted(argument(call, "slug")) || " a page of the admin"}`;
+    case "analytics.post":
+      return `Read the numbers for${quoted(argument(call, "slug")) || " a post"}`;
+    case "analytics.readers":
+    case "analytics.server":
+      return "Read your analytics";
+    default: {
+      const words = call.tool.replace(/[._]/g, " ");
+      return words.charAt(0).toUpperCase() + words.slice(1);
+    }
+  }
+}
+
+/** "14 ms", "2.1 s": how long a step took. */
+export function took(ms: number): string {
+  return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`;
+}
+
+/** "1.2k tokens": what a run used, as the run card says it. */
+export function tokensText(input: number, output: number): string {
+  const total = input + output;
+  return `${total < 1000 ? total : `${(total / 1000).toFixed(total < 10_000 ? 1 : 0)}k`} tokens`;
+}

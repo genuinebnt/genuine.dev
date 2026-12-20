@@ -5,11 +5,25 @@ export type Pending =
   | { kind: "owner"; call: ToolCall }
   | { kind: "browser"; call: ToolCall };
 
+/** One server tool call of a run, as the run card lists it: what it was, whether it is still going, how it ended. */
+export type Step = {
+  call: ToolCall;
+  state: "running" | "ok" | "failed";
+  /** How long it ran, once it ended. */
+  ms?: number;
+  /** What the tool last said while it ran. */
+  note?: string;
+  done?: number;
+  total?: number;
+};
+
 export type RunView = {
   /** Nothing yet, the stream is open, or how it ended. */
   status: "idle" | "streaming" | "done" | "stopped" | "failed" | "paused";
   runId?: string;
   text: string;
+  /** The server tool calls so far, oldest first. */
+  steps: Step[];
   /** Calls waiting for the owner's answer or for this browser to run them, oldest first. */
   pending: Pending[];
   /** Tools the model was refused, so the screen can say so rather than look stuck. */
@@ -21,7 +35,7 @@ export type RunView = {
   contractMismatch?: boolean;
 };
 
-export const emptyView: RunView = { status: "idle", text: "", pending: [], denied: [] };
+export const emptyView: RunView = { status: "idle", text: "", steps: [], pending: [], denied: [] };
 
 export type Action = Frame | { t: "answered"; call: string } | { t: "connection_lost" };
 
@@ -82,6 +96,9 @@ export function reduce(view: RunView, action: Action): RunView {
       if (effect.effect === "run_tool" && effect.site === "client") {
         return { ...view, pending: [...view.pending, { kind: "browser", call: effect.call }] };
       }
+      if (effect.effect === "run_tool") {
+        return { ...view, steps: [...view.steps, { call: effect.call, state: "running" }] };
+      }
       if (effect.effect === "report_denied") {
         return { ...view, denied: [...view.denied, { call: effect.call, reason: effect.reason }] };
       }
@@ -89,11 +106,26 @@ export function reduce(view: RunView, action: Action): RunView {
       return view;
     }
     case "progress":
+    case "heartbeat": {
+      // A heartbeat repeats what the tool last said; one that says nothing new keeps the earlier note.
+      const said = { note: action.note, done: action.done, total: action.total };
+      return {
+        ...view,
+        steps: view.steps.map((step) =>
+          step.call.id === action.call
+            ? { ...step, note: said.note ?? step.note, done: said.done ?? step.done, total: said.total ?? step.total }
+            : step,
+        ),
+      };
+    }
     case "partial":
-    case "heartbeat":
-      // What a running tool says is shown by the "alive, never stuck" screen (board 33), which is not built yet; until
-      // then the frames are read and set aside rather than breaking the fold.
+      // A result found early belongs to the card for that tool, which is not built; the frame is read and set aside.
       return view;
+    case "tool_done":
+      return {
+        ...view,
+        steps: view.steps.map((step) => (step.call.id === action.call ? { ...step, state: action.ok ? "ok" : "failed", ms: action.ms } : step)),
+      };
     case "answered":
       return { ...view, pending: view.pending.filter((item) => item.call.id !== action.call) };
     case "finished":

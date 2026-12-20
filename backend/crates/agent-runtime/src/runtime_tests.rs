@@ -1635,6 +1635,10 @@ impl ChunkSink for HeardSink {
     ) {
         self.0.push(format!("heartbeat {note:?}"));
     }
+
+    fn tool_done(&mut self, _call: &CallId, ok: bool, _ms: u64) {
+        self.0.push(format!("done ok={ok}"));
+    }
 }
 
 fn one_call_runtime(tool: Arc<dyn Tool>, limits: Limits) -> (TestRuntime, Config) {
@@ -1688,8 +1692,9 @@ async fn what_a_tool_reports_reaches_the_client_before_its_result_and_a_slow_cal
             r#"partial {"found":"wal.md"}"#,
             r#"heartbeat Some("reading posts")"#,
             r#"heartbeat Some("reading posts")"#,
+            "done ok=true",
         ],
-        "twelve seconds of work is two five-second heartbeats"
+        "twelve seconds of work is two five-second heartbeats, then the call ends"
     );
 }
 
