@@ -1,3 +1,4 @@
+import type { SettingsChange } from "../settingsHistory";
 import { authed } from "./client";
 
 /** Wire shapes of `/api/admin/sample-content` and `/api/admin/backup` (backend `infra::seed_control`, `infra::content_backup`). */
@@ -103,3 +104,10 @@ export async function downloadExport(): Promise<void> {
   link.click();
   URL.revokeObjectURL(link.href);
 }
+
+export const getSettingsHistory = async (): Promise<SettingsChange[]> =>
+  (await authed("/api/admin/settings/history")).json();
+
+export const undoSettingsChange = async (id: string): Promise<void> => {
+  await authed(`/api/admin/settings/history/${id}/undo`, { method: "POST" });
+};

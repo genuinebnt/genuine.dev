@@ -90,9 +90,9 @@ export default function SettingsList<T>({
 }
 
 /** One row of a settings list: what it is on the left, its facts and actions on the right. */
-export function SettingsRow({ selected = false, children, meta }: { selected?: boolean; children: ReactNode; meta?: ReactNode }) {
+export function SettingsRow({ selected = false, className = "", children, meta }: { selected?: boolean; className?: string; children: ReactNode; meta?: ReactNode }) {
   return (
-    <div className={`set-li${selected ? " sel" : ""}`}>
+    <div className={`set-li${selected ? " sel" : ""}${className ? ` ${className}` : ""}`}>
       {children}
       {meta && <span className="r">{meta}</span>}
     </div>

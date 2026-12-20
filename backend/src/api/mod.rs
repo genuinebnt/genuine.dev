@@ -44,6 +44,7 @@ mod saved_views;
 mod search;
 mod security;
 pub(crate) mod series;
+mod settings_history;
 mod settings_reset;
 mod site_blob;
 mod state;
@@ -323,6 +324,11 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/feed-settings", put(site_blob::put::<FeedSettings>))
         .route("/admin/settings/reset", post(settings_reset::reset))
+        .route("/admin/settings/history", get(settings_history::list))
+        .route(
+            "/admin/settings/history/{id}/undo",
+            post(settings_history::undo),
+        )
         .route(
             "/admin/owner-alerts",
             get(site_blob::get_for_owner::<OwnerAlerts>).put(site_blob::put::<OwnerAlerts>),

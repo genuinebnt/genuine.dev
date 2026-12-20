@@ -380,6 +380,9 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
 
 // Settings → Home (board 29, M289): Home drawn as blocks in the order being set.
 .set-li.off { opacity: 0.55; }
+// A history row (Settings history): the setting and what changed stacked on the left, when and who and Undo on the right.
+.set-li.hist { padding-block: 6px; min-height: 44px; align-items: flex-start; .r { flex: none; align-self: center; } }
+.set-hist { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; .set-name { font-weight: 600; } .set-sub { color: var(--dim); overflow-wrap: anywhere; } }
 .set-li > .set-name { flex: 1 1 auto; min-width: 0; font-weight: 600; }
 .set-hp {
   display: grid; gap: 6px; align-content: start; padding: 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg);

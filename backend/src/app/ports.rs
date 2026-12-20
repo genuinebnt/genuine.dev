@@ -506,6 +506,8 @@ pub trait SiteSettingsRepository {
     /// Reads a settings blob, or `None` when the owner has never saved one.
     async fn get(&self, key: &str) -> Result<Option<JsonValue>, AppError>;
     async fn put(&self, key: &str, value: &JsonValue) -> Result<(), AppError>;
+    /// Removes a saved value, so the next read is the default again.
+    async fn delete(&self, key: &str) -> Result<(), AppError>;
 }
 
 // ── Analytics (the Analytics board's read side; request capture and pruning stay
