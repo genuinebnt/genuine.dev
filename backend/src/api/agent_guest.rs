@@ -116,7 +116,12 @@ fn guest_event(frame: &Frame) -> Option<Value> {
             "message": "The helper did not answer. Try again in a moment."
         })),
         // A guest run has no client tools and nothing to approve; the id is for a client that can cancel.
-        Frame::Started { .. } | Frame::Effect { .. } => None,
+        // What a tool is doing is the owner's to see; a visitor is only told the answer.
+        Frame::Started { .. }
+        | Frame::Effect { .. }
+        | Frame::Progress { .. }
+        | Frame::Partial { .. }
+        | Frame::Heartbeat { .. } => None,
     }
 }
 

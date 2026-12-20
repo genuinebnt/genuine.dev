@@ -86,11 +86,11 @@ fn one_tool_call_through_the_dispatch_port(bencher: divan::Bencher) {
     bencher.bench_local(|| {
         runtime
             .block_on(tool.call(
-                ToolContext {
-                    run: agent_core::RunId(uuid::Uuid::nil()),
-                    call: CallId::new("c1").expect("id"),
-                    idempotency_key: String::new(),
-                },
+                ToolContext::detached(
+                    agent_core::RunId(uuid::Uuid::nil()),
+                    CallId::new("c1").expect("id"),
+                    String::new(),
+                ),
                 black_box(json!({ "id": "groceries" })),
             ))
             .expect("answers")
@@ -111,11 +111,11 @@ fn one_cached_call(bencher: divan::Bencher) {
     let call = |tool: &Arc<dyn agent_ports::Tool>| {
         runtime
             .block_on(tool.call(
-                ToolContext {
-                    run: agent_core::RunId(uuid::Uuid::nil()),
-                    call: CallId::new("c1").expect("id"),
-                    idempotency_key: String::new(),
-                },
+                ToolContext::detached(
+                    agent_core::RunId(uuid::Uuid::nil()),
+                    CallId::new("c1").expect("id"),
+                    String::new(),
+                ),
                 json!({ "id": "groceries" }),
             ))
             .expect("answers")

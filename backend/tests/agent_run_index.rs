@@ -92,3 +92,52 @@ async fn only_one_process_can_claim_a_run_and_a_first_ending_is_kept() {
         .expect("finish");
     assert_eq!(state(&pool, run).await, "stopped");
 }
+
+#[tokio::test]
+async fn trimming_deletes_the_steps_of_old_finished_runs_and_nothing_a_restart_could_still_use() {
+    use genuine_dev::infra::agent::retention::trim_step_logs;
+
+    let (pool, _keep) = fresh_database().await;
+    let (old_done, new_done, old_running, old_unindexed) = (
+        Uuid::now_v7(),
+        Uuid::now_v7(),
+        Uuid::now_v7(),
+        Uuid::now_v7(),
+    );
+    for run in [old_done, new_done, old_running] {
+        run_index::register(&pool, run, Audience::Guest, None, None)
+            .await
+            .expect("register");
+    }
+    sqlx::query("insert into agent_runs (id) values ($1)")
+        .bind(old_unindexed)
+        .execute(&pool)
+        .await
+        .expect("a run from before the index");
+    for run in [old_done, new_done, old_running, old_unindexed] {
+        step(&pool, run).await;
+    }
+    for run in [old_done, new_done] {
+        run_index::finish(&pool, run, "finished")
+            .await
+            .expect("finish");
+    }
+    sqlx::query("update agent_runs set created_at = now() - interval '40 days', ended_at = case when state = 'running' then null else now() - interval '35 days' end where id = any($1)")
+        .bind(vec![old_done, old_running, old_unindexed])
+        .execute(&pool)
+        .await
+        .expect("age");
+
+    let trimmed = trim_step_logs(&pool, 30).await.expect("trim");
+
+    let left: Vec<Uuid> = sqlx::query_scalar("select distinct run_id from agent_run_steps")
+        .fetch_all(&pool)
+        .await
+        .expect("left");
+    assert_eq!(
+        trimmed, 2,
+        "the old finished run and the old run nothing indexed"
+    );
+    assert!(left.contains(&new_done) && left.contains(&old_running));
+    assert_eq!(left.len(), 2);
+}

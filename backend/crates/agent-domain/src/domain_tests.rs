@@ -895,10 +895,12 @@ mod outside {
         let domain = DomainContract::from_json(&outside_contract().to_string())
             .and_then(|c| c.assemble(&host))
             .expect("assembles");
-        let context = || agent_ports::ToolContext {
-            run: agent_core::RunId(uuid::Uuid::nil()),
-            call: agent_core::CallId::new("c1").expect("id"),
-            idempotency_key: String::new(),
+        let context = || {
+            agent_ports::ToolContext::detached(
+                agent_core::RunId(uuid::Uuid::nil()),
+                agent_core::CallId::new("c1").expect("id"),
+                String::new(),
+            )
         };
         let lookup = domain
             .tools_for("admin")
@@ -1293,10 +1295,12 @@ mod hardening {
         let domain = DomainContract::from_json(&contract().to_string())
             .and_then(|c| c.assemble(&host))
             .expect("assembles");
-        let context = || agent_ports::ToolContext {
-            run: agent_core::RunId(uuid::Uuid::nil()),
-            call: agent_core::CallId::new("c1").expect("id"),
-            idempotency_key: String::new(),
+        let context = || {
+            agent_ports::ToolContext::detached(
+                agent_core::RunId(uuid::Uuid::nil()),
+                agent_core::CallId::new("c1").expect("id"),
+                String::new(),
+            )
         };
         let runtime = tokio::runtime::Builder::new_current_thread()
             .build()
@@ -1719,11 +1723,11 @@ mod caching {
             .iter()
             .find(|tool| tool.descriptor().name.as_str() == "notes.search")
             .expect("search");
-        let context = agent_ports::ToolContext {
-            run: agent_core::RunId(uuid::Uuid::from_u128(run)),
-            call: agent_core::CallId::new("c1").expect("id"),
-            idempotency_key: String::new(),
-        };
+        let context = agent_ports::ToolContext::detached(
+            agent_core::RunId(uuid::Uuid::from_u128(run)),
+            agent_core::CallId::new("c1").expect("id"),
+            String::new(),
+        );
         tokio::runtime::Builder::new_current_thread()
             .build()
             .expect("runtime")

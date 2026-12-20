@@ -15,6 +15,12 @@ code changes both go here so the history is complete.
 - `frontend/lib/referenceDetect.ts` (R1): finds links, DOIs, arXiv ids, RFC numbers and the crates and npm packages that code blocks import, skips code and images, and skips what the post already lists under any spelling of the address.
 - `frontend/lib/editor/styleChecks.ts` (G1 to G4): the local style rules, answering in the same text offsets as Harper so one mapping serves both.
 - None of the three is reachable from the editor yet; each is wired when its board section is approved.
+## 2026-12-20 — Assistant: tools can be told to stop and say what they are doing, threads remember what tools found, old run logs go (A4, A7, A8, C2)
+- Why: plan §62. A tool whose time ran out or whose run was stopped kept working in anything it had spawned; a long wait showed nothing; a follow-up could not see what the last turn's tools had found; guests' questions were stored with no end date.
+- `ToolContext` has `cancel`, `progress` and `budget` (`ToolContext::detached` for tests and direct calls). The driver cancels a call's token when it times out and every call's token when the run ends. Tests: timeout and Stop each tell a spawned task to stop; a tool sees the steps and tokens left; reports reach the client before the result; a 12 s call sends two heartbeats.
+- New frames `progress`, `partial` and `heartbeat` (wire contract 0.4.0, schema regenerated); the browser reads and sets them aside until the "alive, never stuck" screen is built; the guest stream drops them.
+- Migration 0088 adds `agent_thread_turns.findings`. A finished turn keeps up to ten shortened tool results from its log (`infra/agent/findings.rs`), left out when a call failed or carried outside text. A thread shows its newest four turns whole with those findings and shortens older ones to a line, dropping the oldest only past 24 000 characters.
+- `infra/agent/retention.rs` deletes the step logs of finished runs older than 30 days, daily. The `agent_runs` row stays. The test needs the integration database, so CI runs it; the delete itself was checked by hand on a scratch database.
 
 ## 2026-12-20 — CI: a test that hung master's backend job now waits for the owner's card
 - Why: master's `cargo test --workspace` ran for 40+ minutes on every push (about 4 of 5 runs, also locally): `a_tool_that_asks_only_when_tainted_runs_at_once_until_the_run_has_read_outside_text` queued the owner's answer for call `c2` before `c2` existed, so the run dropped it and then waited for it forever.

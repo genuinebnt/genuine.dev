@@ -234,10 +234,12 @@ async fn trash_hides_a_memory_from_the_list_until_it_is_restored_and_an_edit_is_
 async fn the_remember_tool_keeps_the_note_once_even_when_called_twice() {
     let (pool, _keep) = fresh_database().await;
     let tools = memory_pack::tools(&pool).expect("tools");
-    let context = || ToolContext {
-        run: RunId(Uuid::now_v7()),
-        call: CallId::new("c1").expect("id"),
-        idempotency_key: "k".into(),
+    let context = || {
+        ToolContext::detached(
+            RunId(Uuid::now_v7()),
+            CallId::new("c1").expect("id"),
+            "k".into(),
+        )
     };
 
     tools[0]
