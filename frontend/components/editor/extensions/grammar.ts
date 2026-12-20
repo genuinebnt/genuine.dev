@@ -315,7 +315,8 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
             mousedown(view, event) {
               const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(".grammar-issue");
               if (!target) {
-                closePopover();
+                // The style plugin's handler runs first and has just opened its own popover for this click.
+                if (!(event.target as HTMLElement | null)?.closest(".style-issue")) closePopover();
                 return false;
               }
               const from = view.posAtDOM(target, 0);
