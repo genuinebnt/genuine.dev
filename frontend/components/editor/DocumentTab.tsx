@@ -1,5 +1,6 @@
 "use client";
 
+import { POST_LEVELS } from "../../lib/metadata";
 import { NumberField } from "@/components/ui/NumberField";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { failureReason, uploadImage } from "../../lib/admin/client";
@@ -290,6 +291,26 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         <input id="ed-f-goal" className="k-inp mono" inputMode="numeric" placeholder="e.g. 1500" value={fields.wordGoal} onChange={(event) => setField("wordGoal", event.target.value.replace(/\D/g, ""))} />
         <span className="k-help">The status bar shows how far the draft is. Leave empty for no goal.</span>
       </div>
+
+      {fields.kind === "post" && (
+        <>
+          <div className="k-fld">
+            <label htmlFor="ed-f-readfirst">Read first</label>
+            <input id="ed-f-readfirst" className="k-inp mono" placeholder="post-slug, wiki-page-slug" value={fields.readFirst} onChange={(event) => setField("readFirst", event.target.value)} />
+            <span className="k-help">Up to four posts or wiki pages this one builds on, shown as chips at the top. Only published ones appear.</span>
+          </div>
+          <div className="k-fld">
+            <label htmlFor="ed-f-level">Level</label>
+            <Select
+              id="ed-f-level"
+              ariaLabel="Level"
+              value={fields.level}
+              onChange={(level) => setField("level", level)}
+              options={[{ value: "", label: "Not set" }, ...POST_LEVELS.map((level) => ({ value: level, label: level[0].toUpperCase() + level.slice(1) }))]}
+            />
+          </div>
+        </>
+      )}
 
       {fields.kind === "post" && (
         <div className="k-fld">

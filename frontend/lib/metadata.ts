@@ -94,3 +94,18 @@ export function postCtf(metadata?: Record<string, unknown>): CtfMeta | undefined
 export function isCtfWriteup(metadata?: Record<string, unknown>): boolean {
   return postCtf(metadata) !== undefined;
 }
+
+/** How much a reader needs to know already (`metadata.level`), shown with "Read first" at the top of a post (M176). */
+export const POST_LEVELS = ["beginner", "intermediate", "advanced"] as const;
+export type PostLevel = (typeof POST_LEVELS)[number];
+
+export function postLevel(metadata?: Record<string, unknown>): PostLevel | null {
+  const level = metadata?.level;
+  return POST_LEVELS.find((known) => known === level) ?? null;
+}
+
+/** The slugs named in `metadata.readFirst`, as the editor's comma-separated field shows them. */
+export function readFirstSlugs(metadata?: Record<string, unknown>): string[] {
+  const named = metadata?.readFirst;
+  return Array.isArray(named) ? named.filter((slug): slug is string => typeof slug === "string") : [];
+}

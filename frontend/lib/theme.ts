@@ -312,7 +312,7 @@ export function themeBootScript(
 var __site=${scriptSafeJson(site)};
 var __fam=${scriptSafeJson(families)};
 window.__siteTheme=__site;
-function __setTheme(t){document.documentElement.setAttribute('data-theme',t);}
+function __setTheme(t){var r=document.documentElement;r.setAttribute('data-theme',t);r.dataset.scheme=/light$/.test(t)?'light':'dark';}
 var __presets=${JSON.stringify(ACCENT_PRESETS)};
 function __applyRouteTheme(){
   // Mirrors resolveTheme: the reader's family else the owner's, in the reader's mode

@@ -164,6 +164,10 @@ pub trait DocumentAdjacencyRepository {
     /// Published documents whose body contains a `[[wikilink]]` to `slug` —
     /// "what links here", the reverse of `document_links`.
     async fn backlinks(&self, slug: &str) -> Result<Vec<Backlink>, AppError>;
+    /// The published documents among `slugs`, in the order given: the "read first"
+    /// list an author names in `metadata.readFirst`. Unpublished or unknown slugs
+    /// are dropped rather than linked to nowhere.
+    async fn published_by_slugs(&self, slugs: &[String]) -> Result<Vec<Backlink>, AppError>;
 }
 
 /// A document that links here. Unlike the other adjacency types this carries

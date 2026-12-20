@@ -32,6 +32,11 @@ code changes both go here so the history is complete.
 - Header at 761–1040px sheds the clock and timer widgets and the Subscribe hint and turns the search into an icon, so nothing runs over the area tabs (the review's overlap detector found it). Graph's head wraps on a phone.
 - Diff checkers: spec for M300 (`parity/refresh/specs.mjs`); the overlap detector now ignores the part of a row that is scrolled out of its own scroll box.
 - Board 20 (an Ask slot in every search): nothing to draw yet. The ⌘K palette already has its Ask scope and the board says the slot stays hidden until the assistant ships.
+## 2026-12-20 — Reader: read first and level (M176), dark-mode images (M150), series place in the contents sheet (M146)
+- A post can list up to four posts to read first and a level (beginner, intermediate, advanced). The editor's Document tab has both fields (`metadata.readFirst`, `metadata.level`; no migration); `GET /api/posts/<slug>` returns `read_first` resolved to published posts in the author's order, and the reader draws them as chips above the cover with the level beside them (ADR 133).
+- `html[data-scheme]` (`light` or `dark`) is set with the theme before first paint. In dark mode, images in a post are dimmed a little and diagrams (SVG) are inverted; hover or press restores them, and the sepia page tone leaves them alone.
+- The contents sheet shows the series line first (name, Part n of N, step dots) and links to the series; the bar keeps the section label from board 5.
+
 ## 2026-12-20 — Reader sweep at 390 / 820 / 1440 / 1512, both themes
 - Wiki outline rows on a phone are 44px touch targets. Overlap findings left as they are: collapsed `:::details` bodies and code rows the detector measures although they are clipped, and the 820px header (areas nav against search and timer), which belongs to the shell lane.
 

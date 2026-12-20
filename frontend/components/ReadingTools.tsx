@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useFocusTrap } from "./ui/useFocusTrap";
 import type { Heading, PostNavItem } from "../lib/api";
 import { OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
@@ -211,16 +212,21 @@ type SheetTool = { id: string; label: string; hint?: string; icon: string; run: 
  * doesn't fit. The grab bar closes it, as do the scrim and Esc. Focus moves to the section the reader is in, stays
  * inside the sheet, and returns to whatever opened it.
  */
+/** A post's place in its series, as the sheet and the stepper show it. */
+export type SeriesPlace = { name: string; href: string; position: number; total: number };
+
 function ContentsSheet({
   headings,
   prefs,
   readingMin,
+  series,
   tools,
   onClose,
 }: {
   headings: Heading[];
   prefs: ReadingPrefs;
   readingMin?: number;
+  series?: SeriesPlace | null;
   tools: SheetTool[];
   onClose: () => void;
 }) {
@@ -262,6 +268,19 @@ function ContentsSheet({
           <b>Contents</b>
           <span className="cap">{readingMin ? `${minutesLeft(readingMin, progress)} min left` : `${headings.length} ${headings.length === 1 ? "section" : "sections"}`}</span>
         </header>
+        {series && (
+          <Link className="rdl-series" href={series.href}>
+            <b>{series.name}</b>
+            <span className="rdl-series-at">
+              Part {series.position} of {series.total}
+            </span>
+            <span className="rdl-step" aria-hidden="true">
+              {Array.from({ length: series.total }, (_, i) => (
+                <i key={i} className={i + 1 < series.position ? "d" : i + 1 === series.position ? "c" : undefined} />
+              ))}
+            </span>
+          </Link>
+        )}
         {headings.length > 0 && (
           <nav className="rdl-toc">
             {headings.map((h, i) => (
@@ -336,12 +355,15 @@ export function ReadingTools({
   title,
   readingMin,
   seriesNext,
+  series,
 }: {
   slug: string;
   headings: Heading[];
   title?: string;
   readingMin?: number;
   seriesNext?: PostNavItem | null;
+  /** Where this post sits in its series: the sheet says so above the outline (M146). */
+  series?: SeriesPlace | null;
 }) {
   const prefs = useReadingPrefs();
   usePageTone(prefs.focusMode ? "site" : prefs.pageTone);
@@ -422,7 +444,7 @@ export function ReadingTools({
   return (
     <>
       <ZenMode prefs={prefs} title={title} readingMin={readingMin} onExit={leaveZen} />
-      {outline && <ContentsSheet headings={headings} prefs={prefs} readingMin={readingMin} tools={sheetTools} onClose={() => setOutline(false)} />}
+      {outline && <ContentsSheet headings={headings} prefs={prefs} readingMin={readingMin} series={series} tools={sheetTools} onClose={() => setOutline(false)} />}
       {open && panel && <div className="rdl-scrim phone-only" onClick={() => setPanel(null)} aria-hidden />}
       <div className={`rdl${placement.dragging ? " dragging" : ""}`} ref={wrapRef}>
         {open && (
