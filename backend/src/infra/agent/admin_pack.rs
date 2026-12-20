@@ -180,6 +180,8 @@ impl Tool for Read {
             let (status, body) = self.dispatch.get(uri).await.map_err(failed)?;
             match status {
                 200..=299 => {
+                    let mut body = body;
+                    admin_ops::withhold(op, &mut body);
                     let content = fit(body, OUTPUT_CAP_BYTES - 512);
                     Ok(if op.returns_outside_text() {
                         ToolOutput::outside(content)

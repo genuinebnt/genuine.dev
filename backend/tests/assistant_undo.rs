@@ -15,9 +15,9 @@ use genuine_dev::infra::agent::admin_pack::{AdminDispatch, WriteVerb};
 use genuine_dev::infra::agent::journal;
 use genuine_dev::infra::agent::undo::{Undo, undo};
 use genuine_dev::infra::agent::{
-    docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack, notes_pack,
-    redirects_pack, removals_pack, reviews_pack, series_pack, settings_pack, social_pack,
-    tags_pack,
+    docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack,
+    moderation_pack, notes_pack, redirects_pack, removals_pack, reviews_pack, series_pack,
+    settings_pack, social_pack, tags_pack,
 };
 use genuine_dev::infra::repo::PgContentOrderingRepository;
 use genuine_dev::infra::restored::Restored;
@@ -2422,4 +2422,267 @@ async fn a_deleted_document_comes_back_as_a_draft_and_a_redo_removes_it_unless_i
         panic!("redo deletes the untouched copy again");
     };
     assert_eq!(shelf.status_of("wal"), None);
+}
+
+/// What other people left and what the owner shared, held in memory and answering the routes the moderation tools use.
+struct Wall {
+    notes: Mutex<Vec<Value>>,
+    comments: Mutex<Vec<Value>>,
+    changes: Mutex<Vec<Value>>,
+    links: Mutex<Vec<Value>>,
+}
+
+impl Wall {
+    fn new() -> Arc<Self> {
+        Arc::new(Self {
+            notes: Mutex::new(vec![
+                json!({ "id": "n1", "name": "Ada", "email": "ada@example.org", "body": "Lovely posts", "approved": false, "created_at": "2026-12-01T10:00:00Z", "date": "2026-12-01" }),
+            ]),
+            comments: Mutex::new(vec![
+                json!({ "id": "c1", "name": "Bo", "body": "Nice", "date": "2026-12-02", "post_slug": "wal", "post_title": "WAL", "created_at": "2026-12-02T10:00:00Z" }),
+            ]),
+            changes: Mutex::new(vec![
+                json!({ "id": "x1", "date": "2026-12-03", "note": "Fixed a typo", "at": "2026-12-03T10:00:00Z", "has_diff": false }),
+            ]),
+            links: Mutex::new(vec![
+                json!({ "token": "secret-token-1", "access": "comment", "state": "open", "expires_at": "2099-01-01T00:00:00Z", "created_at": "2026-12-04T10:00:00Z" }),
+            ]),
+        })
+    }
+}
+
+fn pick<'a>(list: &'a mut [Value], key: &str, id: &str) -> Option<&'a mut Value> {
+    list.iter_mut().find(|item| item[key] == id)
+}
+
+impl AdminDispatch for Wall {
+    fn get(&self, uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let found = match uri.as_str() {
+            "/api/admin/guestbook" => Some(self.notes.lock().expect("lock").clone()),
+            "/api/admin/comments" => Some(self.comments.lock().expect("lock").clone()),
+            "/api/admin/docs/wal/changes" => Some(self.changes.lock().expect("lock").clone()),
+            "/api/admin/docs/wal/review-links" => Some(self.links.lock().expect("lock").clone()),
+            _ => None,
+        };
+        Box::pin(
+            async move { Ok(found.map_or((404, Value::Null), |list| (200, Value::Array(list)))) },
+        )
+    }
+
+    fn write(
+        &self,
+        verb: WriteVerb,
+        uri: String,
+        body: Option<Value>,
+        _run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let id = uri.rsplit('/').next().unwrap_or("").to_owned();
+        let parent = uri.rsplit('/').nth(1).unwrap_or("").to_owned();
+        let mut notes = self.notes.lock().expect("lock");
+        let mut comments = self.comments.lock().expect("lock");
+        let mut changes = self.changes.lock().expect("lock");
+        let mut links = self.links.lock().expect("lock");
+        let ok = match (verb, uri.as_str()) {
+            (WriteVerb::Post, "/api/admin/guestbook/restore") => {
+                notes.push(body.unwrap_or_default());
+                true
+            }
+            (WriteVerb::Post, "/api/admin/comments/restore") => {
+                let mut comment = body.unwrap_or_default();
+                comment["post_title"] = json!("WAL");
+                comment["date"] = json!("2026-12-02");
+                comments.push(comment);
+                true
+            }
+            (WriteVerb::Post, "/api/admin/docs/wal/changes/restore") => {
+                let mut change = body.unwrap_or_default();
+                change["has_diff"] = json!(false);
+                changes.push(change);
+                true
+            }
+            (WriteVerb::Post, _) if id == "approve" || id == "unapprove" => {
+                pick(&mut notes, "id", &parent)
+                    .map(|note| note["approved"] = json!(id == "approve"))
+                    .is_some()
+            }
+            (WriteVerb::Post, _) if id == "reopen" => pick(&mut links, "token", &parent)
+                .map(|link| link["state"] = json!("open"))
+                .is_some(),
+            (WriteVerb::Delete, _) if uri.starts_with("/api/admin/guestbook/") => {
+                let before = notes.len();
+                notes.retain(|note| note["id"] != id.as_str());
+                notes.len() < before
+            }
+            (WriteVerb::Delete, _) if uri.starts_with("/api/admin/comments/") => {
+                let before = comments.len();
+                comments.retain(|comment| comment["id"] != id.as_str());
+                comments.len() < before
+            }
+            (WriteVerb::Delete, _) if uri.contains("/changes/") => {
+                let before = changes.len();
+                changes.retain(|change| change["id"] != id.as_str());
+                changes.len() < before
+            }
+            (WriteVerb::Delete, _) if uri.starts_with("/api/admin/review-links/") => {
+                pick(&mut links, "token", &id)
+                    .map(|link| link["state"] = json!("revoked"))
+                    .is_some()
+            }
+            _ => false,
+        };
+        Box::pin(async move { Ok((if ok { 204 } else { 404 }, Value::Null)) })
+    }
+}
+
+#[tokio::test]
+async fn a_guestbook_note_is_approved_and_hidden_again_and_deleted_and_put_back_exactly() {
+    let (pool, _keep) = fresh_database().await;
+    let wall = Wall::new();
+    let run = Uuid::now_v7();
+    let tools = moderation_pack::tools(wall.clone(), pool.clone()).expect("tools");
+    let approve = hard_tool(tools.clone(), moderation_pack::APPROVE_NOTE);
+    let delete = hard_tool(tools, moderation_pack::DELETE_NOTE);
+    assert!(approve.descriptor().requires_owner && delete.descriptor().requires_owner);
+    assert!(approve.preflight(&json!({ "id": "nope" })).await.is_err());
+
+    approve
+        .call(ctx(run), json!({ "id": "n1" }))
+        .await
+        .expect("approved");
+    assert_eq!(wall.notes.lock().expect("lock")[0]["approved"], true);
+    assert!(
+        approve.preflight(&json!({ "id": "n1" })).await.is_err(),
+        "approving twice is refused before the card"
+    );
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(redo) = undo(&*wall, &pool, &entries[0]).await.expect("undo") else {
+        panic!("the note is hidden again");
+    };
+    assert_eq!(wall.notes.lock().expect("lock")[0]["approved"], false);
+    let Undo::Done(_) = undo(&*wall, &pool, &redo).await.expect("redo") else {
+        panic!("approved again");
+    };
+    assert_eq!(wall.notes.lock().expect("lock")[0]["approved"], true);
+
+    let before = wall.notes.lock().expect("lock")[0].clone();
+    delete
+        .call(ctx(run), json!({ "id": "n1" }))
+        .await
+        .expect("deleted");
+    assert!(wall.notes.lock().expect("lock").is_empty());
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let removal = entries
+        .iter()
+        .find(|entry| entry.tool == moderation_pack::DELETE_NOTE)
+        .expect("journaled");
+    let Undo::Done(_) = undo(&*wall, &pool, removal).await.expect("undo") else {
+        panic!("the note comes back");
+    };
+    let after = wall.notes.lock().expect("lock")[0].clone();
+    for field in ["id", "name", "email", "body", "approved", "created_at"] {
+        assert_eq!(after[field], before[field], "{field} is as it was");
+    }
+}
+
+#[tokio::test]
+async fn a_comment_and_a_change_note_are_removed_and_come_back_as_they_were() {
+    let (pool, _keep) = fresh_database().await;
+    let wall = Wall::new();
+    let run = Uuid::now_v7();
+    let tools = moderation_pack::tools(wall.clone(), pool.clone()).expect("tools");
+    let comment = hard_tool(tools.clone(), moderation_pack::DELETE_COMMENT);
+    let note = hard_tool(tools, moderation_pack::REMOVE_CHANGE_NOTE);
+    assert!(
+        note.preflight(&json!({ "slug": "wal", "id": "nope" }))
+            .await
+            .is_err()
+    );
+
+    comment
+        .call(ctx(run), json!({ "id": "c1" }))
+        .await
+        .expect("deleted");
+    note.call(ctx(run), json!({ "slug": "wal", "id": "x1" }))
+        .await
+        .expect("removed");
+    assert!(wall.comments.lock().expect("lock").is_empty());
+    assert!(wall.changes.lock().expect("lock").is_empty());
+    for entry in journal::for_run(&pool, run).await.expect("journal") {
+        let Undo::Done(_) = undo(&*wall, &pool, &entry).await.expect("undo") else {
+            panic!("{} comes back", entry.tool);
+        };
+    }
+    let comments = wall.comments.lock().expect("lock");
+    assert_eq!(
+        (
+            comments[0]["name"].clone(),
+            comments[0]["created_at"].clone(),
+            comments[0]["post_slug"].clone()
+        ),
+        (json!("Bo"), json!("2026-12-02T10:00:00Z"), json!("wal"))
+    );
+    let changes = wall.changes.lock().expect("lock");
+    assert_eq!(
+        (
+            changes[0]["note"].clone(),
+            changes[0]["date"].clone(),
+            changes[0]["at"].clone()
+        ),
+        (
+            json!("Fixed a typo"),
+            json!("2026-12-03"),
+            json!("2026-12-03T10:00:00Z")
+        )
+    );
+}
+
+#[tokio::test]
+async fn a_review_link_is_closed_and_opened_again_and_its_token_is_never_shown_to_the_model() {
+    let (pool, _keep) = fresh_database().await;
+    let wall = Wall::new();
+    let run = Uuid::now_v7();
+    let revoke = hard_tool(
+        moderation_pack::tools(wall.clone(), pool.clone()).expect("tools"),
+        moderation_pack::REVOKE_LINK,
+    );
+    wall.links.lock().expect("lock").push(json!({ "token": "secret-token-2", "access": "read", "state": "open", "expires_at": "2099-01-01T00:00:00Z", "created_at": "2026-12-05T10:00:00Z" }));
+    let error = revoke
+        .preflight(&json!({ "slug": "wal" }))
+        .await
+        .expect_err("two open links need a choice");
+    assert!(error.message.contains("created_at"), "{}", error.message);
+    assert!(
+        !error.message.contains("secret-token"),
+        "the token is never in a message"
+    );
+
+    let output = revoke
+        .call(
+            ctx(run),
+            json!({ "slug": "wal", "created_at": "2026-12-05T10:00:00Z" }),
+        )
+        .await
+        .expect("revoked");
+    assert!(
+        !output.content.to_string().contains("secret-token"),
+        "{}",
+        output.content
+    );
+    assert_eq!(wall.links.lock().expect("lock")[1]["state"], "revoked");
+    assert_eq!(
+        wall.links.lock().expect("lock")[0]["state"],
+        "open",
+        "the other link is untouched"
+    );
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(redo) = undo(&*wall, &pool, &entries[0]).await.expect("undo") else {
+        panic!("the link opens again");
+    };
+    assert_eq!(wall.links.lock().expect("lock")[1]["state"], "open");
+    let Undo::Done(_) = undo(&*wall, &pool, &redo).await.expect("redo") else {
+        panic!("closed again");
+    };
+    assert_eq!(wall.links.lock().expect("lock")[1]["state"], "revoked");
 }

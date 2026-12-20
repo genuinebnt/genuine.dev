@@ -27,15 +27,15 @@ use super::assistant::Audience;
 use super::dir_files::DirFiles;
 use super::router_port::{LateRouter, RouterPort};
 use super::{
-    docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack, notes_pack,
-    redirects_pack, removals_pack, reviews_pack, series_pack, settings_pack, social_pack,
-    tags_pack,
+    docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack,
+    moderation_pack, notes_pack, redirects_pack, removals_pack, reviews_pack, series_pack,
+    settings_pack, social_pack, tags_pack,
 };
 use super::{memory_pack, site_pack};
 use crate::error::AppError;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 13] = [
+const BUILT_IN: [&str; 15] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -47,6 +47,8 @@ const BUILT_IN: [&str; 13] = [
     include_str!("domains/reviews/domain.json"),
     include_str!("domains/settings/domain.json"),
     include_str!("domains/grammar/domain.json"),
+    include_str!("domains/guestbook/domain.json"),
+    include_str!("domains/comments/domain.json"),
     include_str!("domains/admin/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
@@ -509,6 +511,10 @@ fn host_bindings(
         removals_pack::tools(port.clone(), pool.clone())
             .map_err(|error| config_error("tools", error))?,
     );
+    hard.extend(
+        moderation_pack::tools(port.clone(), pool.clone())
+            .map_err(|error| config_error("tools", error))?,
+    );
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),
@@ -616,9 +622,11 @@ mod tests {
             [
                 "admin.find",
                 "admin.read",
+                "comments.delete",
                 "docs.add_change_note",
                 "docs.delete",
                 "docs.duplicate",
+                "docs.remove_change_note",
                 "docs.replace_text",
                 "docs.set_social",
                 "docs.set_status",
@@ -628,6 +636,8 @@ mod tests {
                 "grammar.add_word",
                 "grammar.remove_word",
                 "grammar.set_rule",
+                "guestbook.approve",
+                "guestbook.delete",
                 "ideas.add",
                 "ideas.delete",
                 "ideas.make_draft",
@@ -636,6 +646,7 @@ mod tests {
                 "redirects.delete",
                 "redirects.set",
                 "reviews.create_link",
+                "reviews.revoke_link",
                 "series.create",
                 "series.delete",
                 "series.from_template",
@@ -668,7 +679,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 39);
+        assert_eq!(registered(&admin).len(), 44);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 

@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: moderation as prepared actions, and a longer wait for rate limits
+- Why: AGENT-PLAN §60 T3 (moderation) with the Allow card as the press. New tools `guestbook.approve`, `guestbook.delete`, `comments.delete`, `docs.remove_change_note` and `reviews.revoke_link` (`infra/agent/moderation_pack.rs`, new contracts `guestbook` and `comments`). Each is checked before the card, journaled and undoable: an approved note is un-approved, a deleted note, comment or change note is made again with its own id and date, a revoked review link is reopened. The link's token is never shown to the model.
+- New owner routes for the inverses (`/admin/guestbook/{id}/unapprove`, `/admin/guestbook/restore`, `/admin/comments/restore`, `/admin/docs/{slug}/changes/restore`, `/admin/review-links/{token}/reopen`), all classified as Undo-only in `admin_ops.rs`.
+- Privacy: what `admin.read` returns to the model no longer carries visitors' email addresses (`admin_ops::withhold`); visitors' text is outside text, so a run that read it asks the owner for every write.
+- Rate limits: the runtime now waits out a provider rate limit up to four times (5 s, 10 s, 20 s, 40 s, or what the provider asks, at most 65 s) before the run fails; a provider hiccup still gets two tries and 20 s. Found live: a free Gemini key's per-minute limit ended five runs in a row.
+- Tests: 3 Postgres tests for the restore routes, 3 more in `assistant_undo.rs`, the withhold unit test and the two runtime tests for the new count; live Gemini steps for approve and delete a guestbook note, delete a comment and close a review link (Allow, Undo, Redo); the change-note step is written but the key was rate limited when it ran.
+
 ## 2026-12-20 — Editor assistant: one tool registry, the Tools tab and the tooltip's Tools menu
 - `lib/editor/tools.ts` is the one list of built-in tools (place, instruction, where the answer goes). The `/ai` menu now reads it (its own list in `compose.ts` is gone), so does the new Tools tab in the right panel (board "one list of tools": search, tools for the caret or selection first, the rest greyed with what they need) and a new Tools menu on the selection tooltip.
 - New tools that run through the composer: Define this term, Transition, Complexity note, Explain the command, Explain the regular expression, TL;DR. Ids of the old `/ai` actions changed (`draft` is now `draft-section`, and so on); nothing else stored them.

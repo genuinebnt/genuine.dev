@@ -195,3 +195,28 @@ describe("the labels of publishing and deleting", () => {
     expect(gone("series.delete", { series: { name: "Inside Postgres", description: "", status: "ongoing", planned_parts: [], outcomes: [], completion: "" } })).toBe("Deleted the series “Inside Postgres”");
   });
 });
+
+describe("the labels of moderation", () => {
+  const entry = (tool: string, before: JournalEntry["before"], after: JournalEntry["after"]): JournalEntry => ({
+    id: "m",
+    run_id: "r1",
+    actor: "assistant",
+    tool,
+    target_kind: "note",
+    target_id: "k",
+    before,
+    after,
+    state: "applied",
+    parent_id: null,
+    created_at: "2026-12-20T00:00:00Z",
+  });
+  const label = (tool: string, before: JournalEntry["before"], after: JournalEntry["after"]) => changesOf([entry(tool, before, after)])[0].label;
+
+  it("names who and what, and never shows a review link's address", () => {
+    expect(label("guestbook.approve", { note: { name: "Ada", body: "Hi", approved: false } }, { note: { name: "Ada", body: "Hi", approved: true } })).toBe("Approved the note from Ada");
+    expect(label("guestbook.delete", { note: { name: "Ada", body: "Lovely posts", approved: true } }, { note: null })).toBe("Deleted the note from Ada: “Lovely posts”");
+    expect(label("comments.delete", { comment: { name: "Bo", body: "Nice", post_slug: "wal" } }, { comment: null })).toBe("Deleted Bo’s comment on wal: “Nice”");
+    expect(label("docs.remove_change_note", { change_note: { slug: "wal", note: "Fixed a typo", date: "2026-12-03" } }, { change_note: null })).toBe("Removed the change note “Fixed a typo” from wal");
+    expect(label("reviews.revoke_link", { review_link: { slug: "wal", access: "comment", state: "open" } }, { review_link: { slug: "wal", access: "comment", state: "revoked" } })).toBe("Closed the comment link to wal");
+  });
+});

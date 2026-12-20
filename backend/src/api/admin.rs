@@ -652,6 +652,9 @@ pub struct AdminCommentOut {
     date: String,
     post_slug: String,
     post_title: String,
+    /// The exact moment, so a removed comment can be put back at its place.
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
 }
 
 /// Every comment across all posts, newest first (JWT-guarded).
@@ -669,6 +672,7 @@ pub async fn list_comments(
             date: c.created_at.date().to_string(),
             post_slug: c.post_slug,
             post_title: c.post_title,
+            created_at: c.created_at,
         })
         .collect();
     Ok(Json(out))
@@ -682,6 +686,40 @@ pub async fn delete_comment(
 ) -> Result<StatusCode, ApiError> {
     PgCommentRepository::new(pool).delete(id).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+pub struct RestoreCommentIn {
+    id: Uuid,
+    post_slug: String,
+    name: String,
+    body: String,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+}
+
+/// Puts a deleted comment back under its post as it was. The Undo of deleting one; the page has no button for it.
+pub async fn restore_comment(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(comment): Json<RestoreCommentIn>,
+) -> Result<StatusCode, ApiError> {
+    match PgCommentRepository::new(pool)
+        .restore(
+            comment.id,
+            &comment.post_slug,
+            &comment.name,
+            &comment.body,
+            comment.created_at,
+        )
+        .await?
+    {
+        repo::CommentRestored::Done => Ok(StatusCode::NO_CONTENT),
+        repo::CommentRestored::AlreadyThere => Err(ApiError::Conflict(
+            "a comment with that id is there already".to_owned(),
+        )),
+        repo::CommentRestored::NoPost => Err(ApiError::NotFound),
+    }
 }
 
 #[cfg(test)]

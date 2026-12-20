@@ -446,12 +446,11 @@ where
                 }
             };
             if let Answer::Done(Err(error)) = &answer
-                && attempt < MODEL_RETRIES
                 && !spoke.load(Ordering::Relaxed)
-                && matches!(error.class, ErrorClass::RateLimited | ErrorClass::Transient)
+                && attempt < retries_for(error.class)
             {
                 attempt += 1;
-                let wait = retry_wait(error.retry_after_ms, attempt);
+                let wait = retry_wait(error.class, error.retry_after_ms, attempt);
                 tracing::warn!(run = %state.run.id, class = ?error.class, wait_ms = wait.as_millis() as u64, attempt, "the model call failed before answering; trying again");
                 if wait_or_cancel(wait, inbox, &mut state.backlog).await {
                     break Answer::Cancelled;
@@ -799,15 +798,35 @@ impl ChunkSink for Watched<'_> {
     }
 }
 
-/// How many times a call that failed before it said anything (a rate limit, a provider hiccup) is tried again.
-const MODEL_RETRIES: u32 = 2;
-/// The longest a retry waits, whatever the provider asked for: a long wait is better said to the owner than hidden.
-const MAX_RETRY_WAIT_MS: u64 = 20_000;
+/// How many times a call that failed before it said anything is tried again: a provider hiccup twice, a rate limit
+/// four times, because a per-minute limit (a free key) clears within a minute and the run is worth waiting for.
+fn retries_for(class: ErrorClass) -> u32 {
+    match class {
+        ErrorClass::RateLimited => RATE_LIMIT_RETRIES,
+        ErrorClass::Transient => MODEL_RETRIES,
+        _ => 0,
+    }
+}
 
-/// How long to wait before retry number `attempt` (from 1): what the provider asked for, or 2 s, then 4 s.
-fn retry_wait(asked_ms: Option<u64>, attempt: u32) -> Duration {
-    let fallback = 2_000 * u64::from(attempt);
-    Duration::from_millis(asked_ms.unwrap_or(fallback).clamp(250, MAX_RETRY_WAIT_MS))
+const MODEL_RETRIES: u32 = 2;
+const RATE_LIMIT_RETRIES: u32 = 4;
+/// The longest a hiccup retry waits, whatever the provider asked for.
+const MAX_RETRY_WAIT_MS: u64 = 20_000;
+/// The longest a rate-limit retry waits: just over the provider's one-minute window.
+const MAX_RATE_LIMIT_WAIT_MS: u64 = 65_000;
+
+/// How long to wait before retry number `attempt` (from 1): what the provider asked for, or 2 s, 4 s...; a rate limit
+/// without a hint waits 5 s, 10 s, 20 s, 40 s so that four tries span a minute.
+fn retry_wait(class: ErrorClass, asked_ms: Option<u64>, attempt: u32) -> Duration {
+    let (fallback, cap) = if class == ErrorClass::RateLimited {
+        (
+            5_000 * (1u64 << (attempt - 1).min(3)),
+            MAX_RATE_LIMIT_WAIT_MS,
+        )
+    } else {
+        (2_000 * u64::from(attempt), MAX_RETRY_WAIT_MS)
+    };
+    Duration::from_millis(asked_ms.unwrap_or(fallback).clamp(250, cap))
 }
 
 /// Sleeps for `wait`, keeping anything else the inbox says for later. True when the owner pressed Stop meanwhile.
