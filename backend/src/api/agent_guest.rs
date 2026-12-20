@@ -313,7 +313,12 @@ pub async fn ask(
         })?;
 
     if let Some(tap) = hub.watch(run, 0) {
-        tokio::spawn(run_index::follow(pool.clone(), tap, run.0));
+        tokio::spawn(run_index::follow(
+            pool.clone(),
+            run_index::Audience::Guest,
+            tap,
+            run.0,
+        ));
     }
     let lines = futures_util::stream::unfold(Some(watch), |state| async move {
         let mut watch = state?;

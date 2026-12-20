@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Run events and the owner's tray (plan §62 C4; ADR-153)
+- Migration 0092: `domain_events` (an append-only outbox of facts) and `event_cursors` (where each reader stopped). `infra/events.rs` appends in the caller's transaction and hands events to each `Consumer` in order, at least once; a daily job trims events every consumer has read after 30 days.
+- The run index now appends `agent.run_started`, `agent.run_needs_owner`, `agent.run_finished` and `agent.run_failed`. `RunNotices`, the first consumer, puts "The assistant is waiting for your yes" and "The assistant couldn't finish a run" in the notification tray (owner runs only, one unread waiting item at a time), routed by Settings > Notifications > jobs.
+
 ## 2026-12-21 — The working strip on an item's card: one bar, no ring (lane E)
 - The strip drew a progress ring with "2/5" inside and a line along the bottom, and said "2 of 5" a third time. It is now two rows: the assistant's mark, what it is doing (two lines) and Stop, then one rounded bar with the count on its right. A job that counts nothing shows its step count and no bar, so no progress is made up. Paused shows the still mark.
 
