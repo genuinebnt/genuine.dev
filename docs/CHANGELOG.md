@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Board 28: "Ask this post" card at the end of a post (M287, lane E)
+- `components/companion/AskPostCard.tsx`: a one-line question, two starters and the answer growing in the card, on the reading companion's engine (`/agent/guest/ask`), so its switch, allowance and section citations apply. Not drawn when the companion is off. Enter sends; a phone also shows an Ask button. Wired into `PostPage` at the end of a post (one line).
+- `AnswerView` moved out of `CompanionPanel` into its own file so the panel and the card share it.
+- Tile spec M287. Not built: "Ask this series" and Discover's "Make me a path" (the guests' helper answers about one post).
+
 ## 2026-12-20 — Board 28: review deck, flip for why and the hand-off card (lane E, ADR-136)
 - Review deck (M279): the Inbox offers "Review one by one" when two or more changes wait. A stack with the count on top; swipe right applies, left dismisses, up looks again later, or use the arrow keys or the three buttons. A card leaves only once the answer was sent. `components/ai/ReviewDeck.tsx`, logic and tests in `lib/agent/deck.ts`.
 - Flip for why (M280): "Why?" turns the card to the call's tool, arguments and age, with "Open the run →" into the panel.

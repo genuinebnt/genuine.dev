@@ -101,3 +101,18 @@ html[data-motion="reduce"] {
   .cmp-bar u, .cmp-next { transition: none; }
 }
 @media print { .cmp { display: none !important; } }
+
+/* "Ask this post" at the end of a post (board 28, M287). Enter sends; a phone also gets a button. */
+.cmp-askcard { display: grid; gap: 8px; margin-block: 24px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--raise); max-inline-size: 640px; }
+.cmp-askcard .k { font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--acc); }
+.cmp-askcard .f { display: flex; align-items: center; gap: 8px; block-size: 30px; padding-inline: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.cmp-askcard .f:focus-within { border-color: var(--acc); }
+.cmp-askcard .f input { flex: 1; min-inline-size: 0; border: 0; outline: 0; background: none; font: 500 12.5px var(--sans); color: var(--fg); }
+.cmp-askcard .f input::placeholder { color: var(--dim); }
+.cmp-askcard .f button { display: none; block-size: 28px; padding-inline: 12px; border: 0; border-radius: 7px; background: var(--acc); color: var(--on-acc); font: 600 12px var(--sans); cursor: pointer; }
+.cmp-askcard .f button:disabled { opacity: 0.45; cursor: default; }
+.cmp-askcard .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cmp-askcard .chip { block-size: 24px; padding-inline: 8px; border: 1px solid var(--line2); border-radius: 7px; background: none; font: 500 11px var(--mono); color: var(--mut); cursor: pointer; }
+.cmp-askcard .chip:hover { color: var(--fg); border-color: var(--line); }
+.cmp-askcard .cmp-answer { border: 0; background: none; padding: 0; }
+@media (pointer: coarse) { .cmp-askcard .f { block-size: 44px; } .cmp-askcard .f button { display: inline-flex; align-items: center; block-size: 36px; } .cmp-askcard .chip { block-size: 36px; } }

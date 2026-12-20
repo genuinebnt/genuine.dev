@@ -11,6 +11,7 @@ import { PostTopicAccent } from "../PostTopicAccent";
 import { HeaderPlace } from "../header/HeaderPlace";
 import { Comments, PostCommentsProvider } from "../PostComments";
 import { ReadingTools } from "../ReadingTools";
+import AskPostCard from "../companion/AskPostCard";
 import { LikeCount, LikeProvider } from "./Like";
 import { AmbientReading } from "./AmbientReading";
 import { FindInPost } from "./FindInPost";
@@ -298,6 +299,7 @@ export function PostPage({
           <div className="post-end">
             <FinishMoment slug={doc.slug} minutes={doc.reading_min} />
             <PostEndbar title={doc.title} related={related} />
+            <AskPostCard slug={doc.slug} headings={doc.headings} />
             <PostSubscribe nextPart={doc.series_next} />
             {series && position === series.parts.length && <SeriesDone series={series} list={seriesList} />}
             <NextUp doc={doc} series={series} />
