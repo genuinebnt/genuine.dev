@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Three sample code-project posts, and the bugs they showed
+- Why: the owner asked for posts that exercise the new multi-file code viewer, in the reader and the editor, to find bugs. They are demo rows (`origin = seed`, ledger key `demo:code-project-posts`), so they stay with the sample content and are removed by the sample-content switch.
+- Posts (`infra/seed_posts/`): "A ring buffer in Rust, file by file" (runnable, five files, `ins=` markers, a README that holds a fence, a warning the compiler prints on purpose), "A token bucket rate limiter in Python" (runnable, a package with folders, a `highlight=` line, steps across three files) and "A key-value store that survives a restart" (Go, view only, nine files in three folders, `ins=` and `del=` markers). A renderer test fails if a step names a missing file or a line past the end.
+- Fix: a compile error or traceback in a project's Run output names a file; `src/ring.rs:21:12` and `File "limiter/bucket.py", line 12` are now links that open the file and light the line (`lib/codeProject/outputLinks.ts`), as the Codebase board draws them. The output panel is `role="log"`, as CODEBASE.md says.
+- Fix: in the editor, `.ed-ws button { font: inherit; border: 0; … }` outranked kit classes on buttons, so the code project's Back/Next/Play controls were bare text, the "Readers can run it" switch read at 17px and the Visual/Markdown and Post/TIL/Wiki/Page segments lost their padding. The reset is now `:where(button)` (no specificity), so a class always wins over it.
+- Not changed: see the list the thread sent back (block width in the reader, crowded editor header, duplicate keys in cover motifs).
 ## 2026-12-20 — Reader: owner's phone photos, finish moment (plan M72, M36)
 - Wiki page on a phone: the book rail (filter field and book cards) no longer stacks above the title; the crumb and the prev/next cards lead to the book's pages, and the page gets the contents sheet and reading tools like a post. Page 1 of a book reads "Overview" on the prev/next cards (M36).
 - "On this page" drew a solid green block on touch screens: the 44px hit-area `::before` that every link in a side rail gets replaced the outline's 2px rail bar. The bar is now the link's `::after`.

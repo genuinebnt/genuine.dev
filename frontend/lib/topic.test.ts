@@ -14,6 +14,10 @@ describe("topicsCss", () => {
     expect(css).toContain('[data-topic="rust"]{--acc:var(--t-rust)}');
   });
 
+  it("draws the theme's own accent from --acc-base, so a topic scope never points --acc at itself", () => {
+    expect(topicsCss([rust])).toContain(":root{--t-rust:var(--acc-base)}");
+  });
+
   it("uses a custom colour instead of the slot when the topic has one", () => {
     expect(topicsCss([{ ...rust, color: "#6f6a12" }])).toContain(":root{--t-rust:#6f6a12}");
   });

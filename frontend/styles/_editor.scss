@@ -12,7 +12,7 @@
 .ed-ws {
   flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--fg);
 
-  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  :where(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); background: var(--panel); }
   .lab { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
   .cap { font: 400 var(--fs-cap) var(--mono); color: var(--dim); }
@@ -483,6 +483,8 @@
   > span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg); font: 700 12px var(--mono); color: var(--c, var(--mut)); }
   b { color: var(--fg); font-size: 14px; }
 }
+// `.ed-ws button { font: inherit }` outranks the kit's own `.k-switch` font, so the switch would read at the page's 17px prose size.
+.ed-ws .k-switch { font: 400 13px var(--sans); }
 .ed-ws .k-fld .k-switch { margin-top: 2px; }
 .ed-ws .k-fld .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .ed-ws .k-fld textarea.k-inp { height: auto; min-height: 80px; padding: 10px 12px; line-height: 1.5; resize: vertical; overscroll-behavior: contain; }
@@ -692,6 +694,7 @@
   > .cp-body { overflow: hidden; }
   > .cpe-status { border-end-start-radius: 14px; border-end-end-radius: 14px; }
   .cpe-title { inline-size: min(220px, 40%); block-size: 30px; font: 600 13px var(--mono); }
+  .cp-h .k-switch { font: 500 12px var(--mono); color: var(--dim); }
   textarea.cpe-ta {
     display: block; flex: 1; min-inline-size: 0; min-block-size: 0; margin: 0; padding-block: 2px 14px; padding-inline: 0 20px; border: 0; border-radius: 0;
     background: none; outline: 0; resize: none; font: inherit; color: var(--fg); white-space: pre; tab-size: 4; caret-color: var(--acc);
