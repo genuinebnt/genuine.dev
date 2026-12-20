@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Directive repair: a misspelt name is mended, not re-asked
+- Why: AGENT-PLAN §34 W11 (deterministic repairs first, model repair second).
+- `render::catalogue`: `nearest_name` (at most two edits and under a third of the name; a tie is no answer), `corrected_line`, `repair_unknown_directives`. Only the name changes, never the body or arguments.
+- Composer: after each model answer the renderer's "unknown directive" diagnostics are repaired and re-checked before a retry is spent, so `:::callou` costs no extra model round.
+- Review: the renderer's unknown-directive finding now carries the fixed line as its replacement, so Accept works; "Accept all wording fixes" became "Accept all fixes" and takes directive fixes too.
+- Tests: four in the render crate, two in `api/ai`; live step in `ai-flows.mjs` (no model call).
+- Not built (W11 stays unticked, "partial"): unclosed fence, missing argument, bad nesting repairs; the editor-wide "Fix directives" button.
+
 ## 2026-12-20 — Checks: repeated words and reading grade
 - Why: AGENT-PLAN §34 W7 P1 (deterministic checks for the review before publish). The Checks tab and the publish dialog already carried the structural checks; two local ones were missing.
 - `lib/editor/readability.ts`: `repeatedWord` ("the the", a note per paragraph, fine if meant), `readingGrade` (Flesch–Kincaid over plain paragraphs only, silent under 120 words) and a note "Reads at grade N" above grade 14; plain prose adds "Reads at grade N" to the publish dialog's passed list. No model, no request.

@@ -117,7 +117,7 @@ export function ReviewCard({ session, onClose }: { session: EditorSession; onClo
 
   const items = run ? ordered(run.items) : [];
   const open = items.filter((item) => item.state === "open");
-  const wordingFixes = open.filter((item) => item.finding.kind === "wording" && item.finding.replacement !== null && placeOf(item));
+  const fixable = open.filter((item) => (item.finding.kind === "wording" || item.finding.kind === "directive") && item.finding.replacement !== null && placeOf(item));
   const sections = run?.sections ?? [];
   const read_ = sections.filter((s) => s.state === "done" || s.state === "failed").length;
   const reading = sections.find((s) => s.state === "reading");
@@ -125,12 +125,12 @@ export function ReviewCard({ session, onClose }: { session: EditorSession; onClo
   const counts = { error: 0, warn: 0, nit: 0 };
   for (const item of open) counts[item.finding.severity] += 1;
 
-  const acceptAllWording = () => {
+  const acceptAllFixes = () => {
     if (!editor) return;
     editor.commands.dismissSuggestion();
     const tr = editor.state.tr;
     const applied: number[] = [];
-    for (const item of wordingFixes) {
+    for (const item of fixable) {
       if (applyFinding(tr, item, sectionStart(tr.doc, item.heading))) applied.push(item.id);
     }
     if (applied.length === 0) return;
@@ -201,9 +201,9 @@ export function ReviewCard({ session, onClose }: { session: EditorSession; onClo
           </button>
         ) : (
           <>
-            {wordingFixes.length > 1 && (
-              <button className="go" type="button" onClick={acceptAllWording}>
-                Accept all wording fixes ({wordingFixes.length})
+            {fixable.length > 1 && (
+              <button className="go" type="button" onClick={acceptAllFixes}>
+                Accept all fixes ({fixable.length})
               </button>
             )}
             {failed.length > 0 && (

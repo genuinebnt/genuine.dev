@@ -1026,7 +1026,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [ ] P1 W9 `propose_block` schema generated from the registry; P3 structured-output mode where the provider supports it
   - *2026-12-18 partial, not ticked:* `render::catalogue` (one entry per directive with syntax and a rendering example, drift-tested against the renderer's `match`) now generates the prompt reference and the editor's Make-block list. All 19 content directives came back valid first try from a plain description in a live Gemini run. No JSON schema or structured output yet, and the renderer does not dispatch from the catalogue.
 - [ ] P3 W10 Candidate rules, confirm step, "never suggest this" memory, limit of three
-- [ ] P1 W11 Linter as proposal verifier with deterministic repairs and three-round model repair; P3 editor-wide "Fix directives"
+- [ ] P1 W11 Linter as proposal verifier with deterministic repairs and three-round model repair; P3 editor-wide "Fix directives" (partial 2026-12-20: misspelt directive names are repaired deterministically in the composer and the review card; unclosed fences, missing arguments, nesting and the editor-wide button are not built)
   - *2026-12-18 partial, not ticked:* `POST /api/admin/ai/compose` renders every answer and feeds renderer diagnostics back up to three attempts (model repair only; no deterministic repairs), and the card shows verified or needs-a-look. Editor-wide "Fix directives" not built.
 - [ ] P3 W12 Runnable demo and Mermaid with checks; P6 sandboxed widget ADR, CSP, runner tests
 - [ ] P3 W13 Code-project and import path with the verbatim-snippet check; P5 GitHub read-only token, repo allowlist, scrubber on diffs
