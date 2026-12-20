@@ -66,11 +66,13 @@
   border-top: 1px solid var(--line2); background: var(--bg);
   > div {
     max-width: 1360px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center;
-    gap: 10px 22px; font: 500 11.5px var(--mono); color: var(--dim);
+    justify-content: space-between; gap: 10px 22px; font: 500 11.5px var(--mono); color: var(--dim);
   }
   .ok { display: inline-flex; align-items: center; gap: 8px; color: var(--mut); &.down { color: var(--bad); } }
-  .sp { flex: 1; }
+  .sp { display: none; }
 }
+.ft2-stat, .ft2-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+.ft2-signin { display: none; }
 .ft2-up {
   height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--line2);
   border-radius: 8px; color: var(--mut); transition: color 0.15s, border-color 0.15s, transform 0.2s var(--ease);
@@ -82,6 +84,43 @@
   .ft2 { margin-top: 64px; }
   .ft2-top { grid-template-columns: minmax(0, 1fr); }
   .ft2-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+// Phone footer (Refresh08): the dock and the menu already reach every area, so only what is not elsewhere stays:
+// the family sites, sign-in, status and build, and Top. The newsletter field stays too, because it is the target of
+// every "Subscribe" link and the phone header has no Subscribe button.
+@media (max-width: $phone-max) {
+  .ft2 {
+    margin-top: 18px; padding: 20px 16px 0; border-top: 1px solid var(--line2); background: none;
+    display: grid; gap: 16px;
+    &::before { display: none; }
+  }
+  .ft2-top { display: block; max-width: none; padding: 0; }
+  .ft2-brand { gap: 0; }
+  .ft2-brand :is(.k-logo, h3, .ft2-feeds), .ft2-latest { display: none; }
+  .ft2-cols {
+    display: block; max-width: none; padding: 0; border: 0;
+    :is(.ft2-read, .ft2-explore, .ft2-elsewhere) { display: none; }
+    h6 { margin: 0 0 8px; letter-spacing: 0.08em; font-size: 11px; }
+    ul { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ft2-family a {
+      height: 36px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 12px; font: 500 11px var(--mono); color: var(--mut);
+      &:hover { transform: none; }
+    }
+  }
+  .ft2-bot {
+    border: 0; background: none;
+    > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0; max-width: none; font-size: 12px; }
+    .sp { display: block; flex: 1; }
+  }
+  .ft2-stat, .ft2-copy { gap: 10px; flex-wrap: nowrap; }
+  .ft2-stack { display: none; }
+  .ft2-stat { color: var(--mut); }
+  .ft2-stat > span:last-child { color: var(--dim); }
+  .ft2-signin, .ft2-up {
+    display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 12px;
+    font: 500 11px var(--mono); color: var(--mut);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .ft2::before { animation: none; }
