@@ -4,6 +4,15 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Editor side panels, part 2: Outline drag, Explorer cards, grouped Find, the AI proposal card, views change sides (board 30, M306, M307, M309, M315, M317)
+- Outline (M306): a heading row has a grip; dragging a heading (grip with a mouse, a 350 ms press on touch) moves its whole section, a drop line shows where, "↕ +N blocks" travels with it, Esc cancels. ⌥↑ / ⌥↓ move the section from the keyboard and a live line says where it went. A heading whose section has a rewrite waiting wears the ✦ ring. Non-heading blocks stay listed, indented, so nothing in the old outline is lost. Section maths is in `lib/editor/outline.ts` (`sectionAt`, `dropSlots`, `moveSection`, tested).
+- Explorer (M307): Pinned and Recent cards above the tree (a pin button on each row's hover, five recents, both kept per browser), the Draft / Scheduled / Live `StatusLabel`, the hover tip "N min read · edited X ago", and a row dragged onto the page inserts a link. Known difference: board 30 draws Draft in the accent colour and Scheduled in violet; the shared `StatusLabel` (the board's own "like everywhere else", M111) draws Draft quiet and Scheduled accent, and the shared component wins.
+- Find (M309): "N in M sections" in the field, results grouped under the section they sit in, the old text struck and the new green once a replacement is typed, a sticky `Replace all N` and "Replace this one" (`lib/editor/find.ts` `groupBySection`).
+- ✦ AI tab (M317): rewrites waiting in the draft show first as one proposal card, "✦ 2 waiting · 1 of 2", the old text struck, the new bold, Apply / Edit / Next →; with one waiting, Next gives way to Dismiss. Edit selects the range in the page. It reads the rewrites the page already holds, so nothing new is asked of the assistant (`PendingProposals.tsx`). Lane E's M278 / M279 card on the Agent board stays theirs.
+- Views change sides (M315): Outline, Checks and ✦ AI can be dragged to the other panel, where a dashed "drop here" zone shows at the canvas edge; ⌥⇧← / ⌥⇧→ does the same from the keyboard and a toast says where the view went. A moved view keeps its tab, count, badge and key (⌘⌥N follows the tab order), and "open Checks" from the status bar or a check card opens whichever side it is on now. The choice is stored with the layout (`moved` in `lib/editor/layout.ts`; `leftViews` / `rightViews` give each side's tabs). The stored layout is now only written after it was read once: a strict-mode remount had overwritten it with the default.
+- Not built: M308 (History named versions, ✦ assistant marks, the scrubber) needs the backend to keep a name and an author per revision; it waits for that.
+- Moved out of `LeftPanels.tsx`: `ExplorerPanel`, `FindPanel`, `OutlinePanel`, `panelTree`. The Find typeahead exemption moved with it.
+
 ## 2026-12-20 — Board 28: "Ask this post" card at the end of a post (M287, lane E)
 - `components/companion/AskPostCard.tsx`: a one-line question, two starters and the answer growing in the card, on the reading companion's engine (`/agent/guest/ask`), so its switch, allowance and section citations apply. Not drawn when the companion is off. Enter sends; a phone also shows an Ask button. Wired into `PostPage` at the end of a post (one line).
 - `AnswerView` moved out of `CompanionPanel` into its own file so the panel and the card share it.
@@ -16,7 +25,7 @@ code changes both go here so the history is complete.
 - Tile specs M279, M280, M288. Known differences: the board's deck card is a short animation without before and after or "Why?"; the board's flip front is an Analytics insight; the board's code is 34px and says "on 2 devices".
 
 ## 2026-12-20 — Refresh lane F, part 6: Notifications, Your account and reader shortcuts (board 27, M207, M208, M216)
-- Settings → Notifications: five events (new comment, job needs you, deploy failed, new subscriber, error spike) each to Tray, Email or Off, and the address email goes to. Routing is applied once in `insert_notification` (Off stores nothing, Email also queues an `owner.alert` outbox mail); a confirmed subscriber now raises `new_subscriber`. Saving Email with no address is refused (ADR-138).
+- Settings → Notifications: five events (new comment, job needs you, deploy failed, new subscriber, error spike) each to Tray, Email or Off, and the address email goes to. Routing is applied once in `insert_notification` (Off stores nothing, Email also queues an `owner.alert` outbox mail); a confirmed subscriber now raises `new_subscriber`. Saving Email with no address is refused (ADR-139).
 - Settings → Your account: the passphrase form moved here from Profile and SEO, plus "Sign out everywhere" (asks for the passphrase again, ends every session, keeps this browser signed in). Tokens carry `iat`; the cutoff survives restarts. Passkeys show as planned.
 - Settings → Reading and motion: a switch for single-key shortcuts for readers who are not signed in.
 - Backend: `domain::OwnerAlerts`, generic `api::site_blob` (key, default, validate) now serving the reading and alert blobs.
@@ -68,6 +77,9 @@ code changes both go here so the history is complete.
 - Header at 761–1040px sheds the clock and timer widgets and the Subscribe hint and turns the search into an icon, so nothing runs over the area tabs (the review's overlap detector found it). Graph's head wraps on a phone.
 - Diff checkers: spec for M300 (`parity/refresh/specs.mjs`); the overlap detector now ignores the part of a row that is scrolled out of its own scroll box.
 - Board 20 (an Ask slot in every search): nothing to draw yet. The ⌘K palette already has its Ask scope and the board says the slot stays hidden until the assistant ships.
+## 2026-12-20 — Reader: a post's history slider (board 29, M266)
+- "What changed" has a slider over the updates that kept their words, oldest to newest: drag and the update's day, note and changed words show (struck and lit), above the list of notes, which stays. From two updates with diffs (ADR 138).
+
 ## 2026-12-20 — Reader: code theme, reading presets, system contrast, tab ring, heading scrubber, pinned figure (board 29)
 - Aa has a Code row (Site, Light, Dark, Warm: M275) and Presets (M296): save the current look under a name ("Night code"), switch in one tap, remove the one in use. Per device, up to eight.
 - "More contrast" in the system settings gives the same stronger text and lines as the popover's High contrast switch, with heavier control borders; Windows forced colours outline controls and keep the progress fills (M274).

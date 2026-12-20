@@ -462,4 +462,123 @@ export const TILES = [
     // The board counts eight sections; the app counts the ones this kind of document has.
     text: "ignore",
   },
+  {
+    id: "M306",
+    name: "Editor Outline: a heading row with its grip",
+    board: REFRESH30,
+    boardStage: ".mx11-o:not(.sub)",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-outline-heading]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.click(".act button[aria-label=Outline]");
+      },
+    },
+    // The heading is the open document's own.
+    text: "ignore",
+  },
+  {
+    id: "M307",
+    name: "Editor Explorer: a pinned document with its status label",
+    board: REFRESH30,
+    boardStage: ".mx3-t:has(.tag:text('M307')) .mx8-row",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-file-card]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.evaluate(() => localStorage.setItem("editor-pins", JSON.stringify(["how-the-assistant-works"])));
+        await page.reload({ waitUntil: "networkidle" });
+        await editorReady(page);
+        await page.waitForSelector("[data-tile=editor-file-card]");
+      },
+    },
+    // The title is the open document's own.
+    text: "ignore",
+  },
+  {
+    id: "M309",
+    name: "Editor Find: the field with its count of matches and sections",
+    board: REFRESH30,
+    boardStage: ".mx3-t:has(.tag:text('M309')) .mx8-fld:first-child",
+    viewport: EDITOR_DESKTOP,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-find-field]", setup: async (page) => {
+        await editorReady(page);
+        await page.click(".act button[aria-label='Find and replace']");
+        await page.fill(".ed-find input[aria-label=Find]", "the");
+        await page.fill(".ed-find input[aria-label=Replace]", "THE");
+      } },
+    // The count is the open document's own.
+    text: "ignore",
+  },
+  {
+    id: "M309-replace-all",
+    name: "Editor Find: Replace all with the count",
+    board: REFRESH30,
+    boardStage: ".mx3-t:has(.tag:text('M309')) .mx8-btn.p",
+    viewport: EDITOR_DESKTOP,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-replace-all]", setup: async (page) => {
+        await editorReady(page);
+        await page.click(".act button[aria-label='Find and replace']");
+        await page.fill(".ed-find input[aria-label=Find]", "the");
+        await page.fill(".ed-find input[aria-label=Replace]", "THE");
+      } },
+    text: "ignore",
+  },
+  {
+    id: "M317",
+    name: "Editor ✦ AI tab: the waiting rewrites as one proposal card",
+    board: REFRESH30,
+    boardStage: ".mx3-t:has(.tag:text('M317')) .mx10-pc",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-ai-proposal]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.evaluate(() => {
+          const editor = document.querySelector(".ProseMirror").editor;
+          const rewrites = [];
+          editor.state.doc.descendants((node, pos) => {
+            if (rewrites.length < 2 && node.type.name === "paragraph" && node.textContent.length > 20) {
+              rewrites.push({ id: `r${rewrites.length}`, from: pos + 1, to: pos + node.nodeSize - 1, content: [{ type: "text", text: "A shorter version of this paragraph." }], text: "A shorter version of this paragraph.", original: node.textContent, kind: "Shorten", tweaks: [], ops: [], stale: false });
+            }
+          });
+          editor.commands.showRewrites(rewrites);
+        });
+        await page.click(".ed-pt.ai");
+      },
+    },
+    // The texts are the open document's own paragraphs.
+    text: "ignore",
+  },
+  {
+    id: "M315",
+    name: "Editor: the drop zone that shows while a view is dragged to the other panel",
+    board: REFRESH30,
+    boardStage: ".mx3-t:has(.tag:text('M315')) .mx3-st > div > div:first-child",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: ".ed-vdrop",
+      setup: async (page) => {
+        await editorReady(page);
+        const tab = await page.locator(".ed-pt.checks").boundingBox();
+        await page.mouse.move(tab.x + tab.width / 2, tab.y + tab.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(tab.x - 120, tab.y + 80, { steps: 6 });
+        await page.mouse.move(200, 400, { steps: 6 });
+        await page.waitForSelector(".ed-vdrop");
+      },
+    },
+    // The board's stage is a 90px column in a mock layout; the app's zone is as tall as the canvas.
+    text: "ignore",
+  },
 ];

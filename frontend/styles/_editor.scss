@@ -203,6 +203,60 @@
   mark { background: none; color: var(--acc); font-weight: 700; }
 }
 .ed-ws .tree .ind1 { padding-left: 22px; }
+// Find, grouped by section (Refresh30, M309).
+.ed-ws .ed-find {
+  > .k-inp, .ed-ff .k-inp { height: 28px; }
+  .ed-ff { position: relative; .k-inp { width: 100%; box-sizing: border-box; padding-inline-end: 96px; } .meta { position: absolute; inset-inline-end: 10px; top: 50%; translate: 0 -50%; font: 500 10.5px var(--mono); letter-spacing: 0.02em; color: var(--dim); pointer-events: none; } }
+  .ed-fg { display: grid; gap: 2px; .ed-fk { margin: 4px 0 2px; } }
+  .it { font: 400 11.5px var(--sans); }
+  .old { color: var(--bad); text-decoration: line-through; }
+  .new { color: var(--grn); }
+  // Kept in view under a long list of results.
+  .acts { align-items: center; position: sticky; inset-block-end: -10px; z-index: 1; margin-inline: -12px; padding: 8px 12px; border-top: 1px solid var(--line2); background: var(--panel); }
+  .all { height: 24px; padding: 0 10px; border-radius: 7px; background: var(--acc); border: 1px solid var(--acc); color: var(--on-acc); font: 600 11.5px var(--sans); }
+}
+// The Explorer's Pinned and Recent cards and the hover pin (Refresh30, M307).
+.ed-ws .ed-fr {
+  position: relative;
+  .pin {
+    position: absolute; inset-inline-end: 4px; top: 50%; translate: 0 -50%; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px;
+    font-size: 12px; color: var(--dim); opacity: 0; transition: opacity var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+    &:hover { color: var(--acc); background: var(--raise); }
+    &[aria-pressed="true"] { color: var(--acc); }
+  }
+  &:hover, &:focus-within { .pin { opacity: 1; } .it { padding-inline-end: 30px; } }
+}
+.ed-ws .ed-fcards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 10px; }
+.ed-ws .ed-fk { font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); &:not(:first-child) { margin-top: 4px; } }
+.ed-ws .tree .it.pr {
+  box-sizing: border-box; height: auto; min-height: 28px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); color: var(--fg); font: 500 12px var(--sans);
+  &:hover { background: var(--raise); }
+  &.on { border-color: color-mix(in oklab, var(--acc) 45%, var(--line2)); background: color-mix(in oklab, var(--acc) 10%, var(--raise)); }
+  .b { font: inherit; }
+}
+.ed-ws .ed-fhint {
+  margin: 4px 0 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--raise); font: 500 10.5px var(--mono); letter-spacing: 0.02em; color: var(--dim);
+  box-shadow: 0 14px 30px -16px color-mix(in srgb, #000 60%, transparent);
+}
+// The Outline (Refresh30, M306): a heading is a row with a grip you drag; the rest of its section is indented under it.
+.ed-ws .ed-ol {
+  position: relative;
+  &.dragging { user-select: none; cursor: grabbing; }
+  .it { height: 26px; padding-inline: 6px; font: 500 12px var(--sans); .k { width: 26px; font: 600 10px var(--mono); letter-spacing: 0; } }
+  .it.ind1 { padding-inline-start: 22px; }
+  .it.hd { display: grid; grid-template-columns: 12px 26px minmax(0, 1fr) auto; gap: 6px; &.sub { padding-inline-start: 22px; } }
+  .it.drag {
+    position: relative; z-index: 2; background: var(--raise); color: var(--fg); outline: 1px solid var(--acc); outline-offset: -1px; transition: none;
+    box-shadow: 0 12px 20px -12px color-mix(in srgb, #000 60%, transparent);
+  }
+  .g { position: relative; display: grid; place-items: center; align-self: center; color: var(--dim); font: 700 10px var(--mono); letter-spacing: -0.1em; cursor: grab; touch-action: none; user-select: none; }
+  // The grip is drawn small and caught from the whole row height.
+  .g::before { content: ""; position: absolute; inset: -7px -3px; }
+  .it:hover .g { color: var(--mut); }
+  .ring { flex: none; }
+}
+.ed-ws .ed-ol-drop { position: absolute; inset-inline: 0; height: 2px; border-radius: 1px; background: var(--acc); pointer-events: none; z-index: 3; }
+.ed-ws .ed-ol-hint { margin: 6px 0 0; font: 500 10.5px var(--mono); letter-spacing: 0.02em; color: var(--dim); }
 .ed-ws .tree .dir {
   color: var(--dim); font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; height: 28px; display: flex; width: 100%;
   align-items: center; gap: 6px; padding: 0 8px; margin-top: 6px; text-align: left; transition: color 0.15s;
@@ -1101,3 +1155,43 @@
 .ed-ws .ed-mback { display: inline-flex; align-items: center; min-height: 44px; margin-inline: 12px; font: 600 13px var(--sans); color: var(--mut); }
 @media (min-width: 561px) { .ed-ws :is(.ed-mbar, .ed-msh) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ed-ws .ed-msh { animation: none; } }
+
+/* ✦ AI tab: the waiting rewrites as one proposal card (Refresh30 M317; card look from Refresh28 M278). */
+.ed-ws .ed-pp {
+  display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--raise);
+  box-shadow: 0 14px 30px -18px color-mix(in srgb, #000 60%, transparent);
+  .k { font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--vio); }
+  .old, .new { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+  .old { -webkit-line-clamp: 2; }
+  .old { font: 500 12px/1.35 var(--sans); color: var(--dim); text-decoration: line-through; }
+  .new { font: 700 12.5px/1.35 var(--sans); color: var(--fg); }
+  .stale { font: 500 10.5px var(--mono); color: var(--warn); }
+  .btns { display: flex; gap: 6px; }
+  .btns button {
+    height: 26px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: none; display: inline-flex; align-items: center; gap: 6px;
+    font: 600 11.5px var(--sans); color: var(--fg); white-space: nowrap; cursor: pointer; transition: border-color var(--dur-fast), transform var(--dur-fast);
+    &:hover { border-color: var(--acc); transform: translateY(-1px); }
+  }
+  .btns .p { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+  .btns .ghost { border-color: transparent; color: var(--dim); }
+}
+
+/* Moving a view to the other side (Refresh30 M315): the tab is the handle, the dashed zone the target. */
+.ed-ws [data-view-src] { touch-action: none; user-select: none; -webkit-user-select: none; }
+.ed-ws .ed-vdrop {
+  grid-area: c; z-index: 30; width: 90px; margin: 14px; pointer-events: none; display: grid; place-items: center;
+  border: 1px dashed var(--acc); border-radius: 8px; background: var(--acc-bg);
+  animation: ed-vdrop-in var(--dur) var(--ease) both;
+  transition: background-color var(--dur-fast), border-color var(--dur-fast);
+  span { font: 500 10.5px var(--mono); color: var(--mut); }
+  &.left { justify-self: start; }
+  &.right { justify-self: end; }
+  &.hot { background: color-mix(in srgb, var(--acc) 22%, transparent); span { color: var(--fg); } }
+}
+.ed-vghost {
+  position: fixed; inset-inline-start: 0; inset-block-start: 0; z-index: 200; pointer-events: none; will-change: transform;
+  padding: 5px 10px; border: 1px solid var(--acc); border-radius: 8px; background: var(--raise); color: var(--fg);
+  font: 600 11.5px var(--sans); box-shadow: 0 10px 18px -10px color-mix(in srgb, #000 70%, transparent);
+}
+@keyframes ed-vdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ed-ws .ed-vdrop { animation: none; } }

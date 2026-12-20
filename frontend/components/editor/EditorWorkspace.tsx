@@ -7,7 +7,7 @@ import { HeaderPlace } from "../header/HeaderPlace";
 import type { EditDoc, RevisionDetail } from "../../lib/admin/types";
 import { describeBlock, type InsertItem } from "../../lib/editor/blocks";
 import type { Check, EditableField } from "../../lib/editor/checks";
-import { isZen, RIGHT_TABS } from "../../lib/editor/layout";
+import { isZen, rightViews } from "../../lib/editor/layout";
 import { loadRenderer } from "../../lib/editor/renderWasm";
 import { tabHref } from "../../lib/editor/openTabs";
 import { COLLECTIONS } from "../../lib/library";
@@ -26,6 +26,7 @@ import { selectedBlock } from "./extensions/blockFocus";
 import { FormatStrip, PhoneToolbar, type AiAction } from "./FormatStrip";
 import { EDITOR_COMMAND_EVENT, EDITOR_INSERT_EVENT, type EditorCommand } from "../../lib/editor/commands";
 import { LeftPanel, useRevisions } from "./LeftPanels";
+import { ViewDragProvider } from "./ViewDrag";
 import { MarkdownView } from "./MarkdownView";
 import { PanelRail, RightPanel } from "./RightPanel";
 import { useFloatingPanels, usePhoneEditor } from "./usePhoneEditor";
@@ -232,7 +233,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
           case "Digit3":
           case "Digit4":
           case "Digit5":
-            return event.altKey ? (dispatchLayout({ type: "openRight", tab: RIGHT_TABS[Number(event.code.slice(5)) - 1] }), true) : false;
+            return event.altKey ? (dispatchLayout({ type: "openRight", tab: rightViews(layout)[Number(event.code.slice(5)) - 1] }), true) : false;
           case "Period":
             return (dispatchLayout({ type: "toggleZen" }), true);
           case "KeyM":
@@ -252,7 +253,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [session, persist, dispatchLayout, fields.status, preview]);
+  }, [session, layout, persist, dispatchLayout, fields.status, preview]);
 
   // ⌘K's author commands (lib/search/commands.ts).
   useEffect(() => {
@@ -328,8 +329,9 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         onAi={onAi}
       />
       <div className={`vs${resizing ? " resizing" : ""}`} style={{ "--lw": layout.leftOpen ? `${leftWidth}px` : "0px", "--rw": layout.rightOpen ? `${rightWidth}px` : "0px", "--rail": layout.rightOpen || (zen && !floating) ? "0px" : "36px" } as CSSProperties}>
+        <ViewDragProvider session={session}>
         <ActivityBar session={session} historyCount={revisions?.length ?? 0} />
-        <LeftPanel session={session} width={leftWidth} onResize={resizePanel} onResizing={setResizing} history={history} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} />
+        <LeftPanel session={session} width={leftWidth} onResize={resizePanel} onResizing={setResizing} history={history} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />
         <section className="pane c">
           {preview ? (
             <PreviewPane session={session} onClose={() => setPreview(false)} />
@@ -342,6 +344,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         {floating && (layout.leftOpen || layout.rightOpen) && <div className="ed-pscrim" aria-hidden="true" onPointerDown={() => dispatchLayout({ type: "closePanels" })} />}
         <RightPanel session={session} width={rightWidth} onResize={resizePanel} onResizing={setResizing} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />
         <PanelRail session={session} />
+        </ViewDragProvider>
       </div>
       {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />}
       {onPhone && <PhoneRewriteBar session={session} />}

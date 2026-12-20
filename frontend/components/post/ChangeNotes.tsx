@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import { Slider } from "../ui/Slider";
 import { changeDay, diffSummary, editsHighlight, fetchChangeDiff, parseChangeNote, type ChangeDiff, type ChangeEntry, type DiffHunk } from "../../lib/changes";
 import { useHighlights } from "../../lib/highlights";
 
@@ -81,6 +82,49 @@ function ChangeRow({ slug, change }: { slug: string; change: ChangeEntry }) {
   );
 }
 
+/**
+ * A post's history (board 29, M266): drag through the updates that kept their diffs, oldest to newest, and the words
+ * each one changed show struck and lit. It sits above the list of notes, which stays.
+ */
+function HistorySlider({ slug, changes }: { slug: string; changes: ChangeEntry[] }) {
+  // Oldest first, so dragging right moves toward today.
+  const steps = changes.filter((change) => change.has_diff).reverse();
+  const [index, setIndex] = useState(steps.length - 1);
+  const [diff, setDiff] = useState<DiffState>({ status: "loading" });
+  const change = steps[index];
+
+  useEffect(() => {
+    if (!change) return;
+    let live = true;
+    setDiff({ status: "loading" });
+    void fetchChangeDiff(change.id).then((result) => {
+      if (live) setDiff(result === "none" || result === "failed" ? { status: result } : { status: "ready", diff: result });
+    });
+    return () => {
+      live = false;
+    };
+  }, [change]);
+
+  if (steps.length < 2 || !change) return null;
+  const last = steps.length - 1;
+  return (
+    <div className="hist" role="group" aria-label="History of this post">
+      <Slider label="Revision" min={0} max={last} value={index} onChange={setIndex} valueText={`${changeDay(change.date)}: ${change.note}`} />
+      <div className="hist-days">
+        <span>{changeDay(steps[0].date)}</span>
+        {last > 1 && <span>{changeDay(steps[Math.round(last / 2)].date)}</span>}
+        <span>{changeDay(steps[last].date)}</span>
+      </div>
+      <p className="hist-note">
+        <b>{changeDay(change.date)}</b> <ChangeNoteText note={change.note} />
+      </p>
+      {diff.status === "loading" && <p className="chg-note">Loading…</p>}
+      {diff.status === "ready" && <DiffView slug={slug} diff={diff.diff} />}
+      {(diff.status === "none" || diff.status === "failed") && <p className="chg-note">The words for this update are not available.</p>}
+    </div>
+  );
+}
+
 /** Every note, newest first, ending with the day it was published. */
 export function ChangesList({ slug, changes, published }: { slug: string; changes: ChangeEntry[]; published: string | null }) {
   return (
@@ -88,6 +132,7 @@ export function ChangesList({ slug, changes, published }: { slug: string; change
       <h5 className="ly-pnh">
         <span>What changed</span>
       </h5>
+      <HistorySlider slug={slug} changes={changes} />
       {changes.map((change) => (
         <ChangeRow key={change.id} slug={slug} change={change} />
       ))}
