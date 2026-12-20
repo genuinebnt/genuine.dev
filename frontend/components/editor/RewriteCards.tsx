@@ -8,6 +8,8 @@ import { AI_ACTIONS } from "./FormatStrip";
 import { tweakRewrite } from "./aiTasks";
 import type { DiffOp } from "../../lib/editor/wordDiff";
 import { wordDelta } from "../../lib/editor/wordDiff";
+import { Popover } from "./Popover";
+import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
 
 const LAYOUT_KEY = "ed-diff-layout";
@@ -19,6 +21,14 @@ function storedLayout(): DiffLayout {
   } catch {
     return "inline";
   }
+}
+
+/** "41 → 33 words": the proposal's length against the text it replaces. */
+function wordCounts(ops: DiffOp[]): string {
+  const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
+  const before = ops.reduce((sum, op) => sum + (op.op === "ins" ? 0 : words(op.text)), 0);
+  const after = ops.reduce((sum, op) => sum + (op.op === "del" ? 0 : words(op.text)), 0);
+  return `${before} → ${after} words`;
 }
 
 /** The words of one side of a diff: kept words plain, and the side's own changes marked. */
@@ -45,9 +55,11 @@ export function RewriteCards({ session }: { session: EditorSession }) {
   const rewrites = state?.rewrites;
   const layout = state?.layout ?? "inline";
 
+  // On a phone the card holds the whole diff (board 9), so the text itself only marks which block it is about.
+  const phone = usePhoneEditor();
   useEffect(() => {
-    editor?.commands.setDiffLayout(storedLayout());
-  }, [editor]);
+    editor?.commands.setDiffLayout(phone ? "side" : storedLayout());
+  }, [editor, phone]);
 
   // The slots are widgets the editor adds when it draws a proposal; find them once it has.
   useLayoutEffect(() => {
@@ -114,6 +126,7 @@ function PartCard({
   count: number;
 }) {
   const { editor, aiModel } = session;
+  const phone = usePhoneEditor();
   const [busy, setBusy] = useState(false);
   const [tweak, setTweak] = useState("");
   const delta = wordDelta(rewrite.ops);
@@ -145,6 +158,14 @@ function PartCard({
           ))}
         </div>
       )}
+      {phone ? (
+        <div className="hd ph">
+          <span>
+            ✦ {rewrite.kind} · ¶ {editor.state.doc.resolve(Math.min(rewrite.from, editor.state.doc.content.size)).index(0) + 1}
+          </span>
+          <span>{wordCounts(rewrite.ops)}</span>
+        </div>
+      ) : (
       <div className="hd">
         <span className="tp" style={{ "--c": "var(--vio)" } as CSSProperties}>
           {rewrite.kind.toLowerCase()}
@@ -154,7 +175,13 @@ function PartCard({
         {aiModel && <span className="cap">{aiModel}</span>}
         <span>{delta === 0 ? "same length" : `${delta < 0 ? "−" : "+"}${Math.abs(delta)} words`}</span>
       </div>
-      {layout === "side" && (
+      )}
+      {phone && (
+        <div className="ag-md">
+          {rewrite.ops.map((op, index) => (op.op === "keep" ? op.text : <span key={index} className={op.op === "del" ? "ai-del" : "ai-ins"}>{op.text}</span>))}
+        </div>
+      )}
+      {!phone && layout === "side" && (
         <div className="ag-df">
           <div>
             <span className="lb">Now</span>
@@ -209,6 +236,82 @@ function PartCard({
           </button>
           <span className="ag-cnt">⌘Z undoes one block</span>
         </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * On a phone the proposal's buttons are one 44px bar above the toolbar, where the thumb is (board 9 "the answer", M49):
+ * Accept, Reject and a ⋯ menu for what the card's row holds on a desktop (tweak, accept or reject every block).
+ */
+export function PhoneRewriteBar({ session }: { session: EditorSession }) {
+  const { editor } = session;
+  const state = useEditorState({ editor, selector: ({ editor: e }) => (e ? aiSuggestion(e.state) : null) });
+  const [more, setMore] = useState<HTMLElement | null>(null);
+  const [tweak, setTweak] = useState("");
+  const [busy, setBusy] = useState(false);
+  const rewrites = state?.rewrites ?? [];
+  const first = rewrites[0];
+  if (!editor || !first) return null;
+
+  const doTweak = () => {
+    const asked = tweak.trim();
+    if (!asked || busy) return;
+    setBusy(true);
+    setTweak("");
+    setMore(null);
+    tweakRewrite(session, first, asked)
+      .catch(session.aiFailed)
+      .finally(() => setBusy(false));
+  };
+  const tweakable = AI_ACTIONS.some((action) => action === first.kind);
+  return (
+    <div className="ed-mrbar" role="group" aria-label="Proposed change">
+      <button type="button" className="go" onClick={() => editor.chain().focus().acceptRewrite(first.id).run()}>
+        Accept
+      </button>
+      <button type="button" onClick={() => editor.chain().focus().rejectRewrite(first.id).run()}>
+        Reject
+      </button>
+      <button type="button" className="more" aria-label="More" aria-haspopup="dialog" onClick={(event) => setMore(more ? null : event.currentTarget)}>
+        ⋯
+      </button>
+      {more && (
+        <Popover anchor={more} align="end" onClose={() => setMore(null)} className="ed-why">
+          {tweakable && (
+            <div className="ed-tweak">
+              <input className="k-inp" value={tweak} onChange={(event) => setTweak(event.target.value)} onKeyDown={(event) => event.key === "Enter" && doTweak()} placeholder="Tweak: shorter, plainer, add an example" aria-label="Tweak this block" />
+              <button type="button" className="k-btn go sm" disabled={!tweak.trim()} onClick={doTweak}>
+                Tweak
+              </button>
+            </div>
+          )}
+          {rewrites.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="k-btn sm"
+                onClick={() => {
+                  for (const part of [...rewrites].reverse()) editor.commands.acceptRewrite(part.id);
+                  setMore(null);
+                }}
+              >
+                Accept all {rewrites.length}
+              </button>
+              <button
+                type="button"
+                className="k-btn sm"
+                onClick={() => {
+                  editor.chain().focus().dismissSuggestion().run();
+                  setMore(null);
+                }}
+              >
+                Reject all
+              </button>
+            </>
+          )}
+        </Popover>
       )}
     </div>
   );

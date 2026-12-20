@@ -18,7 +18,9 @@ import { Canvas } from "./Canvas";
 import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
 import { CodebaseTemplateDialog } from "./codebase/TemplateDialog";
 import { CompareDialog, FromNotesDialog, InsertMenu, MediaDialog, NewDocumentMenu, ShortcutSheet, Toasts } from "./Dialogs";
+import { PhoneSheet, PhoneSheetBar, type SheetState, type SheetTab } from "./PhoneSheet";
 import { PreviewPane } from "./PreviewPane";
+import { PhoneRewriteBar } from "./RewriteCards";
 import { PublishDialog, takeJustPublished } from "./PublishDialog";
 import { selectedBlock } from "./extensions/blockFocus";
 import { FormatStrip, PhoneToolbar, type AiAction } from "./FormatStrip";
@@ -26,6 +28,7 @@ import { EDITOR_COMMAND_EVENT, EDITOR_INSERT_EVENT, type EditorCommand } from ".
 import { LeftPanel, useRevisions } from "./LeftPanels";
 import { MarkdownView } from "./MarkdownView";
 import { RightPanel } from "./RightPanel";
+import { usePhoneEditor } from "./usePhoneEditor";
 import { useEditorSession, type EditorSession } from "./useEditorSession";
 import { ActivityBar, DocBar, DocTabs, PhoneBar, StatusBar } from "./WorkspaceChrome";
 import { useVisualViewport } from "../../lib/useVisualViewport";
@@ -125,6 +128,8 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [preview, setPreview] = useState(false);
   const [typewriter, setTypewriter] = useTypewriterPreference(editor);
+  const [sheet, setSheet] = useState<SheetState>(null);
+  const onPhone = usePhoneEditor();
   const [markdownWhere, setMarkdownWhere] = useState("");
   const [jumpLine, setJumpLine] = useState<number | null>(null);
   const blockWhere = useBlockWhere(session);
@@ -141,10 +146,11 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   useEffect(() => {
     if (!editor) return;
     editor.storage.bridge.explainCode = (code, language) => {
-      dispatchLayout({ type: "openRight", tab: "ai" });
+      if (onPhone) setSheet({ tab: "ai", size: "half" });
+      else dispatchLayout({ type: "openRight", tab: "ai" });
       void sendChat(`Explain this ${language} code from the draft, line by line where it matters:\n\n\`\`\`${language}\n${code}\n\`\`\``, `Explain the ${language} block`);
     };
-  }, [editor, dispatchLayout, sendChat]);
+  }, [editor, dispatchLayout, sendChat, onPhone]);
 
   // ⌘K over a selection (the editor's own key handler raises this).
   useEffect(() => {
@@ -161,10 +167,13 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
 
   const focusField = useCallback(
     (field: EditableField) => {
-      if (field !== "title") dispatchLayout({ type: "openRight", tab: "document" });
+      if (field !== "title") {
+        if (onPhone) setSheet({ tab: "details", size: "half", form: true });
+        else dispatchLayout({ type: "openRight", tab: "document" });
+      }
       window.setTimeout(() => document.getElementById(fieldId(field))?.focus(), 0);
     },
-    [dispatchLayout],
+    [dispatchLayout, onPhone],
   );
   const showLine = useCallback(
     (line: number) => {
@@ -322,6 +331,9 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         </section>
         <RightPanel session={session} width={widths.right} onResize={resizePanel} onResizing={setResizing} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />
       </div>
+      {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />}
+      {onPhone && <PhoneRewriteBar session={session} />}
+      {onPhone && <PhoneSheetBar session={session} sheet={sheet} onToggle={(tab: SheetTab) => setSheet((current) => (current?.tab === tab ? null : { tab, size: "half" }))} />}
       <StatusBar session={session} where={where} revisions={revisions?.length ?? 0} onShortcuts={() => setOverlay({ kind: "shortcuts" })} />
       {visual && !preview && (
         <PhoneToolbar

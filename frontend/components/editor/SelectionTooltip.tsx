@@ -9,6 +9,8 @@ import { MAKE_BLOCK_OPTIONS, makeBlockInstruction } from "../../lib/editor/compo
 import { caretKind } from "../../lib/editor/composeTargets";
 import { toolsFor } from "../../lib/editor/tools";
 import { runTool } from "./runTool";
+import { TouchAsk } from "./TouchAsk";
+import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
 
 const GAP = 10;
@@ -25,6 +27,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   const [question, setQuestion] = useState("");
   const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  const phone = usePhoneEditor();
 
   const selection = useEditorState({
     editor,
@@ -45,9 +48,16 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     const up = () => setDragging(false);
     dom.addEventListener("mousedown", down);
     window.addEventListener("mouseup", up);
+    // A finger dragging a selection handle is the same as a held mouse button.
+    dom.addEventListener("touchstart", down, { passive: true });
+    window.addEventListener("touchend", up);
+    window.addEventListener("touchcancel", up);
     return () => {
       dom.removeEventListener("mousedown", down);
       window.removeEventListener("mouseup", up);
+      dom.removeEventListener("touchstart", down);
+      window.removeEventListener("touchend", up);
+      window.removeEventListener("touchcancel", up);
     };
   }, [editor]);
 
@@ -73,6 +83,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   }, [open, editor, column, from, to, mode]);
 
   if (!open || !editor || !selection) return null;
+  if (phone) return <TouchAsk session={session} column={column} selection={selection} sheetOpen={mode === "ask"} onSheet={(on) => setMode(on ? "ask" : "bar")} />;
 
   const target = { mode: "replace" as const, from: selection.from, to: selection.to };
   const ask = () => {
