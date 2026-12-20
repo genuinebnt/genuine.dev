@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { cancelRun, pauseRun, resumeRun } from "../../../lib/agent/client";
 import { openAssistant } from "../../../lib/agent/dock";
 import { headline, progressText, share, type Jobs, type NeedsYouJob, type RecentJob, type RunningJob } from "../../../lib/agent/jobs";
 import { refreshJobs } from "../../../lib/agent/jobsStore";
 import { describeCall } from "../../../lib/agent/memory";
 import { ago } from "../../../lib/agent/time";
+import HandoffCard from "./HandoffCard";
 
 const ENDINGS: Record<RecentJob["ending"], { word: string; color: string }> = {
   finished: { word: "done", color: "var(--grn)" },
@@ -17,6 +18,7 @@ const ENDINGS: Record<RecentJob["ending"], { word: string; color: string }> = {
 
 function Running({ job }: { job: RunningJob }) {
   const done = share(job);
+  const [handoff, setHandoff] = useState(false);
   return (
     <div className="ag-job" style={{ "--c": job.paused ? "var(--warn)" : "var(--fnc)" } as CSSProperties}>
       <div className="t">
@@ -43,7 +45,13 @@ function Running({ job }: { job: RunningJob }) {
         >
           Stop
         </button>
+        {job.thread && (
+          <button type="button" aria-expanded={handoff} onClick={() => setHandoff(!handoff)}>
+            Hand off
+          </button>
+        )}
       </div>
+      {handoff && <HandoffCard job={job} />}
     </div>
   );
 }

@@ -6,6 +6,10 @@ import { decideCall } from "../../../lib/agent/client";
 import { listInbox, rowsOf, type InboxRow, type Waiting } from "../../../lib/agent/inbox";
 import { HeaderPlace } from "../../header/HeaderPlace";
 import { ago } from "../../../lib/agent/time";
+import { openAssistant } from "../../../lib/agent/dock";
+import { useJobs } from "../../../lib/agent/jobsStore";
+import { deckCardOf } from "../../ai/deckCard";
+import ReviewDeck from "../../ai/ReviewDeck";
 
 /**
  * Changes the assistant has asked you to allow, across every conversation (docs/AGENT-PLAN.md §21, board "Inbox"). Nothing
@@ -17,6 +21,8 @@ export default function Inbox() {
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ call: string; text: string } | null>(null);
+  const [deckOn, setDeckOn] = useState(false);
+  const { jobs } = useJobs();
   const rows = useMemo<InboxRow[]>(() => rowsOf(items ?? []), [items]);
 
   const load = useCallback(async (signal?: AbortSignal) => {
@@ -34,19 +40,29 @@ export default function Inbox() {
     return () => controller.abort();
   }, [load]);
 
-  const answer = async (row: InboxRow, approve: boolean) => {
+  const answer = async (row: InboxRow, approve: boolean): Promise<boolean> => {
     setBusy(row.call);
     setProblem(null);
+    let sent = true;
     try {
       await decideCall(row.run, row.call, approve);
       // The run carries on; give it a moment to record the answer before the list is read again.
       await new Promise((resolve) => setTimeout(resolve, 600));
     } catch (error) {
+      sent = false;
       setProblem({ call: row.call, text: error instanceof Error ? error.message : "That couldn’t be sent. Try again in a moment." });
     }
     await load();
     setBusy(null);
+    return sent;
   };
+
+  const threadOf = (call: string) => jobs.needs_you.find((job) => job.call === call)?.thread ?? null;
+  const cards = useMemo(
+    () => rows.map((row) => deckCardOf(row, { ask: (thread) => openAssistant({ thread }), thread: threadOf(row.call) })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rows, jobs.needs_you],
+  );
 
   return (
     <div className="ag-page ag-inbox">
@@ -65,7 +81,29 @@ export default function Inbox() {
           {failed}
         </p>
       )}
-      <ul className="list" aria-label="Suggestions">
+      {rows.length > 1 && (
+        <div className="ag-rd-switch">
+          <button type="button" className="k-btn xs" aria-pressed={deckOn} onClick={() => setDeckOn(!deckOn)}>
+            {deckOn ? "Show as a list" : `Review one by one · ${rows.length}`}
+          </button>
+        </div>
+      )}
+      {deckOn && rows.length > 1 && (
+        <ReviewDeck
+          cards={cards}
+          busy={busy !== null}
+          onVerdict={(call, verdict) => {
+            const row = rows.find((candidate) => candidate.call === call);
+            return row ? answer(row, verdict === "apply") : false;
+          }}
+        />
+      )}
+      {problem && deckOn && (
+        <p className="err" role="alert">
+          {problem.text}
+        </p>
+      )}
+      <ul className="list" aria-label="Suggestions" hidden={deckOn && rows.length > 1}>
         {items === null && !failed && <li className="none">Loading…</li>}
         {items?.length === 0 && <li className="none">Nothing is waiting for you. When the assistant suggests a change, it shows here until you answer it.</li>}
         {rows.map((row) => (
