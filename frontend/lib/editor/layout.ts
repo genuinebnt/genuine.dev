@@ -9,7 +9,7 @@
 
 export type EditorView = "visual" | "markdown";
 export type LeftPanel = "files" | "outline" | "find" | "history";
-export type RightTab = "block" | "document" | "checks" | "ai";
+export type RightTab = "block" | "document" | "checks" | "ai" | "tools";
 
 export type Layout = {
   view: EditorView;
@@ -70,7 +70,7 @@ export function layoutReducer(layout: Layout, action: LayoutAction): Layout {
 }
 
 const LEFT_PANELS: readonly LeftPanel[] = ["files", "outline", "find", "history"];
-const RIGHT_TABS: readonly RightTab[] = ["block", "document", "checks", "ai"];
+const RIGHT_TABS: readonly RightTab[] = ["block", "document", "checks", "ai", "tools"];
 
 /** Reads a stored layout back, field by field, so a stale or hand-edited value can't break
  *  the editor: anything unrecognised falls back to the default for that field. */

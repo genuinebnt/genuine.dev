@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Editor assistant: one tool registry, the Tools tab and the tooltip's Tools menu
+- `lib/editor/tools.ts` is the one list of built-in tools (place, instruction, where the answer goes). The `/ai` menu now reads it (its own list in `compose.ts` is gone), so does the new Tools tab in the right panel (board "one list of tools": search, tools for the caret or selection first, the rest greyed with what they need) and a new Tools menu on the selection tooltip.
+- New tools that run through the composer: Define this term, Transition, Complexity note, Explain the command, Explain the regular expression, TL;DR. Ids of the old `/ai` actions changed (`draft` is now `draft-section`, and so on); nothing else stored them.
+- Why: the same actions lived in three places and the assistant could reach none of them; adding a tool should be one entry.
+
 ## 2026-12-20 — Phone: long code lines no longer grow on iPhone (the 2026-11-02 fix never shipped)
 - **Root cause:** Next's default browserslist names desktop Safari but not iOS Safari, so Lightning CSS treated `-webkit-text-size-adjust` (read only by iOS) as unneeded and dropped it from the build, leaving `-moz-` and the unprefixed property. iOS kept autosizing every code line wider than its block (the long lines drew larger than the short ones). Confirmed on prod's stylesheet and by running the bundled Lightning CSS with and without `ios_saf`.
 - **Fix:** `browserslist` in `frontend/package.json` = Next's defaults plus `ios_saf 16.4`, so the build keeps the prefixes iOS needs.
