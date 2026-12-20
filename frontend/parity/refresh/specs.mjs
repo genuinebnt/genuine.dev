@@ -146,7 +146,31 @@ async function openHandoff(page) {
   await page.addStyleTag({ content: "[data-tile=handoff]{width:280px!important;box-sizing:border-box}" });
 }
 
+/** A post with the reading companion switched on, scrolled to the "Ask this post" card (M287). */
+async function showAskPost(page) {
+  await page.route("**/api/agent/guest/status", (route) => route.fulfill({ json: { state: "ready" } }));
+  await page.goto(new URL("/writing/lru-cache-arena-not-rc-refcell", page.url()).href, { waitUntil: "load" });
+  await page.locator("[data-tile=ask-post]").scrollIntoViewIfNeeded();
+  // The board draws the card in a 280px tile; the app's sits in the reading column.
+  await page.addStyleTag({ content: "[data-tile=ask-post]{width:280px!important;box-sizing:border-box}" });
+}
+
 export const TILES = [
+  {
+    id: "M287",
+    name: "Ask this post",
+    board: "Refresh28-Agentic-cards",
+    boardRoot: ".mx10-pc",
+    viewport: DESKTOP,
+    app: { route: "/", setup: showAskPost, root: "[data-tile=ask-post]" },
+    // Known differences: the board's starters name the post ("Why not epochs?"); the app has no per-post questions, so it offers two
+    // that fit any post, and they are buttons where the board draws spans. The board's "Make me a path" strip (Discover) and "Ask this series" are not built: the guests' helper
+    // answers about one post only.
+    text: "ignore",
+    ignoreExtra: true,
+    tolerancePx: 8,
+    maxPixelRatio: 0.3,
+  },
   {
     id: "M279",
     name: "Review deck",
