@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Refresh lane F, part 10: export everything, reset a section (board 27, M217; ADR-146)
+- Settings → Backup: "Download everything" gives one zip of the same files the GitHub backup copies (posts and wiki as Markdown, the rest as JSON, images listed), without needing a repository. `GET /api/admin/backup/download`.
+- Reading and motion, Home, Feeds and Notifications end with a Reset panel: "Reset to defaults" behind a confirm puts the whole page back to what the site shipped with. `POST /api/admin/settings/reset {section}`.
+
 ## 2026-12-20 — Refresh lane F, part 9: Feeds settings (board 27, M211; ADR-145)
 - Settings → Feeds: each item shows the summary or the full text, 20 / 50 / 100 / all newest items per feed, and a switch for the topic and series feeds. Full text goes out as `content:encoded` (RSS), `content` (Atom) and `content_html` (JSON Feed) with absolute links and images; off, `/topics/*` and `/series/*` answer 404 and the Feeds page, topic follow buttons and feed `<link>` tags leave them out. `site_settings.feed_settings`, public `GET /api/feed-settings`, JWT `PUT /api/admin/feed-settings`.
 
