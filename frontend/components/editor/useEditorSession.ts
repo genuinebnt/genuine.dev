@@ -221,6 +221,9 @@ export function useEditorSession(initial: EditDoc) {
   }, []);
 
   // ── layout, persisted per browser ──
+  // Nothing is written until the stored layout has been read: a write of the default first would
+  // hand the next read (a strict-mode remount, or a second tab) the default instead.
+  const [layoutRestored, setLayoutRestored] = useState(false);
   useEffect(() => {
     let stored = DEFAULT_LAYOUT;
     try {
@@ -229,15 +232,17 @@ export function useEditorSession(initial: EditDoc) {
       // Blocked storage: the default layout stands.
     }
     dispatchLayoutState({ type: "restore", layout: openingLayout(stored, window.matchMedia(NARROW_LAYOUT_QUERY).matches) });
+    setLayoutRestored(true);
   }, []);
   useEffect(() => {
+    if (!layoutRestored) return;
     try {
       // The view isn't kept: a document always opens visual.
       localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify({ ...layout, view: "visual" }));
     } catch {
       // Blocked storage: the layout just isn't remembered.
     }
-  }, [layout]);
+  }, [layout, layoutRestored]);
 
   /** Switching views hands the body over: Markdown out of the editor, or back into it. */
   const dispatchLayout = useCallback(

@@ -7,7 +7,7 @@ export type PanelWidths = { left: number; right: Record<RightTab, number> };
 
 /** The three widths the right panel snaps to while it is dragged. */
 export const RIGHT_SNAPS = [260, 320, 420] as const;
-const DEFAULT_RIGHT: Record<RightTab, number> = { block: 260, document: 320, checks: 320, ai: 420, tools: 320 };
+const DEFAULT_RIGHT: Record<RightTab, number> = { block: 260, document: 320, checks: 320, ai: 420, tools: 320, outline: 320 };
 
 export const DEFAULT_WIDTHS: PanelWidths = { left: 272, right: DEFAULT_RIGHT };
 export const WIDTH_LIMITS: Record<PanelSide, readonly [number, number]> = { left: [220, 440], right: [RIGHT_SNAPS[0], RIGHT_SNAPS[RIGHT_SNAPS.length - 1]] };

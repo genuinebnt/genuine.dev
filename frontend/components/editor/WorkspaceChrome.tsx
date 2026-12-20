@@ -9,10 +9,12 @@ import { Popover } from "./Popover";
 import { COLLECTIONS } from "../../lib/library";
 import { parseWordGoal } from "../../lib/editor/formState";
 import { describeSaveState, hasUnsavedChanges } from "../../lib/editor/saveState";
-import { isZen, type LeftPanel } from "../../lib/editor/layout";
+import { isMovable, isZen, leftViews, type LeftPanel } from "../../lib/editor/layout";
 import { NEW_DOCUMENT_TAB, tabHref } from "../../lib/editor/openTabs";
 import { toFix } from "../../lib/editor/checks";
 import type { EditorSession } from "./useEditorSession";
+import { useTabCounts } from "./RightPanel";
+import { useViewSources } from "./ViewDrag";
 
 const KIND_COLLECTION: Record<string, keyof typeof COLLECTIONS> = { post: "posts", wiki: "wiki", page: "pages", til: "til" };
 
@@ -248,9 +250,8 @@ export function DocBar({
   );
 }
 
-const ACTIVITIES: { id: LeftPanel; label: string; icon: React.ReactNode }[] = [
-  {
-    id: "files",
+const ACTIVITIES: Record<LeftPanel, { label: string; icon: React.ReactNode }> = {
+  files: {
     label: "Files",
     icon: (
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
@@ -258,8 +259,7 @@ const ACTIVITIES: { id: LeftPanel; label: string; icon: React.ReactNode }[] = [
       </svg>
     ),
   },
-  {
-    id: "outline",
+  outline: {
     label: "Outline",
     icon: (
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
@@ -267,8 +267,7 @@ const ACTIVITIES: { id: LeftPanel; label: string; icon: React.ReactNode }[] = [
       </svg>
     ),
   },
-  {
-    id: "find",
+  find: {
     label: "Find and replace",
     icon: (
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
@@ -277,8 +276,7 @@ const ACTIVITIES: { id: LeftPanel; label: string; icon: React.ReactNode }[] = [
       </svg>
     ),
   },
-  {
-    id: "history",
+  history: {
     label: "History",
     icon: (
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
@@ -287,26 +285,50 @@ const ACTIVITIES: { id: LeftPanel; label: string; icon: React.ReactNode }[] = [
       </svg>
     ),
   },
-];
+  checks: {
+    label: "Checks",
+    icon: (
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="8" cy="8" r="5.5" />
+        <path d="m5.5 8.2 1.8 1.8 3.2-3.6" />
+      </svg>
+    ),
+  },
+  ai: {
+    label: "AI",
+    icon: (
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
+        <path d="M8 2.2l1.5 4.3 4.3 1.5-4.3 1.5L8 13.8 6.5 9.5 2.2 8l4.3-1.5z" />
+      </svg>
+    ),
+  },
+};
 
 /** The activity bar: which left panel shows; picking the open one closes it. */
 export function ActivityBar({ session, historyCount }: { session: EditorSession; historyCount: number }) {
   const { layout, dispatchLayout } = session;
+  const counts = useTabCounts(session);
+  const viewSource = useViewSources();
   return (
     <nav className="act" aria-label="Panels">
-      {ACTIVITIES.map((activity) => (
-        <button
-          key={activity.id}
-          type="button"
-          className={layout.leftOpen && layout.left === activity.id ? "on" : ""}
-          onClick={() => dispatchLayout({ type: "activity", panel: activity.id })}
-          aria-label={activity.label}
-          data-tip={activity.label}
-        >
-          {activity.icon}
-          {activity.id === "history" && historyCount > 0 && <span className="badge">{historyCount}</span>}
-        </button>
-      ))}
+      {leftViews(layout).map((id) => {
+        const activity = ACTIVITIES[id];
+        const count = id === "history" ? historyCount : id === "checks" || id === "ai" ? counts[id] : 0;
+        return (
+          <button
+            key={id}
+            type="button"
+            className={layout.leftOpen && layout.left === id ? "on" : ""}
+            onClick={() => dispatchLayout({ type: "activity", panel: id })}
+            aria-label={activity.label}
+            data-tip={isMovable(id) ? `${activity.label} · drag to the right panel` : activity.label}
+            {...viewSource(id)}
+          >
+            {activity.icon}
+            {count > 0 && <span className="badge">{count}</span>}
+          </button>
+        );
+      })}
       <span className="sp" />
       <Link href="/admin/settings" aria-label="Editor settings" data-tip="Editor settings">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
