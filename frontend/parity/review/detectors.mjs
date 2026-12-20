@@ -136,11 +136,24 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
     }
     return false;
   };
+  // The part of an element that can be seen: a row scrolled half out of its own scroll box is still laid out under whatever follows the
+  // box, but nobody can see or press it there. Null when nothing of it shows.
+  const seenRect = (element) => {
+    const rect = element.getBoundingClientRect();
+    let { left, top, right, bottom } = rect;
+    for (let node = element.parentElement; node && node !== document.documentElement; node = node.parentElement) {
+      const { overflowX, overflowY } = getComputedStyle(node);
+      if (overflowX === "visible" && overflowY === "visible") continue;
+      const box = node.getBoundingClientRect();
+      left = Math.max(left, box.left); top = Math.max(top, box.top); right = Math.min(right, box.right); bottom = Math.min(bottom, box.bottom);
+    }
+    return right > left && bottom > top ? { left, top, right, bottom, width: right - left, height: bottom - top } : null;
+  };
   const meaningful = all.filter((element) => {
     if (!visible(element) || element.closest("[aria-hidden=true]") || element.closest("svg") && element.tagName !== "svg") return false;
     const rect = element.getBoundingClientRect();
     const style = getComputedStyle(element);
-    if (rect.width < 4 || rect.height < 4 || screenReaderOnly(element, rect, style)) return false;
+    if (rect.width < 4 || rect.height < 4 || screenReaderOnly(element, rect, style) || !seenRect(element)) return false;
     if (style.display === "inline" && !element.matches(CONTROL)) return false;
     return element.matches(`${CONTROL}, img, svg`) || (own(element) && style.display !== "contents");
   });
@@ -151,11 +164,11 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
   let overlaps = 0;
   for (let i = 0; i < meaningful.length && overlaps < MAX_OVERLAPS; i++) {
     const a = meaningful[i];
-    const ra = a.getBoundingClientRect();
+    const ra = seenRect(a);
     for (let j = i + 1; j < meaningful.length && overlaps < MAX_OVERLAPS; j++) {
       const b = meaningful[j];
       if (a.contains(b) || b.contains(a) || layerOf(a) !== layerOf(b)) continue;
-      const rb = b.getBoundingClientRect();
+      const rb = seenRect(b);
       const width = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const height = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
       if (width < 3 || height < 3) continue;

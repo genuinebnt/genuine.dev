@@ -100,7 +100,7 @@
 
 // ── legend, controls, minimap ───────────────────────────────────────────────
 // The legend is a chip in the corner (board 19) that opens the full legend, so the canvas keeps its width.
-.gr-legend-wrap { position: absolute; top: 14px; left: 14px; z-index: 3; display: grid; gap: 8px; justify-items: start; max-width: calc(100% - 28px); }
+.gr-legend-wrap { position: absolute; top: 14px; inset-inline-start: 14px; z-index: 3; display: grid; gap: 8px; justify-items: start; max-width: calc(100% - 28px); }
 .gr-lchip {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 12px; border: 1px solid var(--line2); border-radius: 999px;
   background: var(--panel); font: 500 12px var(--sans); color: var(--mut); cursor: pointer;
@@ -136,7 +136,7 @@
 .gr-insp { display: grid; gap: 8px; }
 
 .gr-ctl {
-  position: absolute; bottom: 12px; left: 50%; translate: -50% 0; z-index: 3; max-width: calc(100% - 280px); display: flex; align-items: center; gap: 2px; padding: 4px;
+  position: absolute; bottom: 12px; left: 50%; translate: -50% 0; /* physical: centred by translate, symmetric in both directions */ z-index: 3; max-width: calc(100% - 280px); display: flex; align-items: center; gap: 2px; padding: 4px;
   border: 1px solid var(--line2); border-radius: 12px; background: color-mix(in oklab, var(--bg) 88%, transparent);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
@@ -167,7 +167,7 @@
   .gr-zoom { min-width: 48px; font-weight: 500; }
 }
 .gmini {
-  position: absolute; left: 12px; bottom: 12px; z-index: 3; width: 150px; height: 110px; border: 1px solid var(--line2); border-radius: 10px;
+  position: absolute; inset-inline-start: 12px; bottom: 12px; z-index: 3; width: 150px; height: 110px; border: 1px solid var(--line2); border-radius: 10px;
   background: color-mix(in oklab, var(--bg) 88%, transparent); overflow: hidden;
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 }
@@ -212,9 +212,12 @@
     &::after { content: ""; width: 38px; height: 5px; border-radius: 3px; background: var(--line); }
   }
 }
+@media (max-width: 900px) {
+  .gr-head { flex-wrap: wrap; align-items: stretch; .ly-sub { margin-bottom: 0; } }
+  .gfind { width: 100%; }
+}
 @media (max-width: 600px) {
   .gr-ctl .gr-opt { display: none; }
-  .gfind { max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .gr-lay > .ly-lp, .gr-lay > .ly-rp { transition: none; }

@@ -114,6 +114,28 @@ async function askInPanel(page) {
 
 export const TILES = [
   {
+    id: "M300",
+    name: "Library area bar",
+    board: "Refresh29-Outside-the-box",
+    boardRoot: ".mx10-bar",
+    viewport: { width: 1440, height: 900 },
+    app: { route: "/admin", auth: true, setup: async (page) => { await page.waitForSelector("[data-tile=library-bar]"); }, root: "[data-tile=library-bar]" },
+    text: "ignore", // the totals come from the library
+    // The board's stage is a 64px strip with 16px padding; the app's row sits in the header's second tier, which owns both. The board also draws
+    // the live parts that need data the app only has sometimes: the waiting badge (guestbook notes to approve), the Wiki's working mark (M304, no
+    // signal exists yet) and a "More" that is always there (the app draws it when something is folded).
+    board_setup: async (page) => {
+      await page.addStyleTag({ content: ".mx3-st{height:44px!important}.mx10-bar{padding:0!important;width:1400px;inset:0 auto 0 0!important}.mx10-wk,.mx10-bt.more,.mx10-bt em.hot{display:none!important}" });
+      // The board draws each pill as a span and the app as a link; make them the same kind so they pair.
+      await page.evaluate(() => document.querySelectorAll(".mx10-bt").forEach((pill) => {
+        const link = document.createElement("a"); link.className = pill.className; link.innerHTML = pill.innerHTML; link.href = "#"; pill.replaceWith(link);
+      }));
+    },
+    ignoreStyle: ["backgroundColor", "boxShadow", "color", "borderTopColor", "borderRightColor", "borderBottomColor", "borderLeftColor"], // the icon takes the pill's colour on the board and its own dim colour in the app (same stroke); the selected pill's fill is the sliding thumb behind the link in the app
+    tolerancePx: 3,
+    maxPixelRatio: 0.08,
+  },
+  {
     id: "M141",
     name: "Library suggestion card",
     board: "Refresh23-Library-suggestion",
