@@ -7,6 +7,7 @@ code changes both go here so the history is complete.
 ## 2026-12-20 — Fix Home on a phone: small cover captions and the holes around the ticker
 - Ranked rows 02 and 03 print their cover's code caption ("in<&mut self>", "SELECT … FOR UPDATE") over a 56px drawing; board 1 draws none, so the caption is hidden on the small cover.
 - The ticker had 80px above it and the page padded 64px below it before the footer, about 80px of nothing on each side on a phone; now 28px above and 20px below (Home only).
+
 ## 2026-12-20 — Review detectors for loose gaps and empty bands
 - `frontend/parity/review` gains `loose-gap` (a row far further from its neighbour than the rest are from each other) and `empty-band` (a box with a lot of empty floor under its content), with fixtures and two self-test cases (26 pass). Both are warnings, since a hero or a dialog can be airy on purpose. The owner pointed out components with big gaps between rows; this finds them in the built app and on the boards. Run on boards 12, 30 and 33 it raises a handful of findings, all of them real empty areas.
 
