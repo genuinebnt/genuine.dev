@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Refresh board 33: more components and states (M340–M358)
+- New board `Refresh33-More-components.dc.html` draws nineteen ideas the owner approved ("Ya"): browser colour that follows the page, Back closing the top sheet, phone landscape and the tablet tier, pull to refresh on live lists, reading fonts, one selection menu, Cite and copy as Markdown, balanced titles, container-query cards, the right keyboard per field, a Graph list view, a finished date picker, a site health board, a session that never eats a draft, a banner when a post is open elsewhere, a cover focal point and instant actions with a soft undo. Added to `REFRESH-PLAN.md` (R41) and the build map in `REFRESH.md`; no product code changes. Checked against master first: read aloud, saved posts, Surprise me, the pinch lightbox and read ahead already exist and are left out.
+
 ## 2026-12-20 — Refresh lane F, part 15: what counts as a read, and live view on or off (board 27, M215; ADR-155)
 - Settings → Analytics: a read is a view that got halfway, three quarters or to the end, and stayed any time, 10, 30 or 60 seconds. The "Read to end" figures (the Readers tile and its sparkline, Top content, the Library column, the post panel, the AI brief) count with this rule, and are titled "Finished reading" whenever it is not the whole page. The rule is read inside the SQL (`site_settings.analytics_rules`), so no screen can disagree. The depth funnel keeps its fixed quarters.
 - Live view switch: off, the Readers view opens no socket and the panel says so.
