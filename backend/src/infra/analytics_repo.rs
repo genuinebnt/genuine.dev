@@ -6,9 +6,10 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::app::ports::{
-    AnalyticsRepository, ContentStat, DatabaseStats, LogRow, NewsletterIssue, NewsletterStats,
-    OpenPage, OpenedView, PostReferrers, PostTotals, PostViewFilter, ReaderTotals, RequestStep,
-    RequestTotals, RouteLatency, ViewFilter, VisitorStep,
+    AnalyticsRepository, ClosedView, ContentStat, DatabaseStats, LogRow, MostReread,
+    NewsletterIssue, NewsletterStats, OpenPage, OpenedView, PostReferrers, PostTotals,
+    PostViewFilter, ReaderTotals, RequestStep, RequestTotals, RouteLatency, ViewFilter,
+    VisitorStep,
 };
 use crate::domain::{Bucket, DepthCounts, HourlyViews, ReadDepth, ServerRange};
 use crate::error::AppError;
@@ -85,16 +86,18 @@ impl AnalyticsRepository for PgAnalyticsRepository {
     async fn close_view(
         &self,
         view_id: Uuid,
-        read_ms: Option<i32>,
-        depth: Option<ReadDepth>,
+        report: &ClosedView<'_>,
     ) -> Result<Option<String>, AppError> {
         let path = sqlx::query_scalar::<_, String>(
-            "update page_views set read_ms = coalesce($2, read_ms), depth = coalesce($3, depth) \
+            "update page_views set read_ms = coalesce($2, read_ms), depth = coalesce($3, depth), \
+             reread_para = coalesce($4, reread_para), reread_section = coalesce($5, reread_section) \
              where view_id = $1 returning path",
         )
         .bind(view_id)
-        .bind(read_ms)
-        .bind(depth.map(ReadDepth::percent))
+        .bind(report.read_ms)
+        .bind(report.depth.map(ReadDepth::percent))
+        .bind(report.reread.map(|reread| reread.paragraph))
+        .bind(report.reread.and_then(|reread| reread.section.as_deref()))
         .fetch_optional(&self.pool)
         .await?;
         Ok(path)
@@ -171,6 +174,28 @@ impl AnalyticsRepository for PgAnalyticsRepository {
             depth: row.depth.into(),
             median_read_ms: row.median_read_ms.map(|ms| ms.round() as i32),
         })
+    }
+
+    async fn post_most_reread(
+        &self,
+        filter: &PostViewFilter<'_>,
+    ) -> Result<Option<MostReread>, AppError> {
+        let row = sqlx::query_as::<_, (i16, Option<String>, i64)>(AssertSqlSafe(format!(
+            "select reread_para, max(reread_section), count(*)::int8 as views from page_views \
+             where {POST_FILTER} and reread_para is not null \
+             group by reread_para order by views desc, reread_para limit 1"
+        )))
+        .bind(filter.path)
+        .bind(filter.start)
+        .bind(filter.end)
+        .bind(filter.include_demo)
+        .fetch_optional(&self.pool)
+        .await?;
+        Ok(row.map(|(paragraph, section, views)| MostReread {
+            paragraph,
+            section,
+            views,
+        }))
     }
 
     async fn post_readers_by_step(

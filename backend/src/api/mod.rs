@@ -256,6 +256,10 @@ fn api_routes() -> Router<AppState> {
             get(admin::get_revision),
         )
         .route(
+            "/admin/docs/{slug}/revisions/{id}/name",
+            put(admin::name_revision),
+        )
+        .route(
             "/admin/upload",
             // Body limit slightly above the handler's 5MB cap to leave room for
             // multipart framing; the handler enforces the real per-file limit.

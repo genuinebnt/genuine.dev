@@ -150,6 +150,8 @@ export interface PostPerformance {
   min_referrer_visits: number;
   subscribers_first_day: number | null;
   reactions: ReactionCounts;
+  /** The paragraph several readers went back to; null until enough of them did. */
+  most_reread: { paragraph: number; section: string | null; views: number } | null;
 }
 
 export async function fetchPostPerformance(
