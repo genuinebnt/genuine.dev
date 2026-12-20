@@ -279,14 +279,15 @@
   button { color: var(--dim); &:hover { color: var(--bad); } }
 }
 .ed-ws .ed-ver {
-  display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 6px; border-radius: 8px;
-  font-size: 12.5px; width: 100%; text-align: left;
+  display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 28px; padding: 0 6px; border-radius: 8px;
+  font-size: 12px; width: 100%; text-align: start;
   &:hover { background: var(--raise); }
   &.on { background: color-mix(in oklab, var(--acc) 9%, transparent); }
   i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); justify-self: center; }
   &.pub i { background: var(--grn); border-color: var(--grn); }
   &.on i { border-color: var(--acc); background: var(--acc); }
-  b { display: block; color: var(--fg); font-weight: 600; }
+  b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); font-weight: 500; }
+  b.nm { font-weight: 700; }
   small { font: 500 10.5px var(--mono); color: var(--dim); }
 }
 .ed-ws .diff, .ed-dialog .diff {
@@ -1134,9 +1135,11 @@
 .ed-ws .ed-mck {
   margin: 0 12px 8px; border: 1px solid var(--line2); border-radius: 12px; padding: 12px; display: grid; gap: 6px;
   .t { display: flex; gap: 8px; align-items: center; font: 600 13.5px var(--sans); color: var(--fg); i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; } }
+  .t small { margin-inline-start: auto; font: 500 10.5px var(--mono); color: var(--dim); }
   p { margin: 0; font: 400 13px/1.5 var(--sans); color: var(--mut); }
   .a { display: flex; gap: 8px; }
-  .a button {
+  .a :is(button, a) {
+    text-decoration: none;
     position: relative; height: 36px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 10px; display: inline-flex; align-items: center; font: 600 12.5px var(--sans); color: var(--fg);
     &::before { content: ""; position: absolute; inset-inline: 0; inset-block: -4px; }
     &.go { background: var(--grn); border-color: var(--grn); color: var(--on-acc); }
@@ -1195,3 +1198,16 @@
 }
 @keyframes ed-vdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ed-ws .ed-vdrop { animation: none; } }
+
+/* History (Refresh30 M308): named versions, the assistant's marked, and the scrubber under the list. */
+.ed-ws .ed-ver {
+  em.named { font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--acc); font-style: normal; }
+}
+.ed-ws .ed-scrub {
+  position: sticky; top: 0; z-index: 1; height: 16px; margin-bottom: 8px; background: var(--panel); cursor: pointer; touch-action: none;
+  .rail { position: absolute; inset-inline: 7px; top: 7px; height: 3px; border-radius: 2px; background: var(--line2); }
+  i { position: absolute; top: 1px; width: 14px; height: 14px; border-radius: 50%; background: var(--fg); transition: inset-inline-start var(--dur-fast); }
+  &:focus-visible { outline: none; i { box-shadow: 0 0 0 3px var(--acc-bg), 0 0 0 4px var(--acc); } }
+}
+.ed-ws .ed-vname { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin-top: 10px; .k-inp { height: 28px; } }
+@media (prefers-reduced-motion: reduce) { .ed-ws .ed-scrub i { transition: none; } }

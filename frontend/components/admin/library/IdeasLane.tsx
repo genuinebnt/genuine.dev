@@ -1,6 +1,7 @@
 "use client";
 
 import ItemAssist from "../assistant/ItemAssist";
+import GhostCard from "../../ai/GhostCard";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
@@ -14,6 +15,8 @@ import {
   type IdeasLane as IdeasLaneData,
 } from "../../../lib/contentTools";
 import { topicColor } from "../../../lib/topic";
+import { ideaSource } from "../../../lib/admin/suggestions";
+import { useSuggestions } from "../../../lib/admin/useSuggestions";
 
 const DATE_LABEL = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 
@@ -46,6 +49,8 @@ export default function IdeasLane({
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
   const [busy, setBusy] = useState(false);
+  const { suggestions, refresh: refreshSuggestions } = useSuggestions();
+  const ghost = suggestions.ideas[0];
 
   async function attempt(work: () => Promise<void>, failure: string) {
     setBusy(true);
@@ -66,6 +71,14 @@ export default function IdeasLane({
       setDate("");
       onChanged();
     }, "That idea wasn't saved. Dates are YYYY-MM-DD.");
+
+  const takeSuggestion = () =>
+    attempt(async () => {
+      if (!ghost) return;
+      await adminCreateIdea({ title: ghost.title, topic: ghost.topic, target_date: null, note: ghost.note });
+      onChanged();
+      refreshSuggestions();
+    }, "That idea wasn't saved.");
 
   const startDraft = (id: string) =>
     attempt(async () => {
@@ -113,6 +126,7 @@ export default function IdeasLane({
           <ItemAssist item={{ kind: "idea", id: idea.id }} title={idea.title} />
         </div>
       ))}
+      {ghost && <GhostCard title={ghost.title} source={ideaSource(ghost)} busy={busy} onTake={() => void takeSuggestion()} />}
       <div className="ct-pair">
         <div className="k-fld">
           <label htmlFor="idea-title">New idea</label>

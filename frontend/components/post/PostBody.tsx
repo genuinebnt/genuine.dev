@@ -19,6 +19,7 @@ export function PostBody({
   html,
   page,
   earlier = [],
+  contained = false,
 }: {
   lede: string | null;
   html: string;
@@ -26,6 +27,8 @@ export function PostBody({
   page?: HighlightPage;
   /** The parts of its series before this one, whose code the names in this post can point back to. */
   earlier?: EarlierPart[];
+  /** Inside a stacked pane (M262): wide figures stay in the pane's own width instead of breaking out of the reading column. */
+  contained?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -37,14 +40,14 @@ export function PostBody({
     highlightCodeLineFromHash();
     window.addEventListener("hashchange", highlightCodeLineFromHash);
     const widen = () => applyWideFigures(root);
-    widen();
-    window.addEventListener("resize", widen);
+    if (!contained) widen();
+    if (!contained) window.addEventListener("resize", widen);
     return () => {
       window.removeEventListener("resize", widen);
       deactivate();
       window.removeEventListener("hashchange", highlightCodeLineFromHash);
     };
-  }, [html, page?.slug]);
+  }, [html, page?.slug, contained]);
 
   return (
     <div className="px">

@@ -4,6 +4,7 @@ import type { PostDetail, WikiBook, WikiHistoryEntry } from "../../lib/api";
 import { READING_TARGET_ID } from "../../lib/scrollProgress";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { shortDay, wikiPagePath } from "../../lib/wiki";
+import { NoteStack } from "../post/NoteStack";
 import { PostBody } from "../post/PostBody";
 import { PostContents } from "../post/PostContents";
 import { ReadingTools } from "../ReadingTools";
@@ -55,6 +56,7 @@ export default function WikiPage({
   return (
     <div className="ly-page wiki-page" style={{ "--c": "var(--grn)" } as CSSProperties}>
       <HeaderPlace here={`${book.title} / ${doc.title}`} minutes={doc.reading_min} headings={doc.headings} />
+      <NoteStack>
       <div className="ly-lay">
         <WikiRail books={books} currentBook={book.slug} currentPage={doc.slug} />
 
@@ -134,6 +136,7 @@ export default function WikiPage({
           <WikiHistory entries={shownHistory} />
         </aside>
       </div>
+      </NoteStack>
       <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} />
     </div>
   );

@@ -45,6 +45,7 @@ pub(crate) mod series;
 mod site_blob;
 mod state;
 mod status;
+mod suggestions;
 mod theme;
 mod topics;
 mod writing;
@@ -258,6 +259,10 @@ fn api_routes() -> Router<AppState> {
             get(admin::get_revision),
         )
         .route(
+            "/admin/docs/{slug}/revisions/{id}/name",
+            put(admin::name_revision),
+        )
+        .route(
             "/admin/upload",
             // Body limit slightly above the handler's 5MB cap to leave room for
             // multipart framing; the handler enforces the real per-file limit.
@@ -286,6 +291,7 @@ fn api_routes() -> Router<AppState> {
             get(saved_views::list).post(saved_views::save),
         )
         .route("/admin/library/views/remove", post(saved_views::remove))
+        .route("/admin/suggestions", get(suggestions::list))
         .route("/admin/ideas", get(ideas::list).post(ideas::create))
         .route(
             "/admin/ideas/{id}",

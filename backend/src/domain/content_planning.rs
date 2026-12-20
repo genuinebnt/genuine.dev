@@ -52,6 +52,55 @@ impl IdeaDraft {
     }
 }
 
+/// A question several readers typed into Discover, with the topic of the page that answered it best.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReaderQuestion {
+    pub question: String,
+    pub askers: i64,
+    pub topic: Option<String>,
+}
+
+/// An idea the site proposes from what readers asked; the owner adds it with one tap.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct IdeaSuggestion {
+    pub title: String,
+    pub topic: Option<String>,
+    pub note: String,
+    pub askers: i64,
+}
+
+/// The `limit` most-asked questions that are not already on the ideas lane, as ideas that would be accepted.
+///
+/// `questions` come most-asked first and keep that order. A question that is already an open idea (compared the way
+/// Discover counts "the same question") is left out, so a tapped suggestion does not come straight back.
+pub fn idea_suggestions(
+    questions: Vec<ReaderQuestion>,
+    open_idea_titles: &[String],
+    limit: usize,
+) -> Vec<IdeaSuggestion> {
+    let already: std::collections::HashSet<String> = open_idea_titles
+        .iter()
+        .filter_map(|title| super::search::question_key(title))
+        .collect();
+    questions
+        .into_iter()
+        .filter(|asked| {
+            super::search::question_key(&asked.question).is_some_and(|key| !already.contains(&key))
+        })
+        .filter_map(|asked| {
+            let note = format!("Asked by {} readers in Discover.", asked.askers);
+            let idea = IdeaDraft::new(&asked.question, asked.topic.as_deref(), None, &note).ok()?;
+            Some(IdeaSuggestion {
+                title: idea.title,
+                topic: idea.topic,
+                note: idea.note,
+                askers: asked.askers,
+            })
+        })
+        .take(limit)
+        .collect()
+}
+
 /// How the owner's publishing rhythm looks today.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Cadence {
@@ -125,5 +174,55 @@ mod tests {
         let idea = IdeaDraft::new(" Epoch GC ", Some(" Rust "), None, "").unwrap();
         assert_eq!(idea.title, "Epoch GC");
         assert_eq!(idea.topic.as_deref(), Some("rust"));
+    }
+
+    fn asked(question: &str, askers: i64) -> ReaderQuestion {
+        ReaderQuestion {
+            question: question.to_owned(),
+            askers,
+            topic: Some("Rust".to_owned()),
+        }
+    }
+
+    #[test]
+    fn suggests_the_most_asked_questions_in_the_order_given() {
+        let suggestions = idea_suggestions(
+            vec![asked("Why do CAS loops spin?", 5), asked("ARC vs LRU?", 3)],
+            &[],
+            5,
+        );
+        let titles: Vec<_> = suggestions.iter().map(|s| s.title.as_str()).collect();
+        assert_eq!(titles, ["Why do CAS loops spin?", "ARC vs LRU?"]);
+        assert_eq!(suggestions[0].topic.as_deref(), Some("rust"));
+        assert_eq!(suggestions[0].askers, 5);
+    }
+
+    #[test]
+    fn leaves_out_a_question_that_is_already_an_open_idea_however_it_is_typed() {
+        let open = vec!["why do CAS  loops spin".to_owned()];
+        let suggestions = idea_suggestions(
+            vec![asked("Why do CAS loops spin?", 5), asked("ARC vs LRU?", 3)],
+            &open,
+            5,
+        );
+        assert_eq!(suggestions.len(), 1);
+        assert_eq!(suggestions[0].title, "ARC vs LRU?");
+    }
+
+    #[test]
+    fn leaves_out_a_question_an_idea_could_not_hold_and_stops_at_the_limit() {
+        let too_long = "x ".repeat(MAX_IDEA_TITLE);
+        let suggestions = idea_suggestions(
+            vec![
+                asked(&too_long, 9),
+                asked("a?", 4),
+                asked("b?", 3),
+                asked("c?", 2),
+            ],
+            &[],
+            2,
+        );
+        let titles: Vec<_> = suggestions.iter().map(|s| s.title.as_str()).collect();
+        assert_eq!(titles, ["a?", "b?"]);
     }
 }

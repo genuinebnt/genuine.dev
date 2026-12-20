@@ -43,6 +43,38 @@ impl TryFrom<i16> for ReadDepth {
     }
 }
 
+/// The paragraph a reader went back to most during one view, as the reader reports it when the view
+/// closes: its place among the article's paragraphs and the heading it sits under.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reread {
+    pub paragraph: i16,
+    pub section: Option<String>,
+}
+
+/// The longest heading text kept; a longer one is cut rather than refused.
+const MAX_REREAD_SECTION: usize = 80;
+const MAX_REREAD_PARAGRAPH: i16 = 2000;
+
+impl Reread {
+    /// `None` for a paragraph number nobody could have read, so a forged report is dropped rather
+    /// than stored. Control characters leave the heading text; whitespace folds to one space.
+    pub fn parse(paragraph: i16, section: Option<&str>) -> Option<Self> {
+        if !(1..=MAX_REREAD_PARAGRAPH).contains(&paragraph) {
+            return None;
+        }
+        let section = section
+            .map(|text| text.chars().filter(|c| !c.is_control()).collect::<String>())
+            .map(|text| text.split_whitespace().collect::<Vec<_>>().join(" "))
+            .map(|text| text.chars().take(MAX_REREAD_SECTION).collect::<String>())
+            .filter(|text| !text.is_empty());
+        Some(Self { paragraph, section })
+    }
+}
+
+/// The fewest views that must have gone back to the same paragraph before it is shown as "most
+/// re-read": one reader's habit is not a finding about the post.
+pub const MIN_REREAD_VIEWS: i64 = 3;
+
 /// Views that reached at least each depth, out of the views whose depth is known.
 /// Rows from before depth was measured are left out rather than counted as unread.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -368,5 +400,28 @@ mod tests {
             Some("security".into())
         );
         assert_eq!(post_topic(&json!({})), None);
+    }
+
+    #[test]
+    fn a_reread_outside_the_article_is_dropped() {
+        assert!(Reread::parse(0, None).is_none());
+        assert!(Reread::parse(2001, None).is_none());
+        assert_eq!(
+            Reread::parse(14, Some("  Tagged\n pointers \u{7} "))
+                .unwrap()
+                .section
+                .as_deref(),
+            Some("Tagged pointers")
+        );
+        assert_eq!(Reread::parse(3, Some("   ")).unwrap().section, None);
+        assert_eq!(
+            Reread::parse(3, Some(&"x".repeat(200)))
+                .unwrap()
+                .section
+                .unwrap()
+                .chars()
+                .count(),
+            80
+        );
     }
 }
