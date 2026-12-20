@@ -236,6 +236,7 @@ export function PostPage({
       <HeaderPlace
         here={doc.title}
         minutes={doc.reading_min}
+        headings={doc.headings}
         trail={[
           { label: topic, href: `/topics/${encodeURIComponent(topic)}` },
           ...(series ? [{ label: series.name, href: `/series/${series.slug}` }] : []),

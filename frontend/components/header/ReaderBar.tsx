@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { OPEN_CONTENTS_EVENT } from "../../lib/navigation";
+import type { Heading } from "../../lib/api";
 import { minutesLeft } from "../../lib/postOutline";
+import { useCurrentSection } from "../../lib/useReadingPosition";
 
 /** True when the reader came here from another page of this site, so Back can return there. */
 function cameFromThisSite(): boolean {
@@ -15,24 +17,29 @@ function cameFromThisSite(): boolean {
 }
 
 /**
- * The phone header on a reading page (Mobile board): back, how far in and the minutes
- * left (a tap opens the contents), and share. The progress line under the header stays.
+ * The phone header on a reading page (Refresh board 5): back, the section the reader is in with its place in the
+ * outline (a tap opens the contents), and share. Scrolling down slides the bar away and the progress line stays.
  */
 export function ReaderBar({
   progress,
   minutes,
+  headings,
   title,
   backHref,
 }: {
   progress: number;
   minutes?: number;
+  headings: Heading[];
   title?: string;
   backHref: string;
 }) {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const percent = Math.round(progress);
-  const status = `${percent}% read${minutes ? `, ${minutesLeft(minutes, progress)} min left` : ""}`;
+  const left = minutes ? `${minutesLeft(minutes, progress)} min left` : null;
+  const status = `${percent}% read${left ? `, ${left}` : ""}`;
+  const section = useCurrentSection(headings);
+  const where = headings.length > 0 ? { name: headings[section]?.text ?? "Contents", place: `${section + 1}/${headings.length}` } : null;
 
   const back = () => {
     if (cameFromThisSite() && window.history.length > 1) router.back();
@@ -57,9 +64,17 @@ export function ReaderBar({
         ←
       </button>
       <button className="hd-rd-at" type="button" aria-label={`Contents, ${status}`} aria-haspopup="dialog" onClick={() => window.dispatchEvent(new Event(OPEN_CONTENTS_EVENT))}>
-        <span className="cap">
-          {copied ? "Link copied" : `${percent}%${minutes ? ` · ${minutesLeft(minutes, progress)} min left` : ""}`}
-        </span>
+        {copied ? (
+          <span className="cap">Link copied</span>
+        ) : where ? (
+          <span className="toc">
+            <i aria-hidden="true">☰</i>
+            <u>{where.name}</u>
+            <span>· {where.place}</span>
+          </span>
+        ) : (
+          <span className="cap">{`${percent}%${left ? ` · ${left}` : ""}`}</span>
+        )}
       </button>
       <button className="hd-ib" type="button" onClick={share} aria-label="Share">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">

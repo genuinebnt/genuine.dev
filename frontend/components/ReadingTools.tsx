@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { useFocusTrap } from "./ui/useFocusTrap";
 import type { Heading, PostNavItem } from "../lib/api";
 import { OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
-import { sectionStates } from "../lib/postOutline";
+import { minutesLeft, sectionStates } from "../lib/postOutline";
 import { FONT_SCALES, readReadingPrefs, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
 import { isLightTheme } from "../lib/theme";
 import { useReadingPace } from "../lib/useReadingPace";
-import { useCurrentSection } from "../lib/useReadingPosition";
+import { useCurrentSection, useScrollProgress } from "../lib/useReadingPosition";
 import { useReadingPrefs } from "./post/useReadingPrefs";
 import { RailToggles } from "./post/PostFrame";
 import { HighlightsPanel } from "./post/HighlightsPanel";
@@ -182,14 +182,32 @@ function stepFontScale(delta: -1 | 1, from: number) {
   writeReadingPrefs({ fontScale: FONT_SCALES[next] });
 }
 
+type PanelName = "settings" | "highlights" | "companion" | "listen";
+
+/** A tool row in the phone's contents sheet: it stands in for a button of the pill, which a phone does not draw. */
+type SheetTool = { id: string; label: string; hint?: string; icon: string; run: () => void };
+
 /**
- * The contents sheet (Mobile board): the outline with the sections read and the one the
- * reader is in, then text size and zen. It stands in for the contents rail where that
- * rail doesn't fit. The grab bar closes it, as do the scrim and Esc. Focus moves to the section
- * the reader is in, stays inside the sheet, and returns to whatever opened it.
+ * The contents sheet (Refresh board 5): the outline with the sections read and the one the reader is in, then text
+ * size and zen, and on a phone the pill's tools as 44px rows. It stands in for the contents rail where that rail
+ * doesn't fit. The grab bar closes it, as do the scrim and Esc. Focus moves to the section the reader is in, stays
+ * inside the sheet, and returns to whatever opened it.
  */
-function ContentsSheet({ headings, prefs, onClose }: { headings: Heading[]; prefs: ReadingPrefs; onClose: () => void }) {
+function ContentsSheet({
+  headings,
+  prefs,
+  readingMin,
+  tools,
+  onClose,
+}: {
+  headings: Heading[];
+  prefs: ReadingPrefs;
+  readingMin?: number;
+  tools: SheetTool[];
+  onClose: () => void;
+}) {
   const current = useCurrentSection(headings);
+  const progress = useScrollProgress();
   const states = sectionStates(headings.length, current);
   const sheetRef = useRef<HTMLDivElement>(null);
   const focusing = useRef({ opener: null as HTMLElement | null, openedAt: 0 });
@@ -204,7 +222,10 @@ function ContentsSheet({ headings, prefs, onClose }: { headings: Heading[]; pref
     // The section is measured a frame after the sheet opens, so focus follows it once; later scrolling behind the scrim never moves focus.
     if (performance.now() - focusing.current.openedAt > 300) return;
     const sheet = sheetRef.current;
-    (sheet?.querySelector<HTMLElement>(".toc a[aria-current]") ?? sheet?.querySelector<HTMLElement>(".toc a"))?.focus({ preventScroll: true });
+    const row = sheet?.querySelector<HTMLElement>(".rdl-toc a[aria-current]") ?? sheet?.querySelector<HTMLElement>(".rdl-toc a");
+    row?.focus({ preventScroll: true });
+    // A long outline opens with the reader's own section in view.
+    row?.scrollIntoView({ block: "center" });
   }, [current]);
   const scale = FONT_SCALES.indexOf(prefs.fontScale);
   const sizes = [
@@ -219,23 +240,23 @@ function ContentsSheet({ headings, prefs, onClose }: { headings: Heading[]; pref
         <button type="button" className="grab" aria-label="Close contents" onClick={onClose} />
         <header>
           <b>Contents</b>
-          <span className="cap">
-            {headings.length} {headings.length === 1 ? "section" : "sections"}
-          </span>
+          <span className="cap">{readingMin ? `${minutesLeft(readingMin, progress)} min left` : `${headings.length} ${headings.length === 1 ? "section" : "sections"}`}</span>
         </header>
-        <nav className="toc">
-          {headings.map((h, i) => (
-            <a
-              key={h.id}
-              href={`#${h.id}`}
-              className={[h.level === 3 && "l3", states[i] !== "ahead" && states[i]].filter(Boolean).join(" ") || undefined}
-              aria-current={states[i] === "on" ? "location" : undefined}
-              onClick={onClose}
-            >
-              {h.text}
-            </a>
-          ))}
-        </nav>
+        {headings.length > 0 && (
+          <nav className="rdl-toc">
+            {headings.map((h, i) => (
+              <a
+                key={h.id}
+                href={`#${h.id}`}
+                className={[h.level === 3 && "l3", states[i] !== "ahead" && states[i]].filter(Boolean).join(" ") || undefined}
+                aria-current={states[i] === "on" ? "location" : undefined}
+                onClick={onClose}
+              >
+                {h.text}
+              </a>
+            ))}
+          </nav>
+        )}
         <div className="k-seg rdl-sheet-seg" role="group" aria-label="Text size and zen">
           {sizes.map((size) => (
             <button key={size.label} type="button" className={size.on ? "on" : ""} aria-pressed={size.on} aria-label={size.name} onClick={size.pick}>
@@ -253,6 +274,17 @@ function ContentsSheet({ headings, prefs, onClose }: { headings: Heading[]; pref
           >
             Zen
           </button>
+        </div>
+        <div className="rdl-tools" role="group" aria-label="Reading tools">
+          {tools.map((tool) => (
+            <button key={tool.id} type="button" onClick={() => tool.run()}>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={tool.icon} />
+              </svg>
+              <span>{tool.label}</span>
+              {tool.hint && <small>{tool.hint}</small>}
+            </button>
+          ))}
         </div>
       </div>
     </>
@@ -282,7 +314,7 @@ export function ReadingTools({
   // Closed until the reader opens it, on every screen: it never covers the prose uninvited.
   const [open, setOpen] = useState(false);
   // At most one of the pill's panels is open.
-  const [panel, setPanel] = useState<"settings" | "highlights" | "companion" | "listen" | null>(null);
+  const [panel, setPanel] = useState<PanelName | null>(null);
   const [outline, setOutline] = useState(false);
   const [copied, setCopied] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -301,12 +333,12 @@ export function ReadingTools({
     return () => window.removeEventListener(OPEN_READING_SETTINGS_EVENT, openSettings);
   }, []);
 
+  // A post without headings still opens the sheet from the bar: its tools live there on a phone.
   useEffect(() => {
-    if (headings.length === 0) return;
     const openContents = () => setOutline(true);
     window.addEventListener(OPEN_CONTENTS_EVENT, openContents);
     return () => window.removeEventListener(OPEN_CONTENTS_EVENT, openContents);
-  }, [headings.length]);
+  }, []);
 
   // Esc closes what's open first, then leaves zen.
   useEffect(() => {
@@ -339,10 +371,25 @@ export function ReadingTools({
     window.setTimeout(() => setCopied(false), 1600);
   }
 
+  /** Opens one of the pill's panels from the phone sheet, where the pill itself is not drawn. */
+  const openPanel = (name: PanelName) => {
+    setOutline(false);
+    setOpen(true);
+    setPanel(name);
+  };
+  const sheetTools: SheetTool[] = [
+    { id: "settings", label: "Reading settings", hint: "Aa", icon: "M2.5 12.5 6 3.5l3.5 9M3.8 9.5h4.4M10.5 12.5l2.2-5.5 2.2 5.5M11.2 10.8h3", run: () => openPanel("settings") },
+    { id: "highlights", label: "My highlights", icon: "m9.5 3 3.5 3.5-5.5 5.5H4v-3.5zM3 14h10", run: () => openPanel("highlights") },
+    ...(listen.supported ? [{ id: "listen", label: "Listen", icon: "M3 10V8a5 5 0 0 1 10 0v2M3 10h2v3H3zM11 10h2v3h-2z", run: () => openPanel("listen") }] : []),
+    { id: "companion", label: "Reading companion", icon: "M8 2.5 9.4 6.6 13.5 8 9.4 9.4 8 13.5 6.6 9.4 2.5 8 6.6 6.6z", run: () => openPanel("companion") },
+    { id: "link", label: copied ? "Link copied" : "Copy link", icon: "M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1", run: () => void copyLink() },
+  ];
+
   return (
     <>
       <ZenMode prefs={prefs} title={title} readingMin={readingMin} onExit={leaveZen} />
-      {outline && <ContentsSheet headings={headings} prefs={prefs} onClose={() => setOutline(false)} />}
+      {outline && <ContentsSheet headings={headings} prefs={prefs} readingMin={readingMin} tools={sheetTools} onClose={() => setOutline(false)} />}
+      {open && panel && <div className="rdl-scrim phone-only" onClick={() => setPanel(null)} aria-hidden />}
       <div className={`rdl${placement.dragging ? " dragging" : ""}`} ref={wrapRef}>
         {open && (
           <div className="rdl-bar">

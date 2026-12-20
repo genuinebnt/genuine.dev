@@ -40,6 +40,7 @@ import Notifications from "./Notifications";
 import { AreaIcon } from "./AreaIcon";
 import { Dock, type DockArea } from "./Dock";
 import { ReaderBar } from "./ReaderBar";
+import { useChromeAway } from "./useChromeAway";
 import { ThemePicker } from "./ThemePicker";
 import { crumbSteps } from "../../lib/breadcrumbs";
 import { Tip } from "../ui/Tip";
@@ -281,6 +282,7 @@ export default function Header() {
   // A phone reads a page without the areas in the way: the reading bar replaces tier one, and the
   // dock (the areas, under the thumb) gives way to the reading pill. The editor has its own bars.
   const reading = readable !== null;
+  useChromeAway(reading);
   const showDock = !reading && !isEditorPath(pathname);
   const backHref = area in PUBLIC_AREAS ? PUBLIC_AREAS[area as PublicArea].href : "/";
   // Home's tabs jump within the page, so on a phone, as on the board, it goes without them.
@@ -443,7 +445,7 @@ export default function Header() {
           </div>
         </div>
 
-        {reading && <ReaderBar progress={progress} minutes={place?.minutes} title={place?.here} backHref={backHref} />}
+        {reading && <ReaderBar progress={progress} minutes={place?.minutes} headings={place?.headings ?? []} title={place?.here} backHref={backHref} />}
 
         <div className="hd-t2">
           <nav className="hd-crumb" aria-label="Breadcrumb">
