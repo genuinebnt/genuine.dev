@@ -59,7 +59,9 @@ pub struct Moments {
     pub covers: bool,
 }
 
+/// A blob saved before a field existed keeps what it has and takes the default for the rest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct SiteReading {
     pub text_size: TextSize,
     pub line_spacing: LineSpacing,
@@ -68,6 +70,8 @@ pub struct SiteReading {
     pub code_wrap: CodeChoice,
     pub motion: MotionLevel,
     pub moments: Moments,
+    /// Single-key shortcuts (`/`, `g h` and the like) for readers who are not signed in. Some people type into the page.
+    pub reader_shortcuts: bool,
 }
 
 impl SiteReading {
@@ -88,6 +92,7 @@ impl Default for SiteReading {
                 finish: true,
                 covers: true,
             },
+            reader_shortcuts: true,
         }
     }
 }
@@ -97,9 +102,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_saved_blob_missing_a_newer_field_is_refused_so_the_default_applies() {
+    fn a_blob_saved_before_a_field_existed_keeps_its_choices_and_defaults_the_rest() {
         let old = serde_json::json!({ "text_size": "large" });
-        assert!(serde_json::from_value::<SiteReading>(old).is_err());
+        let reading: SiteReading = serde_json::from_value(old).unwrap();
+        assert_eq!(reading.text_size, TextSize::Large);
+        assert!(reading.reader_shortcuts);
     }
 
     #[test]

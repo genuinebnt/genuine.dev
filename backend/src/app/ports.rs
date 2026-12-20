@@ -6,6 +6,7 @@ use uuid::Uuid;
 
 use render::{CodeBlock, WikiLinkRef};
 
+use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::{Bucket, DepthCounts, Document, HourlyViews, ReadDepth, ServerRange, Slug};
 use crate::error::AppError;
 
@@ -350,6 +351,16 @@ pub trait NotificationRepository {
     async fn count_unread(&self) -> Result<i64, AppError>;
     async fn mark_read(&self, ids: &[Uuid]) -> Result<(), AppError>;
     async fn mark_all_read(&self) -> Result<(), AppError>;
+    /// How the owner routed each event (Settings → Notifications).
+    async fn alert_routing(&self) -> Result<OwnerAlerts, AppError>;
+    /// Queues a plain email to the owner for a notification already stored, to be sent by the outbox worker.
+    async fn queue_alert_email(
+        &self,
+        notification_id: Uuid,
+        to: &str,
+        subject: &str,
+        text: &str,
+    ) -> Result<(), AppError>;
 }
 
 // ── Newsletter subscribers (double opt-in) ────────────────────────────────────────

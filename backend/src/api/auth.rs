@@ -1,5 +1,6 @@
 //! JWT auth: login issues a token; `AuthUser` extractor guards admin routes.
 
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, LazyLock};
 
 use axum::Json;
@@ -20,6 +21,25 @@ use crate::infra::ratelimit::client_ip;
 struct Claims {
     sub: String,
     exp: usize,
+    /// Issue time. A token from before "Sign out everywhere" is older than the cutoff; one with no `iat`
+    /// (issued by an earlier build) counts as the oldest.
+    #[serde(default)]
+    iat: i64,
+}
+
+/// Unix second before which no token is accepted (Settings → Your account → Sign out everywhere).
+/// Kept in memory for every request and in `site_settings` so a restart keeps it.
+static SESSIONS_VALID_FROM: AtomicI64 = AtomicI64::new(0);
+
+/// The settings key the cutoff survives restarts under.
+pub const SESSIONS_VALID_FROM_KEY: &str = "sessions_valid_from";
+
+pub fn set_sessions_valid_from(unix_seconds: i64) {
+    SESSIONS_VALID_FROM.store(unix_seconds, Ordering::Release);
+}
+
+fn issued_after_cutoff(issued_at: i64, cutoff: i64) -> bool {
+    issued_at >= cutoff
 }
 
 /// One day, not the 7-day window this used to run — there's no logout/revocation
@@ -30,10 +50,18 @@ struct Claims {
 const TOKEN_LIFETIME: time::Duration = time::Duration::days(1);
 
 pub fn encode_jwt(user_id: Uuid) -> Result<String, jsonwebtoken::errors::Error> {
+    encode_jwt_issued_at(user_id, time::OffsetDateTime::now_utc().unix_timestamp())
+}
+
+fn encode_jwt_issued_at(
+    user_id: Uuid,
+    issued_at: i64,
+) -> Result<String, jsonwebtoken::errors::Error> {
     let exp = (time::OffsetDateTime::now_utc() + TOKEN_LIFETIME).unix_timestamp() as usize;
     let claims = Claims {
         sub: user_id.to_string(),
         exp,
+        iat: issued_at,
     };
     encode(
         &Header::default(),
@@ -49,6 +77,9 @@ fn decode_jwt(token: &str) -> Option<Uuid> {
         &Validation::default(),
     )
     .ok()?;
+    if !issued_after_cutoff(data.claims.iat, SESSIONS_VALID_FROM.load(Ordering::Acquire)) {
+        return None;
+    }
     Uuid::parse_str(&data.claims.sub).ok()
 }
 
@@ -153,6 +184,34 @@ pub async fn me(user: AuthUser) -> Json<serde_json::Value> {
 }
 
 #[derive(Deserialize)]
+pub struct SignOutEverywhereReq {
+    pub passphrase: String,
+}
+
+/// Ends every session, this one included, and hands back a fresh token for this browser. The cutoff is
+/// one second ahead and the new token is stamped with it, because tokens only carry whole seconds: any
+/// token issued up to now is older than the cutoff, and the new one is not.
+pub async fn sign_out_everywhere(
+    user: AuthUser,
+    State(pool): State<PgPool>,
+    State(guard): State<Arc<LoginGuard>>,
+    State(settings): State<crate::infra::cache::SharedSiteSettingsRepo>,
+    headers: HeaderMap,
+    Json(body): Json<SignOutEverywhereReq>,
+) -> Result<Json<TokenResp>, ApiError> {
+    use crate::app::ports::SiteSettingsRepository;
+
+    confirm_passphrase(&pool, &guard, &headers, &user, &body.passphrase).await?;
+    let cutoff = time::OffsetDateTime::now_utc().unix_timestamp() + 1;
+    settings
+        .put(SESSIONS_VALID_FROM_KEY, &serde_json::json!(cutoff))
+        .await?;
+    set_sessions_valid_from(cutoff);
+    let token = encode_jwt_issued_at(user.user_id, cutoff).map_err(|_| ApiError::Internal)?;
+    Ok(Json(TokenResp { token }))
+}
+
+#[derive(Deserialize)]
 pub struct ChangePasswordReq {
     pub current_password: String,
     pub new_password: String,
@@ -202,6 +261,7 @@ mod tests {
         let claims = Claims {
             sub: Uuid::now_v7().to_string(),
             exp,
+            iat: 0,
         };
         let token = encode(
             &Header::default(),
@@ -224,6 +284,20 @@ mod tests {
         tampered[last] = if tampered[last] == b'A' { b'B' } else { b'A' };
         let tampered = String::from_utf8(tampered).unwrap();
         assert_eq!(decode_jwt(&tampered), None);
+    }
+
+    #[test]
+    fn a_token_from_before_the_cutoff_is_refused_and_one_issued_at_it_is_not() {
+        assert!(!issued_after_cutoff(99, 100));
+        assert!(issued_after_cutoff(100, 100));
+        assert!(
+            !issued_after_cutoff(0, 100),
+            "a token with no issue time is the oldest"
+        );
+        assert!(
+            issued_after_cutoff(0, 0),
+            "with no cutoff every token passes"
+        );
     }
 
     #[test]

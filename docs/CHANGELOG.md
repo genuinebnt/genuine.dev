@@ -24,6 +24,12 @@ code changes both go here so the history is complete.
 - Hand-off card (M288): the jobs tray's "Hand off" shows the job's progress with a link, a scannable code, "Open on desktop/phone" (share sheet, else copies the link) and "Copy link". A link `/admin?agent=<conversation>` opens that conversation's panel on the device that follows it, then drops the parameter. `lib/qr.ts` draws the code (checked against OpenCV for every link length 1 to 213), `components/ui/QrCode.tsx`.
 - Tile specs M279, M280, M288. Known differences: the board's deck card is a short animation without before and after or "Why?"; the board's flip front is an Analytics insight; the board's code is 34px and says "on 2 devices".
 
+## 2026-12-20 — Refresh lane F, part 6: Notifications, Your account and reader shortcuts (board 27, M207, M208, M216)
+- Settings → Notifications: five events (new comment, job needs you, deploy failed, new subscriber, error spike) each to Tray, Email or Off, and the address email goes to. Routing is applied once in `insert_notification` (Off stores nothing, Email also queues an `owner.alert` outbox mail); a confirmed subscriber now raises `new_subscriber`. Saving Email with no address is refused (ADR-139).
+- Settings → Your account: the passphrase form moved here from Profile and SEO, plus "Sign out everywhere" (asks for the passphrase again, ends every session, keeps this browser signed in). Tokens carry `iat`; the cutoff survives restarts. Passkeys show as planned.
+- Settings → Reading and motion: a switch for single-key shortcuts for readers who are not signed in.
+- Backend: `domain::OwnerAlerts`, generic `api::site_blob` (key, default, validate) now serving the reading and alert blobs.
+
 ## 2026-12-20 — Refresh lane F, part 5: Reading and motion settings (board 27, M205, M206)
 - Settings → Reading and motion (new rail section): text size S/M/L, line spacing, footnote placement, code wrap and code line numbers as the defaults for readers who never opened Aa, and the site's motion level (Full, Calm at half the duration, Off for everyone) with a switch for the finished-reading moment and for cover loops. Built on `SettingField` and the save bar.
 - Backend: `domain::SiteReading` (closed enums, no free text), `site_settings.site_reading`, public `GET /api/reading-defaults`, JWT `PUT /api/admin/reading-defaults` (ADR-135). No migration: the key/JSONB table already holds it.

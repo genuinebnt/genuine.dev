@@ -31,6 +31,8 @@ const MAX_ATTEMPTS: i32 = 6;
 pub const CONFIRM: &str = "newsletter.confirm";
 pub const NEW_POST: &str = "newsletter.new_post";
 pub const DIGEST: &str = "newsletter.digest";
+/// A notification the owner routed to email: `{to, subject, text}`, no subscriber token.
+pub const OWNER_ALERT: &str = "owner.alert";
 
 /// The slug a `NEW_POST` row is about, as SQL over `outbox.payload`: rows carry a post snapshot whose
 /// `path` ends in the slug, and rows queued before the snapshot carry `slug` itself.
@@ -172,6 +174,15 @@ fn compose(site: &Site, event_type: &str, payload: &Value) -> Result<Email, AppE
             .ok_or_else(|| AppError::Mail(format!("outbox payload missing {k}")))
     };
     let to = field("to")?;
+    if event_type == OWNER_ALERT {
+        return Ok(Email {
+            to,
+            subject: field("subject")?,
+            text: field("text")?,
+            html: None,
+            unsubscribe_url: None,
+        });
+    }
     let token = field("token")?;
 
     match event_type {
@@ -233,5 +244,33 @@ fn compose(site: &Site, event_type: &str, payload: &Value) -> Result<Email, AppE
         // times changes nothing, so let it exhaust its attempts and stay put
         // with the reason recorded.
         other => Err(AppError::Mail(format!("unknown outbox event_type {other}"))),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_owner_alert_needs_no_subscriber_token() {
+        let site = Site {
+            name: "genuine".to_owned(),
+            base_url: "https://example.com".to_owned(),
+        };
+        let payload = serde_json::json!({ "to": "owner@example.com", "subject": "Deploy failed", "text": "see the log" });
+        let email = compose(&site, OWNER_ALERT, &payload).expect("composes without a token");
+        assert_eq!(email.to, "owner@example.com");
+        assert_eq!(email.subject, "Deploy failed");
+        assert!(email.unsubscribe_url.is_none());
+    }
+
+    #[test]
+    fn a_newsletter_row_without_a_token_is_still_refused() {
+        let site = Site {
+            name: "genuine".to_owned(),
+            base_url: "https://example.com".to_owned(),
+        };
+        let payload = serde_json::json!({ "to": "reader@example.com" });
+        assert!(compose(&site, CONFIRM, &payload).is_err());
     }
 }

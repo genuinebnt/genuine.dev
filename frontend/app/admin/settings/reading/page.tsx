@@ -135,6 +135,19 @@ export default function ReadingSettingsPage() {
           </SettingField>
         ))}
       </section>
+      <section className="ly-pn set-pn">
+        <h5 className="ly-pnh">
+          <span>Keyboard</span>
+        </h5>
+        <SettingField
+          id="reader-shortcuts"
+          label="Single-key shortcuts for readers"
+          help="Keys like / and g then h. Turn them off if readers who type into the page trip over them. You keep them when signed in."
+          {...field("reader_shortcuts")}
+        >
+          <Switch on={reading.reader_shortcuts} label="Single-key shortcuts for readers" onChange={(on) => set("reader_shortcuts", on)} />
+        </SettingField>
+      </section>
     </SettingsFrame>
   );
 }
