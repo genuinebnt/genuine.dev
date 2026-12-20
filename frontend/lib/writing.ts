@@ -311,3 +311,38 @@ export function recentlyRevised(posts: PostItem[], limit = 3): PostItem[] {
     .sort((a, b) => (b.changed ?? "").localeCompare(a.changed ?? ""))
     .slice(0, limit);
 }
+
+/** "3h 12m", "45m": reading time as the Articles page's stats print it. */
+export function formatHoursMinutes(minutes: number): string {
+  const whole = Math.max(0, Math.round(minutes));
+  const hours = Math.floor(whole / 60);
+  return hours === 0 ? `${whole}m` : `${hours}h ${String(whole % 60).padStart(2, "0")}m`;
+}
+
+/** The three numbers under the Articles title: every post, how many this reader finished, and the minutes those took. */
+export function readingStats(posts: PostItem[], history: ReadHistory): { posts: number; read: number; readMinutes: number } {
+  const finished = posts.filter((post) => readPercent(history, post.slug) >= READ_PERCENT);
+  return { posts: posts.length, read: finished.length, readMinutes: finished.reduce((sum, post) => sum + post.reading_min, 0) };
+}
+
+/**
+ * How many documents this reader touched in each of the last `weeks` weeks (Monday first), oldest week first,
+ * the last one holding `today`. `touched` are epoch milliseconds from the reader's own history.
+ */
+export function weeklyActivity(touched: number[], today: Date, weeks = 26): number[] {
+  const dayMs = 86_400_000;
+  const end = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  const thisMonday = end - ((new Date(end).getUTCDay() + 6) % 7) * dayMs;
+  const counts = new Array<number>(weeks).fill(0);
+  for (const time of touched) {
+    if (time >= end + dayMs) continue;
+    const weeksAgo = time >= thisMonday ? 0 : Math.ceil((thisMonday - time) / (7 * dayMs));
+    if (weeksAgo < weeks) counts[weeks - 1 - weeksAgo] += 1;
+  }
+  return counts;
+}
+
+/** Shade 0-3 for a week's count in the strip: none, one, two or three, then more. */
+export function heatLevel(count: number): 0 | 1 | 2 | 3 {
+  return count <= 0 ? 0 : count === 1 ? 1 : count === 2 ? 2 : 3;
+}
