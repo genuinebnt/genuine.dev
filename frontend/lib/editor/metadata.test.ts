@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { imageName, measure, mergeTags, titleNote } from "./metadata";
+import { imageName, measure, mergeTags, slugFrom, slugMayChange, titleNote, uniqueSlug } from "./metadata";
 
 describe("mergeTags", () => {
   it("adds new tags in lower case and skips ones already on the document, whatever their case", () => {
@@ -30,5 +30,26 @@ describe("titleNote", () => {
 describe("imageName", () => {
   it("names an image by its file, without folders or a query", () => {
     expect(imageName("/uploads/2026/queue%20diagram.png?v=2")).toBe("queue diagram.png");
+  });
+});
+
+describe("slug proposals", () => {
+  it("writes a slug in the alphabet the domain accepts and cuts a long one at a word", () => {
+    expect(slugFrom("Writing a Lock-Free Queue in Rust!")).toBe("writing-a-lock-free-queue-in-rust");
+    expect(slugFrom("  --Ünïcode & symbols--  ")).toBe("n-code-symbols");
+    const long = slugFrom("a ".repeat(20) + "word ".repeat(30));
+    expect(long.length).toBeLessThanOrEqual(60);
+    expect(long.endsWith("-")).toBe(false);
+  });
+
+  it("makes a slug unique by counting up", () => {
+    expect(uniqueSlug("queue", new Set(["queue", "queue-2"]))).toBe("queue-3");
+    expect(uniqueSlug("queue", new Set(["other"]))).toBe("queue");
+  });
+
+  it("never offers a new address for a document that is or was published", () => {
+    expect(slugMayChange("draft", "draft")).toBe(true);
+    expect(slugMayChange("published", "draft")).toBe(false);
+    expect(slugMayChange("draft", "published")).toBe(false);
   });
 });

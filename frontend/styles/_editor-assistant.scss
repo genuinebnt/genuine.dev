@@ -110,6 +110,20 @@
 .ed-ws .ag-cnt { font: 500 11px var(--mono); color: var(--dim); }
 // In side-by-side mode the text itself only shows which block the card is about.
 .ed-ws .ProseMirror .ai-target { background: color-mix(in oklab, var(--vio) 10%, transparent); border-radius: 3px; }
+// The review report's list (board section 15): a severity dot, what and where, and one button.
+.ed-ws .ag-cardx .ag-tbl {
+  display: grid; border: 1px solid var(--line2); border-radius: 12px; overflow: hidden; background: var(--panel); max-height: 360px; overflow-y: auto;
+  overscroll-behavior: contain; scrollbar-width: none;
+  .ag-ln {
+    display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px 14px; border-block-start: 1px solid var(--line2);
+    font-size: 13px; color: var(--mut); line-height: 1.5;
+    &:first-child { border-block-start: 0; }
+    b { color: var(--fg); font-weight: 600; }
+    small { display: block; font: 500 11.5px var(--mono); color: var(--dim); margin-block-start: 2px; overflow-wrap: anywhere; }
+    button { height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--fg); font: 600 11.5px var(--sans); cursor: pointer; &:hover { border-color: var(--vio); } }
+  }
+  .ag-sv { width: 10px; height: 10px; border-radius: 50%; margin-block-start: 5px; background: var(--grn); &.w { background: var(--warn); } &.b { background: var(--bad); } &.i { background: var(--dim); } }
+}
 @keyframes ag-sweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
 @media (prefers-reduced-motion: reduce) { .ed-ws .ag-cardx .bar u { animation: none; width: 100%; opacity: 0.5; } }
 

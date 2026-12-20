@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Editor: review before publish, slug proposal, unlinked mentions (W7, W6, W5)
+- Why: AGENT-PLAN §34 W7, W6 and W5, the parts that need no model or only the compose route.
+- AI tab chip **Review before publish** (`ReportCard.tsx`, `lib/editor/report.ts`): every check from the Checks tab ranked errors first, then warnings and notes, with its area (structure, links, media, style, directives) and a Go to that moves the caret to the block. It runs locally, so it works with the assistant off, and ends with a button that opens the publish dialog. `checks.ts` gains `area` and `pos`, derived from the check id by `whereOf`, so a check cannot have an area that disagrees with its id.
+- **Metadata card** proposes a slug while the post has never been published (`slugMayChange`): the model reads the draft for a short address, `slugFrom` normalises it and `uniqueSlug` avoids every existing post. Accepting re-checks that the post is still a draft. Published addresses are never offered.
+- **Unlinked mentions** (`lib/editor/linkSuggestions.ts`): the Checks tab notes where the draft names one of your published posts by its title without linking it (first mention per post, at most five, never inside code, headings or links) and a press on "link" applies the wikilink if the text is still there.
+- Tests: vitest for the slug rules, report order and counts, `whereOf`, and the mention finder; checked in a browser with the compose route mocked.
+
 ## 2026-12-20 — Assistant: the newsletter digest setting and the Library's saved views
 - Why: AGENT-PLAN §60 T2. `settings.set_digest` is a row in the settings table (`settings_pack.rs`, route `/admin/newsletter/digest`): switch the digest on or off and weekly or monthly; the read's extra figures (next send, counts) are dropped by the checked type, so Undo compares only the setting. Switching it on emails nobody by itself.
 - `library.save_view` (`infra/agent/views_pack.rs`, domain `library`): saves a named Library filter or replaces the one with that name (case ignored), checked like the route (name 24 characters, status, sort, 200-character search). A refused request or an identical view never reaches the card. Undo takes a new view away, or saves the replaced one again (so it becomes the newest, as every save does).
