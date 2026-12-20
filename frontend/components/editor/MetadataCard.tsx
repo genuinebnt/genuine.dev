@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { imageName, imagesWithoutAlt, mergeTags, measure, titleNote } from "../../lib/editor/metadata";
+import { imageName, imagesWithoutAlt, mergeTags, measure, slugMayChange, titleNote, uniqueSlug } from "../../lib/editor/metadata";
 import { adminMetadata, postTags } from "../../lib/metadata";
 import { SITE_URL } from "../../lib/site";
-import { draftAlt, draftSummary, draftTags, setImageAlt } from "./aiTasks";
+import { draftAlt, draftSlug, draftSummary, draftTags, setImageAlt } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
 
 type State = "open" | "accepted" | "skipped" | "failed";
 
 type Row =
+  | { id: string; kind: "slug"; current: string; proposed: string; state: State }
   | { id: string; kind: "description"; current: string; proposed: string; state: State }
   | { id: string; kind: "tags"; proposed: string[]; state: State }
   | { id: string; kind: "alt"; pos: number; src: string; proposed: string; state: State };
@@ -37,7 +38,13 @@ export function MetadataCard({ session, onClose }: { session: EditorSession; onC
     };
     (async () => {
       const images = editor ? imagesWithoutAlt(editor.state.doc) : [];
-      const [summary, tags, ...alts] = await Promise.allSettled([draftSummary(session), draftTags(session, known), ...images.map((image) => draftAlt(session, image.pos))]);
+      const slugWanted = slugMayChange(session.initial.status, fields.status);
+      const [summary, tags, slug, ...alts] = await Promise.allSettled([
+        draftSummary(session),
+        draftTags(session, known),
+        slugWanted ? draftSlug(session) : Promise.resolve(""),
+        ...images.map((image) => draftAlt(session, image.pos)),
+      ]);
       if (cancelled) return;
       const next: Row[] = [];
       let missed = 0;
@@ -52,6 +59,14 @@ export function MetadataCard({ session, onClose }: { session: EditorSession; onC
       } else {
         missed += 1;
         report(tags.reason);
+      }
+      if (slug.status === "fulfilled") {
+        const taken = new Set(docs.filter((doc) => doc.slug !== session.initial.slug).map((doc) => doc.slug));
+        const proposed = slug.value ? uniqueSlug(slug.value, taken) : "";
+        if (proposed && proposed !== fields.slug) next.push({ id: "slug", kind: "slug", current: fields.slug, proposed, state: "open" });
+      } else {
+        missed += 1;
+        report(slug.reason);
       }
       alts.forEach((alt, index) => {
         if (alt.status === "fulfilled" && alt.value) next.push({ id: `alt-${images[index].pos}`, kind: "alt", pos: images[index].pos, src: images[index].src, proposed: alt.value, state: "open" });
@@ -73,7 +88,14 @@ export function MetadataCard({ session, onClose }: { session: EditorSession; onC
   const mark = (id: string, state: State) => setRows((current) => current?.map((row) => (row.id === id ? { ...row, state } : row)) ?? current);
 
   const accept = (row: Row) => {
-    if (row.kind === "description") session.setField("summary", row.proposed);
+    if (row.kind === "slug") {
+      // The address may have been published from another tab since the card opened.
+      if (!slugMayChange(session.initial.status, fields.status)) {
+        mark(row.id, "failed");
+        return;
+      }
+      session.setField("slug", row.proposed);
+    } else if (row.kind === "description") session.setField("summary", row.proposed);
     else if (row.kind === "tags") session.setField("tags", mergeTags(fields.tags, row.proposed));
     else {
       // The image must still be where it was and still without alt text; an edit since leaves it alone.
@@ -104,7 +126,7 @@ export function MetadataCard({ session, onClose }: { session: EditorSession; onC
       {!rows && (
         <>
           <p className="sub" role="status">
-            Reading the draft for a description, tags and alt text
+            Reading the draft for an address, a description, tags and alt text
           </p>
           <div className="bar" aria-hidden="true">
             <u />
@@ -154,7 +176,7 @@ export function MetadataCard({ session, onClose }: { session: EditorSession; onC
 
 function MetaRow({ row, fields, onAccept, onSkip }: { row: Row; fields: EditorSession["fields"]; onAccept: () => void; onSkip: () => void }) {
   const done = row.state === "accepted";
-  const label = row.kind === "description" ? "Description" : row.kind === "tags" ? "Tags" : `Alt text · ${imageName(row.src)}`;
+  const label = row.kind === "slug" ? "Slug" : row.kind === "description" ? "Description" : row.kind === "tags" ? "Tags" : `Alt text · ${imageName(row.src)}`;
   const note = row.kind === "description" ? measure(row.proposed) : null;
   const existing = fields.tags.split(",").map((tag) => tag.trim().toLowerCase());
   return (
@@ -174,15 +196,22 @@ function MetaRow({ row, fields, onAccept, onSkip }: { row: Row; fields: EditorSe
             <ins>{row.proposed}</ins>
           </>
         )}
+        {row.kind === "slug" && (
+          <>
+            {row.current.trim() && <del>{row.current}</del>}
+            <ins>{row.proposed}</ins>
+          </>
+        )}
         {row.kind === "tags" && <ins>{row.proposed.join(", ")}</ins>}
         {row.kind === "alt" && <ins>{row.proposed}</ins>}
       </div>
+      {row.kind === "slug" && <p className="why">Unique among your documents and offered only while this is a draft: a published address is never changed.</p>}
       {row.kind === "tags" && (
         <p className="why">
           {row.proposed.some((tag) => !existing.includes(tag)) ? "Added to the tags you have." : "Already on the document."}
         </p>
       )}
-      {row.state === "failed" && <p className="why">The image changed since; ask again for this one.</p>}
+      {row.state === "failed" && <p className="why">{row.kind === "slug" ? "This document has been published since; its address stays." : "The image changed since; ask again for this one."}</p>}
       {row.state === "open" && (
         <div className="acts">
           <button className="go" type="button" onClick={onAccept}>

@@ -258,6 +258,7 @@ fn api_routes() -> Router<AppState> {
             "/admin/library/views",
             get(saved_views::list).post(saved_views::save),
         )
+        .route("/admin/library/views/remove", post(saved_views::remove))
         .route("/admin/ideas", get(ideas::list).post(ideas::create))
         .route(
             "/admin/ideas/{id}",

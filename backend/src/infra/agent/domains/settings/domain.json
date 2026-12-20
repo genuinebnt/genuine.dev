@@ -99,6 +99,18 @@
       "bind": {
         "kind": "host"
       }
+    },
+    {
+      "name": "settings.set_digest",
+      "tier": "T2",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
     }
   ]
 }

@@ -4,6 +4,8 @@ import { SmoothFill } from "../SmoothFill";
 import type { CSSProperties } from "react";
 import { toFix, type Check } from "../../lib/editor/checks";
 import type { RightTab } from "../../lib/editor/layout";
+import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
+import type { StyleKind } from "../../lib/editor/styleChecks";
 import { AiTab } from "./AiTab";
 import { mendDirectives } from "./aiTasks";
 import { BlockTab } from "./BlockTab";
@@ -20,11 +22,31 @@ const TABS: { id: RightTab; label: string }[] = [
   { id: "tools", label: "Tools" },
 ];
 
+/** What the Checks tab offers per style rule: padding words fix in one go, the rest are looked at one by one. */
+const STYLE_ACTION: Record<StyleKind, { label: string; fixAll: boolean }> = {
+  hedging: { label: "Fix all", fixAll: true },
+  "vague-claim": { label: "Review", fixAll: false },
+  "long-sentence": { label: "Review", fixAll: false },
+  "passive-chain": { label: "Review", fixAll: false },
+  "repeated-opening": { label: "Review", fixAll: false },
+  consistency: { label: "Review", fixAll: false },
+};
+
+const STYLE_TONE: Record<StyleKind, string> = {
+  hedging: "var(--vio)",
+  "vague-claim": "var(--warn)",
+  "long-sentence": "var(--acc)",
+  "passive-chain": "var(--acc)",
+  "repeated-opening": "var(--acc)",
+  consistency: "var(--warn)",
+};
+
 const SEVERITY_CLASS: Record<Check["severity"], string> = { error: "e", warning: "w", note: "i" };
 
 /** The Checks tab: how ready the document is, each problem with its fix, and its numbers. */
 export function ChecksTab({ session, onAction }: { session: EditorSession; onAction: (check: Check) => void }) {
-  const { checks, stats, grammarOn, grammarIssues } = session;
+  const { checks, stats, grammarOn, grammarIssues, styleCounts, editor } = session;
+  const styleTotal = Object.values(styleCounts ?? {}).reduce((sum, n) => sum + n, 0);
   const blocking = toFix(checks);
   const mendable = checks.filter((check) => check.action?.run.kind === "mendDirective").length;
   const notes = checks.length - blocking;
@@ -65,6 +87,48 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
           {check.action && <em className={check.action.ai ? "ai" : ""}>{check.action.label}</em>}
         </button>
       ))}
+      {styleCounts && (
+        <div className="ed-style" style={{ display: "grid", gap: 6, marginTop: 4 }}>
+          <div className="k-rdbar" style={{ "--c": styleTotal ? "var(--warn)" : "var(--grn)" } as CSSProperties}>
+            <div className="t">
+              <span>Writing style</span>
+              <b>{styleTotal ? `${styleTotal} to look at` : "clean"}</b>
+            </div>
+            <i>
+              <SmoothFill percent={styleTotal ? Math.max(8, 100 - styleTotal * 8) : 100} />
+            </i>
+          </div>
+          {STYLE_RULES.filter((rule) => !disabledStyleRules().has(rule.kind)).map((rule) => {
+            const count = styleCounts[rule.kind] ?? 0;
+            const action = STYLE_ACTION[rule.kind];
+            return (
+              <div key={rule.kind} className="ed-cat">
+                <i style={{ "--c": count ? STYLE_TONE[rule.kind] : "var(--grn)" } as CSSProperties} />
+                <span>
+                  <b>{rule.label}</b>
+                  <small>{rule.hint}</small>
+                </span>
+                <em>{count}</em>
+                {count ? (
+                  <button type="button" className="chip sm" onClick={() => (action.fixAll ? editor.storage.grammar.fixAllStyle(rule.kind) : editor.storage.grammar.revealStyle(rule.kind))}>
+                    {action.label}
+                  </button>
+                ) : (
+                  <span className="cap">✓ clean</span>
+                )}
+              </div>
+            );
+          })}
+          {stats.grade !== null && (
+            <div className="ly-kv" style={{ fontSize: 12.5 }}>
+              <div>
+                <span>Read at</span>
+                <b>grade {Math.round(stats.grade)}</b>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
       <div className="ly-kv" style={{ marginTop: 8, fontSize: 12.5 }}>
         <div>
           <span>Words</span>
@@ -92,7 +156,7 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
 }
 
 /** The right panel: Block, Document, Checks, AI and Tools, one at a time (Editor board, right pane). */
-export function RightPanel({ session, width, onResize, onResizing, onCheckAction }: { session: EditorSession; width: number; onResize: (side: "left" | "right", width: number | null, final?: boolean) => void; onResizing: (on: boolean) => void; onCheckAction: (check: Check) => void }) {
+export function RightPanel({ session, width, onResize, onResizing, onCheckAction, onPublish }: { session: EditorSession; width: number; onResize: (side: "left" | "right", width: number | null, final?: boolean) => void; onResizing: (on: boolean) => void; onCheckAction: (check: Check) => void; onPublish: () => void }) {
   const { layout, dispatchLayout, checks } = session;
   const problems = checks.length;
   return (
@@ -127,7 +191,7 @@ export function RightPanel({ session, width, onResize, onResizing, onCheckAction
           {layout.right === "block" && <BlockTab session={session} />}
           {layout.right === "document" && <DocumentTab session={session} />}
           {layout.right === "checks" && <ChecksTab session={session} onAction={onCheckAction} />}
-          {layout.right === "ai" && <AiTab session={session} />}
+          {layout.right === "ai" && <AiTab session={session} onAction={onCheckAction} onPublish={onPublish} />}
           {layout.right === "tools" && <ToolsTab session={session} />}
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONVERSION_MATRIX, convertShapeOnly, meaningDelta, shapeOf, shapeOnlyTargets } from "./convert";
+import { CONVERSION_MATRIX, SHAPE_LABEL, conversionInstruction, convertShapeOnly, meaningDelta, shapeOf, shapeOnlyTargets } from "./convert";
 
 const LIST = "- Mutex: guards one value\n- RwLock: many readers or one writer\n- Atomic: lock-free for one word";
 
@@ -108,5 +108,14 @@ describe("meaningDelta", () => {
 
   it("counts a repeated sentence, so deleting one copy is noticed", () => {
     expect(meaningDelta("Yes. Yes.", "Yes.").dropped).toEqual(["Yes."]);
+  });
+});
+
+describe("conversionInstruction", () => {
+  it("names the directive the text becomes and forbids adding to it", () => {
+    const instruction = conversionInstruction("bullets", "cards");
+    expect(instruction).toContain(":::cards");
+    expect(instruction).toContain("Keep every fact");
+    expect(instruction).toContain(SHAPE_LABEL.bullets.toLowerCase());
   });
 });

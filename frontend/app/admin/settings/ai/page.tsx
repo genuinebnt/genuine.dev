@@ -4,6 +4,7 @@ import { SmoothFill } from "../../../../components/SmoothFill";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import { AudiencesPanel } from "../../../../components/admin/settings/AudiencesPanel";
+import { StylePanel } from "../../../../components/admin/settings/StylePanel";
 import { ChangesPanel } from "../../../../components/admin/settings/ChangesPanel";
 import { SaveState, Segmented, SecretField, Switch } from "../../../../components/admin/settings/controls";
 import {
@@ -94,6 +95,7 @@ export default function AiSettingsPage() {
       <EmbeddingsPanel onCall={refreshUsage} />
       {features && <FeaturesPanel features={features} onChange={setFeatures} />}
       {features && <AudiencesPanel features={features} onChange={setFeatures} />}
+      <StylePanel />
       {features && <ChangesPanel features={features} onChange={setFeatures} />}
       {features && <BudgetPanel features={features} onChange={setFeatures} />}
     </SettingsFrame>

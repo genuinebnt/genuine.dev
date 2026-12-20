@@ -472,6 +472,11 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ),
     (
         "POST",
+        "/admin/library/views/remove",
+        "takes a saved view away after Undo of a save; Undo calls it, a model never does",
+    ),
+    (
+        "POST",
         "/admin/ideas/{id}/unpromote",
         "puts an idea back on the lane after Undo took its draft back; Undo calls it, a model never does",
     ),

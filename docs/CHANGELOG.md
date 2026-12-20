@@ -4,6 +4,27 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: resolve a review comment, show or hide the sample content
+- Why: AGENT-PLAN §60 (T2 review comments, T3 sample content). `reviews.resolve_comment` (`infra/agent/resolve_pack.rs`, tier T2) marks a reviewer's comment resolved or open again through the editor's own route; the comment is found by id among the draft's review links, so no link token is ever handed to the model, and what the reviewer wrote is not returned either. `sample.set_shown` (`sample_pack.rs`, domain `sample`, tier T3) shows or hides the built-in demo posts, wiki and activity through Settings' route, so the app keeps its own featured-list bookkeeping.
+- Both are journaled (`review_comment`, `sample` sides) and Undo is the other choice; a request that changes nothing is refused before the card. Admin roster is 49 tools, BUILT_IN is 18 contracts.
+- Not built: replying to a reviewer (`POST /admin/review-links/{token}/comments`; a posted reply has no delete route to undo it) and marking notifications read.
+- Frontend: Allow card words and What changed labels; vitest for both.
+- Tests: two `assistant_undo.rs` cases (a comment no link has, the reviewer's words never returned, Undo and Redo; hide, refuse a repeat, Undo).
+
+## 2026-12-20 — Editor: review before publish, slug proposal, unlinked mentions (W7, W6, W5)
+- Why: AGENT-PLAN §34 W7, W6 and W5, the parts that need no model or only the compose route.
+- AI tab chip **Review before publish** (`ReportCard.tsx`, `lib/editor/report.ts`): every check from the Checks tab ranked errors first, then warnings and notes, with its area (structure, links, media, style, directives) and a Go to that moves the caret to the block. It runs locally, so it works with the assistant off, and ends with a button that opens the publish dialog. `checks.ts` gains `area` and `pos`, derived from the check id by `whereOf`, so a check cannot have an area that disagrees with its id.
+- **Metadata card** proposes a slug while the post has never been published (`slugMayChange`): the model reads the draft for a short address, `slugFrom` normalises it and `uniqueSlug` avoids every existing post. Accepting re-checks that the post is still a draft. Published addresses are never offered.
+- **Unlinked mentions** (`lib/editor/linkSuggestions.ts`): the Checks tab notes where the draft names one of your published posts by its title without linking it (first mention per post, at most five, never inside code, headings or links) and a press on "link" applies the wikilink if the text is still there.
+- Tests: vitest for the slug rules, report order and counts, `whereOf`, and the mention finder; checked in a browser with the compose route mocked.
+
+## 2026-12-20 — Assistant: the newsletter digest setting and the Library's saved views
+- Why: AGENT-PLAN §60 T2. `settings.set_digest` is a row in the settings table (`settings_pack.rs`, route `/admin/newsletter/digest`): switch the digest on or off and weekly or monthly; the read's extra figures (next send, counts) are dropped by the checked type, so Undo compares only the setting. Switching it on emails nobody by itself.
+- `library.save_view` (`infra/agent/views_pack.rs`, domain `library`): saves a named Library filter or replaces the one with that name (case ignored), checked like the route (name 24 characters, status, sort, 200-character search). A refused request or an identical view never reaches the card. Undo takes a new view away, or saves the replaced one again (so it becomes the newest, as every save does).
+- To find a view the Library hides (it lists the newest eight), `GET /admin/library/views?all=true` returns all; new owner route `POST /admin/library/views/remove` is Undo-only (classified EXCLUDED, the Library has no button for it). Admin roster is 47 tools, BUILT_IN is 17 contracts.
+- Frontend: Allow card words and What changed labels for both.
+- Tests: `tests/saved_views.rs` (hidden views listed, removal ignores case), `assistant_undo.rs` (refusals before the card, save, change, Undo both), the journal and Allow-card words in vitest.
+
 ## 2026-12-20 — Assistant: remove an unused file from the media library, with Undo (ADR-122)
 - Why: AGENT-PLAN §60 T3 (media delete). `media.delete` is an Allow card; Undo must bring the file back byte for byte, which a journal row cannot hold, so the file is shelved, not deleted.
 - `infra/storage.rs`: `LocalDiskStorage::shelve`, `unshelve` and `purge_shelves` move an upload and its resized copies to `.shelf/<name>/` inside the upload root. The uploads server refuses any dot folder (`reaches_hidden_folder`), so a shelved file is not served. The daily journal job purges shelves older than the keep time.
@@ -18,6 +39,11 @@ code changes both go here so the history is complete.
 - Privacy: what `admin.read` returns to the model no longer carries visitors' email addresses (`admin_ops::withhold`); visitors' text is outside text, so a run that read it asks the owner for every write.
 - Rate limits: the runtime now waits out a provider rate limit up to four times (5 s, 10 s, 20 s, 40 s, or what the provider asks, at most 65 s) before the run fails; a provider hiccup still gets two tries and 20 s. Found live: a free Gemini key's per-minute limit ended five runs in a row.
 - Tests: 3 Postgres tests for the restore routes, 3 more in `assistant_undo.rs`, the withhold unit test and the two runtime tests for the new count; live Gemini steps for approve and delete a guestbook note, delete a comment and close a review link (Allow, Undo, Redo); the change-note step is written but the key was rate limited when it ran.
+
+## 2026-12-20 — Editor assistant: Turn into on a block, and writing style underlines
+- **Turn into** (Block tab, on lists, directives and raw blocks; board "convert and make it visual"): the exact conversions apply as a preview with the rendered result and the changes, Accept or Back; conversions that need the model go through the composer; blocked ones are disabled with the reason. `lib/editor/convert.ts` gained `conversionInstruction`.
+- **Writing style** (board "writing style"): the local rules now underline the draft with a violet dotted line (grammar keeps its wavy one), with a popover (Fix it, Rewrite the sentence for the ones only a model can fix, Ignore, Turn off this rule), a Writing style group in the Checks tab (counts per rule, Fix all for padding words, Review for the rest) and Settings → AI → Writing style (a switch per rule, kept in this browser).
+- The Tools tab search is now a typeahead, and the convert chips use `data-tip` (both caught by the existing coverage tests).
 
 ## 2026-12-20 — Editor assistant: one tool registry, the Tools tab and the tooltip's Tools menu
 - `lib/editor/tools.ts` is the one list of built-in tools (place, instruction, where the answer goes). The `/ai` menu now reads it (its own list in `compose.ts` is gone), so does the new Tools tab in the right panel (board "one list of tools": search, tools for the caret or selection first, the rest greyed with what they need) and a new Tools menu on the selection tooltip.

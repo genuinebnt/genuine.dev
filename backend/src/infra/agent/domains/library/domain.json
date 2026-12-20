@@ -1,0 +1,20 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "library",
+  "version": 1,
+  "description": "Save Library filters as named views, when the owner allows it",
+  "tools": [
+    {
+      "name": "library.save_view",
+      "tier": "T2",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}

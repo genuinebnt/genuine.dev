@@ -64,6 +64,7 @@ const SETTING_TITLES: Record<string, string> = {
   "settings.set_featured": "the featured articles",
   "settings.set_topic": "a topic",
   "settings.set_writing_goal": "the writing goal",
+  "settings.set_digest": "the newsletter digest",
 };
 
 export function describeCall(call: ToolCall): CallDescription {
@@ -135,6 +136,24 @@ export function describeCall(call: ToolCall): CallDescription {
       allow: adding ? "Add the term" : "Change the term",
       refuse: "Leave it",
     };
+  }
+  if (call.tool === "reviews.resolve_comment") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const resolving = args.resolved !== false;
+    const slug = typeof args.slug === "string" ? args.slug : "";
+    return { title: resolving ? "Resolve a review comment" : "Reopen a review comment", detail: slug ? `Draft: ${slug}` : undefined, allow: resolving ? "Resolve it" : "Reopen it", refuse: "Leave it" };
+  }
+  if (call.tool === "sample.set_shown") {
+    const hiding = (call.args as { shown?: unknown } | undefined)?.shown === false;
+    return hiding
+      ? { title: "Hide the sample content", detail: "The demo posts, wiki pages and activity leave the site; your own documents stay. Undo shows them again.", allow: "Hide the samples", refuse: "Keep them" }
+      : { title: "Show the sample content", detail: "The demo posts, wiki pages and activity come back on the site. Undo hides them again.", allow: "Show the samples", refuse: "Keep them hidden" };
+  }
+  if (call.tool === "library.save_view") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");
+    const parts = [text("name") && `Name: ${text("name")}`, text("status") && `Status: ${text("status")}`, text("query") && `Search: ${text("query")}`, text("sort") && `Sort: ${text("sort")}`].filter(Boolean);
+    return { title: "Save a Library view", detail: parts.join("\n") || undefined, allow: "Save the view", refuse: "Leave it" };
   }
   if (call.tool === "redirects.set") {
     const args = (call.args ?? {}) as { from?: unknown; to?: unknown };

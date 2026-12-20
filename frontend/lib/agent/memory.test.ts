@@ -138,3 +138,27 @@ describe("describeCall for media", () => {
     expect(removal.detail).toContain("File: /uploads/a-1000x500.png");
   });
 });
+
+describe("describeCall for a saved view", () => {
+  it("lists the filter the owner is asked to keep", () => {
+    const card = describeCall({ id: "c1", tool: "library.save_view", args: { name: "Stale drafts", status: "draft", sort: "updated" } } as Parameters<typeof describeCall>[0]);
+    expect(card).toMatchObject({ title: "Save a Library view", allow: "Save the view" });
+    expect(card.detail).toBe("Name: Stale drafts\nStatus: draft\nSort: updated");
+  });
+});
+
+describe("describeCall for review comments and sample content", () => {
+  const call = (tool: string, args: Record<string, unknown>) => describeCall({ id: "c1", tool, args } as Parameters<typeof describeCall>[0]);
+
+  it("says whether a comment is resolved or opened again", () => {
+    expect(call("reviews.resolve_comment", { slug: "wal", id: "c" })).toMatchObject({ title: "Resolve a review comment", allow: "Resolve it" });
+    expect(call("reviews.resolve_comment", { slug: "wal", id: "c", resolved: false })).toMatchObject({ allow: "Reopen it" });
+  });
+
+  it("says what hiding the samples leaves", () => {
+    const hide = call("sample.set_shown", { shown: false });
+    expect(hide.allow).toBe("Hide the samples");
+    expect(hide.detail).toContain("your own documents stay");
+    expect(call("sample.set_shown", { shown: true }).allow).toBe("Show the samples");
+  });
+});

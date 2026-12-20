@@ -3,7 +3,9 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
 import { caretKind } from "../../lib/editor/composeTargets";
-import { toolStates, type CaretKind, type ToolGroup } from "../../lib/editor/tools";
+import { TOOLS, toolStates, type CaretKind, type ToolGroup } from "../../lib/editor/tools";
+import type { Suggestion } from "../../lib/search/suggest";
+import { Typeahead } from "../ui/Typeahead";
 import { runTool } from "./runTool";
 import type { EditorSession } from "./useEditorSession";
 
@@ -25,6 +27,8 @@ const PLACE_LABEL: Record<CaretKind, string> = {
   directive: "a block",
   other: "a block",
 };
+
+const TOOL_SUGGESTIONS: Suggestion[] = TOOLS.map((tool) => ({ value: tool.label, detail: tool.group, keywords: [tool.hint] }));
 
 /**
  * The Tools tab (board "Editor assistant tools", "one list of tools"): every built-in tool, those that
@@ -75,7 +79,7 @@ export function ToolsTab({ session }: { session: EditorSession }) {
           <circle cx="7" cy="7" r="4.5" />
           <path d="M10.5 10.5 14 14" />
         </svg>
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a tool…" aria-label="Find a tool" />
+        <Typeahead value={query} onChange={setQuery} items={TOOL_SUGGESTIONS} placeholder="Find a tool…" aria-label="Find a tool" />
       </label>
       {!aiModel && session.aiReason && <p className="cap">{session.aiReason}</p>}
       {here.length > 0 && <div className="ed-tools-group">{heading}</div>}

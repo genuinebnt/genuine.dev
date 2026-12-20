@@ -42,6 +42,7 @@ import { clearEditorAutosave, readEditorAutosave, writeEditorAutosave, type Edit
 import { fetchTopics, type Topic } from "../../lib/topic";
 import type { SeriesRecord } from "../../lib/series";
 import { isNetworkError, markConnectionDown } from "../../lib/connection";
+import type { StyleKind } from "../../lib/editor/styleChecks";
 import { editorExtensions } from "./extensions";
 import type { TypedTrigger } from "./extensions/suggestions";
 
@@ -101,6 +102,7 @@ export function useEditorSession(initial: EditDoc) {
   const [historyVersion, setHistoryVersion] = useState(0);
   const [grammarOn, setGrammarOn] = useState(true);
   const [grammarIssues, setGrammarIssues] = useState<number | null>(null);
+  const [styleCounts, setStyleCounts] = useState<Partial<Record<StyleKind, number>> | null>(null);
   const [slash, setSlash] = useState<TypedTrigger | null>(null);
   const [wikilink, setWikilink] = useState<TypedTrigger | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -139,7 +141,7 @@ export function useEditorSession(initial: EditDoc) {
   // read from the extensions' storage, which the workspace sets.
   const [extensions] = useState(() =>
     editorExtensions({
-      grammar: { onIssues: setGrammarIssues },
+      grammar: { onIssues: setGrammarIssues, onStyle: setStyleCounts },
       slash: { onChange: setSlash },
       wikilink: { onChange: setWikilink },
       images: {
@@ -490,6 +492,12 @@ export function useEditorSession(initial: EditDoc) {
     [notify],
   );
   const composer = useComposer({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
+  const runComposer = composer.run;
+  useEffect(() => {
+    // The grammar extension is built before the composer, so it reads this from its storage.
+    editor.storage.grammar.fixSentence = (range, message) =>
+      void runComposer(`Rewrite this sentence to fix a style problem: ${message}. Keep every fact and any Markdown in it. Answer with the new sentence only.`, { mode: "replace", ...range });
+  }, [editor, runComposer]);
   /** The inline content of a Markdown answer, for replacing text inside a paragraph. */
   const inlineFrom = useCallback(
     (answer: string): JSONContent[] => {
@@ -540,9 +548,11 @@ export function useEditorSession(initial: EditDoc) {
             slugTaken,
             rendered,
             linkStates,
+            linkable: docs.filter((doc) => doc.status === "published").map((doc) => ({ slug: doc.slug, title: doc.title })),
+            ownSlug: initial.slug,
           })
         : [],
-    [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates],
+    [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug],
   );
 
   // Ask the server about outbound links a moment after the render settles, only the ones not
@@ -598,6 +608,7 @@ export function useEditorSession(initial: EditDoc) {
     grammarOn,
     toggleGrammar,
     grammarIssues,
+    styleCounts,
     slash,
     wikilink,
     toasts,

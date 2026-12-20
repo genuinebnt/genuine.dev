@@ -120,10 +120,12 @@ describe("changesOf", () => {
     const theme = { ...base, tool: "settings.set_theme", target_id: "theme", before: { setting: { theme: "genuine", accent_words: true } }, after: { setting: { theme: "nord", accent_words: false } } };
     const goal = { ...base, id: "b", tool: "settings.set_writing_goal", target_id: "writing_goal", before: { setting: { posts_per_month: 4 } }, after: { setting: { posts_per_month: 6 } } };
     const topic = { ...base, id: "c", tool: "settings.set_topic", target_id: "topics", before: { setting: [{ key: "rust", label: "Rust" }] }, after: { setting: [{ key: "rust", label: "Rust" }, { key: "db", label: "Databases" }] } };
-    expect(changesOf([theme, goal, topic]).map((change) => change.label)).toEqual([
+    const digest = { ...base, id: "d", tool: "settings.set_digest", target_id: "digest", before: { setting: { enabled: false, cadence: "weekly" } }, after: { setting: { enabled: true, cadence: "weekly" } } };
+    expect(changesOf([theme, goal, topic, digest]).map((change) => change.label)).toEqual([
       "Changed the theme (theme, accent words)",
       "Changed the writing goal (posts per month)",
       "Added the topic “Databases”",
+      "Changed the newsletter digest (enabled)",
     ]);
   });
 
@@ -218,6 +220,25 @@ describe("the labels of moderation", () => {
     expect(label("comments.delete", { comment: { name: "Bo", body: "Nice", post_slug: "wal" } }, { comment: null })).toBe("Deleted Bo’s comment on wal: “Nice”");
     expect(label("docs.remove_change_note", { change_note: { slug: "wal", note: "Fixed a typo", date: "2026-12-03" } }, { change_note: null })).toBe("Removed the change note “Fixed a typo” from wal");
     expect(label("reviews.revoke_link", { review_link: { slug: "wal", access: "comment", state: "open" } }, { review_link: { slug: "wal", access: "comment", state: "revoked" } })).toBe("Closed the comment link to wal");
+  });
+});
+
+describe("saved views", () => {
+  it("says whether a view was made or changed", () => {
+    const base = row("a", null, "", "");
+    const view = (name: string, query: string) => ({ name, status: "draft", query, sort: "updated" });
+    const made = { ...base, tool: "library.save_view", target_id: "stale", before: { view: null }, after: { view: view("Stale", "") } };
+    const changed = { ...base, id: "b", tool: "library.save_view", target_id: "stale", before: { view: view("Stale", "") }, after: { view: view("Stale", "wal") } };
+    expect(changesOf([made, changed]).map((change) => change.label)).toEqual(["Saved the view “Stale”", "Changed the view “Stale”"]);
+  });
+});
+
+describe("review comments and sample content", () => {
+  it("names what changed without the comment's words", () => {
+    const base = row("a", null, "", "");
+    const resolved = { ...base, tool: "reviews.resolve_comment", target_id: "c", before: { review_comment: { slug: "wal", resolved: false } }, after: { review_comment: { slug: "wal", resolved: true } } };
+    const hidden = { ...base, id: "b", tool: "sample.set_shown", target_id: "content", before: { sample: { shown: true } }, after: { sample: { shown: false } } };
+    expect(changesOf([resolved, hidden]).map((change) => change.label)).toEqual(["Resolved a review comment on wal", "Hid the sample content"]);
   });
 });
 
