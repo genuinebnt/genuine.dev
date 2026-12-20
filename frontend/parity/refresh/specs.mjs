@@ -61,6 +61,18 @@ async function seedBoardWords(page) {
   });
 }
 
+
+const REFRESH21 = "Refresh21-Editor-panel-phone";
+const EDITOR_ROUTE = "/admin/edit/how-the-assistant-works";
+const EDITOR_PHONE = { width: 390, height: 700 };
+/** A frame of board 21 or 9 is a labelled phone, not a tagged tile; this finds the part of it by the frame's label. */
+const frame = (label, part) => `.mx-lab:has(b:text-is("${label}")) ${part}`;
+const openPhoneSheet = (tab, full = false) => async (page) => {
+  await page.waitForSelector(".ed-ws .ProseMirror", { timeout: 60_000 });
+  await page.click(`.ed-mbar button:nth-child(${tab})`);
+  if (full) await page.click(".ed-msh .grab");
+};
+
 export const TILES = [
   {
     id: "M141",
@@ -116,4 +128,35 @@ export const TILES = [
   { id: "M20-mr-lead-desktop", name: "Most read, first post, desktop", board: "Refresh02-Home-lower-desktop", boardStage: ".mx-cov", viewport: { width: 1440, height: 900 }, app: { route: "/", root: ".hm-mr:nth-child(1)" }, ...SAMPLE },
   { id: "M21-series-card-phone", name: "Series card, phone", board: "Refresh03-Series-card", boardStage: ".mx-sc", viewport: PHONE, app: { route: "/", root: ".hm-sc:nth-child(1)" }, ...SAMPLE },
   { id: "M21-series-card-complete", name: "Series card, complete, phone", board: "Refresh03-Series-card", boardStage: ".mx-sc", boardNth: 1, viewport: PHONE, app: { route: "/", root: ".hm-sc:nth-child(2)" }, ...SAMPLE },
+  {
+    id: "M110",
+    name: "Editor phone: the bar above the keyboard toolbar",
+    board: REFRESH21,
+    boardStage: frame("Proposed · the bar", ".mx5-eb"),
+    viewport: EDITOR_PHONE,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-phone-bar]", setup: async (page) => page.waitForSelector(".ed-mbar", { timeout: 60_000 }) },
+    // The Checks count is the open document's own.
+    text: "ignore",
+  },
+  {
+    id: "M110-checks",
+    name: "Editor phone: Checks sheet at half height",
+    board: REFRESH21,
+    boardStage: frame("Proposed · Checks, half height", ".mx5-sh"),
+    viewport: EDITOR_PHONE,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-phone-sheet]", setup: openPhoneSheet(2) },
+    // The cards are the open document's own checks, not the board's sample text.
+    text: "ignore",
+    maxPixelRatio: 0.6,
+  },
+  {
+    id: "M110-details",
+    name: "Editor phone: Details sheet at full height",
+    board: REFRESH21,
+    boardStage: frame("Proposed · Details, full height", ".mx5-sh"),
+    viewport: EDITOR_PHONE,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-phone-sheet]", setup: openPhoneSheet(3, true) },
+    text: "ignore",
+    maxPixelRatio: 0.6,
+  },
 ];
