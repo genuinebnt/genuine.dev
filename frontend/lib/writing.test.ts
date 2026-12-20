@@ -31,15 +31,15 @@ const nobody = { history: {}, saved: new Set<string>() };
 
 describe("writing query", () => {
   it("round-trips through the address and drops defaults", () => {
-    const query = parseWritingQuery(new URLSearchParams("topic=Rust&state=saved&view=grid&page=2&sort=bogus"));
-    expect(query).toEqual({ ...DEFAULT_QUERY, topic: "rust", state: "saved", view: "grid", page: 2 });
+    const query = parseWritingQuery(new URLSearchParams("topic=Rust&state=saved&view=list&page=2&sort=bogus"));
+    expect(query).toEqual({ ...DEFAULT_QUERY, topic: "rust", state: "saved", view: "list", page: 2 });
     expect(writingHref(DEFAULT_QUERY, {})).toBe("/writing");
   });
 
   it("returns to page 1 when a filter changes, but not when the view or page does", () => {
     const onPage3 = { ...DEFAULT_QUERY, page: 3 };
     expect(writingHref(onPage3, { topic: "rust" })).toBe("/writing?topic=rust");
-    expect(writingHref(onPage3, { view: "grid" })).toBe("/writing?view=grid&page=3");
+    expect(writingHref(onPage3, { view: "list" })).toBe("/writing?view=list&page=3");
   });
 });
 

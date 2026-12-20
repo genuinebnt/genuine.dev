@@ -56,7 +56,7 @@ export const DEFAULT_QUERY: WritingQuery = {
   state: "all",
   length: "any",
   sort: "newest",
-  view: "list",
+  view: "grid",
   kind: "all",
   density: "comfortable",
   page: 1,
