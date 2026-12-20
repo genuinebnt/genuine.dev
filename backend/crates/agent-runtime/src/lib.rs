@@ -10,6 +10,7 @@
 pub mod catalogue;
 pub mod hooks;
 pub mod hub;
+pub mod router;
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;

@@ -4,11 +4,18 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Fix Home on a phone: small cover captions and the holes around the ticker
+- Ranked rows 02 and 03 print their cover's code caption ("in<&mut self>", "SELECT … FOR UPDATE") over a 56px drawing; board 1 draws none, so the caption is hidden on the small cover.
+- The ticker had 80px above it and the page padded 64px below it before the footer, about 80px of nothing on each side on a phone; now 28px above and 20px below (Home only).
 ## 2026-12-20 — Review detectors for loose gaps and empty bands
 - `frontend/parity/review` gains `loose-gap` (a row far further from its neighbour than the rest are from each other) and `empty-band` (a box with a lot of empty floor under its content), with fixtures and two self-test cases (26 pass). Both are warnings, since a hero or a dialog can be airy on purpose. The owner pointed out components with big gaps between rows; this finds them in the built app and on the boards. Run on boards 12, 30 and 33 it raises a handful of findings, all of them real empty areas.
 
 ## 2026-12-20 — Refresh board 33: more components and states (M340–M358)
 - New board `Refresh33-More-components.dc.html` draws nineteen ideas the owner approved ("Ya"): browser colour that follows the page, Back closing the top sheet, phone landscape and the tablet tier, pull to refresh on live lists, reading fonts, one selection menu, Cite and copy as Markdown, balanced titles, container-query cards, the right keyboard per field, a Graph list view, a finished date picker, a site health board, a session that never eats a draft, a banner when a post is open elsewhere, a cover focal point and instant actions with a soft undo. Added to `REFRESH-PLAN.md` (R41) and the build map in `REFRESH.md`; no product code changes. Checked against master first: read aloud, saved posts, Surprise me, the pinch lightbox and read ahead already exist and are left out.
+
+## 2026-12-20 — Model router and a fast model (plan §62 A5; ADR-155)
+- An agent's `route` now chooses its model. `agent_runtime::router` holds the host's models by route name and a `Chain` that asks the next model when one is unavailable (before anything was streamed; never for a refusal or a request that is too long).
+- Settings > AI: **Fast model**, a smaller model of the same provider for visitors' questions, with the main model behind it. Empty means the main model does everything.
 
 ## 2026-12-20 — Run events and the owner's tray (plan §62 C4; ADR-153)
 - Migration 0092: `domain_events` (an append-only outbox of facts) and `event_cursors` (where each reader stopped). `infra/events.rs` appends in the caller's transaction and hands events to each `Consumer` in order, at least once; a daily job trims events every consumer has read after 30 days.

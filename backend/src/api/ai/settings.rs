@@ -127,6 +127,8 @@ pub async fn get_settings(
 pub struct AiSettingsUpdate {
     provider: AiProviderKind,
     model: String,
+    #[serde(default)]
+    fast_model: Option<String>,
     /// `None`/omitted → keep the currently stored key untouched. `Some("")` →
     /// clear it. `Some(key)` → set it. A save that only changes `provider`/`model`
     /// never has to resend the real key, so it never has to leave the client again.
@@ -150,6 +152,7 @@ pub async fn put_settings(
     let settings = AiSettings {
         provider: req.provider,
         model: req.model,
+        fast_model: req.fast_model,
         api_key,
         base_url: req.base_url,
     };
