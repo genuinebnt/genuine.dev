@@ -10,7 +10,12 @@
 // scoped under it.
 
 // ── page frame (folio "2026 page frame") ────────────────────────────────────
-.ly-page { padding: 18px 20px 96px; }
+.ly-page { padding: 18px var(--frame-gutter) 96px; }
+// Panels and Plain frames (M106): the page is as wide as Settings → Layout's "Index pages" says (none = the whole window)
+// and every page keeps the same gutter. Admin canvases (the Library boards) fill the window and are not capped.
+:is(.ly-main, .frame-main) .ly-page { max-width: var(--page-w-index); margin-inline: auto; }
+@media (max-width: 1100px) { :root { --frame-gutter: 24px; } }
+@media (max-width: $phone-max) { :root { --frame-gutter: 16px; } }
 .ly-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 16px; }
 .ly-ttl { display: grid; gap: 6px; min-width: 0; }
 .ly-crumb {
@@ -51,12 +56,9 @@ a.ly-tl:hover, button.ly-tl:hover { translate: 0 -2px; border-color: var(--line)
 }
 
 .ly-lay {
-  display: grid; grid-template-columns: clamp(244px, 17vw, 290px) minmax(0, 1fr) clamp(270px, 20vw, 340px); gap: 20px; align-items: start;
-  &.two { grid-template-columns: clamp(244px, 17vw, 290px) minmax(0, 1fr); }
-  // A page with a rail gets genuine.dev's column (360px by default, so card titles stay on
-  // one line); the owner sets both rail widths in Settings → Appearance.
-  &:has(> .rail) { grid-template-columns: minmax(0, var(--rail-lw, 360px)) minmax(0, 1fr) minmax(0, var(--rail-rw, 320px)); }
-  &.two:has(> .rail) { grid-template-columns: minmax(0, var(--rail-lw, 360px)) minmax(0, 1fr); }
+  // Panels frame: Discover's rails, sized by Settings → Layout (the slider is the widest a rail gets, see `--panel-l`).
+  display: grid; grid-template-columns: var(--panel-l) minmax(0, 1fr) var(--panel-r); gap: 20px; align-items: start;
+  &.two { grid-template-columns: var(--panel-l) minmax(0, 1fr); }
 }
 .ly-lp, .ly-rp {
   position: sticky; top: calc(var(--nav-h) + 14px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
@@ -492,14 +494,12 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 @media (max-width: 1100px) {
   .k-g3, .k-g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .k-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ly-lay, .ly-lay:has(> .rail) { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
+  .ly-lay { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
   .ly-lay > .ly-rp { grid-column: 1 / -1; position: static; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 }
 @media (max-width: 900px) {
   .ly-page { padding: 14px 16px 72px; }
-  // `:is()` on purpose: the minifier folds the 1100px rule above into `:is(.ly-lay, .ly-lay:has(> .rail))`, which weighs
-  // as much as its heaviest part. Listed as plain selectors, a layout without a rail (the Graph page) kept a 300px column on phones.
-  :is(.ly-lay, .ly-lay.two, .ly-lay:has(> .rail), .ly-lay.two:has(> .rail)) { grid-template-columns: minmax(0, 1fr); }
+  :is(.ly-lay, .ly-lay.two) { grid-template-columns: minmax(0, 1fr); }
   .ly-lp, .ly-rp { position: static; }
   .ly-lp.rail { height: auto; max-height: 60vh; }
   .ly-tiles { margin-left: 0; width: 100%; > * { flex: 1 1 140px; } }
@@ -519,7 +519,8 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 
 // ── page intro, view toggle, bars, density strip, marquee (board Main) ──────
 // Shared by the reading pages; the Home page is the first user.
-.k-wrap { max-width: 1180px; margin-inline: auto; padding-inline: 24px; &.lg { max-width: 1360px; } }
+// Plain frame (M106): no panels, as wide as "Index pages" says.
+.k-wrap { max-width: var(--page-w-index); margin-inline: auto; padding-inline: var(--frame-gutter); }
 .k-ping { animation: k-ping 2s var(--ease) infinite; box-shadow: 0 0 0 0 color-mix(in oklab, var(--c, var(--grn)) 60%, transparent); }
 .k-h1 {
   margin: 22px 0 0; font-size: clamp(42px, 6vw, 84px); line-height: 0.98; font-weight: 800; letter-spacing: -0.04em; text-wrap: balance;
@@ -569,9 +570,6 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 @keyframes k-ping { 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 // The track holds the items twice, so moving by half its width loops seamlessly.
 @keyframes k-marq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@media (max-width: 700px) {
-  .k-wrap { padding-inline: 16px; }
-}
 @media (prefers-reduced-motion: reduce) {
   .k-ping, .k-rv, .k-marq > div { animation: none; }
 }

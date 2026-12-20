@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { adminList } from "../../lib/admin/client";
+import { usePathname, useRouter } from "next/navigation";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { adminGuestbook, adminList } from "../../lib/admin/client";
 import { API, getNavSummary, getNavigation } from "../../lib/api";
 import { useSignedIn } from "../../lib/auth/useSignedIn";
 import {
@@ -42,6 +42,8 @@ import { AreaIcon } from "./AreaIcon";
 import { Dock, type DockArea } from "./Dock";
 import { ReaderBar } from "./ReaderBar";
 import { useChromeAway } from "./useChromeAway";
+import { usePillDrag } from "../../hooks/usePillDrag";
+import { LibraryBar } from "./LibraryBar";
 import { ThemePicker } from "./ThemePicker";
 import { crumbSteps } from "../../lib/breadcrumbs";
 import { Tip } from "../ui/Tip";
@@ -117,6 +119,8 @@ type AreaPill = DockArea & { place: boolean };
  */
 function AreaTabs({ pills, current }: { pills: AreaPill[]; current: HeaderArea }) {
   const nav = useRef<HTMLElement>(null);
+  const router = useRouter();
+  usePillDrag(nav, "a", useCallback((item: HTMLElement) => router.push(item.getAttribute("href") ?? "/"), [router]));
   const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
   const measure = pills.map((pill) => `${pill.id}${pill.small}`).join();
   useLayoutEffect(() => {
@@ -137,7 +141,7 @@ function AreaTabs({ pills, current }: { pills: AreaPill[]; current: HeaderArea }
   const color = pills.find((pill) => pill.id === current)?.color ?? "var(--acc)";
   const group = (place: boolean) => pills.filter((pill) => pill.place === place);
   return (
-    <nav className="hd-areas" ref={nav} aria-label="Areas">
+    <nav className="hd-areas pd-host" ref={nav} aria-label="Areas">
       {thumb && <span className="hd-thumb" style={{ transform: `translateX(${thumb.x}px)`, width: thumb.w, "--tc": color } as CSSProperties} />}
       {[group(false), group(true)].map(
         (members, index) =>
@@ -187,6 +191,7 @@ export default function Header() {
   const [summary, setSummary] = useState<NavSummary | null>(null);
   const read = useReadSlugs();
   const history = useReadHistory();
+  const [guestbookWaiting, setGuestbookWaiting] = useState(0);
   const [adminCounts, setAdminCounts] = useState<{
     drafts: number;
     scheduled: number;
@@ -207,6 +212,7 @@ export default function Header() {
         collections: collectionCounts(items),
       });
     }, () => undefined);
+    adminGuestbook().then((notes) => setGuestbookWaiting(notes.filter((note) => !note.approved).length), () => undefined);
   }, [admin, signedIn, pathname]);
 
 
@@ -219,7 +225,11 @@ export default function Header() {
   const ringsByArea = useMemo(() => (summary ? areaProgress(summary, read) : null), [summary, read]);
   const writing = useMemo(() => new Set(summary?.writing), [summary]);
   const started = unfinished(history).filter((s) => writing.has(s.slug)).length;
-  const tabs = tabsFor(area, summary, { library: adminCounts?.collections ?? null, started });
+  const tabs = tabsFor(area, summary, { library: adminCounts?.collections ?? null, started, guestbookWaiting });
+  const router = useRouter();
+  const subTabs = useRef<HTMLDivElement>(null);
+  // Phone sub-tabs scroll sideways, so there a sideways press is a scroll.
+  usePillDrag(subTabs, "a", useCallback((item: HTMLElement) => router.push(item.getAttribute("href") ?? "/"), [router]), PHONE_QUERY);
   const place = useHeaderPlace();
   // A page that picks its view itself (the wiki's Recently changed) names its tab; otherwise the URL decides.
   const current = tabs.find((tab) => tab.label === place?.tab) ?? activeTab(tabs, pathname);
@@ -231,7 +241,7 @@ export default function Header() {
     if (!window.matchMedia(PHONE_QUERY).matches) return;
     let stale = false;
     const reveal = () => {
-      if (!stale) document.querySelector(".hd-t2 .hd-tabs a.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (!stale) document.querySelector(".hd-t2 :is(.hd-tabs, .hd-lib-row) a.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
     };
     reveal();
     void document.fonts.ready.then(reveal);
@@ -373,10 +383,11 @@ export default function Header() {
                   </span>
                 )}
                 <span className="hd-vsep" />
-                <Link className="hd-ib" href="/" data-tip="View the site" aria-label="View the site">
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M9 2.5h4.5V7M13.5 2.5 7 9M11.5 9.5v3.5a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V5a.5.5 0 0 1 .5-.5h3.5" />
+                <Link className="hd-ib hd-site" href="/" data-tip="View the site" aria-label="View the site">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                    <path d="M9.5 2.5h4v4M13.5 2.5 7 9M11.5 9.5v4h-9v-9h4" />
                   </svg>
+                  <span>Site</span>
                 </Link>
                 <Tip label={modeTitle} hint="theme">
                   <button className="hd-ib" type="button" onClick={toggleMode}>
@@ -389,7 +400,8 @@ export default function Header() {
                   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
                     <path d="M8 3v10M3 8h10" />
                   </svg>
-                  New post<small>N</small>
+                  New<span className="hd-long"> post</span>
+                  <small>N</small>
                 </Link>
                 <span className="k-av" role="img" data-initials={ADMIN_INITIALS} data-tip="Signed in as admin" aria-label="Signed in as admin" />
               </>
@@ -449,39 +461,45 @@ export default function Header() {
 
         {reading && <ReaderBar progress={progress} minutes={place?.minutes} headings={place?.headings ?? []} title={place?.here} backHref={backHref} />}
 
-        <div className="hd-t2">
-          <nav className="hd-crumb" aria-label="Breadcrumb">
-            {crumbSteps(
-              area in PUBLIC_AREAS ? { label: areaLabel(area, navigation), href: PUBLIC_AREAS[area as PublicArea].href } : { label: areaLabel(area, navigation), href: "" },
-              place?.trail ?? [],
-              place?.here ?? current?.label ?? "Overview",
-            ).map((step, i) => (
-              <Fragment key={i}>
-                {i > 0 && <i>/</i>}
-                {step.href === null ? <b aria-current="page">{step.label}</b> : step.href ? <Link href={step.href}>{step.label}</Link> : <span>{step.label}</span>}
-              </Fragment>
-            ))}
-          </nav>
-          <div className="hd-tabs" style={{ "--c": areaColor(area) } as CSSProperties}>
-            {tabs.map((tab) => {
-              const on = tab === current;
-              return (
-                <Link key={tab.href + tab.label} className={on ? "on" : ""} href={tab.href} aria-current={on ? "page" : undefined}>
-                  {tab.label}
-                  {tab.count !== undefined && <span className={on ? "hd-n hot" : "hd-n"}>{tab.count}</span>}
-                </Link>
-              );
-            })}
-          </div>
-          <span className="hd-sp" />
-          <div className="hd-chips">
-            {chips.map((chip) => (
-              <span key={chip.label} className="hd-chip" style={{ "--c": chip.color } as CSSProperties}>
-                <span className="hd-dot" />
-                {chip.label} <b>{chip.value}</b>
-              </span>
-            ))}
-          </div>
+        <div className={`hd-t2${area === "library" ? " lib" : ""}`}>
+          {area === "library" ? (
+            <LibraryBar tabs={tabs} current={current} />
+          ) : (
+            <>
+              <nav className="hd-crumb" aria-label="Breadcrumb">
+                {crumbSteps(
+                  area in PUBLIC_AREAS ? { label: areaLabel(area, navigation), href: PUBLIC_AREAS[area as PublicArea].href } : { label: areaLabel(area, navigation), href: "" },
+                  place?.trail ?? [],
+                  place?.here ?? current?.label ?? "Overview",
+                ).map((step, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && <i>/</i>}
+                    {step.href === null ? <b aria-current="page">{step.label}</b> : step.href ? <Link href={step.href}>{step.label}</Link> : <span>{step.label}</span>}
+                  </Fragment>
+                ))}
+              </nav>
+              <div className="hd-tabs pd-host" ref={subTabs} style={{ "--c": areaColor(area) } as CSSProperties}>
+                {tabs.map((tab) => {
+                  const on = tab === current;
+                  return (
+                    <Link key={tab.href + tab.label} className={on ? "on" : ""} href={tab.href} aria-current={on ? "page" : undefined}>
+                      {tab.label}
+                      {tab.count !== undefined && <span className={on ? "hd-n hot" : "hd-n"}>{tab.count}</span>}
+                    </Link>
+                  );
+                })}
+              </div>
+              <span className="hd-sp" />
+              <div className="hd-chips">
+                {chips.map((chip) => (
+                  <span key={chip.label} className="hd-chip" style={{ "--c": chip.color } as CSSProperties}>
+                    <span className="hd-dot" />
+                    {chip.label} <b>{chip.value}</b>
+                  </span>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </header>
       {showDock && <Dock areas={pills} current={area} admin={admin} />}

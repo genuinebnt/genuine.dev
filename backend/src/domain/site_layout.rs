@@ -20,6 +20,8 @@ pub const RIGHT_RAIL: RangeInclusive<u16> = 240..=400;
 pub enum PostRails {
     Both,
     ContentsOnly,
+    /// Only the series and related rail on the right.
+    Right,
     None,
 }
 
@@ -76,6 +78,17 @@ mod tests {
     #[test]
     fn the_board_widths_are_valid() {
         assert!(SiteLayout::default().validate().is_ok());
+    }
+
+    #[test]
+    fn right_only_post_rails_round_trip_as_kebab_case() {
+        let layout = SiteLayout {
+            post_rails: PostRails::Right,
+            ..SiteLayout::default()
+        };
+        let json = serde_json::to_value(&layout).unwrap();
+        assert_eq!(json["post_rails"], "right");
+        assert_eq!(serde_json::from_value::<SiteLayout>(json).unwrap(), layout);
     }
 
     #[test]

@@ -359,3 +359,21 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
   .set-save { height: 52px; }
   .set-li { min-height: 44px; }
 }
+
+// Settings → Layout (board 17): the fields on the left, the three page frames drawn live on the right.
+.set-lay { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 24px; }
+.set-lay-f { display: grid; gap: 14px; align-content: start; }
+.set-lay-pv {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-content: start;
+  > div { display: grid; gap: 6px; font: 500 11px var(--mono); color: var(--dim); }
+}
+.set-lay-mini {
+  position: relative; height: 120px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg);
+  i { position: absolute; top: 14px; bottom: 10px; border-radius: 4px; background: var(--raise); }
+  i:is([data-role="text"], [data-role="centre"]) {
+    background: var(--acc-bg); border: 1px solid color-mix(in oklab, var(--acc) 50%, transparent);
+  }
+}
+@media (max-width: 900px) {
+  .set-lay { grid-template-columns: minmax(0, 1fr); }
+}

@@ -14,6 +14,18 @@ code changes both go here so the history is complete.
 - Stacked Settings (900px and narrower): the section rail is a wrapped row of chips instead of a 60vh scroller the panels overlapped; touch sizes are 44px.
 - Checker: spec M223 (save bar) matches board 27 in both themes; `npm run review` on Settings: 0 errors at 1440, 820 and 390.
 
+
+
+## 2026-12-20 — Refresh lane C: shell, nav and explore (boards 6, 7, 8, 17, 19, 29; plan M25, M46, M106, M107, M109, M111, M300–M305, M319)
+- One page frame (M106, ADR-130): three modes from Settings > Appearance > Layout, which now has the board's sliders (Reading column, Left panel, Right panel), "Index pages" 1180 | 1440 | Full, "Panels on articles" Both | Left | Right | None and a live preview (`LayoutPreview`, `framePreview` in `lib/siteLayout.ts`). `PostRails` gets `right` (backend enum and settings-pack schema, additive). Rails use `--panel-l`, `--panel-r` and `--read-rail-l`; `.k-wrap` and `.ly-page` share `--frame-gutter`; the old `:has(> .rail)` column variants and the `.k-wrap.lg` size are deleted.
+- Discover and Graph share Discover's rails (M107). Graph (board 19): title, one line and a find field on one row, ranked "where to start" cards with a status label, unboxed sections, a legend chip that opens the legend, zoom bottom right, the stat tiles gone. It keeps three panels (owner).
+- Library area bar (M300–M305, M319): tabs with totals, a divider, tool icons (Calendar, Glossary, Guestbook with a waiting count only when notes need approval, Author tools), the tabs that do not fit fold into "More ▾", keys 1 to 6, one sliding pill; on a phone one scrolling row with a faded edge.
+- Press-and-drag nav (M109): hold a tab (260 ms) or move 8 px and the pill lifts as a solid shape and follows the finger; release on a tab to go there, Escape cancels, taps and scrolling are untouched (`hooks/usePillDrag.ts`, `lib/pillDrag.ts`). On the area bar, the Library bar, the sub-tabs and the phone dock.
+- Admin on a phone (board 7, option 1; M25): a "Site" button back to the blog and "+ New"; the search and mode toggle give way. `/admin/assistant` no longer lights the Library tab (`activeTab` matches the roots `/` and `/admin` exactly).
+- Phone footer (board 8, M46): family chips, status, build, Sign in and Top. The newsletter field stays (it is the target of every Subscribe link and the phone header has no Subscribe button).
+- Header at 761–1040px sheds the clock and timer widgets and the Subscribe hint and turns the search into an icon, so nothing runs over the area tabs (the review's overlap detector found it). Graph's head wraps on a phone.
+- Diff checkers: spec for M300 (`parity/refresh/specs.mjs`); the overlap detector now ignores the part of a row that is scrolled out of its own scroll box.
+- Board 20 (an Ask slot in every search): nothing to draw yet. The ⌘K palette already has its Ask scope and the board says the slot stays hidden until the assistant ships.
 ## 2026-12-20 — Reader sweep at 390 / 820 / 1440 / 1512, both themes
 - Wiki outline rows on a phone are 44px touch targets. Overlap findings left as they are: collapsed `:::details` bodies and code rows the detector measures although they are clipped, and the 820px header (areas nav against search and timer), which belongs to the shell lane.
 

@@ -123,7 +123,7 @@ static SETTINGS: [Setting; 9] = [
                 "index_pages": { "type": ["integer", "null"] },
                 "left_rail": { "type": "integer" },
                 "right_rail": { "type": "integer" },
-                "post_rails": { "type": "string", "enum": ["both", "contents-only", "none"] }
+                "post_rails": { "type": "string", "enum": ["both", "contents-only", "right", "none"] }
             })
         },
         required: &[],

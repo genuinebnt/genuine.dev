@@ -26,6 +26,7 @@ import {
 import { ThemePreview } from "../../../../components/appearance/ThemePreview";
 import { Select } from "@/components/ui/Select";
 import { Slider } from "@/components/ui/Slider";
+import { LayoutPreview } from "@/components/admin/settings/LayoutPreview";
 
 const GREEN = { "--c": "var(--grn)" } as CSSProperties;
 
@@ -228,11 +229,16 @@ function PreviewPanel({ family }: { family: string }) {
   );
 }
 
-const WIDTHS: { key: "reading_column" | "index_pages" | "left_rail" | "right_rail"; label: string; help: string }[] = [
+/** The Index pages choices board 17 draws; "Full" runs edge to edge. Any other saved width shows none selected. */
+const INDEX_CHOICES: { value: string; label: string; width: number | null }[] = [
+  { value: "1180", label: "1180", width: 1180 },
+  { value: "1440", label: "1440", width: 1440 },
+  { value: "full", label: "Full", width: null },
+];
+const SLIDERS: { key: "reading_column" | "left_rail" | "right_rail"; label: string; help: string }[] = [
   { key: "reading_column", label: "Reading column", help: `Width of article text. Default ${DEFAULT_SITE_LAYOUT.reading_column} px.` },
-  { key: "index_pages", label: "Index pages", help: "Lists, Home, Discover. Default full width." },
-  { key: "left_rail", label: "Left rail", help: `Side column on the left. Default ${DEFAULT_SITE_LAYOUT.left_rail} px.` },
-  { key: "right_rail", label: "Right rail", help: `Side column on the right. Default ${DEFAULT_SITE_LAYOUT.right_rail} px.` },
+  { key: "left_rail", label: "Left panel", help: `Side column on the left. Default ${DEFAULT_SITE_LAYOUT.left_rail} px.` },
+  { key: "right_rail", label: "Right panel", help: `Side column on the right. Default ${DEFAULT_SITE_LAYOUT.right_rail} px.` },
 ];
 
 const STEP = 20;
@@ -277,6 +283,7 @@ function LayoutPanel() {
     onReset: () => setLayout((prev) => ({ ...prev, [key]: saved[key] })),
   });
 
+  const indexValue = layout.index_pages === null ? "full" : String(layout.index_pages);
   return (
     <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
@@ -285,42 +292,51 @@ function LayoutPanel() {
           reset
         </button>
       </h5>
-      {WIDTHS.map(({ key, label, help }) => {
-        const range = WIDTH_RANGES[key];
-        // Index pages can also run full width: that's one step past the widest cap.
-        const full = key === "index_pages";
-        const max = full ? range.max + STEP : range.max;
-        const value = layout[key] ?? max;
-        const shown = full && layout.index_pages === null ? "full" : `${value} px`;
-        return (
-          <SettingField key={key} id={`width-${key}`} label={label} help={help} wide {...field(key)}>
-            <div className="set-range">
-              <Slider
-                label={label}
-                valueText={shown}
-                min={range.min}
-                max={max}
-                step={STEP}
-                value={value}
-                onChange={(next) => setLayout((prev) => ({ ...prev, [key]: full && next > range.max ? null : next }))}
-              />
-              <span className="num">{shown}</span>
-            </div>
+      <div className="set-lay">
+        <div className="set-lay-f">
+          {SLIDERS.map(({ key, label, help }) => {
+            const range = WIDTH_RANGES[key];
+            return (
+              <SettingField key={key} id={`width-${key}`} label={label} help={help} wide {...field(key)}>
+                <div className="set-range">
+                  <Slider
+                    label={label}
+                    valueText={`${layout[key]} px`}
+                    min={range.min}
+                    max={range.max}
+                    step={STEP}
+                    value={layout[key]}
+                    onChange={(next) => setLayout((prev) => ({ ...prev, [key]: next }))}
+                  />
+                  <span className="num">{layout[key]} px</span>
+                </div>
+              </SettingField>
+            );
+          })}
+          <SettingField id="width-index_pages" label="Index pages" help="Lists, Home, Discover." wide {...field("index_pages")}>
+            <Segmented<string>
+              label="Index pages"
+              value={indexValue}
+              options={INDEX_CHOICES.map(({ value, label }) => ({ value, label }))}
+              onChange={(value) => setLayout((prev) => ({ ...prev, index_pages: INDEX_CHOICES.find((choice) => choice.value === value)!.width }))}
+            />
           </SettingField>
-        );
-      })}
-      <SettingField id="post-rails" label="Rails on post pages" wide {...field("post_rails")}>
-        <Segmented<PostRails>
-          label="Rails on post pages"
-          value={layout.post_rails}
-          options={[
-            { value: "both", label: "Both" },
-            { value: "contents-only", label: "Contents only" },
-            { value: "none", label: "None" },
-          ]}
-          onChange={(post_rails) => setLayout((prev) => ({ ...prev, post_rails }))}
-        />
-      </SettingField>
+          <SettingField id="post-rails" label="Panels on articles" wide {...field("post_rails")}>
+            <Segmented<PostRails>
+              label="Panels on articles"
+              value={layout.post_rails}
+              options={[
+                { value: "both", label: "Both" },
+                { value: "contents-only", label: "Left" },
+                { value: "right", label: "Right" },
+                { value: "none", label: "None" },
+              ]}
+              onChange={(post_rails) => setLayout((prev) => ({ ...prev, post_rails }))}
+            />
+          </SettingField>
+        </div>
+        <LayoutPreview layout={layout} />
+      </div>
     </section>
   );
 }
