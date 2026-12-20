@@ -6,6 +6,7 @@
 //! without overwriting what is already there. It copies content, never database dumps, and never
 //! copies credentials.
 
+pub mod archive;
 pub mod collections;
 pub mod export;
 pub mod format;

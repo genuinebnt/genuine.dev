@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
+import ResetSection from "../../../../components/admin/settings/ResetSection";
 import { HomePreview } from "../../../../components/admin/settings/HomePreview";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
 import { Segmented, Switch } from "../../../../components/admin/settings/controls";
@@ -25,12 +26,13 @@ export default function HomeSettingsPage() {
   const [dragged, setDragged] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
 
-  useEffect(() => {
+  const reload = useCallback(() => {
     void fetchHomeLayout().then((value) => {
       setSaved(value);
       setDraft(value);
     });
   }, []);
+  useEffect(reload, [reload]);
 
   /** The hero stays first, so a row may be moved anywhere but above it. */
   function move(from: number, to: number) {
@@ -140,6 +142,7 @@ export default function HomeSettingsPage() {
           <HomePreview layout={draft} />
         </div>
       </section>
+      <ResetSection section="home" name="Home" onDone={reload} />
     </SettingsFrame>
   );
 }

@@ -586,6 +586,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "sends the stored backup credentials outside",
     ),
     (
+        "POST",
+        "/admin/settings/reset",
+        "puts a whole settings section back to its defaults",
+    ),
+    (
+        "GET",
+        "/admin/backup/download",
+        "a binary archive of the whole site's writing, for the owner's own disk",
+    ),
+    (
         "GET",
         "/admin/backup/import",
         "reads a whole backup repository from outside",

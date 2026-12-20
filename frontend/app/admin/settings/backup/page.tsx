@@ -11,6 +11,7 @@ import { failureReason } from "../../../../lib/admin/client";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import {
   applyBackupImport,
+  downloadExport,
   getBackup,
   previewBackupImport,
   runBackupNow,
@@ -51,6 +52,7 @@ export default function BackupSettingsPage() {
   const [running, setRunning] = useState(false);
   const [report, setReport] = useState<BackupImportReport | null>(null);
   const [importing, setImporting] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const drills = useRestoreDrills();
@@ -72,6 +74,18 @@ export default function BackupSettingsPage() {
       throw err;
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function download() {
+    setDownloading(true);
+    setError(null);
+    try {
+      await downloadExport();
+    } catch (err) {
+      setError(failureReason(err, "couldn't prepare the download"));
+    } finally {
+      setDownloading(false);
     }
   }
 
@@ -234,6 +248,15 @@ export default function BackupSettingsPage() {
         <SettingField id="backup-import" label="Import" help="Previews what the repository has that this database lacks before anything is added.">
           <button className="set-btn" type="button" disabled={!configured} onClick={() => void previewImport()}>
             Import from backup…
+          </button>
+        </SettingField>
+        <SettingField
+          id="backup-download"
+          label="Download everything"
+          help="One zip of what is listed under What is copied, for your own disk. It needs no GitHub repository."
+        >
+          <button className="set-btn" type="button" disabled={downloading} onClick={() => void download()}>
+            {downloading ? "Preparing…" : "Download .zip"}
           </button>
         </SettingField>
       </section>
