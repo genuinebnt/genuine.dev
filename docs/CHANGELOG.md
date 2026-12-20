@@ -4,6 +4,8 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Library on phone gets a search field (owner R40, board 13)
+- Board 13 now draws a 44px search field with typeahead under the chip row (`.mx13-search`), and the phone Library builds it (`LibrarySearch`, the same `Typeahead` and recent searches as the desktop bar). The label is the touch target; the input keeps the board's 24px. Tile spec M52c.
 ## 2026-12-20 — Reader on phone, refresh board 5 (plan M22, M23, M28, M61–M64)
 - Phone reading bar: the label names the section the reader is in with its place in the outline ("☰ Why not Rc<RefCell> · 3/8"); a tap opens the contents. The header (phone and desktop reading pages) slides away in 180 ms on scrolling down and returns on the first scroll up; the 2px progress line stays (`useChromeAway`, `html[data-chrome="away"]`, M63, M69).
 - Nothing floats over the text on a phone: the reading pill is not drawn, its tools (Reading settings, highlights, Listen, companion, copy link) are 44px rows in the contents sheet, and the panels they open are bottom sheets. The contents sheet is redrawn to the board (opaque panel, 36×4 grab bar, minutes left, dot rows, A−/A/A+/Zen) and opens with the reader's section in view.

@@ -317,7 +317,7 @@ Assistant and editor:
 - **M14. Library, Analytics, Graph parity with Mobile2.**
 - **M25. Way back to the site on phone (R8).** Canvas 7.
 - **M52. Library on phone (A-4).**
-  - A chip row ("All 57 · Drafts 6 · Scheduled 2"), the "This week" card, then the rows.
+  - A chip row ("All 57 · Drafts 6 · Scheduled 2"), a search field with typeahead under it (owner R40, 2026-12-20: "add"), the "This week" card, then the rows.
   - No 60vh rail, which also removes the scroll trap.
   - Board 13.
 
