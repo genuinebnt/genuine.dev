@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Refresh lane F, part 14: Media settings (board 27, M212; ADR-152)
+- Settings → Media: widest original kept (1600 / 2400 / 3200 / as uploaded), quality of the WebP and AVIF copies, remove location data from JPEGs, and require alt text (the editor's missing-alt check becomes an error). Applies to new uploads. `GET/PUT /api/admin/media-settings`, tracked in Settings history, Reset panel. The media library records the stored size.
+
 ## 2026-12-20 — Refresh lane F, part 13: Search settings (board 27, M210; ADR-151)
 - Settings → Search: switch Posts, Wiki or TIL out of reader search and ⌘K, add synonyms ("pg" also finds "postgres"), and pin a published page to the top for an exact query. `GET/PUT /api/admin/search-settings`, tracked in Settings history, Reset panel. Pages are always searched.
 

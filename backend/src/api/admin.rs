@@ -12,6 +12,7 @@ use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::api::featured;
 use crate::api::series::SeriesPlacementOut;
+use crate::api::site_blob;
 use crate::app::content_ordering::{ReorderBook, ReorderBookInput};
 use crate::app::document_use_cases::{
     DuplicateDocument, SaveDocument, SaveDocumentInput, SeriesInput,
@@ -19,6 +20,7 @@ use crate::app::document_use_cases::{
 use crate::app::ports::{
     CommentRepository, ContentRepository, MediaRepository, RevisionRepository, StorageBackend,
 };
+use crate::domain::media_settings::MediaSettings;
 use crate::domain::{Document, RevisionAuthor, RevisionName};
 use crate::error::AppError;
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
@@ -526,6 +528,7 @@ pub struct UploadOut {
 pub async fn upload(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(site_settings): State<SharedSiteSettingsRepo>,
     mut multipart: Multipart,
 ) -> Result<Json<UploadOut>, ApiError> {
     let field = multipart
@@ -554,13 +557,13 @@ pub async fn upload(
         .ok_or_else(|| ApiError::BadRequest("unsupported image type".to_owned()))?;
 
     let storage = LocalDiskStorage::new(crate::config::upload_dir());
-    let url = store_upload(&storage, &data, extension).await?;
+    let (url, stored_bytes) = store_upload(&storage, &site_settings, &data, extension).await?;
     PgMediaRepository::new(pool)
         .insert(
             &url,
             &original_name,
             &format!("image/{extension}"),
-            data.len() as i64,
+            stored_bytes as i64,
         )
         .await?;
     Ok(Json(UploadOut { url }))
@@ -570,16 +573,21 @@ pub async fn upload(
 /// name carries its dimensions (see `render::uploads`) so rendered `<img>`s need no lookup.
 async fn store_upload(
     storage: &LocalDiskStorage,
+    site_settings: &SharedSiteSettingsRepo,
     data: &[u8],
     extension: &'static str,
-) -> Result<String, AppError> {
+) -> Result<(String, usize), AppError> {
     if !images::is_processable(extension) {
-        return storage.put(data, extension).await;
+        return Ok((storage.put(data, extension).await?, data.len()));
     }
     let owned = data.to_vec();
-    let processed = tokio::task::spawn_blocking(move || images::process(&owned))
+    let settings = site_blob::load::<MediaSettings>(site_settings)
         .await
-        .map_err(|_| AppError::Validation("image processing was interrupted".to_owned()))??;
+        .unwrap_or_default();
+    let processed =
+        tokio::task::spawn_blocking(move || images::process(&owned, extension, &settings))
+            .await
+            .map_err(|_| AppError::Validation("image processing was interrupted".to_owned()))??;
     let id = Uuid::now_v7().to_string();
     let original = UploadImage {
         id: &id,
@@ -594,7 +602,11 @@ async fn store_upload(
     storage
         .put_as(&original.placeholder_file_name(), &processed.placeholder)
         .await?;
-    storage.put_as(&original.file_name(), data).await
+    let stored = processed.original.as_deref().unwrap_or(data);
+    Ok((
+        storage.put_as(&original.file_name(), stored).await?,
+        stored.len(),
+    ))
 }
 
 /// The client controls this string, so keep only the file's own name and cap it.

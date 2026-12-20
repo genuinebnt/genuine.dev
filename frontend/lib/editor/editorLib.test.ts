@@ -93,6 +93,13 @@ describe("runChecks", () => {
     rendered: { html: "", reading_min: 1, diagnostics: [], directives: [], links: [] },
   };
 
+  it("warns about an image without alt text, and makes it an error when the owner requires alt text", () => {
+    const doc = testDoc([p({ type: "image", attrs: { src: "/uploads/aba.png", alt: "" } })]);
+    const severityOf = (input: CheckInput) => runChecks(input).find((check) => check.id.startsWith("alt-"))?.severity;
+    expect(severityOf({ ...base, doc })).toBe("warning");
+    expect(severityOf({ ...base, doc, altRequired: true })).toBe("error");
+  });
+
   it("notes a word typed twice, and a post that reads at a very high grade, but stays quiet on a short note", () => {
     const repeated = runChecks({ ...base, doc: testDoc([p(text("It flushes the the log before commit."))]) });
     expect(repeated.map((check) => check.id.split("-")[0])).toContain("repeat");
