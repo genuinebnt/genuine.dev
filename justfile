@@ -78,14 +78,31 @@ frontend-clean:
 
 # ── quality ───────────────────────────────────────────────────────────────────
 
-# Everything CI checks before a push, minus the parity browser run and the Docker-backed sandbox tests
+# Everything CI checks before a push, minus the parity browser run and the Docker-backed sandbox tests.
+# The backend and frontend halves run side by side, as they do in CI; their output interleaves.
 ci-local:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    just ci-local-backend & backend=$!
+    just ci-local-frontend & frontend=$!
+    wait "$backend"; backend_status=$?
+    wait "$frontend"; frontend_status=$?
+    exit $(( backend_status || frontend_status ))
+
+ci-local-backend: db-up
     python3 scripts/check-migrations.py origin/master
     cargo fmt --manifest-path backend/Cargo.toml --all -- --check
     cargo clippy --manifest-path backend/Cargo.toml --workspace --all-targets --locked -- -D warnings
     cargo clippy --manifest-path backend/Cargo.toml --locked -p genuine-render-wasm --target wasm32-unknown-unknown -- -D warnings
-    cargo test --manifest-path backend/Cargo.toml --workspace --locked
+    just test-backend
+
+ci-local-frontend:
     cd frontend && npm run lint && npm run typecheck && npm test && npm run parity:legacy && npm run build
+
+# Backend tests against the dev Postgres: every integration test clones its own database from a migrated
+# template there, so no test run starts a container of its own.
+test-backend: db-up
+    cd backend && TEST_DATABASE_SERVER_URL=postgres://folio:folio@localhost:5432 cargo test --workspace --locked
 
 # Unit tests for frontend lib (Vitest)
 test-frontend:

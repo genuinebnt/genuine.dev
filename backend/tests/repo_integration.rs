@@ -3,12 +3,9 @@
 //! domain/render unit fakes the rest of the suite uses. Needs a local Docker
 //! daemon; fails fast with a clear error if one isn't reachable.
 //!
-//! One container serves the whole run: migrations run once into a template
-//! database, and every test gets its own database cloned from it
-//! (`create database … template`, near-instant). Tests stay fully isolated
-//! without paying a container start and a full migration run each.
+//! The database setup (one server, a migrated template, a clone per test) is in `support`.
 
-use std::sync::OnceLock;
+mod support;
 
 use genuine_dev::app::ports::{
     CommentRepository, ContentRepository, DocumentAdjacencyRepository, DocumentIndexRepository,
@@ -27,113 +24,9 @@ use genuine_dev::infra::repo::{
 use genuine_dev::infra::series::{PartVisibility, PgSeriesRepository};
 use genuine_dev::infra::topics::PgTagRepository;
 use render::WikiLinkRef;
-use sqlx::{Connection, PgConnection, PgPool};
-use testcontainers::core::wait::LogWaitStrategy;
-use testcontainers::core::{IntoContainerPort, WaitFor};
-use testcontainers::runners::AsyncRunner;
-use testcontainers::{ContainerAsync, GenericImage, ImageExt};
+use sqlx::PgPool;
+use support::fresh_database;
 use uuid::Uuid;
-
-/// Must match the literal in `start_and_migrate_template`.
-const TEMPLATE_DATABASE: &str = "folio_template";
-
-/// The running container and the server URL (no database path) tests connect through.
-struct SharedPostgres {
-    server_url: String,
-    // Held only to keep the container (and the runtime its client lives on) alive
-    // for the whole test binary; the testcontainers reaper removes it on exit.
-    _container: ContainerAsync<GenericImage>,
-    _runtime: tokio::runtime::Runtime,
-}
-
-/// The dev stack runs on `pgvector/pgvector` (see `docker-compose`/README),
-/// and migration `0013_pgvector.sql` does `create extension vector` — a plain
-/// `postgres` image would fail that migration, so the test container has to
-/// match it.
-fn shared_postgres() -> &'static SharedPostgres {
-    static SHARED: OnceLock<SharedPostgres> = OnceLock::new();
-    SHARED.get_or_init(|| {
-        // Each `#[tokio::test]` has its own runtime, and blocking inside one is not
-        // allowed, so the one-time setup gets a thread and a runtime of its own.
-        std::thread::spawn(|| {
-            let runtime = tokio::runtime::Runtime::new().expect("test setup runtime");
-            let (container, server_url) = runtime.block_on(start_and_migrate_template());
-            SharedPostgres {
-                server_url,
-                _container: container,
-                _runtime: runtime,
-            }
-        })
-        .join()
-        .expect("shared Postgres setup")
-    })
-}
-
-async fn start_and_migrate_template() -> (ContainerAsync<GenericImage>, String) {
-    let container = GenericImage::new("pgvector/pgvector", "pg17")
-        .with_wait_for(WaitFor::Log(
-            // The official postgres entrypoint logs this once for the bootstrap
-            // instance used to run init scripts, then again after it restarts
-            // into normal serving mode — and it lands on stderr, not stdout, so
-            // this has to check both rather than `LogWaitStrategy::stdout`.
-            LogWaitStrategy::stdout_or_stderr("database system is ready to accept connections")
-                .with_times(2),
-        ))
-        .with_exposed_port(5432.tcp())
-        .with_env_var("POSTGRES_USER", "postgres")
-        .with_env_var("POSTGRES_PASSWORD", "postgres")
-        .with_env_var("POSTGRES_DB", "postgres")
-        .start()
-        .await
-        .expect("start pgvector container — is Docker running?");
-
-    let port = container
-        .get_host_port_ipv4(5432)
-        .await
-        .expect("mapped Postgres port");
-    let server_url = format!("postgres://postgres:postgres@127.0.0.1:{port}");
-
-    let mut admin = PgConnection::connect(&format!("{server_url}/postgres"))
-        .await
-        .expect("connect to test container");
-    sqlx::query("create database folio_template")
-        .execute(&mut admin)
-        .await
-        .expect("create template database");
-
-    // A template can't be cloned while anything is connected to it, so this pool
-    // is closed before any test runs.
-    let template = PgPool::connect(&format!("{server_url}/{TEMPLATE_DATABASE}"))
-        .await
-        .expect("connect to template database");
-    sqlx::migrate!("./migrations")
-        .run(&template)
-        .await
-        .expect("run migrations into the template database");
-    template.close().await;
-
-    (container, server_url)
-}
-
-/// A fresh, fully migrated database for one test.
-async fn fresh_database() -> PgPool {
-    let server_url = &shared_postgres().server_url;
-    let name = format!("test_{}", Uuid::now_v7().simple());
-    let mut admin = PgConnection::connect(&format!("{server_url}/postgres"))
-        .await
-        .expect("connect to test container");
-    // The name is built from a UUID only, so splicing it into the statement is safe;
-    // identifiers can't be bind parameters.
-    sqlx::query(sqlx::AssertSqlSafe(format!(
-        "create database {name} template {TEMPLATE_DATABASE}"
-    )))
-    .execute(&mut admin)
-    .await
-    .expect("clone the template database");
-    PgPool::connect(&format!("{server_url}/{name}"))
-        .await
-        .expect("connect to the test database")
-}
 
 fn slug(s: &str) -> Slug {
     Slug::parse(s).expect("valid test slug")

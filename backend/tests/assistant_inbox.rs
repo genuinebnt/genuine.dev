@@ -47,7 +47,7 @@ fn asks(call: &str, tool: &str) -> Event {
 
 #[tokio::test]
 async fn a_change_waits_in_the_inbox_until_it_is_answered_and_only_while_its_run_goes_on() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let (open, answered, over) = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
     log(
         &pool,

@@ -30,7 +30,7 @@ fn bodies(memories: &[memory::Memory]) -> Vec<&str> {
 
 #[tokio::test]
 async fn the_same_words_are_not_kept_twice_and_a_bad_memory_is_refused() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let first = keep(&pool, "Prefers short posts").await;
 
     let again = memory::keep(&pool, "  prefers   SHORT posts ", false, None)
@@ -51,7 +51,7 @@ async fn the_same_words_are_not_kept_twice_and_a_bad_memory_is_refused() {
 
 #[tokio::test]
 async fn a_rejected_or_trashed_memory_is_never_recalled() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let kept = keep(&pool, "Keeps tags lowercase").await;
     let rejected = keep(&pool, "Rejected note about tags").await;
     let trashed = keep(&pool, "Trashed note about tags").await;
@@ -84,7 +84,7 @@ async fn a_rejected_or_trashed_memory_is_never_recalled() {
 
 #[tokio::test]
 async fn scope_never_leaks_between_documents() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     keep(&pool, "A global preference").await;
     for (slug, body) in [("post-a", "Only for post A"), ("post-b", "Only for post B")] {
         sqlx::query("insert into agent_memories (id, body, scope, scope_ref) values ($1, $2, 'document', $3)")
@@ -111,7 +111,7 @@ async fn scope_never_leaks_between_documents() {
 
 #[tokio::test]
 async fn with_many_memories_recall_brings_the_always_on_ones_and_the_matching_ones_only() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     memory::keep(&pool, "Always answer in British English", true, None)
         .await
         .expect("db")
@@ -142,7 +142,7 @@ async fn with_many_memories_recall_brings_the_always_on_ones_and_the_matching_on
 
 #[tokio::test]
 async fn recalling_counts_a_use_and_the_budget_caps_what_is_shown() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let id = keep(&pool, "Prefers short posts").await;
     memory::recall(&pool, "q", &[]).await.expect("recall");
 
@@ -165,7 +165,7 @@ async fn recalling_counts_a_use_and_the_budget_caps_what_is_shown() {
 
 #[tokio::test]
 async fn trash_hides_a_memory_from_the_list_until_it_is_restored_and_an_edit_is_checked() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let id = keep(&pool, "Prefers short posts").await;
 
     memory::update(
@@ -232,7 +232,7 @@ async fn trash_hides_a_memory_from_the_list_until_it_is_restored_and_an_edit_is_
 
 #[tokio::test]
 async fn the_remember_tool_keeps_the_note_once_even_when_called_twice() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let tools = memory_pack::tools(&pool).expect("tools");
     let context = || {
         ToolContext::detached(

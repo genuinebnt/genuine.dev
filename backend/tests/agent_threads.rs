@@ -24,7 +24,7 @@ async fn turn(pool: &PgPool, thread: Uuid, prompt: &str, answer: &str, ending: E
 
 #[tokio::test]
 async fn a_thread_remembers_only_finished_turns_oldest_first() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let thread = threads::create(&pool, "Queues").await.expect("create");
     turn(&pool, thread, "first?", "first answer", Ending::Finished).await;
     turn(&pool, thread, "stopped?", "half an ans", Ending::Stopped).await;
@@ -43,7 +43,7 @@ async fn a_thread_remembers_only_finished_turns_oldest_first() {
 
 #[tokio::test]
 async fn a_follow_up_is_shown_what_the_tools_found_in_the_turn_before() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let thread = threads::create(&pool, "Findings").await.expect("create");
     let run = Uuid::now_v7();
     threads::begin_turn(&pool, thread, run, "which posts mention WAL?")
@@ -65,7 +65,7 @@ async fn a_follow_up_is_shown_what_the_tools_found_in_the_turn_before() {
 
 #[tokio::test]
 async fn a_turn_still_running_shows_no_answer_yet() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let thread = threads::create(&pool, "Live").await.expect("create");
     threads::begin_turn(&pool, thread, Uuid::now_v7(), "going?")
         .await
@@ -83,7 +83,7 @@ async fn a_turn_still_running_shows_no_answer_yet() {
 
 #[tokio::test]
 async fn search_finds_words_in_title_question_or_answer_and_takes_wildcards_literally() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let a = threads::create(&pool, "Lock-free queues").await.expect("a");
     let b = threads::create(&pool, "Cover ideas").await.expect("b");
     turn(
@@ -133,7 +133,7 @@ async fn search_finds_words_in_title_question_or_answer_and_takes_wildcards_lite
 
 #[tokio::test]
 async fn pinned_threads_come_first_and_archived_ones_leave_the_list_until_restored() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let old = threads::create(&pool, "old").await.expect("old");
     let new = threads::create(&pool, "new").await.expect("new");
     turn(&pool, new, "q", "a", Ending::Finished).await;
@@ -199,7 +199,7 @@ async fn pinned_threads_come_first_and_archived_ones_leave_the_list_until_restor
 
 #[tokio::test]
 async fn updating_a_thread_that_does_not_exist_says_so() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
 
     let found = threads::update(
         &pool,

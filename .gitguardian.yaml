@@ -1,0 +1,8 @@
+version: 2
+
+secret:
+  ignored_matches:
+    # The login of the disposable Postgres that the tests and CI start (a service container or a throwaway
+    # container, gone when the run ends); it protects nothing.
+    - name: Throwaway test database password
+      match: postgres
