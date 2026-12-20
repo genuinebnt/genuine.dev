@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: site settings and the writing checker (tier T2)
+- Why: AGENT-PLAN §60 batch 2 / P4, the preference tools. Each one is behind the Allow card and Undo puts the setting back.
+- `settings.set_theme`, `set_fonts`, `set_layout`, `set_navigation`, `set_profile`, `set_featured`, `set_topic` and `set_writing_goal` (`infra/agent/settings_pack.rs`): a table of settings, one recipe. The tool reads the value as the site serves it, lays only the fields sent over it (objects merge, a field the setting does not have is refused, not dropped), checks the result with the setting's own validation before the Allow card, writes the whole value through the setting's route, and journals the whole value before and after. A topic is found by its key and changed or added.
+- `grammar.add_word`, `grammar.remove_word`, `grammar.set_rule` (`infra/agent/grammar_pack.rs`), journaled as the state of that one word or rule.
+- The admin audience may now be given tier T2 tools (the assistant's `tier_ceiling` is T2); guests stay at T0. Two new contracts, `settings` and `grammar`.
+- Undo refuses a setting the owner changed by hand since. Two Postgres-backed tests with in-memory routes, frontend wording for the Allow card and the What changed list, and three live Gemini runs (writing goal, code font, dictionary word: Allow, Undo, Redo).
+- Not built: saved views, calendar slots, a per-day cap on T2 cards, the "turn on and tell me" setting.
+
 ## 2026-12-20 — Assistant: copy a document, draft from an idea, series from a template
 - Why: AGENT-PLAN §60 batch 2, the T1 writes that create drafts. Nothing is published.
 - `docs.duplicate`, `ideas.make_draft` and `series.from_template` (`infra/agent/drafts_pack.rs`), each behind the Allow card and journaled with what the draft held when made. Undo removes the drafts only while every one is exactly as made (a draft the owner wrote in is kept and nothing at all is removed), and a template series only while it holds exactly those drafts; undoing an idea's draft puts the idea back on the lane. Redo makes them again.

@@ -115,6 +115,25 @@ describe("changesOf", () => {
     ]);
   });
 
+  it("describes a setting change by the fields it touched, and a topic by its name", () => {
+    const base = row("a", null, "", "");
+    const theme = { ...base, tool: "settings.set_theme", target_id: "theme", before: { setting: { theme: "genuine", accent_words: true } }, after: { setting: { theme: "nord", accent_words: false } } };
+    const goal = { ...base, id: "b", tool: "settings.set_writing_goal", target_id: "writing_goal", before: { setting: { posts_per_month: 4 } }, after: { setting: { posts_per_month: 6 } } };
+    const topic = { ...base, id: "c", tool: "settings.set_topic", target_id: "topics", before: { setting: [{ key: "rust", label: "Rust" }] }, after: { setting: [{ key: "rust", label: "Rust" }, { key: "db", label: "Databases" }] } };
+    expect(changesOf([theme, goal, topic]).map((change) => change.label)).toEqual([
+      "Changed the theme (theme, accent words)",
+      "Changed the writing goal (posts per month)",
+      "Added the topic “Databases”",
+    ]);
+  });
+
+  it("describes a dictionary word and a checker rule", () => {
+    const base = row("a", null, "", "");
+    const word = { ...base, tool: "grammar.add_word", target_id: "Kubernetes", before: { grammar: { word: "Kubernetes", on: false } }, after: { grammar: { word: "Kubernetes", on: true } } };
+    const rule = { ...base, id: "b", tool: "grammar.set_rule", target_id: "SpellCheck", before: { grammar: { rule: "SpellCheck", on: true } }, after: { grammar: { rule: "SpellCheck", on: false } } };
+    expect(changesOf([word, rule]).map((change) => change.label)).toEqual(["Added “Kubernetes” to the dictionary", "Turned the checker rule SpellCheck off"]);
+  });
+
   it("describes the drafts a tool made", () => {
     const base = row("a", null, "", "");
     const made = (count: number, again = {}) => ({ drafts: { made: Array.from({ length: count }, (_, index) => ({ slug: `d${index}`, title: "t" })), again } });

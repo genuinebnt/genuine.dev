@@ -313,6 +313,32 @@ await step("assistant page: set a social card, Allow, Undo, Redo", async () => {
     present: async () => (await ownerGet(`/api/admin/docs/${POST_SLUG}`)).metadata?.social?.quote === quote,
   });
 });
+await step("assistant page: change the writing goal, Allow, Undo, Redo", async () => {
+  const goal = async () => (await ownerGet("/api/admin/writing/goal")).posts_per_month;
+  const target = (await goal()) === 7 ? 8 : 7;
+  await allowThenUndo({
+    ask: `Set my writing goal to ${target} posts a month. Use settings.set_writing_goal.`,
+    allowName: "Save the change",
+    present: async () => (await goal()) === target,
+  });
+});
+await step("assistant page: change the code font, Allow, Undo, Redo", async () => {
+  const font = async () => (await (await fetch(`${API}/api/fonts`)).json()).code_font;
+  const target = (await font()) === "jetbrains-mono" ? "fira-code" : "jetbrains-mono";
+  await allowThenUndo({
+    ask: `Change the site's code font to ${target}. Use settings.set_fonts and send only the code font.`,
+    allowName: "Save the change",
+    present: async () => (await font()) === target,
+  });
+});
+await step("assistant page: add a word to the dictionary, Allow, Undo, Redo", async () => {
+  const word = `Zorblax${Date.now() % 100000}`;
+  await allowThenUndo({
+    ask: `Add the word ${word} to my spelling dictionary. Use grammar.add_word.`,
+    allowName: "Add the word",
+    present: async () => ((await ownerGet("/api/admin/grammar/settings")).words ?? []).includes(word),
+  });
+});
 await step("assistant page: open a review link, Allow, Undo, Redo", async () => {
   const open = async () => ((await ownerGet(`/api/admin/docs/${SLUG}/review-links`)) ?? []).filter((link) => link.state === "open").length;
   const before = await open();
