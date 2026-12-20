@@ -6,6 +6,7 @@ import { DEFAULT_FONT_SETTINGS, type FontSettings } from "./fonts";
 import { DEFAULT_SITE_READING, type SiteReading } from "./siteReading";
 import { DEFAULT_HOME_LAYOUT, type HomeLayout } from "./homeLayout";
 import { DEFAULT_ANALYTICS_RULES, type AnalyticsRules } from "./analyticsRules";
+import { DEFAULT_FEED_SETTINGS, type FeedSettings } from "./feedSettings";
 
 /**
  * Fetches a public (unauthenticated) endpoint, falling back to `fallback` on any
@@ -71,4 +72,12 @@ export const fetchAnalyticsRules = (): Promise<AnalyticsRules> => publicGet("/ap
 /** Admin save. */
 export async function saveAnalyticsRules(rules: AnalyticsRules): Promise<void> {
   await authed("/api/admin/analytics-rules", { method: "PUT", body: JSON.stringify(rules) });
+}
+
+/** What the feeds carry and whether topic and series feeds exist. Server-read, so pages only link feeds that exist. */
+export const fetchFeedSettings = (): Promise<FeedSettings> => publicGet("/api/feed-settings", DEFAULT_FEED_SETTINGS);
+
+/** Admin save. */
+export async function saveFeedSettings(settings: FeedSettings): Promise<void> {
+  await authed("/api/admin/feed-settings", { method: "PUT", body: JSON.stringify(settings) });
 }

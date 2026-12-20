@@ -14,4 +14,9 @@ describe("feedRows", () => {
     const rows = feedRows([topic("rust"), topic("empty")], [post("rust")], [series("lock-free", 3), series("planned", 0)]);
     expect(rows.map((r) => r.path)).toEqual(["/feed.xml", "/til.xml", "/changelog.xml", "/topics/rust.xml", "/series/lock-free.xml"]);
   });
+
+  it("lists only the site-wide feeds while the owner has topic and series feeds off", () => {
+    const rows = feedRows([topic("rust")], [post("rust")], [series("lock-free", 3)], false);
+    expect(rows.map((r) => r.path)).toEqual(["/feed.xml", "/til.xml", "/changelog.xml"]);
+  });
 });
