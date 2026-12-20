@@ -84,6 +84,12 @@ describe("tabs", () => {
     expect(activeTab(tabsFor("home", null), "/writing")).toBeUndefined();
   });
 
+  it("lights no Library tab on an admin page that has none of its own", () => {
+    const tabs = tabsFor("library", null);
+    expect(activeTab(tabs, "/admin")?.label).toBe("Everything");
+    expect(activeTab(tabs, "/admin/assistant")).toBeUndefined();
+  });
+
   it("makes the first in-page tab current on the page its anchors live on", () => {
     expect(activeTab(tabsFor("home", null), "/")?.label).toBe("Featured");
   });

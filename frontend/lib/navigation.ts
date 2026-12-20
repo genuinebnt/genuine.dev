@@ -218,13 +218,16 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
 }
 
 /**
- * The tab a route sits under: the longest tab path that prefixes it ("/" only matches itself).
+ * The tab a route sits under: the longest tab path that prefixes it ("/" and "/admin" only match themselves).
  * Tabs that jump within one page (`/#latest`) share its path; the first of them is current.
  */
 export function activeTab(tabs: HeaderTab[], pathname: string): HeaderTab | undefined {
   const pathOf = (tab: HeaderTab) => tab.href.split("#")[0];
+  // The roots ("/" and the Library's "/admin") are the first tab of their area, not a prefix of every page under them,
+  // so a page with no tab of its own (the assistant) lights none.
+  const isRoot = (path: string) => path === "/" || path === ADMIN_PREFIX;
   return tabs
-    .filter((t) => (pathOf(t) === "/" ? pathname === "/" : matches(pathname, pathOf(t))))
+    .filter((t) => (isRoot(pathOf(t)) ? pathname === pathOf(t) : matches(pathname, pathOf(t))))
     .sort((a, b) => pathOf(b).length - pathOf(a).length)[0];
 }
 

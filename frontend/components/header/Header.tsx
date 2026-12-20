@@ -373,10 +373,11 @@ export default function Header() {
                   </span>
                 )}
                 <span className="hd-vsep" />
-                <Link className="hd-ib" href="/" data-tip="View the site" aria-label="View the site">
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M9 2.5h4.5V7M13.5 2.5 7 9M11.5 9.5v3.5a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V5a.5.5 0 0 1 .5-.5h3.5" />
+                <Link className="hd-ib hd-site" href="/" data-tip="View the site" aria-label="View the site">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                    <path d="M9.5 2.5h4v4M13.5 2.5 7 9M11.5 9.5v4h-9v-9h4" />
                   </svg>
+                  <span>Site</span>
                 </Link>
                 <Tip label={modeTitle} hint="theme">
                   <button className="hd-ib" type="button" onClick={toggleMode}>
@@ -389,7 +390,8 @@ export default function Header() {
                   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
                     <path d="M8 3v10M3 8h10" />
                   </svg>
-                  New post<small>N</small>
+                  New<span className="hd-long"> post</span>
+                  <small>N</small>
                 </Link>
                 <span className="k-av" role="img" data-initials={ADMIN_INITIALS} data-tip="Signed in as admin" aria-label="Signed in as admin" />
               </>
