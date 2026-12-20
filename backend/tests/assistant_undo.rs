@@ -3005,7 +3005,7 @@ impl AdminDispatch for Outside {
 
 #[tokio::test]
 async fn an_operation_is_journaled_with_what_happened_and_undo_says_why_it_cannot_be_taken_back() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let outside = Arc::new(Outside {
         sent: Mutex::new(Vec::new()),
     });
