@@ -1,0 +1,215 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import { useEditorState } from "@tiptap/react";
+import { aiSuggestion, type DiffLayout, type Rewrite } from "./extensions/aiSuggestion";
+import { AI_ACTIONS } from "./FormatStrip";
+import { tweakRewrite } from "./aiTasks";
+import type { DiffOp } from "../../lib/editor/wordDiff";
+import { wordDelta } from "../../lib/editor/wordDiff";
+import type { EditorSession } from "./useEditorSession";
+
+const LAYOUT_KEY = "ed-diff-layout";
+
+/** The author's choice of how a proposal is shown, kept across sessions. */
+function storedLayout(): DiffLayout {
+  try {
+    return localStorage.getItem(LAYOUT_KEY) === "side" ? "side" : "inline";
+  } catch {
+    return "inline";
+  }
+}
+
+/** The words of one side of a diff: kept words plain, and the side's own changes marked. */
+function Side({ ops, show }: { ops: DiffOp[]; show: "del" | "ins" }) {
+  return (
+    <span>
+      {ops.map((op, index) =>
+        op.op === "keep" ? op.text : op.op === show ? <span key={index} className={show === "del" ? "ai-del" : "ai-ins"}>{op.text}</span> : null,
+      )}
+    </span>
+  );
+}
+
+/**
+ * One card per proposed block, rendered into the empty slot the editor leaves right after that block (Agent
+ * board, "Editor · block diff"): Accept, Reject and Tweak for the block, the diff beside it in side-by-side
+ * mode, an "out of date" mark when the block was edited since, and Accept all / Reject all once there are
+ * several. Nothing reaches the draft until Accept.
+ */
+export function RewriteCards({ session }: { session: EditorSession }) {
+  const { editor } = session;
+  const state = useEditorState({ editor, selector: ({ editor: e }) => (e ? aiSuggestion(e.state) : null) });
+  const [slots, setSlots] = useState<Record<string, HTMLElement>>({});
+  const rewrites = state?.rewrites;
+  const layout = state?.layout ?? "inline";
+
+  useEffect(() => {
+    editor?.commands.setDiffLayout(storedLayout());
+  }, [editor]);
+
+  // The slots are widgets the editor adds when it draws a proposal; find them once it has.
+  useLayoutEffect(() => {
+    if (!editor || !rewrites) return;
+    const found: Record<string, HTMLElement> = {};
+    for (const slot of editor.view.dom.querySelectorAll<HTMLElement>("[data-ai-part]")) found[slot.dataset.aiPart ?? ""] = slot;
+    setSlots((current) => {
+      const same = Object.keys(found).length === Object.keys(current).length && Object.entries(found).every(([id, slot]) => current[id] === slot);
+      return same ? current : found;
+    });
+  }, [editor, rewrites]);
+
+  if (!editor || !rewrites || rewrites.length === 0) return null;
+  const choose = (next: DiffLayout) => {
+    try {
+      localStorage.setItem(LAYOUT_KEY, next);
+    } catch {
+      // The choice still applies for this session.
+    }
+    editor.commands.setDiffLayout(next);
+  };
+
+  return (
+    <>
+      {rewrites.map((rewrite, index) => {
+        const slot = slots[rewrite.id];
+        if (!slot) return null;
+        return createPortal(
+          <PartCard
+            key={rewrite.id}
+            session={session}
+            rewrite={rewrite}
+            position={rewrites.length > 1 ? { index: index + 1, of: rewrites.length } : null}
+            layout={layout}
+            onLayout={index === 0 ? choose : null}
+            summary={index === rewrites.length - 1 && rewrites.length > 1}
+            count={rewrites.length}
+          />,
+          slot,
+          rewrite.id,
+        );
+      })}
+    </>
+  );
+}
+
+function PartCard({
+  session,
+  rewrite,
+  position,
+  layout,
+  onLayout,
+  summary,
+  count,
+}: {
+  session: EditorSession;
+  rewrite: Rewrite;
+  position: { index: number; of: number } | null;
+  layout: DiffLayout;
+  /** Given to the first card only: the Inline / Side by side switch sits above it. */
+  onLayout: ((layout: DiffLayout) => void) | null;
+  /** True on the last card of several: the Accept all row sits under it. */
+  summary: boolean;
+  count: number;
+}) {
+  const { editor, aiModel } = session;
+  const [busy, setBusy] = useState(false);
+  const [tweak, setTweak] = useState("");
+  const delta = wordDelta(rewrite.ops);
+  const tweakable = AI_ACTIONS.some((action) => action === rewrite.kind);
+
+  if (!editor) return null;
+  const doTweak = () => {
+    const asked = tweak.trim();
+    if (!asked || busy) return;
+    setBusy(true);
+    setTweak("");
+    tweakRewrite(session, rewrite, asked)
+      .catch(session.aiFailed)
+      .finally(() => setBusy(false));
+  };
+  const takeAll = () => {
+    // Last block first, so taking one never moves the range of the next.
+    for (const part of [...(editor.state ? aiSuggestion(editor.state).rewrites : [])].reverse()) editor.commands.acceptRewrite(part.id);
+  };
+
+  return (
+    <div className="ag-bk">
+      {onLayout && (
+        <div className="k-seg" role="group" aria-label="How a proposal is shown">
+          {(["inline", "side"] as const).map((option) => (
+            <button key={option} type="button" className={layout === option ? "on" : undefined} aria-pressed={layout === option} onClick={() => onLayout(option)}>
+              {option === "inline" ? "Inline" : "Side by side"}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="hd">
+        <span className="tp" style={{ "--c": "var(--vio)" } as CSSProperties}>
+          {rewrite.kind.toLowerCase()}
+        </span>
+        <b>{position ? `Block ${position.index} of ${position.of}` : "Selection"}</b>
+        <span className="sp" />
+        {aiModel && <span className="cap">{aiModel}</span>}
+        <span>{delta === 0 ? "same length" : `${delta < 0 ? "−" : "+"}${Math.abs(delta)} words`}</span>
+      </div>
+      {layout === "side" && (
+        <div className="ag-df">
+          <div>
+            <span className="lb">Now</span>
+            <Side ops={rewrite.ops} show="del" />
+          </div>
+          <div>
+            <span className="lb">Proposed</span>
+            <Side ops={rewrite.ops} show="ins" />
+          </div>
+        </div>
+      )}
+      <div className="k-ai-acts ag-tw">
+        <button type="button" className="go" onClick={() => editor.chain().focus().acceptRewrite(rewrite.id).run()}>
+          Accept <kbd>⌘↵</kbd>
+        </button>
+        <button type="button" onClick={() => editor.chain().focus().rejectRewrite(rewrite.id).run()}>
+          Reject <kbd>esc</kbd>
+        </button>
+        {tweakable && (
+          <>
+            <input
+                            value={tweak}
+              disabled={busy}
+              onChange={(event) => setTweak(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  doTweak();
+                }
+              }}
+              placeholder="Tweak this block: shorter, plainer, add an example"
+              aria-label="Tweak this block"
+            />
+            <button type="button" disabled={busy || !tweak.trim()} onClick={doTweak}>
+              {busy ? "Asking…" : "Tweak"}
+            </button>
+          </>
+        )}
+        {rewrite.stale && (
+          <span className="tp" style={{ "--c": "var(--warn)" } as CSSProperties}>
+            you edited this block
+          </span>
+        )}
+      </div>
+      {summary && (
+        <div className="k-ai-acts ag-tw">
+          <button type="button" className="go" onClick={takeAll}>
+            Accept all {count} <kbd>⇧⌘↵</kbd>
+          </button>
+          <button type="button" onClick={() => editor.chain().focus().dismissSuggestion().run()}>
+            Reject all
+          </button>
+          <span className="ag-cnt">⌘Z undoes one block</span>
+        </div>
+      )}
+    </div>
+  );
+}

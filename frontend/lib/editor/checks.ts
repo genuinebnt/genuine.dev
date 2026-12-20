@@ -23,7 +23,11 @@ export type CheckAction =
   | { kind: "fixHeading"; pos: number; level: number }
   | { kind: "editField"; field: EditableField }
   /** A renderer diagnostic names a Markdown line; it opens there in the Markdown view. */
-  | { kind: "showLine"; line: number };
+  | { kind: "showLine"; line: number }
+  /** A directive problem with one obvious syntax fix (a misspelt name, a fence that never closes). */
+  | { kind: "mendDirective"; line: number }
+  /** A directive problem the assistant repairs by rewriting the block, checked again by the renderer. */
+  | { kind: "repairDirective"; line: number; problem: string };
 
 export type Check = {
   id: string;
@@ -114,7 +118,6 @@ export function deadLinkCheck(block: number, href: string, state: LinkState | un
   }
 }
 
-const wikilinkTargetOf = (message: string) => /\[\[([^\]|#]+)/.exec(message)?.[1]?.trim() ?? null;
 
 /** No text and nothing but empty paragraphs: a document that was opened and never written in. */
 function isBlank(doc: Node): boolean {
@@ -225,10 +228,21 @@ export function runChecks(input: CheckInput): Check[] {
     seen.add(link.target);
     add({ id: `link-${link.target}`, severity: "warning", title: "Broken wikilink", detail: `⟦${link.target}⟧`, action: { label: "create", ai: false, run: { kind: "createPage", target: link.target } } });
   }
-  for (const diagnostic of input.rendered?.diagnostics ?? []) {
-    // The renderer also reports an unresolved wikilink as a diagnostic; the check above already says so.
-    if (seen.has(wikilinkTargetOf(diagnostic.message) ?? "")) continue;
-    add({ id: `render-${diagnostic.line}-${diagnostic.message}`, severity: "warning", title: diagnostic.message, detail: `Markdown line ${diagnostic.line}`, action: { label: "show", ai: false, run: { kind: "showLine", line: diagnostic.line } } });
+  for (const issue of input.rendered?.directives ?? []) {
+    const run: CheckAction =
+      issue.remedy === "mend"
+        ? { kind: "mendDirective", line: issue.line }
+        : issue.remedy === "assist"
+          ? { kind: "repairDirective", line: issue.line, problem: issue.title }
+          : { kind: "showLine", line: issue.line };
+    const label = issue.remedy === "mend" ? "fix" : issue.remedy === "assist" ? "✦ repair" : "go to";
+    add({
+      id: `directive-${issue.line}-${issue.title}`,
+      severity: issue.severity === "error" ? "error" : issue.severity === "warn" ? "warning" : "note",
+      title: issue.title,
+      detail: issue.detail,
+      action: { label, ai: issue.remedy === "assist", run },
+    });
   }
 
   const rank: Record<CheckSeverity, number> = { error: 0, warning: 1, note: 2 };

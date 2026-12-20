@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Schema } from "@tiptap/pm/model";
 import { EditorState } from "@tiptap/pm/state";
 import { diffWords } from "../../../lib/editor/wordDiff";
-import { diffDecorations, type Rewrite } from "./aiSuggestion";
+import { carried, createRewrite, diffDecorations } from "./aiSuggestion";
 
 const schema = new Schema({
   nodes: {
@@ -31,9 +31,9 @@ describe("diffDecorations", () => {
     const to = state.doc.content.size - 1;
     const original = state.doc.textBetween(from, to);
     const text = "The cache is far faster than disk.";
-    const rewrite: Rewrite = { from, to, content: [], text, action: "Shorten", ops: diffWords(original, text) };
+    const ops = diffWords(original, text);
 
-    const decorations = diffDecorations(state, rewrite, rewrite.ops ?? []);
+    const decorations = diffDecorations(state, { from, to }, ops);
     const struck = decorations.filter((d) => d.from !== d.to);
     expect(struck).toHaveLength(1);
     expect(state.doc.textBetween(struck[0].from, struck[0].to)).toBe("quite a bit ");
@@ -47,8 +47,46 @@ describe("diffDecorations", () => {
     const to = state.doc.content.size - 1;
     const original = state.doc.textBetween(from, to);
     const text = `Honestly ${original}`;
-    const decorations = diffDecorations(state, { from, to, content: [], text, action: "Expand" }, diffWords(original, text));
+    const decorations = diffDecorations(state, { from, to }, diffWords(original, text));
     expect(decorations).toHaveLength(1);
     expect(decorations[0].from).toBe(from);
+  });
+});
+
+describe("carried", () => {
+  const proposal = () => {
+    const state = stateWithSplitText();
+    const rewrite = createRewrite(state.doc, { from: 1, to: state.doc.content.size - 1, content: [{ type: "text", text: "The cache is far faster than disk." }], kind: "Shorten" });
+    return { state, rewrite };
+  };
+
+  it("follows an edit before the block without marking it out of date", () => {
+    const { state, rewrite } = proposal();
+    const tr = state.tr.insert(0, schema.nodes.paragraph.create(null, schema.text("A new first paragraph.")));
+    const next = carried(rewrite, tr);
+    expect(next?.stale).toBe(false);
+    expect(next?.from).toBe(rewrite.from + 24);
+  });
+
+  it("marks a block edited inside it out of date and diffs against what is there now", () => {
+    const { state, rewrite } = proposal();
+    const tr = state.tr.insertText("really ", 8);
+    const next = carried(rewrite, tr);
+    expect(next?.stale).toBe(true);
+    expect(next?.ops.some((op) => op.op === "del" && op.text.includes("really"))).toBe(true);
+  });
+
+  it("is up to date again when the edit is undone by hand", () => {
+    const { state, rewrite } = proposal();
+    const edited = state.tr.insertText("x", 8);
+    const stale = carried(rewrite, edited);
+    expect(stale?.stale).toBe(true);
+    const restored = stale ? carried(stale, state.apply(edited).tr.delete(8, 9)) : null;
+    expect(restored?.stale).toBe(false);
+  });
+
+  it("drops the proposal when the block's text is deleted", () => {
+    const { state, rewrite } = proposal();
+    expect(carried(rewrite, state.tr.delete(rewrite.from, rewrite.to))).toBeNull();
   });
 });

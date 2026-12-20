@@ -6,10 +6,10 @@ import { NodeSelection } from "@tiptap/pm/state";
 import { adminMetadata, postTags } from "../../lib/metadata";
 import { topicColor } from "../../lib/topic";
 import { aiSuggestion } from "./extensions/aiSuggestion";
-import { AI_ACTIONS, type AiAction } from "./FormatStrip";
 import { ComposeCard } from "./ComposeCard";
+import { RewriteCards } from "./RewriteCards";
 import { SelectionTooltip } from "./SelectionTooltip";
-import { continueWriting, draftTags, fieldId, requestRewrite } from "./aiTasks";
+import { continueWriting, draftTags, fieldId } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
 
 /** Grows a textarea to its content, so the title and dek wrap like the page they become. */
@@ -131,90 +131,6 @@ function MetaChips({ session }: { session: EditorSession }) {
           + cover
         </button>
       )}
-    </div>
-  );
-}
-
-/** The AI rewrite card under the paragraph it changes: accept, retry, or ask for another kind. */
-function RewriteCard({ session, column }: { session: EditorSession; column: HTMLElement | null }) {
-  const { editor, aiModel } = session;
-  const rewrite = useEditorState({ editor, selector: ({ editor: e }) => (e ? aiSuggestion(e.state).rewrite : null) });
-  const [top, setTop] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [tweak, setTweak] = useState("");
-
-  useLayoutEffect(() => {
-    if (!rewrite || !editor || !column) return setTop(null);
-    const view = editor.view;
-    const $from = view.state.doc.resolve(rewrite.from);
-    const block = view.nodeDOM($from.before(1));
-    if (!(block instanceof HTMLElement)) return setTop(null);
-    setTop(block.getBoundingClientRect().bottom - column.getBoundingClientRect().top + 8);
-  }, [rewrite, editor, column]);
-
-  if (!editor || !rewrite || top === null) return null;
-  const current = AI_ACTIONS.find((action) => action === rewrite.request?.kind) ?? AI_ACTIONS.find((action) => rewrite.action.startsWith(action)) ?? "Rewrite";
-  const again = (action: AiAction, tweaks: string[] = []) => {
-    setBusy(true);
-    requestRewrite(session, action, rewrite.from, rewrite.to, tweaks)
-      .catch(session.aiFailed)
-      .finally(() => setBusy(false));
-  };
-  const tweakIt = () => {
-    const asked = tweak.trim();
-    if (!asked) return;
-    setTweak("");
-    again(current, [...(rewrite.request?.tweaks ?? []), asked]);
-  };
-
-  return (
-    <div className="ed-aicard k-ai-card" style={{ top, left: 0 }}>
-      <div className="h">
-        <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-          <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
-        </svg>
-        {rewrite.action}
-        <span className="sp" />
-        {aiModel && (
-          <span className="cap" style={{ letterSpacing: 0, textTransform: "none" }}>
-            {aiModel}
-          </span>
-        )}
-      </div>
-      <div className="k-ai-acts">
-        <button type="button" className="go" onClick={() => editor.chain().focus().acceptRewrite().run()}>
-          Accept <kbd>⌘↵</kbd>
-        </button>
-        <button type="button" disabled={busy} onClick={() => again(current)}>
-          {busy ? "Asking…" : "Try again"}
-        </button>
-        {AI_ACTIONS.filter((action) => action !== current && action !== "Shorten").map((action) => (
-          <button key={action} type="button" disabled={busy} onClick={() => again(action)}>
-            {action}
-          </button>
-        ))}
-        <button type="button" onClick={() => editor.chain().focus().dismissSuggestion().run()}>
-          Reject
-        </button>
-      </div>
-      <div className="tw">
-        <input
-          value={tweak}
-          disabled={busy}
-          onChange={(event) => setTweak(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              tweakIt();
-            }
-          }}
-          placeholder="Tweak it: shorter, plainer, add an example"
-          aria-label="Tweak this block"
-        />
-        <button type="button" disabled={busy || !tweak.trim()} onClick={tweakIt}>
-          Tweak
-        </button>
-      </div>
     </div>
   );
 }
@@ -393,7 +309,7 @@ export function Canvas({ session }: { session: EditorSession }) {
           <EditorContent editor={editor} />
           <SelectionTooltip session={session} column={column} />
           <ComposeCard session={session} column={column} />
-          <RewriteCard session={session} column={column} />
+          <RewriteCards session={session} />
           <GhostActions session={session} column={column} />
           <TableActions session={session} column={column} />
         </div>

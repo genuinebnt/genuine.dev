@@ -90,7 +90,7 @@ describe("runChecks", () => {
     tagCount: 1,
     kind: "post",
     slugTaken: false,
-    rendered: { html: "", reading_min: 1, diagnostics: [], links: [] },
+    rendered: { html: "", reading_min: 1, diagnostics: [], directives: [], links: [] },
   };
 
   it("notes a word typed twice, and a post that reads at a very high grade, but stays quiet on a short note", () => {
@@ -166,6 +166,7 @@ describe("runChecks", () => {
         html: "",
         reading_min: 1,
         diagnostics: [],
+        directives: [],
         links: [
           { target: "hazard-pointers", label: "", resolved: false },
           { target: "hazard-pointers", label: "", resolved: false },
@@ -193,10 +194,33 @@ describe("runChecks", () => {
         html: "",
         reading_min: 1,
         diagnostics: [{ line: 3, message: "`[[hazard-pointers]]` links to a page that doesn't exist yet" }],
+        directives: [],
         links: [{ target: "hazard-pointers", label: "", resolved: false }],
       },
     });
     expect(checks.map((c) => c.id)).toEqual(["link-hazard-pointers"]);
+  });
+
+  it("offers each directive problem the button its remedy allows", () => {
+    const checks = runChecks({
+      ...base,
+      rendered: {
+        html: "",
+        reading_min: 1,
+        diagnostics: [],
+        directives: [
+          { line: 84, severity: "error", title: "Unclosed `:::callout` fence", detail: "line 84 · fix: close after line 91", remedy: "mend" },
+          { line: 112, severity: "warn", title: "Tabs has no child tabs", detail: "line 112 · needs an assistant repair", remedy: "assist" },
+          { line: 150, severity: "note", title: "Nesting 4 deep", detail: "line 150 · limit is 3, left for you", remedy: "yours" },
+        ],
+        links: [],
+      },
+    });
+    expect(checks.map((c) => [c.severity, c.action?.label, c.action?.run.kind])).toEqual([
+      ["error", "fix", "mendDirective"],
+      ["warning", "✦ repair", "repairDirective"],
+      ["note", "go to", "showLine"],
+    ]);
   });
 
   it("notes a post with no cover picture or tags, but not a wiki page", () => {
