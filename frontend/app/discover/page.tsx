@@ -9,6 +9,7 @@ import { DiscoverFacts } from "../../components/discover/DiscoverFacts";
 import { MeaningMap } from "../../components/discover/MeaningMap";
 import { Passages } from "../../components/discover/Passages";
 import { QuestionBox } from "../../components/discover/QuestionBox";
+import MakePathCard from "../../components/companion/MakePathCard";
 import { HideReadToggle, ReadFilterProvider } from "../../components/discover/ReadFilter";
 import { ReadingPathView } from "../../components/discover/ReadingPathView";
 import { SurpriseView } from "../../components/discover/SurpriseView";
@@ -95,6 +96,7 @@ export default async function DiscoverPage({
         </div>
 
         <QuestionBox state={state} />
+        <MakePathCard />
         <div className="k-kbar dsc-bar">
           <div className="k-seg" role="group" aria-label="View">
             {DISCOVER_MODES.map(({ mode, label, short, phone }) => (
