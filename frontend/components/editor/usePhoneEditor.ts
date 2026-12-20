@@ -1,17 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { EDITOR_PHONE_QUERY } from "../../lib/editor/layout";
+import { EDITOR_PHONE_QUERY, NARROW_LAYOUT_QUERY } from "../../lib/editor/layout";
+
+/** Whether a media query matches now, kept current; false until mounted so the server and client agree on the first frame. */
+function useMedia(query: string): boolean {
+  const [matches, setMatches] = useState(false);
+  useEffect(() => {
+    const list = window.matchMedia(query);
+    const update = () => setMatches(list.matches);
+    update();
+    list.addEventListener("change", update);
+    return () => list.removeEventListener("change", update);
+  }, [query]);
+  return matches;
+}
 
 /** Whether the editor is in its phone layout, where the side panel is a sheet and a selection is asked about from a chip. */
 export function usePhoneEditor(): boolean {
-  const [phone, setPhone] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia(EDITOR_PHONE_QUERY);
-    const update = () => setPhone(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return phone;
+  return useMedia(EDITOR_PHONE_QUERY);
+}
+
+/** Whether the side panels float over the page (up to 1200px) rather than push it aside. */
+export function useFloatingPanels(): boolean {
+  return useMedia(NARROW_LAYOUT_QUERY);
 }

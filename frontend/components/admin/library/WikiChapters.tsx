@@ -13,7 +13,10 @@ import {
   outdentNode,
   type WikiTreeNode,
 } from "../../../lib/adminWiki";
-import { STATUS_PILL, type LibraryRow } from "../../../lib/library";
+import { type LibraryRow } from "../../../lib/library";
+import EmptyState from "../../ui/EmptyState";
+import StatusLabel from "../../ui/StatusLabel";
+import { docStatusKind } from "../../../lib/statusLabel";
 
 type Op = (tree: WikiTreeNode[]) => WikiTreeNode[];
 const COLUMNS = { gridTemplateColumns: "94px minmax(0,1fr) 80px" } as CSSProperties;
@@ -81,10 +84,7 @@ export default function WikiChapters({
   const unassigned = trees.get(UNASSIGNED) ?? [];
   if (books.length === 0 && unassigned.length === 0) {
     return (
-      <div className="k-empty">
-        <h4>No wiki pages match</h4>
-        <p>Write a wiki page and set its book in the editor to start a book here.</p>
-      </div>
+      <EmptyState title="No wiki pages match" text="Write a wiki page and set its book in the editor to start a book here." />
     );
   }
 
@@ -102,7 +102,6 @@ export default function WikiChapters({
             <span>{flatten(trees.get(book) ?? []).length} pages</span>
           </div>
           {flatten(trees.get(book) ?? []).map(({ node, depth }) => {
-            const pill = STATUS_PILL[node.status];
             return (
               <div
                 key={node.slug}
@@ -133,7 +132,7 @@ export default function WikiChapters({
                 }}
               >
                 <span>
-                  <span className={`k-pill c ${pill.className}`}>{pill.label}</span>
+                  <StatusLabel kind={docStatusKind(node.status)} />
                 </span>
                 <span className="k-pt">{node.title}</span>
                 <Link className="k-num" href={`/admin/edit/${node.slug}`}>
@@ -153,7 +152,7 @@ export default function WikiChapters({
           {unassigned.map((node) => (
             <div key={node.slug} className="k-tr" style={COLUMNS}>
               <span>
-                <span className={`k-pill c ${STATUS_PILL[node.status].className}`}>{STATUS_PILL[node.status].label}</span>
+                <StatusLabel kind={docStatusKind(node.status)} />
               </span>
               <span className="k-pt">{node.title}</span>
               <Link className="k-num" href={`/admin/edit/${node.slug}`}>

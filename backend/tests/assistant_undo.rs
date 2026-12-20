@@ -93,6 +93,17 @@ async fn undo_swaps_the_words_back_redo_puts_them_in_again_and_a_later_edit_is_n
     let entries = journal::for_run(&pool, run).await.expect("journal");
     assert_eq!(entries.len(), 1, "one change, one row");
     assert_eq!(entries[0].state, "applied");
+    let edited = journal::recently_edited(&pool, 14).await.expect("edited");
+    assert_eq!(edited.len(), 1);
+    assert_eq!(
+        (
+            edited[0].target_kind.as_str(),
+            edited[0].target_id.as_str(),
+            edited[0].changes
+        ),
+        ("document", "wal", 1),
+        "the item says the assistant changed it"
+    );
 
     // Undo: the words are back, the change is marked undone and its inverse is recorded.
     let Undo::Done(inverse) = undo(&*draft, &pool, &entries[0]).await.expect("undo") else {
@@ -101,6 +112,13 @@ async fn undo_swaps_the_words_back_redo_puts_them_in_again_and_a_later_edit_is_n
     assert_eq!(text(&draft), "The log protects commits. Then it flushes.");
     assert_eq!(inverse.parent_id, Some(entries[0].id));
     assert_eq!(inverse.state, "applied");
+    assert!(
+        journal::recently_edited(&pool, 14)
+            .await
+            .expect("edited")
+            .is_empty(),
+        "a change that was taken back no longer marks the item"
+    );
     let again = journal::get(&pool, entries[0].id)
         .await
         .expect("get")
@@ -123,6 +141,14 @@ async fn undo_swaps_the_words_back_redo_puts_them_in_again_and_a_later_edit_is_n
     };
     assert_eq!(text(&draft), "The log keeps commits safe. Then it flushes.");
     assert_eq!(redone.parent_id, Some(inverse.id));
+    assert_eq!(
+        journal::recently_edited(&pool, 14)
+            .await
+            .expect("edited")
+            .len(),
+        1,
+        "a redo marks the item again"
+    );
 
     // The owner then edits the passage by hand: Undo refuses and the owner's text stays.
     edit(

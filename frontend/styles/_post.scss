@@ -77,15 +77,22 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   u { display: block; height: 100%; background: var(--c, var(--acc)); border-radius: 2px; }
 }
 // The rail bar is the link's ::after: touch screens give every link in a side rail a 44px ::before hit area (_a11y.scss).
+// M113: one marker slides along the rail to the section in view; it is positioned by `PostContents` (`--mk-y`), and only
+// after the first measure, so the page does not load with it sliding in from the top.
 .toc {
-  display: grid; gap: 1px; font-size: 13px;
+  position: relative; display: grid; gap: 1px; font-size: 13px;
+  .toc-mk {
+    position: absolute; left: -1px; top: 0; width: 4px; height: 18px; border-radius: 2px; background: var(--c, var(--acc)); opacity: 0; pointer-events: none;
+    transform: translateY(var(--mk-y, 0)); z-index: 1;
+  }
+  &[data-marker="on"] .toc-mk { opacity: 1; transition: transform var(--dur-slow) cubic-bezier(0.3, 0.8, 0.3, 1); }
   a {
     position: relative; display: block; padding: 6px 10px 6px 14px; border-radius: 6px; color: var(--dim);
     line-height: 1.35; text-decoration: none; transition: color 0.15s, background 0.15s;
     &::after { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; border-radius: 2px; background: var(--line2); }
     &:hover { color: var(--fg); background: var(--raise); }
     &.read { color: var(--mut); &::after { background: var(--grn); } }
-    &.on { color: var(--fg); font-weight: 600; background: color-mix(in oklab, var(--c, var(--acc)) 8%, transparent); &::after { background: var(--c, var(--acc)); } }
+    &.on { color: var(--fg); font-weight: 600; background: color-mix(in oklab, var(--c, var(--acc)) 8%, transparent); &::after { background: transparent; } }
     &.l3 { padding-left: 26px; font-size: 12.5px; }
   }
 }
@@ -126,6 +133,8 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   li { margin: 6px 0; }
   li::marker { color: var(--dim); }
   ul li::marker { content: "▪  "; color: var(--c, var(--acc)); font-size: 0.8em; }
+  // M148: a selection takes the topic's colour, like the progress bar, the anchors and the finish ring.
+  ::selection { background: color-mix(in oklab, var(--acc) 35%, transparent); color: var(--fg); }
   mark { background: color-mix(in oklab, var(--warn) 24%, transparent); color: var(--fg); padding: 0 2px; border-radius: 2px; }
   hr { border: 0; margin: 48px 0; height: 1px; background: var(--line2); }
   img { max-width: 100%; height: auto; border-radius: 8px; cursor: zoom-in; }
@@ -136,6 +145,12 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
 // The owner sets the measure (Settings → Appearance); the reader's width steps around it.
 html[data-prose-width="narrow"] :is(.px, .post-main) { --px-w: calc(var(--read-w) - 100px); }
 html[data-prose-width="wide"] :is(.px, .post-main) { --px-w: calc(var(--read-w) + 140px); }
+// Dark mode care (M150, board 24): photos sit a little lower so they do not glare against the page; they are full on hover or tap.
+// A vector diagram drawn for a white page is inverted to a dark one (hue kept) instead of a white slab.
+html[data-scheme="dark"]:not([data-page-tone="sepia"]) .px img { filter: brightness(0.9); transition: filter var(--dur); }
+html[data-scheme="dark"]:not([data-page-tone="sepia"]) .px img:is(:hover, :active) { filter: none; }
+html[data-scheme="dark"]:not([data-page-tone="sepia"]) .px img[src$=".svg" i] { filter: invert(0.9) hue-rotate(180deg); }
+html[data-scheme="dark"]:not([data-page-tone="sepia"]) .px img[src$=".svg" i]:is(:hover, :active) { filter: none; }
 // Balanced titles leave no lone last word (M183).
 .post-main > .h-hero { text-wrap: balance; }
 // Refresh board 5 (M22, M23, M28): near-white 18px text at 1.6 on a phone, long words hyphenate so the right edge is even, and
@@ -252,6 +267,12 @@ html[data-code-wrap="on"] { @include code-wrapped; }
 .k-mac { color: var(--mac); }
 .k-lt { color: var(--lt); }
 .k-com { color: var(--com); font-style: italic; }
+
+// M180: a table or diagram the column cannot hold is let out to the page frame's width (`lib/wideFiguresDom.ts` sets the offset and width).
+// It sits above the rails it passes over, so it needs its own background.
+.px :is(.tbl-x, .tableWrapper, .diagram-wrap, .pl).is-wide {
+  position: relative; z-index: 2; width: var(--wide-w); max-width: none; margin-left: var(--wide-ml); box-sizing: border-box; background: var(--bg);
+}
 
 // Tables and the other directive blocks, as the board draws them. The editor's own table wrapper is the published `.tbl-x`.
 .px :is(.tbl-x, .tableWrapper) {
@@ -395,6 +416,17 @@ html[data-notes="hover"] .px {
 // ── end of a post ────────────────────────────────────────────────────────────
 // One vertical rhythm for everything under the article; children carry no margins of their own.
 .post-end { display: grid; gap: 14px; margin-top: 44px; }
+// "Read first" chips and the level (M176; board 26 `.mx8-chip`, `.mx8-k`): what this post builds on, above the text.
+.rf { display: grid; gap: 10px; margin-top: 18px; }
+.rf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rf-k { font: 600 11px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+.rf-level { color: var(--acc); }
+.rf-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 7px;
+  font: 500 12px var(--mono); color: var(--mut); text-decoration: none; transition: color var(--dur), border-color var(--dur);
+  small { font: 500 10px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+  &:hover { color: var(--fg); border-color: var(--line); }
+}
 // "You finished it" (M72; board 14 `.m72`): a ring in the topic colour closes, a check draws inside it, "Finished · n min" and READ fade up,
 // and 300 ms after that the next step slides up. Hidden until the post is read; the space stays reserved so nothing jumps when it appears.
 .fm {
@@ -628,7 +660,7 @@ html.ambient:not([data-contrast="high"]) {
   box-shadow: 0 24px 60px -22px var(--shadow); animation: nt-in 0.22s var(--ease) both; transform-origin: var(--pnl-o, 27px 100%);
 }
 .rdl-row, .ls-row {
-  display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px; align-items: center;
+  display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 10px; align-items: center;
   .k-seg { width: 100%; }
   .k-seg button { padding: 0 6px; height: 28px; font-size: 11.5px; }
   .k-lay { justify-self: start; border: 1px solid var(--line2); border-radius: 10px; padding: 2px; }
@@ -657,22 +689,101 @@ html.ambient:not([data-contrast="high"]) {
 .ls-bar { height: 3px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); transition: width 0.3s var(--ease); } }
 .ls-say { border-radius: 6px; background: var(--acc-bg); box-shadow: 0 0 0 6px var(--acc-bg); transition: background 0.2s var(--ease), box-shadow 0.2s var(--ease); }
 
-// Hover previews (Extras board `.hc`): a page's card over a link to it.
-.hc {
-  position: fixed; z-index: 45; width: min(340px, calc(100vw - 16px)); padding: 14px; pointer-events: auto;
-  border: 1px solid color-mix(in oklab, var(--line) 80%, transparent); border-radius: 12px;
-  background: color-mix(in oklab, var(--panel) 82%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
-  box-shadow: 0 20px 44px -22px var(--shadow); animation: nt-in 0.25s var(--ease) both;
-  font-family: var(--sans);
-  h5 { margin: 6px 0 0; font-size: 14.5px; font-weight: 700; line-height: 1.3; color: var(--fg); }
-  p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
-  .rdbar { --c: var(--acc); margin-top: 10px; }
+// Heading scrubber (board 29, M261): a strip down the right edge that does nothing until a finger rests on it. Held, a
+// rail and a thumb appear with the heading under the finger in a bubble; lifting jumps there. `.q261` on the board.
+.hs {
+  position: fixed; right: 0; top: calc(var(--nav-h) + 12px); bottom: 12px; width: 22px; z-index: 40; touch-action: pan-x pan-y;
+  .hs-rail { position: absolute; right: 10px; top: 0; bottom: 0; width: 2px; background: var(--line2); }
+  .hs-thumb {
+    position: absolute; right: 8px; width: 6px; height: 30px; border-radius: 3px; background: var(--acc);
+    span {
+      position: absolute; right: 16px; top: 4px; max-width: calc(100vw - 56px); overflow: hidden; text-overflow: ellipsis; padding: 3px 9px; border-radius: 7px;
+      background: var(--raise); border: 1px solid var(--line); font: 700 11px var(--sans); color: var(--fg); white-space: nowrap;
+    }
+  }
 }
 
-// Glossary terms (Extras board): dotted where a defined term first appears; the card is `.hc`.
+// History slider (board 29, M266): the kit's slider over the dates, the day labels under it, then the update's words.
+.post-changes .hist {
+  display: grid; gap: 8px; padding-bottom: 14px; margin-bottom: 6px; border-bottom: 1px solid var(--line2);
+  .hist-days { display: flex; justify-content: space-between; font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.02em; }
+  .hist-note { margin: 0; font: 400 13px/1.5 var(--sans); color: var(--mut); b { font: 600 12px var(--mono); color: var(--fg); } }
+}
+
+// Reading presets (board 29, M296): the board's `.mx8-chip`, with a dashed one to save the current look.
+.rdl-presets { align-items: flex-start; }
+.rdl-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.rdl-chip, .rdl-chip-in {
+  height: 24px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 7px; display: inline-flex; align-items: center; gap: 5px;
+  font: 500 11px var(--mono); color: var(--mut); white-space: nowrap; background: none; box-sizing: border-box;
+  button { all: unset; cursor: pointer; display: inline-flex; align-items: center; height: 100%; &.x { color: var(--dim); padding-left: 2px; &:hover { color: var(--fg); } } }
+  &.on { border-color: color-mix(in oklab, var(--acc) 55%, transparent); background: var(--acc-bg); color: var(--fg); }
+  &.add { border-style: dashed; cursor: pointer; &:hover { color: var(--fg); border-color: var(--line); } }
+}
+.rdl-chip-in { width: 120px; color: var(--fg); outline: 0; &:focus { border-color: var(--acc); } &::placeholder { color: var(--dim); } }
+
+// Code themes (board 29, M275): a fixed palette for every code block, whatever the page is. `site` is the page's own.
+html[data-code-theme="light"] .px .cb {
+  --inset: #fafafa; --panel: #f1f3f5; --raise: #e6e9ec; --line2: #dcdfe3; --line: #cdd1d6;
+  --fg: #1d232b; --mut: #4a525c; --dim: #66707c;
+  --kw: #654abb; --ty: #875400; --fn: #065da0; --str: #006f49; --num: #9b4805; --lt: #98397e; --com: #66707c;
+}
+html[data-code-theme="dark"] .px .cb {
+  --inset: #0f131a; --panel: #151a22; --raise: #1c222c; --line2: #262d39; --line: #323a48;
+  --fg: #e6e9ee; --mut: #a8b0bc; --dim: #8a93a1;
+  --kw: #b79cff; --ty: #e5b567; --fn: #6cb2ff; --str: #66d6a3; --num: #f0a35a; --lt: #f08cc4; --com: #8a93a1;
+}
+html[data-code-theme="warm"] .px .cb {
+  --inset: #f6edd2; --panel: #efe3bd; --raise: #e8dab0; --line2: #d5c4a1; --line: #bdae93;
+  --fg: #3c3836; --mut: #5b514a; --dim: #766a5d;
+  --kw: #8f3f71; --ty: #8f5a0e; --fn: #076678; --str: #5f5c0a; --num: #af3a03; --lt: #9d0006; --com: #766a5d;
+}
+
+// Link previews and glossary cards (board 24, M143 and M144): one small raised card, `.mx8-card`.
+// The link card is a strip in the topic colour, the title and "RUST · 9 MIN · READ"; the glossary card is a
+// violet label, the definition and an open link. A phone opens them with a press or a tap.
+.hc {
+  position: fixed; z-index: 45; width: 210px; max-width: calc(100vw - 16px); pointer-events: auto; box-sizing: border-box;
+  display: grid; gap: 4px; padding: 8px 10px; text-decoration: none; color: inherit;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--raise);
+  box-shadow: 0 14px 30px -16px var(--shadow); animation: nt-in var(--dur) var(--ease) both;
+  font-family: var(--sans);
+  &.hc-gl { width: 260px; }
+  &.hc-sym { width: 300px; }
+  .hc-code { margin: 0; padding: 6px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); font: 500 11.5px/1.65 var(--mono-code); color: var(--mut); white-space: pre-wrap; overflow-wrap: anywhere; }
+  b { font: 600 12.5px var(--sans); color: var(--fg); }
+  .hc-img { display: block; height: 28px; border-radius: 7px; background: linear-gradient(135deg, var(--c, var(--acc)), color-mix(in oklab, var(--c, var(--acc)) 40%, var(--raise))); }
+  .hc-meta { font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.02em; text-transform: uppercase; }
+  .k-status { font: 600 10px var(--mono); letter-spacing: 0.1em; }
+  .hc-k { font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--vio); }
+  .hc-def { font: 400 12px/1.45 var(--sans); color: var(--mut); }
+  .hc-open { font: 600 11.5px var(--sans); color: var(--acc); text-decoration: underline; text-underline-offset: 3px; }
+}
+
+// Numbered figures (M181): the caption is "FIGURE 3 · THE CAS LOOP" under the drawing; "Figure 3" in the text is `.fig-ref`.
+figure.diagram-wrap { margin-inline: 0; figcaption { margin-top: 10px; font: 500 10.5px var(--mono); letter-spacing: 0.02em; text-transform: uppercase; color: var(--dim); &[data-n]::before { content: "Figure " attr(data-n) " · "; } } }
+.px a.fig-ref { text-decoration: underline; text-decoration-color: var(--acc); }
+.hc-fig {
+  width: 220px;
+  .hc-dg { display: grid; place-items: center; padding: 6px; border-radius: 7px; background: var(--bg); border: 1px solid var(--line2); svg { max-width: 100%; max-height: 120px; height: auto; } }
+}
+// M264: the figure a paragraph is talking about stays in view. A card in the margin on a desktop; on a phone a thumbnail under the reader bar.
+.fig-pin {
+  position: fixed; z-index: 44; right: 20px; top: calc(var(--nav-h) + 28px); width: 210px; box-sizing: border-box; display: grid; gap: 4px; padding: 8px 10px; text-align: left;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--raise); box-shadow: 0 14px 30px -16px var(--shadow); cursor: pointer; font-family: var(--sans); color: inherit;
+  animation: nt-in var(--dur) var(--ease) both;
+  .hc-dg { display: grid; place-items: center; padding: 6px; border-radius: 7px; background: var(--bg); border: 1px solid var(--line2); svg { max-width: 100%; max-height: 110px; height: auto; } }
+  .hc-meta { font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.02em; text-transform: uppercase; }
+  @media (max-width: $phone-max) {
+    width: 76px; right: 12px; top: calc(var(--nav-h) + 12px); padding: 4px;
+    .hc-meta { display: none; }
+    .hc-dg { padding: 2px; svg { max-height: 40px; } }
+  }
+}
+// Glossary terms: dotted where a defined term first appears.
 .gl-term { border-bottom: 1px dotted var(--vio); color: var(--fg); cursor: help; }
-.hc .k-chips { margin-top: 8px; }
+// A held link opens its card instead of the system's link menu.
+.px a { -webkit-touch-callout: none; }
 
 // Highlights and notes (ReaderPlus board): the marks, the selection bubble, the note
 // and the pill's "My highlights" panel. Popovers take the board's glass.
@@ -759,6 +870,14 @@ html.ambient:not([data-contrast="high"]) {
     small { margin-left: auto; padding-left: 10px; flex: none; font: 500 12px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
     &.read small { color: var(--grn); }
   }
+}
+// The series line above the outline (M146, board 24 `.mx8-step`): name, "Part 3 of 8", and a step for every part.
+.rdl-series {
+  flex: none; display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 4px; padding: 0 6px; border-radius: 8px; text-decoration: none;
+  b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px var(--sans); color: var(--fg); }
+  .rdl-series-at { margin-left: auto; flex: none; font: 600 11px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--vio); white-space: nowrap; }
+  .rdl-step { flex: none; display: flex; gap: 3px; i { width: 10px; height: 4px; border-radius: 2px; background: var(--line2); &.d { background: var(--grn); } &.c { background: var(--vio); } } }
+  &:hover { background: var(--raise); }
 }
 .rdl-sheet-seg { flex: none; width: 100%; margin-top: 10px; }
 .rdl-tools {

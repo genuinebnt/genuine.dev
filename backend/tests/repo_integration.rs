@@ -1613,6 +1613,98 @@ async fn others_asked_shows_a_question_only_once_two_visitors_asked_it() {
 }
 
 #[tokio::test]
+async fn most_asked_questions_need_two_askers_and_carry_the_answering_pages_topic() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    repo.create(&doc(
+        "raft",
+        Kind::Post,
+        Status::Published,
+        "Raft",
+        "Consensus.",
+    ))
+    .await
+    .unwrap();
+    sqlx::query("update documents set metadata = jsonb_set(metadata, '{topic}', '\"distributed\"') where slug = 'raft'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    for (question, visitor) in [
+        ("Raft vs Paxos?", "a"),
+        ("raft vs paxos", "b"),
+        ("Raft vs Paxos", "c"),
+        ("Why is Raft slow?", "a"),
+    ] {
+        discover::record_question(&pool, question, "raft", visitor)
+            .await
+            .unwrap();
+    }
+
+    let asked = discover::most_asked_questions(&pool, 30, 10).await.unwrap();
+
+    assert_eq!(
+        asked.len(),
+        1,
+        "a question one visitor asked is theirs, not the site's"
+    );
+    assert_eq!(asked[0].askers, 3);
+    assert_eq!(asked[0].topic.as_deref(), Some("distributed"));
+}
+
+#[tokio::test]
+async fn a_card_is_pinned_once_and_keeps_the_reading_it_was_given() {
+    use genuine_dev::domain::PinKind;
+    use genuine_dev::infra::pinned::{self, Reading};
+
+    let pool = fresh_database().await;
+    let first = pinned::add(&pool, PinKind::DraftsIdle).await.unwrap();
+    let again = pinned::add(&pool, PinKind::DraftsIdle).await.unwrap();
+    assert_eq!(first.id, again.id, "pinning a card twice is one card");
+
+    let now = time::OffsetDateTime::now_utc();
+    let reading = Reading {
+        value: 2,
+        note: Some("▲ 12%".to_owned()),
+    };
+    pinned::store_reading(&pool, first.id, &reading, now)
+        .await
+        .unwrap();
+    let stored = pinned::list(&pool).await.unwrap();
+    assert_eq!(stored.len(), 1);
+    assert_eq!(
+        (stored[0].value, stored[0].note.as_deref()),
+        (Some(2), Some("▲ 12%"))
+    );
+
+    assert!(pinned::remove(&pool, first.id).await.unwrap());
+    assert!(!pinned::remove(&pool, first.id).await.unwrap());
+}
+
+#[tokio::test]
+async fn idle_drafts_counts_only_drafts_untouched_for_two_weeks() {
+    use genuine_dev::infra::pinned;
+
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    for slug in ["old-draft", "new-draft", "old-post"] {
+        let status = if slug == "old-post" {
+            Status::Published
+        } else {
+            Status::Draft
+        };
+        repo.create(&doc(slug, Kind::Post, status, slug, "Body."))
+            .await
+            .unwrap();
+    }
+    sqlx::query("update documents set updated_at = now() - interval '20 days' where slug in ('old-draft', 'old-post')")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    assert_eq!(pinned::idle_drafts(&pool).await.unwrap().value, 1);
+}
+
+#[tokio::test]
 async fn record_question_ignores_pages_that_are_not_published() {
     let pool = fresh_database().await;
     let repo = PgContentRepository::new(pool.clone());

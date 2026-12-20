@@ -227,6 +227,32 @@
           "type": "object"
         },
         {
+          "description": "The owner paused the run: it holds still, with its work in flight finishing, until `Release`.",
+          "properties": {
+            "effect": {
+              "const": "hold",
+              "type": "string"
+            }
+          },
+          "required": [
+            "effect"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The owner resumed a held run; the work that was withheld follows.",
+          "properties": {
+            "effect": {
+              "const": "release",
+              "type": "string"
+            }
+          },
+          "required": [
+            "effect"
+          ],
+          "type": "object"
+        },
+        {
           "description": "The run ended because a rule said so.",
           "properties": {
             "effect": {
@@ -543,6 +569,46 @@
           "properties": {
             "event": {
               "const": "cancel",
+              "type": "string"
+            },
+            "now_ms": {
+              "description": "Milliseconds on the driver's clock.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "event",
+            "now_ms"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The owner pressed Pause: whatever is already running finishes, nothing new starts.",
+          "properties": {
+            "event": {
+              "const": "pause",
+              "type": "string"
+            },
+            "now_ms": {
+              "description": "Milliseconds on the driver's clock.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "event",
+            "now_ms"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The owner pressed Resume on a paused run.",
+          "properties": {
+            "event": {
+              "const": "resume",
               "type": "string"
             },
             "now_ms": {
@@ -1221,6 +1287,13 @@
           "$ref": "#/$defs/Detector",
           "description": "The stagnation detectors' memory."
         },
+        "held": {
+          "description": "What the run would have started while paused, in order; `Resume` hands it out.",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          },
+          "type": "array"
+        },
         "id": {
           "$ref": "#/$defs/RunId",
           "description": "Its id."
@@ -1244,6 +1317,21 @@
           "default": false,
           "description": "Whether a tool result has brought in text that people outside wrote. From then on the run counts as untrusted.",
           "type": "boolean"
+        },
+        "paused_at": {
+          "description": "When the current pause began.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "paused_ms": {
+          "description": "Time already spent paused, which does not count against the wall-time limit.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
         },
         "pending": {
           "additionalProperties": {
@@ -1352,6 +1440,19 @@
           "properties": {
             "state": {
               "const": "budget_stopped",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Held by the owner's Pause: what was in flight finishes, nothing new starts, and the clock for the wall-time limit stands\nstill. Resume releases what was withheld.",
+          "properties": {
+            "state": {
+              "const": "paused",
               "type": "string"
             }
           },
@@ -1779,5 +1880,5 @@
     }
   },
   "title": "agent-wire",
-  "version": "0.5.0"
+  "version": "0.6.0"
 }

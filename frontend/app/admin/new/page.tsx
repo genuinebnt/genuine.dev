@@ -6,6 +6,7 @@ import { EditorScreen } from "../../../components/editor/EditorWorkspace";
 import { adminListSeries } from "../../../lib/admin/client";
 import type { EditDoc } from "../../../lib/admin/types";
 import { newDocument } from "../../../lib/editor/newDocument";
+import { fetchWritingDefaults } from "../../../lib/writingDefaults";
 
 const DRAFT_KEY = "editor-draft-from-notes";
 
@@ -42,10 +43,14 @@ function NewDocument() {
         // Blocked storage: start blank.
       }
     }
-    const start = (list: Awaited<ReturnType<typeof adminListSeries>>) =>
-      !cancelled && setDoc(newDocument({ series, template: params.get("template"), body }, list));
+    // A failed read of the defaults starts a plain blank post rather than blocking the editor.
+    const defaults = fetchWritingDefaults().catch(() => undefined);
+    const start = async (list: Awaited<ReturnType<typeof adminListSeries>>) => {
+      const loaded = await defaults;
+      if (!cancelled) setDoc(newDocument({ series, template: params.get("template"), body }, list, loaded));
+    };
     if (series) adminListSeries().then(start, () => start([]));
-    else start([]);
+    else void start([]);
     return () => {
       cancelled = true;
     };

@@ -1,3 +1,4 @@
+import type { SettingsChange } from "../settingsHistory";
 import { authed } from "./client";
 
 /** Wire shapes of `/api/admin/sample-content` and `/api/admin/backup` (backend `infra::seed_control`, `infra::content_backup`). */
@@ -86,3 +87,27 @@ export const previewBackupImport = async (): Promise<BackupImportReport> =>
 
 export const applyBackupImport = async (): Promise<BackupImportReport> =>
   (await authed("/api/admin/backup/import", { method: "POST" })).json();
+
+/** The settings sections that can be put back to their defaults (backend `api::settings_reset`). */
+export type ResettableSection = "reading" | "home" | "feeds" | "notifications" | "writing";
+
+export const resetSettingsSection = async (section: ResettableSection): Promise<void> => {
+  await authed("/api/admin/settings/reset", { method: "POST", body: JSON.stringify({ section }) });
+};
+
+/** Hands the browser the whole-site export (`GET /api/admin/backup/download`) as a file; the route needs the sign-in header, so a plain link cannot fetch it. */
+export async function downloadExport(): Promise<void> {
+  const blob = await (await authed("/api/admin/backup/download")).blob();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `genuine-dev-export-${new Date().toISOString().slice(0, 10)}.zip`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+export const getSettingsHistory = async (): Promise<SettingsChange[]> =>
+  (await authed("/api/admin/settings/history")).json();
+
+export const undoSettingsChange = async (id: string): Promise<void> => {
+  await authed(`/api/admin/settings/history/${id}/undo`, { method: "POST" });
+};

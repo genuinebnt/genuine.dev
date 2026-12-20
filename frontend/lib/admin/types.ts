@@ -9,6 +9,12 @@ export type RevisionItem = {
   title: string;
   status: string;
   created_at: number;
+  /** What the author called this version. */
+  name: string | null;
+  /** "assistant" for an edit the assistant made. */
+  author: "you" | "assistant";
+  /** Words in the version's text, for the change from the version before. */
+  words: number;
 };
 
 /** Full revision snapshot — enough to diff and restore. */
@@ -21,6 +27,8 @@ export type RevisionDetail = {
   status: string;
   metadata: DocMetadata;
   created_at: number;
+  name: string | null;
+  author: "you" | "assistant";
 };
 
 /** One Library row; times are RFC 3339. */

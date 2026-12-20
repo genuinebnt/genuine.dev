@@ -2,9 +2,18 @@
 
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useCallback, useEffect, useState } from "react";
+import InlineEdit from "../../../../components/admin/settings/InlineEdit";
+import SettingField from "../../../../components/admin/settings/SettingField";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
+import SettingsList, { SettingsRow, type ListSort } from "../../../../components/admin/settings/SettingsList";
+import IconButton from "../../../../components/ui/IconButton";
 import { failureReason } from "../../../../lib/admin/client";
 import { adminDeleteRedirect, adminRedirects, adminSaveRedirect, type RedirectRow } from "../../../../lib/contentTools";
+
+const RULE_SORTS: ListSort<RedirectRow>[] = [
+  { id: "from", label: "By address", compare: (a, b) => a.from.localeCompare(b.from) },
+  { id: "kind", label: "By kind", compare: (a, b) => a.kind.localeCompare(b.kind) || a.from.localeCompare(b.from) },
+];
 
 /** Settings → Redirects (docs/redesign `ContentTools`): the rules renames wrote, and the owner's own. */
 export default function RedirectSettingsPage() {
@@ -35,6 +44,16 @@ export default function RedirectSettingsPage() {
     }
   }
 
+  async function retarget(rule: RedirectRow, next: string) {
+    setError(null);
+    try {
+      await adminSaveRedirect(rule.from, next);
+      load();
+    } catch (e) {
+      setError(failureReason(e, "That redirect wasn't saved."));
+    }
+  }
+
   async function remove(rule: RedirectRow) {
     const ok = await confirm({
       title: `Remove the redirect from ${rule.from}?`,
@@ -58,42 +77,43 @@ export default function RedirectSettingsPage() {
           <span>Redirects</span>
           <span className="k-pill c k-st-pub">{rules ? `${rules.length} ${rules.length === 1 ? "rule" : "rules"}` : "loading"}</span>
         </h5>
-        {rules && rules.length > 0 && (
-          <div className="ct-red head">
-            <span>FROM</span>
-            <span />
-            <span>TO</span>
-            <span>KIND</span>
-            <span />
-          </div>
-        )}
-        {rules?.map((rule) => (
-          <div key={rule.from} className="ct-red">
-            <span>{rule.from}</span>
-            <span>→</span>
-            <span>{rule.to}</span>
-            <span className={`k-pill c ${rule.kind === "rename" ? "k-st-draft" : "k-st-pub"}`}>{rule.kind}</span>
-            <button type="button" className="x" aria-label={`Remove the redirect from ${rule.from}`} onClick={() => void remove(rule)}>
-              ✕
-            </button>
-          </div>
-        ))}
-        {rules && rules.length === 0 && <span className="k-help">No redirects yet. Renaming a post adds one for you.</span>}
+        <SettingsList
+          items={rules}
+          rowKey={(rule) => rule.from}
+          haystack={(rule) => `${rule.from} ${rule.to} ${rule.kind}`}
+          noun="redirects"
+          sorts={RULE_SORTS}
+          empty={{ title: "No redirects yet", text: "When you change a post's address, the old one can point here." }}
+        >
+          {(rule) => (
+            <SettingsRow
+              meta={
+                <>
+                  <span className={`k-pill c ${rule.kind === "rename" ? "k-st-draft" : "k-st-pub"}`}>{rule.kind}</span>
+                  <IconButton size="sm" label={`Remove the redirect from ${rule.from}`} onClick={() => void remove(rule)}>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                      <path d="m4 4 8 8M12 4l-8 8" />
+                    </svg>
+                  </IconButton>
+                </>
+              }
+            >
+              <span className="set-name mono">{rule.from}</span>
+              <span aria-hidden="true">→</span>
+              <InlineEdit value={rule.to} label={`the target of ${rule.from}`} onCommit={(next) => void retarget(rule, next)} />
+            </SettingsRow>
+          )}
+        </SettingsList>
 
         <div className="k-lab">Add a redirect</div>
-        <div className="ct-pair">
-          <div className="k-fld">
-            <label htmlFor="redirect-from">From</label>
-            <input id="redirect-from" className="k-inp mono" placeholder="/writing/old-name" value={from} onChange={(e) => setFrom(e.target.value)} />
-          </div>
-          <div className="k-fld">
-            <label htmlFor="redirect-to">To</label>
-            <input id="redirect-to" className="k-inp mono" placeholder="/writing/new-name" value={to} onChange={(e) => setTo(e.target.value)} />
-          </div>
-        </div>
-        {error && <span className="k-help err">{error}</span>}
+        <SettingField id="redirect-from" label="From" labelFor="redirect-from-input" wide>
+          <input id="redirect-from-input" className="k-inp mono" placeholder="/writing/old-name" value={from} onChange={(e) => setFrom(e.target.value)} />
+        </SettingField>
+        <SettingField id="redirect-to" label="To" labelFor="redirect-to-input" wide error={error}>
+          <input id="redirect-to-input" className="k-inp mono" placeholder="/writing/new-name" value={to} onChange={(e) => setTo(e.target.value)} />
+        </SettingField>
         <div className="ct-acts">
-          <button type="button" className="k-btn go xs" disabled={saving || !from.trim() || !to.trim()} onClick={() => void add()}>
+          <button type="button" className="set-btn p" disabled={saving || !from.trim() || !to.trim()} onClick={() => void add()}>
             Add redirect
           </button>
         </div>

@@ -9,7 +9,7 @@
  * These feed the editor's selector. A post with no chosen cover draws its topic's own animation.
  */
 import { COVER_LIBRARY, type CoverMotif } from "./library";
-import { hashText, type CoverSpec } from "./schema";
+import { hashText, type CoverSpec } from "./spec";
 
 export type CoverContext = {
   slug: string;

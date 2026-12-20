@@ -32,6 +32,35 @@ pub struct Running {
     pub done: Option<u32>,
     pub total: Option<u32>,
     pub steps: usize,
+    /// The owner paused it: it holds still until Resume.
+    pub paused: bool,
+    /// The item its latest tool call is about, so that item's card can say it is being worked on.
+    pub target: Option<Target>,
+}
+
+/// An item of the site a tool call names: its kind (`document`, `series`, `idea`) and its slug or id.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct Target {
+    pub kind: &'static str,
+    pub id: String,
+}
+
+/// The item a call is about, from the tool's pack and the argument that names the item there. A call that names none (a
+/// search, a setting) is about no item.
+pub fn target_of(tool: &str, args: &serde_json::Value) -> Option<Target> {
+    let named = |key: &str| {
+        args.get(key)?
+            .as_str()
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+    };
+    let (kind, id) = match tool.split_once('.')?.0 {
+        "docs" => ("document", named("slug")?),
+        "series" => ("series", named("series").or_else(|| named("slug"))?),
+        "ideas" => ("idea", named("id")?),
+        _ => return None,
+    };
+    Some(Target { kind, id })
 }
 
 /// A run that ended lately.
@@ -117,6 +146,11 @@ pub async fn running(pool: &PgPool, live: Vec<LiveRun>) -> Result<Vec<Running>, 
                 done: said.as_ref().and_then(|s| s.done),
                 total: said.as_ref().and_then(|s| s.total),
                 steps: run.steps,
+                paused: run.paused,
+                target: run
+                    .latest_call
+                    .as_ref()
+                    .and_then(|call| target_of(call.tool.as_str(), &call.args)),
             }
         })
         .collect();
@@ -174,6 +208,25 @@ mod tests {
         let title = title_of(&long);
         assert_eq!(title.chars().count(), TITLE_CHARS);
         assert!(title.ends_with('…'));
+    }
+
+    #[test]
+    fn a_call_is_about_the_item_its_pack_names_and_otherwise_about_none() {
+        use serde_json::json;
+        let doc = target_of("docs.replace_text", &json!({ "slug": "wal" })).expect("a document");
+        assert_eq!((doc.kind, doc.id.as_str()), ("document", "wal"));
+        let series = target_of("series.set_parts", &json!({ "series": "rust" })).expect("a series");
+        assert_eq!(series.kind, "series");
+        assert_eq!(
+            target_of("ideas.update", &json!({ "id": "i1" })).map(|t| t.kind),
+            Some("idea")
+        );
+        assert_eq!(target_of("docs.search", &json!({ "query": "x" })), None);
+        assert_eq!(
+            target_of("settings.set_theme", &json!({ "slug": "x" })),
+            None
+        );
+        assert_eq!(target_of("docs.get", &json!({ "slug": "" })), None);
     }
 
     #[test]

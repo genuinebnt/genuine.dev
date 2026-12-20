@@ -7,18 +7,7 @@
 // A settings panel is the kit's panel with the boards' roomier padding.
 .set-pn { padding: 20px 22px; gap: 14px; }
 .set-pn .k-fld { min-width: 0; }
-.set-pn .k-g2 { gap: 14px; }
 .set-pn .k-switch { white-space: normal; }
-
-// A switch row: what it does, where it shows up, and the switch.
-.set-row {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center;
-  padding: 14px 0; border-top: 1px solid var(--line2);
-  &:first-child { border-top: 0; }
-  b { display: block; font-size: 14px; font-weight: 600; color: var(--fg); }
-  small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--dim); }
-  .where { display: flex; gap: 6px; margin-top: 6px; }
-}
 
 // A topic colour and how it reads against every theme.
 .set-colour {
@@ -31,7 +20,7 @@
   .x { background: none; border: 0; color: var(--dim); cursor: pointer; font: 500 12px var(--mono); padding: 0 4px; &:hover { color: var(--bad); } }
 }
 // A topic row opens onto the rest of its record.
-.set-topic { border-top: 1px solid var(--line2); &:first-child { border-top: 0; } .set-colour { border-top: 0; } }
+.set-topic { border: 1px solid var(--line2); border-radius: 8px; padding-inline: 10px; background: var(--panel); .set-colour { border-top: 0; } }
 .set-colour .name {
   background: none; border: 0; padding: 0; text-align: left; font: inherit; color: var(--fg); cursor: pointer;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -50,8 +39,8 @@
   .gone { color: var(--dim); }
   .x { background: none; border: 0; color: var(--dim); cursor: pointer; font: 500 12px var(--mono); padding: 0 4px; &:hover:not(:disabled) { color: var(--fg); } &:disabled { opacity: 0.35; cursor: default; } }
 }
-.set-area { height: auto; padding: 9px 12px; line-height: 1.5; resize: vertical; }
-.set-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+// A topic's description: a field that grows by hand.
+.set-area, .set-f .k-inp.set-area { height: auto; min-block-size: 0; padding: 9px 12px; line-height: 1.5; resize: vertical; }
 // A topic's theme-slot choices and its optional custom colour.
 .set-tones {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
@@ -59,29 +48,6 @@
   input[type="color"] { width: 36px; height: 28px; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); cursor: pointer; }
 }
 .set-tones .k-check { margin-left: 8px; }
-
-// A small caps heading inside a panel (the boards' `.lab`).
-.set-lab { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
-
-// A header area: drag handle, colour, name, switch.
-.set-area {
-  display: grid; grid-template-columns: 18px 12px minmax(0, 1fr) auto; gap: 10px; align-items: center;
-  padding: 9px 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); margin-bottom: 6px;
-  transition: border-color 0.15s, opacity 0.15s;
-  .h { color: var(--dim); cursor: grab; user-select: none; background: none; border: 0; padding: 0; font: inherit; }
-  i { width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
-  input { min-width: 0; border: 0; background: none; font: inherit; color: var(--fg); outline: 0; }
-  &.dragging { opacity: 0.5; }
-  &.over { border-color: var(--acc); }
-}
-
-// A page width: name, slider, value.
-.set-width {
-  display: grid; grid-template-columns: 110px minmax(0, 1fr) 70px; gap: 12px; align-items: center;
-  padding: 8px 0; border-top: 1px solid var(--line2); font-size: 13px;
-  &:first-child { border-top: 0; }
-  .num { font: 500 12px var(--mono); color: var(--dim); text-align: right; }
-}
 
 // The share image a post gets, previewed small.
 .set-card {
@@ -105,16 +71,10 @@
 @media (max-width: 720px) {
   .set-colour { grid-template-columns: 20px minmax(0, 1fr) auto auto; .cap { display: none; } }
   .set-topic-details { grid-template-columns: minmax(0, 1fr); padding-left: 0; }
-  .set-width { grid-template-columns: 90px minmax(0, 1fr) 56px; }
 }
 
 // Newsletter (docs/redesign `Email`): each email in a light and a dark mail client.
-.dg-set { margin-bottom: 24px; }
-.dg-row .k-seg.wide { display: inline-grid; width: auto; }
-.dg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 6px 4px; }
-.dg-next { margin-left: auto; font: 500 12px var(--mono); color: var(--dim); }
-.dg-next b { color: var(--fg); font-weight: 600; }
-.dg-help { margin: 8px 4px 2px; max-width: 78ch; color: var(--mut); font-size: 13px; }
+.set-lead { margin-block-end: 24px; }
 .set-em { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .set-client {
   border: 1px solid var(--line2); border-radius: 16px; overflow: hidden; background: var(--cl-bg); color: var(--cl-fg);
@@ -157,27 +117,11 @@
   .pvw-page { grid-template-columns: minmax(0, 1fr); padding: 20px; }
 }
 
-// Settings → Featured (docs/redesign `Featured`): the picked articles in Home order, and the thumbnail of the row they make.
-.fpr {
-  display: grid; grid-template-columns: 18px 64px minmax(0, 1fr) 24px; gap: 10px; align-items: center;
-  padding: 9px 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); margin-bottom: 6px;
-  transition: border-color 0.15s, opacity 0.15s, transform 0.15s;
-  .h { color: var(--dim); cursor: grab; user-select: none; background: none; border: 0; padding: 0; font: inherit; }
-  .tg { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); &.on { color: var(--c); } }
-  .tt { min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-  .x { background: none; border: 0; color: var(--dim); cursor: pointer; padding: 0; font: inherit; &:hover { color: var(--bad); } }
-  &.dragging { opacity: 0.5; }
-  &.over { border-color: var(--acc); transform: translateY(2px); }
-  &.gone { opacity: 0.6; }
-}
+// Settings → Featured (docs/redesign `Featured`): a picked article is a `.set-li` row (below); the thumbnail of the row they make follows.
 // Drag reordering needs a mouse, so phones get explicit up/down buttons in place of the handle.
 .fp-mv {
   display: none;
-  @media (max-width: 720px) { display: flex; }
-  button {
-    min-width: 44px; min-height: 44px; display: grid; place-items: center; background: none; border: 0; padding: 0; font: 11px var(--mono);
-    color: var(--mut); cursor: pointer; &:disabled { opacity: 0.3; cursor: default; }
-  }
+  @media (max-width: 720px) { display: grid; grid-auto-flow: column; gap: 4px; }
 }
 // The preview sits in a narrow rail, so it lays out by its own width, not the viewport's.
 .fpw { container-type: inline-size; }
@@ -199,12 +143,10 @@
   .fpc.lead .fp-art { flex: none; height: 84px; }
 }
 
-// Phones: the preview stacks, and rows lose the drag handle for explicit move buttons. After the base rules so they win.
+// Phones: the preview stacks, and picked rows lose the drag handle for explicit move buttons. After the base rules so they win.
 @media (max-width: 720px) {
   .fpg { grid-template-columns: minmax(0, 1fr); }
   .fpc.lead { min-height: 0; }
-  .fpr { grid-template-columns: 52px minmax(0, 1fr) auto 44px; min-height: 52px; .h { display: none; } .tt { white-space: normal; overflow: visible; } }
-  .fpr .x { min-width: 44px; min-height: 44px; }
 }
 
 // Settings → Security (docs/redesign `Security`): the audit log rows and the right-rail lists.
@@ -234,7 +176,6 @@
 
 // Settings → Publish (docs/redesign `Publish`): the file-tree preview and the sync history.
 .pub-note { letter-spacing: 0; text-transform: none; font-weight: 500; }
-.pub-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .pub-tree {
   font: 400 12.5px/1.7 var(--mono-code); padding: 12px 14px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg);
   max-height: 300px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
@@ -289,6 +230,137 @@
 
 .set-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
+// ── Shared parts (board 27, M219–M225) ──────────────────────────────────────────
+// One settings row: label (with its changed dot and anchor) and help on the left, the control on the right.
+.set-f {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line2);
+  min-width: 0; scroll-margin-block: 16px;
+  &:last-child { border-bottom: 0; }
+  > b { grid-column: 1; display: flex; align-items: center; gap: 6px; font: 600 12.5px var(--sans); color: var(--fg); min-width: 0; label, span { font: inherit; } }
+  > small { grid-column: 1; font: 400 11.5px/1.4 var(--sans); color: var(--dim); }
+  > .c { grid-row: 1 / 3; grid-column: 2; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  &.changed { border-bottom-color: var(--acc); }
+  // A text field or area takes the full row, under the label.
+  &.wide { grid-template-columns: minmax(0, 1fr); > .c { grid-row: auto; grid-column: 1; } > .c > * { flex: 1 1 auto; min-width: 0; } > .c > .set-btn { flex: none; align-self: start; margin-block-start: 2px; } }
+  > .set-err { grid-column: 1 / -1; font: 500 11.5px var(--sans); color: var(--bad); }
+  .k-inp { height: 30px; font-size: 12.5px; border-radius: 8px; padding: 0 10px; }
+  .k-seg { width: auto; }
+  .k-select { width: auto; min-width: 140px; height: 30px; padding: 0 10px; font-size: 12.5px; }
+  // A choice with many options keeps one line and scrolls inside its own box rather than widening the page.
+  &.wide > .c > .k-seg { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+}
+// On a phone a control wider than a switch goes under its label, so neither is squeezed.
+@media (max-width: 640px) {
+  .set-f:not(:has(> .c > .k-switch:only-child)) {
+    grid-template-columns: minmax(0, 1fr);
+    > .c { grid-row: auto; grid-column: 1; flex-wrap: wrap; }
+  }
+}
+.set-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); flex: none; }
+.set-anchor {
+  font: 500 11px var(--mono); color: var(--dim); text-decoration: none; opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+  .set-f:hover &, &:focus-visible { opacity: 1; }
+  &:hover { color: var(--acc); }
+}
+@media (hover: none) { .set-anchor { display: none; } }
+
+// Buttons the shared parts draw: 26px, 7px radius, mono-free label, as the board's small button.
+.set-btn {
+  height: 26px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: none; color: var(--fg);
+  display: inline-flex; align-items: center; gap: 6px; font: 600 11.5px var(--sans); white-space: nowrap; cursor: pointer; text-decoration: none;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+  &:hover:not(:disabled) { border-color: var(--dim); background: var(--raise); }
+  &:disabled { opacity: 0.5; cursor: default; }
+  &.p { background: var(--acc); border-color: var(--acc); color: var(--on-acc); &:hover:not(:disabled) { background: var(--acc); filter: brightness(1.08); } }
+  &.bad { border-color: color-mix(in oklab, var(--bad) 60%, transparent); color: var(--bad); }
+  &.push { margin-inline-start: auto; }
+}
+.set-kbd { font: 500 10.5px var(--mono); border: 1px solid currentColor; border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; }
+
+// The save bar: stuck to the bottom of the panels while anything is unsaved.
+.set-save {
+  position: sticky; inset-block-end: 12px; z-index: 5; height: 36px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--raise);
+  display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px; font: 500 12px var(--sans); color: var(--fg);
+  box-shadow: 0 -10px 24px -14px #000; animation: set-save-in var(--dur) var(--ease) both;
+}
+@keyframes set-save-in { from { opacity: 0; transform: translateY(8px); } }
+
+// A Test: its status label sits left of the button.
+.set-test { display: inline-flex; align-items: center; min-width: 0; }
+
+// A list of things in Settings (M221): filter, sort, select, inline edit, and the shared empty state.
+.set-list { display: grid; gap: 4px; }
+.set-list-bar { display: flex; gap: 6px; align-items: center; }
+.set-li {
+  display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 8px;
+  font: 500 12px var(--sans); color: var(--fg); background: var(--panel); min-width: 0;
+  &.sel { border-color: var(--acc); }
+  .r { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
+  .meta { font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.02em; }
+  input[type="checkbox"] { accent-color: var(--acc); }
+  // A row that can be dragged to a new place; the handle also takes the arrow keys.
+  .h { color: var(--dim); cursor: grab; user-select: none; background: none; border: 0; padding: 0; font: inherit; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex: none; }
+  // A name that edits in place: it reads as text until focused.
+  .inline { flex: 1 1 auto; min-width: 0; border: 0; border-block-end: 1px solid transparent; background: none; font: inherit; color: var(--fg); outline: 0; &:focus { border-block-end-color: var(--acc); } }
+  &.dragging { opacity: 0.5; }
+  &.over { border-color: var(--acc); }
+  // A picked article on Home: slot, title with its topic, move and remove.
+  &.fp {
+    padding-block: 6px; transition: border-color 0.15s, opacity 0.15s;
+    .tg { flex: none; width: 52px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); &.on { color: var(--c); } }
+    .tt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    &.gone { opacity: 0.6; }
+  }
+}
+@media (max-width: 720px) {
+  .set-li.fp { min-height: 52px; .h { display: none; } .tt { white-space: normal; overflow: visible; } }
+}
+// A slider with its value beside it.
+.set-range {
+  display: flex; align-items: center; gap: 12px; max-inline-size: 440px;
+  .num { flex: none; min-inline-size: 56px; font: 500 12px var(--mono); color: var(--dim); text-align: end; }
+}
+.set-f .set-card { width: 220px; max-width: 100%; }
+// A short number field on the right of its row.
+.set-f .set-short { width: 120px; }
+// Where a feature shows up, under its help line.
+.set-where { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 6px; }
+.set-f.wide > .c > .set-card { flex: none; }
+.set-list-filter { flex: 1; min-width: 0; height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font: 500 12px var(--sans); color: var(--fg); outline: 0; &:focus { border-color: var(--acc); } &::placeholder { color: var(--dim); } }
+.set-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-edit { height: 22px; width: min(220px, 100%); }
+// A row that is still loading: the row's own size, a slow breath instead of a spinner (M224).
+.set-li.skel { height: 28px; border-color: var(--line2); background: linear-gradient(90deg, var(--panel), var(--raise), var(--panel)) 0 0 / 200% 100%; animation: set-skel 1.4s linear infinite; }
+@keyframes set-skel { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .set-li.skel { animation: none; } }
+html[data-motion="reduce"] .set-li.skel { animation: none; }
+.set-vh { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.set-start-body { display: grid; gap: 8px; min-width: 0; }
+.set-list-bar .set-list-sort { flex: none; width: 150px; min-width: 0; }
+.set-list-bar .set-list-sort { height: 26px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+
+// Stacked (900px and narrower): the section rail is a wrapped row of chips, not a 60vh scroller that panels end up on
+// top of. The sections' why-lines stay on the wide rail.
+@media (max-width: 900px) {
+  .set-page .ly-lp.rail { height: auto; max-height: none; overflow: visible; }
+  .set-page .rail-list { overflow: visible; mask-image: none; -webkit-mask-image: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 8px; }
+  .set-page .rail-g { display: contents; }
+  .set-page .rail-gh, .set-page .rail-bar, .set-page .rail-why, .set-page .rail-tags { display: none; }
+  .set-page .rail-row { display: flex; align-items: center; min-height: 44px; width: auto; margin: 0; padding: 0 14px; border-radius: 9px; animation: none; &:hover { transform: none; } }
+  .set-page .rail-g + .rail-g { margin-top: 0; }
+}
+
+// A finger needs 44px: the shared parts keep their drawn size with a mouse and grow on touch.
+@media (pointer: coarse) {
+  .set-btn { min-height: 44px; padding-inline: 14px; }
+  .set-f .k-inp, .set-f .k-select, .set-list-filter, .set-list-bar .set-list-sort { min-height: 44px; height: 44px; font-size: 16px; }
+  .set-f .k-inp.set-area { height: auto; min-height: 88px; }
+  .set-save { height: 52px; }
+  .set-li { min-height: 44px; }
+}
+
 // Settings → Layout (board 17): the fields on the left, the three page frames drawn live on the right.
 .set-lay { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 24px; }
 .set-lay-f { display: grid; gap: 14px; align-content: start; }
@@ -306,3 +378,29 @@
 @media (max-width: 900px) {
   .set-lay { grid-template-columns: minmax(0, 1fr); }
 }
+
+// Settings → Home (board 29, M289): Home drawn as blocks in the order being set.
+.set-li.off { opacity: 0.55; }
+// A history row (Settings history): the setting and what changed stacked on the left, when and who and Undo on the right.
+.set-li.hist { padding-block: 6px; min-height: 44px; align-items: flex-start; .r { flex: none; align-self: center; } }
+.set-hist { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; .set-name { font-weight: 600; } .set-sub { color: var(--dim); overflow-wrap: anywhere; } }
+.set-li > .set-name { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.set-hp {
+  display: grid; gap: 6px; align-content: start; padding: 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg);
+}
+.set-hp-b {
+  display: grid; gap: 2px; padding: 9px 12px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel);
+  b { font: 700 12px var(--sans); color: var(--fg); }
+  span { font: 500 11px var(--sans); color: var(--dim); }
+  i { display: none; }
+  &[data-key="hero"] { min-height: 74px; border-color: color-mix(in oklab, var(--acc) 50%, transparent); background: var(--acc-bg); }
+  &[data-key="latest"][data-style="cover"] i, &[data-key="series"] i, &[data-key="topics"] i {
+    display: block; height: 22px; margin-top: 4px; border-radius: 4px;
+    background: repeating-linear-gradient(90deg, var(--raise) 0 28%, transparent 28% 33.333%);
+  }
+  &[data-key="latest"][data-style="list"] i, &[data-key="most-read"] i {
+    display: block; height: 22px; margin-top: 4px; border-radius: 4px;
+    background: repeating-linear-gradient(180deg, var(--raise) 0 5px, transparent 5px 8px);
+  }
+}
+.set-hp-none { font: 500 12px var(--sans); color: var(--dim); padding: 8px; }

@@ -1,6 +1,6 @@
 "use client";
 
-import RollingNumber from "./RollingNumber";
+import RollingNumber from "../../ui/RollingNumber";
 import { useEffect, useState, type CSSProperties } from "react";
 import {
   SERVER_RANGES,
@@ -16,6 +16,7 @@ import {
 import AnalyticsHead from "./AnalyticsHead";
 import { Gauge, Kpi, LineChart } from "./charts";
 import { gaugeLevel } from "../../../lib/admin/liveMotion";
+import EmptyState from "../../ui/EmptyState";
 
 /** The live log says "every 15 s"; the whole view refreshes with it. */
 const REFRESH_MS = 15_000;
@@ -93,7 +94,7 @@ export default function AnalyticsServer() {
   return (
     <div className="k-ly-page">
       <AnalyticsHead view="server" tiles={tiles} />
-      {failed && !data && <p className="ax-empty">Couldn&apos;t load the figures. Retrying every 15 seconds.</p>}
+      {failed && !data && <EmptyState title="Couldn’t load the figures" text="Retrying every 15 seconds." />}
       {data && (
         <div className="k-ly-lay">
           <aside className="k-ly-lp">
@@ -201,7 +202,7 @@ export default function AnalyticsServer() {
                 </span>
               </h5>
               {data.log.length === 0 ? (
-                <p className="ax-empty">No requests yet.</p>
+                <EmptyState title="No requests yet" text="Requests the API serves are listed here as they arrive." />
               ) : (
                 <div className="ax-log">
                   {data.log.map((row, i) => (
@@ -476,7 +477,7 @@ function Database({ data }: { data: Server }) {
           </div>
         </div>
       ) : (
-        <p className="ax-empty">The database didn&apos;t answer.</p>
+        <EmptyState title="The database didn’t answer" text="Its size and connections appear here once it does." />
       )}
     </section>
   );

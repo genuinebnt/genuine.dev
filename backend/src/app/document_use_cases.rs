@@ -15,8 +15,8 @@ use crate::app::ports::{
     RevisionSnapshot, StorageBackend,
 };
 use crate::domain::{
-    Document, ImportCounts, ImportedDraft, Kind, Lifecycle, NotebookFigure, SeriesPlacement, Slug,
-    SocialCard, Status, count_blocks, normalize_references, public_path,
+    Document, ImportCounts, ImportedDraft, Kind, Lifecycle, NotebookFigure, RevisionAuthor,
+    SeriesPlacement, Slug, SocialCard, Status, count_blocks, normalize_references, public_path,
 };
 use crate::error::AppError;
 
@@ -64,6 +64,7 @@ pub struct SaveDocument<'a, C, R, V, L> {
     renderer: &'a R,
     revision_repo: &'a V,
     link_repo: &'a L,
+    author: RevisionAuthor,
 }
 
 impl<'a, C, R, V, L> SaveDocument<'a, C, R, V, L>
@@ -84,7 +85,14 @@ where
             renderer,
             revision_repo,
             link_repo,
+            author: RevisionAuthor::You,
         }
+    }
+
+    /// Marks the revision this save writes as made by someone other than the author.
+    pub fn authored_by(mut self, author: RevisionAuthor) -> Self {
+        self.author = author;
+        self
     }
 
     /// `targets` is the corpus as it stands *before* this save — the document
@@ -193,6 +201,7 @@ where
             cover_image: doc.cover_image.as_deref(),
             status: doc.status().as_str(),
             metadata: &doc.metadata,
+            author: self.author,
         };
         if let Err(err) = self.revision_repo.insert(&doc.slug, &snapshot).await {
             tracing::warn!(error = %err, slug = %doc.slug, "failed to snapshot revision");
@@ -716,6 +725,15 @@ mod tests {
 
         async fn list(&self, _slug: &str) -> Result<Vec<Revision>, AppError> {
             Ok(Vec::new())
+        }
+
+        async fn set_name(
+            &self,
+            _slug: &str,
+            _revision_id: Uuid,
+            _name: Option<&crate::domain::RevisionName>,
+        ) -> Result<bool, AppError> {
+            Ok(false)
         }
 
         async fn get(&self, _slug: &str, _revision_id: Uuid) -> Result<Option<Revision>, AppError> {

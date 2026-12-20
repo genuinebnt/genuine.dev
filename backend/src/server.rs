@@ -29,6 +29,7 @@ pub async fn run() -> Result<(), BoxError> {
 
     seed_content(&pool).await?;
     seed_admin(&pool, &config).await?;
+    restore_sessions_cutoff(&pool).await?;
     crate::infra::rerender::spawn_refresh(pool.clone());
 
     let state = AppState::new(pool);
@@ -37,6 +38,7 @@ pub async fn run() -> Result<(), BoxError> {
         state.content_repo.clone(),
         state.notifications.clone(),
     );
+    crate::api::spawn_pinned_cards_worker(state.pool.clone());
     state.github_publisher.spawn_worker();
     crate::infra::content_backup::spawn_scheduled_worker(
         state.pool.clone(),
@@ -120,6 +122,18 @@ fn reaches_hidden_folder(path: &str) -> bool {
     })
 }
 
+/// Every upload is stored under a fresh random name and never rewritten, so a copy can be kept for good.
+/// Only found files get the header: a cached 404 would outlive an undo that brings the file back.
+async fn cache_stored_upload(mut response: axum::response::Response) -> axum::response::Response {
+    if response.status().is_success() || response.status() == axum::http::StatusCode::NOT_MODIFIED {
+        response.headers_mut().insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("public, max-age=31536000, immutable"),
+        );
+    }
+    response
+}
+
 async fn refuse_hidden_upload(
     request: axum::extract::Request,
     next: axum::middleware::Next,
@@ -135,6 +149,7 @@ fn build_router(state: AppState, upload_dir: String) -> Router {
     // the post HTML that embeds it. `sandbox` neuters scripts when an upload is
     // opened directly; `nosniff` stops content-type second-guessing.
     let uploads = ServiceBuilder::new()
+        .layer(axum::middleware::map_response(cache_stored_upload))
         .layer(axum::middleware::from_fn(refuse_hidden_upload))
         .layer(SetResponseHeaderLayer::overriding(
             header::CONTENT_SECURITY_POLICY,
@@ -323,6 +338,20 @@ async fn seed_content(pool: &sqlx::PgPool) -> Result<(), BoxError> {
 }
 
 /// Admin user: requires `ADMIN_PASSWORD` in production; defaults to admin/admin in dev.
+/// Puts "Sign out everywhere" back after a restart, so a token it ended does not come back to life.
+async fn restore_sessions_cutoff(pool: &sqlx::PgPool) -> Result<(), BoxError> {
+    let stored = sqlx::query_scalar::<_, serde_json::Value>(
+        "select value from site_settings where key = $1",
+    )
+    .bind(crate::api::auth::SESSIONS_VALID_FROM_KEY)
+    .fetch_optional(pool)
+    .await?;
+    if let Some(cutoff) = stored.and_then(|value| value.as_i64()) {
+        crate::api::auth::set_sessions_valid_from(cutoff);
+    }
+    Ok(())
+}
+
 async fn seed_admin(pool: &sqlx::PgPool, config: &Config) -> Result<(), BoxError> {
     let fallback = if cfg!(debug_assertions) {
         Some("admin".to_owned())

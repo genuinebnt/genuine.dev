@@ -167,7 +167,7 @@ impl PgDocumentChanges {
         // Revisions no remaining note points at go back to the normal pruning rules.
         sqlx::query(
             "update document_revisions set pinned = false \
-             where document_id = $1 and pinned \
+             where document_id = $1 and pinned and name is null \
                and not exists (select 1 from document_changes c \
                    where c.revision_id = document_revisions.id \
                       or c.base_revision_id = document_revisions.id)",

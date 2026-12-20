@@ -12,13 +12,16 @@
 .ed-ws {
   flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--fg);
 
-  :where(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); background: var(--panel); }
   .lab { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
   .cap { font: 400 var(--fs-cap) var(--mono); color: var(--dim); }
   .hd-n { font: 600 11px var(--mono); padding: 1px 6px; border-radius: 999px; background: var(--raise); color: var(--mut); }
   .sp { flex: 1; }
 }
+
+// The reset for the editor's own bare buttons. It sits below every class (`.ed-ws` inside `:where`), so the kit's `.k-btn`,
+// `.k-chip` and `.k-seg button`, which are the boards' buttons, keep their border and padding as the Editor board draws them.
+:where(.ed-ws) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 
 // Loading or failing to load the renderer: one line in the middle of the shell.
 .ed-ws.ed-state { align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; b { font-size: 15px; } }
@@ -84,16 +87,17 @@
 
 // ── the workspace grid ──────────────────────────────────────────────────────
 .ed-ws .vs {
-  flex: 1; min-height: 0; display: grid; grid-template-columns: 44px var(--lw, 272px) minmax(0, 1fr) var(--rw, 330px);
+  flex: 1; min-height: 0; display: grid; grid-template-columns: 44px var(--lw, 272px) minmax(0, 1fr) var(--rw, 330px) var(--rail, 0px);
   // Named columns, not auto-placement: on narrow screens the activity bar is hidden and open
   // panels are taken out of flow, and auto-placement would then put the canvas in a 0px column.
-  grid-template-areas: "act l c r";
+  grid-template-areas: "act l c r rail";
   transition: grid-template-columns 0.45s var(--ease);
   > .pane { overflow: hidden; }
   > .act { grid-area: act; }
   > .pane.l { grid-area: l; }
   > .pane.c { grid-area: c; }
   > .pane.r { grid-area: r; }
+  > .ed-rail { grid-area: rail; }
 }
 .ed-ws .vs.resizing { transition: none; user-select: none; cursor: col-resize; }
 .ed-ws .vs.resizing .pane > .inner { transition: none; }
@@ -116,16 +120,56 @@
 .ed-ws .vs .pane.l.gone > .inner { transform: translateX(-24px); }
 .ed-ws .vs .pane.r.gone > .inner { transform: translateX(24px); }
 .ed-ws .vs .pane.gone { border-color: transparent; }
-.ed-ws .tabs {
-  height: 40px; flex: none; display: flex; gap: 18px; padding: 0 18px; border-bottom: 1px solid var(--line2); font-size: 13px;
-  > button { display: inline-flex; align-items: center; gap: 7px; color: var(--dim); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; transition: color 0.15s; }
-  > button:hover { color: var(--fg); }
-  > button.on { color: var(--fg); border-color: var(--acc); }
-  > button.ai { color: var(--vio); &.on { border-color: var(--vio); } }
-  .hd-n { font-size: 10px; background: var(--warn-bg); color: var(--warn); }
+// The header both panels share (Refresh30, M310): 40px, title or tabs, then « or ».
+.ed-ws .pane > .inner { container: ed-pr / inline-size; }
+.ed-ws .ed-ph {
+  height: 40px; flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 4px; padding: 0 10px;
+  border-bottom: 1px solid var(--line2); font: 600 11px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg);
+  &.right { padding: 0 6px; gap: 2px; }
+  .lab { font: inherit; letter-spacing: inherit; color: var(--fg); white-space: nowrap; }
+  > .x {
+    margin-inline-start: auto; flex: none; width: 24px; height: 24px; padding: 0; border: 0; background: none; border-radius: 6px;
+    display: grid; place-items: center; color: var(--dim); font: 600 11px var(--mono); letter-spacing: 0; transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+    &:hover { color: var(--fg); background: var(--raise); }
+  }
 }
+.ed-ws .ed-pts { align-self: stretch; margin-bottom: -1px; display: flex; gap: 2px; min-width: 0; }
+.ed-ws .ed-pt {
+  height: 100%; display: inline-flex; align-items: center; gap: 5px; padding: 0 6px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none;
+  font: 600 11.5px var(--sans); letter-spacing: 0; text-transform: none; white-space: nowrap; color: var(--dim); transition: color var(--dur-fast) var(--ease);
+  &:hover { color: var(--fg); }
+  &.on { color: var(--fg); border-bottom-color: var(--acc); }
+  .gl { display: none; }
+  em { font: 700 10px var(--mono); font-style: normal; padding: 1px 5px; border-radius: 7px; background: var(--line2); color: var(--fg); &.w { background: var(--warn-bg); color: var(--warn); } }
+}
+// Under 300px the five tabs shrink to their glyphs; the key and the name are in the tooltip, the counts stay (M311).
+@container ed-pr (max-width: 299px) {
+  .ed-ws .ed-ph.right { padding: 0 8px; }
+  .ed-ws .ed-pts { flex: 1; justify-content: space-between; }
+  .ed-ws .ed-pt { .gl { display: inline; } .tx { display: none; } &.ai .gl { color: var(--vio); } }
+}
+// The closed panel's rail: the five tabs as icons with their counts; it stays beside a floating panel (M313).
+.ed-ws .ed-rail {
+  box-sizing: border-box; width: 36px; min-width: 0; overflow: hidden; border-inline-start: 1px solid var(--line2); background: var(--panel);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 10px;
+  button {
+    position: relative; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; display: grid; place-items: center;
+    font: 600 11px var(--mono); color: var(--dim); transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+    &:hover { color: var(--fg); background: var(--raise); }
+    &.on { color: var(--fg); background: var(--raise); }
+    &.ai { color: var(--vio); }
+    b { position: absolute; inset-inline-end: -4px; top: -4px; min-width: 14px; height: 14px; box-sizing: border-box; padding: 0 3px; border-radius: 7px; background: var(--warn); color: #000; font: 700 9px/14px var(--mono); text-align: center; }
+    &.ai b { background: var(--vio); color: #fff; }
+  }
+}
+@media (min-width: 1201px) { .ed-ws.zen .ed-rail { visibility: hidden; } }
+// While a floating panel is open the page behind it dims; a press on it closes the panels (M316).
+.ed-ws .ed-pscrim {
+  position: absolute; top: 0; bottom: 0; inset-inline: 44px 36px; z-index: 15; background: color-mix(in oklab, var(--bg) 55%, transparent); animation: ed-pscrim-in var(--dur) var(--ease) both;
+}
+@keyframes ed-pscrim-in { from { opacity: 0; } }
 .ed-ws .pbody {
-  flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px; font-size: 13px; line-height: 1.6; color: var(--mut);
+  flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 10px 12px; font-size: 13px; line-height: 1.6; color: var(--mut);
 }
 
 // ── the activity bar ────────────────────────────────────────────────────────
@@ -159,6 +203,60 @@
   mark { background: none; color: var(--acc); font-weight: 700; }
 }
 .ed-ws .tree .ind1 { padding-left: 22px; }
+// Find, grouped by section (Refresh30, M309).
+.ed-ws .ed-find {
+  > .k-inp, .ed-ff .k-inp { height: 28px; }
+  .ed-ff { position: relative; .k-inp { width: 100%; box-sizing: border-box; padding-inline-end: 96px; } .meta { position: absolute; inset-inline-end: 10px; top: 50%; translate: 0 -50%; font: 500 10.5px var(--mono); letter-spacing: 0.02em; color: var(--dim); pointer-events: none; } }
+  .ed-fg { display: grid; gap: 2px; .ed-fk { margin: 4px 0 2px; } }
+  .it { font: 400 11.5px var(--sans); }
+  .old { color: var(--bad); text-decoration: line-through; }
+  .new { color: var(--grn); }
+  // Kept in view under a long list of results.
+  .acts { align-items: center; position: sticky; inset-block-end: -10px; z-index: 1; margin-inline: -12px; padding: 8px 12px; border-top: 1px solid var(--line2); background: var(--panel); }
+  .all { height: 24px; padding: 0 10px; border-radius: 7px; background: var(--acc); border: 1px solid var(--acc); color: var(--on-acc); font: 600 11.5px var(--sans); }
+}
+// The Explorer's Pinned and Recent cards and the hover pin (Refresh30, M307).
+.ed-ws .ed-fr {
+  position: relative;
+  .pin {
+    position: absolute; inset-inline-end: 4px; top: 50%; translate: 0 -50%; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px;
+    font-size: 12px; color: var(--dim); opacity: 0; transition: opacity var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+    &:hover { color: var(--acc); background: var(--raise); }
+    &[aria-pressed="true"] { color: var(--acc); }
+  }
+  &:hover, &:focus-within { .pin { opacity: 1; } .it { padding-inline-end: 30px; } }
+}
+.ed-ws .ed-fcards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 10px; }
+.ed-ws .ed-fk { font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); &:not(:first-child) { margin-top: 4px; } }
+.ed-ws .tree .it.pr {
+  box-sizing: border-box; height: auto; min-height: 28px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); color: var(--fg); font: 500 12px var(--sans);
+  &:hover { background: var(--raise); }
+  &.on { border-color: color-mix(in oklab, var(--acc) 45%, var(--line2)); background: color-mix(in oklab, var(--acc) 10%, var(--raise)); }
+  .b { font: inherit; }
+}
+.ed-ws .ed-fhint {
+  margin: 4px 0 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--raise); font: 500 10.5px var(--mono); letter-spacing: 0.02em; color: var(--dim);
+  box-shadow: 0 14px 30px -16px color-mix(in srgb, #000 60%, transparent);
+}
+// The Outline (Refresh30, M306): a heading is a row with a grip you drag; the rest of its section is indented under it.
+.ed-ws .ed-ol {
+  position: relative;
+  &.dragging { user-select: none; cursor: grabbing; }
+  .it { height: 26px; padding-inline: 6px; font: 500 12px var(--sans); .k { width: 26px; font: 600 10px var(--mono); letter-spacing: 0; } }
+  .it.ind1 { padding-inline-start: 22px; }
+  .it.hd { display: grid; grid-template-columns: 12px 26px minmax(0, 1fr) auto; gap: 6px; &.sub { padding-inline-start: 22px; } }
+  .it.drag {
+    position: relative; z-index: 2; background: var(--raise); color: var(--fg); outline: 1px solid var(--acc); outline-offset: -1px; transition: none;
+    box-shadow: 0 12px 20px -12px color-mix(in srgb, #000 60%, transparent);
+  }
+  .g { position: relative; display: grid; place-items: center; align-self: center; color: var(--dim); font: 700 10px var(--mono); letter-spacing: -0.1em; cursor: grab; touch-action: none; user-select: none; }
+  // The grip is drawn small and caught from the whole row height.
+  .g::before { content: ""; position: absolute; inset: -7px -3px; }
+  .it:hover .g { color: var(--mut); }
+  .ring { flex: none; }
+}
+.ed-ws .ed-ol-drop { position: absolute; inset-inline: 0; height: 2px; border-radius: 1px; background: var(--acc); pointer-events: none; z-index: 3; }
+.ed-ws .ed-ol-hint { margin: 6px 0 0; font: 500 10.5px var(--mono); letter-spacing: 0.02em; color: var(--dim); }
 .ed-ws .tree .dir {
   color: var(--dim); font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; height: 28px; display: flex; width: 100%;
   align-items: center; gap: 6px; padding: 0 8px; margin-top: 6px; text-align: left; transition: color 0.15s;
@@ -181,14 +279,15 @@
   button { color: var(--dim); &:hover { color: var(--bad); } }
 }
 .ed-ws .ed-ver {
-  display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 6px; border-radius: 8px;
-  font-size: 12.5px; width: 100%; text-align: left;
+  display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 28px; padding: 0 6px; border-radius: 8px;
+  font-size: 12px; width: 100%; text-align: start;
   &:hover { background: var(--raise); }
   &.on { background: color-mix(in oklab, var(--acc) 9%, transparent); }
   i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); justify-self: center; }
   &.pub i { background: var(--grn); border-color: var(--grn); }
   &.on i { border-color: var(--acc); background: var(--acc); }
-  b { display: block; color: var(--fg); font-weight: 600; }
+  b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); font-weight: 500; }
+  b.nm { font-weight: 700; }
   small { font: 500 10.5px var(--mono); color: var(--dim); }
 }
 .ed-ws .diff, .ed-dialog .diff {
@@ -462,6 +561,23 @@
   &[aria-expanded="true"] em { display: none; }
   &:hover svg { color: var(--fg); }
 }
+// Ready to publish, and the search over the sections (Refresh30, M312).
+.ed-ws .ed-rdy {
+  display: grid; gap: 4px; margin-bottom: 8px; padding: 8px 10px; border: 1px solid color-mix(in oklab, var(--warn) 45%, transparent); border-radius: 10px;
+  background: color-mix(in oklab, var(--warn) 8%, transparent);
+  &.ok { border-color: color-mix(in oklab, var(--grn) 45%, transparent); background: color-mix(in oklab, var(--grn) 8%, transparent); }
+  b { font: 700 12.5px var(--sans); color: var(--fg); }
+  .jumps { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .jumps button { padding: 0; border: 0; background: none; font: 500 11.5px var(--sans); color: var(--acc); text-decoration: underline; text-underline-offset: 3px; &:hover { color: var(--fg); } }
+}
+.ed-ws .ed-fsw {
+  position: relative; margin-bottom: 4px;
+  > i { position: absolute; inset-inline-start: 10px; top: 0; bottom: 0; display: grid; place-items: center; font: 500 12.5px var(--sans); font-style: normal; color: var(--dim); pointer-events: none; }
+}
+.ed-ws .ed-hsk { display: grid; gap: 10px; padding: 6px 2px; }
+.ed-ws .ed-fsearch { height: 28px; padding-inline-start: 21px; &::placeholder { color: var(--dim); } }
+.ed-ws .ed-fnone { display: grid; justify-items: start; gap: 8px; padding: 12px 0; font: 500 12px var(--sans); color: var(--mut); }
+.ed-ws .ed-fold-h em .warn { color: var(--warn); }
 .ed-ws .ed-fold-b { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 6px 0 14px; > * { min-width: 0; } }
 .ed-ws .ed-tags {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 38px; box-sizing: border-box; width: 100%; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
@@ -625,16 +741,19 @@
 }
 
 // ── narrow screens: the canvas alone, panels over it ────────────────────────
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
+  // Up to 1200px a panel slides over the page instead of pushing it, and the rail stays as its handle (M316).
   .ed-ws .ed-grip { display: none; }
-  .ed-ws .vs { grid-template-columns: 44px 0 minmax(0, 1fr) 0; }
+  .ed-ws .vs { grid-template-columns: 44px 0 minmax(0, 1fr) 0 36px; }
   .ed-ws .vs > .pane.l:not(.gone), .ed-ws .vs > .pane.r:not(.gone) {
     // `grid-area: auto` makes the whole grid, not the panel's 0px column, its containing block.
     position: absolute; grid-area: auto; z-index: 20; top: 0; bottom: 0; box-shadow: 0 20px 50px -20px var(--shadow);
   }
   .ed-ws .vs { position: relative; }
   .ed-ws .vs > .pane.l:not(.gone) { left: 44px; }
-  .ed-ws .vs > .pane.r:not(.gone) { right: 0; }
+  .ed-ws .vs > .pane.r:not(.gone) { inset-inline-end: 36px; }
+}
+@media (max-width: 900px) {
   .ed-ws .ed-doc { padding: 28px 18px 200px 18px; }
   .ed-ws .ed-title { font-size: 32px; }
   .ed-ws .ed-gut { display: none; }
@@ -656,8 +775,9 @@
   .ed-ws .vs > .pane.r { display: none; }
   .ed-ws .ed-doc { padding: 16px 16px 90px; }
   .ed-ws .ed-title { font-size: 28px; }
-  .ed-ws .vs { grid-template-columns: 0 0 minmax(0, 1fr) 0; }
-  .ed-ws .act { display: none; }
+  .ed-ws .vs, .ed-ws.zen .vs { grid-template-columns: 0 0 minmax(0, 1fr) 0 0; }
+  .ed-ws .act, .ed-ws .ed-rail { display: none; }
+  .ed-ws .ed-pscrim { inset-inline: 0; }
   .ed-ws .vs > .pane.l:not(.gone) { left: 0; }
   .ed-ws .vs .pane > .inner { width: min(var(--pw, 272px), 100vw); }
   .ed-dialog .mlib { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1015,9 +1135,11 @@
 .ed-ws .ed-mck {
   margin: 0 12px 8px; border: 1px solid var(--line2); border-radius: 12px; padding: 12px; display: grid; gap: 6px;
   .t { display: flex; gap: 8px; align-items: center; font: 600 13.5px var(--sans); color: var(--fg); i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; } }
+  .t small { margin-inline-start: auto; font: 500 10.5px var(--mono); color: var(--dim); }
   p { margin: 0; font: 400 13px/1.5 var(--sans); color: var(--mut); }
   .a { display: flex; gap: 8px; }
-  .a button {
+  .a :is(button, a) {
+    text-decoration: none;
     position: relative; height: 36px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 10px; display: inline-flex; align-items: center; font: 600 12.5px var(--sans); color: var(--fg);
     &::before { content: ""; position: absolute; inset-inline: 0; inset-block: -4px; }
     &.go { background: var(--grn); border-color: var(--grn); color: var(--on-acc); }
@@ -1036,3 +1158,56 @@
 .ed-ws .ed-mback { display: inline-flex; align-items: center; min-height: 44px; margin-inline: 12px; font: 600 13px var(--sans); color: var(--mut); }
 @media (min-width: 561px) { .ed-ws :is(.ed-mbar, .ed-msh) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ed-ws .ed-msh { animation: none; } }
+
+/* ✦ AI tab: the waiting rewrites as one proposal card (Refresh30 M317; card look from Refresh28 M278). */
+.ed-ws .ed-pp {
+  display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--raise);
+  box-shadow: 0 14px 30px -18px color-mix(in srgb, #000 60%, transparent);
+  .k { font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--vio); }
+  .old, .new { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+  .old { -webkit-line-clamp: 2; }
+  .old { font: 500 12px/1.35 var(--sans); color: var(--dim); text-decoration: line-through; }
+  .new { font: 700 12.5px/1.35 var(--sans); color: var(--fg); }
+  .stale { font: 500 10.5px var(--mono); color: var(--warn); }
+  .btns { display: flex; gap: 6px; }
+  .btns button {
+    height: 26px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: none; display: inline-flex; align-items: center; gap: 6px;
+    font: 600 11.5px var(--sans); color: var(--fg); white-space: nowrap; cursor: pointer; transition: border-color var(--dur-fast), transform var(--dur-fast);
+    &:hover { border-color: var(--acc); transform: translateY(-1px); }
+  }
+  .btns .p { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+  .btns .ghost { border-color: transparent; color: var(--dim); }
+}
+
+/* Moving a view to the other side (Refresh30 M315): the tab is the handle, the dashed zone the target. */
+.ed-ws [data-view-src] { touch-action: none; user-select: none; -webkit-user-select: none; }
+.ed-ws .ed-vdrop {
+  grid-area: c; z-index: 30; width: 90px; margin: 14px; pointer-events: none; display: grid; place-items: center;
+  border: 1px dashed var(--acc); border-radius: 8px; background: var(--acc-bg);
+  animation: ed-vdrop-in var(--dur) var(--ease) both;
+  transition: background-color var(--dur-fast), border-color var(--dur-fast);
+  span { font: 500 10.5px var(--mono); color: var(--mut); }
+  &.left { justify-self: start; }
+  &.right { justify-self: end; }
+  &.hot { background: color-mix(in srgb, var(--acc) 22%, transparent); span { color: var(--fg); } }
+}
+.ed-vghost {
+  position: fixed; inset-inline-start: 0; inset-block-start: 0; z-index: 200; pointer-events: none; will-change: transform;
+  padding: 5px 10px; border: 1px solid var(--acc); border-radius: 8px; background: var(--raise); color: var(--fg);
+  font: 600 11.5px var(--sans); box-shadow: 0 10px 18px -10px color-mix(in srgb, #000 70%, transparent);
+}
+@keyframes ed-vdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ed-ws .ed-vdrop { animation: none; } }
+
+/* History (Refresh30 M308): named versions, the assistant's marked, and the scrubber under the list. */
+.ed-ws .ed-ver {
+  em.named { font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--acc); font-style: normal; }
+}
+.ed-ws .ed-scrub {
+  position: sticky; top: 0; z-index: 1; height: 16px; margin-bottom: 8px; background: var(--panel); cursor: pointer; touch-action: none;
+  .rail { position: absolute; inset-inline: 7px; top: 7px; height: 3px; border-radius: 2px; background: var(--line2); }
+  i { position: absolute; top: 1px; width: 14px; height: 14px; border-radius: 50%; background: var(--fg); transition: inset-inline-start var(--dur-fast); }
+  &:focus-visible { outline: none; i { box-shadow: 0 0 0 3px var(--acc-bg), 0 0 0 4px var(--acc); } }
+}
+.ed-ws .ed-vname { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin-top: 10px; .k-inp { height: 28px; } }
+@media (prefers-reduced-motion: reduce) { .ed-ws .ed-scrub i { transition: none; } }

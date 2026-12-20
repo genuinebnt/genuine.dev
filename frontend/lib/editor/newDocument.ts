@@ -4,6 +4,7 @@
 
 import type { EditDoc } from "../admin/types";
 import { seriesTopic, type SeriesRecord } from "../series";
+import type { WritingDefaults } from "../writingDefaults";
 import { BLANK_DOC } from "./formState";
 
 /** The bug-bounty write-up's sections, in the order a report reads. */
@@ -40,8 +41,11 @@ export type NewDocumentChoice = {
   body: string | null;
 };
 
-export function newDocument(choice: NewDocumentChoice, series: SeriesRecord[]): EditDoc {
+/** `defaults` are the owner's Writing defaults: where a post that is not a series part starts, and what its body starts with. */
+export function newDocument(choice: NewDocumentChoice, series: SeriesRecord[], defaults?: WritingDefaults): EditDoc {
   const doc: EditDoc = { ...BLANK_DOC, metadata: {} };
+  if (defaults?.default_topic) doc.metadata = { ...doc.metadata, topic: defaults.default_topic };
+  if (defaults?.new_post_template) doc.body_markdown = defaults.new_post_template;
   const record = choice.series ? series.find((s) => s.slug === choice.series) : undefined;
   if (record) {
     doc.series = { slug: record.slug, name: record.name, part: record.parts.length + 1, label: null };

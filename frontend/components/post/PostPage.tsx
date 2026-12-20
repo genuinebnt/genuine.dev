@@ -11,18 +11,24 @@ import { PostTopicAccent } from "../PostTopicAccent";
 import { HeaderPlace } from "../header/HeaderPlace";
 import { Comments, PostCommentsProvider } from "../PostComments";
 import { ReadingTools } from "../ReadingTools";
+import AskPostCard from "../companion/AskPostCard";
 import { LikeCount, LikeProvider } from "./Like";
 import { AmbientReading } from "./AmbientReading";
 import { FindInPost } from "./FindInPost";
 import { PostBody } from "./PostBody";
 import { PostContents } from "./PostContents";
+import { postLevel } from "../../lib/metadata";
+import { ReadFirst } from "./ReadFirst";
 import { FinishMoment } from "./FinishMoment";
 import { PostEndbar } from "./PostEndbar";
 import { PostReferences } from "./PostReferences";
 import { PostSubscribe } from "./PostSubscribe";
 import { PostFrame } from "./PostFrame";
+import { NoteStack } from "./NoteStack";
 import { PartStepper } from "../series/PartStepper";
 import { ReadAhead } from "./ReadAhead";
+import { HeadingScrubber } from "./HeadingScrubber";
+import { TabRing } from "./TabRing";
 import { SeriesDone } from "../series/SeriesDone";
 import { SeriesPanel } from "./SeriesPanel";
 import { changeDay } from "../../lib/changes";
@@ -245,6 +251,7 @@ export function PostPage({
       />
       <PostTopicAccent topic={topic} />
       <AmbientReading />
+      <NoteStack>
       <PostFrame left={<MetaRail doc={doc} topic={topic} topicClr={topicClr} tags={tags} />} right={rightRail}>
         <article id="reading-target" className="post-main">
           {series && (
@@ -270,6 +277,8 @@ export function PostPage({
             <LikeCount />
           </div>
 
+          <ReadFirst readFirst={doc.read_first ?? []} level={postLevel(doc.metadata)} />
+
           {doc.cover_image && (
             <figure className="post-cover">
               {/* Uploads are arbitrary files with unknown dimensions, not build-time assets. */}
@@ -281,11 +290,18 @@ export function PostPage({
           <UpdatedSinceRead slug={doc.slug} changes={doc.changes} />
 
           <div style={{ marginTop: "26px" }}>
-            <PostBody lede={doc.summary} html={doc.body_html} page={{ slug: doc.slug, title: doc.title, href: `/writing/${doc.slug}` }} />
+            <PostBody
+              lede={doc.summary}
+              html={doc.body_html}
+              page={{ slug: doc.slug, title: doc.title, href: `/writing/${doc.slug}` }}
+              earlier={series ? series.parts.slice(0, Math.max(0, position - 1)).map((p) => ({ slug: p.slug, title: p.title, part: p.part })) : []}
+            />
           </div>
 
           <PostReferences references={references} />
           {doc.changes.length > 0 && <ChangesList slug={doc.slug} changes={doc.changes} published={doc.date} />}
+          <TabRing />
+          <HeadingScrubber headings={doc.headings} />
           <ReadAhead
             hrefs={[doc.series_next ? postPath(doc.series_next.slug) : null, related[0] ? postPath(related[0].post.slug) : null].filter(
               (href): href is string => href !== null,
@@ -294,6 +310,7 @@ export function PostPage({
           <div className="post-end">
             <FinishMoment slug={doc.slug} minutes={doc.reading_min} />
             <PostEndbar title={doc.title} related={related} />
+            <AskPostCard slug={doc.slug} headings={doc.headings} />
             <PostSubscribe nextPart={doc.series_next} />
             {series && position === series.parts.length && <SeriesDone series={series} list={seriesList} />}
             <NextUp doc={doc} series={series} />
@@ -306,8 +323,9 @@ export function PostPage({
           )}
         </article>
         {series && <PartStepper previous={series.parts[position - 2] ?? null} next={series.parts[position] ?? null} position={position} total={series.parts.length} />}
-        <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} seriesNext={doc.series_next} />
+        <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} seriesNext={doc.series_next} series={series ? { name: series.name, href: `/series/${series.slug}`, position, total: series.parts.length } : null} />
       </PostFrame>
+      </NoteStack>
     </LikeProvider>
   );
 }

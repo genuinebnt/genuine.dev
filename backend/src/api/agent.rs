@@ -42,6 +42,8 @@ const MAX_PROMPT_CHARS: usize = 20_000;
 // route belongs here and in `paths()`.
 const START: &str = "/admin/agent/runs";
 const CANCEL: &str = "/admin/agent/runs/{id}/cancel";
+const PAUSE: &str = "/admin/agent/runs/{id}/pause";
+const RESUME: &str = "/admin/agent/runs/{id}/resume";
 const DECISION: &str = "/admin/agent/runs/{id}/decision";
 const TOOL_RESULT: &str = "/admin/agent/runs/{id}/tool_result";
 const EVENTS: &str = "/admin/agent/runs/{id}/events";
@@ -50,6 +52,7 @@ const THREAD: &str = "/admin/agent/threads/{id}";
 const MEMORIES: &str = "/admin/agent/memories";
 const MEMORY: &str = "/admin/agent/memories/{id}";
 const JOURNAL: &str = "/admin/agent/journal";
+const EDITED: &str = "/admin/agent/edited";
 const JOURNAL_UNDO: &str = "/admin/agent/journal/{id}/undo";
 const INBOX: &str = "/admin/agent/inbox";
 const JOBS: &str = "/admin/agent/jobs";
@@ -59,6 +62,8 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route(START, post(start))
         .route(CANCEL, post(cancel))
+        .route(PAUSE, post(pause))
+        .route(RESUME, post(resume))
         .route(DECISION, post(decision))
         .route(TOOL_RESULT, post(tool_result))
         .route(EVENTS, get(events))
@@ -67,6 +72,7 @@ pub fn routes() -> Router<AppState> {
         .route(MEMORIES, get(list_memories).post(add_memory))
         .route(MEMORY, axum::routing::patch(update_memory))
         .route(JOURNAL, get(list_journal))
+        .route(EDITED, get(edited))
         .route(JOURNAL_UNDO, post(undo_change))
         .route(INBOX, get(inbox))
         .route(JOBS, get(jobs))
@@ -478,6 +484,21 @@ pub async fn list_journal(
     ))
 }
 
+/// How far back "edited by the assistant" looks.
+const EDITED_DAYS: i32 = 14;
+
+/// The items the assistant changed lately and whose changes still stand, for the "edited by the assistant" mark on their cards.
+pub async fn edited(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<journal::Edited>>, ApiError> {
+    Ok(Json(
+        journal::recently_edited(&pool, EDITED_DAYS)
+            .await
+            .map_err(crate::error::AppError::from)?,
+    ))
+}
+
 /// Every change the assistant has asked the owner to allow that nobody has answered yet, across all runs.
 pub async fn inbox(
     user: AuthUser,
@@ -650,6 +671,24 @@ pub async fn cancel(
     delivered(hub.deliver(RunId(run), Inbound::Cancel))
 }
 
+/// The owner pressed Pause: what is running finishes, nothing new starts.
+pub async fn pause(
+    _user: AuthUser,
+    State(hub): State<Hub>,
+    Path(run): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    delivered(hub.deliver(RunId(run), Inbound::Pause))
+}
+
+/// The owner pressed Resume on a paused run.
+pub async fn resume(
+    _user: AuthUser,
+    State(hub): State<Hub>,
+    Path(run): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    delivered(hub.deliver(RunId(run), Inbound::Resume))
+}
+
 #[derive(Deserialize)]
 pub struct DecisionReq {
     call: String,
@@ -727,7 +766,16 @@ mod tests {
     const RUN: &str = "00000000-0000-0000-0000-000000000001";
 
     fn paths() -> Vec<(Method, String)> {
-        let posts = [START, CANCEL, DECISION, TOOL_RESULT, JOURNAL_UNDO].map(|p| (Method::POST, p));
+        let posts = [
+            START,
+            CANCEL,
+            PAUSE,
+            RESUME,
+            DECISION,
+            TOOL_RESULT,
+            JOURNAL_UNDO,
+        ]
+        .map(|p| (Method::POST, p));
         let others = [
             (Method::GET, EVENTS),
             (Method::GET, THREADS),
@@ -736,6 +784,7 @@ mod tests {
             (Method::GET, JOURNAL),
             (Method::GET, INBOX),
             (Method::GET, JOBS),
+            (Method::GET, EDITED),
         ];
         posts
             .into_iter()

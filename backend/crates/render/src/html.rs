@@ -33,7 +33,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 12;
+pub const RENDERER_VERSION: i64 = 13;
 
 pub struct MarkdownRenderer {
     highlighter: Highlighter,
@@ -463,7 +463,7 @@ impl MarkdownRenderer {
             "callout" => self.render_callout(block, code, diagnostics),
             "quote" => self.render_quote(block, code, diagnostics),
             "details" => self.render_details(block, code, diagnostics),
-            "diagram" | "svg" => render_diagram(body),
+            "diagram" | "svg" => render_diagram(arg, body),
             "diagram-sequence" => render_diagram_sequence(block, diagnostics),
             "stack" => render_stack(body),
             "section" => format!(r#"<div class="section-label">{}</div>"#, escape_html(arg)),
@@ -614,8 +614,19 @@ fn compact_svg(body: &str) -> String {
 /// `:::diagram` / `:::svg` — passthrough for hand-authored inline SVG, framed like
 /// the other block figures. Authors use CSS vars (`var(--acc)`, `var(--mono)`, …),
 /// which resolve inside SVG presentation attributes, so diagrams are theme-adaptive.
-fn render_diagram(body: &str) -> String {
-    format!(r#"<div class="diagram-wrap">{}</div>"#, compact_svg(body))
+///
+/// A caption (`:::diagram "The CAS loop"`) makes it a numbered figure: the page numbers
+/// the captioned diagrams in order and turns "Figure 3" in the text into a link to it.
+fn render_diagram(arg: &str, body: &str) -> String {
+    let caption = arg.trim().trim_matches('"').trim();
+    if caption.is_empty() {
+        return format!(r#"<div class="diagram-wrap">{}</div>"#, compact_svg(body));
+    }
+    format!(
+        r#"<figure class="diagram-wrap" data-figure>{}<figcaption>{}</figcaption></figure>"#,
+        compact_svg(body),
+        escape_html(caption)
+    )
 }
 
 /// `:::diagram-sequence` — an ordered run of `:::step "caption"` SVGs a reader
@@ -2258,6 +2269,20 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         assert!(out.html.contains(
             r#"<div class="stack-crate">axum</div><div class="stack-role">HTTP API</div>"#
         ));
+    }
+
+    #[test]
+    fn captioned_diagram_becomes_a_figure_with_its_caption() {
+        let md = ":::diagram \"The <CAS> loop\"\n<svg viewBox=\"0 0 10 10\"></svg>\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(
+            out.html
+                .contains(r#"<figure class="diagram-wrap" data-figure>"#)
+        );
+        assert!(
+            out.html
+                .contains("<figcaption>The &lt;CAS&gt; loop</figcaption>")
+        );
     }
 
     #[test]

@@ -398,6 +398,11 @@ async fn a_run_waiting_for_an_answer_is_listed_as_live_and_waiting_until_it_ends
     assert_eq!(live[0].run, id(30));
     assert!(live[0].waiting, "the client tool is waiting for its result");
     assert_eq!(live[0].steps, 1);
+    assert_eq!(
+        live[0].latest_call.as_ref().map(|call| call.id.clone()),
+        Some(CallId::new("c1").expect("id")),
+        "the list says which call it started last"
+    );
 
     answer_client(&hub, id(30));
     while let Some(frame) = next_within(&mut watch).await {
@@ -409,4 +414,52 @@ async fn a_run_waiting_for_an_answer_is_listed_as_live_and_waiting_until_it_ends
         hub.live().is_empty(),
         "an ended run is no longer live, though its frames stay readable"
     );
+}
+
+#[tokio::test]
+async fn a_paused_run_is_listed_as_paused_until_it_is_resumed_and_a_stop_still_ends_it() {
+    let hub = Hub::new();
+    let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
+    let mut watch = hub
+        .launch(runtime, id(31), opening(), config, |_| {})
+        .expect("launches");
+    until_effect(&mut watch).await;
+    assert!(!hub.live()[0].paused);
+
+    hub.deliver(id(31), Inbound::Pause).expect("delivered");
+    let mut said_hold = false;
+    while let Some(frame) = next_within(&mut watch).await {
+        if matches!(
+            frame,
+            Frame::Effect {
+                effect: agent_core::Effect::Hold
+            }
+        ) {
+            said_hold = true;
+            break;
+        }
+    }
+    assert!(said_hold, "the client is told the run holds still");
+    assert!(hub.live()[0].paused);
+
+    hub.deliver(id(31), Inbound::Resume).expect("delivered");
+    while let Some(frame) = next_within(&mut watch).await {
+        if matches!(
+            frame,
+            Frame::Effect {
+                effect: agent_core::Effect::Release
+            }
+        ) {
+            break;
+        }
+    }
+    assert!(!hub.live()[0].paused);
+
+    hub.deliver(id(31), Inbound::Cancel).expect("delivered");
+    while let Some(frame) = next_within(&mut watch).await {
+        if matches!(frame, Frame::Finished { .. }) {
+            break;
+        }
+    }
+    assert!(hub.live().is_empty());
 }

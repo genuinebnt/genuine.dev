@@ -2,7 +2,10 @@
 
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
-import { SaveState, Switch } from "../../../../components/admin/settings/controls";
+import SettingField from "../../../../components/admin/settings/SettingField";
+import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import { Switch } from "../../../../components/admin/settings/controls";
+import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import { adminPutNavigation } from "../../../../lib/admin/client";
 import { getNavigation } from "../../../../lib/api";
 import {
@@ -41,8 +44,6 @@ export default function NavigationSettingsPage() {
     }, () => undefined);
   }, []);
 
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
-
   function move(from: number, to: number) {
     if (to < 0 || to >= draft.areas.length || from === to) return;
     const areas = [...draft.areas];
@@ -77,71 +78,85 @@ export default function NavigationSettingsPage() {
     }
   }
 
+  useSettingsDraft({
+    changes: countChanges(saved, draft),
+    saving,
+    error,
+    onSave: save,
+    onDiscard: () => setDraft(saved),
+  });
+
   return (
     <SettingsFrame section="navigation">
       <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Navigation</span>
-          {dirty || saving || error ? (
-            <SaveState dirty={dirty} saving={saving} error={error} onSave={() => void save()} />
-          ) : (
-            <button type="button" onClick={() => setDraft(defaultNavigation())}>
-              reset
-            </button>
-          )}
+          <button type="button" onClick={() => setDraft(defaultNavigation())}>
+            reset
+          </button>
         </h5>
-        <div>
-          <div className="set-lab" style={{ marginBottom: 8 }}>
-            Areas · drag to reorder
-          </div>
-          {draft.areas.map((row, index) => {
-            const area = PUBLIC_AREAS[row.area];
-            return (
-              <div
-                key={row.area}
-                className={`set-area${dragged === index ? " dragging" : ""}${over === index && dragged !== index ? " over" : ""}`}
-                style={{ "--c": area.color } as CSSProperties}
-                draggable
-                onDragStart={() => setDragged(index)}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setOver(index);
-                }}
-                onDrop={() => {
-                  if (dragged !== null) move(dragged, index);
-                  setDragged(null);
-                  setOver(null);
-                }}
-                onDragEnd={() => {
-                  setDragged(null);
-                  setOver(null);
-                }}
-              >
-                <button
-                  type="button"
-                  className="h"
-                  aria-label={`Move ${area.label}, use the arrow keys`}
-                  onKeyDown={(e) => onHandleKey(e, index)}
+        <SettingField
+          id="areas"
+          label="Areas"
+          help="Drag to reorder; the handle also takes the arrow keys."
+          wide
+          changed={isChanged(saved, draft, "areas")}
+          onReset={() => setDraft((current) => ({ ...current, areas: saved.areas }))}
+        >
+          <div className="set-list">
+            {draft.areas.map((row, index) => {
+              const area = PUBLIC_AREAS[row.area];
+              return (
+                <div
+                  key={row.area}
+                  className={`set-li${dragged === index ? " dragging" : ""}${over === index && dragged !== index ? " over" : ""}`}
+                  style={{ "--c": area.color } as CSSProperties}
+                  draggable
+                  onDragStart={() => setDragged(index)}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setOver(index);
+                  }}
+                  onDrop={() => {
+                    if (dragged !== null) move(dragged, index);
+                    setDragged(null);
+                    setOver(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragged(null);
+                    setOver(null);
+                  }}
                 >
-                  ⋮⋮
-                </button>
-                <i />
-                <input
-                  value={row.label}
-                  placeholder={area.label}
-                  maxLength={24}
-                  aria-label={`${area.label} label`}
-                  onChange={(e) => patchArea(index, { label: e.target.value })}
-                />
-                <Switch on={row.enabled} label={`Show ${area.label}`} onChange={(enabled) => patchArea(index, { enabled })} />
-              </div>
-            );
-          })}
-        </div>
-        <div>
-          <div className="set-lab" style={{ margin: "6px 0 8px" }}>
-            Header widgets
+                  <button
+                    type="button"
+                    className="h"
+                    aria-label={`Move ${area.label}, use the arrow keys`}
+                    onKeyDown={(e) => onHandleKey(e, index)}
+                  >
+                    ⋮⋮
+                  </button>
+                  <i className="dot" />
+                  <input
+                    className="inline"
+                    value={row.label}
+                    placeholder={area.label}
+                    maxLength={24}
+                    aria-label={`${area.label} label`}
+                    onChange={(e) => patchArea(index, { label: e.target.value })}
+                  />
+                  <Switch on={row.enabled} label={`Show ${area.label}`} onChange={(enabled) => patchArea(index, { enabled })} />
+                </div>
+              );
+            })}
           </div>
+        </SettingField>
+        <SettingField
+          id="header-widgets"
+          label="Header widgets"
+          wide
+          changed={isChanged(saved, draft, "widgets")}
+          onReset={() => setDraft((current) => ({ ...current, widgets: saved.widgets }))}
+        >
           <div className="k-chips" role="group" aria-label="Header widgets">
             {(Object.keys(WIDGET_LABELS) as (keyof HeaderWidgets)[]).map((key) => {
               const on = draft.widgets[key];
@@ -159,7 +174,7 @@ export default function NavigationSettingsPage() {
               );
             })}
           </div>
-        </div>
+        </SettingField>
       </section>
     </SettingsFrame>
   );

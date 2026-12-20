@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import SettingField from "../../../../components/admin/settings/SettingField";
+import TestAction, { useTestAction } from "../../../../components/admin/settings/TestAction";
 import { Segmented, Switch } from "../../../../components/admin/settings/controls";
 import {
   adminDigestSettings,
@@ -31,37 +33,70 @@ function sendTime(iso: string): string {
 }
 
 /** Settings → Newsletter → Digest: whether the sign-up offers it, how often, and who chose it. */
-function DigestPanel({ settings, onChange }: { settings: DigestSettings; onChange: (next: Pick<DigestSettings, "enabled" | "cadence">) => void }) {
+function DigestPanel({
+  settings,
+  error,
+  onChange,
+}: {
+  settings: DigestSettings;
+  error: string | null;
+  onChange: (next: Pick<DigestSettings, "enabled" | "cadence">) => void;
+}) {
   return (
-    <section className="ly-pn dg-set" aria-label="Digest">
+    <section className="ly-pn set-pn set-lead" aria-label="Digest">
       <h5 className="ly-pnh">
         <span>Digest</span>
         <span>{settings.subscribers.toLocaleString()} subscribers chose it</span>
       </h5>
-      <div className="dg-row">
-        <Switch on={settings.enabled} onChange={(enabled) => onChange({ enabled, cadence: settings.cadence })}>
-          Offer a digest in place of one email per post
-        </Switch>
-        <Segmented
-          label="How often"
-          value={settings.cadence}
-          options={CADENCES}
-          onChange={(cadence) => onChange({ enabled: settings.enabled, cadence })}
-        />
-        {settings.enabled && (
-          <span className="dg-next">
-            Next send <b>{sendTime(settings.next_send)}</b> · {settings.posts_so_far} {settings.posts_so_far === 1 ? "post" : "posts"} so far
-          </span>
-        )}
-      </div>
-      <p className="dg-help">
-        Subscribers pick it in the sign-up form or from any email&rsquo;s footer. It lists the posts of the period (their
-        topics only, if they narrowed), plus what was most read. A period with no posts sends nothing. Turn the digest off
-        and everyone gets each post as it&rsquo;s published again.
-      </p>
+      <SettingField
+        id="digest-enabled"
+        label="Offer a digest in place of one email per post"
+        help="Subscribers pick it in the sign-up form or from any email's footer. Turn it off and everyone gets each post as it's published again."
+        error={error}
+      >
+        <Switch on={settings.enabled} label="Offer a digest in place of one email per post" onChange={(enabled) => onChange({ enabled, cadence: settings.cadence })} />
+      </SettingField>
+      <SettingField
+        id="digest-cadence"
+        label="How often"
+        help={
+          <>
+            {settings.enabled && (
+              <>
+                Next send <b>{sendTime(settings.next_send)}</b> · {settings.posts_so_far} {settings.posts_so_far === 1 ? "post" : "posts"} so
+                far.{" "}
+              </>
+            )}
+            It lists the posts of the period (their topics only, if they narrowed), plus what was most read. A period with no posts sends
+            nothing.
+          </>
+        }
+      >
+        <Segmented label="How often" value={settings.cadence} options={CADENCES} onChange={(cadence) => onChange({ enabled: settings.enabled, cadence })} />
+      </SettingField>
     </section>
   );
 }
+
+/** Sends the shown email to the owner; a new `template` starts it again from "Not tested". */
+function SendTest({ template, sendsTo }: { template: EmailTemplate; sendsTo: string | undefined }) {
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const run = useCallback(async () => {
+    setSentTo((await adminSendTestEmail(template)).sent_to);
+  }, [template]);
+  const [state, start] = useTestAction(run, sendFailureReason);
+  return (
+    <SettingField
+      id="newsletter-test"
+      label="Send a test"
+      help={sentTo ? `Sent to ${sentTo}.` : sendsTo ? `Sends this email to ${sendsTo}.` : "Set MAIL_FROM on the server to send a test."}
+    >
+      {sendsTo && <TestAction state={state} onTest={start} label="Send test to me" />}
+    </SettingField>
+  );
+}
+
+const sendFailureReason = () => "The test didn't send. Check the mail settings on the server.";
 
 /** Settings → Newsletter (docs/redesign `Email`): what subscribers receive, in a light and a dark mail client. */
 export default function NewsletterSettingsPage() {
@@ -69,8 +104,7 @@ export default function NewsletterSettingsPage() {
   const [preview, setPreview] = useState<EmailPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [subscribers, setSubscribers] = useState<number | null>(null);
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState<string | null>(null);
+  const [digestError, setDigestError] = useState<string | null>(null);
   const [sender, setSender] = useState(DEFAULT_SITE_PROFILE.brand);
   const [digest, setDigest] = useState<DigestSettings | null>(null);
 
@@ -95,22 +129,11 @@ export default function NewsletterSettingsPage() {
   }, [template, cadence]);
 
   async function changeDigest(next: Pick<DigestSettings, "enabled" | "cadence">) {
+    setDigestError(null);
     try {
       setDigest(await adminPutDigestSettings(next));
     } catch {
-      setSent("The digest setting didn't save. Try again.");
-    }
-  }
-
-  async function sendTest() {
-    setSending(true);
-    setSent(null);
-    try {
-      setSent(`Sent to ${(await adminSendTestEmail(template)).sent_to}.`);
-    } catch {
-      setSent("The test didn't send. Check the mail settings on the server.");
-    } finally {
-      setSending(false);
+      setDigestError("The digest setting didn't save. Try again.");
     }
   }
 
@@ -132,22 +155,14 @@ export default function NewsletterSettingsPage() {
         <div style={{ minWidth: 220 }}>
           <Segmented label="Email" value={template} options={TEMPLATES} onChange={setTemplate} />
         </div>
-        <button
-          type="button"
-          className="k-btn xs"
-          disabled={sending || !preview?.test_to}
-          data-tip={preview?.test_to ? `Send to ${preview.test_to}` : "Set MAIL_FROM on the server to send a test"}
-          onClick={() => void sendTest()}
-        >
-          {sending ? "Sending…" : "Send test to me"}
-        </button>
       </div>
-      {sent && (
-        <p className="k-help" role="status" style={{ margin: "0 0 12px" }}>
-          {sent}
-        </p>
-      )}
-      {digest && <DigestPanel settings={digest} onChange={(next) => void changeDigest(next)} />}
+      {digest && <DigestPanel settings={digest} error={digestError} onChange={(next) => void changeDigest(next)} />}
+      <section className="ly-pn set-pn set-lead" aria-label="Test email">
+        <h5 className="ly-pnh">
+          <span>Test email</span>
+        </h5>
+        <SendTest key={template} template={template} sendsTo={preview?.test_to ?? undefined} />
+      </section>
       {error ? (
         <p className="k-help err">{error}</p>
       ) : (

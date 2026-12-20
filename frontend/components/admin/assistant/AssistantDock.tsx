@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { useAssistantOn } from "../../../lib/agent/available";
-import { dockAvailable, restoreDock, setDockOpen, toggleDock, useDockOpen } from "../../../lib/agent/dock";
+import { threadFromSearch, withoutHandoff } from "../../../lib/agent/handoff";
+import { dockAvailable, openAssistant, restoreDock, setDockOpen, toggleDock, useDockOpen } from "../../../lib/agent/dock";
 import { shouldClose } from "../../../lib/agent/sheetDrag";
 import { PHONE_QUERY } from "../../../lib/phone";
 import AgentMark from "../../ui/AgentMark";
@@ -45,6 +46,12 @@ export default function AssistantDock() {
   useEffect(() => {
     restoreDock();
     setRendered(true);
+    // A link handed over from the other device opens the same conversation here, once.
+    const thread = threadFromSearch(window.location.search);
+    if (thread) {
+      openAssistant({ thread });
+      window.history.replaceState(null, "", `${window.location.pathname}${withoutHandoff(window.location.search)}${window.location.hash}`);
+    }
   }, []);
 
   // The page makes room only beside the panel; a sheet covers the page and leaves it where it is.

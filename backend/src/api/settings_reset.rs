@@ -1,0 +1,48 @@
+//! Settings → "Reset this section": puts one closed-choice section back to its defaults. Only
+//! sections stored as a single settings blob can be reset; pages with their own data (topics,
+//! redirects, the profile) are not here on purpose.
+
+use axum::Json;
+use axum::extract::State;
+use axum::http::StatusCode;
+use serde::Deserialize;
+
+use crate::api::ApiError;
+use crate::api::auth::AuthUser;
+use crate::api::site_blob;
+use crate::domain::SiteReading;
+use crate::domain::feed_settings::FeedSettings;
+use crate::domain::home_layout::HomeLayout;
+use crate::domain::owner_alerts::OwnerAlerts;
+use crate::domain::writing_defaults::WritingDefaults;
+use crate::infra::cache::SharedSiteSettingsRepo;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ResettableSection {
+    Reading,
+    Home,
+    Feeds,
+    Notifications,
+    Writing,
+}
+
+#[derive(Deserialize)]
+pub struct ResetRequest {
+    section: ResettableSection,
+}
+
+pub async fn reset(
+    _user: AuthUser,
+    State(settings): State<SharedSiteSettingsRepo>,
+    Json(request): Json<ResetRequest>,
+) -> Result<StatusCode, ApiError> {
+    match request.section {
+        ResettableSection::Reading => site_blob::reset::<SiteReading>(&settings).await?,
+        ResettableSection::Home => site_blob::reset::<HomeLayout>(&settings).await?,
+        ResettableSection::Feeds => site_blob::reset::<FeedSettings>(&settings).await?,
+        ResettableSection::Notifications => site_blob::reset::<OwnerAlerts>(&settings).await?,
+        ResettableSection::Writing => site_blob::reset::<WritingDefaults>(&settings).await?,
+    }
+    Ok(StatusCode::NO_CONTENT)
+}

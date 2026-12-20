@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import EmptyState from "../ui/EmptyState";
 import {
   dayBarHeight, formatUptime, relativeAge, restoreDrillLine, shortDuration, siteState,
   type DeployOutcome, type SiteState, type StatusHistory,
@@ -95,7 +96,7 @@ export function SiteStatus({ history, now }: { history: StatusHistory; now: numb
         <section className="ly-pn">
           <h5 className="ly-pnh"><span>Deploys</span><span className="ax-leg">latest first</span></h5>
           {history.deploys.length === 0 ? (
-            <p className="ax-empty">No deploys recorded yet.</p>
+            <EmptyState title="No deploys recorded yet" text="Each release shows here once it has gone out." />
           ) : (
             <div className="ax-tbl" role="table" aria-label="Deploys">
               <div className="ax-tr th su-tr" role="row"><span>Build</span><span>When</span><span>Result</span><span>Took</span></div>

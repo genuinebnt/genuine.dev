@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use agent_core::{CONTRACT_VERSION, CallId, Config, Effect, Frame, Message, RunId, Site};
+use agent_core::{CONTRACT_VERSION, CallId, Config, Effect, Frame, Message, RunId, Site, ToolCall};
 use agent_ports::{Admission, ChunkSink, Clock, Inbound, Inbox, ModelPort, RunStore};
 use tokio::sync::{Notify, mpsc};
 
@@ -125,7 +125,7 @@ pub struct Said {
 }
 
 /// A live run as a list of runs shows it: enough to draw a row without reading every frame.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct LiveRun {
     /// The run.
     pub run: RunId,
@@ -133,8 +133,12 @@ pub struct LiveRun {
     pub steps: usize,
     /// True while a call waits for an answer from the owner or from the browser.
     pub waiting: bool,
+    /// True while the owner has paused it.
+    pub paused: bool,
     /// The latest thing a running tool said, if any.
     pub said: Option<Said>,
+    /// The tool call it started last: what it is working on now.
+    pub latest_call: Option<ToolCall>,
 }
 
 /// The runs of one audience in this process.
@@ -209,11 +213,34 @@ impl Hub {
                     }),
                     _ => None,
                 });
+                // The last Hold or Release the run said is whether it is paused now.
+                let paused = feed
+                    .frames
+                    .iter()
+                    .rev()
+                    .find_map(|frame| match frame {
+                        Frame::Effect {
+                            effect: Effect::Hold,
+                        } => Some(true),
+                        Frame::Effect {
+                            effect: Effect::Release,
+                        } => Some(false),
+                        _ => None,
+                    })
+                    .unwrap_or(false);
+                let latest_call = feed.frames.iter().rev().find_map(|frame| match frame {
+                    Frame::Effect {
+                        effect: Effect::RunTool { call, .. },
+                    } => Some(call.clone()),
+                    _ => None,
+                });
                 LiveRun {
                     run: *run,
                     steps,
                     waiting: !feed.waiting.is_empty(),
+                    paused,
                     said,
+                    latest_call,
                 }
             })
             .collect()
@@ -374,7 +401,9 @@ impl Hub {
                 None => runtime.resume(id, &config, &mut inbox, &mut sink).await,
             };
             let last = match driven {
-                Ok(finished) => Frame::Finished { run: finished.run },
+                Ok(finished) => Frame::Finished {
+                    run: Box::new(finished.run),
+                },
                 Err(error) => {
                     // The cause may name internals: the owner gets a sentence, the host's hook gets the rest.
                     on_fault(&error);
@@ -476,6 +505,8 @@ impl ChunkSink for FrameSink {
                 | Effect::RequestOwner { .. }
                 | Effect::ReportDenied { .. }
                 | Effect::Suspend
+                | Effect::Hold
+                | Effect::Release
         ) {
             self.shared.push(Frame::Effect {
                 effect: effect.clone(),

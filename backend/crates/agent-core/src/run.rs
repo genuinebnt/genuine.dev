@@ -46,6 +46,9 @@ pub enum RunState {
     AwaitingOwner,
     /// Paused because the monthly cap refused a call; resumes when it is raised.
     BudgetStopped,
+    /// Held by the owner's Pause: what was in flight finishes, nothing new starts, and the clock for the wall-time limit stands
+    /// still. Resume releases what was withheld.
+    Paused,
     /// Finished with a final answer.
     Done,
     /// Ended without one.
@@ -71,6 +74,7 @@ impl RunState {
             RunState::AwaitingClientTool => "awaiting_client_tool",
             RunState::AwaitingOwner => "awaiting_owner",
             RunState::BudgetStopped => "budget_stopped",
+            RunState::Paused => "paused",
             RunState::Done => "done",
             RunState::Failed(_) => "failed",
             RunState::Cancelled => "cancelled",
@@ -147,6 +151,19 @@ pub struct Run {
     /// Whether a tool result has brought in text that people outside wrote. From then on the run counts as untrusted.
     #[serde(default)]
     pub outside_text: bool,
+    /// What the run would have started while paused, in order; `Resume` hands it out.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub held: Vec<Effect>,
+    /// Time already spent paused, which does not count against the wall-time limit.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub paused_ms: u64,
+    /// When the current pause began.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paused_at: Option<u64>,
+}
+
+fn is_zero(value: &u64) -> bool {
+    *value == 0
 }
 
 /// An event that cannot happen in the run's current state.
@@ -196,7 +213,19 @@ impl Run {
             nudged: false,
             nudge: None,
             outside_text: false,
+            held: Vec::new(),
+            paused_ms: 0,
+            paused_at: None,
         }
+    }
+
+    /// Milliseconds the run has been working, on the driver's clock: time spent paused is not counted.
+    pub fn elapsed(&self, now_ms: u64) -> u64 {
+        let paused_now = self.paused_at.map_or(0, |at| now_ms.saturating_sub(at));
+        now_ms
+            .saturating_sub(self.started_ms)
+            .saturating_sub(self.paused_ms)
+            .saturating_sub(paused_now)
     }
 
     fn illegal(&self, event: &Event) -> Reject {
@@ -204,10 +233,6 @@ impl Run {
             state: self.state.name(),
             event: event.kind(),
         }
-    }
-
-    fn elapsed(&self, now_ms: u64) -> u64 {
-        now_ms.saturating_sub(self.started_ms)
     }
 
     /// The state implied by what is pending.
@@ -258,7 +283,7 @@ impl Run {
     }
 }
 
-fn cancel(mut run: Run) -> Step {
+fn cancel(mut run: Run, now_ms: u64) -> Step {
     if run.state.is_terminal() {
         return Step {
             run,
@@ -267,6 +292,10 @@ fn cancel(mut run: Run) -> Step {
     }
     run.pending.clear();
     run.awaiting_model = false;
+    run.held.clear();
+    if let Some(at) = run.paused_at.take() {
+        run.paused_ms += now_ms.saturating_sub(at);
+    }
     run.state = RunState::Cancelled;
     Step {
         run,
@@ -280,18 +309,78 @@ fn finish(run: Run, effects: Vec<Effect>) -> Result<Step, Reject> {
     Ok(Step { run, effects })
 }
 
+/// The owner paused: from here the run starts nothing new. A model call or tool already in flight finishes and its
+/// result is taken, but the next call and the next tools wait in `held`.
+fn pause(mut run: Run, now_ms: u64, event: &Event) -> Result<Step, Reject> {
+    if !matches!(
+        run.state,
+        RunState::Running | RunState::AwaitingClientTool | RunState::AwaitingOwner
+    ) {
+        return Err(run.illegal(event));
+    }
+    run.state = RunState::Paused;
+    run.paused_at = Some(now_ms);
+    finish(run, vec![Effect::Hold])
+}
+
+/// The owner resumed: what was withheld goes out in the order it was withheld, and the run is in the state its pending
+/// calls imply.
+fn resume(mut run: Run, now_ms: u64, event: &Event) -> Result<Step, Reject> {
+    if run.state != RunState::Paused {
+        return Err(run.illegal(event));
+    }
+    if let Some(at) = run.paused_at.take() {
+        run.paused_ms += now_ms.saturating_sub(at);
+    }
+    run.state = run.working_state();
+    let mut effects = vec![Effect::Release];
+    effects.append(&mut run.held);
+    finish(run, effects)
+}
+
+/// Lets an event happen to a paused run as it would to a working one, then keeps back what the driver would have started.
+/// A run that ends or runs out of budget meanwhile is no longer paused: its own ending wins.
+fn step_while_paused(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
+    let now_ms = event.now_ms();
+    run.state = run.working_state();
+    let mut stepped = apply(run, event, config)?;
+    let run = &mut stepped.run;
+    if run.state.is_terminal() || run.state == RunState::BudgetStopped {
+        if let Some(at) = run.paused_at.take() {
+            run.paused_ms += now_ms.saturating_sub(at);
+        }
+        run.held.clear();
+        return Ok(stepped);
+    }
+    run.held.append(&mut stepped.effects);
+    run.state = RunState::Paused;
+    Ok(stepped)
+}
+
 /// Applies one event to a run. Events that arrive after the run has ended are ignored (they are still in
 /// the log), and cancelling is legal in every state.
-pub fn step(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
+pub fn step(run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
     let now_ms = event.now_ms();
     if matches!(event, Event::Cancel { .. }) {
-        return Ok(cancel(run));
+        return Ok(cancel(run, now_ms));
     }
     if run.state.is_terminal() {
         return finish(run, Vec::new());
     }
     match event {
-        Event::Cancel { .. } => unreachable_cancel(run),
+        Event::Pause { .. } => return pause(run, now_ms, &event),
+        Event::Resume { .. } => return resume(run, now_ms, &event),
+        _ if run.state == RunState::Paused => return step_while_paused(run, event, config),
+        _ => {}
+    }
+    apply(run, event, config)
+}
+
+fn apply(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
+    let now_ms = event.now_ms();
+    match event {
+        Event::Pause { .. } | Event::Resume { .. } => Err(run.illegal(&event)),
+        Event::Cancel { .. } => unreachable_cancel(run, now_ms),
         Event::Start { .. } => {
             if run.state != RunState::Queued {
                 return Err(run.illegal(&event));
@@ -542,8 +631,8 @@ pub fn step(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject>
 }
 
 /// `Cancel` is handled before the match; this exists only so the match stays exhaustive without a panic.
-fn unreachable_cancel(run: Run) -> Result<Step, Reject> {
-    Ok(cancel(run))
+fn unreachable_cancel(run: Run, now_ms: u64) -> Result<Step, Reject> {
+    Ok(cancel(run, now_ms))
 }
 
 /// Replays a list of events from a fresh run, returning the final run and every effect in order, or the

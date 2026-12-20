@@ -83,7 +83,7 @@
 @keyframes cva-third { 0%, 30% { opacity: 1; } 36%, 100% { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) { .cva * { animation: none !important; } }
-html[data-motion="reduce"] .cva * { animation: none !important; }
+html[data-motion="reduce"] .cva *, html[data-moments-off~="covers"] .cva * { animation: none !important; }
 
 // ── editor: the Document tab's cover animation section ─────────────────────
 .cva-sel { display: grid; gap: 10px; outline: none; }

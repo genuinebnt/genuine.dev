@@ -1,6 +1,6 @@
 "use client";
 
-import { WIDTH_LIMITS, type PanelSide } from "../../lib/editor/panelWidths";
+import { stepRightWidth, WIDTH_LIMITS, type PanelSide } from "../../lib/editor/panelWidths";
 
 /**
  * The draggable edge of a side panel. Arrow keys nudge it, double-click restores the default,
@@ -24,8 +24,9 @@ export function PanelGrip({ side, width, onResize, onResizing }: { side: PanelSi
       onKeyDown={(event) => {
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
         event.preventDefault();
-        const step = (event.shiftKey ? 40 : 12) * (event.key === "ArrowRight" ? 1 : -1) * direction;
-        onResize(side, width + step, true);
+        const toward = (event.key === "ArrowRight" ? 1 : -1) * direction;
+        // The right panel moves between its three widths; the left one by a few pixels.
+        onResize(side, side === "right" ? stepRightWidth(width, toward as 1 | -1) : width + (event.shiftKey ? 40 : 12) * toward, true);
       }}
       onPointerDown={(event) => {
         event.preventDefault();

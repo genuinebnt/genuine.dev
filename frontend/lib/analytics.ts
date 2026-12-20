@@ -37,7 +37,16 @@ export function openPageView(path: string): string {
   return viewId;
 }
 
-/** Reports how long the view lasted and how far it was read. */
-export function closePageView(viewId: string, readMs: number, progress: number) {
-  send({ event: "close", view_id: viewId, read_ms: Math.max(0, Math.round(readMs)), depth: depthBucket(progress) });
+/** The paragraph the reader went back to most, by its place in the article and the heading it sits under. */
+export type Reread = { paragraph: number; section: string | null };
+
+/** Reports how long the view lasted, how far it was read and, if they went back, to which paragraph. */
+export function closePageView(viewId: string, readMs: number, progress: number, reread: Reread | null = null) {
+  send({
+    event: "close",
+    view_id: viewId,
+    read_ms: Math.max(0, Math.round(readMs)),
+    depth: depthBucket(progress),
+    ...(reread ? { reread_para: reread.paragraph, reread_section: reread.section } : {}),
+  });
 }

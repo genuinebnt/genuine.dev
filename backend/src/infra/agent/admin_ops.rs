@@ -167,6 +167,18 @@ pub const READS: &[ReadOp] = &[
         query: &[],
     },
     ReadOp {
+        name: "pins.list",
+        path: "/admin/pins",
+        summary: "The live cards pinned to the admin home, with their numbers and when each was counted.",
+        query: &[],
+    },
+    ReadOp {
+        name: "ideas.suggested",
+        path: "/admin/suggestions",
+        summary: "Ideas the readers' questions suggest, and the most-read post Home does not feature yet.",
+        query: &[],
+    },
+    ReadOp {
         name: "tags.overview",
         path: "/admin/tags",
         summary: "Every tag and topic with how many documents use it.",
@@ -420,6 +432,11 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/series/from-template", "T1"),
     ("PUT", "/admin/fonts", "T2"),
     ("PUT", "/admin/layout", "T2"),
+    ("PUT", "/admin/reading-defaults", "T2"),
+    ("PUT", "/admin/home-layout", "T2"),
+    ("PUT", "/admin/analytics-rules", "T2"),
+    ("PUT", "/admin/feed-settings", "T2"),
+    ("PUT", "/admin/writing-defaults", "T2"),
     ("POST", "/admin/newsletter/test", "T3"),
     ("PUT", "/admin/newsletter/digest", "T2"),
     ("PUT", "/admin/navigation", "T2"),
@@ -457,6 +474,26 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
 /// Operations the assistant never gets, with the reason.
 pub const EXCLUDED: &[(&str, &str, &str)] = &[
     (
+        "PUT",
+        "/admin/docs/{slug}/revisions/{id}/name",
+        "names a saved revision, the owner's own bookmark in the history; it changes no words, so there is nothing to prepare",
+    ),
+    (
+        "POST",
+        "/admin/pins",
+        "pins a card on the owner's own home; it changes what the owner sees, not the site, so there is nothing to prepare",
+    ),
+    (
+        "DELETE",
+        "/admin/pins/{id}",
+        "unpins a card from the owner's own home; nothing on the site depends on it",
+    ),
+    (
+        "POST",
+        "/admin/pins/{id}/run",
+        "counts a card again now; the schedule already does this",
+    ),
+    (
         "DELETE",
         "/admin/media",
         "deletes the file for good; the assistant removes files through /admin/media/shelve so Undo can bring them back",
@@ -467,6 +504,21 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "puts a shelved upload back after Undo; Undo calls it, a model never does",
     ),
     ("PUT", "/admin/auth/password", "changes who can sign in"),
+    (
+        "POST",
+        "/admin/auth/sign-out-everywhere",
+        "ends every session and asks for the passphrase again",
+    ),
+    (
+        "GET",
+        "/admin/owner-alerts",
+        "holds the owner's own email address",
+    ),
+    (
+        "PUT",
+        "/admin/owner-alerts",
+        "decides what reaches the owner; an assistant that could silence its own notices would hide what it did",
+    ),
     (
         "POST",
         "/admin/tags/restore",
@@ -559,6 +611,31 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "GET",
         "/admin/backup/test",
         "sends the stored backup credentials outside",
+    ),
+    (
+        "GET",
+        "/admin/settings/history",
+        "the owner's own change log, kept beside its Undo, which is an owner act",
+    ),
+    (
+        "POST",
+        "/admin/settings/history/{id}/undo",
+        "puts an older setting value back over the current one",
+    ),
+    (
+        "GET",
+        "/admin/writing-defaults",
+        "the owner's own editor defaults, read by the editor",
+    ),
+    (
+        "POST",
+        "/admin/settings/reset",
+        "puts a whole settings section back to its defaults",
+    ),
+    (
+        "GET",
+        "/admin/backup/download",
+        "a binary archive of the whole site's writing, for the owner's own disk",
     ),
     (
         "GET",

@@ -2828,8 +2828,18 @@ Owner: no floating chat window; the agent lives in the page's workflow (REFRESH-
 - [x] Dock, phone sheet, header buttons, jobs tray, run card with step timings, proposal card (board 16 copy)
 - [x] `GET /admin/agent/jobs`, `Hub::live()`, `Frame::ToolDone`, contract 0.5.0
 - [x] Floating panel code deleted
-- [ ] Pause on a running job (board 16 draws it; needs a runtime `Pause`/`Resume` and a route)
+- [x] Pause on a running job: `RunState::Paused`, `Pause`/`Resume` events, `Hold`/`Release` effects, routes, tray button, contract 0.6.0 (ADR-132)
 - [x] ⌘K agent rows (M102): Ask row first, "On this post" / "On this page" actions, "Open in panel →" on an Ask answer
 - [ ] ⌘K inline answer with source chips in All, and ⇥ as "open in panel" (board 16 palette tile)
 - [ ] Library reports its selection to "Looking at" (`setLookingDetail`, lane F)
-- [ ] Board 28 cards (M276 to M288)
+- [x] Board 28, M276: one mark with five states (lane 0's `AgentMark`, used in the hand-off card)
+- [x] Board 28, M279 review deck and M280 flip for why: `ReviewDeck`, Inbox "Review one by one" (ADR-136)
+- [x] Board 28, M288 hand-off card: tray "Hand off", `?agent=<conversation>` deep link, `lib/qr.ts` (ADR-136)
+- [x] Board 28, M287 "Ask this post" card at the end of a post (guests' helper)
+- [x] Board 28, M287 "Ask this series" on a series page and Discover's "Make me a path": the guests' helper takes a `series` (the published parts, shared 24k characters) or the task `path` (every published post, one line each); answers link to posts of this site only (ADR-148)
+- [x] Board 28, M277 working strip, M281 edited badge, M282 ask in a card: a run names the item its latest call is about (`Running.target`), `GET /admin/agent/edited` lists items changed lately with their standing changes, `ItemAssist` on the Library table, board, phone rows, series and ideas (ADR-141)
+- [x] Board 28, M284 ghost cards: `GET /admin/suggestions` (idea from the questions readers asked, most-read post Home does not feature), `GhostCard` at the end of the Ideas lane and of Settings > Featured; also an assistant read op `ideas.suggested` (ADR-144)
+- [x] Board 28, M283 live pinned cards on the admin home: `pinned_cards` (migration 0090), a closed catalogue of counts (`PinKind`), a worker that counts a card when its schedule says so, `GET/POST /admin/pins`, `DELETE /admin/pins/{id}`, `POST /admin/pins/{id}/run`, `PinnedCards` in the Library aside; the assistant reads them (`pins.list`) (ADR-147)
+- [ ] Pin an answer from Ask or ⌘K (the board's wording): a card is a count the site takes, not a saved question
+- [ ] Board 28, M278 proposal card (Apply / Edit / Dismiss), M285 cost and time chip, M286 autonomy dial
+

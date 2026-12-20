@@ -1,13 +1,11 @@
 //! Reader search: `/api/search` (the server's tiers) and `/api/search/index`
 //! (what the ⌘K type-ahead searches in the browser).
 
-use std::hash::{DefaultHasher, Hash, Hasher};
 use std::time::Duration;
 
 use axum::Json;
 use axum::extract::{Query, State};
-use axum::http::{HeaderMap, StatusCode, header};
-use axum::response::{IntoResponse, Response};
+use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 use sqlx::PgPool;
@@ -208,46 +206,24 @@ struct IndexDocument {
 }
 
 #[derive(Serialize)]
-struct SearchIndex {
+pub struct SearchIndex {
     documents: Vec<IndexDocument>,
     code_blocks: i64,
 }
 
 /// What the ⌘K type-ahead searches in the browser: every published document's
-/// title, tags and summary. Small (a few hundred entries), so it is sent whole and
-/// revalidated by ETag; a publish changes the body and so the tag.
-pub async fn index(State(pool): State<PgPool>, headers: HeaderMap) -> Result<Response, ApiError> {
+/// title, tags and summary. Small (a few hundred entries), so it is sent whole; the route's
+/// `revalidate::always` layer lets the browser check it with an ETag, and a publish changes the body and so the tag.
+pub async fn index(State(pool): State<PgPool>) -> Result<Json<SearchIndex>, ApiError> {
     let (entries, code_blocks) = search::index(&pool).await?;
     // Parsing every page's HTML is CPU work; keep it off the async workers.
     let documents = tokio::task::spawn_blocking(move || index_documents(entries))
         .await
         .map_err(|_| ApiError::Internal)?;
-    let body = serde_json::to_vec(&SearchIndex {
+    Ok(Json(SearchIndex {
         documents,
         code_blocks,
-    })
-    .map_err(|_| ApiError::Internal)?;
-
-    let mut hasher = DefaultHasher::new();
-    body.hash(&mut hasher);
-    let etag = format!("\"{:016x}\"", hasher.finish());
-    let cache = [
-        (header::CACHE_CONTROL, "no-cache".to_owned()),
-        (header::ETAG, etag.clone()),
-    ];
-    let unchanged = headers
-        .get(header::IF_NONE_MATCH)
-        .and_then(|value| value.to_str().ok())
-        .is_some_and(|value| value == etag);
-    if unchanged {
-        return Ok((StatusCode::NOT_MODIFIED, cache).into_response());
-    }
-    Ok((
-        cache,
-        [(header::CONTENT_TYPE, "application/json".to_owned())],
-        body,
-    )
-        .into_response())
+    }))
 }
 
 /// The index's documents; a page of another kind or without a public address is left out.

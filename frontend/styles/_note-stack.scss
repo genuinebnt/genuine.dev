@@ -1,0 +1,40 @@
+// Stacked notes on desktop (board 29, M262; refresh.css `.mx10-pn`): panes side by side under the header. The newest pane takes the
+// room left, the one before it is a fixed reading width, and older ones fold to a spine.
+.np {
+  display: flex; gap: 10px; align-items: stretch;
+  height: calc(100dvh - var(--nav-h) - 28px); min-height: 420px;
+  margin: 14px auto; padding-inline: 18px; max-width: 1560px;
+}
+.np-pane {
+  position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  border: 1px solid var(--line2); border-radius: 8px; background: var(--raise); overflow: hidden;
+  transition: flex-basis var(--dur-slow) var(--ease), border-color var(--dur) var(--ease);
+  &[data-role="front"] { flex: 1 1 520px; border-color: var(--acc); animation: np-in var(--dur-slow) var(--ease) both; }
+  &[data-role="back"] { flex: 0 0 min(400px, 32vw); }
+  &[data-role="spine"] { flex: 0 0 44px; }
+}
+@keyframes np-in { from { opacity: 0; transform: translateX(28px); } }
+
+.np-spine {
+  flex: 1; display: grid; place-items: start center; padding: 12px 4px; border: 0; background: none; color: inherit; cursor: pointer;
+  transition: background var(--dur) var(--ease);
+  span { writing-mode: vertical-rl; transform: rotate(180deg); max-height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 10px var(--mono); letter-spacing: 0.08em; color: var(--dim); text-transform: uppercase; }
+  &:hover { background: var(--hover, var(--panel)); span { color: var(--fg); } }
+}
+
+.np-head {
+  display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 10px 4px 16px; border-bottom: 1px solid var(--line2);
+  .np-k { font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+  .np-sp { flex: 1; }
+  .np-open { font: 600 11.5px var(--sans); color: var(--mut); text-decoration: underline; text-underline-offset: 3px; &:hover { color: var(--acc); } }
+}
+.np-scroll {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 20px 26px 48px; outline: none;
+  &::-webkit-scrollbar { display: none; }
+}
+.np-title { margin: 0 0 14px; font: 700 26px/1.2 var(--sans); letter-spacing: -0.015em; color: var(--fg); text-wrap: balance; }
+.np-pane[data-role="back"] .np-title { font-size: 20px; }
+.np-wait, .np-miss { font: 400 14px var(--sans); color: var(--dim); }
+
+@media (prefers-reduced-motion: reduce) { .np-pane[data-role="front"] { animation: none; } }
+.np .px { max-width: none; --px-base: 16px; }

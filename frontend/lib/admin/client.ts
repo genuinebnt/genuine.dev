@@ -1,5 +1,5 @@
 import { API } from "../api";
-import { getToken } from "../auth/session";
+import { getToken, setToken } from "../auth/session";
 import type { ChangeEntry } from "../changes";
 import type { OwnerGuestbookNote } from "../guestbook";
 import type { LookupAnswer, LookupItem, Suggestions } from "../referenceLookup";
@@ -390,6 +390,11 @@ export const adminRevisions = async (slug: string): Promise<RevisionItem[]> =>
 export const adminRevision = async (slug: string, id: string): Promise<RevisionDetail> =>
   (await authed(`/api/admin/docs/${slug}/revisions/${id}`)).json();
 
+/** Names a version, or clears its name with null. A named version is kept past the pruning of old autosaves. */
+export const nameRevision = async (slug: string, id: string, name: string | null): Promise<void> => {
+  await authed(`/api/admin/docs/${slug}/revisions/${id}/name`, { method: "PUT", body: JSON.stringify({ name }) });
+};
+
 /** A live document's "what changed" notes, newest first. */
 export const adminChanges = async (slug: string): Promise<ChangeEntry[]> =>
   (await authed(`/api/admin/docs/${slug}/changes`)).json();
@@ -697,3 +702,13 @@ export const adminPublishPreview = async (): Promise<PublishPreviewEntry[]> =>
 
 export const adminPublishHistory = async (): Promise<PublishRun[]> =>
   (await authed("/api/admin/publish/history")).json();
+
+/**
+ * Ends every session, this one included, after asking for the passphrase again, and keeps this browser signed in
+ * with the fresh token the server returns. Rejects with the server's refusal so the confirm dialog can show it.
+ */
+export async function signOutEverywhere(passphrase: string): Promise<void> {
+  const res = await authed("/api/admin/auth/sign-out-everywhere", { method: "POST", body: JSON.stringify({ passphrase }) });
+  const { token } = (await res.json()) as { token: string };
+  setToken(token);
+}

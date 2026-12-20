@@ -11,7 +11,7 @@ import { KeyHint } from "./KeyHint";
  * Global single-key shortcuts and the `?` sheet (docs/redesign Shortcuts board).
  * ⌘K itself belongs to the command palette; this adds `/` as a second way in.
  */
-export default function KeyboardShortcuts() {
+export default function KeyboardShortcuts({ readerShortcuts = true }: { readerShortcuts?: boolean }) {
   const [open, setOpen] = useState(false);
   const pending = useRef<PendingPrefix>(null);
   const run = useRunAction();
@@ -28,6 +28,8 @@ export default function KeyboardShortcuts() {
     function onKey(e: KeyboardEvent) {
       // A page that handled the key first (the graph's own `/` find) keeps it.
       if (e.defaultPrevented) return;
+      // The owner can turn the single keys off for readers; Escape and the palette's own keys are untouched.
+      if (!readerShortcuts && !signedIn && e.key !== "Escape") return;
       if (e.key === "Escape") {
         setOpen(false);
         return;
@@ -55,7 +57,7 @@ export default function KeyboardShortcuts() {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("open-kbd-help", onOpen);
     };
-  }, [run, signedIn]);
+  }, [run, signedIn, readerShortcuts]);
 
   if (!open) return null;
 

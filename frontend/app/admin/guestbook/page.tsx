@@ -8,6 +8,7 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { adminApproveGuestbookNote, adminGuestbook, adminRemoveGuestbookNote, failureReason } from "../../../lib/admin/client";
 import { getToken } from "../../../lib/auth";
 import type { OwnerGuestbookNote } from "../../../lib/guestbook";
+import EmptyState from "../../../components/ui/EmptyState";
 
 /** Guestbook notes: a note shows on `/guestbook` once approved; the email stays here. */
 export default function AdminGuestbookPage() {
@@ -98,10 +99,7 @@ export default function AdminGuestbookPage() {
       {notes === null ? (
         <p className="k-help">Loading…</p>
       ) : notes.length === 0 ? (
-        <div className="k-empty">
-          <h4>No notes yet</h4>
-          <p>Notes readers leave on the guestbook page wait here until you show them, and ring the bell when they arrive.</p>
-        </div>
+        <EmptyState title="No notes yet" text="Notes readers leave on the guestbook page wait here until you show them, and ring the bell when they arrive." />
       ) : (
         <>
           <div className="k-sech">

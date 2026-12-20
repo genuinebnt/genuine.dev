@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PostItem } from "../../../lib/api";
-import { COVER_MOTIFS } from "../../../lib/cover/schema";
+import { COVER_MOTIFS } from "../../../lib/cover/library";
 import { FeaturedPreview } from "./FeaturedPreview";
 
 const post = (slug: string, metadata?: Record<string, unknown>): PostItem => ({

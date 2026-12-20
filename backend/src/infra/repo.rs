@@ -12,6 +12,7 @@ use crate::domain::{
 };
 use crate::error::AppError;
 use crate::infra::search_text::reader_text;
+use crate::infra::settings_history;
 
 // Columns are unqualified and the series subselects name `documents`, so every
 // query using this reads `from documents` without an alias.
@@ -566,6 +567,39 @@ pub async fn get_backlinks(pool: &PgPool, slug: &str) -> Result<Vec<Backlink>, A
         .collect())
 }
 
+/// Published documents named by `slugs`, in the order given. A document with no public path
+/// (an unfiled wiki chapter) is dropped, like a backlink without one.
+pub async fn get_published_by_slugs(
+    pool: &PgPool,
+    slugs: &[String],
+) -> Result<Vec<Backlink>, AppError> {
+    if slugs.is_empty() {
+        return Ok(Vec::new());
+    }
+    let rows: Vec<(String, String, String, JsonValue)> = sqlx::query_as(
+        "select slug, title, kind, metadata from documents where status = 'published' and slug = any($1)",
+    )
+    .bind(slugs)
+    .fetch_all(pool)
+    .await?;
+
+    let mut found: Vec<Backlink> = rows
+        .into_iter()
+        .filter_map(|(slug, title, kind, metadata)| {
+            let kind = Kind::parse(&kind)?;
+            let href = crate::domain::public_path(kind, &slug, &metadata)?;
+            Some(Backlink {
+                slug,
+                title,
+                href,
+                kind,
+            })
+        })
+        .collect();
+    found.sort_by_key(|doc| slugs.iter().position(|slug| *slug == doc.slug));
+    Ok(found)
+}
+
 /// Previous/next published parts in the document's series.
 pub async fn get_series_neighbors(
     pool: &PgPool,
@@ -774,6 +808,10 @@ impl crate::app::ports::DocumentAdjacencyRepository for PgDocumentAdjacencyRepos
     async fn backlinks(&self, slug: &str) -> Result<Vec<Backlink>, AppError> {
         get_backlinks(&self.pool, slug).await
     }
+
+    async fn published_by_slugs(&self, slugs: &[String]) -> Result<Vec<Backlink>, AppError> {
+        get_published_by_slugs(&self.pool, slugs).await
+    }
 }
 
 /// `ContentOrderingRepository` over `set_series_parts`/`set_book_order` above —
@@ -820,6 +858,7 @@ use crate::app::ports::{
     AdminComment, Comment, CommentRepository, MediaAsset, MediaRepository, ReactionRepository,
     Revision, RevisionRepository, RevisionSnapshot, SiteSettingsRepository,
 };
+use crate::domain::{RevisionAuthor, RevisionName};
 
 pub struct PgCommentRepository {
     pool: PgPool,
@@ -992,6 +1031,8 @@ struct RevisionRow {
     status: String,
     metadata: JsonValue,
     created_at: OffsetDateTime,
+    name: Option<String>,
+    author: String,
 }
 
 impl From<RevisionRow> for Revision {
@@ -1005,6 +1046,8 @@ impl From<RevisionRow> for Revision {
             status: r.status,
             metadata: r.metadata,
             created_at: r.created_at,
+            name: r.name,
+            author: RevisionAuthor::from_request(Some(&r.author)),
         }
     }
 }
@@ -1014,7 +1057,7 @@ pub(crate) const REVISION_RETENTION: i64 = 50;
 
 macro_rules! revision_cols {
     () => {
-        "id, title, summary, body_markdown, cover_image, status, metadata, created_at"
+        "id, title, summary, body_markdown, cover_image, status, metadata, created_at, name, author"
     };
 }
 
@@ -1046,8 +1089,8 @@ impl RevisionRepository for PgRevisionRepository {
 
         sqlx::query(
             "insert into document_revisions \
-             (id, document_id, title, summary, body_markdown, cover_image, status, metadata) \
-             values ($1, $2, $3, $4, $5, $6, $7, $8)",
+             (id, document_id, title, summary, body_markdown, cover_image, status, metadata, author) \
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
         )
         .bind(Uuid::now_v7())
         .bind(document_id)
@@ -1057,6 +1100,7 @@ impl RevisionRepository for PgRevisionRepository {
         .bind(snap.cover_image)
         .bind(snap.status)
         .bind(snap.metadata)
+        .bind(snap.author.as_str())
         .execute(&self.pool)
         .await?;
 
@@ -1099,6 +1143,28 @@ impl RevisionRepository for PgRevisionRepository {
         .await?;
         Ok(row.map(Revision::from))
     }
+
+    async fn set_name(
+        &self,
+        slug: &str,
+        revision_id: Uuid,
+        name: Option<&RevisionName>,
+    ) -> Result<bool, AppError> {
+        // A name pins the revision so pruning keeps it; clearing the name lets it go back to the normal rules,
+        // unless a change note still points at it.
+        let updated = sqlx::query(
+            "update document_revisions set name = $3, \
+                 pinned = ($3 is not null) or exists (select 1 from document_changes c \
+                     where c.revision_id = document_revisions.id or c.base_revision_id = document_revisions.id) \
+             where id = $1 and document_id = (select id from documents where slug = $2)",
+        )
+        .bind(revision_id)
+        .bind(slug)
+        .bind(name.map(RevisionName::as_str))
+        .execute(&self.pool)
+        .await?;
+        Ok(updated.rows_affected() > 0)
+    }
 }
 
 // ── Site settings ──────────────────────────────────────────────────────────────
@@ -1124,14 +1190,34 @@ impl SiteSettingsRepository for PgSiteSettingsRepository {
     }
 
     async fn put(&self, key: &str, value: &JsonValue) -> Result<(), AppError> {
+        let mut tx = self.pool.begin().await?;
+        // Locked so two saves of one key cannot both record the same "before".
+        let before = sqlx::query_scalar::<_, JsonValue>(
+            "select value from site_settings where key = $1 for update",
+        )
+        .bind(key)
+        .fetch_optional(&mut *tx)
+        .await?;
         sqlx::query(
             "insert into site_settings (key, value) values ($1, $2) \
              on conflict (key) do update set value = excluded.value, updated_at = now()",
         )
         .bind(key)
         .bind(value)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
+        if settings_history::is_tracked(key) && before.as_ref() != Some(value) {
+            settings_history::record(&mut tx, key, before.as_ref(), value).await?;
+        }
+        tx.commit().await?;
+        Ok(())
+    }
+
+    async fn delete(&self, key: &str) -> Result<(), AppError> {
+        sqlx::query("delete from site_settings where key = $1")
+            .bind(key)
+            .execute(&self.pool)
+            .await?;
         Ok(())
     }
 }

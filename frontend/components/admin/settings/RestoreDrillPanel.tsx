@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { failureReason } from "../../../lib/admin/client";
+import EmptyState from "../../ui/EmptyState";
+import SettingField from "./SettingField";
 import {
   SOURCE_LABELS,
   alertTone,
@@ -95,9 +97,15 @@ export function RestoreDrillPanel({
           </span>
         ) : null}
       </h5>
-      <p className="k-help">
-        Once a month the newest backups are restored into a throwaway database and checked against the live one. Nothing live is touched.
-      </p>
+      <SettingField
+        id="drill-run"
+        label="Run a drill"
+        help="Once a month the newest backups are restored into a throwaway database and checked against the live one. Nothing live is touched."
+      >
+        <button className="set-btn p" type="button" disabled={starting || open} onClick={onStart}>
+          {starting ? "Starting…" : open ? "Drill running…" : "Run a drill now"}
+        </button>
+      </SettingField>
       {status && tone !== "ok" && (
         <p className={tone === "none" ? "k-help" : "k-help err"} role={tone === "none" ? undefined : "alert"}>{status.reason}</p>
       )}
@@ -127,11 +135,6 @@ export function RestoreDrillPanel({
       <div className="callout callout-note">
         <div className="ctitle">images</div>
         <p>The GitHub backup lists images but does not copy them. Keep the uploads folder in your own backups; the drill fails when a post points at an image that is gone.</p>
-      </div>
-      <div className="set-actions">
-        <button className="k-btn go sm" type="button" disabled={starting || open} onClick={onStart}>
-          {starting ? "Starting…" : open ? "Drill running…" : "Run a drill now"}
-        </button>
       </div>
     </section>
   );
@@ -176,7 +179,7 @@ export function DrillList({ drills }: { drills: DrillRun[] }) {
       <h5 className="ly-pnh">
         <span>Drills</span>
       </h5>
-      {drills.length === 0 && <span className="k-help">No drill has run yet.</span>}
+      {drills.length === 0 && <EmptyState title="No drill has run yet" text="Each drill and what it restored are listed here." />}
       {drills.map((drill) => {
         const outcome = drillOutcome(drill);
         return (

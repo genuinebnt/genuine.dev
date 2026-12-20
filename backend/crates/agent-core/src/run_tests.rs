@@ -855,7 +855,9 @@ fn arbitrary_event() -> impl Strategy<Value = Event> {
             approve
         }),
         now.clone().prop_map(|now_ms| Event::Tick { now_ms }),
-        now.prop_map(|now_ms| Event::Cancel { now_ms }),
+        now.clone().prop_map(|now_ms| Event::Cancel { now_ms }),
+        now.clone().prop_map(|now_ms| Event::Pause { now_ms }),
+        now.prop_map(|now_ms| Event::Resume { now_ms }),
     ]
 }
 
@@ -871,14 +873,22 @@ fn check_invariants(run: &Run) {
         );
     }
     if run.awaiting_model {
-        assert_eq!(
-            run.state,
-            RunState::Running,
+        assert!(
+            matches!(run.state, RunState::Running | RunState::Paused),
             "awaiting the model but not running: {run:?}"
         );
         assert!(
             run.pending.is_empty(),
             "awaiting the model with tools pending: {run:?}"
+        );
+    }
+    // What was withheld, and when the pause began, exist only while paused.
+    if run.state == RunState::Paused {
+        assert!(run.paused_at.is_some(), "paused without a start: {run:?}");
+    } else {
+        assert!(
+            run.held.is_empty() && run.paused_at.is_none(),
+            "not paused but holding something back: {run:?}"
         );
     }
     match run.state {
@@ -920,4 +930,184 @@ proptest! {
             }
         }
     }
+}
+
+// ── Pause and resume ─────────────────────────────────────────────────────────────────────────────────────────────
+
+fn pause_at(now_ms: u64) -> Event {
+    Event::Pause { now_ms }
+}
+
+fn resume_at(now_ms: u64) -> Event {
+    Event::Resume { now_ms }
+}
+
+#[test]
+fn pausing_a_working_run_holds_it_and_says_so() {
+    let cfg = config();
+    let c = call("c1", "read_post", json!({"slug": "a"}));
+    let working = apply(started(&cfg), model(vec![c]), &cfg).run;
+    let paused = apply(working, pause_at(30), &cfg);
+    assert_eq!(paused.run.state, RunState::Paused);
+    assert_eq!(paused.effects, vec![Effect::Hold]);
+}
+
+#[test]
+fn a_tool_finishing_while_paused_is_taken_but_the_next_model_call_waits_for_resume() {
+    let cfg = config();
+    let c = call("c1", "read_post", json!({"slug": "a"}));
+    let working = apply(started(&cfg), model(vec![c]), &cfg).run;
+    let paused = apply(working, pause_at(30), &cfg).run;
+
+    let finished = apply(paused, result("c1", ok(1)), &cfg);
+    assert_eq!(finished.run.state, RunState::Paused);
+    assert!(finished.run.pending.is_empty(), "the result was taken");
+    assert!(finished.effects.is_empty(), "nothing new started");
+
+    let resumed = apply(finished.run, resume_at(100), &cfg);
+    assert_eq!(resumed.run.state, RunState::Running);
+    assert_eq!(
+        resumed.effects,
+        vec![
+            Effect::Release,
+            Effect::CallModel {
+                step: 2,
+                nudge: None
+            }
+        ]
+    );
+}
+
+#[test]
+fn a_model_answer_arriving_while_paused_holds_its_tools_until_resume() {
+    let cfg = config();
+    let paused = apply(started(&cfg), pause_at(5), &cfg).run;
+    let c = call("c1", "read_post", json!({"slug": "a"}));
+
+    let answered = apply(paused, model(vec![c.clone()]), &cfg);
+    assert_eq!(answered.run.state, RunState::Paused);
+    assert!(answered.effects.is_empty());
+    assert_eq!(answered.run.pending.len(), 1, "the call is on record");
+
+    let resumed = apply(answered.run, resume_at(50), &cfg);
+    assert_eq!(
+        resumed.effects,
+        vec![
+            Effect::Release,
+            Effect::RunTool {
+                call: c,
+                site: Site::Server
+            }
+        ]
+    );
+}
+
+#[test]
+fn a_change_waiting_for_the_owner_is_asked_about_only_after_resume() {
+    let cfg = config();
+    let paused = apply(started(&cfg), pause_at(5), &cfg).run;
+    let c = call("c1", "ask_me", json!({}));
+
+    let answered = apply(paused, model(vec![c.clone()]), &cfg);
+    assert!(answered.effects.is_empty(), "no card while paused");
+
+    let resumed = apply(answered.run, resume_at(50), &cfg);
+    assert_eq!(resumed.run.state, RunState::AwaitingOwner);
+    assert_eq!(
+        resumed.effects,
+        vec![Effect::Release, Effect::RequestOwner { call: c }]
+    );
+}
+
+#[test]
+fn time_spent_paused_does_not_count_against_the_wall_clock() {
+    let cfg = config_with(Limits {
+        max_wall_ms: 1_000,
+        ..Limits::default()
+    });
+    let c = call("c1", "read_post", json!({}));
+    let working = apply(started(&cfg), model(vec![c]), &cfg).run;
+    let paused = apply(working, pause_at(100), &cfg).run;
+
+    // Ten times the limit passes while paused: still no stop.
+    let ticked = apply(paused, Event::Tick { now_ms: 10_000 }, &cfg);
+    assert_eq!(ticked.run.state, RunState::Paused);
+
+    let resumed = apply(ticked.run, resume_at(10_100), &cfg).run;
+    assert_eq!(resumed.paused_ms, 10_000);
+    assert_eq!(resumed.elapsed(10_100), 100);
+    let late = apply(resumed, Event::Tick { now_ms: 11_200 }, &cfg);
+    assert_eq!(
+        late.run.state,
+        RunState::Failed(Failure::Stopped {
+            reason: StopReason::WallTime
+        })
+    );
+}
+
+#[test]
+fn stop_ends_a_paused_run_and_drops_what_was_held() {
+    let cfg = config();
+    let paused = apply(started(&cfg), pause_at(5), &cfg).run;
+    let c = call("c1", "read_post", json!({}));
+    let held = apply(paused, model(vec![c]), &cfg).run;
+    assert!(!held.held.is_empty());
+
+    let stopped = apply(held, Event::Cancel { now_ms: 9 }, &cfg);
+    assert_eq!(stopped.run.state, RunState::Cancelled);
+    assert!(stopped.run.held.is_empty() && stopped.run.pending.is_empty());
+}
+
+#[test]
+fn pause_is_refused_unless_the_run_is_working_and_resume_unless_it_is_paused() {
+    let cfg = config();
+    assert!(step(run(), pause_at(1), &cfg).is_err(), "not started");
+    let working = started(&cfg);
+    assert!(
+        step(working.clone(), resume_at(2), &cfg).is_err(),
+        "not paused"
+    );
+    let paused = apply(working, pause_at(3), &cfg).run;
+    assert!(
+        step(paused.clone(), pause_at(4), &cfg).is_err(),
+        "already paused"
+    );
+    let denied = apply(started(&cfg), Event::AdmitDenied { now_ms: 5 }, &cfg).run;
+    assert_eq!(denied.state, RunState::BudgetStopped);
+    assert!(
+        step(denied, pause_at(6), &cfg).is_err(),
+        "waiting on the cap, not on the owner"
+    );
+}
+
+#[test]
+fn a_budget_refusal_while_paused_ends_the_pause() {
+    let cfg = config();
+    let paused = apply(started(&cfg), pause_at(5), &cfg).run;
+    let denied = apply(paused, Event::AdmitDenied { now_ms: 8 }, &cfg);
+    assert_eq!(denied.run.state, RunState::BudgetStopped);
+    assert_eq!(denied.effects, vec![Effect::Suspend]);
+    assert_eq!(denied.run.paused_ms, 3);
+}
+
+#[test]
+fn replaying_a_log_with_a_pause_gives_the_same_run() {
+    let cfg = config();
+    let c = call("c1", "read_post", json!({"slug": "a"}));
+    let events = vec![
+        Event::Start { now_ms: 0 },
+        model(vec![c]),
+        pause_at(30),
+        result("c1", ok(1)),
+        resume_at(90),
+    ];
+    let (replayed, effects) = fold(run(), &events, &cfg).expect("legal log");
+    assert_eq!(replayed.state, RunState::Running);
+    assert_eq!(
+        effects.last(),
+        Some(&Effect::CallModel {
+            step: 2,
+            nudge: None
+        })
+    );
 }

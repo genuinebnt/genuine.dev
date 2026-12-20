@@ -1,5 +1,6 @@
 "use client";
 
+import ItemAssist from "../assistant/ItemAssist";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Fragment, useState, type DragEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
@@ -12,7 +13,9 @@ import {
   type SeriesFields,
 } from "../../../lib/admin/client";
 import { groupSeries, placeBefore, shift, type SeriesGroup } from "../../../lib/adminSeries";
-import { STATUS_PILL, type LibraryRow } from "../../../lib/library";
+import { type LibraryRow } from "../../../lib/library";
+import StatusLabel from "../../ui/StatusLabel";
+import { docStatusKind, type StatusKind } from "../../../lib/statusLabel";
 import type { SeriesRecord } from "../../../lib/series";
 import SeriesForm from "./SeriesForm";
 import SeriesTemplateForm from "./SeriesTemplateForm";
@@ -22,9 +25,9 @@ type Dragging = { slug: string; from: string | null };
 /** The open form: an existing series by slug, or a new one. */
 type Editing = { slug: string } | "new" | "template" | null;
 
-const SERIES_PILL: Record<SeriesRecord["status"], { label: string; className: string }> = {
-  in_progress: { label: "IN PROGRESS", className: "st-sched" },
-  complete: { label: "COMPLETE", className: "st-pub" },
+const SERIES_STATUS: Record<SeriesRecord["status"], StatusKind> = {
+  in_progress: "progress",
+  complete: "complete",
 };
 
 /**
@@ -182,7 +185,6 @@ export default function SeriesCollection({
       )}
       {visible.map((group) => {
         const { series: record, parts } = group;
-        const pill = SERIES_PILL[record.status];
         const open = typeof editing === "object" && editing?.slug === record.slug;
         return (
           <Fragment key={record.slug}>
@@ -192,7 +194,7 @@ export default function SeriesCollection({
             >
               <span className="lb-sg-name">{record.name}</span>
               <span className="lb-sg-meta">
-                <span className={`k-pill c ${pill.className}`}>{pill.label}</span>
+                <StatusLabel kind={SERIES_STATUS[record.status]} />
                 <span>
                   {parts.length} part{parts.length === 1 ? "" : "s"}
                   {record.planned_parts.length > 0 && ` · ${record.planned_parts.length} planned`}
@@ -206,6 +208,9 @@ export default function SeriesCollection({
                   {open ? "close" : "edit"}
                 </button>
               </span>
+            </div>
+            <div className="lb-sga ag-host">
+              <ItemAssist item={{ kind: "series", id: record.slug }} title={record.name} />
             </div>
             {open && (
               <SeriesForm
@@ -236,7 +241,7 @@ export default function SeriesCollection({
               >
                 <span className="k-num">{i + 1}</span>
                 <span>
-                  <span className={`k-pill c ${STATUS_PILL[part.status].className}`}>{STATUS_PILL[part.status].label}</span>
+                  <StatusLabel kind={docStatusKind(part.status)} />
                 </span>
                 <span className="k-pt">{part.title}</span>
                 <Link className="k-num" href={`/admin/edit/${part.slug}`}>
@@ -248,7 +253,7 @@ export default function SeriesCollection({
               <div key={`planned-${i}`} className="k-tr lb-sr lb-sr-planned">
                 <span className="k-num">{parts.length + i + 1}</span>
                 <span>
-                  <span className="k-pill c">PLANNED</span>
+                  <StatusLabel kind="planned" />
                 </span>
                 <span className="k-pt">{title}</span>
                 <span />
@@ -277,7 +282,7 @@ export default function SeriesCollection({
         >
           <span className="k-num">·</span>
           <span>
-            <span className={`k-pill c ${STATUS_PILL[post.status].className}`}>{STATUS_PILL[post.status].label}</span>
+            <StatusLabel kind={docStatusKind(post.status)} />
           </span>
           <span className="k-pt">{post.title}</span>
           <Link className="k-num" href={`/admin/edit/${post.slug}`}>

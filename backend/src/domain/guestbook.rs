@@ -58,7 +58,7 @@ impl GuestbookNote {
     }
 }
 
-fn is_plausible_email(address: &str) -> bool {
+pub(crate) fn is_plausible_email(address: &str) -> bool {
     address.len() <= MAX_EMAIL
         && !address.contains(char::is_whitespace)
         && address

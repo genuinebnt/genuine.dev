@@ -1,17 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useFocusTrap } from "./ui/useFocusTrap";
 import type { Heading, PostNavItem } from "../lib/api";
 import { OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
 import { minutesLeft, sectionStates } from "../lib/postOutline";
 import { measureSectionWords, sectionMinutes } from "../lib/sectionTimes";
-import { FONT_SCALES, readReadingPrefs, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
+import { CODE_THEMES, FONT_SCALES, readReadingPrefs, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
 import { isLightTheme } from "../lib/theme";
 import { useReadingPace } from "../lib/useReadingPace";
 import { useCurrentSection, useScrollProgress } from "../lib/useReadingPosition";
 import { useReadingPrefs } from "./post/useReadingPrefs";
 import { RailToggles } from "./post/PostFrame";
+import { ReadingPresets } from "./post/ReadingPresets";
 import { HighlightsPanel } from "./post/HighlightsPanel";
 import { ZenMode } from "./post/ZenMode";
 import { CompanionPanel } from "./companion/CompanionPanel";
@@ -50,6 +52,8 @@ const TONES: { id: ReadingPrefs["pageTone"]; label: string }[] = [
   { id: "site", label: "Site" },
   { id: "sepia", label: "Sepia" },
 ];
+const CODE_THEME_LABELS: Record<(typeof CODE_THEMES)[number], string> = { site: "Site", light: "Light", dark: "Dark", warm: "Warm" };
+const CODE_THEME_OPTIONS = CODE_THEMES.map((id) => ({ id, label: CODE_THEME_LABELS[id] }));
 const NOTES: { id: ReadingPrefs["notes"]; label: string }[] = [
   { id: "side", label: "Side" },
   { id: "hover", label: "Hover" },
@@ -106,6 +110,7 @@ function ReadingSettings({ prefs, moved, onResetPosition }: { prefs: ReadingPref
   return (
     <div className="rdl-panel" role="group" aria-label="Reading settings">
       <div className="k-lab">Reading</div>
+      <ReadingPresets prefs={prefs} />
       <div className="rdl-row">
         <span className="k-lab">Size</span>
         <Slider
@@ -155,6 +160,10 @@ function ReadingSettings({ prefs, moved, onResetPosition }: { prefs: ReadingPref
           </div>
         </>
       )}
+      <div className="rdl-row">
+        <span className="k-lab">Code</span>
+        <Seg label="Code theme" options={CODE_THEME_OPTIONS} value={prefs.codeTheme} onPick={(codeTheme) => writeReadingPrefs({ codeTheme })} />
+      </div>
       <div className="rdl-row">
         <span className="k-lab">Notes</span>
         <Seg label="Notes" options={NOTES} value={prefs.notes} onPick={(notes) => writeReadingPrefs({ notes })} />
@@ -211,16 +220,21 @@ type SheetTool = { id: string; label: string; hint?: string; icon: string; run: 
  * doesn't fit. The grab bar closes it, as do the scrim and Esc. Focus moves to the section the reader is in, stays
  * inside the sheet, and returns to whatever opened it.
  */
+/** A post's place in its series, as the sheet and the stepper show it. */
+export type SeriesPlace = { name: string; href: string; position: number; total: number };
+
 function ContentsSheet({
   headings,
   prefs,
   readingMin,
+  series,
   tools,
   onClose,
 }: {
   headings: Heading[];
   prefs: ReadingPrefs;
   readingMin?: number;
+  series?: SeriesPlace | null;
   tools: SheetTool[];
   onClose: () => void;
 }) {
@@ -262,6 +276,19 @@ function ContentsSheet({
           <b>Contents</b>
           <span className="cap">{readingMin ? `${minutesLeft(readingMin, progress)} min left` : `${headings.length} ${headings.length === 1 ? "section" : "sections"}`}</span>
         </header>
+        {series && (
+          <Link className="rdl-series" href={series.href}>
+            <b>{series.name}</b>
+            <span className="rdl-series-at">
+              Part {series.position} of {series.total}
+            </span>
+            <span className="rdl-step" aria-hidden="true">
+              {Array.from({ length: series.total }, (_, i) => (
+                <i key={i} className={i + 1 < series.position ? "d" : i + 1 === series.position ? "c" : undefined} />
+              ))}
+            </span>
+          </Link>
+        )}
         {headings.length > 0 && (
           <nav className="rdl-toc">
             {headings.map((h, i) => (
@@ -278,7 +305,7 @@ function ContentsSheet({
             ))}
           </nav>
         )}
-        <div className="k-seg rdl-sheet-seg" role="group" aria-label="Text size and zen">
+        <div className="k-seg rdl-sheet-seg" role="group" aria-label="Text size and focus">
           {sizes.map((size) => (
             <button key={size.label} type="button" className={size.on ? "on" : ""} aria-pressed={size.on} aria-label={size.name} onClick={size.pick}>
               {size.label}
@@ -293,7 +320,7 @@ function ContentsSheet({
               onClose();
             }}
           >
-            Zen
+            Focus
           </button>
         </div>
         <div className="rdl-tools" role="group" aria-label="Reading tools">
@@ -336,12 +363,15 @@ export function ReadingTools({
   title,
   readingMin,
   seriesNext,
+  series,
 }: {
   slug: string;
   headings: Heading[];
   title?: string;
   readingMin?: number;
   seriesNext?: PostNavItem | null;
+  /** Where this post sits in its series: the sheet says so above the outline (M146). */
+  series?: SeriesPlace | null;
 }) {
   const prefs = useReadingPrefs();
   usePageTone(prefs.focusMode ? "site" : prefs.pageTone);
@@ -422,7 +452,7 @@ export function ReadingTools({
   return (
     <>
       <ZenMode prefs={prefs} title={title} readingMin={readingMin} onExit={leaveZen} />
-      {outline && <ContentsSheet headings={headings} prefs={prefs} readingMin={readingMin} tools={sheetTools} onClose={() => setOutline(false)} />}
+      {outline && <ContentsSheet headings={headings} prefs={prefs} readingMin={readingMin} series={series} tools={sheetTools} onClose={() => setOutline(false)} />}
       {open && panel && <div className="rdl-scrim phone-only" onClick={() => setPanel(null)} aria-hidden />}
       <div className={`rdl${placement.dragging ? " dragging" : ""}`} ref={wrapRef}>
         {open && (
@@ -450,7 +480,7 @@ export function ReadingTools({
             <button
               className={`rdl-b${prefs.focusMode ? " on" : ""}`}
               type="button"
-              aria-label="Zen mode"
+              aria-label="Focus reading"
               aria-pressed={prefs.focusMode}
               onClick={() => writeReadingPrefs({ focusMode: !prefs.focusMode })}
             >
@@ -458,7 +488,7 @@ export function ReadingTools({
                 <circle cx="8" cy="8" r="5.5" />
                 <path d="M5.5 9.5c1.4 1.4 3.6 1.4 5 0" />
               </svg>
-              <span className="tl">Zen · Z</span>
+              <span className="tl">Focus · F</span>
             </button>
             <button
               className={`rdl-b${panel === "highlights" ? " on" : ""}`}

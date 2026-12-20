@@ -3,6 +3,10 @@ import { authed } from "./admin/client";
 import { SITE_THEME_FALLBACK, type SiteTheme } from "./theme";
 import { DEFAULT_SITE_LAYOUT, type SiteLayout } from "./siteLayout";
 import { DEFAULT_FONT_SETTINGS, type FontSettings } from "./fonts";
+import { DEFAULT_SITE_READING, type SiteReading } from "./siteReading";
+import { DEFAULT_HOME_LAYOUT, type HomeLayout } from "./homeLayout";
+import { DEFAULT_ANALYTICS_RULES, type AnalyticsRules } from "./analyticsRules";
+import { DEFAULT_FEED_SETTINGS, type FeedSettings } from "./feedSettings";
 
 /**
  * Fetches a public (unauthenticated) endpoint, falling back to `fallback` on any
@@ -44,4 +48,36 @@ export const fetchFontSettings = (): Promise<FontSettings> =>
 /** Admin save. */
 export async function saveFontSettings(fonts: FontSettings): Promise<void> {
   await authed("/api/admin/fonts", { method: "PUT", body: JSON.stringify(fonts) });
+}
+
+/** Public read, server-side before first paint; falls back to the defaults if the API is unreachable. */
+export const fetchSiteReading = (): Promise<SiteReading> => publicGet("/api/reading-defaults", DEFAULT_SITE_READING);
+
+/** Admin save. Rejects on a non-2xx so the caller can surface the failure. */
+export async function saveSiteReading(reading: SiteReading): Promise<void> {
+  await authed("/api/admin/reading-defaults", { method: "PUT", body: JSON.stringify(reading) });
+}
+
+/** Home's sections and their order. Server-read, so the page renders in the owner's order on first paint. */
+export const fetchHomeLayout = (): Promise<HomeLayout> => publicGet("/api/home-layout", DEFAULT_HOME_LAYOUT);
+
+/** Admin save. Rejects with the server's reason if a section is missing or the hero is moved. */
+export async function saveHomeLayout(layout: HomeLayout): Promise<void> {
+  await authed("/api/admin/home-layout", { method: "PUT", body: JSON.stringify(layout) });
+}
+
+/** What the tracker leaves out. Server-read, so the beacon knows before the first view opens. */
+export const fetchAnalyticsRules = (): Promise<AnalyticsRules> => publicGet("/api/analytics-rules", DEFAULT_ANALYTICS_RULES);
+
+/** Admin save. */
+export async function saveAnalyticsRules(rules: AnalyticsRules): Promise<void> {
+  await authed("/api/admin/analytics-rules", { method: "PUT", body: JSON.stringify(rules) });
+}
+
+/** What the feeds carry and whether topic and series feeds exist. Server-read, so pages only link feeds that exist. */
+export const fetchFeedSettings = (): Promise<FeedSettings> => publicGet("/api/feed-settings", DEFAULT_FEED_SETTINGS);
+
+/** Admin save. */
+export async function saveFeedSettings(settings: FeedSettings): Promise<void> {
+  await authed("/api/admin/feed-settings", { method: "PUT", body: JSON.stringify(settings) });
 }

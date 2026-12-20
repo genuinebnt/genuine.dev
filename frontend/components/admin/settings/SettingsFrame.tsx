@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { Typeahead } from "../../ui/Typeahead";
-import { UnsavedChangesContext } from "./controls";
+import { useDraftSummary } from "./draft";
+import SaveBar from "./SaveBar";
 import {
   adminGetAiSettings,
   adminGetEmbeddingSettings,
@@ -18,7 +19,7 @@ import { fetchFeatured } from "../../../lib/featured";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { fetchTopics } from "../../../lib/topic";
 
-export type SettingsSection = "site" | "appearance" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "ai" | "newsletter" | "publish" | "deploy" | "comments" | "security" | "sample-content" | "backup";
+export type SettingsSection = "site" | "appearance" | "home" | "reading" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "feeds" | "history" | "writing" | "ai" | "newsletter" | "publish" | "deploy" | "comments" | "account" | "notifications" | "security" | "sample-content" | "backup";
 
 type SectionDef = { id: SettingsSection; group: "Site" | "Content" | "Services"; title: string; why: string; color: string };
 
@@ -26,11 +27,16 @@ type SectionDef = { id: SettingsSection; group: "Site" | "Content" | "Services";
 const SECTIONS: SectionDef[] = [
   { id: "site", group: "Site", title: "Profile and SEO", why: "Name, tagline, canonical domain, social card.", color: "var(--fnc)" },
   { id: "appearance", group: "Site", title: "Appearance", why: "Default theme family, accents readers can pick, fonts.", color: "var(--acc)" },
+  { id: "home", group: "Site", title: "Home", why: "Which sections Home shows, their order and how Latest is drawn.", color: "var(--acc)" },
+  { id: "reading", group: "Site", title: "Reading and motion", why: "What new readers start with, and how much the site moves.", color: "var(--acc)" },
   { id: "navigation", group: "Site", title: "Navigation", why: "Areas, tabs and header widgets.", color: "var(--acc)" },
   { id: "featured", group: "Site", title: "Featured", why: "Which articles Home features, and their order.", color: "var(--acc)" },
   { id: "topics", group: "Site", title: "Topics", why: "Colour, description and start-here posts.", color: "var(--grn)" },
   { id: "tags", group: "Site", title: "Tags", why: "Merge near-duplicates, rename, delete; old tag links keep working.", color: "var(--grn)" },
   { id: "redirects", group: "Site", title: "Redirects", why: "Old addresses that now lead somewhere else.", color: "var(--acc)" },
+  { id: "feeds", group: "Site", title: "Feeds", why: "Summary or full text, how many items, topic and series feeds.", color: "var(--grn)" },
+  { id: "history", group: "Site", title: "Settings history", why: "What changed, and when, with Undo for the latest change.", color: "var(--acc)" },
+  { id: "writing", group: "Content", title: "Writing defaults", why: "Topic and template for new posts, how soon drafts save.", color: "var(--grn)" },
   { id: "sample-content", group: "Content", title: "Sample content", why: "Show or hide the demo posts, wiki and activity.", color: "var(--acc)" },
   { id: "backup", group: "Content", title: "Backup", why: "Copy all writing to a private GitHub repository.", color: "var(--grn)" },
   { id: "ai", group: "Services", title: "AI", why: "Provider, embeddings and where AI shows up.", color: "var(--vio)" },
@@ -38,6 +44,8 @@ const SECTIONS: SectionDef[] = [
   { id: "publish", group: "Services", title: "Publish", why: "Mirror published posts and their code to a public repo.", color: "var(--grn)" },
   { id: "deploy", group: "Services", title: "Deploy", why: "Ship the latest master, roll back, watch the log.", color: "var(--grn)" },
   { id: "comments", group: "Services", title: "Analytics and comments", why: "Comments on or off, bot filter, analytics retention.", color: "var(--fnc)" },
+  { id: "account", group: "Services", title: "Your account", why: "Change your passphrase, sign out everywhere.", color: "var(--bad)" },
+  { id: "notifications", group: "Services", title: "Notifications", why: "Which events reach you, and by tray or email.", color: "var(--vio)" },
   { id: "security", group: "Services", title: "Security", why: "Audit log, rate limits and CSP reports.", color: "var(--bad)" },
 ];
 
@@ -106,28 +114,41 @@ export default function SettingsFrame({
   const [query, setQuery] = useState("");
   const router = useRouter();
   const confirm = useConfirm();
-  const dirtyPanels = useRef(new Set<string>());
-
-  const reportUnsavedChanges = useCallback((panelId: string, dirty: boolean) => {
-    if (dirty) dirtyPanels.current.add(panelId);
-    else dirtyPanels.current.delete(panelId);
-  }, []);
+  const { changes, saving, error, unsaved, saveAll, discardAll } = useDraftSummary();
+  const unsavedRef = useRef(unsaved);
+  useEffect(() => {
+    unsavedRef.current = unsaved;
+  }, [unsaved]);
 
   useEffect(() => {
     const warnBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (dirtyPanels.current.size > 0) event.preventDefault();
+      if (unsavedRef.current) event.preventDefault();
     };
     window.addEventListener("beforeunload", warnBeforeUnload);
     return () => window.removeEventListener("beforeunload", warnBeforeUnload);
   }, []);
 
+  // ⌘S / Ctrl+S saves what the bar counts, instead of the browser's "save page".
+  useEffect(() => {
+    if (!unsaved) return;
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        void saveAll().catch(() => {});
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [unsaved, saveAll]);
+
   async function leaveFor(event: React.MouseEvent, href: string) {
-    if (dirtyPanels.current.size === 0) return;
+    if (!unsavedRef.current) return;
     event.preventDefault();
     const leave = await confirm({
       title: "Leave without saving?",
       body: "This section has changes that are not saved yet.",
       confirmLabel: "Discard changes",
+      cancelLabel: "Keep editing",
       danger: true,
     });
     if (leave) router.push(href);
@@ -224,9 +245,10 @@ export default function SettingsFrame({
             ))}
           </div>
         </aside>
-        <UnsavedChangesContext.Provider value={reportUnsavedChanges}>
-          <div className="ly-cp">{children}</div>
-        </UnsavedChangesContext.Provider>
+        <div className="ly-cp">
+          {children}
+          {(unsaved || saving) && <SaveBar changes={changes} saving={saving} error={error} onSave={() => void saveAll().catch(() => {})} onDiscard={discardAll} />}
+        </div>
         {aside && <aside className="ly-rp">{aside}</aside>}
       </div>
     </div>

@@ -9,12 +9,13 @@ use serde_json::json;
 use sqlx::PgPool;
 use time::format_description::well_known::{Rfc2822, Rfc3339};
 
-use crate::api::ApiError;
+use crate::api::{ApiError, site_blob};
 use crate::app::ports::ContentRepository;
 use crate::config::site_url;
+use crate::domain::feed_settings::{FeedContent, FeedSettings};
 use crate::domain::{Document, Kind};
 use crate::domain::{WRITING_PATH, metadata_topic, post_path, topic_path};
-use crate::infra::cache::SharedContentRepo;
+use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::changes::PgDocumentChanges;
 
 const CHANGELOG_FEED_ITEMS: i64 = 50;
@@ -88,6 +89,15 @@ fn parse_feed_file(file: &str) -> Option<(String, FeedFormat)> {
     (!key.is_empty()).then_some((key, format))
 }
 
+async fn feed_settings(settings: &SharedSiteSettingsRepo) -> FeedSettings {
+    site_blob::load::<FeedSettings>(settings)
+        .await
+        .unwrap_or_else(|_| {
+            tracing::error!("could not load feed settings, using the defaults");
+            FeedSettings::default()
+        })
+}
+
 async fn published_posts(content_repo: &SharedContentRepo) -> Vec<Document> {
     content_repo
         .list_published_posts()
@@ -127,19 +137,43 @@ fn series_parts(posts: Vec<Document>, slug: &str) -> Vec<Document> {
     parts
 }
 
-pub async fn feed(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
+pub async fn feed(
+    State(content_repo): State<SharedContentRepo>,
+    State(settings): State<SharedSiteSettingsRepo>,
+) -> impl IntoResponse {
     let posts = published_posts(&content_repo).await;
-    render_feed(&FeedScope::All, FeedFormat::Rss, &posts)
+    render_feed(
+        &FeedScope::All,
+        FeedFormat::Rss,
+        &posts,
+        feed_settings(&settings).await,
+    )
 }
 
-pub async fn feed_atom(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
+pub async fn feed_atom(
+    State(content_repo): State<SharedContentRepo>,
+    State(settings): State<SharedSiteSettingsRepo>,
+) -> impl IntoResponse {
     let posts = published_posts(&content_repo).await;
-    render_feed(&FeedScope::All, FeedFormat::Atom, &posts)
+    render_feed(
+        &FeedScope::All,
+        FeedFormat::Atom,
+        &posts,
+        feed_settings(&settings).await,
+    )
 }
 
-pub async fn feed_json(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
+pub async fn feed_json(
+    State(content_repo): State<SharedContentRepo>,
+    State(settings): State<SharedSiteSettingsRepo>,
+) -> impl IntoResponse {
     let posts = published_posts(&content_repo).await;
-    render_feed(&FeedScope::All, FeedFormat::Json, &posts)
+    render_feed(
+        &FeedScope::All,
+        FeedFormat::Json,
+        &posts,
+        feed_settings(&settings).await,
+    )
 }
 
 /// `GET /changelog.xml`: the latest change notes across the site, newest first.
@@ -178,7 +212,10 @@ pub async fn changelog_feed(State(pool): State<PgPool>) -> impl IntoResponse {
 }
 
 /// `GET /til.xml`: the TIL notes, newest first. Empty rather than 404, since the page exists from day one.
-pub async fn til_feed(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
+pub async fn til_feed(
+    State(content_repo): State<SharedContentRepo>,
+    State(settings): State<SharedSiteSettingsRepo>,
+) -> impl IntoResponse {
     let notes = content_repo
         .list_published_by_kind(Kind::Til.as_str())
         .await
@@ -186,11 +223,19 @@ pub async fn til_feed(State(content_repo): State<SharedContentRepo>) -> impl Int
             tracing::error!("could not load TILs for feed, serving empty: {err}");
             Vec::new()
         });
-    render_feed(&FeedScope::Til, FeedFormat::Rss, &notes)
+    render_feed(
+        &FeedScope::Til,
+        FeedFormat::Rss,
+        &notes,
+        feed_settings(&settings).await,
+    )
 }
 
 /// `GET /til.atom`: the same notes as Atom.
-pub async fn til_feed_atom(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
+pub async fn til_feed_atom(
+    State(content_repo): State<SharedContentRepo>,
+    State(settings): State<SharedSiteSettingsRepo>,
+) -> impl IntoResponse {
     let notes = content_repo
         .list_published_by_kind(Kind::Til.as_str())
         .await
@@ -198,11 +243,19 @@ pub async fn til_feed_atom(State(content_repo): State<SharedContentRepo>) -> imp
             tracing::error!("could not load TILs for feed, serving empty: {err}");
             Vec::new()
         });
-    render_feed(&FeedScope::Til, FeedFormat::Atom, &notes)
+    render_feed(
+        &FeedScope::Til,
+        FeedFormat::Atom,
+        &notes,
+        feed_settings(&settings).await,
+    )
 }
 
 /// `GET /til.json`: the same notes as JSON Feed.
-pub async fn til_feed_json(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
+pub async fn til_feed_json(
+    State(content_repo): State<SharedContentRepo>,
+    State(settings): State<SharedSiteSettingsRepo>,
+) -> impl IntoResponse {
     let notes = content_repo
         .list_published_by_kind(Kind::Til.as_str())
         .await
@@ -210,25 +263,34 @@ pub async fn til_feed_json(State(content_repo): State<SharedContentRepo>) -> imp
             tracing::error!("could not load TILs for feed, serving empty: {err}");
             Vec::new()
         });
-    render_feed(&FeedScope::Til, FeedFormat::Json, &notes)
+    render_feed(
+        &FeedScope::Til,
+        FeedFormat::Json,
+        &notes,
+        feed_settings(&settings).await,
+    )
 }
 
 /// `GET /topics/{key}.xml` and `/topics/{key}.json`: one topic's posts. A topic with
 /// no published post is a 404, so a typo doesn't subscribe anyone to an empty feed.
 pub async fn topic_feed(
     State(content_repo): State<SharedContentRepo>,
+    State(settings): State<SharedSiteSettingsRepo>,
     Path(file): Path<String>,
 ) -> Result<Response, ApiError> {
+    let options = topic_feed_options(&settings).await?;
     let (key, format) = parse_feed_file(&file).ok_or(ApiError::NotFound)?;
-    scoped_feed(&content_repo, FeedScope::Topic(key), format).await
+    scoped_feed(&content_repo, FeedScope::Topic(key), format, options).await
 }
 
 /// `GET /series/{slug}.xml` and `/series/{slug}.json`: one series' published parts. A
 /// series with none is a 404, like a topic with none.
 pub async fn series_feed(
     State(content_repo): State<SharedContentRepo>,
+    State(settings): State<SharedSiteSettingsRepo>,
     Path(file): Path<String>,
 ) -> Result<Response, ApiError> {
+    let options = topic_feed_options(&settings).await?;
     let (slug, format) = parse_feed_file(&file).ok_or(ApiError::NotFound)?;
     let parts = series_parts(published_posts(&content_repo).await, &slug);
     let name = parts
@@ -240,42 +302,80 @@ pub async fn series_feed(
         &FeedScope::Series { slug, name },
         format,
         &parts,
+        options,
     ))
+}
+
+/// The settings a topic or series feed is rendered with; the feed does not exist while the owner has them off.
+async fn topic_feed_options(settings: &SharedSiteSettingsRepo) -> Result<FeedSettings, ApiError> {
+    let options = feed_settings(settings).await;
+    options
+        .topic_feeds
+        .then_some(options)
+        .ok_or(ApiError::NotFound)
 }
 
 async fn scoped_feed(
     content_repo: &SharedContentRepo,
     scope: FeedScope,
     format: FeedFormat,
+    options: FeedSettings,
 ) -> Result<Response, ApiError> {
     let posts = in_scope(published_posts(content_repo).await, &scope);
     if posts.is_empty() {
         return Err(ApiError::NotFound);
     }
-    Ok(render_feed(&scope, format, &posts))
+    Ok(render_feed(&scope, format, &posts, options))
 }
 
-fn render_feed(scope: &FeedScope, format: FeedFormat, posts: &[Document]) -> Response {
+fn render_feed(
+    scope: &FeedScope,
+    format: FeedFormat,
+    posts: &[Document],
+    options: FeedSettings,
+) -> Response {
+    let posts = &posts[..options
+        .items
+        .limit()
+        .map_or(posts.len(), |limit| limit.min(posts.len()))];
+    let full = options.content == FeedContent::Full;
     match format {
         FeedFormat::Rss => (
             [(header::CONTENT_TYPE, "application/rss+xml; charset=utf-8")],
-            rss(scope, posts),
+            rss(scope, posts, full),
         )
             .into_response(),
         FeedFormat::Atom => (
             [(header::CONTENT_TYPE, "application/atom+xml; charset=utf-8")],
-            atom(scope, posts),
+            atom(scope, posts, full),
         )
             .into_response(),
         FeedFormat::Json => (
             [(header::CONTENT_TYPE, "application/feed+json; charset=utf-8")],
-            json_feed(scope, posts),
+            json_feed(scope, posts, full),
         )
             .into_response(),
     }
 }
 
-fn rss(scope: &FeedScope, posts: &[Document]) -> String {
+/// A feed reader has no site to resolve `/media/x.png` against, so a root-relative link or image in
+/// a post's HTML gets the site's address in front of it. `//host/…` is already absolute and stays.
+fn absolute_links(html: &str, base: &str) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut rest = html;
+    while let Some(at) = rest.find("=\"/") {
+        let (before, after) = rest.split_at(at + 2);
+        out.push_str(before);
+        if !after[1..].starts_with('/') {
+            out.push_str(base);
+        }
+        rest = after;
+    }
+    out.push_str(rest);
+    out
+}
+
+fn rss(scope: &FeedScope, posts: &[Document], full: bool) -> String {
     let base = site_url();
     let items: String = posts
         .iter()
@@ -286,16 +386,23 @@ fn rss(scope: &FeedScope, posts: &[Document]) -> String {
                 .and_then(|d| d.format(&Rfc2822).ok())
                 .map(|d| format!("<pubDate>{d}</pubDate>"))
                 .unwrap_or_default();
+            let body = if full {
+                // CDATA cannot contain its own terminator, so the one sequence that would end it early is split.
+                let html = absolute_links(&p.body_html, &base).replace("]]>", "]]]]><![CDATA[>");
+                format!("<content:encoded><![CDATA[{html}]]></content:encoded>")
+            } else {
+                String::new()
+            };
             format!(
                 "<item><title>{}</title><link>{base}{path}</link><guid>{base}{path}</guid>\
-                 <description>{desc}</description>{date}</item>",
+                 <description>{desc}</description>{body}{date}</item>",
                 xml_escape(&p.title),
                 path = document_path(p)
             )
         })
         .collect();
     format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\"><channel>\
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\" xmlns:content=\"http://purl.org/rss/1.0/modules/content/\"><channel>\
          <title>{title}</title><link>{base}</link>\
          <description>Writing on Rust, systems, and security.</description>{items}</channel></rss>",
         title = xml_escape(&scope.title())
@@ -304,7 +411,7 @@ fn rss(scope: &FeedScope, posts: &[Document]) -> String {
 
 /// Atom 1.0 — the same items as the RSS feed. Atom requires an `updated` on the feed and on
 /// every entry, so an item with no publish date falls back to the feed's newest one.
-fn atom(scope: &FeedScope, posts: &[Document]) -> String {
+fn atom(scope: &FeedScope, posts: &[Document], full: bool) -> String {
     let base = site_url();
     let stamp = |post: &Document| post.published_at().and_then(|d| d.format(&Rfc3339).ok());
     let feed_updated = posts
@@ -321,9 +428,15 @@ fn atom(scope: &FeedScope, posts: &[Document]) -> String {
                 .as_deref()
                 .map(|text| format!("<summary>{}</summary>", xml_escape(text)))
                 .unwrap_or_default();
+            let content = if full {
+                let html = xml_escape(&absolute_links(&p.body_html, &base));
+                format!("<content type=\"html\">{html}</content>")
+            } else {
+                String::new()
+            };
             format!(
                 "<entry><title>{title}</title><link href=\"{url}\"/><id>{url}</id>\
-                 <updated>{updated}</updated>{summary}</entry>",
+                 <updated>{updated}</updated>{summary}{content}</entry>",
                 title = xml_escape(&p.title),
                 updated = stamp(p).unwrap_or_else(|| feed_updated.clone()),
             )
@@ -340,7 +453,7 @@ fn atom(scope: &FeedScope, posts: &[Document]) -> String {
 }
 
 /// JSON Feed 1.1 — same content as the RSS feed, machine-friendlier.
-fn json_feed(scope: &FeedScope, posts: &[Document]) -> String {
+fn json_feed(scope: &FeedScope, posts: &[Document], full: bool) -> String {
     let base = site_url();
     let items: Vec<_> = posts
         .iter()
@@ -350,6 +463,9 @@ fn json_feed(scope: &FeedScope, posts: &[Document]) -> String {
             if let Some(summary) = &p.summary {
                 item["summary"] = json!(summary);
                 item["content_text"] = json!(summary);
+            }
+            if full {
+                item["content_html"] = json!(absolute_links(&p.body_html, &base));
             }
             if let Some(date) = p.published_at().and_then(|d| d.format(&Rfc3339).ok()) {
                 item["date_published"] = json!(date);
@@ -433,6 +549,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_root_relative_link_gets_the_site_address_and_an_absolute_one_does_not() {
+        let html = r#"<a href="/post/a">a</a><img src="/media/x.png"><a href="https://x.dev/y">y</a><img src="//cdn.dev/z.png">"#;
+        let fixed = absolute_links(html, "https://blog.dev");
+        assert!(fixed.contains(r#"href="https://blog.dev/post/a""#));
+        assert!(fixed.contains(r#"src="https://blog.dev/media/x.png""#));
+        assert!(fixed.contains(r#"href="https://x.dev/y""#));
+        assert!(fixed.contains(r#"src="//cdn.dev/z.png""#));
+    }
+
+    #[test]
     fn atom_feed_gives_every_entry_an_updated_stamp_and_escapes_titles() {
         let published = Document {
             id: uuid::Uuid::nil(),
@@ -451,7 +577,7 @@ mod tests {
             metadata: json!({}),
             updated_at: time::OffsetDateTime::UNIX_EPOCH,
         };
-        let feed = atom(&FeedScope::Topic("rust".to_owned()), &[published]);
+        let feed = atom(&FeedScope::Topic("rust".to_owned()), &[published], false);
         assert!(feed.contains("<title>Pin &lt;and&gt; Unpin</title>"));
         assert_eq!(feed.matches("<updated>").count(), 2, "feed plus its entry");
         assert!(feed.contains("/topics/rust.atom"));

@@ -7,11 +7,11 @@ import { HeaderPlace } from "../header/HeaderPlace";
 import type { EditDoc, RevisionDetail } from "../../lib/admin/types";
 import { describeBlock, type InsertItem } from "../../lib/editor/blocks";
 import type { Check, EditableField } from "../../lib/editor/checks";
-import { isZen } from "../../lib/editor/layout";
+import { isZen, rightViews } from "../../lib/editor/layout";
 import { loadRenderer } from "../../lib/editor/renderWasm";
 import { tabHref } from "../../lib/editor/openTabs";
 import { COLLECTIONS } from "../../lib/library";
-import { clampWidth, DEFAULT_WIDTHS, parseWidths, WIDTHS_STORAGE_KEY, type PanelSide, type PanelWidths } from "../../lib/editor/panelWidths";
+import { DEFAULT_WIDTHS, parseWidths, resized, widthFor, WIDTHS_STORAGE_KEY, type PanelSide, type PanelWidths } from "../../lib/editor/panelWidths";
 import { insertTargetAt } from "../../lib/editor/composeTargets";
 import { continueWriting, fieldId, requestRewrite, runCheckAction } from "./aiTasks";
 import { Canvas } from "./Canvas";
@@ -26,9 +26,10 @@ import { selectedBlock } from "./extensions/blockFocus";
 import { FormatStrip, PhoneToolbar, type AiAction } from "./FormatStrip";
 import { EDITOR_COMMAND_EVENT, EDITOR_INSERT_EVENT, type EditorCommand } from "../../lib/editor/commands";
 import { LeftPanel, useRevisions } from "./LeftPanels";
+import { ViewDragProvider } from "./ViewDrag";
 import { MarkdownView } from "./MarkdownView";
-import { RightPanel } from "./RightPanel";
-import { usePhoneEditor } from "./usePhoneEditor";
+import { PanelRail, RightPanel } from "./RightPanel";
+import { useFloatingPanels, usePhoneEditor } from "./usePhoneEditor";
 import { useEditorSession, type EditorSession } from "./useEditorSession";
 import { ActivityBar, DocBar, DocTabs, PhoneBar, StatusBar } from "./WorkspaceChrome";
 import { useVisualViewport } from "../../lib/useVisualViewport";
@@ -124,12 +125,14 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const session = useEditorSession(initial);
   const { editor, layout, dispatchLayout, fields, persist, sendChat, toasts, dismissToast } = session;
   const router = useRouter();
-  const revisions = useRevisions(session);
+  const history = useRevisions(session);
+  const revisions = history.revisions;
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [preview, setPreview] = useState(false);
   const [typewriter, setTypewriter] = useTypewriterPreference(editor);
   const [sheet, setSheet] = useState<SheetState>(null);
   const onPhone = usePhoneEditor();
+  const floating = useFloatingPanels();
   const [markdownWhere, setMarkdownWhere] = useState("");
   const [jumpLine, setJumpLine] = useState<number | null>(null);
   const blockWhere = useBlockWhere(session);
@@ -225,6 +228,12 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
             return (void persist(), true);
           case "KeyB":
             return (dispatchLayout({ type: event.altKey ? "toggleRight" : "toggleLeft" }), true);
+          case "Digit1":
+          case "Digit2":
+          case "Digit3":
+          case "Digit4":
+          case "Digit5":
+            return event.altKey ? (dispatchLayout({ type: "openRight", tab: rightViews(layout)[Number(event.code.slice(5)) - 1] }), true) : false;
           case "Period":
             return (dispatchLayout({ type: "toggleZen" }), true);
           case "KeyM":
@@ -244,7 +253,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [session, persist, dispatchLayout, fields.status, preview]);
+  }, [session, layout, persist, dispatchLayout, fields.status, preview]);
 
   // ⌘K's author commands (lib/search/commands.ts).
   useEffect(() => {
@@ -288,7 +297,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   }, []);
   const resizePanel = useCallback((side: PanelSide, width: number | null, final = false) => {
     setWidths((current) => {
-      const next = { ...current, [side]: width === null ? DEFAULT_WIDTHS[side] : clampWidth(side, width) };
+      const next = resized(current, side, layout.right, width);
       if (final || width === null) {
         try {
           localStorage.setItem(WIDTHS_STORAGE_KEY, JSON.stringify(next));
@@ -298,7 +307,9 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       }
       return next;
     });
-  }, []);
+  }, [layout.right]);
+  const leftWidth = widthFor(widths, "left", layout.right);
+  const rightWidth = widthFor(widths, "right", layout.right);
   const zen = isZen(layout);
   const where = layout.view === "markdown" ? markdownWhere : blockWhere;
   const visual = layout.view === "visual";
@@ -317,9 +328,10 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         onLink={(anchor) => setOverlay({ kind: "link", anchor })}
         onAi={onAi}
       />
-      <div className={`vs${resizing ? " resizing" : ""}`} style={{ "--lw": layout.leftOpen ? `${widths.left}px` : "0px", "--rw": layout.rightOpen ? `${widths.right}px` : "0px" } as CSSProperties}>
+      <div className={`vs${resizing ? " resizing" : ""}`} style={{ "--lw": layout.leftOpen ? `${leftWidth}px` : "0px", "--rw": layout.rightOpen ? `${rightWidth}px` : "0px", "--rail": layout.rightOpen || (zen && !floating) ? "0px" : "36px" } as CSSProperties}>
+        <ViewDragProvider session={session}>
         <ActivityBar session={session} historyCount={revisions?.length ?? 0} />
-        <LeftPanel session={session} width={widths.left} onResize={resizePanel} onResizing={setResizing} revisions={revisions} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} />
+        <LeftPanel session={session} width={leftWidth} onResize={resizePanel} onResizing={setResizing} history={history} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />
         <section className="pane c">
           {preview ? (
             <PreviewPane session={session} onClose={() => setPreview(false)} />
@@ -329,7 +341,10 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
             <MarkdownView session={session} jumpLine={jumpLine} onJumped={() => setJumpLine(null)} onWhere={setMarkdownWhere} />
           )}
         </section>
-        <RightPanel session={session} width={widths.right} onResize={resizePanel} onResizing={setResizing} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />
+        {floating && (layout.leftOpen || layout.rightOpen) && <div className="ed-pscrim" aria-hidden="true" onPointerDown={() => dispatchLayout({ type: "closePanels" })} />}
+        <RightPanel session={session} width={rightWidth} onResize={resizePanel} onResizing={setResizing} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />
+        <PanelRail session={session} />
+        </ViewDragProvider>
       </div>
       {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />}
       {onPhone && <PhoneRewriteBar session={session} />}

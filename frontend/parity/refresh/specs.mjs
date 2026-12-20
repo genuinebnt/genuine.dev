@@ -23,6 +23,7 @@
  * }
  */
 const PHONE = { width: 390, height: 844 };
+const DESKTOP = { width: 1440, height: 900 };
 
 /** Data-driven tiles: the board shows sample posts, the app the seeded ones, so copy is paired by kind. */
 const SAMPLE = { text: "ignore", maxPixelRatio: 0.35 };
@@ -62,6 +63,37 @@ async function seedBoardWords(page) {
 }
 
 
+/** The reader's cards on board 24 and 26 open on hover; the post is a seeded one with a link to another post, so the title and meta are its own. */
+const READER_POST = "/writing/consistent-hashing-virtual-nodes";
+const hoverCard = (selector, tile) => async (page) => {
+  await page.waitForSelector(".px", { timeout: 60_000 });
+  await page.waitForTimeout(1200);
+  const target = page.locator(selector).first();
+  await target.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(900); // the page scrolls smoothly, and a scroll closes the card
+  const box = await target.boundingBox();
+  await page.mouse.move(box.x + 4, box.y + 4);
+  await page.waitForSelector(`[data-tile=${tile}]`);
+  await page.waitForTimeout(400);
+};
+/** The card for a post the reader has finished, with the board's words: the same markup the app draws, so the comparison is about the design. */
+const linkCardWithBoardWords = async (page) => {
+  await hoverCard('.px a[href^="/writing/"]', "link-card")(page);
+  await page.evaluate(() => {
+    const card = document.querySelector("[data-tile=link-card]");
+    card.querySelector("b").textContent = "The ABA problem, step by step";
+    card.querySelector(".hc-meta").innerHTML = 'Rust · 9 min · <span class="k-status" data-tone="good">Read</span>';
+  });
+};
+
+/** Board 24's glossary card (M144): one defined term, and a wiki page of the same name, so the card offers "Open in wiki". */
+const glossaryCard = async (page) => {
+  await page.route("**/api/glossary", (route) => route.fulfill({ json: [{ id: "t1", term: "virtual nodes", definition: "Each reader sees a snapshot; a write makes a new row version.", used_in: 1 }] }));
+  await page.route("**/api/search/index", (route) => route.fulfill({ json: { code_blocks: 0, documents: [{ slug: "vn", kind: "wiki", href: "/wiki/db/vn", title: "virtual nodes", summary: null, reading_min: 3, date: null, topic: "distributed", tags: [] }] } }));
+  await page.reload({ waitUntil: "load" });
+  await hoverCard(".gl-term", "glossary-card")(page);
+};
+
 const REFRESH21 = "Refresh21-Editor-panel-phone";
 const EDITOR_ROUTE = "/admin/edit/how-the-assistant-works";
 const EDITOR_PHONE = { width: 390, height: 700 };
@@ -79,7 +111,7 @@ async function seedAssistant(page, { open, waiting = true, extraWaiting = [] }) 
     route.fulfill({ json: { features: [{ feature: "agent", on: true }], monthly_cap_cents: 1000, selection_only: false, guest_per_ip_per_hour: 5, journal_keep_days: 30, setting_changes_per_day: 5, settings_without_card: false } }));
   await page.route("**/api/admin/agent/jobs", (route) =>
     route.fulfill({ json: {
-      running: [{ run: "r1", thread: "t1", title: "Check all links", note: "3 broken so far, in 2 posts.", done: 142, total: 310, steps: 4 }],
+      running: [{ run: "r1", thread: "t1", title: "Check all links", note: "3 broken so far, in 2 posts.", done: 142, total: 310, steps: 4, paused: false }],
       needs_you: [...extraWaiting, ...(!waiting ? [] : [
         { run: "r2", call: "c2", tool: "memory.remember", args: { text: "Summary for \"Reclaiming memory\"" }, asked_at: ago(3), thread: "t2" },
         { run: "r3", call: "c3", tool: "memory.remember", args: { text: "Related posts for 3 drafts" }, asked_at: ago(4), thread: "t3" },
@@ -112,7 +144,144 @@ async function askInPanel(page) {
   await page.waitForSelector(".ag-dk .ag-pd");
 }
 
+const REFRESH30 = "Refresh30-Editor-panels";
+const EDITOR_DESKTOP = { width: 1440, height: 900 };
+const editorReady = async (page) => page.waitForSelector(".ed-ws .ProseMirror", { timeout: 60_000 });
+
+/** The Inbox with four waiting changes, opened as a deck (M279, M280). */
+async function openDeck(page) {
+  const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
+  const waiting = [
+    { run: "r1", call: "c1", tool: "docs.replace_text", args: { slug: "reclaiming-memory", quote: "Some notes on memory reclamation", replacement: "Reclaiming memory: hazard pointers vs epochs" }, asked_at: ago(4) },
+    { run: "r2", call: "c2", tool: "tags.add", args: { name: "atomics" }, asked_at: ago(9) },
+    { run: "r3", call: "c3", tool: "redirects.add", args: { from: "/old", to: "/new" }, asked_at: ago(30) },
+    { run: "r4", call: "c4", tool: "settings.set_theme", args: {}, asked_at: ago(60) },
+  ];
+  await page.route("**/api/admin/ai/features", (route) =>
+    route.fulfill({ json: { features: [{ feature: "agent", on: true }], monthly_cap_cents: 1000, selection_only: false, guest_per_ip_per_hour: 5, journal_keep_days: 30, setting_changes_per_day: 5, settings_without_card: false } }));
+  await page.route("**/api/admin/agent/jobs", (route) => route.fulfill({ json: { running: [], needs_you: waiting.map((w) => ({ ...w, thread: "0f8fad5b-d9cb-469f-a165-70867728950e" })), recent: [] } }));
+  await page.route("**/api/admin/agent/inbox", (route) => route.fulfill({ json: waiting }));
+  await page.goto(new URL("/admin/assistant/inbox", page.url()).href, { waitUntil: "load" });
+  await page.getByRole("button", { name: /Review one by one/ }).click();
+  await page.waitForSelector("[data-tile=review-deck]");
+  // The board draws the stack in a 240px tile; the app's is as wide as its column.
+  await page.addStyleTag({ content: "[data-tile=review-deck]{width:240px!important}" });
+}
+
+/** The tray with the running job's hand-off card open (M288). */
+async function openHandoff(page) {
+  await seedAssistant(page, { open: "tray", waiting: false });
+  await page.getByRole("button", { name: "Hand off" }).click();
+  await page.waitForSelector("[data-tile=handoff]");
+  // The board's card is 280px wide; the app's fills the tray.
+  await page.addStyleTag({ content: "[data-tile=handoff]{width:280px!important;box-sizing:border-box}" });
+}
+
+/** A post with the reading companion switched on, scrolled to the "Ask this post" card (M287). */
+async function showAskPost(page) {
+  await page.route("**/api/agent/guest/status", (route) => route.fulfill({ json: { state: "ready" } }));
+  await page.goto(new URL("/writing/lru-cache-arena-not-rc-refcell", page.url()).href, { waitUntil: "load" });
+  await page.locator("[data-tile=ask-post]").scrollIntoViewIfNeeded();
+  // The board draws the card in a 280px tile; the app's sits in the reading column.
+  await page.addStyleTag({ content: "[data-tile=ask-post]{width:280px!important;box-sizing:border-box}" });
+}
+
+/** The board draws the card in a 284px tile; the app's fills the ideas lane, which is wider. */
+async function sizeGhost(page) {
+  await page.locator(".ag-ghost").first().waitFor();
+  await page.addStyleTag({ content: ".ag-ghost{width:284px!important;box-sizing:border-box}" });
+}
+
+/** The board draws the live cards in a 284px tile; the app's sit in the home's right column, which is wider. */
+async function sizePins(page) {
+  await page.locator(".ag-pins").first().waitFor();
+  await page.addStyleTag({ content: ".ag-pins{width:284px!important;box-sizing:border-box}" });
+}
+
 export const TILES = [
+  {
+    id: "M283",
+    name: "Live pinned cards",
+    board: "Refresh28-Agentic-cards",
+    boardRoot: "div[style*='grid-template-columns:1fr 1fr']",
+    viewport: DESKTOP,
+    app: { route: "/admin", auth: true, setup: sizePins, root: ".ag-pins" },
+    // Known differences: the numbers and the pins are the sandbox's own (the board draws 3, 2 and 1,284), the card that ends the grid
+    // says "pick from list" where the board says "from Ask or ⌘K" (the app pins the site's own counts, not an answer from Ask), and a card on a schedule says
+    // "ran just now" or "ran 2 h ago" where the board writes "daily · 9:00" (the app has no time of day to quote: it counts a day after the last count).
+    text: "ignore",
+    ignoreExtra: true,
+    tolerancePx: 8,
+    maxPixelRatio: 0.3,
+  },
+  {
+    id: "M284",
+    name: "Ghost card",
+    board: "Refresh28-Agentic-cards",
+    boardRoot: ".mx10-gh",
+    viewport: DESKTOP,
+    app: { route: "/admin/calendar", auth: true, setup: sizeGhost, root: ".ag-ghost" },
+    // Known differences: the app's line names the real count of readers who asked, and its title is the question as they typed it.
+    text: "ignore",
+    ignoreExtra: true,
+    tolerancePx: 8,
+    maxPixelRatio: 0.3,
+  },
+  {
+    id: "M287",
+    name: "Ask this post",
+    board: "Refresh28-Agentic-cards",
+    boardRoot: ".mx10-pc",
+    viewport: DESKTOP,
+    app: { route: "/", setup: showAskPost, root: "[data-tile=ask-post]" },
+    // Known differences: the board's starters name the post ("Why not epochs?"); the app has no per-post questions, so it offers two
+    // that fit any post, and they are buttons where the board draws spans. "Ask this series" (series page) and "Make me a path" (Discover) use the same card, so only the post's is measured.
+    text: "ignore",
+    ignoreExtra: true,
+    tolerancePx: 8,
+    maxPixelRatio: 0.3,
+  },
+  {
+    id: "M279",
+    name: "Review deck",
+    board: "Refresh28-Agentic-cards",
+    boardRoot: ".q279 .c1",
+    viewport: DESKTOP,
+    app: { route: "/admin/assistant/inbox", auth: true, setup: openDeck, root: "[data-tile=review-deck]" },
+    // Known differences: the board's stack is a fixed 240px animation with the swipe stamp; the app's is 360px, its top card also carries
+    // the proposal's before and after and "Why?" (M280), and its three answers are buttons under the stack.
+    text: "ignore",
+    ignoreExtra: true,
+    tolerancePx: 8,
+    maxPixelRatio: 0.3,
+  },
+  {
+    id: "M280",
+    name: "Flip for why",
+    board: "Refresh28-Agentic-cards",
+    boardRoot: ".q280 .mx10-pc.f",
+    viewport: DESKTOP,
+    app: { route: "/admin/assistant/inbox", auth: true, setup: openDeck, root: ".ag-rd-card.top" },
+    // The board's front is an Analytics insight; the app's is a proposal, so the words and the number of lines differ.
+    text: "ignore",
+    ignoreExtra: true,
+    tolerancePx: 8,
+    maxPixelRatio: 0.3,
+  },
+  {
+    id: "M288",
+    name: "Hand-off card",
+    board: "Refresh28-Agentic-cards",
+    boardRoot: ".mx10-pc",
+    viewport: DESKTOP,
+    app: { route: "/admin", auth: true, setup: openHandoff, root: "[data-tile=handoff]" },
+    // Known differences: the board's code is a 34px picture; the app's is a real one at 112px so a phone can scan it. The board says
+    // "on 2 devices" and has an "Open on desktop" button; the app knows no device count, and offers the system share sheet where there is one.
+    text: "ignore",
+    ignoreExtra: true,
+    tolerancePx: 12,
+    maxPixelRatio: 0.4,
+  },
   {
     id: "M300",
     name: "Library area bar",
@@ -190,6 +359,31 @@ export const TILES = [
   { id: "M21-series-card-phone", name: "Series card, phone", board: "Refresh03-Series-card", boardStage: ".mx-sc", viewport: PHONE, app: { route: "/", root: ".hm-sc:nth-child(1)" }, ...SAMPLE },
   { id: "M21-series-card-complete", name: "Series card, complete, phone", board: "Refresh03-Series-card", boardStage: ".mx-sc", boardNth: 1, viewport: PHONE, app: { route: "/", root: ".hm-sc:nth-child(2)" }, ...SAMPLE },
   {
+    id: "M223",
+    name: "Settings save bar",
+    board: "Refresh27-Settings-analytics",
+    boardStage: ".mx8-save",
+    viewport: { width: 1440, height: 900 },
+    app: {
+      route: "/admin/settings/site",
+      auth: true,
+      setup: async (page) => {
+        await page.fill("#site-name-input", "Genuine.dev");
+        await page.fill("#site-tagline-input", "Systems, slowly");
+        await page.waitForSelector("[data-tile=save-bar]");
+        // The board draws the bar in a 320px tile; in the app it fills the content column.
+        await page.addStyleTag({ content: "[data-tile=save-bar]{width:320px}" });
+      },
+      root: "[data-tile=save-bar]",
+    },
+    // The board draws the bar over the fields behind it; the part under test is the bar.
+    board_setup: async (page) => { await page.addStyleTag({ content: ".mx8-save{position:static!important;width:320px;box-sizing:border-box}.mx8-in{display:none!important}" }); },
+    ignoreStyle: ["textAlign"], // button vs span defaults; nothing visible
+    ignoreExtra: true, // the app adds a visually hidden copy of the count for screen readers
+    tolerancePx: 2,
+    maxPixelRatio: 0.02, // the black shadow's edge blends differently over the light page
+  },
+  {
     id: "M110",
     name: "Editor phone: the bar above the keyboard toolbar",
     board: REFRESH21,
@@ -227,7 +421,7 @@ export const TILES = [
     boardStage: ".mx2-tray",
     viewport: { width: 1440, height: 900 },
     app: { route: "/admin", auth: true, setup: (page) => seedAssistant(page, { open: "tray" }), root: "[data-tile=jobs-tray]" },
-    // Known difference, to build: the board's running job has a Pause button; the runtime has no pause yet (Stop only).
+    // The running job draws [Pause][Stop] as the board does (ADR-132).
     text: "ignore", // the job titles come from the owner's runs; the figures and layout are what the tile is about
     tolerancePx: 3,
     maxPixelRatio: 0.1,
@@ -252,4 +446,284 @@ export const TILES = [
   { id: "M37-articles-head-phone", name: "Articles title and stats, phone", board: "Refresh11-Articles-phone", boardStage: ".mx9-h1", viewport: PHONE, app: { route: "/writing", root: ".wri-ph-h" }, ...SAMPLE },
   { id: "M37-articles-rows-phone", name: "Articles rows, phone", board: "Refresh11-Articles-phone", boardStage: ".mx9-rows", viewport: PHONE, app: { route: "/writing", root: ".wri-rows" }, ...SAMPLE },
   { id: "M37-articles-chips-phone", name: "Articles topic chips and filter button, phone", board: "Refresh04-Writing-list", boardStage: ".mx-filter", viewport: PHONE, app: { route: "/writing", root: ".wri-chiprow" }, ...SAMPLE },
+  { id: "M2-articles-title-desktop", name: "Articles title and counts, desktop", board: "Refresh04-Writing-list", boardStage: ".mx-wh", boardNth: 1, viewport: DESKTOP, app: { route: "/writing", root: ".wri-dh" }, ...SAMPLE },
+  { id: "M2-articles-pane-desktop", name: "Articles topics pane, desktop", board: "Refresh04-Writing-list", boardStage: ".mx-pane", viewport: DESKTOP, app: { route: "/writing", root: ".wri-pane" }, ...SAMPLE },
+  { id: "M2-articles-card-desktop", name: "Articles card with cover, desktop", board: "Refresh04-Writing-list", boardStage: ".mx-pc.thumb", viewport: DESKTOP, app: { route: "/writing", root: ".wri-card" }, ...SAMPLE },
+  {
+    id: "M310",
+    name: "Editor right panel: the shared header, tabs and counts",
+    board: REFRESH30,
+    boardStage: ".mx11-pn.r .mx11-hd",
+    viewport: EDITOR_DESKTOP,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-right-header]", setup: editorReady },
+    // The counts are the open document's own.
+    text: "ignore",
+  },
+  {
+    id: "M310-left",
+    name: "Editor left panel: the shared header",
+    board: REFRESH30,
+    boardStage: ".mx11-pn:not(.r) .mx11-hd",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-left-header]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.click(".act button[aria-label=Outline]");
+      },
+    },
+  },
+  {
+    id: "M311",
+    name: "Editor right panel under 300px: the tabs as icons",
+    board: REFRESH30,
+    boardStage: ".mx3-t:has(.tag:text('M311')) .mx11-hd",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-right-header]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.click(".ed-pt.block");
+      },
+    },
+    text: "ignore",
+  },
+  {
+    id: "M313",
+    name: "Editor closed right panel: the rail",
+    board: REFRESH30,
+    boardStage: ".mx11-rail",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-rail]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.keyboard.press("Alt+Control+KeyB");
+        await page.waitForTimeout(700);
+      },
+    },
+    // The board's rail is cut to its tile's height; the app's runs the height of the panel.
+    text: "ignore",
+    maxPixelRatio: 0.6,
+  },
+  {
+    id: "M312",
+    name: "Editor Document tab: Ready to publish with jump links",
+    board: REFRESH30,
+    boardStage: ".mx11-rdy",
+    viewport: EDITOR_DESKTOP,
+    // A new document is missing its summary, topic and tags.
+    app: { route: "/admin/new", auth: true, root: "[data-tile=editor-ready]", setup: editorReady },
+    text: "ignore",
+  },
+  {
+    id: "M312-search",
+    name: "Editor Document tab: search over the sections",
+    board: REFRESH30,
+    boardStage: ".mx11-bd .mx8-fld",
+    viewport: EDITOR_DESKTOP,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-fold-search]", setup: editorReady },
+    // The board counts eight sections; the app counts the ones this kind of document has.
+    text: "ignore",
+  },
+  {
+    id: "M306",
+    name: "Editor Outline: a heading row with its grip",
+    board: REFRESH30,
+    boardStage: ".mx11-o:not(.sub)",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-outline-heading]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.click(".act button[aria-label=Outline]");
+      },
+    },
+    // The heading is the open document's own.
+    text: "ignore",
+  },
+  {
+    id: "M307",
+    name: "Editor Explorer: a pinned document with its status label",
+    board: REFRESH30,
+    boardStage: ".mx3-t:has(.tag:text('M307')) .mx8-row",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-file-card]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.evaluate(() => localStorage.setItem("editor-pins", JSON.stringify(["how-the-assistant-works"])));
+        await page.reload({ waitUntil: "networkidle" });
+        await editorReady(page);
+        await page.waitForSelector("[data-tile=editor-file-card]");
+      },
+    },
+    // The title is the open document's own.
+    text: "ignore",
+  },
+  {
+    id: "M309",
+    name: "Editor Find: the field with its count of matches and sections",
+    board: REFRESH30,
+    boardStage: ".mx3-t:has(.tag:text('M309')) .mx8-fld:first-child",
+    viewport: EDITOR_DESKTOP,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-find-field]", setup: async (page) => {
+        await editorReady(page);
+        await page.click(".act button[aria-label='Find and replace']");
+        await page.fill(".ed-find input[aria-label=Find]", "the");
+        await page.fill(".ed-find input[aria-label=Replace]", "THE");
+      } },
+    // The count is the open document's own.
+    text: "ignore",
+  },
+  {
+    id: "M309-replace-all",
+    name: "Editor Find: Replace all with the count",
+    board: REFRESH30,
+    boardStage: ".mx3-t:has(.tag:text('M309')) .mx8-btn.p",
+    viewport: EDITOR_DESKTOP,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-replace-all]", setup: async (page) => {
+        await editorReady(page);
+        await page.click(".act button[aria-label='Find and replace']");
+        await page.fill(".ed-find input[aria-label=Find]", "the");
+        await page.fill(".ed-find input[aria-label=Replace]", "THE");
+      } },
+    text: "ignore",
+  },
+  {
+    id: "M317",
+    name: "Editor ✦ AI tab: the waiting rewrites as one proposal card",
+    board: REFRESH30,
+    boardStage: ".mx3-t:has(.tag:text('M317')) .mx10-pc",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-ai-proposal]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.evaluate(() => {
+          const editor = document.querySelector(".ProseMirror").editor;
+          const rewrites = [];
+          editor.state.doc.descendants((node, pos) => {
+            if (rewrites.length < 2 && node.type.name === "paragraph" && node.textContent.length > 20) {
+              rewrites.push({ id: `r${rewrites.length}`, from: pos + 1, to: pos + node.nodeSize - 1, content: [{ type: "text", text: "A shorter version of this paragraph." }], text: "A shorter version of this paragraph.", original: node.textContent, kind: "Shorten", tweaks: [], ops: [], stale: false });
+            }
+          });
+          editor.commands.showRewrites(rewrites);
+        });
+        await page.click(".ed-pt.ai");
+      },
+    },
+    // The texts are the open document's own paragraphs.
+    text: "ignore",
+  },
+  {
+    id: "M315",
+    name: "Editor: the drop zone that shows while a view is dragged to the other panel",
+    board: REFRESH30,
+    boardStage: ".mx3-t:has(.tag:text('M315')) .mx3-st > div > div:first-child",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: ".ed-vdrop",
+      setup: async (page) => {
+        await editorReady(page);
+        const tab = await page.locator(".ed-pt.checks").boundingBox();
+        await page.mouse.move(tab.x + tab.width / 2, tab.y + tab.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(tab.x - 120, tab.y + 80, { steps: 6 });
+        await page.mouse.move(200, 400, { steps: 6 });
+        await page.waitForSelector(".ed-vdrop");
+      },
+    },
+    // The board's stage is a 90px column in a mock layout; the app's zone is as tall as the canvas.
+    text: "ignore",
+  },
+  {
+    id: "M143",
+    name: "Link preview card",
+    board: "Refresh24-Design-ideas",
+    boardStage: ".mx3-t:has(.tag:text('M143')) .mx8-card",
+    viewport: DESKTOP,
+    app: { route: READER_POST, setup: linkCardWithBoardWords, root: "[data-tile=link-card]" },
+    ignoreStyle: ["textTransform"], // the board types the meta in capitals; the app sets it in capitals
+    text: "ignore", // so "Rust · 9 min" and "RUST · 9 MIN" are the same words
+    ignoreExtra: true, // the whole card is a link to the post; the board draws a div
+    tolerancePx: 3,
+    maxPixelRatio: 0.35, // the strip is the post's topic colour; the board draws a sample gradient
+  },
+  {
+    id: "M144",
+    name: "Glossary card",
+    board: "Refresh24-Design-ideas",
+    boardStage: ".mx3-t:has(.tag:text('M144')) .mx8-card",
+    viewport: DESKTOP,
+    app: { route: READER_POST, setup: glossaryCard, root: "[data-tile=glossary-card]" },
+    // The board draws the link as a span and the app as a link; make them the same kind so they pair.
+    board_setup: async (page) => {
+      await page.evaluate(() => document.querySelectorAll(".mx3-t .mx8-card .mx8-a").forEach((span) => {
+        const link = document.createElement("a"); link.className = span.className; link.setAttribute("style", span.getAttribute("style") ?? ""); link.innerHTML = span.innerHTML; link.href = "#"; span.replaceWith(link);
+      }));
+    },
+    text: "ignore", // the term is the seeded post's own word
+    ignoreStyle: ["textTransform", "color", "borderTopColor", "borderRightColor", "borderBottomColor", "borderLeftColor"], // "Wiki · MVCC" is typed in capitals on the board and set in capitals in the app; the link takes the post's topic colour, the board's is the sample's
+    tolerancePx: 3,
+    maxPixelRatio: 0.1,
+  },
+  {
+    id: "M308-scrubber",
+    name: "Editor History: the scrubber under the version list",
+    board: REFRESH30,
+    boardStage: ".mx3-t:has(.tag:text('M308')) .mx8-in > div:last-child",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-history-scrubber]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.click(".act button[aria-label=History]");
+        await page.waitForSelector("[data-tile=editor-history-scrubber]");
+      },
+    },
+    // The board's track is the width of its mock panel; the app's is the panel's.
+    text: "ignore",
+  },
+  {
+    id: "M308-named",
+    name: "Editor History: a named version with its label",
+    board: REFRESH30,
+    boardStage: ".mx3-t:has(.tag:text('M308')) .mx8-row:has(b)",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-version-named]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.click(".act button[aria-label=History]");
+        await page.waitForSelector(".ed-ver:nth-child(2)");
+        if (!(await page.$("[data-tile=editor-version-named]"))) {
+          await page.click(".ed-ver:nth-child(2)");
+          await page.fill(".ed-vname input", "Before the rewrite");
+          await page.click(".ed-vname button");
+        }
+        await page.waitForSelector("[data-tile=editor-version-named]");
+      },
+    },
+    // The title is the version's own name, and the second line says which version and when.
+    text: "ignore",
+  },
 ];

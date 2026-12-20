@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { loadGlossary, splitByTerms, termMatcher, usedInLabel, type GlossaryTerm } from "../../lib/glossary";
+import type { IndexDocument } from "../../lib/api";
+import { loadGlossary, splitByTerms, termMatcher, type GlossaryTerm } from "../../lib/glossary";
+import { publishedPages, wikiPageFor } from "../../lib/linkPreview";
 import { placeCard } from "../../lib/placement";
 
 const OPEN_DELAY_MS = 280;
@@ -51,7 +53,7 @@ function markTerms(root: HTMLElement, terms: GlossaryTerm[]): () => void {
   };
 }
 
-type Shown = { entry: GlossaryTerm; mark: HTMLElement };
+type Shown = { entry: GlossaryTerm; mark: HTMLElement; wiki: IndexDocument | null };
 
 /**
  * Glossary hovercards (Extras board): a term defined in the glossary is dotted where it first
@@ -85,14 +87,16 @@ export function GlossaryTerms({ rootRef, html }: { rootRef: RefObject<HTMLElemen
     };
     const markOf = (target: EventTarget | null) =>
       target instanceof Element ? target.closest<HTMLElement>(".gl-term") : null;
+    const show = async (mark: HTMLElement, toggle = false) => {
+      const entry = byKey.get(mark.dataset.term ?? "");
+      if (!entry) return;
+      const wiki = wikiPageFor(entry.term, await publishedPages());
+      setPlace(null);
+      setShown((current) => (toggle && current?.mark === mark ? null : { entry, mark, wiki }));
+    };
     const open = (mark: HTMLElement) => {
       cancel();
-      openTimer.current = window.setTimeout(() => {
-        const entry = byKey.get(mark.dataset.term ?? "");
-        if (!entry) return;
-        setPlace(null);
-        setShown({ entry, mark });
-      }, OPEN_DELAY_MS);
+      openTimer.current = window.setTimeout(() => void show(mark), OPEN_DELAY_MS);
     };
     const close = () => {
       cancel();
@@ -115,10 +119,8 @@ export function GlossaryTerms({ rootRef, html }: { rootRef: RefObject<HTMLElemen
     const touch = window.matchMedia("(hover: none)").matches;
     const onTap = (e: MouseEvent) => {
       const mark = markOf(e.target);
-      const entry = mark && byKey.get(mark.dataset.term ?? "");
-      if (!mark || !entry) return;
-      setPlace(null);
-      setShown((current) => (current?.mark === mark ? null : { entry, mark }));
+      if (!mark || !byKey.has(mark.dataset.term ?? "")) return;
+      void show(mark, true);
     };
     const onOutsideTap = (e: PointerEvent) => {
       const target = e.target as Element | null;
@@ -163,23 +165,24 @@ export function GlossaryTerms({ rootRef, html }: { rootRef: RefObject<HTMLElemen
   }, [shown]);
 
   if (!shown) return null;
+  const { entry, wiki } = shown;
   return createPortal(
     <div
       ref={cardRef}
-      className="hc"
+      className="hc hc-gl"
+      data-tile="glossary-card"
       role="tooltip"
-      style={{ "--c": "var(--vio)", top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" } as CSSProperties}
+      style={{ top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" }}
       onPointerEnter={() => window.clearTimeout(closeTimer.current)}
       onPointerLeave={() => setShown(null)}
     >
-      <span className="k-tp">glossary</span>
-      <h5>{shown.entry.term}</h5>
-      <p>{shown.entry.definition}</p>
-      <div className="k-chips">
-        <Link className="k-chip sm" href={`/glossary#${shown.entry.id}`}>
-          {usedInLabel(shown.entry.used_in)}
-        </Link>
-      </div>
+      <span className="hc-k">
+        {wiki ? "Wiki" : "Glossary"} · {entry.term}
+      </span>
+      <span className="hc-def">{entry.definition}</span>
+      <Link className="hc-open" href={wiki?.href ?? `/glossary#${entry.id}`}>
+        {wiki ? "Open in wiki →" : "Open in glossary →"}
+      </Link>
     </div>,
     document.body,
   );

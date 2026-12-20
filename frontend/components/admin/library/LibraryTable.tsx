@@ -8,12 +8,14 @@ import {
   formatCount,
   relativeTime,
   rowSubtitle,
-  STATUS_PILL,
   topicOf,
   type LibraryRow,
 } from "../../../lib/library";
 import { topicColor } from "../../../lib/topic";
 import RowMenu from "./RowMenu";
+import ItemAssist from "../assistant/ItemAssist";
+import StatusLabel from "../../ui/StatusLabel";
+import { docStatusKind } from "../../../lib/statusLabel";
 
 /** The Library's list view: one row per document, selectable for the bulk bar. */
 export default function LibraryTable({
@@ -54,7 +56,6 @@ export default function LibraryTable({
       )}
       {rows.map((row) => {
         const on = selected.has(row.slug);
-        const pill = STATUS_PILL[row.status];
         const topic = topicOf(row);
         return (
           <div key={row.slug} className={`k-tr lb-tr lb-row${on ? " cur" : ""}`}>
@@ -68,12 +69,15 @@ export default function LibraryTable({
               {on ? "✓" : ""}
             </button>
             <span>
-              <span className={`k-pill c ${pill.className}`}>{pill.label}</span>
+              <StatusLabel kind={docStatusKind(row.status)} />
             </span>
-            <Link href={`/admin/edit/${row.slug}`} className="k-pt">
-              {row.title}
-              <small>{rowSubtitle(row, bookTitles, now)}</small>
-            </Link>
+            <div className="lb-tc ag-host">
+              <Link href={`/admin/edit/${row.slug}`} className="k-pt">
+                {row.title}
+                <small>{rowSubtitle(row, bookTitles, now)}</small>
+              </Link>
+              <ItemAssist item={{ kind: "document", id: row.slug }} title={row.title} />
+            </div>
             <span className="k-tp lb-topic" style={{ "--c": topic ? topicColor(topic) : "var(--dim)" } as CSSProperties}>
               {topic || "—"}
             </span>

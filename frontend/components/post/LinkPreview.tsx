@@ -1,64 +1,62 @@
 "use client";
 
-import { SmoothFill } from "../SmoothFill";
+import Link from "next/link";
+import StatusLabel from "../ui/StatusLabel";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { getSearchIndex, type IndexDocument } from "../../lib/api";
-import { previewTarget } from "../../lib/linkPreview";
+import type { IndexDocument } from "../../lib/api";
+import { isNewPost } from "../../lib/home";
+import { previewTarget, publishedPages } from "../../lib/linkPreview";
 import { placeCard } from "../../lib/placement";
 import { readProgress } from "../../lib/readHistory";
+import { postStatus } from "../../lib/statusLabel";
 import { topicColor } from "../../lib/topic";
 
 /** Long enough that sweeping the pointer across a paragraph opens nothing. */
 const OPEN_DELAY_MS = 280;
+/** How long a finger rests on a link before its card opens on a phone. */
+const LONG_PRESS_MS = 450;
+/** A finger that moves further than this is scrolling, not pressing. */
+const PRESS_SLOP_PX = 8;
 /** Time to cross the gap from the link into the card. */
 const CLOSE_DELAY_MS = 160;
-
-// One copy of the published pages per visit; the server answers 304 until something is published.
-let pages: Promise<Map<string, IndexDocument>> | null = null;
-function publishedPages(): Promise<Map<string, IndexDocument>> {
-  pages ??= getSearchIndex().then(
-    (index) => new Map(index.documents.map((doc) => [doc.href, doc])),
-    () => {
-      pages = null;
-      return new Map();
-    },
-  );
-  return pages;
-}
 
 type Shown = { doc: IndexDocument; link: HTMLAnchorElement };
 
 /**
- * Hover previews (Extras board): resting on a link to another page of the site — a link,
- * a wikilink — shows that page's card: topic, kind and length, title, summary, and how far
- * this reader got. Keyboard focus opens it too. Devices without hover go straight through.
+ * Link previews (board 24, M143): resting on a link to another page of the site — a link, a
+ * wikilink — shows that page's card: a strip in its topic colour, title, and "RUST · 9 MIN" with
+ * the status label (READ, IN PROGRESS, NEW). Keyboard focus opens it too; on a phone, press and
+ * hold. The card is itself a link to the page.
  */
 export function LinkPreview({ rootRef }: { rootRef: RefObject<HTMLElement | null> }) {
   const [shown, setShown] = useState<Shown | null>(null);
   const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLAnchorElement>(null);
   const openTimer = useRef(0);
   const closeTimer = useRef(0);
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root || !window.matchMedia("(hover: hover)").matches) return;
+    if (!root) return;
+    const touch = !window.matchMedia("(hover: hover)").matches;
 
     const cancel = () => {
       window.clearTimeout(openTimer.current);
       window.clearTimeout(closeTimer.current);
     };
+    const show = async (link: HTMLAnchorElement) => {
+      const doc = previewTarget(link.href, window.location.origin, await publishedPages());
+      if (!doc || doc.href === window.location.pathname) return false;
+      // The card says it all; the browser's own tooltip would sit on top of it.
+      link.removeAttribute("title");
+      setPlace(null);
+      setShown({ doc, link });
+      return true;
+    };
     const open = (link: HTMLAnchorElement) => {
       cancel();
-      openTimer.current = window.setTimeout(async () => {
-        const doc = previewTarget(link.href, window.location.origin, await publishedPages());
-        if (!doc || doc.href === window.location.pathname) return;
-        // The card says it all; the browser's own tooltip would sit on top of it.
-        link.removeAttribute("title");
-        setPlace(null);
-        setShown({ doc, link });
-      }, OPEN_DELAY_MS);
+      openTimer.current = window.setTimeout(() => void show(link), OPEN_DELAY_MS);
     };
     const close = () => {
       cancel();
@@ -80,14 +78,63 @@ export function LinkPreview({ rootRef }: { rootRef: RefObject<HTMLElement | null
       setShown(null);
     };
 
-    root.addEventListener("pointerover", onOver);
-    root.addEventListener("pointerout", onOut);
-    root.addEventListener("focusin", onOver);
-    root.addEventListener("focusout", onOut);
+    // A phone has no hover: pressing and holding a link opens its card, and the tap that ends
+    // the press must not also follow the link.
+    let press: { link: HTMLAnchorElement; x: number; y: number } | null = null;
+    let pressed: HTMLAnchorElement | null = null;
+    const endPress = () => {
+      window.clearTimeout(openTimer.current);
+      press = null;
+    };
+    const onPressStart = (e: PointerEvent) => {
+      pressed = null;
+      const target = e.target as Element | null;
+      const link = linkOf(target);
+      if (!link || !root.contains(link)) {
+        if (!target?.closest(".hc")) setShown(null);
+        return;
+      }
+      press = { link, x: e.clientX, y: e.clientY };
+      window.clearTimeout(openTimer.current);
+      openTimer.current = window.setTimeout(async () => {
+        if (press?.link === link && (await show(link))) pressed = link;
+      }, LONG_PRESS_MS);
+    };
+    const onPressMove = (e: PointerEvent) => {
+      if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > PRESS_SLOP_PX) endPress();
+    };
+    const onClick = (e: MouseEvent) => {
+      if (!pressed || !linkOf(e.target)) return;
+      pressed = null;
+      e.preventDefault();
+    };
+    const onMenu = (e: Event) => {
+      if (press || pressed) e.preventDefault();
+    };
+
+    if (touch) {
+      document.addEventListener("pointerdown", onPressStart);
+      root.addEventListener("pointermove", onPressMove);
+      root.addEventListener("pointerup", endPress);
+      root.addEventListener("pointercancel", endPress);
+      root.addEventListener("click", onClick, true);
+      root.addEventListener("contextmenu", onMenu);
+    } else {
+      root.addEventListener("pointerover", onOver);
+      root.addEventListener("pointerout", onOut);
+      root.addEventListener("focusin", onOver);
+      root.addEventListener("focusout", onOut);
+      window.addEventListener("scroll", close, { passive: true });
+    }
     window.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", close, { passive: true });
     return () => {
       cancel();
+      document.removeEventListener("pointerdown", onPressStart);
+      root.removeEventListener("pointermove", onPressMove);
+      root.removeEventListener("pointerup", endPress);
+      root.removeEventListener("pointercancel", endPress);
+      root.removeEventListener("click", onClick, true);
+      root.removeEventListener("contextmenu", onMenu);
       root.removeEventListener("pointerover", onOver);
       root.removeEventListener("pointerout", onOut);
       root.removeEventListener("focusin", onOver);
@@ -112,35 +159,31 @@ export function LinkPreview({ rootRef }: { rootRef: RefObject<HTMLElement | null
 
   if (!shown) return null;
   const { doc } = shown;
-  const progress = Math.round(readProgress(doc.slug));
-  const colour = topicColor(doc.topic ?? undefined);
+  const percent = readProgress(doc.slug);
+  const status = postStatus(percent > 0 ? percent : null, isNewPost(doc.date, new Date()));
 
   return createPortal(
-    <div
+    <Link
       ref={cardRef}
+      href={doc.href}
       className="hc"
-      role="tooltip"
-      style={{ "--c": colour, top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" } as CSSProperties}
+      data-tile="link-card"
+      style={{ "--c": topicColor(doc.topic ?? undefined), top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" } as CSSProperties}
       onPointerEnter={() => window.clearTimeout(closeTimer.current)}
       onPointerLeave={() => setShown(null)}
     >
-      <span className="k-tp">
-        {[doc.topic, doc.kind, `${doc.reading_min} min`].filter(Boolean).join(" · ")}
+      <i className="hc-img" aria-hidden="true" />
+      <b>{doc.title}</b>
+      <span className="hc-meta">
+        {[doc.topic, `${doc.reading_min} min`].filter(Boolean).join(" · ")}
+        {status && (
+          <>
+            {" · "}
+            <StatusLabel kind={status.kind} percent={status.percent} />
+          </>
+        )}
       </span>
-      <h5>{doc.title}</h5>
-      {doc.summary && <p>{doc.summary}</p>}
-      {progress > 0 && (
-        <div className="rdbar">
-          <div className="t">
-            <span>you&apos;ve read</span>
-            <b>{progress}%</b>
-          </div>
-          <i>
-            <SmoothFill percent={progress} />
-          </i>
-        </div>
-      )}
-    </div>,
+    </Link>,
     document.body,
   );
 }

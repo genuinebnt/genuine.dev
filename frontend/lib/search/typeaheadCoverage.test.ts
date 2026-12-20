@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
  */
 const ROOT = join(__dirname, "..", "..");
 const EXEMPT = new Map([
-    ["components/editor/LeftPanels.tsx", "Find / Replace inside the open document: matches are highlighted in the text, not listed"],
+    ["components/editor/FindPanel.tsx", "Find / Replace inside the open document: matches are highlighted in the text, not listed"],
     ["components/editor/codebase/ReplacePanel.tsx", "Find and replace in the project: the hits are listed with the change drawn in place, which is the suggestion list"],
     ["components/editor/Dialogs.tsx", "the insert popover narrows its own block grid with a ranking that marks matches in place"],
 ]);

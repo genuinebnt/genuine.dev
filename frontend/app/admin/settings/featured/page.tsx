@@ -1,13 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import { FeaturedPreview } from "../../../../components/admin/settings/FeaturedPreview";
-import { SaveState } from "../../../../components/admin/settings/controls";
+import SettingField from "../../../../components/admin/settings/SettingField";
+import { useSettingsDraft } from "../../../../components/admin/settings/draft";
 import { lookOf, topicLooks, type TopicLooks } from "../../../../components/home/topics";
+import GhostCard from "../../../../components/ai/GhostCard";
+import EmptyState from "../../../../components/ui/EmptyState";
+import IconButton from "../../../../components/ui/IconButton";
 import { Typeahead } from "../../../../components/ui/Typeahead";
 import { failureReason } from "../../../../lib/admin/client";
+import { featuredSource } from "../../../../lib/admin/suggestions";
+import { useSuggestions } from "../../../../lib/admin/useSuggestions";
 import { getPosts, type PostItem } from "../../../../lib/api";
 import { MAX_FEATURED, fetchFeatured, moveEntry, saveFeatured, slotName } from "../../../../lib/featured";
 import { fetchTopics } from "../../../../lib/topic";
@@ -23,6 +29,8 @@ export default function FeaturedSettingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [dragged, setDragged] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const { suggestions } = useSuggestions();
 
   useEffect(() => {
     void Promise.all([getPosts(), fetchFeatured(), fetchTopics()]).then(([allPosts, order, topics]) => {
@@ -38,8 +46,9 @@ export default function FeaturedSettingsPage() {
     () => posts.filter((p) => !draft.includes(p.slug)).map((p) => ({ value: p.title, detail: p.slug })),
     [posts, draft],
   );
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const changed = JSON.stringify(draft) !== JSON.stringify(saved);
   const full = draft.length >= MAX_FEATURED;
+  const ghost = suggestions.featured && !full && !draft.includes(suggestions.featured.slug) && bySlug.has(suggestions.featured.slug) ? suggestions.featured : null;
 
   function move(from: number, to: number) {
     setDraft((current) => moveEntry(current, from, to));
@@ -73,6 +82,14 @@ export default function FeaturedSettingsPage() {
     }
   }
 
+  useSettingsDraft({
+    changes: changed ? 1 : 0,
+    saving,
+    error,
+    onSave: save,
+    onDiscard: () => setDraft(saved),
+  });
+
   return (
     <SettingsFrame
       section="featured"
@@ -90,78 +107,91 @@ export default function FeaturedSettingsPage() {
       <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Featured on Home</span>
-          <SaveState dirty={dirty} saving={saving} error={error} onSave={() => void save()} />
         </h5>
-        <div>
-          <div className="k-lab" style={{ marginBottom: 8 }}>
-            Order · drag to reorder, first is the lead
-          </div>
-          {draft.length === 0 && <p className="k-help">Nothing picked: Home shows your four newest posts.</p>}
-          {draft.map((slug, index) => {
-            const post = bySlug.get(slug);
-            const look = post ? lookOf(post, looks) : null;
-            return (
-              <div
-                key={slug}
-                className={`fpr${dragged === index ? " dragging" : ""}${over === index && dragged !== index ? " over" : ""}${post ? "" : " gone"}`}
-                style={{ "--c": look?.color ?? "var(--dim)" } as CSSProperties}
-                draggable
-                onDragStart={() => setDragged(index)}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setOver(index);
-                }}
-                onDrop={() => {
-                  if (dragged !== null) move(dragged, index);
-                  setDragged(null);
-                  setOver(null);
-                }}
-                onDragEnd={() => {
-                  setDragged(null);
-                  setOver(null);
-                }}
-              >
-                <button
-                  type="button"
-                  className="h"
-                  aria-label={`Move ${post?.title ?? slug}, use the arrow keys`}
-                  onKeyDown={(e) => onHandleKey(e, index)}
-                >
-                  ⋮⋮
+        <SettingField
+          id="order"
+          label="Order"
+          help="Drag to reorder; the first is the lead."
+          wide
+          changed={changed}
+          onReset={() => setDraft(saved)}
+        >
+          {draft.length === 0 ? (
+            <EmptyState
+              title="Nothing picked"
+              text="Home shows your four newest posts until you pick some."
+              action={
+                <button type="button" className="set-btn" onClick={() => picker.current?.focus()}>
+                  Add an article
                 </button>
-                <span className={`tg${index < 4 ? " on" : ""}`}>{slotName(index)}</span>
-                <span className="tt">
-                  {post ? post.title : `${slug} (not published)`}
-                  {look && <span className="k-cap">{look.label}</span>}
-                </span>
-                <span className="fp-mv">
-                  <button type="button" aria-label={`Move ${post?.title ?? slug} up`} disabled={index === 0} onClick={() => move(index, index - 1)}>
-                    ▲
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Move ${post?.title ?? slug} down`}
-                    disabled={index === draft.length - 1}
-                    onClick={() => move(index, index + 1)}
+              }
+            />
+          ) : (
+            <div className="set-list">
+              {draft.map((slug, index) => {
+                const post = bySlug.get(slug);
+                const look = post ? lookOf(post, looks) : null;
+                const name = post?.title ?? slug;
+                return (
+                  <div
+                    key={slug}
+                    className={`set-li fp${dragged === index ? " dragging" : ""}${over === index && dragged !== index ? " over" : ""}${post ? "" : " gone"}`}
+                    style={{ "--c": look?.color ?? "var(--dim)" } as CSSProperties}
+                    draggable
+                    onDragStart={() => setDragged(index)}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setOver(index);
+                    }}
+                    onDrop={() => {
+                      if (dragged !== null) move(dragged, index);
+                      setDragged(null);
+                      setOver(null);
+                    }}
+                    onDragEnd={() => {
+                      setDragged(null);
+                      setOver(null);
+                    }}
                   >
-                    ▼
-                  </button>
-                </span>
-                <button
-                  type="button"
-                  className="x"
-                  aria-label={`Remove ${post?.title ?? slug} from Home`}
-                  onClick={() => setDraft(draft.filter((s) => s !== slug))}
-                >
-                  ✕
-                </button>
-              </div>
-            );
-          })}
-        </div>
-        <div className="k-fld">
-          <span className="k-fld-l">Add an article</span>
+                    <button type="button" className="h" aria-label={`Move ${name}, use the arrow keys`} onKeyDown={(e) => onHandleKey(e, index)}>
+                      ⋮⋮
+                    </button>
+                    <span className={`tg${index < 4 ? " on" : ""}`}>{slotName(index)}</span>
+                    <span className="tt">
+                      {post ? post.title : `${slug} (not published)`}
+                      {look && <span className="k-cap">{look.label}</span>}
+                    </span>
+                    <span className="fp-mv">
+                      {index > 0 && (
+                        <IconButton size="sm" className="up" label={`Move ${name} up`} onClick={() => move(index, index - 1)}>
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="m4 10 4-4 4 4" />
+                          </svg>
+                        </IconButton>
+                      )}
+                      {index < draft.length - 1 && (
+                        <IconButton size="sm" className="down" label={`Move ${name} down`} onClick={() => move(index, index + 1)}>
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="m4 6 4 4 4-4" />
+                          </svg>
+                        </IconButton>
+                      )}
+                    </span>
+                    <IconButton size="sm" label={`Remove ${name} from Home`} onClick={() => setDraft(draft.filter((s) => s !== slug))}>
+                      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                        <path d="m4.5 4.5 7 7m0-7-7 7" />
+                      </svg>
+                    </IconButton>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </SettingField>
+        <SettingField id="add-article" label="Add an article" labelFor="featured-add" help={`Up to ${MAX_FEATURED} articles.`} wide>
           <Typeahead
+            id="featured-add"
+            ref={picker}
             className="k-inp"
             placeholder={full ? `Up to ${MAX_FEATURED} articles` : "Search your published posts…"}
             aria-label="Add a featured article"
@@ -171,7 +201,8 @@ export default function FeaturedSettingsPage() {
             items={candidates}
             disabled={full}
           />
-        </div>
+          {ghost && <GhostCard title={ghost.title} source={featuredSource(ghost)} onTake={() => setDraft([...draft, ghost.slug])} />}
+        </SettingField>
       </section>
     </SettingsFrame>
   );

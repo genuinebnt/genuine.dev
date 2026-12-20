@@ -3,6 +3,7 @@
 mod admin;
 mod agent;
 pub use agent::resume_unfinished;
+pub use pins::spawn_refresh_worker as spawn_pinned_cards_worker;
 mod agent_guest;
 mod ai;
 mod analytics;
@@ -28,12 +29,14 @@ mod navigation;
 mod newsletter;
 mod notifications;
 mod ops;
+mod pins;
 mod popular;
 mod profile;
 mod publish;
 mod redirects;
 mod references;
 mod restore_drill;
+mod revalidate;
 mod reviews;
 mod run;
 mod sample_content;
@@ -41,8 +44,12 @@ mod saved_views;
 mod search;
 mod security;
 pub(crate) mod series;
+mod settings_history;
+mod settings_reset;
+mod site_blob;
 mod state;
 mod status;
+mod suggestions;
 mod theme;
 mod topics;
 mod writing;
@@ -54,10 +61,24 @@ use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::routing::{delete, get, post, put};
 
+use crate::domain::SiteReading;
+use crate::domain::analytics_rules::AnalyticsRules;
+use crate::domain::feed_settings::FeedSettings;
+use crate::domain::home_layout::HomeLayout;
+use crate::domain::owner_alerts::OwnerAlerts;
+use crate::domain::writing_defaults::WritingDefaults;
+
 /// All routes. `/api/*` is JSON; the top-level routes serve machine/email targets.
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/healthz", get(feeds::healthz))
+        .merge(feed_routes())
+        .nest("/api", api_routes())
+}
+
+/// Feeds and the sitemap: polled by readers and crawlers, so they answer `If-None-Match` and may be reused for minutes.
+fn feed_routes() -> Router<AppState> {
+    Router::new()
         .route("/feed.xml", get(feeds::feed))
         .route("/feed.atom", get(feeds::feed_atom))
         .route("/feed.json", get(feeds::feed_json))
@@ -68,7 +89,7 @@ pub fn router() -> Router<AppState> {
         .route("/til.json", get(feeds::til_feed_json))
         .route("/topics/{file}", get(feeds::topic_feed))
         .route("/series/{file}", get(feeds::series_feed))
-        .nest("/api", api_routes())
+        .route_layer(axum::middleware::from_fn(revalidate::feeds))
 }
 
 fn api_routes() -> Router<AppState> {
@@ -80,6 +101,10 @@ fn api_routes() -> Router<AppState> {
         .route("/fonts", get(theme::get_fonts))
         .route("/layout", get(theme::get_layout))
         .route("/profile", get(profile::get))
+        .route("/reading-defaults", get(site_blob::get::<SiteReading>))
+        .route("/home-layout", get(site_blob::get::<HomeLayout>))
+        .route("/analytics-rules", get(site_blob::get::<AnalyticsRules>))
+        .route("/feed-settings", get(site_blob::get::<FeedSettings>))
         .route("/featured", get(featured::get))
         .route("/status", get(status::get))
         .route("/status/history", get(status::history))
@@ -137,7 +162,10 @@ fn api_routes() -> Router<AppState> {
         .route("/wiki/{slug}/history", get(content::wiki_history))
         .route("/run", post(run::run_block))
         .route("/search", get(search::search))
-        .route("/search/index", get(search::index))
+        .route(
+            "/search/index",
+            get(search::index).route_layer(axum::middleware::from_fn(revalidate::always)),
+        )
         .route("/suggest", get(search::suggest))
         .route("/search/suggestions", post(search::suggest_topic))
         .route("/graph", get(explore::get_graph))
@@ -160,6 +188,10 @@ fn api_routes() -> Router<AppState> {
         .route("/auth/login", post(auth::login))
         .route("/auth/me", get(auth::me))
         .route("/admin/auth/password", put(auth::change_password))
+        .route(
+            "/admin/auth/sign-out-everywhere",
+            post(auth::sign_out_everywhere),
+        )
         .route("/admin/docs", get(admin::list).post(admin::save))
         .route(
             "/admin/publish/settings",
@@ -232,6 +264,10 @@ fn api_routes() -> Router<AppState> {
             get(admin::get_revision),
         )
         .route(
+            "/admin/docs/{slug}/revisions/{id}/name",
+            put(admin::name_revision),
+        )
+        .route(
             "/admin/upload",
             // Body limit slightly above the handler's 5MB cap to leave room for
             // multipart framing; the handler enforces the real per-file limit.
@@ -260,6 +296,10 @@ fn api_routes() -> Router<AppState> {
             get(saved_views::list).post(saved_views::save),
         )
         .route("/admin/library/views/remove", post(saved_views::remove))
+        .route("/admin/suggestions", get(suggestions::list))
+        .route("/admin/pins", get(pins::list).post(pins::create))
+        .route("/admin/pins/{id}", delete(pins::remove))
+        .route("/admin/pins/{id}/run", post(pins::run))
         .route("/admin/ideas", get(ideas::list).post(ideas::create))
         .route(
             "/admin/ideas/{id}",
@@ -274,6 +314,30 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/fonts", put(theme::put_fonts))
         .route("/admin/layout", put(theme::put_layout))
+        .route(
+            "/admin/reading-defaults",
+            put(site_blob::put::<SiteReading>),
+        )
+        .route("/admin/home-layout", put(site_blob::put::<HomeLayout>))
+        .route(
+            "/admin/analytics-rules",
+            put(site_blob::put::<AnalyticsRules>),
+        )
+        .route("/admin/feed-settings", put(site_blob::put::<FeedSettings>))
+        .route(
+            "/admin/writing-defaults",
+            get(site_blob::get_for_owner::<WritingDefaults>).put(site_blob::put::<WritingDefaults>),
+        )
+        .route("/admin/settings/reset", post(settings_reset::reset))
+        .route("/admin/settings/history", get(settings_history::list))
+        .route(
+            "/admin/settings/history/{id}/undo",
+            post(settings_history::undo),
+        )
+        .route(
+            "/admin/owner-alerts",
+            get(site_blob::get_for_owner::<OwnerAlerts>).put(site_blob::put::<OwnerAlerts>),
+        )
         .route("/admin/newsletter/stats", get(newsletter::stats))
         .route("/admin/newsletter/preview", get(newsletter::preview))
         .route("/admin/newsletter/test", post(newsletter::send_test))
@@ -296,6 +360,7 @@ fn api_routes() -> Router<AppState> {
             get(content_backup::get).put(content_backup::put),
         )
         .route("/admin/backup/test", get(content_backup::test))
+        .route("/admin/backup/download", get(content_backup::download))
         .route("/admin/backup/run", post(content_backup::run_now))
         .route(
             "/admin/backup/import",

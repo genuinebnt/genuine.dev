@@ -16,6 +16,7 @@ export function notificationLook(kind: string): NotificationLook {
   if (kind.endsWith("_failed") || kind === "budget") return { icon: "⟳", tone: "warn", outcome: "er" };
   if (kind === "error_new" || kind === "link_broken") return { icon: "⟳", tone: "warn", outcome: "er" };
   if (kind === "comment" || kind === "guestbook_note") return { icon: "“", tone: "due", outcome: "" };
+  if (kind === "new_subscriber") return { icon: "+", tone: "", outcome: "" };
   if (kind === "review_comment") return { icon: "✦", tone: "", outcome: "" };
   if (kind === "scheduled") return { icon: "◷", tone: "", outcome: "" };
   if (SUCCEEDED.has(kind)) return { icon: "✓", tone: "", outcome: "ok" };
