@@ -566,6 +566,39 @@ pub async fn get_backlinks(pool: &PgPool, slug: &str) -> Result<Vec<Backlink>, A
         .collect())
 }
 
+/// Published documents named by `slugs`, in the order given. A document with no public path
+/// (an unfiled wiki chapter) is dropped, like a backlink without one.
+pub async fn get_published_by_slugs(
+    pool: &PgPool,
+    slugs: &[String],
+) -> Result<Vec<Backlink>, AppError> {
+    if slugs.is_empty() {
+        return Ok(Vec::new());
+    }
+    let rows: Vec<(String, String, String, JsonValue)> = sqlx::query_as(
+        "select slug, title, kind, metadata from documents where status = 'published' and slug = any($1)",
+    )
+    .bind(slugs)
+    .fetch_all(pool)
+    .await?;
+
+    let mut found: Vec<Backlink> = rows
+        .into_iter()
+        .filter_map(|(slug, title, kind, metadata)| {
+            let kind = Kind::parse(&kind)?;
+            let href = crate::domain::public_path(kind, &slug, &metadata)?;
+            Some(Backlink {
+                slug,
+                title,
+                href,
+                kind,
+            })
+        })
+        .collect();
+    found.sort_by_key(|doc| slugs.iter().position(|slug| *slug == doc.slug));
+    Ok(found)
+}
+
 /// Previous/next published parts in the document's series.
 pub async fn get_series_neighbors(
     pool: &PgPool,
@@ -773,6 +806,10 @@ impl crate::app::ports::DocumentAdjacencyRepository for PgDocumentAdjacencyRepos
 
     async fn backlinks(&self, slug: &str) -> Result<Vec<Backlink>, AppError> {
         get_backlinks(&self.pool, slug).await
+    }
+
+    async fn published_by_slugs(&self, slugs: &[String]) -> Result<Vec<Backlink>, AppError> {
+        get_published_by_slugs(&self.pool, slugs).await
     }
 }
 

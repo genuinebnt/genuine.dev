@@ -163,6 +163,8 @@ pub struct PostDetail {
     next: Option<PostNavItem>,
     related: Vec<RelatedItem>,
     backlinks: Vec<BacklinkItem>,
+    /// The documents to read before this one, named by the author.
+    read_first: Vec<BacklinkItem>,
     series_prev: Option<PostNavItem>,
     series_next: Option<PostNavItem>,
     /// "What changed" notes, newest first.
@@ -209,6 +211,7 @@ impl From<DocumentDetail> for PostDetail {
             next: d.next.map(PostNavItem::from),
             related: d.related.into_iter().map(RelatedItem::from).collect(),
             backlinks: d.backlinks.into_iter().map(BacklinkItem::from).collect(),
+            read_first: d.read_first.into_iter().map(BacklinkItem::from).collect(),
             series_prev: d.series_prev.map(PostNavItem::from),
             series_next: d.series_next.map(PostNavItem::from),
             changes: Vec::new(),

@@ -50,6 +50,10 @@ export type EditorFields = {
   cover: CoverSpec | null;
   /** `metadata.goal`: the word count this document is aiming for, as typed; empty for none. */
   wordGoal: string;
+  /** `metadata.readFirst`: slugs of the posts or wiki pages to read before this one, comma separated. */
+  readFirst: string;
+  /** `metadata.level`: beginner, intermediate or advanced; empty for none. */
+  level: string;
   seriesName: string;
   seriesPart: string;
   seriesLabel: string;
@@ -95,6 +99,8 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     glyph: (md.glyph as string | undefined) ?? "",
     cover: parseCover(md.cover) ?? null,
     wordGoal: typeof md.goal === "number" ? String(md.goal) : "",
+    readFirst: csv(md.readFirst),
+    level: typeof md.level === "string" ? md.level : "",
     seriesName: doc.series?.name ?? "",
     seriesPart: String(doc.series?.part ?? 1),
     seriesLabel: doc.series?.label ?? "",
@@ -139,7 +145,7 @@ export function buildDocMetadata(
   base: DocMetadata,
   fields: Pick<
     EditorFields,
-    | "topic" | "glyph" | "cover" | "wordGoal" | "wikiBook" | "wikiParent"
+    | "topic" | "glyph" | "cover" | "wordGoal" | "readFirst" | "level" | "wikiBook" | "wikiParent"
     | "tags" | "kind"
     | "coverAlt" | "metaDescription" | "ogImage" | "ogTitle" | "canonical" | "noindex"
     | "ctfEvent" | "ctfCategory" | "ctfDifficulty" | "ctfPlatform" | "ctfPoints"
@@ -187,6 +193,10 @@ export function buildDocMetadata(
   } else delete next.ctf;
   if (toList(fields.tags).length) next.tags = toList(fields.tags);
   else delete next.tags;
+  if (toList(fields.readFirst).length) next.readFirst = toList(fields.readFirst);
+  else delete next.readFirst;
+  if (fields.level) next.level = fields.level;
+  else delete next.level;
   if (fields.coverAlt.trim()) next.coverAlt = fields.coverAlt.trim();
   else delete next.coverAlt;
 

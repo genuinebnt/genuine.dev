@@ -47,6 +47,8 @@ export type PostDetail = PostItem & {
   /** Documents whose body links here with `[[this-slug]]`. Carries its own
    *  `href` because a backlink can come from any kind, not just a post. */
   backlinks?: Backlink[];
+  /** What the author says to read before this one (`metadata.readFirst`), published documents only. */
+  read_first?: Backlink[];
   series_prev?: PostNavItem | null;
   series_next?: PostNavItem | null;
   /** "What changed" notes, newest first. */
