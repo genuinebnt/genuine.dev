@@ -136,6 +136,7 @@ html.focus-mode .hd-prog { opacity: 0; }
   &.go { background: var(--grn); color: var(--on-acc); }
 }
 
+.hd-site span { display: none; }
 .hd-bell .hd-n-badge {
   position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
   background: var(--acc); color: var(--on-acc); font: 700 10px/16px var(--mono); text-align: center;
@@ -258,6 +259,56 @@ html.focus-mode .hd-prog { opacity: 0; }
   &.ping { animation: hd-ping 2s var(--ease) infinite; box-shadow: 0 0 0 0 color-mix(in oklab, var(--c, var(--grn)) 60%, transparent); }
 }
 
+// The Library's bar (board 29, M300 to M305): tabs, a divider, the tools, and a "More" that is always visible.
+.hd-t2.lib { background: var(--panel); }
+.hd-lib { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 100%; }
+.hd-lib-row { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 100%; overflow: hidden; }
+.hd-lib-cell { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.hd-lib-row a {
+  position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border-radius: 9px;
+  font: 600 12.5px var(--mono); color: var(--mut); white-space: nowrap; transition: color var(--dur);
+  &:hover { color: var(--fg); }
+  &.on { color: var(--fg); }
+  &.ovf { visibility: hidden; pointer-events: none; }
+  svg { color: var(--dim); flex: none; }
+}
+.hd-lib em, .hd-lib-item em {
+  font: 700 10.5px var(--mono); font-style: normal; min-width: 20px; height: 18px; padding: 0 6px; border-radius: 9px; background: var(--line2);
+  color: var(--fg); display: grid; place-items: center; font-variant-numeric: tabular-nums;
+  &.hot { background: var(--acc); color: var(--on-acc); }
+}
+.hd-lib-dv { width: 1px; height: 18px; margin: 0 6px; background: var(--line); flex: none; }
+.hd-lib-thumb {
+  top: 7px; height: 30px; border-radius: 9px; --tc: var(--acc);
+  background: color-mix(in oklab, var(--acc) 12%, var(--bg)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--acc) 30%, transparent);
+}
+.hd-lib-more {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px;
+  font: 600 12.5px var(--mono); color: var(--fg); cursor: pointer; background: none;
+  &:hover, &[aria-expanded="true"] { background: var(--raise); }
+}
+.hd-lib-item {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; font: 600 12.5px var(--mono); color: var(--mut); text-decoration: none;
+  svg { color: var(--dim); } em { margin-inline-start: auto; }
+  &:hover { background: var(--raise); color: var(--fg); }
+}
+// Under 1100px the tools keep their icons and give up their words; the name stays for screen readers and in the tooltip.
+@media (max-width: 1100px) {
+  .hd-lib-row a:has(> svg) { font-size: 0; gap: 0; padding: 0 9px; svg { width: 16px; height: 16px; } em { font-size: 10.5px; margin-inline-start: 6px; } }
+}
+
+// Press-and-drag on a nav bar (M109): the pill lifts as a solid shape behind the tabs and follows the pointer.
+.pd-host { isolation: isolate; touch-action: pan-y; -webkit-touch-callout: none; }
+.pd-host a { z-index: 1; }
+.pd-host.pd-active { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.pd-ghost {
+  position: absolute; z-index: 0; border-radius: 9px; pointer-events: none; will-change: transform;
+  background: color-mix(in oklab, var(--c, var(--acc)) 22%, var(--panel));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c, var(--acc)) 45%, transparent), 0 10px 22px -10px var(--shadow);
+}
+.pd-active .pd-hot { color: var(--fg); }
+html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c, var(--acc)) 45%, transparent); }
+
 @keyframes hd-pop-in { from { opacity: 0; transform: translateY(-8px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes hd-badge { 0% { transform: scale(0); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
 @keyframes hd-ping { 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
@@ -269,12 +320,12 @@ html.focus-mode .hd-prog { opacity: 0; }
   .hd-areas small, .hd-chips { display: none; }
   .hd-srch { max-width: 260px; }
 }
-// The admin header carries more than the public one (the wordmark and badge, three area tabs, the API chip, "New post"),
-// so below this width it sheds the extras and the search becomes an icon, rather than let the right-hand
-// controls run over the area tabs.
+// Between the phone and the full desktop header, the right-hand controls (the clock and timer widgets, the Subscribe hint) and the wordmark badge
+// shed first and the search becomes an icon, rather than let them run over the area tabs. The admin header carries more, so it needs this
+// room sooner (the wordmark and badge, three area tabs, the API chip, "New post").
 @media (max-width: 1040px) and (min-width: calc(#{$phone-max} + 1px)) {
-  .hdr.admin .hdr-r :is(.hd-widget, .hd-vsep), .hdr.admin .hd-cta small, .hdr.admin .k-logo .hd-word { display: none; }
-  .hdr.admin .hd-srch { flex: none; width: 34px; padding: 0; margin: 0 0 0 auto; justify-content: center; span, kbd { display: none; } }
+  .hdr .hdr-r :is(.hd-widget, .hd-vsep), .hdr .hd-cta small, .hdr.admin .k-logo .hd-word { display: none; }
+  .hdr .hd-srch { flex: none; width: 34px; padding: 0; margin: 0 0 0 auto; justify-content: center; span, kbd { display: none; } }
 }
 // Phone-only pieces (Mobile board): the page title beside the logo, the reading bar, the dock.
 .hd-title, .hd-rd, .dock { display: none; }
@@ -301,10 +352,27 @@ html.focus-mode .hd-prog { opacity: 0; }
   // The board keeps search and mode; the rest is on the dock, the footer or the reading pill.
   .hdr-r .hd-widget, .hdr-r > .thp-wrap, .hdr-r > .hd-cta:not(.go), .hdr-r .hd-ib:has(.hd-aa), .hdr-r .hd-ib[href^="/admin/edit"] { display: none; }
   .hdr-r > .hd-cta.go { height: 32px; padding: 0 12px; small { display: none; } }
-  // Admin keeps the board's "+ New" and the bell; the page name says where you are.
-  .k-logo b, .hd-scope, .hdr-r > .hd-ib[href="/"], .hdr-r > span.k-av { display: none; }
+  // Admin follows board 7 (option 1): the page's name, "Site" (the way back to the blog), the bell and "+ New".
+  // Search and the mode switch don't fit beside them at 390, so the admin top bar leaves them to the desktop header.
+  .k-logo b, .hd-scope, .hdr-r > span.k-av { display: none; }
+  .hdr.admin {
+    .hd-srch, .hdr-r > .thp-wrap, .hdr-r > button.hd-ib { display: none; }
+    .hd-long { display: none; }
+    .hdr-r > .hd-cta.go { border-radius: 4px; font: 700 13px var(--sans); }
+  }
+  .hdr.admin .hd-site {
+    order: -1; display: inline-flex; width: auto; gap: 6px; padding: 0 10px; font: 600 12px var(--mono);
+    svg { width: 14px; height: 14px; }
+    span { display: inline; }
+  }
 
   .hd-t2 { height: 40px; padding: 0 14px; overflow-x: auto; overscroll-behavior-x: contain; }
+  .hd-tabs.pd-host, .hd-lib-row.pd-host { touch-action: auto; }
+  // The Library's bar is one chip row that scrolls sideways, its right edge fading out (M300).
+  .hd-lib-row {
+    overflow-x: auto; overscroll-behavior-x: contain; flex: 1;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
   .hdr:not(.phone-tabs) .hd-t2 { display: none; }
 
   .hdr.reading .hd-t1 { display: none; }
