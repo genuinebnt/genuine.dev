@@ -6,6 +6,7 @@ import { FigureRefs } from "./FigureRefs";
 import { GlossaryTerms } from "./GlossaryTerms";
 import { Highlighter, type HighlightPage } from "./Highlighter";
 import { LinkPreview } from "./LinkPreview";
+import { SymbolPeeks, type EarlierPart } from "./SymbolPeeks";
 import { applyWideFigures } from "../../lib/wideFiguresDom";
 
 /**
@@ -17,11 +18,14 @@ export function PostBody({
   lede,
   html,
   page,
+  earlier = [],
 }: {
   lede: string | null;
   html: string;
   /** The published page, for highlights. A draft under review has none: selecting there starts a comment. */
   page?: HighlightPage;
+  /** The parts of its series before this one, whose code the names in this post can point back to. */
+  earlier?: EarlierPart[];
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -47,6 +51,7 @@ export function PostBody({
       {lede && <p className="px-lede">{lede}</p>}
       <div ref={ref} className="px-body" dangerouslySetInnerHTML={{ __html: html }} />
       <LinkPreview rootRef={ref} />
+      <SymbolPeeks rootRef={ref} earlier={earlier} />
       <FigureRefs rootRef={ref} html={html} />
       <GlossaryTerms rootRef={ref} html={html} />
       {page && <Highlighter rootRef={ref} page={page} />}
