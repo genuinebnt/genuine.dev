@@ -4,6 +4,17 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Board 28: "Ask this post" card at the end of a post (M287, lane E)
+- `components/companion/AskPostCard.tsx`: a one-line question, two starters and the answer growing in the card, on the reading companion's engine (`/agent/guest/ask`), so its switch, allowance and section citations apply. Not drawn when the companion is off. Enter sends; a phone also shows an Ask button. Wired into `PostPage` at the end of a post (one line).
+- `AnswerView` moved out of `CompanionPanel` into its own file so the panel and the card share it.
+- Tile spec M287. Not built: "Ask this series" and Discover's "Make me a path" (the guests' helper answers about one post).
+
+## 2026-12-20 — Board 28: review deck, flip for why and the hand-off card (lane E, ADR-136)
+- Review deck (M279): the Inbox offers "Review one by one" when two or more changes wait. A stack with the count on top; swipe right applies, left dismisses, up looks again later, or use the arrow keys or the three buttons. A card leaves only once the answer was sent. `components/ai/ReviewDeck.tsx`, logic and tests in `lib/agent/deck.ts`.
+- Flip for why (M280): "Why?" turns the card to the call's tool, arguments and age, with "Open the run →" into the panel.
+- Hand-off card (M288): the jobs tray's "Hand off" shows the job's progress with a link, a scannable code, "Open on desktop/phone" (share sheet, else copies the link) and "Copy link". A link `/admin?agent=<conversation>` opens that conversation's panel on the device that follows it, then drops the parameter. `lib/qr.ts` draws the code (checked against OpenCV for every link length 1 to 213), `components/ui/QrCode.tsx`.
+- Tile specs M279, M280, M288. Known differences: the board's deck card is a short animation without before and after or "Why?"; the board's flip front is an Analytics insight; the board's code is 34px and says "on 2 devices".
+
 ## 2026-12-20 — Refresh lane F, part 5: Reading and motion settings (board 27, M205, M206)
 - Settings → Reading and motion (new rail section): text size S/M/L, line spacing, footnote placement, code wrap and code line numbers as the defaults for readers who never opened Aa, and the site's motion level (Full, Calm at half the duration, Off for everyone) with a switch for the finished-reading moment and for cover loops. Built on `SettingField` and the save bar.
 - Backend: `domain::SiteReading` (closed enums, no free text), `site_settings.site_reading`, public `GET /api/reading-defaults`, JWT `PUT /api/admin/reading-defaults` (ADR-135). No migration: the key/JSONB table already holds it.
@@ -51,6 +62,13 @@ code changes both go here so the history is complete.
 - Header at 761–1040px sheds the clock and timer widgets and the Subscribe hint and turns the search into an icon, so nothing runs over the area tabs (the review's overlap detector found it). Graph's head wraps on a phone.
 - Diff checkers: spec for M300 (`parity/refresh/specs.mjs`); the overlap detector now ignores the part of a row that is scrolled out of its own scroll box.
 - Board 20 (an Ask slot in every search): nothing to draw yet. The ⌘K palette already has its Ask scope and the board says the slot stays hidden until the assistant ships.
+## 2026-12-20 — Reader: code theme, reading presets, system contrast, tab ring, heading scrubber, pinned figure (board 29)
+- Aa has a Code row (Site, Light, Dark, Warm: M275) and Presets (M296): save the current look under a name ("Night code"), switch in one tap, remove the one in use. Per device, up to eight.
+- "More contrast" in the system settings gives the same stronger text and lines as the popover's High contrast switch, with heavier control borders; Windows forced colours outline controls and keep the progress fills (M274).
+- The tab icon is a ring that fills as a post is read (M268).
+- On a phone, holding the right edge of a long post and dragging shows the heading under the finger; lifting jumps to it (M261).
+- A figure named in the paragraph being read stays in view when its drawing has scrolled away: a card at the top right on a desktop, a thumbnail on a phone (M264). Aa's row labels are wide enough for "Paragraphs".
+
 ## 2026-12-20 — Reader: link and glossary cards, focus reading, sliding contents marker, wide and numbered figures (boards 22, 24, 26)
 - Link previews and glossary terms are one small raised card (M143, M144): a strip in the topic colour, the title and "RUST · 9 MIN · READ" with the status label; the glossary card is "Glossary · TERM", the definition and "Open in glossary →" ("Open in wiki →" when a wiki page has that title). On a phone a press opens the link card (the tap that ends it does not follow the link) and a tap opens the glossary card.
 - F turns focus reading on, as Z does (M147); the reading tools and the sheet say Focus.

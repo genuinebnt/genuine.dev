@@ -117,7 +117,101 @@ const REFRESH30 = "Refresh30-Editor-panels";
 const EDITOR_DESKTOP = { width: 1440, height: 900 };
 const editorReady = async (page) => page.waitForSelector(".ed-ws .ProseMirror", { timeout: 60_000 });
 
+/** The Inbox with four waiting changes, opened as a deck (M279, M280). */
+async function openDeck(page) {
+  const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
+  const waiting = [
+    { run: "r1", call: "c1", tool: "docs.replace_text", args: { slug: "reclaiming-memory", quote: "Some notes on memory reclamation", replacement: "Reclaiming memory: hazard pointers vs epochs" }, asked_at: ago(4) },
+    { run: "r2", call: "c2", tool: "tags.add", args: { name: "atomics" }, asked_at: ago(9) },
+    { run: "r3", call: "c3", tool: "redirects.add", args: { from: "/old", to: "/new" }, asked_at: ago(30) },
+    { run: "r4", call: "c4", tool: "settings.set_theme", args: {}, asked_at: ago(60) },
+  ];
+  await page.route("**/api/admin/ai/features", (route) =>
+    route.fulfill({ json: { features: [{ feature: "agent", on: true }], monthly_cap_cents: 1000, selection_only: false, guest_per_ip_per_hour: 5, journal_keep_days: 30, setting_changes_per_day: 5, settings_without_card: false } }));
+  await page.route("**/api/admin/agent/jobs", (route) => route.fulfill({ json: { running: [], needs_you: waiting.map((w) => ({ ...w, thread: "0f8fad5b-d9cb-469f-a165-70867728950e" })), recent: [] } }));
+  await page.route("**/api/admin/agent/inbox", (route) => route.fulfill({ json: waiting }));
+  await page.goto(new URL("/admin/assistant/inbox", page.url()).href, { waitUntil: "load" });
+  await page.getByRole("button", { name: /Review one by one/ }).click();
+  await page.waitForSelector("[data-tile=review-deck]");
+  // The board draws the stack in a 240px tile; the app's is as wide as its column.
+  await page.addStyleTag({ content: "[data-tile=review-deck]{width:240px!important}" });
+}
+
+/** The tray with the running job's hand-off card open (M288). */
+async function openHandoff(page) {
+  await seedAssistant(page, { open: "tray", waiting: false });
+  await page.getByRole("button", { name: "Hand off" }).click();
+  await page.waitForSelector("[data-tile=handoff]");
+  // The board's card is 280px wide; the app's fills the tray.
+  await page.addStyleTag({ content: "[data-tile=handoff]{width:280px!important;box-sizing:border-box}" });
+}
+
+/** A post with the reading companion switched on, scrolled to the "Ask this post" card (M287). */
+async function showAskPost(page) {
+  await page.route("**/api/agent/guest/status", (route) => route.fulfill({ json: { state: "ready" } }));
+  await page.goto(new URL("/writing/lru-cache-arena-not-rc-refcell", page.url()).href, { waitUntil: "load" });
+  await page.locator("[data-tile=ask-post]").scrollIntoViewIfNeeded();
+  // The board draws the card in a 280px tile; the app's sits in the reading column.
+  await page.addStyleTag({ content: "[data-tile=ask-post]{width:280px!important;box-sizing:border-box}" });
+}
+
 export const TILES = [
+  {
+    id: "M287",
+    name: "Ask this post",
+    board: "Refresh28-Agentic-cards",
+    boardRoot: ".mx10-pc",
+    viewport: DESKTOP,
+    app: { route: "/", setup: showAskPost, root: "[data-tile=ask-post]" },
+    // Known differences: the board's starters name the post ("Why not epochs?"); the app has no per-post questions, so it offers two
+    // that fit any post, and they are buttons where the board draws spans. The board's "Make me a path" strip (Discover) and "Ask this series" are not built: the guests' helper
+    // answers about one post only.
+    text: "ignore",
+    ignoreExtra: true,
+    tolerancePx: 8,
+    maxPixelRatio: 0.3,
+  },
+  {
+    id: "M279",
+    name: "Review deck",
+    board: "Refresh28-Agentic-cards",
+    boardRoot: ".q279 .c1",
+    viewport: DESKTOP,
+    app: { route: "/admin/assistant/inbox", auth: true, setup: openDeck, root: "[data-tile=review-deck]" },
+    // Known differences: the board's stack is a fixed 240px animation with the swipe stamp; the app's is 360px, its top card also carries
+    // the proposal's before and after and "Why?" (M280), and its three answers are buttons under the stack.
+    text: "ignore",
+    ignoreExtra: true,
+    tolerancePx: 8,
+    maxPixelRatio: 0.3,
+  },
+  {
+    id: "M280",
+    name: "Flip for why",
+    board: "Refresh28-Agentic-cards",
+    boardRoot: ".q280 .mx10-pc.f",
+    viewport: DESKTOP,
+    app: { route: "/admin/assistant/inbox", auth: true, setup: openDeck, root: ".ag-rd-card.top" },
+    // The board's front is an Analytics insight; the app's is a proposal, so the words and the number of lines differ.
+    text: "ignore",
+    ignoreExtra: true,
+    tolerancePx: 8,
+    maxPixelRatio: 0.3,
+  },
+  {
+    id: "M288",
+    name: "Hand-off card",
+    board: "Refresh28-Agentic-cards",
+    boardRoot: ".mx10-pc",
+    viewport: DESKTOP,
+    app: { route: "/admin", auth: true, setup: openHandoff, root: "[data-tile=handoff]" },
+    // Known differences: the board's code is a 34px picture; the app's is a real one at 112px so a phone can scan it. The board says
+    // "on 2 devices" and has an "Open on desktop" button; the app knows no device count, and offers the system share sheet where there is one.
+    text: "ignore",
+    ignoreExtra: true,
+    tolerancePx: 12,
+    maxPixelRatio: 0.4,
+  },
   {
     id: "M300",
     name: "Library area bar",

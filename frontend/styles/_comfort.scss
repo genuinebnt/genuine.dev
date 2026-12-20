@@ -3,12 +3,31 @@
 html[data-zoom="110"] { zoom: 1.1; }
 html[data-zoom="125"] { zoom: 1.25; }
 
-// Text and lines pushed toward the extreme of whichever theme is active. `[data-theme]` raises
-// specificity above the theme blocks that define these tokens.
-:root[data-contrast="high"][data-theme] {
+// Text and lines pushed toward the extreme of whichever theme is active, and the controls drawn with a heavier
+// border (board 29, M274). The reader's own switch (`data-contrast="high"`) and the system's "more contrast"
+// setting (`prefers-contrast`) do the same; a reader who chose in the popover is not overruled by the system.
+// `[data-theme]` raises specificity above the theme blocks that define these tokens.
+@mixin more-contrast {
   --mut: color-mix(in oklab, var(--fg) 88%, var(--bg));
   --dim: color-mix(in oklab, var(--fg) 72%, var(--bg));
   --line: color-mix(in oklab, var(--fg) 45%, var(--bg));
   --line2: color-mix(in oklab, var(--fg) 32%, var(--bg));
   --focus-w: 3px;
+}
+@mixin heavier-controls {
+  :is(.k-btn, .k-chip, .k-seg, .rdl-chip) { border-width: 2px; border-color: var(--fg); }
+}
+:root[data-contrast="high"][data-theme] { @include more-contrast; }
+html[data-contrast="high"] { @include heavier-controls; }
+@media (prefers-contrast: more) {
+  :root:not([data-contrast])[data-theme] { @include more-contrast; }
+  html:not([data-contrast]) { @include heavier-controls; }
+}
+
+// Forced colours (Windows high contrast): the system palette decides colour; what is left is to keep every
+// control and card outlined and the progress fills visible, since a background alone vanishes.
+@media (forced-colors: active) {
+  :is(.k-btn, .k-chip, .k-seg, .rdl-chip, .hc, .rdl-panel) { border: 1px solid CanvasText; }
+  :is(.rdbar u, .toc-mk, .zprog u, .hd-prog u) { background: Highlight; forced-color-adjust: none; }
+  .toc a.on { outline: 2px solid Highlight; }
 }
