@@ -16,14 +16,15 @@ use crate::app::document_use_cases::{
 };
 use crate::app::ports::ContentRepository;
 use crate::domain::{
-    SERIES_TEMPLATES, Series, SeriesOutcome, SeriesPlacement, SeriesStatus, SeriesTemplate, Slug,
-    template_by_key,
+    Placement, SERIES_TEMPLATES, Series, SeriesOutcome, SeriesPlacement, SeriesStatus,
+    SeriesTemplate, Slug, template_by_key,
 };
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::epub::{Book, Chapter, build_epub};
 use crate::infra::links::load_slug_index;
 use crate::infra::repo::{PgContentOrderingRepository, PgRevisionRepository};
+use crate::infra::restored::Restored;
 use crate::infra::series::{PartVisibility, PgSeriesRepository, SeriesPart, SeriesWithParts};
 use render::MarkdownRenderer;
 
@@ -415,4 +416,37 @@ async fn build_template_drafts(
         made.push(slug.clone());
     }
     Ok(())
+}
+
+/// A change to the parts of series taken back: every listed post must still sit exactly where `expect` says, and is
+/// moved to where `set` says.
+#[derive(Deserialize)]
+pub struct PlacementsRestoreIn {
+    expect: Vec<Placement>,
+    set: Vec<Placement>,
+}
+
+#[derive(Serialize)]
+pub struct PlacementsRestored {
+    restored: usize,
+}
+
+pub async fn restore_placements(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
+    Json(input): Json<PlacementsRestoreIn>,
+) -> Result<Json<PlacementsRestored>, ApiError> {
+    match repo(&pool)
+        .restore_placements(&input.expect, &input.set)
+        .await?
+    {
+        Restored::Done => {
+            content_repo.invalidate_all().await;
+            Ok(Json(PlacementsRestored {
+                restored: input.set.len(),
+            }))
+        }
+        Restored::Changed(reason) => Err(ApiError::Conflict(reason)),
+    }
 }

@@ -5,8 +5,9 @@ use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use crate::domain::{Series, SeriesOutcome, SeriesStatus, Slug, Status, metadata_tags};
+use crate::domain::{Placement, Series, SeriesOutcome, SeriesStatus, Slug, Status, metadata_tags};
 use crate::error::AppError;
+use crate::infra::restored::Restored;
 
 /// A series with its parts in reading order.
 pub struct SeriesWithParts {
@@ -103,6 +104,9 @@ impl From<PartRow> for SeriesPart {
     }
 }
 
+/// A document's place as stored: its slug, then the series slug, position and label.
+type StoredPlacement = (String, Option<String>, Option<i32>, Option<String>);
+
 pub struct PgSeriesRepository {
     pool: PgPool,
 }
@@ -188,6 +192,70 @@ impl PgSeriesRepository {
             ),
             Err(err) => Err(err.into()),
         }
+    }
+
+    /// Puts documents back where `set` says they sit in a series, but only if each is still exactly where `expect` says
+    /// (what the change left): a post moved, renumbered or relabelled since is a reason to change nothing at all.
+    pub async fn restore_placements(
+        &self,
+        expect: &[Placement],
+        set: &[Placement],
+    ) -> Result<Restored, AppError> {
+        let mut tx = self.pool.begin().await?;
+        let documents: Vec<String> = expect
+            .iter()
+            .map(|placement| placement.document.clone())
+            .collect();
+        let current: Vec<StoredPlacement> = sqlx::query_as(
+            "select d.slug, s.slug, d.series_part, d.series_label \
+             from documents d left join series s on s.id = d.series_id \
+             where d.slug = any($1) for update of d",
+        )
+        .bind(&documents)
+        .fetch_all(&mut *tx)
+        .await?;
+        for wanted in expect {
+            let found = current.iter().find(|(slug, ..)| *slug == wanted.document);
+            let as_stored = found.map(|(_, series, part, label)| Placement {
+                document: wanted.document.clone(),
+                series: series.clone(),
+                part: *part,
+                label: label.clone(),
+            });
+            if as_stored.as_ref() != Some(wanted) {
+                return Ok(Restored::Changed(
+                    "a post was moved or renumbered in its series since, so the series were left as they are".to_owned(),
+                ));
+            }
+        }
+        for placement in set {
+            if let Some(series) = &placement.series {
+                let exists: Option<Uuid> =
+                    sqlx::query_scalar("select id from series where slug = $1")
+                        .bind(series)
+                        .fetch_optional(&mut *tx)
+                        .await?;
+                if exists.is_none() {
+                    return Ok(Restored::Changed(format!(
+                        "the series {series} no longer exists, so the parts were left as they are"
+                    )));
+                }
+            }
+        }
+        for placement in set {
+            sqlx::query(
+                "update documents set series_id = (select id from series where slug = $2), \
+                   series_part = $3, series_label = $4 where slug = $1",
+            )
+            .bind(&placement.document)
+            .bind(&placement.series)
+            .bind(placement.part)
+            .bind(&placement.label)
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
+        Ok(Restored::Done)
     }
 
     /// Deletes the series; its parts stay as standalone posts. `false` when

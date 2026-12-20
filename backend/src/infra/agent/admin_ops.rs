@@ -410,6 +410,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ("PUT", "/admin/auth/password", "changes who can sign in"),
     (
         "POST",
+        "/admin/tags/restore",
+        "puts a journaled tag change back; Undo calls it, a model never does",
+    ),
+    (
+        "POST",
+        "/admin/series/placements/restore",
+        "puts a journaled change of series parts back; Undo calls it, a model never does",
+    ),
+    (
+        "POST",
         "/admin/import/github-zip",
         "returns a repository's zip to the import dialog, bytes the assistant cannot read; it would also let a model fetch any public repository",
     ),

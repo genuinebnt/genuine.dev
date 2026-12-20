@@ -10,11 +10,17 @@ use std::sync::{Arc, Mutex};
 
 use agent_core::{CallId, RunId};
 use agent_ports::{BoxFuture, ToolContext};
+use genuine_dev::domain::{Series, SeriesStatus, Slug};
 use genuine_dev::infra::agent::admin_pack::{AdminDispatch, WriteVerb};
 use genuine_dev::infra::agent::journal;
 use genuine_dev::infra::agent::undo::{Undo, undo};
-use genuine_dev::infra::agent::{docs_pack, glossary_pack, ideas_pack, redirects_pack, tags_pack};
-use genuine_dev::infra::topics::{PgTagRepository, Restored};
+use genuine_dev::infra::agent::{
+    docs_pack, glossary_pack, ideas_pack, redirects_pack, series_pack, tags_pack,
+};
+use genuine_dev::infra::repo::PgContentOrderingRepository;
+use genuine_dev::infra::restored::Restored;
+use genuine_dev::infra::series::{PartVisibility, PgSeriesRepository};
+use genuine_dev::infra::topics::PgTagRepository;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -758,4 +764,362 @@ async fn removing_a_tag_is_taken_back_on_every_document_that_carried_it() {
     };
     assert_eq!(tags_of(&pool, "a").await, json!(["old", "keep"]));
     assert_eq!(tags_of(&pool, "b").await, json!(["old"]));
+}
+
+/// The Library's series routes, answered by the real repositories over the test database.
+struct Library {
+    pool: PgPool,
+}
+
+impl Library {
+    async fn series_json(&self) -> Value {
+        let repo = PgSeriesRepository::new(self.pool.clone());
+        let all = repo
+            .list(PartVisibility::IncludingDrafts)
+            .await
+            .expect("series");
+        Value::Array(
+            all.into_iter()
+                .map(|found| {
+                    json!({
+                        "slug": found.series.slug.as_str(),
+                        "name": found.series.name,
+                        "description": found.series.description,
+                        "status": found.series.status.as_str(),
+                        "planned_parts": found.series.planned_parts,
+                        "outcomes": found.series.outcomes,
+                        "completion": found.series.completion,
+                        "parts": found.parts.iter().map(|part| json!({ "slug": part.slug, "part": part.part, "label": part.label })).collect::<Vec<_>>(),
+                    })
+                })
+                .collect(),
+        )
+    }
+}
+
+impl AdminDispatch for Library {
+    fn get(&self, uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        Box::pin(async move {
+            match uri.as_str() {
+                "/api/admin/series" => Ok((200, self.series_json().await)),
+                "/api/admin/docs" => {
+                    let rows: Vec<(String, String)> =
+                        sqlx::query_as("select slug, kind from documents")
+                            .fetch_all(&self.pool)
+                            .await
+                            .map_err(|e| e.to_string())?;
+                    Ok((
+                        200,
+                        Value::Array(
+                            rows.into_iter()
+                                .map(|(slug, kind)| json!({ "slug": slug, "kind": kind }))
+                                .collect(),
+                        ),
+                    ))
+                }
+                other => Err(format!("unexpected read {other}")),
+            }
+        })
+    }
+
+    fn write(
+        &self,
+        verb: WriteVerb,
+        uri: String,
+        request: Option<Value>,
+        _run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        Box::pin(async move {
+            let repo = PgSeriesRepository::new(self.pool.clone());
+            let body = request.unwrap_or_default();
+            let text = |key: &str| body[key].as_str().unwrap_or("").to_owned();
+            let series = || -> Result<Series, String> {
+                Series::new(
+                    &text("name"),
+                    &text("description"),
+                    SeriesStatus::parse(&text("status")).map_err(|e| e.to_string())?,
+                    serde_json::from_value(body["planned_parts"].clone()).unwrap_or_default(),
+                    serde_json::from_value(body["outcomes"].clone()).unwrap_or_default(),
+                )
+                .and_then(|series| series.with_completion(&text("completion")))
+                .map_err(|e| e.to_string())
+            };
+            let tail = uri.strip_prefix("/api/admin/series/");
+            match (verb, uri.as_str(), tail) {
+                (WriteVerb::Post, "/api/admin/series", _) => {
+                    let created = series()?;
+                    match repo.create(&created).await {
+                        Ok(()) => Ok((201, json!({ "slug": created.slug.as_str() }))),
+                        Err(error) => Ok((400, json!({ "error": error.to_string() }))),
+                    }
+                }
+                (WriteVerb::Post, "/api/admin/series/placements/restore", _) => {
+                    let expect: Vec<genuine_dev::domain::Placement> =
+                        serde_json::from_value(body["expect"].clone())
+                            .map_err(|e| e.to_string())?;
+                    let set: Vec<genuine_dev::domain::Placement> =
+                        serde_json::from_value(body["set"].clone()).map_err(|e| e.to_string())?;
+                    match repo
+                        .restore_placements(&expect, &set)
+                        .await
+                        .map_err(|e| e.to_string())?
+                    {
+                        Restored::Done => Ok((200, json!({ "restored": set.len() }))),
+                        Restored::Changed(reason) => Ok((409, json!({ "error": reason }))),
+                    }
+                }
+                (WriteVerb::Put, _, Some(rest)) if rest.ends_with("/parts") => {
+                    let slug = rest.trim_end_matches("/parts");
+                    let slugs: Vec<String> =
+                        serde_json::from_value(body["slugs"].clone()).map_err(|e| e.to_string())?;
+                    let ordering = PgContentOrderingRepository::new(self.pool.clone());
+                    genuine_dev::app::content_ordering::SetSeriesParts::new(&ordering)
+                        .execute(genuine_dev::app::content_ordering::SetSeriesPartsInput {
+                            series: Slug::parse(slug).map_err(|e| e.to_string())?,
+                            slugs,
+                        })
+                        .await
+                        .map_err(|e| e.to_string())?;
+                    Ok((204, Value::Null))
+                }
+                (WriteVerb::Put, _, Some(slug)) => {
+                    let updated = repo
+                        .update(&Slug::parse(slug).map_err(|e| e.to_string())?, &series()?)
+                        .await
+                        .map_err(|e| e.to_string())?;
+                    Ok((if updated { 200 } else { 404 }, json!({})))
+                }
+                (WriteVerb::Delete, _, Some(slug)) => {
+                    repo.delete(&Slug::parse(slug).map_err(|e| e.to_string())?)
+                        .await
+                        .map_err(|e| e.to_string())?;
+                    Ok((204, Value::Null))
+                }
+                _ => Err(format!("unexpected write {uri}")),
+            }
+        })
+    }
+}
+
+async fn placement_of(
+    pool: &PgPool,
+    document: &str,
+) -> (Option<String>, Option<i32>, Option<String>) {
+    sqlx::query_as(
+        "select s.slug, d.series_part, d.series_label from documents d left join series s on s.id = d.series_id where d.slug = $1",
+    )
+    .bind(document)
+    .fetch_one(pool)
+    .await
+    .expect("placement")
+}
+
+#[tokio::test]
+async fn a_series_is_made_renamed_and_taken_back_and_removed_only_while_it_has_no_parts() {
+    let (pool, _keep) = fresh_database().await;
+    let library = Arc::new(Library { pool: pool.clone() });
+    let run = Uuid::now_v7();
+    let tools = series_pack::tools(library.clone(), pool.clone()).expect("tools");
+
+    tools[0]
+        .call(
+            ctx(run),
+            json!({ "name": "Inside Postgres", "description": "How it works" }),
+        )
+        .await
+        .expect("created");
+    assert!(
+        tools[0]
+            .preflight(&json!({ "name": "inside postgres" }))
+            .await
+            .is_err(),
+        "the same address is never made twice"
+    );
+    tools[1]
+        .call(ctx(run), json!({ "series": "inside-postgres", "name": "Postgres Internals", "status": "complete" }))
+        .await
+        .expect("renamed");
+    let repo = PgSeriesRepository::new(pool.clone());
+    assert!(
+        repo.get(
+            &Slug::parse("postgres-internals").unwrap(),
+            PartVisibility::IncludingDrafts
+        )
+        .await
+        .unwrap()
+        .is_some()
+    );
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    assert_eq!(entries.len(), 2);
+    // Taking the rename back moves the series to its old address again, and the chain follows it there.
+    let Undo::Done(inverse) = undo(&*library, &pool, &entries[1]).await.expect("undo") else {
+        panic!("the rename comes back");
+    };
+    let back = repo
+        .get(
+            &Slug::parse("inside-postgres").unwrap(),
+            PartVisibility::IncludingDrafts,
+        )
+        .await
+        .unwrap()
+        .expect("old address");
+    assert_eq!(back.series.status.as_str(), "in_progress");
+    assert_eq!(inverse.target_id, "inside-postgres");
+    let Undo::Done(_) = undo(&*library, &pool, &inverse).await.expect("redo") else {
+        panic!("the rename goes in again");
+    };
+    assert!(
+        repo.get(
+            &Slug::parse("postgres-internals").unwrap(),
+            PartVisibility::IncludingDrafts
+        )
+        .await
+        .unwrap()
+        .is_some()
+    );
+    let Undo::Done(_) = undo(&*library, &pool, &inverse_chain(&pool, run).await)
+        .await
+        .expect("undo again")
+    else {
+        panic!("the rename comes back once more");
+    };
+
+    // A series that gained a part since is not removed by undoing its creation.
+    tagged(&pool, "wal", json!([])).await;
+    sqlx::query("update documents set series_id = (select id from series), series_part = 1 where slug = 'wal'")
+        .execute(&pool)
+        .await
+        .expect("part");
+    let Undo::Refused(reason) = undo(&*library, &pool, &entries[0]).await.expect("undo") else {
+        panic!("a series with parts stays");
+    };
+    assert!(reason.contains("has parts"), "{reason}");
+    sqlx::query("update documents set series_id = null, series_part = null where slug = 'wal'")
+        .execute(&pool)
+        .await
+        .expect("part off");
+    let Undo::Done(_) = undo(&*library, &pool, &entries[0]).await.expect("undo") else {
+        panic!("an empty series made by the assistant goes");
+    };
+    assert!(
+        repo.list(PartVisibility::IncludingDrafts)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+}
+
+/// The newest row of the first change of a run.
+async fn inverse_chain(pool: &PgPool, run: Uuid) -> journal::Entry {
+    let rows = journal::for_run(pool, run).await.expect("journal");
+    rows.into_iter()
+        .rfind(|row| row.tool == "series.update")
+        .expect("row")
+}
+
+#[tokio::test]
+async fn moving_posts_between_series_is_taken_back_with_every_position_and_label_and_never_over_a_later_move()
+ {
+    let (pool, _keep) = fresh_database().await;
+    let library = Arc::new(Library { pool: pool.clone() });
+    let repo = PgSeriesRepository::new(pool.clone());
+    for name in ["Alpha", "Beta"] {
+        repo.create(&Series::new(name, "", SeriesStatus::InProgress, vec![], vec![]).unwrap())
+            .await
+            .expect("series");
+    }
+    for slug in ["a1", "a2", "a3", "b1"] {
+        tagged(&pool, slug, json!([])).await;
+    }
+    let ordering = PgContentOrderingRepository::new(pool.clone());
+    use genuine_dev::app::ports::ContentOrderingRepository;
+    ordering
+        .set_series_parts(
+            &Slug::parse("alpha").unwrap(),
+            &["a1".into(), "a2".into(), "a3".into()],
+        )
+        .await
+        .expect("alpha");
+    ordering
+        .set_series_parts(&Slug::parse("beta").unwrap(), &["b1".into()])
+        .await
+        .expect("beta");
+    sqlx::query("update documents set series_label = 'second' where slug = 'a2'")
+        .execute(&pool)
+        .await
+        .expect("label");
+    let run = Uuid::now_v7();
+    let tools = series_pack::tools(library.clone(), pool.clone()).expect("tools");
+
+    assert!(
+        tools[2]
+            .preflight(&json!({ "series": "beta", "parts": ["nothing-here"] }))
+            .await
+            .is_err(),
+        "a post that does not exist never reaches the owner"
+    );
+    assert!(
+        tools[2]
+            .preflight(&json!({ "series": "beta", "parts": ["b1"] }))
+            .await
+            .is_err(),
+        "the same parts in the same order is no change"
+    );
+    // a2 (labelled) moves to Beta ahead of b1; Alpha is renumbered, a3 leaves.
+    tools[2]
+        .call(
+            ctx(run),
+            json!({ "series": "beta", "parts": ["a2", "b1", "a3"] }),
+        )
+        .await
+        .expect("parts");
+    assert_eq!(
+        placement_of(&pool, "a2").await,
+        (Some("beta".into()), Some(1), Some("second".into()))
+    );
+    assert_eq!(placement_of(&pool, "a1").await.1, Some(1));
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(inverse) = undo(&*library, &pool, &entries[0]).await.expect("undo") else {
+        panic!("the parts come back");
+    };
+    assert_eq!(
+        placement_of(&pool, "a1").await,
+        (Some("alpha".into()), Some(1), None)
+    );
+    assert_eq!(
+        placement_of(&pool, "a2").await,
+        (Some("alpha".into()), Some(2), Some("second".into()))
+    );
+    assert_eq!(
+        placement_of(&pool, "a3").await,
+        (Some("alpha".into()), Some(3), None)
+    );
+    assert_eq!(
+        placement_of(&pool, "b1").await,
+        (Some("beta".into()), Some(1), None)
+    );
+
+    let Undo::Done(_) = undo(&*library, &pool, &inverse).await.expect("redo") else {
+        panic!("the move goes in again");
+    };
+    assert_eq!(placement_of(&pool, "a2").await.0, Some("beta".into()));
+    // The owner then moves a post by hand: taking the move back must not undo that.
+    sqlx::query("update documents set series_part = 9 where slug = 'b1'")
+        .execute(&pool)
+        .await
+        .expect("hand");
+    let latest = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Refused(_) = undo(&*library, &pool, latest.last().expect("row"))
+        .await
+        .expect("undo")
+    else {
+        panic!("a post moved since is left alone");
+    };
+    assert_eq!(
+        placement_of(&pool, "a2").await.0,
+        Some("beta".into()),
+        "nothing was put back"
+    );
 }

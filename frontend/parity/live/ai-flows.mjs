@@ -272,6 +272,27 @@ await step("assistant page: rename a tag, Allow, Undo, Redo", async () => {
     present: async () => (await overview()).includes(renamed),
   });
 });
+const seriesName = `Live check ${Date.now() % 100000}`;
+const seriesList = async () => {
+  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  return (await (await fetch(`${API}/api/admin/series`, { headers: { authorization: `Bearer ${login.token}` } })).json()) ?? [];
+};
+await step("assistant page: start a series, Allow, Undo, Redo", async () => {
+  await allowThenUndo({
+    ask: `Start a new series called "${seriesName}" about checking the assistant. Use series.create.`,
+    allowName: "Start the series",
+    present: async () => (await seriesList()).some((series) => series.name === seriesName),
+  });
+});
+await step("assistant page: choose a series' parts, Allow, Undo, Redo", async () => {
+  const slug = (await seriesList()).find((series) => series.name === seriesName)?.slug;
+  if (!slug) throw new Error("the series from the step before is missing");
+  await allowThenUndo({
+    ask: `Set the parts of the series "${slug}" to just the post "${SLUG}". Use series.set_parts.`,
+    allowName: "Set the parts",
+    present: async () => ((await seriesList()).find((series) => series.slug === slug)?.parts ?? []).some((part) => part.slug === SLUG),
+  });
+});
 await step("assistant page: 9,000-character paste", async () => {
   await owner.locator("textarea").first().fill(`Check the technical claims in this text:\n\n${"A write-ahead log is appended before pages are flushed. ".repeat(170)}`);
   await owner.keyboard.press("Control+Enter");

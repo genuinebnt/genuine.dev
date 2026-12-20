@@ -9,6 +9,7 @@ use crate::domain::{
     rewrite_tags,
 };
 use crate::error::AppError;
+use crate::infra::restored::Restored;
 
 #[derive(sqlx::FromRow)]
 struct TopicRow {
@@ -297,14 +298,6 @@ impl PgTagRepository {
                 .await?,
         )
     }
-}
-
-/// How [`PgTagRepository::restore`] ended.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Restored {
-    Done,
-    /// The data is not as the cleanup left it; nothing was written.
-    Changed(String),
 }
 
 fn tags_of(metadata: &serde_json::Value) -> Vec<String> {

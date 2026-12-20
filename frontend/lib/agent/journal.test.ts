@@ -86,4 +86,19 @@ describe("changesOf", () => {
     const removed = { ...base, id: "b", tool: "tags.remove", target_id: "old,stale", before: side(1), after: side(1) };
     expect(changesOf([merged, removed]).map((change) => change.label)).toEqual(["Merged tags into “rust” on 2 posts", "Removed “old”, “stale” from 1 post"]);
   });
+
+  it("describes series changes", () => {
+    const base = row("a", null, "", "");
+    const fields = (name: string, extra = {}) => ({ name, description: "", status: "in_progress", planned_parts: [], outcomes: [], completion: "", ...extra });
+    const started = { ...base, tool: "series.create", before: { series: null }, after: { series: fields("Inside Postgres") } };
+    const renamed = { ...base, id: "b", tool: "series.update", before: { series: fields("Inside Postgres") }, after: { series: fields("Postgres Internals") } };
+    const edited = { ...base, id: "c", tool: "series.update", before: { series: fields("Postgres Internals") }, after: { series: fields("Postgres Internals", { status: "complete", description: "x" }) } };
+    const moved = { ...base, id: "d", tool: "series.set_parts", target_id: "alpha", before: { placements: [] }, after: { placements: [{ document: "a1", series: "alpha", part: 1, label: null }] } };
+    expect(changesOf([started, renamed, edited, moved]).map((change) => change.label)).toEqual([
+      "Started the series “Inside Postgres”",
+      "Renamed the series “Inside Postgres” to “Postgres Internals”",
+      "Changed the description, status of “Postgres Internals”",
+      "Changed the parts of the series alpha (1 post moved)",
+    ]);
+  });
 });
