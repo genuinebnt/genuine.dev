@@ -206,7 +206,10 @@ pub unsafe extern "C" fn mend_directives(pointer: *mut u8, len: usize, capacity:
     }
     let json = unsafe { take_input(pointer, len, capacity) };
     match serde_json::from_str::<Request>(&json) {
-        Ok(request) => write_json(&render::lint::mend_directives(&request.markdown, request.line)),
+        Ok(request) => write_json(&render::lint::mend_directives(
+            &request.markdown,
+            request.line,
+        )),
         Err(_) => write_bytes(Vec::new()),
     }
 }
@@ -247,8 +250,10 @@ mod tests {
 
     #[test]
     fn a_mend_request_replies_with_the_mended_text() {
-        let request = serde_json::json!({ "markdown": ":::callout info \"Hi\"\nBody.\n" }).to_string();
-        let reply: serde_json::Value = serde_json::from_str(&call(mend_directives, &request)).unwrap();
+        let request =
+            serde_json::json!({ "markdown": ":::callout info \"Hi\"\nBody.\n" }).to_string();
+        let reply: serde_json::Value =
+            serde_json::from_str(&call(mend_directives, &request)).unwrap();
         assert_eq!(reply["markdown"], ":::callout info \"Hi\"\nBody.\n:::\n");
         assert_eq!(reply["mended"], 1);
         assert_eq!(call(mend_directives, "not json"), "");

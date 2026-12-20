@@ -216,7 +216,11 @@ fn classify(
         } else {
             format!("line {line} · left for you")
         },
-        remedy: if inside { Remedy::Assist } else { Remedy::Yours },
+        remedy: if inside {
+            Remedy::Assist
+        } else {
+            Remedy::Yours
+        },
         edit: None,
     })
 }
@@ -246,7 +250,8 @@ fn closer_line(markdown: &str, opening_line: usize, name: &str) -> usize {
             Some(_) => {}
             None if ticks >= 3 => fence = Some(ticks),
             None => {
-                let heading = trimmed.starts_with('#') && trimmed.trim_start_matches('#').starts_with(' ');
+                let heading =
+                    trimmed.starts_with('#') && trimmed.trim_start_matches('#').starts_with(' ');
                 let opener = trimmed.starts_with(":::") && trimmed.trim() != ":::";
                 if heading || (opener && !holds_blocks) {
                     boundary = index;
@@ -256,7 +261,11 @@ fn closer_line(markdown: &str, opening_line: usize, name: &str) -> usize {
         }
     }
     let mut last = boundary;
-    while last > opening_line && lines.get(last - 1).is_none_or(|line| line.trim().is_empty()) {
+    while last > opening_line
+        && lines
+            .get(last - 1)
+            .is_none_or(|line| line.trim().is_empty())
+    {
         last -= 1;
     }
     last
@@ -283,7 +292,10 @@ mod tests {
     use super::*;
 
     fn titles(markdown: &str) -> Vec<String> {
-        lint_directives(markdown).into_iter().map(|issue| issue.title).collect()
+        lint_directives(markdown)
+            .into_iter()
+            .map(|issue| issue.title)
+            .collect()
     }
 
     #[test]
@@ -324,7 +336,10 @@ mod tests {
         let text = ":::tabs\n:::tab One\nText\n\n# Heading\n";
         let mended = mend_directives(text, None);
         assert_eq!(mended.mended, 2);
-        assert_eq!(mended.markdown, ":::tabs\n:::tab One\nText\n:::\n:::\n\n# Heading\n");
+        assert_eq!(
+            mended.markdown,
+            ":::tabs\n:::tab One\nText\n:::\n:::\n\n# Heading\n"
+        );
         assert!(mended.left.is_empty());
     }
 
@@ -340,7 +355,10 @@ mod tests {
 
     #[test]
     fn a_misspelt_name_is_mended_and_an_unrelated_one_is_left_for_the_author() {
-        let mended = mend_directives(":::callou info \"Hi\"\nBody.\n:::\n\n:::home-divider\nx\n:::\n", None);
+        let mended = mend_directives(
+            ":::callou info \"Hi\"\nBody.\n:::\n\n:::home-divider\nx\n:::\n",
+            None,
+        );
         assert!(mended.markdown.starts_with(":::callout info"));
         assert_eq!(mended.left.len(), 1);
         assert_eq!(mended.left[0].remedy, Remedy::Yours);
@@ -351,7 +369,9 @@ mod tests {
         let text = ":::callou info \"A\"\nx\n:::\n\n:::acordion\ny\n:::\n";
         let mended = mend_directives(text, Some(5));
         assert_eq!(mended.mended, 1);
-        assert!(mended.markdown.contains(":::callou info") && mended.markdown.contains(":::accordion"));
+        assert!(
+            mended.markdown.contains(":::callou info") && mended.markdown.contains(":::accordion")
+        );
     }
 
     #[test]
@@ -363,9 +383,13 @@ mod tests {
 
     #[test]
     fn deep_nesting_is_reported_once_and_never_changed() {
-        let text = ":::accordion\n:::accordion\n:::accordion\n:::accordion\ndeep\n:::\n:::\n:::\n:::\n";
+        let text =
+            ":::accordion\n:::accordion\n:::accordion\n:::accordion\ndeep\n:::\n:::\n:::\n:::\n";
         let found = titles(text);
-        assert!(found.iter().any(|title| title == "Nesting 4 deep"), "{found:?}");
+        assert!(
+            found.iter().any(|title| title == "Nesting 4 deep"),
+            "{found:?}"
+        );
         let mended = mend_directives(text, None);
         assert_eq!(mended.markdown, text);
     }
