@@ -9,7 +9,7 @@ use serde::Deserialize;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::infra::linkcheck::LinkChecker;
-use crate::infra::reference_lookup::{LookupAnswer, LookupItem, ReferenceLookup};
+use crate::infra::reference_lookup::{LookupAnswer, LookupItem, ReferenceLookup, Suggestions};
 
 /// The editor asks about what one pass of "Find in draft" found; more than this is a sign of a bug, not a long post.
 const MAX_ITEMS: usize = 10;
@@ -41,9 +41,33 @@ pub async fn lookup(
             "a reference address is too long".to_owned(),
         ));
     }
-    let lookup = ReferenceLookup::new(checker, &crate::config::site_url()).map_err(|error| {
+    let lookup = lookup_client(checker)?;
+    Ok(Json(lookup.lookup_all(request.items).await))
+}
+
+#[derive(Deserialize)]
+pub struct SuggestRequest {
+    query: String,
+}
+
+/// `POST /api/admin/references/suggest`: related papers for a topic from arXiv and OpenAlex.
+/// Read-only; nothing is added to a post until the owner presses Add.
+pub async fn suggest(
+    _user: AuthUser,
+    State(checker): State<Arc<LinkChecker>>,
+    Json(request): Json<SuggestRequest>,
+) -> Result<Json<Suggestions>, ApiError> {
+    let lookup = lookup_client(checker)?;
+    lookup
+        .suggest(&request.query)
+        .await
+        .map(Json)
+        .ok_or_else(|| ApiError::BadRequest("describe the topic in 3 to 200 characters".to_owned()))
+}
+
+fn lookup_client(checker: Arc<LinkChecker>) -> Result<ReferenceLookup, ApiError> {
+    ReferenceLookup::new(checker, &crate::config::site_url()).map_err(|error| {
         tracing::error!(%error, "the reference lookup client could not be built");
         ApiError::Internal
-    })?;
-    Ok(Json(lookup.lookup_all(request.items).await))
+    })
 }

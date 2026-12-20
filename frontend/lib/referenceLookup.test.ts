@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DetectedReference } from "./referenceDetect";
-import { draftFromFound, foundName, inBatches, lookupItemFor, statusLabel, type LookupAnswer } from "./referenceLookup";
+import { draftFromFound, draftFromSuggestion, foundName, inBatches, lookupItemFor, newSuggestions, statusLabel, suggestionQuery, type LookupAnswer, type Suggested } from "./referenceLookup";
 
 const base: DetectedReference = { kind: "article", title: "", url: null, origin: "link", verify: "none", quote: "" };
 const arxiv: DetectedReference = { ...base, kind: "paper", url: "https://arxiv.org/abs/1706.03762", origin: "arxiv", verify: "paper.lookup" };
@@ -50,5 +50,28 @@ describe("statusLabel and batches", () => {
 
   it("splits a long list into requests of ten", () => {
     expect(inBatches(Array.from({ length: 23 }, (_, i) => i)).map((batch) => batch.length)).toEqual([10, 10, 3]);
+  });
+});
+
+describe("suggestions", () => {
+  const paper = (url: string, title = "T"): Suggested => ({ title, author: "A", url, year: 2004, source: "OpenAlex" });
+
+  it("searches for the title and the first two tags", () => {
+    expect(suggestionQuery("  Lock-free queues ", ["rust", "concurrency", "ai"])).toBe("Lock-free queues rust concurrency");
+    expect(suggestionQuery("", [])).toBe("");
+  });
+
+  it("never exceeds what the server accepts", () => {
+    expect(suggestionQuery("word ".repeat(80), []).length).toBeLessThanOrEqual(200);
+  });
+
+  it("drops what is listed under another spelling, what was dismissed, and repeats across indexes", () => {
+    const results = [paper("https://arxiv.org/abs/1706.03762"), paper("https://doi.org/10.1109/TPDS.2004.8"), paper("https://www.arxiv.org/abs/1706.03762v2"), paper("https://doi.org/10.1/x")];
+    const dismissed = new Set(["doi.org/10.1/x"]);
+    expect(newSuggestions(results, [{ url: "https://doi.org/10.1109/TPDS.2004.8" }], dismissed).map((r) => r.url)).toEqual(["https://arxiv.org/abs/1706.03762"]);
+  });
+
+  it("adds a suggestion as a paper with its authors", () => {
+    expect(draftFromSuggestion(paper("https://doi.org/10.1/x", "Hazard pointers"))).toMatchObject({ kind: "paper", title: "Hazard pointers", author: "A" });
   });
 });

@@ -92,6 +92,28 @@ enum Asked {
     Unavailable,
 }
 
+/// One paper a search returned. Titles and authors are the registry's own words, never a model's.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct Suggested {
+    pub title: String,
+    pub author: String,
+    pub url: String,
+    pub year: Option<i64>,
+    /// Which index it came from, so the card can say what was searched.
+    pub source: &'static str,
+}
+
+/// What a search found, and which indexes could not be asked.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct Suggestions {
+    pub results: Vec<Suggested>,
+    pub searched: Vec<&'static str>,
+    pub failed: Vec<&'static str>,
+}
+
+const SUGGESTIONS_PER_INDEX: usize = 6;
+const MAX_QUERY_CHARS: usize = 200;
+
 pub struct ReferenceLookup {
     checker: Arc<LinkChecker>,
     http: reqwest::Client,
@@ -139,6 +161,52 @@ impl ReferenceLookup {
             Asked::Blocked => LookupAnswer::without_details(key, LookupStatus::Blocked),
             Asked::Unavailable => LookupAnswer::without_details(key, LookupStatus::Unavailable),
         }
+    }
+
+    /// Related papers for a topic, from arXiv and OpenAlex at once. Every result is a record the
+    /// index returned, so each title is checked by construction; a query that is too short or long is refused.
+    pub async fn suggest(&self, query: &str) -> Option<Suggestions> {
+        let query = tidy(query);
+        if query.chars().count() < 3 || query.chars().count() > MAX_QUERY_CHARS {
+            return None;
+        }
+        let terms = encode_query(&query);
+        let arxiv_url = format!(
+            "https://export.arxiv.org/api/query?search_query=all:{terms}&max_results={SUGGESTIONS_PER_INDEX}"
+        );
+        let openalex_url = format!(
+            "https://api.openalex.org/works?search={terms}&per-page={SUGGESTIONS_PER_INDEX}&select=display_name,doi,publication_year,authorships"
+        );
+        let (arxiv, openalex) =
+            tokio::join!(self.get_text(&arxiv_url), self.get_text(&openalex_url));
+        let mut suggestions = Suggestions {
+            results: Vec::new(),
+            searched: vec!["arXiv", "OpenAlex"],
+            failed: Vec::new(),
+        };
+        match arxiv {
+            Ok(Some(feed)) => {
+                suggestions
+                    .results
+                    .extend(arxiv_entries(&feed).into_iter().filter_map(|details| {
+                        Some(Suggested {
+                            year: None,
+                            url: details.url?,
+                            title: details.title,
+                            author: details.author,
+                            source: "arXiv",
+                        })
+                    }))
+            }
+            Ok(None) => {}
+            Err(()) => suggestions.failed.push("arXiv"),
+        }
+        match openalex.map(|body| body.and_then(|text| serde_json::from_str::<Value>(&text).ok())) {
+            Ok(Some(json)) => suggestions.results.extend(openalex_results(&json)),
+            Ok(None) => {}
+            Err(()) => suggestions.failed.push("OpenAlex"),
+        }
+        Some(suggestions)
     }
 
     async fn page(&self, address: &str) -> Asked {
@@ -274,6 +342,24 @@ fn encode_path(raw: &str) -> String {
         .collect()
 }
 
+/// A search phrase as a query-string value: words joined by `+`, everything else percent-encoded.
+fn encode_query(phrase: &str) -> String {
+    phrase
+        .split(' ')
+        .map(|word| {
+            word.bytes()
+                .map(|byte| match byte {
+                    b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                        (byte as char).to_string()
+                    }
+                    other => format!("%{other:02X}"),
+                })
+                .collect::<String>()
+        })
+        .collect::<Vec<_>>()
+        .join("+")
+}
+
 fn tidy(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
@@ -297,33 +383,91 @@ fn surname_of(full_name: &str) -> String {
     tidy(full_name).rsplit(' ').next().unwrap_or("").to_owned()
 }
 
-fn arxiv_details(feed: &str, id: &str) -> Option<Details> {
+/// Every entry of an arXiv Atom feed, skipping the "Error" entry arXiv answers an unknown id with.
+fn arxiv_entries(feed: &str) -> Vec<Details> {
     let document = Html::parse_document(feed);
-    let entry = document.select(&Selector::parse("entry").ok()?).next()?;
-    let title = tidy(
-        &entry
-            .select(&Selector::parse("title").ok()?)
-            .next()?
-            .text()
-            .collect::<String>(),
-    );
-    // An unknown id still answers 200, with one entry titled "Error".
-    if title.is_empty() || title == "Error" {
-        return None;
-    }
-    let names = Selector::parse("author name").ok()?;
-    let author = authors_line(
-        entry
-            .select(&names)
-            .map(|name| surname_of(&name.text().collect::<String>()))
-            .collect(),
-    );
-    Some(Details {
-        title,
-        author,
-        url: Some(format!("https://arxiv.org/abs/{id}")),
-        note: String::new(),
-    })
+    let (Ok(entries), Ok(titles), Ok(names), Ok(ids)) = (
+        Selector::parse("entry"),
+        Selector::parse("title"),
+        Selector::parse("author name"),
+        Selector::parse("id"),
+    ) else {
+        return Vec::new();
+    };
+    document
+        .select(&entries)
+        .filter_map(|entry| {
+            let title = tidy(&entry.select(&titles).next()?.text().collect::<String>());
+            if title.is_empty() || title == "Error" {
+                return None;
+            }
+            let author = authors_line(
+                entry
+                    .select(&names)
+                    .map(|name| surname_of(&name.text().collect::<String>()))
+                    .collect(),
+            );
+            let address = entry.select(&ids).next()?.text().collect::<String>();
+            Some(Details {
+                title,
+                author,
+                url: arxiv_abstract_url(address.trim()),
+                note: String::new(),
+            })
+        })
+        .collect()
+}
+
+/// `http://arxiv.org/abs/1706.03762v7` as the address people share: https, no version.
+fn arxiv_abstract_url(address: &str) -> Option<String> {
+    let id = address.rsplit_once("/abs/")?.1;
+    let id = id
+        .rsplit_once('v')
+        .filter(|(_, version)| version.chars().all(|c| c.is_ascii_digit()))
+        .map_or(id, |(base, _)| base);
+    Some(format!("https://arxiv.org/abs/{id}"))
+}
+
+fn arxiv_details(feed: &str, id: &str) -> Option<Details> {
+    let mut details = arxiv_entries(feed).into_iter().next()?;
+    details.url = Some(format!("https://arxiv.org/abs/{id}"));
+    Some(details)
+}
+
+/// OpenAlex works that have a DOI (the one address that always resolves); the rest cannot be linked to.
+fn openalex_results(json: &Value) -> Vec<Suggested> {
+    let Some(works) = json.get("results").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    works
+        .iter()
+        .filter_map(|work| {
+            let title = tidy(work.get("display_name")?.as_str()?);
+            let doi = work.get("doi")?.as_str()?;
+            let doi = doi.strip_prefix("https://doi.org/")?;
+            if title.is_empty() || !valid_doi(doi) {
+                return None;
+            }
+            let surnames = work
+                .get("authorships")
+                .and_then(Value::as_array)
+                .map(|authorships| {
+                    authorships
+                        .iter()
+                        .filter_map(|entry| entry.pointer("/author/display_name")?.as_str())
+                        .map(surname_of)
+                        .collect()
+                })
+                .unwrap_or_default();
+            Some(Suggested {
+                title,
+                author: authors_line(surnames),
+                url: format!("https://doi.org/{doi}"),
+                year: work.get("publication_year").and_then(Value::as_i64),
+                source: "OpenAlex",
+            })
+        })
+        .collect()
 }
 
 fn crossref_details(json: &Value, doi: &str) -> Option<Details> {
@@ -515,6 +659,54 @@ mod tests {
             "Only title"
         );
         assert_eq!(page_details("<html><body>no head</body></html>"), None);
+    }
+
+    #[test]
+    fn a_search_feed_gives_every_entry_with_a_versionless_address() {
+        let feed = r#"<feed><title>Query</title>
+            <entry><id>http://arxiv.org/abs/1706.03762v7</id><title>Attention</title><author><name>Ashish Vaswani</name></author></entry>
+            <entry><id>http://arxiv.org/abs/2101.00001v1</id><title>Other</title></entry></feed>"#;
+        let entries = arxiv_entries(feed);
+        assert_eq!(entries.len(), 2);
+        assert_eq!(
+            entries[0].url.as_deref(),
+            Some("https://arxiv.org/abs/1706.03762")
+        );
+        assert_eq!(entries[1].author, "");
+    }
+
+    #[test]
+    fn openalex_results_without_a_doi_are_dropped() {
+        let json = json!({"results": [
+            {"display_name": "Hazard pointers", "doi": "https://doi.org/10.1109/TPDS.2004.8", "publication_year": 2004,
+             "authorships": [{"author": {"display_name": "Maged M. Michael"}}]},
+            {"display_name": "No address", "doi": null}
+        ]});
+        let found = openalex_results(&json);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].author, "Michael");
+        assert_eq!(found[0].year, Some(2004));
+    }
+
+    #[test]
+    fn a_search_phrase_is_encoded_for_a_query_string() {
+        assert_eq!(
+            encode_query("lock-free queues & ABA"),
+            "lock-free+queues+%26+ABA"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_query_that_is_too_short_or_long_is_not_searched() {
+        let checker = Arc::new(LinkChecker::new("https://example.test".into()));
+        let lookup = ReferenceLookup::new(checker, "https://example.test").unwrap();
+        assert!(lookup.suggest("ab").await.is_none());
+        assert!(
+            lookup
+                .suggest(&"x".repeat(MAX_QUERY_CHARS + 1))
+                .await
+                .is_none()
+        );
     }
 
     #[tokio::test]
