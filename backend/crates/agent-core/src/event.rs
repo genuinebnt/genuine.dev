@@ -157,6 +157,16 @@ pub enum Event {
         /// Milliseconds on the driver's clock.
         now_ms: u64,
     },
+    /// The owner pressed Pause: whatever is already running finishes, nothing new starts.
+    Pause {
+        /// Milliseconds on the driver's clock.
+        now_ms: u64,
+    },
+    /// The owner pressed Resume on a paused run.
+    Resume {
+        /// Milliseconds on the driver's clock.
+        now_ms: u64,
+    },
 }
 
 impl Event {
@@ -172,6 +182,8 @@ impl Event {
             Event::OwnerDecision { .. } => "owner_decision",
             Event::Tick { .. } => "tick",
             Event::Cancel { .. } => "cancel",
+            Event::Pause { .. } => "pause",
+            Event::Resume { .. } => "resume",
         }
     }
 
@@ -186,7 +198,9 @@ impl Event {
             | Event::ToolResult { now_ms, .. }
             | Event::OwnerDecision { now_ms, .. }
             | Event::Tick { now_ms }
-            | Event::Cancel { now_ms } => *now_ms,
+            | Event::Cancel { now_ms }
+            | Event::Pause { now_ms }
+            | Event::Resume { now_ms } => *now_ms,
         }
     }
 }
@@ -232,6 +246,10 @@ pub enum Effect {
     },
     /// The run is paused until the cap is raised.
     Suspend,
+    /// The owner paused the run: it holds still, with its work in flight finishing, until `Release`.
+    Hold,
+    /// The owner resumed a held run; the work that was withheld follows.
+    Release,
     /// The run ended because a rule said so.
     Stop {
         /// Which rule.

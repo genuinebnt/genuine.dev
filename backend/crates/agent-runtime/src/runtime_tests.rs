@@ -1959,3 +1959,148 @@ async fn a_run_replayed_from_its_log_decides_the_same_things() {
     assert_eq!(second.run.state, first.run.state);
     assert_eq!(second.messages, first.messages);
 }
+
+/// A model that takes a second to ask for one tool, and answers at once after that; it counts its calls.
+struct SlowThenQuick {
+    calls: Arc<AtomicUsize>,
+}
+
+impl ModelPort for SlowThenQuick {
+    fn complete<'a>(
+        &'a self,
+        _request: ModelRequest,
+        _sink: &'a mut dyn ChunkSink,
+    ) -> BoxFuture<'a, Result<ModelResponse, ModelError>> {
+        Box::pin(async move {
+            if self.calls.fetch_add(1, Ordering::SeqCst) == 0 {
+                tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+                answer("", vec![call("c1", "propose_edit", json!({}))])
+            } else {
+                answer("done", Vec::new())
+            }
+        })
+    }
+}
+
+/// An owner who presses Pause while the model is still thinking, and Resume only after the run has said it holds still and
+/// two more seconds have gone by. What the run had started by then is the proof that nothing began in between.
+struct PausesThenResumes {
+    step: u8,
+    held: Arc<tokio::sync::Notify>,
+    tool_runs: Arc<AtomicUsize>,
+    model_calls: Arc<AtomicUsize>,
+    seen_at_resume: Arc<Mutex<Option<(usize, usize)>>>,
+}
+
+impl agent_ports::Inbox for PausesThenResumes {
+    async fn next(&mut self) -> Option<Inbound> {
+        // State changes only after each wait completes, so a `select!` that drops this future loses nothing.
+        match self.step {
+            0 => {
+                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                self.step = 1;
+                Some(Inbound::Pause)
+            }
+            1 => {
+                self.held.notified().await;
+                tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+                *self.seen_at_resume.lock().expect("lock") = Some((
+                    self.tool_runs.load(Ordering::SeqCst),
+                    self.model_calls.load(Ordering::SeqCst),
+                ));
+                self.step = 2;
+                Some(Inbound::Resume)
+            }
+            _ => std::future::pending().await,
+        }
+    }
+}
+
+struct HoldSink {
+    effects: Vec<Effect>,
+    held: Arc<tokio::sync::Notify>,
+}
+
+impl ChunkSink for HoldSink {
+    fn text(&mut self, _chunk: &str) {}
+
+    fn effect(&mut self, effect: &Effect) {
+        if matches!(effect, Effect::Hold) {
+            self.held.notify_one();
+        }
+        self.effects.push(effect.clone());
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_run_paused_while_the_model_thinks_starts_no_tool_until_resumed_then_carries_on() {
+    let tool_runs = Arc::new(AtomicUsize::new(0));
+    let model_calls = Arc::new(AtomicUsize::new(0));
+    let tools = tools(vec![counting_effect(&tool_runs)]);
+    let config = config(&tools, Limits::default());
+    let runtime = hanging_runtime(
+        tools,
+        SlowThenQuick {
+            calls: model_calls.clone(),
+        },
+    );
+    let held = Arc::new(tokio::sync::Notify::new());
+    let seen_at_resume = Arc::new(Mutex::new(None));
+    let mut inbox = PausesThenResumes {
+        step: 0,
+        held: held.clone(),
+        tool_runs: tool_runs.clone(),
+        model_calls: model_calls.clone(),
+        seen_at_resume: seen_at_resume.clone(),
+    };
+    let mut sink = HoldSink {
+        effects: Vec::new(),
+        held,
+    };
+
+    let finished = runtime
+        .start(run_id(), opening(), &config, &mut inbox, &mut sink)
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done);
+    assert_eq!(
+        *seen_at_resume.lock().expect("lock"),
+        Some((0, 1)),
+        "the model's answer arrived while paused, yet no tool started and no second model call was made"
+    );
+    assert_eq!(
+        tool_runs.load(Ordering::SeqCst),
+        1,
+        "the tool ran once, after Resume"
+    );
+    assert_eq!(model_calls.load(Ordering::SeqCst), 2);
+    let kinds: Vec<&str> = sink
+        .effects
+        .iter()
+        .filter_map(|effect| match effect {
+            Effect::Hold => Some("hold"),
+            Effect::Release => Some("release"),
+            Effect::RunTool { .. } => Some("tool"),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(kinds, vec!["hold", "release", "tool"]);
+    let log: Vec<&str> = events_in_log(&runtime.store)
+        .await
+        .iter()
+        .map(Event::kind)
+        .collect();
+    assert_eq!(
+        log,
+        vec![
+            "start",
+            "pause",
+            "model_finished",
+            "resume",
+            "tool_result",
+            "model_finished"
+        ],
+        "the pause is in the log before the answer it held back"
+    );
+}

@@ -31,6 +31,8 @@ export type RunView = {
   run?: Run;
   /** A sentence for the person when the run could not be driven. */
   error?: string;
+  /** The owner paused it: what was running has finished, and nothing new starts until Resume. */
+  held?: boolean;
   /** The server speaks a newer contract than this page was built for. */
   contractMismatch?: boolean;
 };
@@ -99,6 +101,8 @@ export function reduce(view: RunView, action: Action): RunView {
       if (effect.effect === "run_tool") {
         return { ...view, steps: [...view.steps, { call: effect.call, state: "running" }] };
       }
+      if (effect.effect === "hold") return { ...view, held: true };
+      if (effect.effect === "release") return { ...view, held: false };
       if (effect.effect === "report_denied") {
         return { ...view, denied: [...view.denied, { call: effect.call, reason: effect.reason }] };
       }

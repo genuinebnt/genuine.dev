@@ -80,7 +80,7 @@ async function seedAssistant(page, { open, waiting = true, extraWaiting = [] }) 
     route.fulfill({ json: { features: [{ feature: "agent", on: true }], monthly_cap_cents: 1000, selection_only: false, guest_per_ip_per_hour: 5, journal_keep_days: 30, setting_changes_per_day: 5, settings_without_card: false } }));
   await page.route("**/api/admin/agent/jobs", (route) =>
     route.fulfill({ json: {
-      running: [{ run: "r1", thread: "t1", title: "Check all links", note: "3 broken so far, in 2 posts.", done: 142, total: 310, steps: 4 }],
+      running: [{ run: "r1", thread: "t1", title: "Check all links", note: "3 broken so far, in 2 posts.", done: 142, total: 310, steps: 4, paused: false }],
       needs_you: [...extraWaiting, ...(!waiting ? [] : [
         { run: "r2", call: "c2", tool: "memory.remember", args: { text: "Summary for \"Reclaiming memory\"" }, asked_at: ago(3), thread: "t2" },
         { run: "r3", call: "c3", tool: "memory.remember", args: { text: "Related posts for 3 drafts" }, asked_at: ago(4), thread: "t3" },
@@ -253,7 +253,7 @@ export const TILES = [
     boardStage: ".mx2-tray",
     viewport: { width: 1440, height: 900 },
     app: { route: "/admin", auth: true, setup: (page) => seedAssistant(page, { open: "tray" }), root: "[data-tile=jobs-tray]" },
-    // Known difference, to build: the board's running job has a Pause button; the runtime has no pause yet (Stop only).
+    // The running job draws [Pause][Stop] as the board does (ADR-132).
     text: "ignore", // the job titles come from the owner's runs; the figures and layout are what the tile is about
     tolerancePx: 3,
     maxPixelRatio: 0.1,

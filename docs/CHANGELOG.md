@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Pause and Resume for agent runs (lane E, ADR-132, wire contract 0.6.0)
+- `agent-core`: `RunState::Paused`, `Event::Pause`/`Resume`, `Effect::Hold`/`Release`. Pause takes hold at the next boundary: work in flight finishes and is taken, nothing new starts until Resume, and the held effects are released in order. Cancel, a budget refusal or an ended run closes the pause. Paused time is left out of the wall-clock limit (`Run::elapsed`). 8 state-machine tests including a property-test invariant (`held` and `paused_at` exist only while Paused).
+- `agent-runtime`: `Inbound::Pause`/`Resume`; a Pause that arrives behind an in-flight model answer is applied before it; a paused run never times out. `Hub` frames carry Hold/Release and `LiveRun.paused`. Tests with a slow model: no tool starts while paused, then the run carries on.
+- API: `POST /api/admin/agent/runs/{id}/pause` and `/resume`; the jobs snapshot has `paused` on a running job.
+- Frontend: the jobs tray shows Pause (Resume when paused) and Stop as board 16 draws them; the progress line and run card say "paused". `Frame::Finished` boxes its run (clippy `large_enum_variant`).
+
 ## 2026-12-20 — Refresh lane F, part 4: Settings shared parts (board 27, M219–M225, M232) and every page moved onto them
 - `SettingField` (M219): label with changed dot and anchor, help, control, Reset, error; replaces the hand-built `k-fld` / `set-row` rows on all 15 Settings pages.
 - One save bar (M223): `useSettingsDraft` joins each page's draft to `SettingsDraftProvider` (`app/admin/settings/layout.tsx`); the frame shows "2 changes · Discard · Save ⌘S" and guards leaving. `SaveState` and the per-panel save pills are gone.
@@ -57,7 +63,7 @@ code changes both go here so the history is complete.
 - Jobs tray (`JobsTray`, `GET /api/admin/agent/jobs`): running rows with a progress bar, the tool's last note and Stop; rows waiting for you with Review (opens that conversation in the panel); what finished in the last day. Polled every 3 s while something runs or the tray is open, 30 s otherwise (`lib/agent/jobsStore.ts`).
 - Run card (`RunCard`): "Run N", its state, tokens, Stop while it streams, and one row per tool step with its time. For the times the wire gains a `tool_done` frame (`agent-wire` contract 0.5.0, `ChunkSink::tool_done`); `Hub::live()` lists the running runs with their steps and last progress note.
 - Proposal card (`ProposalCard`) follows board 16 (Accept, Reject, Try again; hovering Accept says exactly what it does). "Looking at" chip names the page (`lib/agent/looking.ts`) and is sent with the message.
-- Tile specs M99 (panel) and M100 (tray) in `frontend/parity/refresh/specs.mjs`. Known differences: no Pause button (the runtime has no pause), the board's "verified" tag (nothing verifies a proposal yet), "Library · 1 selected" (the Library does not report a selection yet), lane 0's `AgentMark` for the plain ✦.
+- Tile specs M99 (panel) and M100 (tray) in `frontend/parity/refresh/specs.mjs`. Known differences: no Pause button (now built, see the Pause entry above), the board's "verified" tag (nothing verifies a proposal yet), "Library · 1 selected" (the Library does not report a selection yet), lane 0's `AgentMark` for the plain ✦.
 ## 2026-12-20 — Reader motion: copy check, heading sweep, anchors (plan M70, M71, M166)
 - Copy buttons (code blocks, heading "#", end bar) turn into a check that draws itself and change back after 1.2 s (`lib/copyCheck.ts`, `.k-chk`); it sits still under Reduce motion.
 - The heading you land on from Contents gets an accent underline that sweeps across its text and fades (`:target`, M70). The heading "#" slides in on hover (M166).

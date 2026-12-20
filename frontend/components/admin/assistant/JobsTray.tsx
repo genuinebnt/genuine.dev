@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type CSSProperties } from "react";
-import { cancelRun } from "../../../lib/agent/client";
+import { cancelRun, pauseRun, resumeRun } from "../../../lib/agent/client";
 import { openAssistant } from "../../../lib/agent/dock";
 import { headline, progressText, share, type Jobs, type NeedsYouJob, type RecentJob, type RunningJob } from "../../../lib/agent/jobs";
 import { refreshJobs } from "../../../lib/agent/jobsStore";
@@ -18,7 +18,7 @@ const ENDINGS: Record<RecentJob["ending"], { word: string; color: string }> = {
 function Running({ job }: { job: RunningJob }) {
   const done = share(job);
   return (
-    <div className="ag-job" style={{ "--c": "var(--fnc)" } as CSSProperties}>
+    <div className="ag-job" style={{ "--c": job.paused ? "var(--warn)" : "var(--fnc)" } as CSSProperties}>
       <div className="t">
         <span className="ag-dot" />
         {job.title}
@@ -27,6 +27,14 @@ function Running({ job }: { job: RunningJob }) {
       <div className={done === null ? "p ind" : "p"} style={done === null ? undefined : ({ "--w": done } as CSSProperties)} role="progressbar" aria-label={job.title} aria-valuenow={done === null ? undefined : Math.round(done * 100)} aria-valuemin={0} aria-valuemax={100} />
       {job.note && <div className="s">{job.note}</div>}
       <div className="a k-ai-acts">
+        <button
+          type="button"
+          onClick={() => {
+            void (job.paused ? resumeRun(job.run) : pauseRun(job.run)).finally(refreshJobs);
+          }}
+        >
+          {job.paused ? "Resume" : "Pause"}
+        </button>
         <button
           type="button"
           onClick={() => {

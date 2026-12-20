@@ -107,6 +107,12 @@ async function post(run: string, action: string, body: unknown): Promise<void> {
 /** The owner pressed Stop. */
 export const cancelRun = (run: string) => post(run, "cancel", {});
 
+/** The owner pressed Pause: what is running finishes, nothing new starts. */
+export const pauseRun = (run: string) => post(run, "pause", {});
+
+/** The owner pressed Resume on a paused run. */
+export const resumeRun = (run: string) => post(run, "resume", {});
+
 /** The owner allowed or refused a call. */
 export const decideCall = (run: string, call: string, approve: boolean) => post(run, "decision", { call, approve });
 

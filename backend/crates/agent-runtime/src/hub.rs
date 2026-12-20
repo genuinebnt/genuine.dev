@@ -133,6 +133,8 @@ pub struct LiveRun {
     pub steps: usize,
     /// True while a call waits for an answer from the owner or from the browser.
     pub waiting: bool,
+    /// True while the owner has paused it.
+    pub paused: bool,
     /// The latest thing a running tool said, if any.
     pub said: Option<Said>,
 }
@@ -209,10 +211,26 @@ impl Hub {
                     }),
                     _ => None,
                 });
+                // The last Hold or Release the run said is whether it is paused now.
+                let paused = feed
+                    .frames
+                    .iter()
+                    .rev()
+                    .find_map(|frame| match frame {
+                        Frame::Effect {
+                            effect: Effect::Hold,
+                        } => Some(true),
+                        Frame::Effect {
+                            effect: Effect::Release,
+                        } => Some(false),
+                        _ => None,
+                    })
+                    .unwrap_or(false);
                 LiveRun {
                     run: *run,
                     steps,
                     waiting: !feed.waiting.is_empty(),
+                    paused,
                     said,
                 }
             })
@@ -374,7 +392,9 @@ impl Hub {
                 None => runtime.resume(id, &config, &mut inbox, &mut sink).await,
             };
             let last = match driven {
-                Ok(finished) => Frame::Finished { run: finished.run },
+                Ok(finished) => Frame::Finished {
+                    run: Box::new(finished.run),
+                },
                 Err(error) => {
                     // The cause may name internals: the owner gets a sentence, the host's hook gets the rest.
                     on_fault(&error);
@@ -476,6 +496,8 @@ impl ChunkSink for FrameSink {
                 | Effect::RequestOwner { .. }
                 | Effect::ReportDenied { .. }
                 | Effect::Suspend
+                | Effect::Hold
+                | Effect::Release
         ) {
             self.shared.push(Frame::Effect {
                 effect: effect.clone(),
