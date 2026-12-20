@@ -49,7 +49,7 @@ import LibraryTable from "./LibraryTable";
 import LibraryKanban from "./LibraryKanban";
 import LibraryAside from "./LibraryAside";
 import LibrarySuggestion from "./LibrarySuggestion";
-import { LibraryChips, PhoneRows, WeekCard } from "./LibraryPhone";
+import { LibraryChips, LibrarySearch, PhoneRows, WeekCard } from "./LibraryPhone";
 import { useMediaQuery } from "../../../lib/phone";
 
 /** Where the page stacks its columns (the reading kit's 900 px): the Collections rail would otherwise be a 60%-tall box that traps scrolling. */
@@ -229,6 +229,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     return (
       <div className="ly-page lb-phone">
         <LibraryChips items={items} collection={collection} status={status} onStatus={setStatus} />
+        <LibrarySearch query={query} onQuery={setQuery} suggestions={suggestions} />
         <WeekCard rows={rows} now={now} />
         <LibrarySuggestion />
         {error && <p className="lb-err" role="alert">{error}</p>}

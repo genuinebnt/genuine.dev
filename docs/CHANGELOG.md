@@ -4,6 +4,8 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Library on phone gets a search field (owner R40, board 13)
+- Board 13 now draws a 44px search field with typeahead under the chip row (`.mx13-search`), and the phone Library builds it (`LibrarySearch`, the same `Typeahead` and recent searches as the desktop bar). The label is the touch target; the input keeps the board's 24px. Tile spec M52c.
 ## 2026-12-20 — Refresh lane F, part 1: Library suggestion card (board 23) and Library on phone (board 13)
 - Suggestion card (M141): the violet band, the second box and the "refresh" pill are gone. One card: "✦ Suggestion · GAP", "1 of 3", a 32px ↻ `IconButton` ("Show another suggestion"), the text fades out and in at the same height, "Start a draft" (green) and "Not now". ↻ walks through the cached suggestions without a new billed call; "Not now" drops one for the session; at the end the card says "That's all for now". `LibraryBrief` became `LibrarySuggestion`.
 - Library at 900px and narrower (M52): a chip row (All, Drafts, Scheduled, then the collections with counts), a "This week" card (published since Monday with their reads, drafts in progress) and one list of rows (title, figure, status label and detail). The 60%-tall Collections rail (a scroll trap), the heading and the four tiles are not drawn there. Series and Wiki keep their own views under the same chips. Search, sort, saved views and bulk actions stay on the desktop layout; board 13 draws none of them on a phone.

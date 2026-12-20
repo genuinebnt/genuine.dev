@@ -13,6 +13,8 @@ import {
   type StatusFilter,
 } from "../../../lib/library";
 import type { AdminItem } from "../../../lib/admin/types";
+import { Typeahead } from "../../ui/Typeahead";
+import type { Suggestion } from "../../../lib/search/suggest";
 
 /**
  * The Library's phone layout (docs/redesign `Refresh13`, M52): one chip row, the "This week" card, then the rows.
@@ -59,6 +61,19 @@ export function LibraryChips({
         </Link>
       ))}
     </nav>
+  );
+}
+
+/** The search field under the chip row (owner R40): the same typeahead as the desktop bar, at the phone's 16px. */
+export function LibrarySearch({ query, onQuery, suggestions }: { query: string; onQuery: (query: string) => void; suggestions: Suggestion[] }) {
+  return (
+    <label className="lb-search" data-tile="library-search">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.5" />
+        <path d="M10.5 10.5 14 14" />
+      </svg>
+      <Typeahead value={query} onChange={onQuery} items={suggestions} recentScope="library" placeholder="Title, slug, topic or tag…" aria-label="Search the library" />
+    </label>
   );
 }
 

@@ -92,4 +92,16 @@ export const TILES = [
     tolerancePx: 6,
     maxPixelRatio: 0.3,
   },
+  {
+    id: "M52c",
+    name: "Library on phone: search field",
+    board: "Refresh13-Library-phone",
+    boardStage: ".mx13-search",
+    viewport: { width: 390, height: 844 },
+    app: { route: "/admin", auth: true, root: "[data-tile=library-search]" },
+    text: "ignore", // the board draws the placeholder as text; the app's is an input
+    ignoreExtra: true,
+    tolerancePx: 4,
+    maxPixelRatio: 0.1,
+  },
 ];
