@@ -8,6 +8,7 @@
 .ax-ok {
   display: flex; gap: 6px; flex-wrap: wrap;
   span { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; }
+  span { transition: color 0.5s var(--ease), background 0.5s var(--ease); }
   .ok { color: var(--grn); background: color-mix(in oklab, var(--grn) 14%, transparent); }
   .off { color: var(--dim); background: color-mix(in oklab, var(--dim) 14%, transparent); }
   .bad { color: var(--bad); background: color-mix(in oklab, var(--bad) 14%, transparent); }
@@ -16,9 +17,11 @@
 // ── KPI strip ───────────────────────────────────────────────────────────────
 .ax-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .ax-kpi {
-  display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel); min-width: 0;
+  position: relative; display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel); min-width: 0;
   em { font: 600 var(--fs-lab) var(--mono); font-style: normal; letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim); }
-  strong { font: 700 22px var(--mono); }
+  strong { font: 700 22px var(--mono); transition: color 0.5s var(--ease); }
+  &[data-level="warn"] strong { color: var(--warn); }
+  &[data-level="bad"] strong { color: var(--bad); }
   small { font-size: 12px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 .ax-spark { width: 100%; height: 28px; display: block; }
@@ -44,7 +47,9 @@
     fill: none; stroke: var(--acc); stroke-width: 2.2; vector-effect: non-scaling-stroke; stroke-linejoin: round;
     stroke-dasharray: 2000; stroke-dashoffset: 2000; animation: ax-draw 1.4s var(--ease) 0.2s forwards;
   }
-  .p { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+  .p { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; animation: ax-fade 0.6s var(--ease) both; }
+  // M244: the crosshair, point and tooltip glide between steps instead of jumping.
+  .vline, .pt, .tip { transition: left 0.14s var(--ease), top 0.14s var(--ease); }
   .pt {
     position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 4px var(--acc-bg);
     transform: translate(-50%, -50%); pointer-events: none;
@@ -115,44 +120,66 @@ button.ax-tr { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; b
 }
 .ax-disk {
   height: 8px; border-radius: 4px; background: var(--line2); overflow: hidden;
-  i { display: block; height: 100%; background: var(--acc); border-radius: 4px; transform-origin: left; animation: an-grow 0.9s var(--ease) both; transition: width 0.6s var(--ease); }
+  i { display: block; height: 100%; background: var(--grn); border-radius: 4px; transform-origin: left; animation: an-grow 0.9s var(--ease) both; transition: width 0.6s var(--ease), background 0.5s var(--ease); }
+  &[data-level="warn"] i { background: var(--warn); }
+  &[data-level="bad"] i { background: var(--bad); }
+  position: relative;
 }
+// M241: the dot beats once for each message the socket delivers, and goes grey while it reconnects.
 .ax-live {
   display: inline-flex; align-items: center; gap: 6px; color: var(--dim); font: 500 11px var(--mono); text-transform: none; letter-spacing: 0;
-  i { width: 7px; height: 7px; border-radius: 50%; background: var(--grn); animation: ax-pulse 2s infinite; }
+  i { width: 7px; height: 7px; border-radius: 50%; background: var(--grn); transition: background 0.3s var(--ease); &.beat { animation: ax-beat 0.9s var(--ease); } }
+  &.connecting i, &.offline i { background: var(--dim); }
 }
-.ax-live {
-  &.idle i, &.connecting i { background: var(--dim); animation: none; }
-  &.offline i { background: var(--bad); animation: none; }
-}
-// Last half hour of views; the path morphs when the window moves.
+@keyframes ax-beat { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--grn) 70%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
+// Last half hour of views as bars (M237); each new minute slides in from the right.
 .ax-pulse {
-  display: grid; gap: 4px; margin-bottom: 8px;
-  svg { display: block; width: 100%; height: 28px; }
-  path { fill: none; stroke: var(--grn); stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; transition: d 0.6s var(--ease); }
+  display: grid; gap: 4px; margin-bottom: 8px; overflow: hidden;
   small { font: 500 11px var(--mono); color: var(--dim); }
 }
+.ax-pbars {
+  display: flex; align-items: flex-end; gap: 2px; height: 28px;
+  i { flex: 1; min-width: 1px; border-radius: 2px 2px 0 0; background: color-mix(in oklab, var(--acc) 65%, var(--line2)); transform-origin: bottom; transition: height 0.6s var(--ease); }
+  i:last-child { background: var(--acc); }
+}
 .ax-feed {
-  margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line2);
+  margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line2); overflow: hidden;
+  // M236: a new entry slides in from above while the older ones move down (`useFlip`).
   div { animation: ax-feed-in 0.4s var(--ease); }
   span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   small { color: var(--dim); }
   .read em { color: var(--fnc); }
   .subscribed em { color: var(--vio); }
 }
-@keyframes ax-feed-in { from { opacity: 0; transform: translateY(-4px); } }
-@keyframes ax-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--grn) 18%, transparent); } }
+@keyframes ax-feed-in { from { opacity: 0; transform: translateY(-30px); } }
+// A finished read gets a check that draws itself.
+.ax-tick { display: block; width: 12px; height: 12px; path { stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 14; animation: ax-tick 0.45s var(--ease) 0.15s both; } }
+@keyframes ax-tick { from { stroke-dashoffset: 14; } to { stroke-dashoffset: 0; } }
 .ax-log {
   display: grid; gap: 2px; font: 500 12px var(--mono);
   div { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 2px; }
   em { font-style: normal; color: var(--grn); }
+  // M240: a count that just changed pulses once.
+  em.bump { display: inline-block; animation: ax-count-bump 0.6s var(--ease); }
   em.e3 { color: var(--fnc); }
   em.e4 { color: var(--warn); }
   em.e5 { color: var(--bad); }
   span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mut); }
   small { color: var(--dim); }
 }
+@keyframes ax-count-bump { 40% { transform: scale(1.3); color: var(--grn); } }
 .ax-kv { font-size: 12.5px; }
+
+// M238: a figure rolls to its new value (the old one leaves above, the new one rises from below), and a rise shows "+3".
+.ax-roll { display: inline-block; height: 1.25em; line-height: 1.25em; overflow: hidden; vertical-align: bottom; }
+.ax-roll-step { display: block; animation: ax-roll 0.5s var(--ease) both; > span { display: block; height: 1.25em; } }
+@keyframes ax-roll { from { transform: translateY(0); } to { transform: translateY(-1.25em); } }
+.ax-plus { margin-inline-start: 6px; font: 600 11px var(--mono); color: var(--grn); animation: ax-plus 2.2s var(--ease) both; }
+@keyframes ax-plus { 0% { opacity: 0; transform: translateY(4px); } 12%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+
+// M242: a gauge eases to its value, changes colour with a cross-fade, and the row flashes once when it gets worse.
+.ax-flash { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: ax-flash 1.4s var(--ease) both; }
+@keyframes ax-flash { 0% { background: color-mix(in oklab, var(--bad) 22%, transparent); } 100% { background: transparent; } }
 
 // ── Readers: how far people read, and when ──────────────────────────────────
 .an-funnel {
@@ -167,7 +194,11 @@ button.ax-tr { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; b
 .an-heat {
   display: grid; grid-template-columns: 28px repeat(24, minmax(0, 1fr)); gap: 3px; font: 500 9.5px var(--mono); color: var(--dim);
   i { aspect-ratio: 1.4; border-radius: 3px; background: color-mix(in oklab, var(--acc) calc(var(--o, 0) * 1%), var(--line2)); }
+  // M243: this hour is outlined, and a view arriving brightens its cell.
+  i.now { outline: 2px solid var(--fg); outline-offset: 1px; }
+  i.hit { animation: ax-heat-hit 1.2s var(--ease); }
 }
+@keyframes ax-heat-hit { from { background: var(--acc); } }
 .an-heat-rows { display: grid; gap: 3px; }
 @keyframes an-grow { from { transform: scaleX(0); } }
 @keyframes ax-rise { from { transform: scaleY(0); } }
@@ -183,8 +214,10 @@ button.ax-tr { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; b
 }
 @media (prefers-reduced-motion: reduce) {
   .ax-ch .l { animation: none; stroke-dashoffset: 0; }
-  .an-funnel u, .ax-live i, .ax-feed div { animation: none; }
-  .ax-pulse path { transition: none; }
+  .an-funnel u, .ax-live i, .ax-feed div, .ax-roll-step, .ax-plus, .ax-flash, .ax-tick path, em.bump, i.hit { animation: none; }
+  .ax-roll-step { transform: translateY(-1.25em); }
+  .ax-plus, .ax-flash { display: none; }
+  .ax-pbars i, .ax-ch :is(.vline, .pt, .tip) { transition: none; }
 }
 
 // "Ask your analytics": the question is typed straight into the card.

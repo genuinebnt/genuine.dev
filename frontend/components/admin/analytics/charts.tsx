@@ -2,35 +2,54 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { areaPath, linePath, peak } from "../../../lib/admin/analytics";
+import { gaugeLevel, type GaugeLevel } from "../../../lib/admin/liveMotion";
+import { useCrossings, useHeldWhileHovered, useTweenedSeries } from "./liveHooks";
 
-/** A KPI tile: label, figure, a sparkline of the period, and a note under it. */
+/**
+ * A KPI tile: label, figure, a sparkline of the period, and a note under it. The sparkline eases to each new
+ * shape (M239), the figure stays still while the pointer is on the tile (M245), and a `level` colours the
+ * figure and flashes the tile once when it gets worse (M242).
+ */
 export function Kpi({
   label,
   value,
   spark,
   color,
   note,
+  level,
 }: {
   label: string;
   value: ReactNode;
   spark: number[];
   color: string;
   note: string;
+  level?: GaugeLevel;
 }) {
+  const { shown, handlers } = useHeldWhileHovered({ value, note });
+  const recent = spark.slice(-30);
+  const drawn = useTweenedSeries(recent);
+  const crossings = useCrossings(level);
   return (
-    <div className="ax-kpi">
+    <div className="ax-kpi" data-level={level} {...handlers}>
+      {crossings > 0 && <span key={crossings} className="ax-flash" aria-hidden="true" />}
       <em>{label}</em>
-      <strong>{value}</strong>
+      <strong>{shown.value}</strong>
       <svg className="ax-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">
-        <path
-          d={linePath(spark.slice(-30), 100, 28, peak(spark.slice(-30)))}
-          fill="none"
-          style={{ stroke: color }}
-          strokeWidth="1.6"
-          vectorEffect="non-scaling-stroke"
-        />
+        <path d={linePath(drawn, 100, 28, peak(drawn))} fill="none" style={{ stroke: color }} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
       </svg>
-      <small>{note}</small>
+      <small>{shown.note}</small>
+    </div>
+  );
+}
+
+/** A bar gauge (M242): it eases to its value, changes colour at the warning and the limit, and flashes once when it gets worse. */
+export function Gauge({ percent }: { percent: number }) {
+  const level = gaugeLevel(percent);
+  const crossings = useCrossings(level);
+  return (
+    <div className="ax-disk" data-level={level} role="img" aria-label={`${percent}% used`}>
+      {crossings > 0 && <span key={crossings} className="ax-flash" aria-hidden="true" />}
+      <i style={{ width: `${percent}%` }} />
     </div>
   );
 }
@@ -61,10 +80,13 @@ export interface ChartPoint {
  * Visitors per step: this period as an area, the previous one dashed. The point
  * and tooltip follow the pointer and rest on the busiest step otherwise.
  */
-export function VisitorsChart({ points }: { points: ChartPoint[] }) {
+export function VisitorsChart({ points: latest }: { points: ChartPoint[] }) {
   const [hovered, setHovered] = useState<number | null>(null);
-  const values = points.map((p) => p.value);
-  const previous = points.map((p) => p.previous);
+  // Nothing under the pointer moves until it leaves (M245); the chart then eases to the newest figures.
+  const { shown: points, handlers } = useHeldWhileHovered(latest);
+  const values = useTweenedSeries(points.map((p) => p.value));
+  const tweenedPrevious = useTweenedSeries(points.map((p) => p.previous ?? 0));
+  const previous = tweenedPrevious.map((v, i) => (points[i]?.previous === null ? null : v));
   const max = peak([...values, ...previous]) * 1.1;
   const busiest = values.indexOf(Math.max(...values));
   const shown = hovered ?? busiest;
@@ -80,7 +102,15 @@ export function VisitorsChart({ points }: { points: ChartPoint[] }) {
   }
 
   return (
-    <div className="ax-ch" onPointerMove={onMove} onPointerLeave={() => setHovered(null)}>
+    <div
+      className="ax-ch"
+      onPointerMove={onMove}
+      onPointerEnter={handlers.onPointerEnter}
+      onPointerLeave={(event) => {
+        setHovered(null);
+        handlers.onPointerLeave(event);
+      }}
+    >
       <svg viewBox="0 0 800 200" preserveAspectRatio="none" aria-label="Visitors per day">
         <defs>
           <linearGradient id="ax-area" x1="0" y1="0" x2="0" y2="1">
@@ -91,7 +121,7 @@ export function VisitorsChart({ points }: { points: ChartPoint[] }) {
         <line className="g" x1="0" y1="50" x2="800" y2="50" />
         <line className="g" x1="0" y1="100" x2="800" y2="100" />
         <line className="g" x1="0" y1="150" x2="800" y2="150" />
-        {hasPrevious && <path className="p" d={linePath(previous, 800, 200, max)} />}
+        {hasPrevious && <path key="previous" className="p" d={linePath(previous, 800, 200, max)} />}
         <path className="a" d={areaPath(values, 800, 200, max)} />
         <path className="l" d={linePath(values, 800, 200, max)} />
       </svg>
@@ -117,7 +147,7 @@ export function VisitorsChart({ points }: { points: ChartPoint[] }) {
   );
 }
 
-/** A line chart for the Server view; `fill` shades under the first series. */
+/** A line chart for the Server view; `fill` shades under the first series. Each line eases to its new shape (M239). */
 export function LineChart({
   label,
   series,
@@ -133,18 +163,26 @@ export function LineChart({
     <div className="ax-ln">
       <svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-label={label}>
         {budget !== undefined && <line x1="0" y1={100 - (budget / max) * 96} x2="300" y2={100 - (budget / max) * 96} />}
-        {series.map((s, i) => {
-          const line = linePath(s.values, 300, 100, max);
-          return (
-            <g key={i}>
-              {s.fill && line && (
-                <path className="f" d={`${line} L300 100 L0 100 Z`} style={{ fill: s.color }} />
-              )}
-              <path d={line} style={{ stroke: s.color }} />
-            </g>
-          );
-        })}
+        {series.map((s, i) => (
+          <TweenedLine key={i} values={s.values} color={s.color} fill={s.fill} max={max} />
+        ))}
       </svg>
     </div>
+  );
+}
+
+function TweenedLine({ values, color, fill, max }: { values: (number | null)[]; color: string; fill?: boolean; max: number }) {
+  const eased = useTweenedSeries(values.map((v) => v ?? 0));
+  const line = linePath(
+    eased.map((v, i) => (values[i] === null ? null : v)),
+    300,
+    100,
+    max,
+  );
+  return (
+    <g>
+      {fill && line && <path className="f" d={`${line} L300 100 L0 100 Z`} style={{ fill: color }} />}
+      <path d={line} style={{ stroke: color }} />
+    </g>
   );
 }
