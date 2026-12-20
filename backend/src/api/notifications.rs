@@ -107,6 +107,25 @@ pub async fn mark_read_handler(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// Puts the listed notifications back to unread. The assistant's Undo of marking them read calls this; the page has no
+/// button for it.
+pub async fn mark_unread_handler(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(hub): State<NotificationHub>,
+    Json(req): Json<MarkReadReq>,
+) -> Result<StatusCode, ApiError> {
+    let ids: Vec<Uuid> = req
+        .ids
+        .iter()
+        .filter_map(|id| Uuid::parse_str(id).ok())
+        .collect();
+    let repo = PgNotificationRepository::new(pool);
+    repo.mark_unread(&ids).await?;
+    emit_refresh(&repo, &hub).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 pub async fn mark_all_read_handler(
     _user: AuthUser,
     State(pool): State<PgPool>,

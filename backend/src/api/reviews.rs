@@ -183,6 +183,19 @@ pub async fn reply(
     Ok(Json(stored.into()))
 }
 
+/// Withdraws one of the owner's replies, which the assistant's Undo does; a reviewer's own comment is refused.
+pub async fn withdraw_reply(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    if PgReviewLinks::new(pool).delete_owner_reply(id).await? {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
+}
+
 #[derive(Deserialize)]
 pub struct Resolve {
     resolved: bool,

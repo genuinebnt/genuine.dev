@@ -10,9 +10,10 @@ use agent_ports::ToolError;
 use super::admin_pack::AdminDispatch;
 use super::journal::{self, Entry};
 use super::{
-    docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack, media_pack,
-    moderation_pack, notes_pack, operations_pack, redirects_pack, removals_pack, resolve_pack,
-    reviews_pack, sample_pack, series_pack, settings_pack, social_pack, tags_pack, views_pack,
+    calendar_pack, docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack,
+    media_pack, moderation_pack, notes_pack, notifications_pack, operations_pack, redirects_pack,
+    removals_pack, reply_pack, resolve_pack, reviews_pack, sample_pack, series_pack, settings_pack,
+    social_pack, tags_pack, views_pack,
 };
 
 /// How taking a change back ended.
@@ -69,7 +70,11 @@ pub async fn undo(
         social_pack::SET => social_pack::reverse(dispatch, entry).await?,
         reviews_pack::CREATE_LINK => reviews_pack::reverse(dispatch, entry).await?,
         tags_pack::MERGE | tags_pack::REMOVE => tags_pack::reverse(dispatch, entry).await?,
-        lifecycle_pack::SET_STATUS => lifecycle_pack::reverse_status(dispatch, entry).await?,
+        lifecycle_pack::SET_STATUS | calendar_pack::MOVE => {
+            lifecycle_pack::reverse_status(dispatch, entry).await?
+        }
+        reply_pack::REPLY => reply_pack::reverse(dispatch, entry).await?,
+        notifications_pack::MARK_READ => notifications_pack::reverse(dispatch, entry).await?,
         lifecycle_pack::DELETE => lifecycle_pack::reverse_delete(dispatch, entry).await?,
         removals_pack::IDEAS => ideas_pack::reverse(dispatch, entry).await?,
         removals_pack::GLOSSARY => glossary_pack::reverse(dispatch, entry).await?,

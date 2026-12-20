@@ -2,7 +2,7 @@
   "format": "agent-domain/1.2",
   "domain": "reviews",
   "version": 1,
-  "description": "Open a private review link to a draft, when the owner allows it",
+  "description": "Open a private review link to a draft, close one, answer a reviewer or resolve their comment, when the owner allows it",
   "tools": [
     {
       "name": "reviews.create_link",
@@ -31,6 +31,18 @@
     {
       "name": "reviews.resolve_comment",
       "tier": "T2",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "reviews.reply",
+      "tier": "T3",
       "effect": "propose",
       "requires_owner": true,
       "audiences": [

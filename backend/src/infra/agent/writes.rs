@@ -53,19 +53,19 @@ pub(super) async fn journal_change(
     }
 }
 
-/// Refuses another change to a site setting once the assistant has made as many in the last day as the owner allows
+/// Refuses another preference change (a setting, the dictionary, a saved view, a scheduled time, a notification state) once the assistant has made as many in the last day as the owner allows
 /// (Settings → AI). Said before the Allow card is shown, so the owner is never asked about a change that will not be made.
 pub(super) async fn within_daily_limit(pool: &sqlx::PgPool) -> Result<(), ToolError> {
     let limit = crate::infra::ai_usage::load_features(pool)
         .await
         .setting_changes_per_day;
     let since = time::OffsetDateTime::now_utc() - time::Duration::days(1);
-    let made = super::journal::setting_changes_since(pool, since)
+    let made = super::journal::preference_changes_since(pool, since)
         .await
         .map_err(|error| failed(format!("the day's count could not be read: {error}")))?;
     if made >= i64::from(limit) {
         return Err(invalid(format!(
-            "the assistant has already made {made} setting changes in the last day, which is the limit in Settings > AI. Tell the owner and try again later"
+            "the assistant has already made {made} preference changes in the last day, which is the limit in Settings > AI. Tell the owner and try again later"
         )));
     }
     Ok(())
