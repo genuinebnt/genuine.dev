@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_READING_PREFS, parseReadingPrefs } from "./siteExtras";
+import { DEFAULT_READING_PREFS, codeLinesShown, codeWrapShown, parseReadingPrefs } from "./siteExtras";
 
 describe("parseReadingPrefs", () => {
   it("gives the defaults for nothing stored or an unreadable value", () => {
@@ -17,5 +17,23 @@ describe("parseReadingPrefs", () => {
 
   it("reads the old builds' width default, 'default', as the standard width", () => {
     expect(parseReadingPrefs(JSON.stringify({ proseWidth: "default" })).proseWidth).toBe("standard");
+  });
+});
+
+describe("code choices", () => {
+  it("follows the device when left on auto", () => {
+    expect(codeLinesShown("auto", true)).toBe(false);
+    expect(codeLinesShown("auto", false)).toBe(true);
+    expect(codeWrapShown("auto", true)).toBe(true);
+    expect(codeWrapShown("auto", false)).toBe(false);
+  });
+
+  it("lets the reader override the device", () => {
+    expect(codeLinesShown("on", true)).toBe(true);
+    expect(codeWrapShown("off", true)).toBe(false);
+  });
+
+  it("falls back to auto for a stored value it does not know", () => {
+    expect(parseReadingPrefs('{"codeLines":"sideways"}').codeLines).toBe("auto");
   });
 });
