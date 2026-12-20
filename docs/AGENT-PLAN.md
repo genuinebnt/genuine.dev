@@ -2646,7 +2646,7 @@ Rules kept: nothing is applied without Accept; published posts edit a working co
 
 ### 64.2 Checklist
 
-- [ ] Board: extend section 36 with code, image, table, directive, Markdown view and phone states, and the Suggest and Ask views (approved before building)
+- [ ] Board: extend section 36 with code, image, table, directive, Markdown view and phone states, and the Suggest and Ask views (approved before building) (drawn 2026-12-20 in `redesign/EditorAssist.dc.html`; section "select anything"; not ticked until the owner approves it)
 - [ ] S1 tooltip actions produce W1 diffs; `suggest.rs` path removed — partial, not ticked: `suggest.rs` is removed and a paragraph rewrite shows only the changed words with Accept, Reject, Tweak (2026-12-19, live on Gemini); several blocks, side by side and the out-of-date marker are not built
 - [ ] S2 three versions with pick, mix and Tweak
 - [ ] S3 Ask about this, answer only, in the panel
@@ -2684,7 +2684,7 @@ Asked on 2026-12-19 (owner, right after 64.1): "with built in ai tools in editor
 
 Checklist:
 
-- [ ] Board: a Tools tab in the right panel and a Tools submenu in the selection tooltip (approved before building)
+- [ ] Board: a Tools tab in the right panel and a Tools submenu in the selection tooltip (approved before building) (drawn 2026-12-20 in `redesign/EditorAssist.dc.html`; section "one list of tools"; not ticked until the owner approves it)
 - [ ] One tool registry read by the tooltip, `/ai`, the Tools tab and the action registry; old lists deleted
 - [ ] Clarity pass, Define this term, Consistency, Transition
 - [ ] Title and hook lab; TL;DR moved in
@@ -2727,14 +2727,14 @@ Asked on 2026-12-19 (owner): "detecting references and adding related or relevan
 
 ### 65.5 Checklist
 
-- [ ] Board: references section on Post and Editor (missing since ADR-112), with suggestion and citation states
-- [ ] R1 detection with table tests per pattern; R2 related references through budgeted search, fetched and title-checked; R3 passage links; R4 health
-- [ ] Board: style issues beside Harper's in the editor and in Checks
-- [ ] G1 to G5 style layer, local first, shared ignore list, code-aware, report in Checks
-- [ ] Board: Edit with AI on admin forms and lists
+- [ ] Board: references section on Post and Editor (missing since ADR-112), with suggestion and citation states (drawn 2026-12-20 in `redesign/EditorAssist.dc.html`; section "references"; not ticked until the owner approves it)
+- [ ] R1 detection with table tests per pattern; R2 related references through budgeted search, fetched and title-checked; R3 passage links; R4 health (partial 2026-12-20: R1's deterministic extraction is built and tested in `frontend/lib/referenceDetect.ts`; not yet wired to the References fold, R2 to R4 not started)
+- [ ] Board: style issues beside Harper's in the editor and in Checks (drawn 2026-12-20 in `redesign/EditorAssist.dc.html`; section "writing style"; not ticked until the owner approves it)
+- [ ] G1 to G5 style layer, local first, shared ignore list, code-aware, report in Checks (partial 2026-12-20: the local rules (padding words, claims with no number, long sentences, passive chains, repeated openings, spelled two ways) are built and tested in `frontend/lib/editor/styleChecks.ts`; not yet underlined in the editor or listed in Checks, and the model pass for the sentence-level fixes is not started)
+- [ ] Board: Edit with AI on admin forms and lists (drawn 2026-12-20 in `redesign/EditorAssist.dc.html`; section "Edit with AI"; not ticked until the owner approves it)
 - [ ] E1 field-level diffs on every admin form through §60 tools; E2 many at once
-- [ ] Board: Make it visual with side-by-side layouts
-- [ ] C1 conversion matrix in the catalogue, shape-only conversions without a model; C2 Make it visual; C3 visual pass; C4 meaning check; C5 split into a series
+- [ ] Board: Make it visual with side-by-side layouts (drawn 2026-12-20 in `redesign/EditorAssist.dc.html`; section "convert and make it visual"; not ticked until the owner approves it)
+- [ ] C1 conversion matrix in the catalogue, shape-only conversions without a model; C2 Make it visual; C3 visual pass; C4 meaning check; C5 split into a series (partial 2026-12-20: C1's matrix and the exact conversions among lists, stacks, matrices, grids, signals, icon-cards and timelines, and C4's meaning check, are built and tested in `frontend/lib/editor/convert.ts`; not yet in the editor, and the matrix is not yet in the directive catalogue)
 
 ## 66. A domain is one JSON contract, and every seam can be swapped (2026-12-19)
 

@@ -9,6 +9,13 @@ code changes both go here so the history is complete.
 - **Fix:** `browserslist` in `frontend/package.json` = Next's defaults plus `ios_saf 16.4`, so the build keeps the prefixes iOS needs.
 - **Why it kept coming back:** the smoke check read the computed style in Chromium, which supports the unprefixed property and accepted an empty value, so it could not fail. It now reads the shipped stylesheets and fails unless `-webkit-text-size-adjust: 100%` is in them.
 
+## 2026-12-20 — Editor assistant tools: board, and the logic under references, style and convert
+- Board `redesign/EditorAssist.dc.html` (AGENT-PLAN §64 and §65): one tool registry (Tools tab, tooltip submenu, a result as a diff), select anything (code, image, table, directive, Markdown view, phone, Suggest, Ask about this), references (find in draft, suggest from the web, citation mark, health), writing style beside Harper's, Edit with AI on admin forms and lists, convert and make it visual. Why: no screen is built without a board section, and none of these had one. Awaiting the owner's approval before any screen is built from it.
+- `frontend/lib/editor/convert.ts`: the conversion matrix (C1) with exact conversions among lists, stacks, matrix, grid, signals, icon-cards and timelines (they need no model), and the meaning check (C4) that lists dropped and added statements. Why: most "make it more visual" requests are a change of shape, which should be instant and provably lossless.
+- `frontend/lib/referenceDetect.ts` (R1): finds links, DOIs, arXiv ids, RFC numbers and the crates and npm packages that code blocks import, skips code and images, and skips what the post already lists under any spelling of the address.
+- `frontend/lib/editor/styleChecks.ts` (G1 to G4): the local style rules, answering in the same text offsets as Harper so one mapping serves both.
+- None of the three is reachable from the editor yet; each is wired when its board section is approved.
+
 ## 2026-12-20 — CI: a test that hung master's backend job now waits for the owner's card
 - Why: master's `cargo test --workspace` ran for 40+ minutes on every push (about 4 of 5 runs, also locally): `a_tool_that_asks_only_when_tainted_runs_at_once_until_the_run_has_read_outside_text` queued the owner's answer for call `c2` before `c2` existed, so the run dropped it and then waited for it forever.
 - The test now releases the answer only once the run has asked the owner (`OwnerAnswersWhenAsked`, `AskedSink`), as a person tapping Allow on a visible card would. No product code changed.
