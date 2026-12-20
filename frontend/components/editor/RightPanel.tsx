@@ -156,7 +156,7 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
 }
 
 /** The right panel: Block, Document, Checks, AI and Tools, one at a time (Editor board, right pane). */
-export function RightPanel({ session, width, onResize, onResizing, onCheckAction }: { session: EditorSession; width: number; onResize: (side: "left" | "right", width: number | null, final?: boolean) => void; onResizing: (on: boolean) => void; onCheckAction: (check: Check) => void }) {
+export function RightPanel({ session, width, onResize, onResizing, onCheckAction, onPublish }: { session: EditorSession; width: number; onResize: (side: "left" | "right", width: number | null, final?: boolean) => void; onResizing: (on: boolean) => void; onCheckAction: (check: Check) => void; onPublish: () => void }) {
   const { layout, dispatchLayout, checks } = session;
   const problems = checks.length;
   return (
@@ -191,7 +191,7 @@ export function RightPanel({ session, width, onResize, onResizing, onCheckAction
           {layout.right === "block" && <BlockTab session={session} />}
           {layout.right === "document" && <DocumentTab session={session} />}
           {layout.right === "checks" && <ChecksTab session={session} onAction={onCheckAction} />}
-          {layout.right === "ai" && <AiTab session={session} />}
+          {layout.right === "ai" && <AiTab session={session} onAction={onCheckAction} onPublish={onPublish} />}
           {layout.right === "tools" && <ToolsTab session={session} />}
         </div>
       </div>

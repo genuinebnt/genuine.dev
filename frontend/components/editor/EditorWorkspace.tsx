@@ -319,7 +319,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
             <MarkdownView session={session} jumpLine={jumpLine} onJumped={() => setJumpLine(null)} onWhere={setMarkdownWhere} />
           )}
         </section>
-        <RightPanel session={session} width={widths.right} onResize={resizePanel} onResizing={setResizing} onCheckAction={onCheckAction} />
+        <RightPanel session={session} width={widths.right} onResize={resizePanel} onResizing={setResizing} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />
       </div>
       <StatusBar session={session} where={where} revisions={revisions?.length ?? 0} onShortcuts={() => setOverlay({ kind: "shortcuts" })} />
       {visual && !preview && (

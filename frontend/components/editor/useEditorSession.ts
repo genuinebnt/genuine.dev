@@ -548,9 +548,11 @@ export function useEditorSession(initial: EditDoc) {
             slugTaken,
             rendered,
             linkStates,
+            linkable: docs.filter((doc) => doc.status === "published").map((doc) => ({ slug: doc.slug, title: doc.title })),
+            ownSlug: initial.slug,
           })
         : [],
-    [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates],
+    [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug],
   );
 
   // Ask the server about outbound links a moment after the render settles, only the ones not

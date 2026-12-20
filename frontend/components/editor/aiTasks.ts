@@ -2,6 +2,7 @@
 
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import type { CheckAction, EditableField } from "../../lib/editor/checks";
+import { slugFrom } from "../../lib/editor/metadata";
 import { blockAtLine } from "../../lib/editor/blockLines";
 import { MAX_REWRITE_BLOCKS, rewriteTargets, type RewriteTarget } from "../../lib/editor/rewriteTargets";
 import { createRewrite, type Rewrite } from "./extensions/aiSuggestion";
@@ -20,6 +21,15 @@ export async function draftSummary(session: EditorSession): Promise<string> {
     session.fields.title || session.markdown().slice(0, 400),
   );
   return unquote(answer);
+}
+
+/** A short address for the draft, from its title and summary, in the alphabet slugs use. */
+export async function draftSlug(session: EditorSession): Promise<string> {
+  const answer = await session.ask(
+    "Write a URL slug for this document: three to six lowercase words from its title, joined by hyphens, no filler words like 'a' or 'the'. Answer with the slug only.",
+    `${session.fields.title}\n${session.fields.summary}`.trim() || session.markdown().slice(0, 400),
+  );
+  return slugFrom(unquote(answer));
 }
 
 /** Alt text for the image at `pos`, from its file name and the paragraphs around it. */
@@ -88,6 +98,17 @@ export function runCheckAction(
         .createStub(action.target)
         .then(() => session.notify({ icon: "+", tone: "var(--grn)", text: `Created a draft for ⟦${action.target}⟧`, detail: "the link resolves now" }))
         .catch(() => session.notify({ icon: "!", tone: "var(--bad)", text: `Couldn't create ⟦${action.target}⟧` }));
+      return;
+    case "linkMention": {
+      const { editor } = session;
+      const wikilink = editor?.schema.marks.wikilink;
+      // The check was made against an earlier text; a mention that has moved is left alone.
+      if (!editor || !wikilink || editor.state.doc.textBetween(action.from, Math.min(action.to, editor.state.doc.content.size)) !== action.text) return;
+      editor.view.dispatch(editor.state.tr.addMark(action.from, action.to, wikilink.create({ target: action.slug })));
+      return;
+    }
+    case "goToBlock":
+      session.editor?.chain().focus().setTextSelection(Math.min(action.pos + 1, session.editor.state.doc.content.size)).scrollIntoView().run();
       return;
     case "fixHeading":
       session.editor

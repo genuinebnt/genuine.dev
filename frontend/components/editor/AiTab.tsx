@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Node } from "@tiptap/pm/model";
+import type { Check } from "../../lib/editor/checks";
 import { tabHref } from "../../lib/editor/openTabs";
 import { continueWriting, draftSummary } from "./aiTasks";
 import { MetadataCard } from "./MetadataCard";
+import { ReportCard } from "./ReportCard";
 import { ReviewCard } from "./ReviewCard";
 import type { EditorSession } from "./useEditorSession";
 
@@ -12,6 +14,7 @@ type Card =
   | { kind: "titles"; options: { title: string; note: string }[]; picked: number }
   | { kind: "review"; run: number }
   | { kind: "metadata"; run: number }
+  | { kind: "report"; run: number }
   | { kind: "section"; doc: Node; from: number; to: number; heading: string; markdown: string; delta: number };
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
@@ -53,7 +56,7 @@ function sectionAt(session: EditorSession): { from: number; to: number; heading:
  * site, through retrieval), and the cards an answer becomes when it can be applied (Editor
  * board "✦ AI"; EditorParts "AI · titles").
  */
-export function AiTab({ session }: { session: EditorSession }) {
+export function AiTab({ session, onAction, onPublish }: { session: EditorSession; onAction: (check: Check) => void; onPublish: () => void }) {
   const { editor, renderer, chat, chatBusy, sendChat, fields, setField, stats, aiModel } = session;
   const [card, setCard] = useState<Card | null>(null);
   const [busy, setBusy] = useState(false);
@@ -131,7 +134,7 @@ export function AiTab({ session }: { session: EditorSession }) {
     void sendChat(text);
   };
 
-  const CHIPS: { label: string; go: () => void; tone?: string }[] = [
+  const CHIPS: { label: string; go: () => void; tone?: string; /** Needs no model: it reads the checks already run. */ local?: boolean }[] = [
     { label: "Suggest 3 titles", go: suggestTitles, tone: "var(--vio)" },
     { label: "Write the summary", go: writeSummary },
     {
@@ -162,13 +165,14 @@ export function AiTab({ session }: { session: EditorSession }) {
     { label: "Continue writing", go: continueFromCursor },
     { label: "Review the whole draft", go: () => setCard({ kind: "review", run: Date.now() }), tone: "var(--vio)" },
     { label: "Check metadata", go: () => setCard({ kind: "metadata", run: Date.now() }), tone: "var(--vio)" },
+    { label: "Review before publish", go: () => setCard({ kind: "report", run: Date.now() }), tone: "var(--vio)", local: true },
   ];
 
   return (
     <div style={{ display: "grid", gap: 12 }}>
       <div className="chips" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         {CHIPS.map((chip) => (
-          <button key={chip.label} className="k-chip sm" type="button" disabled={busy || !aiModel} style={chip.tone ? ({ "--c": chip.tone } as CSSProperties) : undefined} onClick={chip.go}>
+          <button key={chip.label} className="k-chip sm" type="button" disabled={busy || (!aiModel && !chip.local)} style={chip.tone ? ({ "--c": chip.tone } as CSSProperties) : undefined} onClick={chip.go}>
             {chip.label}
           </button>
         ))}
@@ -260,6 +264,7 @@ export function AiTab({ session }: { session: EditorSession }) {
         )}
 
         {card?.kind === "metadata" && <MetadataCard key={card.run} session={session} onClose={() => setCard(null)} />}
+        {card?.kind === "report" && <ReportCard key={card.run} session={session} onAction={onAction} onPublish={onPublish} onClose={() => setCard(null)} />}
         {card?.kind === "review" && <ReviewCard key={card.run} session={session} onClose={() => setCard(null)} />}
 
         {(chatBusy || busy) && (

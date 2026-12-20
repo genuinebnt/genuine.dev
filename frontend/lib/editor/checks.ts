@@ -11,19 +11,27 @@ import type { Node } from "@tiptap/pm/model";
 import type { LinkState } from "../admin/client";
 import type { Rendered } from "./renderWasm";
 import { soleImage } from "./blocks";
+import { unlinkedMentions, type Linkable } from "./linkSuggestions";
 import { readingGrade, repeatedWord } from "./readability";
 
 export type CheckSeverity = "error" | "warning" | "note";
 
 export type EditableField = "title" | "slug" | "summary" | "topic" | "coverart" | "tags" | "cover";
 
+/** Where a check belongs in the review report; the report groups and labels by this. */
+export type CheckArea = "basics" | "seo" | "structure" | "links" | "media" | "prose" | "directives";
+
 export type CheckAction =
   | { kind: "writeAlt"; pos: number }
   | { kind: "createPage"; target: string }
   | { kind: "fixHeading"; pos: number; level: number }
+  /** Puts the cursor in the block a check is about. */
+  | { kind: "goToBlock"; pos: number }
   | { kind: "editField"; field: EditableField }
   /** A renderer diagnostic names a Markdown line; it opens there in the Markdown view. */
   | { kind: "showLine"; line: number }
+  /** A stretch of text that names another page: becomes a wikilink to it. `text` guards against the text having moved. */
+  | { kind: "linkMention"; from: number; to: number; text: string; slug: string }
   /** A directive problem with one obvious syntax fix (a misspelt name, a fence that never closes). */
   | { kind: "mendDirective"; line: number }
   /** A directive problem the assistant repairs by rewriting the block, checked again by the renderer. */
@@ -31,6 +39,9 @@ export type CheckAction =
 
 export type Check = {
   id: string;
+  area: CheckArea;
+  /** The document position of the block the check is about, when it is about one. */
+  pos: number | null;
   severity: CheckSeverity;
   title: string;
   detail: string;
@@ -54,6 +65,10 @@ export type CheckInput = {
   rendered: Rendered | null;
   /** What the server last learned about each outbound link, by URL; absent until it has answered. */
   linkStates?: Record<string, LinkState>;
+  /** Other published pages whose titles the text may name without linking. */
+  linkable?: Linkable[];
+  /** This document's own slug, so it never suggests linking to itself. */
+  ownSlug?: string;
 };
 
 export type DocumentStats = {
@@ -102,7 +117,7 @@ export function outboundLinks(doc: Node, cap = 40): string[] {
 }
 
 /** The check for a link the server found gone, silent or off-limits; null for a healthy or unchecked one. */
-export function deadLinkCheck(block: number, href: string, state: LinkState | undefined): Omit<Check, "id"> | null {
+export function deadLinkCheck(block: number, href: string, state: LinkState | undefined): Omit<Check, "id" | "area" | "pos"> | null {
   const where = `Block ${block} · ${href}`;
   switch (state) {
     case "broken":
@@ -129,9 +144,31 @@ function isBlank(doc: Node): boolean {
   return onlyEmptyParagraphs;
 }
 
+/** The ids below are the contract: a block check's id ends in the block's position. */
+const BLOCK_CHECK = /^(alt|repeat|wall|sentence|insecure|dead|vague|heading|mention)-(\d+)/;
+
+/** Which part of the report a check belongs to, and which block it is about. */
+export function whereOf(id: string): { area: CheckArea; pos: number | null } {
+  const block = BLOCK_CHECK.exec(id);
+  const pos = block ? Number(block[2]) : null;
+  const kind = block?.[1] ?? id;
+  if (kind === "alt") return { area: "media", pos };
+  if (["insecure", "dead", "vague", "mention"].includes(kind) || kind.startsWith("link-")) return { area: "links", pos };
+  if (["heading", "wall", "sentence", "no-headings"].includes(kind)) return { area: "structure", pos };
+  if (["repeat", "readability"].includes(kind)) return { area: "prose", pos };
+  if (kind.startsWith("directive-")) return { area: "directives", pos };
+  if (["empty-body", "title", "slug"].includes(kind)) return { area: "basics", pos };
+  return { area: "seo", pos };
+}
+
 export function runChecks(input: CheckInput): Check[] {
   const checks: Check[] = [];
-  const add = (check: Check) => checks.push(check);
+  const add = (check: Omit<Check, "area" | "pos">) => {
+    const where = whereOf(check.id);
+    // A check about a block that has no fix of its own can still take the author to the block.
+    const action = check.action ?? (where.pos !== null ? { label: "go to", ai: false, run: { kind: "goToBlock" as const, pos: where.pos } } : null);
+    checks.push({ ...check, ...where, action });
+  };
 
   if (isBlank(input.doc)) {
     add({ id: "empty-body", severity: "error", title: "Nothing written yet", detail: "The body is empty", action: null });
@@ -227,6 +264,15 @@ export function runChecks(input: CheckInput): Check[] {
     if (link.resolved || seen.has(link.target)) continue;
     seen.add(link.target);
     add({ id: `link-${link.target}`, severity: "warning", title: "Broken wikilink", detail: `⟦${link.target}⟧`, action: { label: "create", ai: false, run: { kind: "createPage", target: link.target } } });
+  }
+  for (const mention of unlinkedMentions(input.doc, input.linkable ?? [], input.ownSlug ?? "")) {
+    add({
+      id: `mention-${mention.blockPos}-${mention.slug}`,
+      severity: "note",
+      title: `“${mention.text}” could link to ${mention.title}`,
+      detail: `Block ${mention.block} · ⟦${mention.slug}⟧`,
+      action: { label: "link", ai: false, run: { kind: "linkMention", from: mention.from, to: mention.to, text: mention.text, slug: mention.slug } },
+    });
   }
   for (const issue of input.rendered?.directives ?? []) {
     const run: CheckAction =
