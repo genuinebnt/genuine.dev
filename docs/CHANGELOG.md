@@ -37,6 +37,12 @@ code changes both go here so the history is complete.
 - Not built: M308 (History named versions, ✦ assistant marks, the scrubber) needs the backend to keep a name and an author per revision; it waits for that.
 - Moved out of `LeftPanels.tsx`: `ExplorerPanel`, `FindPanel`, `OutlinePanel`, `panelTree`. The Find typeahead exemption moved with it.
 
+## 2026-12-20 — Board 28: live cards pinned to the admin home (M283, lane E, ADR-147)
+- Migration 0090 `pinned_cards` (one row per kind, last count and when). `domain::PinKind` is the closed catalogue: broken links (hourly), drafts idle 14 d (daily), readers this week with its trend (live), confirmed subscribers (live). `Refresh::is_due` says when a stored count is old enough.
+- `api/pins.rs`: `GET /admin/pins` (cards, plus the ones not pinned), `POST /admin/pins`, `DELETE /admin/pins/{id}`, `POST /admin/pins/{id}/run`; a worker (`spawn_pinned_cards_worker`, every minute) counts the cards that are due. A live card is counted when asked and stores nothing. `health::build_report` is now shared with the content-health route so the broken-link count is the one Author tools shows.
+- `PinnedCards` in the Library aside: the number, "ran 2 h ago" with a ↻ that counts again, ✕ to unpin, "+ Pin an answer" to choose from what is left. The assistant can read the cards (`pins.list`). Tile spec M283 passes in both themes.
+- Also classified the revision-name route for the assistant (it was the one admin route with no decision, which failed `every_admin_operation_is_a_read_planned_or_excluded_exactly_once` on master).
+
 ## 2026-12-20 — Board 28: ghost cards at the end of a list (M284, lane E, ADR-144)
 - `GET /admin/suggestions`: up to three ideas read from the questions readers asked in Discover (30 days, at least two askers, not already an open idea, topic of the page that answered), and the most-read post Home does not feature while the row has room. `domain::idea_suggestions` holds the rules; `discover::most_asked_questions` the query. Nothing is written by a model, so it costs nothing to show.
 - `GhostCard` (`components/ai`): the dashed card, a button. Tapping it on the Ideas lane saves the idea and the next one appears; on Settings > Featured it adds the post to the list being edited (the settings bar saves it).

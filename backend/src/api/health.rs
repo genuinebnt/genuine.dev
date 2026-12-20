@@ -110,6 +110,19 @@ pub async fn report(
     _user: AuthUser,
     State(pool): State<PgPool>,
 ) -> Result<Json<HealthReport>, ApiError> {
+    Ok(Json(build_report(&pool).await?))
+}
+
+impl HealthReport {
+    /// Links whose last check found the page gone.
+    pub(crate) fn broken_link_count(&self) -> usize {
+        self.broken_links.len()
+    }
+}
+
+/// The content-health report, also read by the pinned "Broken links" card.
+pub(crate) async fn build_report(pool: &PgPool) -> Result<HealthReport, ApiError> {
+    let pool = pool.clone();
     let health = PgContentHealth::new(pool.clone());
     let analytics = PgAnalyticsRepository::new(pool.clone());
     let now = OffsetDateTime::now_utc();
@@ -233,7 +246,7 @@ pub async fn report(
         })
         .collect();
 
-    Ok(Json(HealthReport {
+    Ok(HealthReport {
         broken_links: broken.into_values().collect(),
         unreachable_links: unreachable.into_values().collect(),
         outdated_crates: outdated.into_values().collect(),
@@ -243,7 +256,7 @@ pub async fn report(
         unindexed_pages,
         links_checked_at,
         backup_safety: restore_drill::status(&pool, now).await?,
-    }))
+    })
 }
 
 /// What one editor ask may carry: a long post has a few dozen outbound links at most.

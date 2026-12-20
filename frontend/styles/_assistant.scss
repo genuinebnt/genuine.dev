@@ -439,3 +439,24 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-ghost .k{font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
 .ag-ghost b{font:700 12.5px var(--sans)}
 .ag-ghost .m{font:500 10.5px var(--mono);letter-spacing:.02em;color:var(--dim)}
+
+/* Live cards on the admin home (board 28, M283). */
+.ag-pins{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ag-pin{position:relative;display:grid;gap:2px;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--raise)}
+.ag-pin .k{font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.ag-pin .k.bad{color:var(--bad)}
+.ag-pin .k.warn{color:var(--acc)}
+.ag-pin .k.good{color:var(--grn)}
+.ag-pin .n{font:800 22px/1.1 var(--sans);color:var(--fg);font-variant-numeric:tabular-nums}
+.ag-pin .m{display:flex;align-items:center;gap:4px;font:500 10.5px var(--mono);letter-spacing:.02em;color:var(--dim)}
+.ag-pin-again i{font-style:normal}
+.ag-pin-again{text-align:start;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.ag-pin-again:hover:not(:disabled){color:var(--fg)}
+.ag-pin[aria-busy="true"] .n{opacity:.5}
+.ag-pin-x{position:absolute;inset-block-start:4px;inset-inline-end:4px;inline-size:20px;block-size:20px;display:grid;place-items:center;border:0;border-radius:6px;background:none;color:var(--dim);font-size:10px;cursor:pointer;opacity:0;transition:opacity var(--dur-fast) var(--ease)}
+.ag-pin:hover .ag-pin-x,.ag-pin-x:focus-visible{opacity:1}
+@media (pointer:coarse){.ag-pin-x{opacity:1;inline-size:28px;block-size:28px}}
+.ag-pins-add{place-content:center;justify-items:center}
+.ag-pins-pick{grid-column:1 / -1;gap:6px}
+.ag-pins-pick button{padding:4px 0;border:0;background:none;color:var(--fg);font:600 12px var(--sans);text-align:start;cursor:pointer}
+.ag-pins-pick button:hover:not(:disabled){color:var(--acc)}
