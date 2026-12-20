@@ -57,6 +57,13 @@ code changes both go here so the history is complete.
 - Header at 761–1040px sheds the clock and timer widgets and the Subscribe hint and turns the search into an icon, so nothing runs over the area tabs (the review's overlap detector found it). Graph's head wraps on a phone.
 - Diff checkers: spec for M300 (`parity/refresh/specs.mjs`); the overlap detector now ignores the part of a row that is scrolled out of its own scroll box.
 - Board 20 (an Ask slot in every search): nothing to draw yet. The ⌘K palette already has its Ask scope and the board says the slot stays hidden until the assistant ships.
+## 2026-12-20 — Reader: code theme, reading presets, system contrast, tab ring, heading scrubber, pinned figure (board 29)
+- Aa has a Code row (Site, Light, Dark, Warm: M275) and Presets (M296): save the current look under a name ("Night code"), switch in one tap, remove the one in use. Per device, up to eight.
+- "More contrast" in the system settings gives the same stronger text and lines as the popover's High contrast switch, with heavier control borders; Windows forced colours outline controls and keep the progress fills (M274).
+- The tab icon is a ring that fills as a post is read (M268).
+- On a phone, holding the right edge of a long post and dragging shows the heading under the finger; lifting jumps to it (M261).
+- A figure named in the paragraph being read stays in view when its drawing has scrolled away: a card at the top right on a desktop, a thumbnail on a phone (M264). Aa's row labels are wide enough for "Paragraphs".
+
 ## 2026-12-20 — Reader: link and glossary cards, focus reading, sliding contents marker, wide and numbered figures (boards 22, 24, 26)
 - Link previews and glossary terms are one small raised card (M143, M144): a strip in the topic colour, the title and "RUST · 9 MIN · READ" with the status label; the glossary card is "Glossary · TERM", the definition and "Open in glossary →" ("Open in wiki →" when a wiki page has that title). On a phone a press opens the link card (the tap that ends it does not follow the link) and a tap opens the glossary card.
 - F turns focus reading on, as Z does (M147); the reading tools and the sheet say Focus.
