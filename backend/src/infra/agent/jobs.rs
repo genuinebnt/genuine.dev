@@ -32,6 +32,8 @@ pub struct Running {
     pub done: Option<u32>,
     pub total: Option<u32>,
     pub steps: usize,
+    /// The owner paused it: it holds still until Resume.
+    pub paused: bool,
 }
 
 /// A run that ended lately.
@@ -117,6 +119,7 @@ pub async fn running(pool: &PgPool, live: Vec<LiveRun>) -> Result<Vec<Running>, 
                 done: said.as_ref().and_then(|s| s.done),
                 total: said.as_ref().and_then(|s| s.total),
                 steps: run.steps,
+                paused: run.paused,
             }
         })
         .collect();

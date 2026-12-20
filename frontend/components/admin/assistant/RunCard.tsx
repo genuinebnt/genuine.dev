@@ -18,7 +18,7 @@ const STATUS: Record<RunView["status"], { word: string; tone: "ok" | "bad" | "" 
  */
 export default function RunCard({ view, number, onStop }: { view: RunView; number: number; onStop: () => void }) {
   if (view.steps.length === 0 && view.status !== "streaming" && !view.run) return null;
-  const status = STATUS[view.status];
+  const status = view.held && view.status === "streaming" ? { word: "paused", tone: "" as const } : STATUS[view.status];
   const usage = view.run?.usage;
   return (
     <div className="ag-rc">

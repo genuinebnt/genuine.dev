@@ -13,6 +13,8 @@ export type RunningJob = {
   done: number | null;
   total: number | null;
   steps: number;
+  /** The owner paused it. */
+  paused: boolean;
 };
 
 /** A change waiting for the owner's answer, and the conversation it came from. */
@@ -55,8 +57,8 @@ export function share(job: Pick<RunningJob, "done" | "total">): number | null {
 
 /** "142 of 310", or the number of steps when the tool counts nothing. */
 export function progressText(job: RunningJob): string {
-  if (job.done !== null && job.total !== null) return `${job.done} of ${job.total}`;
-  return job.steps > 0 ? `${job.steps} ${job.steps === 1 ? "step" : "steps"}` : "starting";
+  const how = job.done !== null && job.total !== null ? `${job.done} of ${job.total}` : job.steps > 0 ? `${job.steps} ${job.steps === 1 ? "step" : "steps"}` : "starting";
+  return job.paused ? `${how} · paused` : how;
 }
 
 /** How soon to ask again: quickly while something runs or the tray is open, slowly otherwise. */

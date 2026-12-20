@@ -3,7 +3,7 @@
  * `backend/crates/agent-core/contract/agent-wire.schema.json`; `wire.test.ts` fails when the contract and this file disagree.
  */
 
-export const CONTRACT_VERSION = "0.5.0";
+export const CONTRACT_VERSION = "0.6.0";
 
 export type Site = "server" | "client";
 
@@ -15,6 +15,8 @@ export type Effect =
   | { effect: "request_owner"; call: ToolCall }
   | { effect: "report_denied"; call: ToolCall; reason: string }
   | { effect: "suspend" }
+  | { effect: "hold" }
+  | { effect: "release" }
   | { effect: "stop"; reason: unknown }
   | { effect: "finish" }
   | { effect: "fail"; class: string };
@@ -24,7 +26,7 @@ export type StopReason = { rule: string; [more: string]: unknown };
 export type Failure = { kind: "stopped"; reason: StopReason } | { kind: "model"; class: string };
 
 export type RunState =
-  | { state: "queued" | "running" | "awaiting_client_tool" | "awaiting_owner" | "budget_stopped" | "done" | "cancelled" }
+  | { state: "queued" | "running" | "awaiting_client_tool" | "awaiting_owner" | "budget_stopped" | "paused" | "done" | "cancelled" }
   | ({ state: "failed" } & Failure);
 
 export type Usage = { input_tokens: number; output_tokens: number; cost_micros: number };
@@ -50,6 +52,8 @@ export const EFFECT_KINDS = [
   "request_owner",
   "report_denied",
   "suspend",
+  "hold",
+  "release",
   "stop",
   "finish",
   "fail",
@@ -60,6 +64,7 @@ export const RUN_STATES = [
   "awaiting_client_tool",
   "awaiting_owner",
   "budget_stopped",
+  "paused",
   "done",
   "failed",
   "cancelled",

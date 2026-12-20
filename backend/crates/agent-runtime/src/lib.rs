@@ -340,6 +340,8 @@ where
                     | Effect::RequestOwner { .. }
                     | Effect::ReportDenied { .. }
                     | Effect::Suspend
+                    | Effect::Hold
+                    | Effect::Release
                     | Effect::Stop { .. }
                     | Effect::Finish
                     | Effect::Fail { .. } => {}
@@ -403,6 +405,8 @@ where
                 Wake::Inbound(Some(Inbound::BudgetRaised)) => {
                     (Event::BudgetRaised { now_ms }, Vec::new())
                 }
+                Wake::Inbound(Some(Inbound::Pause)) => (Event::Pause { now_ms }, Vec::new()),
+                Wake::Inbound(Some(Inbound::Resume)) => (Event::Resume { now_ms }, Vec::new()),
             };
             // A refusal here is a client answering something the run is not waiting for; it changes nothing, but it is
             // kept in the server log so a confused client can be found.
@@ -508,6 +512,17 @@ where
             break answer;
         };
         let now_ms = self.clock.now_ms();
+        // A Pause pressed while the model was answering takes hold before the answer is applied, so the tools it asks for wait.
+        if !matches!(answer, Answer::Cancelled)
+            && let Some(at) = state
+                .backlog
+                .iter()
+                .position(|inbound| matches!(inbound, Inbound::Pause))
+        {
+            state.backlog.remove(at);
+            self.apply_own(config, state, Event::Pause { now_ms }, Vec::new())
+                .await?;
+        }
         match answer {
             Answer::Cancelled => {
                 self.apply_own(config, state, Event::Cancel { now_ms }, Vec::new())
@@ -760,9 +775,7 @@ fn budget_left(config: &Config, run: &Run, now_ms: u64) -> BudgetLeft {
         steps: limits.max_steps.saturating_sub(run.steps),
         tokens: limits.max_tokens.saturating_sub(run.usage.total_tokens()),
         cost_micros: limits.max_cost_micros.saturating_sub(run.usage.cost_micros),
-        wall_ms: limits
-            .max_wall_ms
-            .saturating_sub(now_ms.saturating_sub(run.started_ms)),
+        wall_ms: limits.max_wall_ms.saturating_sub(run.elapsed(now_ms)),
     }
 }
 
@@ -995,11 +1008,15 @@ async fn wait_or_cancel(
 
 /// Resolves when the run has used its wall-clock time; never resolves while nothing can run out of it.
 async fn wall_clock_wait(config: &Config, run: &Run, now_ms: u64) {
-    if matches!(run.state, RunState::Queued | RunState::BudgetStopped) {
+    // A paused run's clock stands still, so it cannot run out of time.
+    if matches!(
+        run.state,
+        RunState::Queued | RunState::BudgetStopped | RunState::Paused
+    ) {
         std::future::pending::<()>().await;
         return;
     }
-    let used = now_ms.saturating_sub(run.started_ms);
+    let used = run.elapsed(now_ms);
     let left = config.limits.max_wall_ms.saturating_sub(used);
     tokio::time::sleep(Duration::from_millis(left.max(1))).await;
 }
