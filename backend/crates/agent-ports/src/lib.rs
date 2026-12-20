@@ -15,6 +15,8 @@ use agent_core::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use tokio::sync::mpsc;
+pub use tokio_util::sync::CancellationToken;
 
 /// A boxed, sendable future, for the traits that must be usable as trait objects.
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -33,6 +35,23 @@ pub trait ChunkSink: Send {
 
     /// An effect the driver is about to carry out. The default ignores it.
     fn effect(&mut self, _effect: &Effect) {}
+
+    /// A running tool says what it is doing. The default ignores it.
+    fn progress(&mut self, _call: &CallId, _note: &str, _done: Option<u32>, _total: Option<u32>) {}
+
+    /// A running tool hands over a result it found early. The default ignores it.
+    fn partial(&mut self, _call: &CallId, _content: &Value) {}
+
+    /// A server tool call is still running, and has been for a while; `note` is the last thing it said. The default
+    /// ignores it.
+    fn heartbeat(
+        &mut self,
+        _call: &CallId,
+        _note: Option<&str>,
+        _done: Option<u32>,
+        _total: Option<u32>,
+    ) {
+    }
 }
 
 /// A sink that discards everything.
@@ -96,6 +115,157 @@ pub struct ToolContext {
     pub call: CallId,
     /// A key that makes a retry of this call safe for effectful tools.
     pub idempotency_key: String,
+    /// Cancelled when the run is stopped or ends, or when this call runs out of time. A tool that waits on anything
+    /// outside this future (a spawned task, a blocking job, a child process) must stop when it fires.
+    pub cancel: CancellationToken,
+    /// Where the tool says what it is doing, and hands over a result it found early.
+    pub progress: Progress,
+    /// What the run still has, as it stood when this call started.
+    pub budget: BudgetLeft,
+}
+
+impl ToolContext {
+    /// A context for a call that is not part of a driven run (a test, a bench, a host calling a tool directly): never
+    /// cancelled, nobody listening to progress, nothing limited.
+    pub fn detached(run: RunId, call: CallId, idempotency_key: String) -> Self {
+        Self {
+            run,
+            call,
+            idempotency_key,
+            cancel: CancellationToken::new(),
+            progress: Progress::silent(),
+            budget: BudgetLeft::unlimited(),
+        }
+    }
+}
+
+/// What a run may still use, read at the moment a tool call starts. A tool that can do more or less work (search a
+/// little, search wide) reads it to pick.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BudgetLeft {
+    /// Model calls still allowed.
+    pub steps: u32,
+    /// Tokens still allowed, in and out together.
+    pub tokens: u64,
+    /// Money still allowed, in millionths of a dollar.
+    pub cost_micros: u64,
+    /// Milliseconds before the run's wall clock ends it.
+    pub wall_ms: u64,
+}
+
+impl BudgetLeft {
+    /// No limit at all.
+    pub fn unlimited() -> Self {
+        Self {
+            steps: u32::MAX,
+            tokens: u64::MAX,
+            cost_micros: u64::MAX,
+            wall_ms: u64::MAX,
+        }
+    }
+}
+
+/// Something a running tool reports to the run, for the client to show.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Signal {
+    /// What the tool is doing now, with optional counts ("12 of 40 posts").
+    Progress {
+        /// A short phrase in plain words.
+        note: String,
+        /// How many parts are done.
+        done: Option<u32>,
+        /// How many parts there are.
+        total: Option<u32>,
+    },
+    /// A result found before the call finished, which the owner can already act on.
+    Partial {
+        /// The result.
+        content: Value,
+    },
+}
+
+/// How many signals may wait for the driver at once; past that, new ones are dropped, because progress that nobody has
+/// read yet is already out of date and the final result does not depend on it.
+pub const SIGNAL_BACKLOG: usize = 64;
+
+/// A signal and the call it came from.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Reported {
+    /// The call.
+    pub call: CallId,
+    /// What it said.
+    pub signal: Signal,
+}
+
+/// The tool's end of its progress channel.
+#[derive(Debug, Clone)]
+pub struct Progress {
+    call: Option<CallId>,
+    sender: Option<mpsc::Sender<Reported>>,
+}
+
+impl Progress {
+    /// A progress handle nobody listens to.
+    pub fn silent() -> Self {
+        Self {
+            call: None,
+            sender: None,
+        }
+    }
+
+    /// The channel a driver reads: a handle to give out per call with [`Progress::for_call`], and the receiving end.
+    pub fn channel() -> (Self, mpsc::Receiver<Reported>) {
+        let (sender, receiver) = mpsc::channel(SIGNAL_BACKLOG);
+        (
+            Self {
+                call: None,
+                sender: Some(sender),
+            },
+            receiver,
+        )
+    }
+
+    /// The handle for one call: what it says is tagged with the call's id.
+    #[must_use]
+    pub fn for_call(&self, call: CallId) -> Self {
+        Self {
+            call: Some(call),
+            sender: self.sender.clone(),
+        }
+    }
+
+    /// Says what the tool is doing.
+    pub fn note(&self, note: impl Into<String>) {
+        self.send(Signal::Progress {
+            note: note.into(),
+            done: None,
+            total: None,
+        });
+    }
+
+    /// Says what the tool is doing and how far along it is.
+    pub fn counted(&self, note: impl Into<String>, done: u32, total: u32) {
+        self.send(Signal::Progress {
+            note: note.into(),
+            done: Some(done),
+            total: Some(total),
+        });
+    }
+
+    /// Hands over a result found early.
+    pub fn partial(&self, content: Value) {
+        self.send(Signal::Partial { content });
+    }
+
+    fn send(&self, signal: Signal) {
+        if let (Some(call), Some(sender)) = (&self.call, &self.sender) {
+            // A full channel or a driver that has gone away both mean nobody is waiting for this.
+            let _ = sender.try_send(Reported {
+                call: call.clone(),
+                signal,
+            });
+        }
+    }
 }
 
 /// What a tool returned.

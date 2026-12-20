@@ -88,6 +88,12 @@ export function reduce(view: RunView, action: Action): RunView {
       if (effect.effect === "suspend") return { ...view, status: "paused" };
       return view;
     }
+    case "progress":
+    case "partial":
+    case "heartbeat":
+      // What a running tool says is shown by the "alive, never stuck" screen (board 33), which is not built yet; until
+      // then the frames are read and set aside rather than breaking the fold.
+      return view;
     case "answered":
       return { ...view, pending: view.pending.filter((item) => item.call.id !== action.call) };
     case "finished":

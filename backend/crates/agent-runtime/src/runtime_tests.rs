@@ -1,6 +1,7 @@
 //! The driver against the testkit's fakes: every path of the state machine that needs IO.
 
 use std::sync::Arc;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use agent_core::event::ToolCall;
@@ -107,6 +108,16 @@ fn runtime(
         admission,
         clock: FakeClock::new(0),
         tools,
+    }
+}
+
+/// What the driver would hand a call, with nobody listening and nothing limited.
+fn detached() -> ToolRun {
+    ToolRun {
+        run: run_id(),
+        cancel: CancellationToken::new(),
+        progress: Progress::silent(),
+        budget: BudgetLeft::unlimited(),
     }
 }
 
@@ -1380,13 +1391,13 @@ async fn with_a_ledger_a_call_that_already_finished_answers_from_the_record_and_
     );
 
     let first = runtime
-        .run_tool(run_id(), call("c1", "propose_edit", json!({})))
+        .run_tool(detached(), call("c1", "propose_edit", json!({})))
         .await;
     let again = runtime
-        .run_tool(run_id(), call("c1", "propose_edit", json!({})))
+        .run_tool(detached(), call("c1", "propose_edit", json!({})))
         .await;
     let other = runtime
-        .run_tool(run_id(), call("c2", "propose_edit", json!({})))
+        .run_tool(detached(), call("c2", "propose_edit", json!({})))
         .await;
 
     assert_eq!(first.1, again.1, "the retry gets the recorded answer");
@@ -1412,7 +1423,7 @@ async fn with_a_ledger_a_crash_after_the_intent_is_reported_as_in_doubt_not_repe
     );
 
     let result = runtime
-        .run_tool(run_id(), call("c1", "propose_edit", json!({})))
+        .run_tool(detached(), call("c1", "propose_edit", json!({})))
         .await;
 
     assert_eq!(runs.load(Ordering::SeqCst), 0);
@@ -1439,7 +1450,7 @@ async fn with_a_ledger_a_call_that_finished_before_the_crash_is_not_repeated_whe
     );
     // Run the effect through the ledger, then cut the first process off before it can log anything more.
     let _ = first
-        .run_tool(run_id(), call("c1", "propose_edit", json!({})))
+        .run_tool(detached(), call("c1", "propose_edit", json!({})))
         .await;
     assert_eq!(runs.load(Ordering::SeqCst), 1);
 
@@ -1568,4 +1579,233 @@ async fn the_scrubber_keeps_a_secret_out_of_what_the_model_and_the_log_receive()
     assert_eq!(result["text"], "the key is [secret]");
     let logged = serde_json::to_string(&store.load(run_id()).await.expect("log")).expect("json");
     assert!(!logged.contains(&fake_key()), "the secret reached the log");
+}
+
+/// A tool that runs the given async body with the context it was called with.
+struct ContextTool<F>(agent_core::ToolDescriptor, F);
+
+impl<F> Tool for ContextTool<F>
+where
+    F: Fn(ToolContext) -> BoxFuture<'static, Result<ToolOutput, ToolError>> + Send + Sync,
+{
+    fn descriptor(&self) -> &agent_core::ToolDescriptor {
+        &self.0
+    }
+
+    fn call<'a>(
+        &'a self,
+        context: ToolContext,
+        _args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        (self.1)(context)
+    }
+}
+
+fn boxed(
+    future: impl std::future::Future<Output = Result<ToolOutput, ToolError>> + Send + 'static,
+) -> BoxFuture<'static, Result<ToolOutput, ToolError>> {
+    Box::pin(future)
+}
+
+/// Keeps what a running tool said, in order, as short labels.
+#[derive(Default)]
+struct HeardSink(Vec<String>);
+
+impl ChunkSink for HeardSink {
+    fn text(&mut self, _chunk: &str) {}
+
+    fn progress(&mut self, _call: &CallId, note: &str, done: Option<u32>, total: Option<u32>) {
+        self.0.push(format!("progress {note} {done:?}/{total:?}"));
+    }
+
+    fn partial(&mut self, _call: &CallId, content: &Value) {
+        self.0.push(format!("partial {content}"));
+    }
+
+    fn heartbeat(
+        &mut self,
+        _call: &CallId,
+        note: Option<&str>,
+        _done: Option<u32>,
+        _total: Option<u32>,
+    ) {
+        self.0.push(format!("heartbeat {note:?}"));
+    }
+}
+
+fn one_call_runtime(tool: Arc<dyn Tool>, limits: Limits) -> (TestRuntime, Config) {
+    let tools = tools(vec![tool]);
+    let config = config(&tools, limits);
+    let model = ScriptedModel::new([
+        answer("", vec![call("c1", "work", json!({}))]),
+        answer("done", vec![]),
+    ]);
+    let runtime = runtime(
+        tools,
+        model,
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    (runtime, config)
+}
+
+#[tokio::test(start_paused = true)]
+async fn what_a_tool_reports_reaches_the_client_before_its_result_and_a_slow_call_sends_heartbeats()
+{
+    let mut slow = descriptor("work", EffectClass::Read, Site::Server);
+    slow.timeout_ms = 30_000;
+    let work = ContextTool(slow, |context: ToolContext| {
+        boxed(async move {
+            context.progress.counted("reading posts", 3, 40);
+            context.progress.partial(json!({ "found": "wal.md" }));
+            tokio::time::sleep(Duration::from_secs(12)).await;
+            Ok(ToolOutput::content(json!({ "ok": true })))
+        })
+    });
+    let (runtime, config) = one_call_runtime(Arc::new(work), Limits::default());
+    let mut heard = HeardSink::default();
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut heard,
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done);
+    assert_eq!(
+        heard.0,
+        [
+            "progress reading posts Some(3)/Some(40)",
+            r#"partial {"found":"wal.md"}"#,
+            r#"heartbeat Some("reading posts")"#,
+            r#"heartbeat Some("reading posts")"#,
+        ],
+        "twelve seconds of work is two five-second heartbeats"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_tool_that_runs_out_of_time_is_told_to_stop() {
+    let told = Arc::new(AtomicUsize::new(0));
+    let seen = told.clone();
+    let mut descriptor = descriptor("work", EffectClass::Read, Site::Server);
+    descriptor.timeout_ms = 50;
+    let work = ContextTool(descriptor, move |context: ToolContext| {
+        let seen = seen.clone();
+        boxed(async move {
+            // The work lives in a task of its own, which dropping this future does not stop.
+            tokio::spawn(async move {
+                context.cancel.cancelled().await;
+                seen.fetch_add(1, Ordering::SeqCst);
+            });
+            std::future::pending().await
+        })
+    });
+    let (runtime, config) = one_call_runtime(Arc::new(work), Limits::default());
+
+    runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+    tokio::task::yield_now().await;
+
+    assert_eq!(told.load(Ordering::SeqCst), 1);
+}
+
+/// An inbox the test feeds while the run goes on.
+struct ChannelInbox(tokio::sync::mpsc::UnboundedReceiver<Inbound>);
+
+impl Inbox for ChannelInbox {
+    async fn next(&mut self) -> Option<Inbound> {
+        self.0.recv().await
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn stopping_a_run_tells_the_tools_still_working_to_stop() {
+    let told = Arc::new(AtomicUsize::new(0));
+    let seen = told.clone();
+    let (stop, mut inbox) = {
+        let (sender, receiver) = tokio::sync::mpsc::unbounded_channel();
+        (sender, ChannelInbox(receiver))
+    };
+    let work = ContextTool(
+        descriptor("work", EffectClass::Read, Site::Server),
+        move |context: ToolContext| {
+            let seen = seen.clone();
+            let stop = stop.clone();
+            boxed(async move {
+                tokio::spawn(async move {
+                    context.cancel.cancelled().await;
+                    seen.fetch_add(1, Ordering::SeqCst);
+                });
+                // The owner presses Stop while this call is working.
+                let _ = stop.send(Inbound::Cancel);
+                std::future::pending().await
+            })
+        },
+    );
+    let (runtime, config) = one_call_runtime(Arc::new(work), Limits::default());
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+    tokio::task::yield_now().await;
+
+    assert_eq!(finished.run.state, RunState::Cancelled);
+    assert_eq!(told.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
+async fn a_tool_sees_what_the_run_may_still_use() {
+    let limits = Limits {
+        max_steps: 5,
+        ..Limits::default()
+    };
+    let left = Arc::new(Mutex::new(None));
+    let seen = left.clone();
+    let work = ContextTool(
+        descriptor("work", EffectClass::Read, Site::Server),
+        move |context: ToolContext| {
+            *seen.lock().expect("lock") = Some(context.budget);
+            boxed(async { Ok(ToolOutput::content(json!({}))) })
+        },
+    );
+    let (runtime, config) = one_call_runtime(Arc::new(work), limits);
+
+    runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    let budget = left.lock().expect("lock").expect("the tool ran");
+    assert_eq!(
+        budget.steps, 4,
+        "one of five model calls was used to ask for this tool"
+    );
+    assert_eq!(budget.tokens, limits.max_tokens - 120);
 }

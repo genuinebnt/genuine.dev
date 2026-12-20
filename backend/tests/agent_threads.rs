@@ -4,6 +4,7 @@
 
 mod support;
 
+use genuine_dev::infra::agent::findings::Finding;
 use genuine_dev::infra::agent::threads::{self, Ending, Patch};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -15,7 +16,7 @@ async fn turn(pool: &PgPool, thread: Uuid, prompt: &str, answer: &str, ending: E
     threads::begin_turn(pool, thread, run, prompt)
         .await
         .expect("begin");
-    threads::end_turn(pool, run, answer, ending)
+    threads::end_turn(pool, run, answer, ending, &[])
         .await
         .expect("end");
     run
@@ -38,6 +39,28 @@ async fn a_thread_remembers_only_finished_turns_oldest_first() {
             ("second?".into(), "second answer".into())
         ]
     );
+}
+
+#[tokio::test]
+async fn a_follow_up_is_shown_what_the_tools_found_in_the_turn_before() {
+    let (pool, _keep) = fresh_database().await;
+    let thread = threads::create(&pool, "Findings").await.expect("create");
+    let run = Uuid::now_v7();
+    threads::begin_turn(&pool, thread, run, "which posts mention WAL?")
+        .await
+        .expect("begin");
+    let found = [Finding {
+        tool: "admin.find".into(),
+        found: r#"{"posts":["wal","raft"]}"#.into(),
+    }];
+    threads::end_turn(&pool, run, "Two posts.", Ending::Finished, &found)
+        .await
+        .expect("end");
+
+    let context = threads::context(&pool, thread).await.expect("context");
+
+    assert!(context[0].1.starts_with("Two posts."));
+    assert!(context[0].1.contains("raft"));
 }
 
 #[tokio::test]

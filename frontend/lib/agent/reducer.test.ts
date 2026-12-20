@@ -98,3 +98,17 @@ describe("reduce", () => {
     expect(fold([{ t: "started", run: "r1", contract: "1.0.0" }]).contractMismatch).toBe(true);
   });
 });
+
+describe("frames a running tool sends", () => {
+  it("leave the screen as it was", () => {
+    const before = fold([{ t: "started", run: "r1", contract: "0.4.0" }, { t: "text", text: "Reading" }]);
+    const after = fold([
+      { t: "started", run: "r1", contract: "0.4.0" },
+      { t: "text", text: "Reading" },
+      { t: "progress", call: "c1", note: "reading posts", done: 3, total: 40 },
+      { t: "partial", call: "c1", content: { found: "wal" } },
+      { t: "heartbeat", call: "c1", note: "reading posts" },
+    ]);
+    expect(after).toEqual(before);
+  });
+});

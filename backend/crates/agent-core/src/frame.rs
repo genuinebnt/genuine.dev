@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::event::Effect;
-use crate::ids::RunId;
+use crate::ids::{CallId, RunId};
 use crate::run::Run;
 
 /// One piece of a run's live stream. The first frame is always `Started` and the last is `Finished` or `Failed`, so a
@@ -28,6 +28,41 @@ pub enum Frame {
     Effect {
         /// What.
         effect: Effect,
+    },
+    /// A running server tool says what it is doing.
+    Progress {
+        /// The call.
+        call: CallId,
+        /// A short phrase in plain words.
+        note: String,
+        /// How many parts are done.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        done: Option<u32>,
+        /// How many parts there are.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        total: Option<u32>,
+    },
+    /// A running server tool found part of its result early, which the client may show as a card at once.
+    Partial {
+        /// The call.
+        call: CallId,
+        /// The result so far.
+        content: serde_json::Value,
+    },
+    /// A server tool call is still running. Sent every few seconds while it is, so a client tells slow from stuck by the
+    /// age of the last frame for the call.
+    Heartbeat {
+        /// The call.
+        call: CallId,
+        /// The last thing the tool said.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        note: Option<String>,
+        /// How many parts are done.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        done: Option<u32>,
+        /// How many parts there are.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        total: Option<u32>,
     },
     /// The run ended or paused; `run.state` says which.
     Finished {

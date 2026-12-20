@@ -358,6 +358,37 @@ impl ChunkSink for FrameSink {
         });
     }
 
+    fn progress(&mut self, call: &CallId, note: &str, done: Option<u32>, total: Option<u32>) {
+        self.shared.push(Frame::Progress {
+            call: call.clone(),
+            note: note.to_owned(),
+            done,
+            total,
+        });
+    }
+
+    fn partial(&mut self, call: &CallId, content: &serde_json::Value) {
+        self.shared.push(Frame::Partial {
+            call: call.clone(),
+            content: content.clone(),
+        });
+    }
+
+    fn heartbeat(
+        &mut self,
+        call: &CallId,
+        note: Option<&str>,
+        done: Option<u32>,
+        total: Option<u32>,
+    ) {
+        self.shared.push(Frame::Heartbeat {
+            call: call.clone(),
+            note: note.map(str::to_owned),
+            done,
+            total,
+        });
+    }
+
     fn effect(&mut self, effect: &Effect) {
         // Only effects a client acts on or shows are worth a frame.
         if matches!(
