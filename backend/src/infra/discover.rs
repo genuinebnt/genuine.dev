@@ -25,7 +25,8 @@ use sqlx::{PgPool, Row};
 
 use crate::domain::search::{any_word_tsquery, question_key};
 use crate::domain::{
-    EmbeddingSettings, Kind, metadata_tags, metadata_topic, project_to_plane, public_path,
+    EmbeddingSettings, Kind, ReaderQuestion, metadata_tags, metadata_topic, project_to_plane,
+    public_path,
 };
 use crate::error::AppError;
 use crate::infra::ai::embeddings;
@@ -198,6 +199,43 @@ pub async fn record_question(
     .execute(pool)
     .await?;
     Ok(())
+}
+
+/// The `limit` questions most readers asked in the last `days`, most asked first, each with the topic of the page that
+/// answered it best. Only questions asked by at least [`MIN_ASKERS`] distinct visitor-days, the same bar "Others asked" uses.
+pub async fn most_asked_questions(
+    pool: &PgPool,
+    days: i32,
+    limit: i64,
+) -> Result<Vec<ReaderQuestion>, AppError> {
+    let rows = sqlx::query(
+        "select question, askers, d.metadata->>'topic' as topic from ( \
+             select question_key, \
+                    (array_agg(question order by asked_at desc))[1] as question, \
+                    (array_agg(nearest_slug order by asked_at desc))[1] as nearest_slug, \
+                    count(*) as askers \
+             from discover_question_asks \
+             where asked_at > now() - make_interval(days => $1) \
+             group by question_key \
+         ) asked \
+         left join documents d on d.slug = asked.nearest_slug \
+         where askers >= $2 \
+         order by askers desc, question \
+         limit $3",
+    )
+    .bind(days)
+    .bind(MIN_ASKERS)
+    .bind(limit)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows
+        .iter()
+        .map(|row| ReaderQuestion {
+            question: row.get("question"),
+            askers: row.get("askers"),
+            topic: row.get("topic"),
+        })
+        .collect())
 }
 
 /// The most-asked questions whose nearest page is `slug`, leaving out the one

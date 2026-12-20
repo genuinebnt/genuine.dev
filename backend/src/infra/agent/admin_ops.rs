@@ -167,6 +167,12 @@ pub const READS: &[ReadOp] = &[
         query: &[],
     },
     ReadOp {
+        name: "ideas.suggested",
+        path: "/admin/suggestions",
+        summary: "Ideas the readers' questions suggest, and the most-read post Home does not feature yet.",
+        query: &[],
+    },
+    ReadOp {
         name: "tags.overview",
         path: "/admin/tags",
         summary: "Every tag and topic with how many documents use it.",

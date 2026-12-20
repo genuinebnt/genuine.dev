@@ -36,6 +36,11 @@ impl FeaturedPosts {
         Ok(())
     }
 
+    /// Home's row cannot take another article.
+    pub fn is_full(&self) -> bool {
+        self.slugs.len() >= MAX_FEATURED
+    }
+
     /// Keeps a renamed article's place in the list.
     pub fn rename(&mut self, old: &str, new: &str) {
         for slug in &mut self.slugs {

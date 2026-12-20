@@ -186,7 +186,26 @@ async function showAskPost(page) {
   await page.addStyleTag({ content: "[data-tile=ask-post]{width:280px!important;box-sizing:border-box}" });
 }
 
+/** The board draws the card in a 284px tile; the app's fills the ideas lane, which is wider. */
+async function sizeGhost(page) {
+  await page.locator(".ag-ghost").first().waitFor();
+  await page.addStyleTag({ content: ".ag-ghost{width:284px!important;box-sizing:border-box}" });
+}
+
 export const TILES = [
+  {
+    id: "M284",
+    name: "Ghost card",
+    board: "Refresh28-Agentic-cards",
+    boardRoot: ".mx10-gh",
+    viewport: DESKTOP,
+    app: { route: "/admin/calendar", auth: true, setup: sizeGhost, root: ".ag-ghost" },
+    // Known differences: the app's line names the real count of readers who asked, and its title is the question as they typed it.
+    text: "ignore",
+    ignoreExtra: true,
+    tolerancePx: 8,
+    maxPixelRatio: 0.3,
+  },
   {
     id: "M287",
     name: "Ask this post",

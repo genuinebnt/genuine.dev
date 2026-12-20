@@ -7,10 +7,13 @@ import { FeaturedPreview } from "../../../../components/admin/settings/FeaturedP
 import SettingField from "../../../../components/admin/settings/SettingField";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
 import { lookOf, topicLooks, type TopicLooks } from "../../../../components/home/topics";
+import GhostCard from "../../../../components/ai/GhostCard";
 import EmptyState from "../../../../components/ui/EmptyState";
 import IconButton from "../../../../components/ui/IconButton";
 import { Typeahead } from "../../../../components/ui/Typeahead";
 import { failureReason } from "../../../../lib/admin/client";
+import { featuredSource } from "../../../../lib/admin/suggestions";
+import { useSuggestions } from "../../../../lib/admin/useSuggestions";
 import { getPosts, type PostItem } from "../../../../lib/api";
 import { MAX_FEATURED, fetchFeatured, moveEntry, saveFeatured, slotName } from "../../../../lib/featured";
 import { fetchTopics } from "../../../../lib/topic";
@@ -27,6 +30,7 @@ export default function FeaturedSettingsPage() {
   const [dragged, setDragged] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const { suggestions } = useSuggestions();
 
   useEffect(() => {
     void Promise.all([getPosts(), fetchFeatured(), fetchTopics()]).then(([allPosts, order, topics]) => {
@@ -44,6 +48,7 @@ export default function FeaturedSettingsPage() {
   );
   const changed = JSON.stringify(draft) !== JSON.stringify(saved);
   const full = draft.length >= MAX_FEATURED;
+  const ghost = suggestions.featured && !full && !draft.includes(suggestions.featured.slug) && bySlug.has(suggestions.featured.slug) ? suggestions.featured : null;
 
   function move(from: number, to: number) {
     setDraft((current) => moveEntry(current, from, to));
@@ -196,6 +201,7 @@ export default function FeaturedSettingsPage() {
             items={candidates}
             disabled={full}
           />
+          {ghost && <GhostCard title={ghost.title} source={featuredSource(ghost)} onTake={() => setDraft([...draft, ghost.slug])} />}
         </SettingField>
       </section>
     </SettingsFrame>

@@ -1613,6 +1613,35 @@ async fn others_asked_shows_a_question_only_once_two_visitors_asked_it() {
 }
 
 #[tokio::test]
+async fn most_asked_questions_need_two_askers_and_carry_the_answering_pages_topic() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    repo.create(&doc("raft", Kind::Post, Status::Published, "Raft", "Consensus."))
+        .await
+        .unwrap();
+    sqlx::query("update documents set metadata = jsonb_set(metadata, '{topic}', '\"distributed\"') where slug = 'raft'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    for (question, visitor) in [
+        ("Raft vs Paxos?", "a"),
+        ("raft vs paxos", "b"),
+        ("Raft vs Paxos", "c"),
+        ("Why is Raft slow?", "a"),
+    ] {
+        discover::record_question(&pool, question, "raft", visitor)
+            .await
+            .unwrap();
+    }
+
+    let asked = discover::most_asked_questions(&pool, 30, 10).await.unwrap();
+
+    assert_eq!(asked.len(), 1, "a question one visitor asked is theirs, not the site's");
+    assert_eq!(asked[0].askers, 3);
+    assert_eq!(asked[0].topic.as_deref(), Some("distributed"));
+}
+
+#[tokio::test]
 async fn record_question_ignores_pages_that_are_not_published() {
     let pool = fresh_database().await;
     let repo = PgContentRepository::new(pool.clone());

@@ -431,3 +431,11 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-ia-a .link{justify-self:start;padding:0;border:0;background:none;font:600 11px var(--sans);color:var(--acc);cursor:pointer}
 .ag-ia .err{margin:0;font:500 11px var(--mono);color:var(--bad)}
 @media (prefers-reduced-motion:reduce){.ag-ia-strip .bar,.ag-ia-corner{transition:none}}
+
+/* A dashed card at the end of a list that proposes the next item (board 28, M284). */
+.ag-ghost{display:grid;gap:4px;inline-size:100%;padding:8px 10px;border:1.5px dashed color-mix(in oklab,var(--acc) 55%,transparent);border-radius:10px;background:color-mix(in oklab,var(--acc) 6%,transparent);color:var(--fg);text-align:start;cursor:pointer;transition:background var(--dur-fast) var(--ease)}
+.ag-ghost:hover:not(:disabled){background:color-mix(in oklab,var(--acc) 12%,transparent)}
+.ag-ghost:disabled{opacity:.6;cursor:default}
+.ag-ghost .k{font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+.ag-ghost b{font:700 12.5px var(--sans)}
+.ag-ghost .m{font:500 10.5px var(--mono);letter-spacing:.02em;color:var(--dim)}
