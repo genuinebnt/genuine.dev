@@ -5,14 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { decideCall } from "../../../lib/agent/client";
 import { listInbox, rowsOf, type InboxRow, type Waiting } from "../../../lib/agent/inbox";
 import { HeaderPlace } from "../../header/HeaderPlace";
-
-function ago(iso: string): string {
-  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  return hours < 24 ? `${hours} h ago` : `${Math.round(hours / 24)} d ago`;
-}
+import { ago } from "../../../lib/agent/time";
 
 /**
  * Changes the assistant has asked you to allow, across every conversation (docs/AGENT-PLAN.md §21, board "Inbox"). Nothing

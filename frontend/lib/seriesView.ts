@@ -1,5 +1,6 @@
-import { READ_PERCENT } from "./readHistory";
+import { READ_PERCENT } from "./readPercent";
 import type { SeriesPart, SeriesRecord } from "./series";
+import { formatMinutes } from "./topicPage";
 
 export type PartState = "done" | "reading" | "unstarted";
 
@@ -116,4 +117,90 @@ export function seriesAfter(
   const at = list.findIndex((s) => s.slug === current);
   const others = [...list.slice(at + 1), ...list.slice(0, Math.max(at, 0))].filter((s) => s.slug !== current);
   return others.find((s) => s.parts.length > 0 && !finished(s)) ?? null;
+}
+
+const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
+
+/** "Dec 15": a part's date as the part rows print it. */
+export function shortPartDate(iso: string): string {
+  return shortDate.format(new Date(iso));
+}
+
+/** A step of the card's numbered strip: one per published part, then one per planned part. */
+export type StepState = "read" | "current" | "unread" | "planned";
+
+/** The card's big bar: green once caught up, outlined with a progress fill while there is something to read, dashed before part 1. */
+export type SeriesBar = {
+  tone: "ok" | "go" | "wait";
+  text: string;
+  /** How far through the part the bar leads to, 0-100; the fill behind the text. */
+  percent: number;
+  /** The part the bar opens; null when there is nothing to open (caught up, or no part out yet). */
+  target: SeriesPart | null;
+};
+
+/** What the phone's series card prints (Refresh board 12), computed once so the card and its tests read the same thing. */
+export type SeriesCardView = {
+  steps: StepState[];
+  publishedNames: string[];
+  plannedNames: string[];
+  bar: SeriesBar;
+  /** Left and right of the line under the bar. */
+  caption: [string, string];
+};
+
+function partsWord(count: number): string {
+  return `${count} ${count === 1 ? "part" : "parts"}`;
+}
+
+/** The card for one series: steps, names, the bar that says what to do next, and the caption under it. */
+export function seriesCardView(series: SeriesRecord, percentOf: (slug: string) => number): SeriesCardView {
+  const reading = seriesReading(series, percentOf);
+  const total = reading.parts.length;
+  const planned = series.planned_parts.length;
+  const steps: StepState[] = [
+    ...reading.parts.map((p): StepState =>
+      p.state === "done" ? "read" : reading.stage === "reading" && p === reading.next ? "current" : "unread",
+    ),
+    ...series.planned_parts.map((): StepState => "planned"),
+  ];
+  const publishedNames = series.parts.map((p) => p.label ?? String(p.part));
+  const base = { steps, publishedNames, plannedNames: series.planned_parts };
+
+  if (total === 0) {
+    const text = planned > 0 ? "Part 1 coming" : "Part 1 in progress";
+    return { ...base, bar: { tone: "wait", text, percent: 0, target: null }, caption: [planned > 0 ? `${partsWord(planned)} planned` : "Nothing out yet", ""] };
+  }
+  if (reading.stage === "finished") {
+    const text = planned > 0 ? `Caught up · ${total} of ${total} out` : `Finished · ${total} of ${total}`;
+    const left = planned > 0 ? `${partsWord(planned)} coming` : partsWord(total);
+    return { ...base, bar: { tone: "ok", text, percent: 100, target: null }, caption: [left, formatMinutes(reading.totalMinutes)] };
+  }
+  if (reading.stage === "reading" && reading.next) {
+    const percent = Math.round(reading.next.percent);
+    const text = `Continue · part ${reading.next.part.part}${percent > 0 ? ` · ${percent}%` : ""}`;
+    return {
+      ...base,
+      bar: { tone: "go", text, percent, target: reading.next.part },
+      caption: [`${reading.readCount} of ${total} read`, `${formatMinutes(reading.minutesLeft)} left`],
+    };
+  }
+  return {
+    ...base,
+    bar: { tone: "go", text: "Start · part 1", percent: 0, target: reading.parts[0].part },
+    caption: [planned > 0 ? `${total} out · ${planned} coming` : partsWord(total), formatMinutes(reading.totalMinutes)],
+  };
+}
+
+/** The detail page's part list: written parts, then the next planned one on its own row, the rest folded into one. */
+export function plannedRows(series: Pick<SeriesRecord, "parts" | "planned_parts">): {
+  next: { number: number; title: string } | null;
+  folded: { count: number; titles: string[] } | null;
+} {
+  const [first, ...rest] = series.planned_parts;
+  if (first === undefined) return { next: null, folded: null };
+  return {
+    next: { number: series.parts.length + 1, title: first },
+    folded: rest.length > 0 ? { count: rest.length, titles: rest } : null,
+  };
 }

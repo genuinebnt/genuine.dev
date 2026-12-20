@@ -9,6 +9,8 @@ export type ReadingPrefs = {
   fontScale: "small" | "default" | "large" | "xlarge";
   fontFamily: "sans" | "serif" | "mono";
   lineSpacing: "compact" | "default" | "relaxed";
+  /** The gap between paragraphs (M182). */
+  paragraphSpacing: (typeof PARAGRAPH_SPACINGS)[number];
   /** Where footnotes show: in the margin beside their reference, on hover, or listed at the end. */
   notes: "side" | "hover" | "end";
   /** Prose ligatures (`->` as an arrow and the like); code keeps its own font's. */
@@ -17,6 +19,8 @@ export type ReadingPrefs = {
   focusMode: boolean;
   /** Zen's page colour. `site` keeps the theme the reader already has. */
   zenPage: "site" | "night" | "paper" | "day";
+  /** The page colour while reading outside Zen. `sepia` is warm paper; it follows the reader on reading pages only. */
+  pageTone: (typeof PAGE_TONES)[number];
   /** Zen dims every paragraph but the one being read. */
   focusParagraph: boolean;
   /** Zen leaves images and figures out. */
@@ -47,18 +51,23 @@ export const PROSE_WIDTHS = ["narrow", "standard", "wide"] as const;
 export const FONT_SCALES = ["small", "default", "large", "xlarge"] as const;
 export const FONT_FAMILIES = ["sans", "serif", "mono"] as const;
 export const LINE_SPACINGS = ["compact", "default", "relaxed"] as const;
+export const PARAGRAPH_SPACINGS = ["tight", "normal", "airy"] as const;
 export const NOTE_PLACEMENTS = ["side", "hover", "end"] as const;
 export const ZEN_PAGES = ["site", "night", "paper", "day"] as const;
+/** The reading page's own colour outside Zen: the site's theme, or warm paper with brown ink (M86). */
+export const PAGE_TONES = ["site", "sepia"] as const;
 
 export const DEFAULT_READING_PREFS: ReadingPrefs = {
   proseWidth: "standard",
   fontScale: "default",
   fontFamily: "sans",
   lineSpacing: "default",
+  paragraphSpacing: "normal",
   notes: "side",
   ligatures: true,
   focusMode: false,
   zenPage: "site",
+  pageTone: "site",
   focusParagraph: true,
   hideImages: false,
   ambient: false,
@@ -85,10 +94,12 @@ export function parseReadingPrefs(raw: string | null): ReadingPrefs {
     fontScale: oneOf(FONT_SCALES, stored.fontScale, d.fontScale),
     fontFamily: oneOf(FONT_FAMILIES, stored.fontFamily, d.fontFamily),
     lineSpacing: oneOf(LINE_SPACINGS, stored.lineSpacing, d.lineSpacing),
+    paragraphSpacing: oneOf(PARAGRAPH_SPACINGS, stored.paragraphSpacing, d.paragraphSpacing),
     notes: oneOf(NOTE_PLACEMENTS, stored.notes, d.notes),
     ligatures: typeof stored.ligatures === "boolean" ? stored.ligatures : d.ligatures,
     focusMode: typeof stored.focusMode === "boolean" ? stored.focusMode : d.focusMode,
     zenPage: oneOf(ZEN_PAGES, stored.zenPage, d.zenPage),
+    pageTone: oneOf(PAGE_TONES, stored.pageTone, d.pageTone),
     focusParagraph: typeof stored.focusParagraph === "boolean" ? stored.focusParagraph : d.focusParagraph,
     hideImages: typeof stored.hideImages === "boolean" ? stored.hideImages : d.hideImages,
     ambient: typeof stored.ambient === "boolean" ? stored.ambient : d.ambient,
@@ -142,6 +153,7 @@ export function applyReadingPrefs(prefs = readReadingPrefs()) {
   root.dataset.fontScale = prefs.fontScale;
   root.dataset.fontFamily = prefs.fontFamily;
   root.dataset.lineSpacing = prefs.lineSpacing;
+  root.dataset.paragraphSpacing = prefs.paragraphSpacing;
   root.dataset.notes = prefs.notes;
   root.dataset.codeLines = prefs.codeLines;
   root.dataset.codeWrap = prefs.codeWrap;

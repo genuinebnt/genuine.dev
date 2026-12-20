@@ -2817,3 +2817,19 @@ Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract th
 - [ ] CI gate for B17 against a committed baseline
 - [x] Opus review of the schema for gaps, expandability and pluggability (2026-12-19, "Review" above; holes fixed, ADR-114)
 - [ ] Review items above (done: secrets, routes, placeholders per audience ADR-115; MCP pin and format versions ADR-116; hot-reload diff and quotas ADR-117)
+
+## 67. The assistant beside the page: docked panel, sheet and jobs tray (2026-12-20, ADR-129)
+
+Owner: no floating chat window; the agent lives in the page's workflow (REFRESH-PLAN M98 to M102, boards 16 and 10). Built in refresh lane E.
+
+**Design.** One panel, three places: a 380px column under the header on a desktop (the page makes room from 1400px), a full-height sheet with a scrim on a phone, and the full Assistant page. They share one thread (`AssistantProvider`). The header holds the ✦ button (changes waiting for you) and a jobs button (runs going); the jobs tray lists what runs, what waits and what ended. The panel's actions are the page's own (`lib/agent/actions.ts`); "Looking at" tells the assistant where the owner is.
+
+**Checklist.**
+- [x] Dock, phone sheet, header buttons, jobs tray, run card with step timings, proposal card (board 16 copy)
+- [x] `GET /admin/agent/jobs`, `Hub::live()`, `Frame::ToolDone`, contract 0.5.0
+- [x] Floating panel code deleted
+- [ ] Pause on a running job (board 16 draws it; needs a runtime `Pause`/`Resume` and a route)
+- [x] ⌘K agent rows (M102): Ask row first, "On this post" / "On this page" actions, "Open in panel →" on an Ask answer
+- [ ] ⌘K inline answer with source chips in All, and ⇥ as "open in panel" (board 16 palette tile)
+- [ ] Library reports its selection to "Looking at" (`setLookingDetail`, lane F)
+- [ ] Board 28 cards (M276 to M288)

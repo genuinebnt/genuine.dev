@@ -5,6 +5,7 @@ export type StatusKind =
   | "read"
   | "progress"
   | "new"
+  | "ongoing"
   | "complete"
   | "not-started"
   | "soon"
@@ -28,6 +29,7 @@ export const STATUS: Record<StatusKind, { word: string; tone: StatusTone }> = {
   read: { word: "Read", tone: "good" },
   progress: { word: "In progress", tone: "active" },
   new: { word: "New", tone: "fresh" },
+  ongoing: { word: "Ongoing", tone: "active" },
   complete: { word: "Complete", tone: "good" },
   "not-started": { word: "Not started", tone: "quiet" },
   soon: { word: "Soon", tone: "quiet" },

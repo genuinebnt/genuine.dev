@@ -3,7 +3,7 @@
  * `backend/crates/agent-core/contract/agent-wire.schema.json`; `wire.test.ts` fails when the contract and this file disagree.
  */
 
-export const CONTRACT_VERSION = "0.4.0";
+export const CONTRACT_VERSION = "0.5.0";
 
 export type Site = "server" | "client";
 
@@ -38,11 +38,12 @@ export type Frame =
   | { t: "progress"; call: string; note: string; done?: number; total?: number }
   | { t: "partial"; call: string; content: unknown }
   | { t: "heartbeat"; call: string; note?: string; done?: number; total?: number }
+  | { t: "tool_done"; call: string; ok: boolean; ms: number }
   | { t: "finished"; run: Run }
   | { t: "failed"; message: string };
 
 /** Every value the contract allows for a frame's `t`, an effect's `effect` and a run state's `state`. */
-export const FRAME_KINDS = ["started", "text", "effect", "progress", "partial", "heartbeat", "finished", "failed"] as const;
+export const FRAME_KINDS = ["started", "text", "effect", "progress", "partial", "heartbeat", "tool_done", "finished", "failed"] as const;
 export const EFFECT_KINDS = [
   "call_model",
   "run_tool",

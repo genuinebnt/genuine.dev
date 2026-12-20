@@ -76,15 +76,16 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   i { display: block; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; }
   u { display: block; height: 100%; background: var(--c, var(--acc)); border-radius: 2px; }
 }
+// The rail bar is the link's ::after: touch screens give every link in a side rail a 44px ::before hit area (_a11y.scss).
 .toc {
   display: grid; gap: 1px; font-size: 13px;
   a {
     position: relative; display: block; padding: 6px 10px 6px 14px; border-radius: 6px; color: var(--dim);
     line-height: 1.35; text-decoration: none; transition: color 0.15s, background 0.15s;
-    &::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; border-radius: 2px; background: var(--line2); }
+    &::after { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; border-radius: 2px; background: var(--line2); }
     &:hover { color: var(--fg); background: var(--raise); }
-    &.read { color: var(--mut); &::before { background: var(--grn); } }
-    &.on { color: var(--fg); font-weight: 600; background: color-mix(in oklab, var(--c, var(--acc)) 8%, transparent); &::before { background: var(--c, var(--acc)); } }
+    &.read { color: var(--mut); &::after { background: var(--grn); } }
+    &.on { color: var(--fg); font-weight: 600; background: color-mix(in oklab, var(--c, var(--acc)) 8%, transparent); &::after { background: var(--c, var(--acc)); } }
     &.l3 { padding-left: 26px; font-size: 12.5px; }
   }
 }
@@ -99,7 +100,8 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   font-variant-ligatures: common-ligatures discretionary-ligatures contextual;
   font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "dlig" 1;
   p, li { text-wrap: pretty; }
-  p { margin: 18px 0; }
+  :is(h2, h3, h4) { text-wrap: balance; }
+  p { margin: calc(var(--px-pgap, 18px) * var(--px-gap-scale, 1)) 0; }
   strong { color: var(--fg); font-weight: 600; }
   em { color: var(--fg); }
   h2 { position: relative; margin: 56px 0 0; font-size: 26px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; color: var(--fg); scroll-margin-top: calc(var(--nav-h) + 17px); }
@@ -108,10 +110,10 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   :is(h2, h3) > a[id] { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; }
   .heading-anchor {
     position: absolute; left: -28px; top: 2px; padding: 0; border: 0; background: none; cursor: pointer;
-    font: 500 15px var(--mono); color: var(--dim); opacity: 0; transition: opacity 0.15s, color 0.15s;
-    &:hover, &:focus-visible { color: var(--acc); opacity: 1; }
+    font: 500 15px var(--mono); color: var(--dim); opacity: 0; transform: translateX(6px); transition: opacity 0.15s, transform 0.18s var(--ease), color 0.15s;
+    &:hover, &:focus-visible { color: var(--acc); opacity: 1; transform: none; }
   }
-  :is(h2, h3):hover .heading-anchor { opacity: 1; }
+  :is(h2, h3):hover .heading-anchor { opacity: 1; transform: none; }
   a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
   a:hover { text-decoration-color: var(--acc); }
   a.wikilink {
@@ -134,6 +136,8 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
 // The owner sets the measure (Settings → Appearance); the reader's width steps around it.
 html[data-prose-width="narrow"] :is(.px, .post-main) { --px-w: calc(var(--read-w) - 100px); }
 html[data-prose-width="wide"] :is(.px, .post-main) { --px-w: calc(var(--read-w) + 140px); }
+// Balanced titles leave no lone last word (M183).
+.post-main > .h-hero { text-wrap: balance; }
 // Refresh board 5 (M22, M23, M28): near-white 18px text at 1.6 on a phone, long words hyphenate so the right edge is even, and
 // inline code is slimmer. The title keeps the Mobile board's 28/1.08.
 @media (max-width: $phone-max) {
@@ -142,17 +146,23 @@ html[data-prose-width="wide"] :is(.px, .post-main) { --px-w: calc(var(--read-w) 
     // Board 5 draws the code at 13/1.7 and the paragraphs 14px apart.
     --code-size: calc(13px * var(--px-scale)); --code-lh: 1.7;
     :is(p, li) { color: color-mix(in oklab, var(--fg) 90%, var(--mut)); }
-    p { margin: 14px 0; }
+    --px-pgap: 14px;
     strong { font-weight: 700; }
     // Hyphenation is for prose: a hyphen in a wrapped line of code would change what it says.
     :is(.cb, code, pre) { hyphens: manual; }
     .cb pre { padding: 12px 0; }
     .cb .ln { padding: 0 14px; }
+    // Tables scroll sideways: the first column stays put (M179, board 26).
+    .tbl-x :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); box-shadow: 1px 0 0 var(--line2); }
+    .tbl-x th:first-child { background: var(--panel); }
   }
   .post-main > .h-hero { font-size: 28px; line-height: 1.08; }
   html[data-line-spacing="compact"] .px { --px-lh: 1.45; }
   html[data-line-spacing="relaxed"] .px { --px-lh: 1.8; }
 }
+// Aa > Paragraphs (M182): the gap between paragraphs scales; Normal is the board's 18px (14px on a phone).
+html[data-paragraph-spacing="tight"] .px { --px-gap-scale: 0.6; }
+html[data-paragraph-spacing="airy"] .px { --px-gap-scale: 1.5; }
 html[data-font-scale="small"] .px { --px-scale: 0.912; }
 html[data-font-scale="large"] .px { --px-scale: 1.088; }
 html[data-font-scale="xlarge"] .px { --px-scale: 1.176; }
@@ -385,9 +395,42 @@ html[data-notes="hover"] .px {
 // ── end of a post ────────────────────────────────────────────────────────────
 // One vertical rhythm for everything under the article; children carry no margins of their own.
 .post-end { display: grid; gap: 14px; margin-top: 44px; }
+// "You finished it" (M72; board 14 `.m72`): a ring in the topic colour closes, a check draws inside it, "Finished · n min" and READ fade up,
+// and 300 ms after that the next step slides up. Hidden until the post is read; the space stays reserved so nothing jumps when it appears.
+.fm {
+  display: flex; align-items: center; gap: 10px; min-height: 34px;
+  svg { flex: none; overflow: visible; }
+  .fm-track { stroke: var(--line2); }
+  .fm-ring, .fm-check { stroke: var(--acc); }
+  .fm-ring { transform: rotate(-90deg); transform-origin: center; }
+  .fm-t { display: inline-flex; align-items: baseline; gap: 8px; font: 600 15px var(--sans); color: var(--fg); .k-status { font-size: 10px; letter-spacing: 0.1em; } }
+  &[data-phase="hidden"] { visibility: hidden; }
+  &[data-phase="playing"] {
+    .fm-ring { animation: fm-ring calc(560ms * var(--motion-scale)) var(--ease) both; }
+    .fm-check { animation: fm-check calc(240ms * var(--motion-scale)) var(--ease) calc(480ms * var(--motion-scale)) both; }
+    .fm-t { animation: fm-text calc(280ms * var(--motion-scale)) var(--ease) calc(600ms * var(--motion-scale)) both; }
+  }
+}
+@keyframes fm-ring { from { stroke-dashoffset: 88; } to { stroke-dashoffset: 0; } }
+@keyframes fm-check { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+@keyframes fm-text { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fm-next { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+// The next step waits for the words, then 300 ms more; the top reading line has completed and fades while the ring closes.
+html[data-finish="playing"] {
+  .post-pnav { animation: fm-next calc(280ms * var(--motion-scale)) var(--ease) calc(1180ms * var(--motion-scale)) both; }
+  .hd-prog { opacity: 0; transition-delay: calc(200ms * var(--motion-scale)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-finish="playing"] .post-pnav, .fm[data-phase="playing"] :is(.fm-ring, .fm-check, .fm-t) { animation-delay: 0s; }
+}
+html[data-motion="reduce"] {
+  &[data-finish="playing"] .post-pnav, .fm[data-phase="playing"] :is(.fm-ring, .fm-check, .fm-t) { animation-delay: 0s; }
+}
 // The end-of-post subscribe prompt: a panel in the flow, never a popup.
 .nlp { display: grid; gap: 12px; }
 .nlp-t { margin: 0; color: var(--mut); font-size: 14px; }
+// What the email is (M88, board 15 `.mx2-sub .pv`).
+.nlp-pv { margin: 0; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); font: 400 12.5px/1.5 var(--sans); color: var(--dim); }
 .nlp-seg { justify-self: start; }
 .nlp-form { max-width: none; }
 .nlp-f { margin: 0; font: 500 12px var(--mono); color: var(--dim); a { color: var(--dim); &:hover { color: var(--fg); } } }
@@ -713,6 +756,8 @@ html.ambient:not([data-contrast="high"]) {
     &.l3 { padding-left: 20px; }
     &.read { color: var(--dim); &::before { background: var(--grn); } }
     &.on { background: var(--acc-bg); color: var(--fg); &::before { background: var(--acc); } }
+    small { margin-left: auto; padding-left: 10px; flex: none; font: 500 12px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
+    &.read small { color: var(--grn); }
   }
 }
 .rdl-sheet-seg { flex: none; width: 100%; margin-top: 10px; }
@@ -763,8 +808,8 @@ html.focus-mode.focus-para:has(.zen-bar) :is(.px-lede, .px-body > p, .prose > p)
   &.zcur { opacity: 1; }
 }
 html.focus-mode.hide-images:has(.zen-bar) :is(.px-body, .prose) :is(img, picture, figure, video) { display: none; }
-// Paper: warm page tokens over the reader's light variant.
-html[data-zen-page="paper"] {
+// Paper: warm page tokens over the reader's light variant. Sepia (M86, Aa > Page) is the same paper outside Zen.
+html:is([data-zen-page="paper"], [data-page-tone="sepia"]) {
   --bg: #f6f1e7; --panel: #fbf8f1; --raise: #efe8da; --line: #d9cfbd; --line2: #e7dfcf;
   --fg: #2a251d; --mut: #4a4236; --dim: #6e6455; --acc-base: #a8521c; --acc: var(--acc-base);
   --vio: #6d4c8f; --grn: #3f7a52; --bad: #a93a2e; --warn: #8d6a12; --fnc: #2d5f8a; --on-acc: #fbf8f1;

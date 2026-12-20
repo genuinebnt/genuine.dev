@@ -8,6 +8,7 @@ import { openImageLightbox } from "../lib/imageLightbox";
 import { findScrollRoot, scrollToHashTarget } from "../lib/scrollRoot";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
 import { activateCodeProjects } from "../lib/codeProject/activate";
+import { CHECK_SVG, COPIED_MS, flashCopied } from "../lib/copyCheck";
 import { attachCodeToggles } from "../lib/codeToggles";
 
 /**
@@ -213,10 +214,7 @@ function attachHeadingAnchors(proseRoot: HTMLElement) {
       const url = `${window.location.origin}${window.location.pathname}#${id}`;
       try {
         await navigator.clipboard.writeText(url);
-        btn.textContent = "✓";
-        setTimeout(() => {
-          btn.textContent = "#";
-        }, 1500);
+        flashCopied(btn, CHECK_SVG);
       } catch {
         window.location.hash = id;
       }
@@ -350,13 +348,9 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     if (!code) return;
     try {
       await navigator.clipboard.writeText(code);
-      const originalText = btn.innerText;
-      btn.innerText = "✓ Copied";
       btn.classList.add("ok");
-      setTimeout(() => {
-        btn.innerText = originalText;
-        btn.classList.remove("ok");
-      }, 2000);
+      flashCopied(btn, `${CHECK_SVG}Copied`);
+      setTimeout(() => btn.classList.remove("ok"), COPIED_MS);
     } catch (err) {
       console.error("Failed to copy", err);
     }

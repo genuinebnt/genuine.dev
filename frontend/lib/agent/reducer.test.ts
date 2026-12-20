@@ -112,3 +112,26 @@ describe("frames a running tool sends", () => {
     expect(after).toEqual(before);
   });
 });
+
+describe("the steps of a run", () => {
+  const start: Action[] = [
+    { t: "started", run: "r1", contract: "0.5.0" },
+    { t: "effect", effect: { effect: "run_tool", site: "server", call: { id: "c1", tool: "docs.get", args: { slug: "wal" } } } },
+  ];
+
+  it("lists a server tool call as running until its end arrives, with what it said", () => {
+    const view = fold([...start, { t: "progress", call: "c1", note: "reading", done: 1, total: 4 }, { t: "heartbeat", call: "c1" }]);
+    expect(view.steps).toEqual([{ call: { id: "c1", tool: "docs.get", args: { slug: "wal" } }, state: "running", note: "reading", done: 1, total: 4 }]);
+  });
+
+  it("marks the step done or failed with how long it took", () => {
+    expect(fold([...start, { t: "tool_done", call: "c1", ok: true, ms: 14 }]).steps[0]).toMatchObject({ state: "ok", ms: 14 });
+    expect(fold([...start, { t: "tool_done", call: "c1", ok: false, ms: 3 }]).steps[0]).toMatchObject({ state: "failed", ms: 3 });
+  });
+
+  it("does not list a call the browser runs as a server step", () => {
+    const view = fold([{ t: "effect", effect: { effect: "run_tool", site: "client", call: call("c2") } }]);
+    expect(view.steps).toEqual([]);
+    expect(view.pending).toHaveLength(1);
+  });
+});

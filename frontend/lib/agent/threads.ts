@@ -65,6 +65,7 @@ export function viewFromStored(turn: StoredTurn): RunView {
     status,
     runId: turn.run_id,
     text: turn.answer ?? "",
+    steps: [],
     pending: [],
     denied: [],
     // A turn the server still lists as running, in a thread being reopened, was cut off with the page.

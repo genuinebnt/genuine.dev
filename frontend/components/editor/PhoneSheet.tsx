@@ -1,0 +1,219 @@
+"use client";
+
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { fetchPostPerformance } from "../../lib/admin/analytics";
+import type { Check } from "../../lib/editor/checks";
+import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
+import { AiTab } from "./AiTab";
+import { DocumentTab } from "./DocumentTab";
+import type { EditorSession } from "./useEditorSession";
+
+/** The three things the phone's bar opens, in the order the board draws them (Refresh21). */
+export type SheetTab = "ai" | "checks" | "details";
+export type SheetSize = "half" | "full";
+/** `form` is Details showing its full fields instead of the summary rows. */
+export type SheetState = { tab: SheetTab; size: SheetSize; form?: boolean } | null;
+
+const TABS: { id: SheetTab; label: string }[] = [
+  { id: "ai", label: "✦ AI" },
+  { id: "checks", label: "Checks" },
+  { id: "details", label: "Details" },
+];
+
+/** A drag of this many pixels moves the sheet one step: up to full, down to half, down again to closed. */
+const DRAG_STEP_PX = 48;
+
+const SEVERITY_TONE: Record<Check["severity"], string> = { error: "var(--bad)", warning: "var(--warn)", note: "var(--fnc)" };
+
+/** The bar pinned above the keyboard toolbar: ✦ AI, Checks with its count, Details (board 21, `.mx5-eb`). */
+export function PhoneSheetBar({ session, sheet, onToggle }: { session: EditorSession; sheet: SheetState; onToggle: (tab: SheetTab) => void }) {
+  const problems = session.checks.length;
+  return (
+    <div className="ed-mbar" data-tile="editor-phone-bar" role="toolbar" aria-label="Assistant, checks and details">
+      {TABS.map((tab) => (
+        <button key={tab.id} type="button" className={tab.id === "ai" ? "v" : undefined} aria-pressed={sheet?.tab === tab.id} onClick={() => onToggle(tab.id)}>
+          {tab.label}
+          {tab.id === "checks" && problems > 0 && <em>{problems}</em>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The editor's side panel as one sheet on a phone (board 21, M110): the same tabs as the desktop panel, half height so
+ * the text stays visible, dragged up for full. Dragging the handle down closes it.
+ */
+export function PhoneSheet({
+  session,
+  sheet,
+  onChange,
+  onCheckAction,
+  onPublish,
+}: {
+  session: EditorSession;
+  sheet: NonNullable<SheetState>;
+  onChange: (next: SheetState) => void;
+  onCheckAction: (check: Check) => void;
+  onPublish: () => void;
+}) {
+  const drag = useRef<number | null>(null);
+  const grab = (event: ReactPointerEvent<HTMLDivElement>) => {
+    drag.current = event.clientY;
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const release = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (drag.current === null) return;
+    const moved = event.clientY - drag.current;
+    drag.current = null;
+    if (moved <= -DRAG_STEP_PX) onChange({ ...sheet, size: "full" });
+    else if (moved >= DRAG_STEP_PX) onChange(sheet.size === "full" ? { ...sheet, size: "half" } : null);
+    else if (Math.abs(moved) < 6) onChange({ ...sheet, size: sheet.size === "half" ? "full" : "half" });
+  };
+
+  return (
+    <div className={`ed-msh ${sheet.size}`} data-tile="editor-phone-sheet" role="dialog" aria-label="Assistant, checks and details">
+      <div className="grab" role="separator" aria-label="Drag to resize or close" onPointerDown={grab} onPointerUp={release} onPointerCancel={() => (drag.current = null)} />
+      <div className="mtabs" role="tablist">
+        {TABS.map((tab) => (
+          <button key={tab.id} type="button" role="tab" aria-selected={sheet.tab === tab.id} className={sheet.tab === tab.id ? "on" : undefined} onClick={() => onChange({ ...sheet, tab: tab.id })}>
+            {tab.label}
+            {tab.id === "checks" && session.checks.length > 0 ? ` ${session.checks.length}` : ""}
+          </button>
+        ))}
+      </div>
+      <div className="body">
+        {sheet.tab === "ai" && (
+          <div className="pad">
+            <AiTab session={session} onAction={onCheckAction} onPublish={onPublish} />
+          </div>
+        )}
+        {sheet.tab === "checks" && <PhoneChecks session={session} onAction={onCheckAction} />}
+        {sheet.tab === "details" && <PhoneDetails session={session} form={Boolean(sheet.form)} onForm={(form) => onChange({ ...sheet, form })} />}
+      </div>
+    </div>
+  );
+}
+
+function CheckCard({ tone, title, detail, children }: { tone: string; title: string; detail: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="ed-mck" style={{ "--c": tone } as CSSProperties}>
+      <div className="t">
+        <i />
+        {title}
+      </div>
+      <p>{detail}</p>
+      {children && <div className="a">{children}</div>}
+    </div>
+  );
+}
+
+/** Each problem as a card with its fix at 44px, then the writing-style groups and the numbers (board 21, `.mx5-ck`). */
+function PhoneChecks({ session, onAction }: { session: EditorSession; onAction: (check: Check) => void }) {
+  const { checks, styleCounts, editor, stats, grammarOn, grammarIssues } = session;
+  const disabled = disabledStyleRules();
+  const styleRows = STYLE_RULES.filter((rule) => !disabled.has(rule.kind) && (styleCounts?.[rule.kind] ?? 0) > 0);
+  const clear = checks.length === 0 && styleRows.length === 0;
+  return (
+    <>
+      {clear && (
+        <CheckCard tone="var(--grn)" title="All clear" detail="Nothing to fix before this goes out." />
+      )}
+      {checks.map((check) => (
+        <CheckCard key={check.id} tone={SEVERITY_TONE[check.severity]} title={check.title} detail={check.detail}>
+          {check.action && (
+            <button type="button" className={check.action.ai ? "go" : undefined} onClick={() => onAction(check)}>
+              {check.action.label}
+            </button>
+          )}
+        </CheckCard>
+      ))}
+      {styleRows.map((rule) => (
+        <CheckCard key={rule.kind} tone="var(--warn)" title={`${rule.label} · ${styleCounts?.[rule.kind]}`} detail={rule.hint}>
+          <button type="button" onClick={() => editor.storage.grammar.revealStyle(rule.kind)}>
+            Show in text
+          </button>
+        </CheckCard>
+      ))}
+      <div className="ed-mmeta">
+        <div>
+          Words<small>{stats.words.toLocaleString()}</small>
+        </div>
+        <div>
+          Reading time<small>{stats.readingMinutes} min</small>
+        </div>
+        <div>
+          Links<small>{stats.links} · {stats.brokenLinks ? `${stats.brokenLinks} broken` : "all reachable"}</small>
+        </div>
+        <div>
+          Grammar<small>{!grammarOn ? "off" : grammarIssues === null ? "checking…" : grammarIssues ? `${grammarIssues} to look at` : "clean"}</small>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/**
+ * Details: the facts about the document as 44px rows, and how readers get on with it once it is live. A row opens the
+ * field it names in the full form; there is one sheet for this, not two (M11's separate Details sheet is gone).
+ */
+function PhoneDetails({ session, form, onForm }: { session: EditorSession; form: boolean; onForm: (form: boolean) => void }) {
+  const { fields, topics, initial } = session;
+  const [readToEnd, setReadToEnd] = useState<number | null>(null);
+  const live = initial.status === "published";
+
+  useEffect(() => {
+    if (!live) return;
+    let cancelled = false;
+    fetchPostPerformance(initial.slug, "30d", false)
+      .then((performance) => !cancelled && setReadToEnd(performance.read_through))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [live, initial.slug]);
+
+  if (form) {
+    return (
+      <>
+        <button type="button" className="ed-mback" onClick={() => onForm(false)}>
+          ‹ Details
+        </button>
+        <div className="pad">
+          <DocumentTab session={session} />
+        </div>
+      </>
+    );
+  }
+  const topic = topics.find((candidate) => candidate.key === fields.topic)?.label ?? (fields.topic || "None");
+  const summaryWords = fields.summary.trim() ? fields.summary.trim().split(/\s+/).length : 0;
+  const rows: [string, string][] = [
+    ["Slug", fields.slug || "—"],
+    ["Topic", topic],
+    ["Series", fields.seriesName ? `${fields.seriesName}${fields.seriesPart ? ` · part ${fields.seriesPart}` : ""}` : "None"],
+    ["Cover", fields.coverImage ? "image" : fields.cover ? "chosen" : "auto"],
+    ["Summary", summaryWords ? `${summaryWords} words` : "empty"],
+  ];
+  return (
+    <>
+      <div className="ed-mmeta">
+        {rows.map(([name, value]) => (
+          <button key={name} type="button" onClick={() => onForm(true)}>
+            {name}
+            <small>{value}</small>
+          </button>
+        ))}
+      </div>
+      {live && readToEnd !== null && (
+        <>
+          <div className="ed-mhd">Readers</div>
+          <div className="ed-mmeta">
+            <div>
+              Read to end<small>{readToEnd}%</small>
+            </div>
+          </div>
+        </>
+      )}
+    </>
+  );
+}

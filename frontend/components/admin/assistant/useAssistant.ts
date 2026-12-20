@@ -24,7 +24,7 @@ export function useAssistant() {
   }, []);
 
   const send = useCallback(
-    async (prompt: string) => {
+    async (prompt: string, context?: string) => {
       const text = prompt.trim();
       if (!text || active.current) return;
       const me = nextId.current++;
@@ -42,6 +42,7 @@ export function useAssistant() {
           {
             prompt: text,
             thread: threadId.current,
+            context,
             onThread: (id) => {
               threadId.current = id;
               setThread((current) => current ?? { id, title: text.split("\n")[0].slice(0, 80) });

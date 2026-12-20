@@ -1,10 +1,12 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { PostDetail, WikiBook, WikiHistoryEntry } from "../../lib/api";
+import { READING_TARGET_ID } from "../../lib/scrollProgress";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { shortDay, wikiPagePath } from "../../lib/wiki";
 import { PostBody } from "../post/PostBody";
 import { PostContents } from "../post/PostContents";
+import { ReadingTools } from "../ReadingTools";
 import { HeaderPlace } from "../header/HeaderPlace";
 import WikiHistory from "./WikiHistory";
 import WikiRail from "./WikiRail";
@@ -19,7 +21,7 @@ function steps(books: WikiBook[], book: WikiBook, index: number): { prev: Step |
   const at = books.indexOf(book);
   const page = (i: number): Step => ({
     href: wikiPagePath(book.slug, book.pages[i].slug),
-    label: `Page ${i + 1}`,
+    label: i === 0 ? "Overview" : `Page ${i + 1}`,
     title: book.pages[i].title,
   });
   const otherBook = (other: WikiBook | undefined, label: string): Step | null =>
@@ -51,12 +53,12 @@ export default function WikiPage({
   const shownHistory: WikiHistoryEntry[] = history.length > 0 ? history : [{ date: doc.date ?? doc.updated, change: "created" }];
 
   return (
-    <div className="ly-page" style={{ "--c": "var(--grn)" } as CSSProperties}>
+    <div className="ly-page wiki-page" style={{ "--c": "var(--grn)" } as CSSProperties}>
       <HeaderPlace here={`${book.title} / ${doc.title}`} minutes={doc.reading_min} headings={doc.headings} />
       <div className="ly-lay">
         <WikiRail books={books} currentBook={book.slug} currentPage={doc.slug} />
 
-        <article className="ly-cp wiki-article">
+        <article id={READING_TARGET_ID} className="ly-cp wiki-article">
           <div className="ly-crumb">
             <Link href={wikiPagePath(book.slug, book.slug)}>{book.title}</Link>
             <i>/</i>
@@ -132,6 +134,7 @@ export default function WikiPage({
           <WikiHistory entries={shownHistory} />
         </aside>
       </div>
+      <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} />
     </div>
   );
 }

@@ -4,6 +4,7 @@
  * Which commands exist depends on where the reader is and whether they are signed in.
  */
 
+import type { AgentAction } from "../agent/actions";
 import { INSERT_ITEMS } from "../editor/blocks";
 import { insertIntoEditor, sendEditorCommand } from "../editor/commands";
 import { editHref, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT, readableSlug } from "../navigation";
@@ -19,6 +20,8 @@ export type CommandContext = {
   topics: string[];
   run: (action: ShortcutAction) => void;
   navigate: (href: string) => void;
+  /** What the assistant can be asked to do here, when it is switched on for the owner; `open` hands it to the assistant panel. */
+  agent?: { actions: AgentAction[]; open: (action: AgentAction) => void } | null;
 };
 
 const SETTINGS_SECTIONS: [label: string, href: string, keywords: string[]][] = [
@@ -67,7 +70,7 @@ function copy(text: string) {
   void navigator.clipboard.writeText(text);
 }
 
-export function paletteCommands({ signedIn, pathname, topics, run, navigate }: CommandContext): Command[] {
+export function paletteCommands({ signedIn, pathname, topics, run, navigate, agent }: CommandContext): Command[] {
   const go = (id: string, label: string, href: string, keys?: string, keywords?: string[]): Command => ({
     id,
     section: "go",
@@ -81,6 +84,22 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate }: C
   const reading = readableSlug(pathname) !== null;
   const editing = isEditor(pathname);
   const editTarget = editHref(pathname);
+
+  // The assistant's own actions for this page come before everything else (board 16): the owner asked for the agent, not a page.
+  if (signedIn && agent) {
+    const sectionLabel = readableSlug(pathname) !== null || isEditor(pathname) ? "On this post" : "On this page";
+    for (const action of agent.actions) {
+      commands.push({
+        id: `agent-${action.id}`,
+        section: "agent",
+        sectionLabel,
+        label: action.label,
+        sub: action.tray ? "runs in the tray" : undefined,
+        keywords: ["assistant", "ai", "agent", "ask"],
+        run: () => agent.open(action),
+      });
+    }
+  }
 
   // Commands about the page the reader is on come first.
   if (reading) {

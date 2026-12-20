@@ -17,6 +17,7 @@ import {
   CLOSED,
   paletteReducer,
   tagCounts,
+  type Command,
   type PaletteItem,
   type Scope,
 } from "../../lib/search/palette";
@@ -30,6 +31,9 @@ import { deriveTopic, topicColor } from "../../lib/topic";
 import { useRunAction } from "../../lib/useRunAction";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { AskPanel, type AskQuestion } from "./AskPanel";
+import { actionsFor, type AgentAction } from "../../lib/agent/actions";
+import { useAssistantOn } from "../../lib/agent/available";
+import { openAssistant } from "../../lib/agent/dock";
 import { KeyHint } from "../KeyHint";
 import { useVisualViewport } from "../../lib/useVisualViewport";
 
@@ -321,12 +325,17 @@ export default function SearchPalette() {
   const tags = useMemo(() => tagCounts(documents), [documents]);
   const tagIndex = useMemo(() => new TypeaheadIndex(tags.map((t) => ({ id: t.tag, title: t.tag, tags: [] }))), [tags]);
   const topics = useMemo(() => [...new Set(documents.map(topicOf).filter(Boolean))].sort(), [documents]);
+  const assistantOn = useAssistantOn();
+  const agent = useMemo(
+    () => (signedIn && assistantOn ? { actions: actionsFor(pathname), open: (action: AgentAction) => openAssistant(action.ask ? { draft: action.prompt } : { prompt: action.prompt }) } : null),
+    [signedIn, assistantOn, pathname],
+  );
   const commands = useMemo(
     () => [
-      ...paletteCommands({ signedIn, pathname, topics, run, navigate: (href) => router.push(href) }),
+      ...paletteCommands({ signedIn, pathname, topics, run, navigate: (href) => router.push(href), agent }),
       ...headingCommands(headings),
     ],
-    [signedIn, pathname, topics, run, router, headings],
+    [signedIn, pathname, topics, run, router, headings, agent],
   );
   const commandIndex = useMemo(
     () => new TypeaheadIndex(commands.map((c) => ({ id: c.id, title: c.label, tags: [c.sub ?? "", ...(c.keywords ?? [])].filter(Boolean) }))),
@@ -353,6 +362,11 @@ export default function SearchPalette() {
     const ranked = [...scored].sort(([, a], [, b]) => b - a).flatMap(([id]) => byCommandId.get(id) ?? []);
     return { commands: ranked, marks };
   }, [query, commands, commandIndex, usage]);
+  // What is typed can always be asked instead (board 16): the first row of All, for the owner, while the assistant can answer.
+  const askRow: Command[] = useMemo(
+    () => (query && scope === "all" && signedIn && askGate.ready ? [{ id: "ask-query", section: "ask", label: `Ask: ${query}`, run: () => undefined }] : []),
+    [query, scope, signedIn, askGate.ready],
+  );
 
   const groups = useMemo(() => {
     const tagById = new Map(tags.map((t) => [t.tag, t]));
@@ -368,11 +382,11 @@ export default function SearchPalette() {
       typeahead: ahead.query === query ? ahead.hits : query ? typeahead.search(query) : [],
       tags: query ? tagIndex.search(query, 3).flatMap((hit) => tagById.get(hit.id) ?? []) : [],
       server: server?.query === query ? server.response : null,
-      commands: found.commands,
+      commands: [...askRow, ...found.commands],
       tools: scope === "all" ? toolAnswer : null,
     });
     return result;
-  }, [query, scope, intent, usage, documents, typeahead, ahead, tags, tagIndex, server, found, toolAnswer]);
+  }, [query, scope, intent, usage, documents, typeahead, ahead, tags, tagIndex, server, found, askRow, toolAnswer]);
 
   const items = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const selectedIndex = Math.min(state.selected, items.length - 1);
@@ -407,6 +421,13 @@ export default function SearchPalette() {
           () => showToast({ tone: "error", text: "Could not copy", detail: "The browser blocked clipboard access." }),
         );
       }
+      return;
+    }
+    if (item.type === "command" && item.command.section === "ask") {
+      // Asking stays in the palette: the question moves to the ✦ Ask tab, where the answer arrives.
+      dispatch({ type: "scope", scope: "ask" });
+      setQuestion((q) => ({ id: (q?.id ?? 0) + 1, text: state.query }));
+      typeQuery("");
       return;
     }
     if (item.type === "command") {

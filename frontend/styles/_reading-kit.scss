@@ -608,6 +608,8 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   .st { &.ok { color: var(--grn); } &.err { color: var(--bad); } &.meta { color: var(--dim); } }
   .o { white-space: pre-wrap; overflow-wrap: anywhere; }
   .o .err { color: var(--bad); }
+  // A place in the output that names one of the project's files (board: "Compile error · paths are links").
+  .o a { color: var(--acc); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--acc) 40%, transparent); text-underline-offset: 3px; }
 }
 .cp-x {
   width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; color: var(--dim); cursor: pointer;

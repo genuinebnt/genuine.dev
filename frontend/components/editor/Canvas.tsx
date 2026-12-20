@@ -260,6 +260,7 @@ export function Canvas({ session }: { session: EditorSession }) {
           className="ed-title"
           rows={1}
           placeholder="Title"
+          aria-label="Title"
           value={fields.title}
           onChange={(event) => {
             setField("title", event.target.value.replace(/\n/g, " "));

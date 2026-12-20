@@ -662,7 +662,7 @@ function activateOne(figure: HTMLElement): () => void {
     }
     const chipButton = target.closest<HTMLElement>("[data-chip]");
     if (chipButton) return copySelection(chipButton.dataset.chip === "link" ? "link" : "lines");
-    const reference = target.closest<HTMLAnchorElement>("a.refchip");
+    const reference = target.closest<HTMLAnchorElement>("a.refchip, a.out-ref");
     if (reference) {
       e.preventDefault();
       const file = reference.dataset.file ?? "";

@@ -3,6 +3,7 @@
 import { KeyHint } from "../KeyHint";
 import { postSuggestions } from "../../lib/search/suggestSources";
 import { Typeahead } from "../ui/Typeahead";
+import type { Suggestion } from "../../lib/search/suggest";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
@@ -42,6 +43,8 @@ import {
 } from "../../lib/writing";
 import { HeaderPlace } from "../header/HeaderPlace";
 import { PostCover } from "../cover/PostCover";
+import EmptyState from "../ui/EmptyState";
+import { ArticlesPhone } from "./WritingPhone";
 import { Select } from "@/components/ui/Select";
 
 const STATE_LABELS: [ReadState, string][] = [
@@ -97,6 +100,32 @@ function topicLookup(topics: Topic[]): TopicLookup {
   };
 }
 
+/** Topics with posts, most first: the phone's chips and the rail's rows. */
+function topicCounts(posts: PostItem[]): { key: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const post of posts) {
+    const key = deriveTopic(post.metadata);
+    if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+}
+
+/**
+ * The text in the page's find field. Typing filters the posts; the address follows once the reader pauses.
+ * One state for the desktop rail's field and the phone's, so they never disagree.
+ */
+function useFilterText(query: WritingQuery): [string, (value: string) => void] {
+  const router = useRouter();
+  const [text, setText] = useState(query.q);
+  useEffect(() => {
+    if (text.trim() === query.q) return;
+    const timer = setTimeout(() => router.replace(writingHref(query, { q: text.trim() }), { scroll: false }), 250);
+    return () => clearTimeout(timer);
+  }, [text, query, router]);
+  useEffect(() => setText(query.q), [query.q]);
+  return [text, setText];
+}
+
 function seriesLabel(post: PostItem): string {
   return post.series ? `${post.series.name} · ${post.series.part}` : "";
 }
@@ -130,6 +159,13 @@ export default function WritingPage({
   const leading = query.page <= 1 ? pinned : [];
   const current = query.topic ? lookup(query.topic) : null;
   const go = (patch: Partial<WritingQuery>) => router.replace(writingHref(query, patch), { scroll: false });
+  const [sheet, setSheet] = useState(false);
+  // "New" and the reading weeks are the visitor's clock, so they wait for the page to mount.
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => setNow(new Date()), []);
+  const [text, setText] = useFilterText(query);
+  const suggestions = useMemo(() => postSuggestions(posts), [posts]);
+  const topicChips = topicCounts(posts);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -142,26 +178,46 @@ export default function WritingPage({
   }, [router, query]);
 
   return (
-    <div className="ly-page">
+    <div className="ly-page wri-page">
       <HeaderPlace tab="All articles" />
+      <ArticlesPhone
+        posts={posts}
+        selected={selected}
+        leading={leading}
+        page={page}
+        query={query}
+        reader={reader}
+        look={lookup}
+        topicChips={topicChips}
+        text={text}
+        onText={setText}
+        suggestions={suggestions}
+        now={now}
+        sheetOpen={sheet}
+        onSheet={setSheet}
+        onFilter={go}
+      />
       <WritingHead posts={posts} reader={reader} />
       <ActivityHeatmap posts={posts} />
 
       <div className="ly-lay">
-        <WritingRail posts={posts} shown={selected.length} topics={topics} series={series} query={query} history={history} lookup={lookup} />
+        <WritingRail posts={posts} shown={selected.length} topics={topics} series={series} query={query} history={history} lookup={lookup} text={text} onText={setText} suggestions={suggestions} />
 
         <div className="ly-cp">
           <FilterBar query={query} lookup={lookup} go={go} />
 
           {selected.length === 0 ? (
-            <div className="k-empty">
-              <h4>{posts.length === 0 ? "Nothing published yet" : "No posts match these filters"}</h4>
-              {posts.length > 0 && (
-                <Link className="k-btn xs" href="/writing">
-                  Clear all
-                </Link>
-              )}
-            </div>
+            <EmptyState
+              title={posts.length === 0 ? "Nothing published yet" : "No posts match these filters"}
+              text={posts.length === 0 ? "Posts show up here as soon as the first one is published." : "Try a different topic or clear the filters."}
+              action={
+                posts.length > 0 ? (
+                  <Link className="k-btn xs" href="/writing">
+                    Clear all
+                  </Link>
+                ) : undefined
+              }
+            />
           ) : query.view === "list" ? (
             <PostTable posts={page.items} pinned={leading} lookup={lookup} reader={reader} current={current} dense={query.density === "compact"} />
           ) : query.view === "grid" ? (
@@ -259,27 +315,22 @@ function WritingRail({
   query,
   history,
   lookup,
+  text,
+  onText,
+  suggestions,
 }: {
   posts: PostItem[];
   /** How many posts the filters leave, so typing in the field answers beside it. */
   shown: number;
+  text: string;
+  onText: (value: string) => void;
+  suggestions: Suggestion[];
   topics: Topic[];
   series: SeriesRecord[];
   query: WritingQuery;
   history: ReadHistory;
   lookup: TopicLookup;
 }) {
-  const router = useRouter();
-  const [text, setText] = useState(query.q);
-  const suggestions = useMemo(() => postSuggestions(posts), [posts]);
-  // Typing filters the posts; the address follows once the reader pauses.
-  useEffect(() => {
-    if (text.trim() === query.q) return;
-    const timer = setTimeout(() => router.replace(writingHref(query, { q: text.trim() }), { scroll: false }), 250);
-    return () => clearTimeout(timer);
-  }, [text, query, router]);
-  useEffect(() => setText(query.q), [query.q]);
-
   const postsByTopic = new Map<string, PostItem[]>();
   for (const post of posts) {
     const key = deriveTopic(post.metadata);
@@ -297,7 +348,7 @@ function WritingRail({
         <Typeahead
           className="rail-in"
           value={text}
-          onChange={setText}
+          onChange={onText}
           items={suggestions}
           recentScope="writing"
           placeholder="Filter posts…"

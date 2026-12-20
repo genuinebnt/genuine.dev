@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFocusTrap } from "./ui/useFocusTrap";
 import type { Heading, PostNavItem } from "../lib/api";
 import { OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
 import { minutesLeft, sectionStates } from "../lib/postOutline";
+import { measureSectionWords, sectionMinutes } from "../lib/sectionTimes";
 import { FONT_SCALES, readReadingPrefs, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
 import { isLightTheme } from "../lib/theme";
 import { useReadingPace } from "../lib/useReadingPace";
@@ -35,10 +36,19 @@ const LINES: { id: ReadingPrefs["lineSpacing"]; label: string }[] = [
   { id: "default", label: "Normal" },
   { id: "relaxed", label: "Airy" },
 ];
+const PARAGRAPHS: { id: ReadingPrefs["paragraphSpacing"]; label: string }[] = [
+  { id: "tight", label: "Tight" },
+  { id: "normal", label: "Normal" },
+  { id: "airy", label: "Airy" },
+];
 const PAGES: { id: Exclude<ReadingPrefs["zenPage"], "site">; label: string }[] = [
   { id: "night", label: "Night" },
   { id: "paper", label: "Paper" },
   { id: "day", label: "Day" },
+];
+const TONES: { id: ReadingPrefs["pageTone"]; label: string }[] = [
+  { id: "site", label: "Site" },
+  { id: "sepia", label: "Sepia" },
 ];
 const NOTES: { id: ReadingPrefs["notes"]; label: string }[] = [
   { id: "side", label: "Side" },
@@ -128,12 +138,20 @@ function ReadingSettings({ prefs, moved, onResetPosition }: { prefs: ReadingPref
       ) : (
         <>
           <div className="rdl-row">
+            <span className="k-lab">Page</span>
+            <Seg label="Page colour" options={TONES} value={prefs.pageTone} onPick={(pageTone) => writeReadingPrefs({ pageTone })} />
+          </div>
+          <div className="rdl-row">
             <span className="k-lab">Font</span>
             <Seg label="Font" options={FONTS} value={prefs.fontFamily} onPick={(fontFamily) => writeReadingPrefs({ fontFamily })} />
           </div>
           <div className="rdl-row">
             <span className="k-lab">Lines</span>
             <Seg label="Lines" options={LINES} value={prefs.lineSpacing} onPick={(lineSpacing) => writeReadingPrefs({ lineSpacing })} />
+          </div>
+          <div className="rdl-row">
+            <span className="k-lab">Paragraphs</span>
+            <Seg label="Paragraph spacing" options={PARAGRAPHS} value={prefs.paragraphSpacing} onPick={(paragraphSpacing) => writeReadingPrefs({ paragraphSpacing })} />
           </div>
         </>
       )}
@@ -227,6 +245,8 @@ function ContentsSheet({
     // A long outline opens with the reader's own section in view.
     row?.scrollIntoView({ block: "center" });
   }, [current]);
+  // Measured when the sheet opens, from the words each section has in the page.
+  const minutes = useMemo(() => sectionMinutes(measureSectionWords(headings), readingMin ?? 0), [headings, readingMin]);
   const scale = FONT_SCALES.indexOf(prefs.fontScale);
   const sizes = [
     { label: "A−", on: scale < DEFAULT_SCALE, pick: () => stepFontScale(-1, scale), name: "Smaller text" },
@@ -253,6 +273,7 @@ function ContentsSheet({
                 onClick={onClose}
               >
                 {h.text}
+                {readingMin ? <small>{states[i] === "read" ? "✓" : `${minutes[i] ?? 1} min`}</small> : null}
               </a>
             ))}
           </nav>
@@ -291,6 +312,18 @@ function ContentsSheet({
   );
 }
 
+/** Sepia lives on this reading page only (`html[data-page-tone]`): it never follows the reader to another page. */
+function usePageTone(tone: ReadingPrefs["pageTone"]) {
+  useEffect(() => {
+    if (tone === "site") return;
+    const root = document.documentElement;
+    root.dataset.pageTone = tone;
+    return () => {
+      delete root.dataset.pageTone;
+    };
+  }, [tone]);
+}
+
 /**
  * The reading pill (Post board): a button that opens a column of reading tools —
  * contents, copy link, print, zen, the reader's highlights — and the Aa
@@ -311,6 +344,7 @@ export function ReadingTools({
   seriesNext?: PostNavItem | null;
 }) {
   const prefs = useReadingPrefs();
+  usePageTone(prefs.focusMode ? "site" : prefs.pageTone);
   // Closed until the reader opens it, on every screen: it never covers the prose uninvited.
   const [open, setOpen] = useState(false);
   // At most one of the pill's panels is open.

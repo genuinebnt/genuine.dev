@@ -42,6 +42,10 @@ pub trait ChunkSink: Send {
     /// A running tool hands over a result it found early. The default ignores it.
     fn partial(&mut self, _call: &CallId, _content: &Value) {}
 
+    /// A server tool call ended: whether it returned a result rather than an error, and how long it ran in milliseconds. The
+    /// default ignores it.
+    fn tool_done(&mut self, _call: &CallId, _ok: bool, _ms: u64) {}
+
     /// A server tool call is still running, and has been for a while; `note` is the last thing it said. The default
     /// ignores it.
     fn heartbeat(

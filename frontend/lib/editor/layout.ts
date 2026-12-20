@@ -104,3 +104,6 @@ export const NARROW_LAYOUT_QUERY = "(max-width: 900px)";
 export function openingLayout(stored: Layout, narrow: boolean): Layout {
   return narrow ? { ...stored, leftOpen: false, rightOpen: false } : stored;
 }
+
+/** Matches the stylesheet's phone breakpoint for the editor (`_editor.scss`): its own top bar, a toolbar above the keyboard, and the side panel as a sheet. */
+export const EDITOR_PHONE_QUERY = "(max-width: 560px)";
