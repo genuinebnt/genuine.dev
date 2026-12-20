@@ -28,6 +28,18 @@ export function measureInPage({ rootSelector, stageSelector, props, withText }) 
     return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) !== 0 && element.getClientRects().length > 0;
   };
   const ownText = (element) => [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent).join(" ").replace(/\s+/g, " ").trim();
+  // A board written in oklch() and an app that resolves the same token to rgb() are one colour: compare them as pixels.
+  const swatch = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  swatch.canvas.width = swatch.canvas.height = 1;
+  const toRgb = (value) => {
+    if (!/^(oklch|oklab|lab|lch|color)\(/.test(value)) return value;
+    swatch.clearRect(0, 0, 1, 1);
+    swatch.fillStyle = "#000";
+    swatch.fillStyle = value;
+    swatch.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = swatch.getImageData(0, 0, 1, 1).data;
+    return a === 255 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(3)})`;
+  };
   const items = [];
   for (const element of [root, ...root.querySelectorAll("*")]) {
     if (!visible(element) || (element.closest("svg") && element.tagName.toLowerCase() !== "svg")) continue;
@@ -38,7 +50,7 @@ export function measureInPage({ rootSelector, stageSelector, props, withText }) 
     const rect = element.getBoundingClientRect();
     const style = getComputedStyle(element);
     const record = { tag: element.tagName.toLowerCase(), text: withText ? text : "", control, x: rect.left - rootRect.left, y: rect.top - rootRect.top, width: rect.width, height: rect.height, style: {} };
-    for (const prop of props) record.style[prop] = style[prop];
+    for (const prop of props) record.style[prop] = /Color$|^color$/.test(prop) ? toRgb(style[prop]) : style[prop];
     record.style.fontFamily = (style.fontFamily.split(",")[0] ?? "").replace(/["']/g, "").trim();
     items.push(record);
   }
