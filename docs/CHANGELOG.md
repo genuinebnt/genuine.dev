@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Refresh lane F, part 9: Feeds settings (board 27, M211; ADR-145)
+- Settings → Feeds: each item shows the summary or the full text, 20 / 50 / 100 / all newest items per feed, and a switch for the topic and series feeds. Full text goes out as `content:encoded` (RSS), `content` (Atom) and `content_html` (JSON Feed) with absolute links and images; off, `/topics/*` and `/series/*` answer 404 and the Feeds page, topic follow buttons and feed `<link>` tags leave them out. `site_settings.feed_settings`, public `GET /api/feed-settings`, JWT `PUT /api/admin/feed-settings`.
+
 ## 2026-12-20 — Reader: stacked notes on desktop (board 29, M262)
 - On a desktop window (1100px and up, mouse), clicking a link to a post or wiki page in the article, in a pane or in "Linked here" opens it as a pane beside the page you are reading; the page becomes the first pane. The newest pane takes the room, the one before it is a reading column, older ones fold to a spine that brings them back when clicked. Each pane has "Open as page ↗" and a close button; Esc closes the newest; a ⌘/Ctrl/Shift click, a phone and a narrow window navigate as before. The stack is in the URL (`?n=/writing/…`) so back, reload and a shared link restore it, and closing it returns to the scroll position you left (`lib/noteStack.ts`, `components/post/NoteStack.tsx`, `styles/_note-stack.scss`; ADR 143).
 ## 2026-12-20 — Refresh lane F, part 8: leave out my own visits (board 27, M215; ADR-142)

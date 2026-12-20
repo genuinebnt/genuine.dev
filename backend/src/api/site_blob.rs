@@ -12,6 +12,7 @@ use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::SiteSettingsRepository;
 use crate::domain::analytics_rules::AnalyticsRules;
+use crate::domain::feed_settings::FeedSettings;
 use crate::domain::home_layout::HomeLayout;
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::{DomainError, SiteReading};
@@ -41,6 +42,10 @@ impl SiteBlob for HomeLayout {
 
 impl SiteBlob for AnalyticsRules {
     const KEY: &'static str = AnalyticsRules::SETTINGS_KEY;
+}
+
+impl SiteBlob for FeedSettings {
+    const KEY: &'static str = FeedSettings::SETTINGS_KEY;
 }
 
 impl SiteBlob for OwnerAlerts {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { fetchSeriesList } from "../../../lib/series";
+import { fetchFeedSettings } from "../../../lib/siteTheme";
 import { fetchTopics } from "../../../lib/topic";
 import { CARD_HEIGHT, CARD_WIDTH, sectionImagePath } from "../../../lib/socialCard";
 import { SeriesPage } from "../../../components/series/SeriesPage";
@@ -12,7 +13,8 @@ type Params = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const series = (await fetchSeriesList()).find((s) => s.slug === slug);
+  const [list, feeds] = await Promise.all([fetchSeriesList(), fetchFeedSettings()]);
+  const series = list.find((s) => s.slug === slug);
   if (!series) return { title: "Series not found" };
   const image = {
     url: sectionImagePath(`series/${encodeURIComponent(slug)}`, [series.name, series.parts.length]),
@@ -25,11 +27,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     openGraph: { title: series.name, description: series.description, type: "website", images: [image] },
     twitter: { card: "summary_large_image", title: series.name, description: series.description, images: [image.url] },
     alternates: {
-      types: {
-        "application/rss+xml": `/series/${slug}.xml`,
-        "application/atom+xml": `/series/${slug}.atom`,
-        "application/feed+json": `/series/${slug}.json`,
-      },
+      types: feeds.topic_feeds
+        ? {
+            "application/rss+xml": `/series/${slug}.xml`,
+            "application/atom+xml": `/series/${slug}.atom`,
+            "application/feed+json": `/series/${slug}.json`,
+          }
+        : {},
     },
   };
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPostsOrThrow } from "../../../lib/api";
 import { fetchSeriesList } from "../../../lib/series";
+import { fetchFeedSettings } from "../../../lib/siteTheme";
 import { fetchTopics } from "../../../lib/topic";
 import { fetchPopular } from "../../../lib/popular";
 import {
@@ -23,11 +24,12 @@ type Params = { params: Promise<{ topic: string }> };
 
 async function loadTopic(raw: string) {
   const key = decodeURIComponent(raw).toLowerCase();
-  const [posts, topics, series, ranked] = await Promise.all([
+  const [posts, topics, series, ranked, feeds] = await Promise.all([
     getPostsOrThrow(),
     fetchTopics(),
     fetchSeriesList(),
     fetchPopular(30, 20),
+    fetchFeedSettings(),
   ]);
   const rail = buildTopicRail(posts, topics);
   const topic = rail.find((entry) => entry.key === key);
@@ -45,6 +47,7 @@ async function loadTopic(raw: string) {
     related: relatedTopics(rail, key),
     popular: popularIn(own, ranked.map((item) => item.slug)).slice(0, 5),
     facts: topicFacts(own),
+    topicFeeds: feeds.topic_feeds,
   };
 }
 
@@ -66,11 +69,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     twitter: { card: "summary_large_image", title: label, description: summary, images: [image.url] },
     alternates: {
       canonical: `/topics/${key}`,
-      types: {
-        "application/rss+xml": `/topics/${key}.xml`,
-        "application/atom+xml": `/topics/${key}.atom`,
-        "application/feed+json": `/topics/${key}.json`,
-      },
+      types: loaded.topicFeeds
+        ? {
+            "application/rss+xml": `/topics/${key}.xml`,
+            "application/atom+xml": `/topics/${key}.atom`,
+            "application/feed+json": `/topics/${key}.json`,
+          }
+        : {},
     },
   };
 }

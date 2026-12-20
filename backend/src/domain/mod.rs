@@ -13,6 +13,7 @@ mod document;
 mod embedding_settings;
 mod error;
 mod featured;
+pub mod feed_settings;
 mod fonts;
 mod glossary;
 mod goals;

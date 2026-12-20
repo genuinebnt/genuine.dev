@@ -39,6 +39,8 @@ type Props = {
   related: RelatedTopic[];
   popular: TopicPost[];
   facts: TopicFacts;
+  /** The owner's feed switch: with it off the topic's feed does not exist, so the follow buttons leave it out. */
+  topicFeeds: boolean;
 };
 
 /**
@@ -46,7 +48,7 @@ type Props = {
  * connects to other topics, what readers return to, and the latest. The exhaustive,
  * filterable list of posts lives on Articles; this page links there instead of repeating it.
  */
-export default function TopicView({ rail, topic, posts, tags, path, series, related, popular, facts }: Props) {
+export default function TopicView({ rail, topic, posts, tags, path, series, related, popular, facts, topicFeeds }: Props) {
   // Empty on the server and the first render, so the markup matches before hydration.
   const history = useReadHistory();
   const readCount = posts.filter((post) => readState(history, post.slug) === "read").length;
@@ -235,8 +237,12 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
             <h5 className="ly-pnh"><span>Follow {topic.label}</span></h5>
             <div className="topic-follow">
               <Link className="k-btn go xs" href="/#subscribe">Email</Link>
-              <a className="k-btn xs" href={`/topics/${topic.key}.xml`}>{topic.key}.xml</a>
-              <a className="k-btn xs" href={`/topics/${topic.key}.json`}>{topic.key}.json</a>
+              {topicFeeds && (
+                <>
+                  <a className="k-btn xs" href={`/topics/${topic.key}.xml`}>{topic.key}.xml</a>
+                  <a className="k-btn xs" href={`/topics/${topic.key}.json`}>{topic.key}.json</a>
+                </>
+              )}
             </div>
           </section>
         </aside>

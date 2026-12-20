@@ -32,7 +32,7 @@ function FeedLine({ row }: { row: FeedRow }) {
 }
 
 /** "Feeds for exactly what you read" (ReaderPlus board): one feed per topic and series, each with a copy button. */
-export function FeedsPage({ rows }: { rows: FeedRow[] }) {
+export function FeedsPage({ rows, topicFeeds }: { rows: FeedRow[]; topicFeeds: boolean }) {
   return (
     <div className="ly-page">
       <section className="fd">
@@ -40,7 +40,7 @@ export function FeedsPage({ rows }: { rows: FeedRow[] }) {
           <span className="dot" />
           Feeds for exactly what you read
         </div>
-        <h1>Every topic and series has its own feed.</h1>
+        <h1>{topicFeeds ? "Every topic and series has its own feed." : "Subscribe to everything, the TIL notes or the changelog."}</h1>
         <div className="ly-pn fd-list">
           {rows.map((row) => (
             <FeedLine key={row.path} row={row} />
