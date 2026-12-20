@@ -12,6 +12,7 @@ const AREA_LABEL: Record<CheckArea, string> = {
   links: "links",
   media: "images",
   prose: "prose",
+  claims: "claims",
   directives: "directives",
 };
 

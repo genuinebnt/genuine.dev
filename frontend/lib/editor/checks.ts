@@ -12,6 +12,7 @@ import type { LinkState } from "../admin/client";
 import type { Rendered } from "./renderWasm";
 import { soleImage } from "./blocks";
 import { unlinkedMentions, type Linkable } from "./linkSuggestions";
+import { claimIn } from "./claims";
 import { readingGrade, repeatedWord } from "./readability";
 
 export type CheckSeverity = "error" | "warning" | "note";
@@ -19,7 +20,7 @@ export type CheckSeverity = "error" | "warning" | "note";
 export type EditableField = "title" | "slug" | "summary" | "topic" | "coverart" | "tags" | "cover";
 
 /** Where a check belongs in the review report; the report groups and labels by this. */
-export type CheckArea = "basics" | "seo" | "structure" | "links" | "media" | "prose" | "directives";
+export type CheckArea = "basics" | "seo" | "structure" | "links" | "media" | "prose" | "claims" | "directives";
 
 export type CheckAction =
   | { kind: "writeAlt"; pos: number }
@@ -153,6 +154,7 @@ export function whereOf(id: string): { area: CheckArea; pos: number | null } {
   const pos = block ? Number(block[2]) : null;
   const kind = block?.[1] ?? id;
   if (kind === "alt") return { area: "media", pos };
+  if (kind === "claim") return { area: "claims", pos };
   if (["insecure", "dead", "vague", "mention"].includes(kind) || kind.startsWith("link-")) return { area: "links", pos };
   if (["heading", "wall", "sentence", "no-headings"].includes(kind)) return { area: "structure", pos };
   if (["repeat", "readability"].includes(kind)) return { area: "prose", pos };
@@ -206,6 +208,7 @@ export function runChecks(input: CheckInput): Check[] {
   let block = 0;
   let previousLevel = 0;
   let headings = 0;
+  let claims = 0;
   input.doc.forEach((node, pos) => {
     block += 1;
     const image = soleImage(node);
@@ -218,6 +221,11 @@ export function runChecks(input: CheckInput): Check[] {
       const repeated = repeatedWord(text);
       if (repeated) {
         add({ id: `repeat-${pos}`, severity: "note", title: "Repeated word", detail: `Block ${block} says “${repeated} ${repeated}”; fine if meant`, action: null });
+      }
+      const claim = claims < MAX_CLAIM_NOTES && !hasSourceMark(node) ? claimIn(text) : null;
+      if (claim) {
+        claims += 1;
+        add({ id: `claim-${pos}`, severity: "note", title: "Claim without a source", detail: `Block ${block}: “${claim.length > 90 ? `${claim.slice(0, 90)}…` : claim}” has no link beside it`, action: null });
       }
       if (wordsIn(text) > LONG_PARAGRAPH_WORDS) {
         add({ id: `wall-${pos}`, severity: "note", title: "Wall of text", detail: `Block ${block} runs ${wordsIn(text)} words; split it or add a subheading`, action: null });
@@ -368,4 +376,17 @@ export function passedChecks(
   if (grade !== null && !has("readability")) passed.push({ id: "readability", title: `Reads at grade ${grade}`, detail: "Plain enough for most readers" });
   passed.push({ id: "length", title: `${stats.readingMinutes} min read`, detail: `${stats.words.toLocaleString("en-US")} words` });
   return passed;
+}
+
+/** More than this is a lecture on sourcing; the report names the first few. */
+const MAX_CLAIM_NOTES = 4;
+
+/** A paragraph that links somewhere is taken to be sourced. */
+function hasSourceMark(node: Node): boolean {
+  let found = false;
+  node.descendants((child) => {
+    if (child.marks.some((mark) => mark.type.name === "link" || mark.type.name === "wikilink")) found = true;
+    return !found;
+  });
+  return found;
 }

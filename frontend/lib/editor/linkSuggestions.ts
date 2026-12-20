@@ -43,3 +43,56 @@ export function unlinkedMentions(doc: Node, pages: Linkable[], ownSlug: string):
   });
   return [...found.values()].sort((a, b) => a.from - b.from).slice(0, MAX_MENTIONS);
 }
+
+/** A phrase the model proposed as the words of a link, placed in the document. */
+export type PhraseLink = { from: number; to: number; text: string; slug: string; title: string; why: string };
+
+/** More than this from the model is a wall of suggestions, not a few good ones. */
+const MAX_PHRASE_LINKS = 6;
+
+/**
+ * Turns the model's answer into links that can be applied. The answer is a JSON array of `{phrase, slug, why}`;
+ * a suggestion is kept only when the slug is one of `pages`, the phrase is in plain prose (not code, a heading or an
+ * existing link) and is not the document's own page. A phrase the model made up is dropped, and so is a second link
+ * to the same page, so the author is shown only what can really be done.
+ */
+export function placePhraseLinks(doc: Node, answer: string, pages: Linkable[], ownSlug: string): PhraseLink[] {
+  const start = answer.indexOf("[");
+  const end = answer.lastIndexOf("]");
+  if (start < 0 || end < start) return [];
+  let raw: unknown;
+  try {
+    raw = JSON.parse(answer.slice(start, end + 1));
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(raw)) return [];
+  const bySlug = new Map(pages.filter((page) => page.slug !== ownSlug).map((page) => [page.slug, page]));
+  const placed: PhraseLink[] = [];
+  const taken = new Set<string>();
+  for (const item of raw) {
+    const phrase = typeof item?.phrase === "string" ? item.phrase.trim() : "";
+    const page = typeof item?.slug === "string" ? bySlug.get(item.slug) : undefined;
+    if (!phrase || !page || taken.has(page.slug)) continue;
+    const at = findInProse(doc, phrase);
+    if (!at) continue;
+    taken.add(page.slug);
+    placed.push({ ...at, text: phrase, slug: page.slug, title: page.title, why: typeof item.why === "string" ? item.why.trim() : "" });
+  }
+  return placed.sort((a, b) => a.from - b.from).slice(0, MAX_PHRASE_LINKS);
+}
+
+/** The first place `phrase` appears inside one run of plain prose, whole words, exact case. */
+function findInProse(doc: Node, phrase: string): { from: number; to: number } | null {
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${escape(phrase)}(?![\\p{L}\\p{N}])`, "u");
+  let found: { from: number; to: number } | null = null;
+  doc.descendants((node, pos) => {
+    if (found) return false;
+    if (node.type.name === "codeBlock" || node.type.name === "heading") return false;
+    if (!node.isText || node.marks.some((mark) => ["link", "wikilink", "code"].includes(mark.type.name))) return true;
+    const match = pattern.exec(node.text ?? "");
+    if (match) found = { from: pos + match.index, to: pos + match.index + match[0].length };
+    return true;
+  });
+  return found;
+}

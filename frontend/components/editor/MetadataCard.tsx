@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { imageName, imagesWithoutAlt, mergeTags, measure, slugMayChange, titleNote, uniqueSlug } from "../../lib/editor/metadata";
 import { adminMetadata, postTags } from "../../lib/metadata";
 import { SITE_URL } from "../../lib/site";
-import { draftAlt, draftSlug, draftSummary, draftTags, setImageAlt } from "./aiTasks";
+import { draftAlt, draftShareTitle, draftSlug, draftSummary, draftTags, setImageAlt } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
 
 type State = "open" | "accepted" | "skipped" | "failed";
 
 type Row =
   | { id: string; kind: "slug"; current: string; proposed: string; state: State }
+  | { id: string; kind: "share"; current: string; proposed: string; state: State }
   | { id: string; kind: "description"; current: string; proposed: string; state: State }
   | { id: string; kind: "tags"; proposed: string[]; state: State }
   | { id: string; kind: "alt"; pos: number; src: string; proposed: string; state: State };
@@ -18,7 +19,7 @@ type Row =
 /**
  * One card for the document's metadata (board section 14): a description to fit the search result, tags the site already
  * uses first, and alt text for the images that have none. Each row is accepted or skipped on its own; nothing is written
- * until Accept. The slug is not offered here yet.
+ * until Accept. The slug is offered only while the post is a draft.
  */
 export function MetadataCard({ session, onClose }: { session: EditorSession; onClose: () => void }) {
   const { editor, fields, docs } = session;
@@ -39,10 +40,12 @@ export function MetadataCard({ session, onClose }: { session: EditorSession; onC
     (async () => {
       const images = editor ? imagesWithoutAlt(editor.state.doc) : [];
       const slugWanted = slugMayChange(session.initial.status, fields.status);
-      const [summary, tags, slug, ...alts] = await Promise.allSettled([
+      const [summary, tags, slug, share, ...alts] = await Promise.allSettled([
         draftSummary(session),
         draftTags(session, known),
         slugWanted ? draftSlug(session) : Promise.resolve(""),
+        // A post's link preview only; the other kinds are not shared as cards.
+        fields.kind === "post" ? draftShareTitle(session) : Promise.resolve(""),
         ...images.map((image) => draftAlt(session, image.pos)),
       ]);
       if (cancelled) return;
@@ -67,6 +70,13 @@ export function MetadataCard({ session, onClose }: { session: EditorSession; onC
       } else {
         missed += 1;
         report(slug.reason);
+      }
+      if (share.status === "fulfilled") {
+        const proposed = share.value;
+        if (proposed && proposed !== fields.ogTitle.trim() && proposed !== fields.title.trim()) next.push({ id: "share", kind: "share", current: fields.ogTitle, proposed, state: "open" });
+      } else {
+        missed += 1;
+        report(share.reason);
       }
       alts.forEach((alt, index) => {
         if (alt.status === "fulfilled" && alt.value) next.push({ id: `alt-${images[index].pos}`, kind: "alt", pos: images[index].pos, src: images[index].src, proposed: alt.value, state: "open" });
@@ -95,7 +105,8 @@ export function MetadataCard({ session, onClose }: { session: EditorSession; onC
         return;
       }
       session.setField("slug", row.proposed);
-    } else if (row.kind === "description") session.setField("summary", row.proposed);
+    } else if (row.kind === "share") session.setField("ogTitle", row.proposed);
+    else if (row.kind === "description") session.setField("summary", row.proposed);
     else if (row.kind === "tags") session.setField("tags", mergeTags(fields.tags, row.proposed));
     else {
       // The image must still be where it was and still without alt text; an edit since leaves it alone.
@@ -126,7 +137,7 @@ export function MetadataCard({ session, onClose }: { session: EditorSession; onC
       {!rows && (
         <>
           <p className="sub" role="status">
-            Reading the draft for an address, a description, tags and alt text
+            Reading the draft for an address, a description, a share title, tags and alt text
           </p>
           <div className="bar" aria-hidden="true">
             <u />
@@ -176,7 +187,7 @@ export function MetadataCard({ session, onClose }: { session: EditorSession; onC
 
 function MetaRow({ row, fields, onAccept, onSkip }: { row: Row; fields: EditorSession["fields"]; onAccept: () => void; onSkip: () => void }) {
   const done = row.state === "accepted";
-  const label = row.kind === "slug" ? "Slug" : row.kind === "description" ? "Description" : row.kind === "tags" ? "Tags" : `Alt text · ${imageName(row.src)}`;
+  const label = row.kind === "slug" ? "Slug" : row.kind === "share" ? "Share title" : row.kind === "description" ? "Description" : row.kind === "tags" ? "Tags" : `Alt text · ${imageName(row.src)}`;
   const note = row.kind === "description" ? measure(row.proposed) : null;
   const existing = fields.tags.split(",").map((tag) => tag.trim().toLowerCase());
   return (
@@ -196,7 +207,7 @@ function MetaRow({ row, fields, onAccept, onSkip }: { row: Row; fields: EditorSe
             <ins>{row.proposed}</ins>
           </>
         )}
-        {row.kind === "slug" && (
+        {(row.kind === "slug" || row.kind === "share") && (
           <>
             {row.current.trim() && <del>{row.current}</del>}
             <ins>{row.proposed}</ins>
@@ -206,6 +217,7 @@ function MetaRow({ row, fields, onAccept, onSkip }: { row: Row; fields: EditorSe
         {row.kind === "alt" && <ins>{row.proposed}</ins>}
       </div>
       {row.kind === "slug" && <p className="why">Unique among your documents and offered only while this is a draft: a published address is never changed.</p>}
+      {row.kind === "share" && <p className="why">Shown on the share card and in the link preview; the page keeps its own title.</p>}
       {row.kind === "tags" && (
         <p className="why">
           {row.proposed.some((tag) => !existing.includes(tag)) ? "Added to the tags you have." : "Already on the document."}

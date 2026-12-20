@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Schema } from "@tiptap/pm/model";
-import { unlinkedMentions } from "./linkSuggestions";
+import { placePhraseLinks, unlinkedMentions } from "./linkSuggestions";
 
 const schema = new Schema({
   nodes: {
@@ -48,5 +48,34 @@ describe("unlinkedMentions", () => {
   it("does not match inside a longer word", () => {
     const d = doc(p("Hazard pointersish things."));
     expect(unlinkedMentions(d, pages, "self")).toEqual([]);
+  });
+});
+
+describe("placePhraseLinks", () => {
+  const d = doc(p("Readers wait while the writer pauses."), p("We lean on ", ["epoch reclamation", "epochs"], " here and on hazard pointers elsewhere."));
+
+  it("places a phrase in plain prose and drops one the model made up", () => {
+    const answer = '[{"phrase":"hazard pointers","slug":"hazard-pointers","why":"explains it"},{"phrase":"quiescent states","slug":"rust"}]';
+    const placed = placePhraseLinks(d, answer, pages, "self");
+    expect(placed.map((link) => link.slug)).toEqual(["hazard-pointers"]);
+    expect(d.textBetween(placed[0].from, placed[0].to)).toBe("hazard pointers");
+  });
+
+  it("refuses a slug that is not a known page, the document's own page, text already linked, and a second link to a page", () => {
+    const answer = JSON.stringify([
+      { phrase: "writer", slug: "nowhere" },
+      { phrase: "writer", slug: "self" },
+      { phrase: "epoch reclamation", slug: "rust" },
+      { phrase: "hazard pointers", slug: "hazard-pointers" },
+      { phrase: "Readers", slug: "hazard-pointers" },
+    ]);
+    const placed = placePhraseLinks(d, answer, pages, "self");
+    expect(placed.map((link) => link.text)).toEqual(["hazard pointers"]);
+  });
+
+  it("reads an answer wrapped in prose and gives nothing for one that is not an array", () => {
+    expect(placePhraseLinks(d, 'Here: [{"phrase":"writer","slug":"rust"}] done', pages, "self")).toHaveLength(1);
+    expect(placePhraseLinks(d, "no links come to mind", pages, "self")).toEqual([]);
+    expect(placePhraseLinks(d, "[not json]", pages, "self")).toEqual([]);
   });
 });

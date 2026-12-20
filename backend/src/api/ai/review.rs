@@ -46,6 +46,8 @@ pub enum FindingKind {
     Code,
     Directive,
     Wording,
+    /// A reader's trouble with the flow: a gap, a jump, a term used before it is explained.
+    Flow,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -215,10 +217,48 @@ fn split_sections(document: &str) -> Vec<Part> {
     parts
 }
 
+/// Who reads the section. Without one the model is the editor checking facts, code and directives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Reader {
+    /// A senior engineer who skims headings, code and the first line of each paragraph.
+    Skimmer,
+    /// Someone new to the topic who reads every word and stops at what is not explained.
+    Beginner,
+    /// A language model reading the Markdown to answer questions about the post.
+    Scraper,
+}
+
+impl Reader {
+    fn prompt(self) -> &'static str {
+        match self {
+            Reader::Skimmer => {
+                "You are a senior engineer skimming ONE section of a blog post: you read the headings, the code and the first sentence of each paragraph, and you leave when the point is not clear. "
+            }
+            Reader::Beginner => {
+                "You are a reader new to this topic reading ONE section of a blog post word by word, who stops at every term, step or jump that has not been explained before it is used. "
+            }
+            Reader::Scraper => {
+                "You are a language model that will read this section as plain Markdown to answer questions about the post later. You need each claim to stand on its own: you stumble on 'it', 'this' and 'as above' with no clear referent, on a table or diagram with no text equivalent, and on a number with no unit. "
+            }
+        }
+    }
+}
+
+const READER_RULES: &str = "Report only real trouble in how it READS, never facts or code you cannot check; \
+    do not praise and do not rewrite. Answer with ONLY a JSON array (no prose, no fence). Each item: \
+    {\"kind\": \"flow\", \"severity\": \"warn\" | \"nit\", \"quote\": text copied EXACTLY from the section, the SMALLEST \
+    span where you got lost, written as plain text without markdown symbols, \"replacement\": null, \
+    \"why\": one short sentence saying what you needed and did not find}. Never quote text that is not in \
+    the section. When nothing stops you, answer [].";
+
 #[derive(Deserialize)]
 pub struct ReviewReq {
     #[serde(default)]
     title: String,
+    /// Reads the section as this reader, with flow findings only; none for the editor's review.
+    #[serde(default)]
+    reader: Option<Reader>,
     /// Headings of the whole post, from the sections call.
     #[serde(default)]
     outline: String,
@@ -271,10 +311,14 @@ pub async fn review(
     let settings = Arc::new(load(&pool).await?);
     ai_usage::admit(&pool, AiFeature::Rewrite).await?;
 
+    let system = match req.reader {
+        Some(reader) => format!("{}{READER_RULES}", reader.prompt()),
+        None => format!("{SYSTEM_PROMPT}{}", directive_reference()),
+    };
     let messages = vec![
         AiMessage {
             role: Role::System,
-            content: format!("{SYSTEM_PROMPT}{}", directive_reference()),
+            content: system,
         },
         AiMessage {
             role: Role::User,
@@ -295,7 +339,11 @@ pub async fn review(
     ai_usage::record(
         &pool,
         CallKind::Feature(AiFeature::Rewrite),
-        "review section",
+        if req.reader.is_some() {
+            "read section"
+        } else {
+            "review section"
+        },
         &completed.usage,
     )
     .await;
@@ -496,6 +544,28 @@ mod tests {
             Some(":::callout tip \"Cache\"")
         );
         assert_eq!(findings[1].replacement, None);
+    }
+
+    #[test]
+    fn a_reader_finding_is_a_flow_note_with_no_fix_and_a_made_up_quote_is_dropped() {
+        let section = "The log is replayed on boot. This is why it is fast.";
+        let answer = r#"[
+            {"kind": "flow", "severity": "warn", "quote": "This is why it is fast", "replacement": null, "why": "What does 'this' point at?"},
+            {"kind": "flow", "severity": "warn", "quote": "A sentence that is not there", "replacement": null, "why": "x"}
+        ]"#;
+        let findings = parse_findings(answer, section).expect("an array");
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].kind, FindingKind::Flow);
+        assert_eq!(findings[0].replacement, None);
+    }
+
+    #[test]
+    fn a_request_names_its_reader_in_lowercase() {
+        let req: ReviewReq =
+            serde_json::from_str(r#"{"section": "x", "reader": "scraper"}"#).expect("a request");
+        assert_eq!(req.reader, Some(Reader::Scraper));
+        let plain: ReviewReq = serde_json::from_str(r#"{"section": "x"}"#).expect("a request");
+        assert_eq!(plain.reader, None);
     }
 
     #[test]

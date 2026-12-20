@@ -2,7 +2,9 @@
 
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import type { CheckAction, EditableField } from "../../lib/editor/checks";
+import { placePhraseLinks, type PhraseLink } from "../../lib/editor/linkSuggestions";
 import { slugFrom } from "../../lib/editor/metadata";
+import { CARD_TITLE_MAX } from "../../lib/socialCard";
 import { blockAtLine } from "../../lib/editor/blockLines";
 import { MAX_REWRITE_BLOCKS, rewriteTargets, type RewriteTarget } from "../../lib/editor/rewriteTargets";
 import { createRewrite, type Rewrite } from "./extensions/aiSuggestion";
@@ -30,6 +32,44 @@ export async function draftSlug(session: EditorSession): Promise<string> {
     `${session.fields.title}\n${session.fields.summary}`.trim() || session.markdown().slice(0, 400),
   );
   return slugFrom(unquote(answer));
+}
+
+/** Links `text` at `from`..`to` to the page `slug`, unless the text has moved since it was found. Returns whether it linked. */
+export function linkRange(session: EditorSession, range: { from: number; to: number; text: string; slug: string }): boolean {
+  const { editor } = session;
+  const wikilink = editor?.schema.marks.wikilink;
+  if (!editor || !wikilink || range.to > editor.state.doc.content.size || editor.state.doc.textBetween(range.from, range.to) !== range.text) return false;
+  editor.view.dispatch(editor.state.tr.addMark(range.from, range.to, wikilink.create({ target: range.slug })));
+  return true;
+}
+
+/**
+ * Asks which of your published posts a phrase of this draft could link to. The model sees titles and tags only and
+ * answers with phrases copied from the draft; `placePhraseLinks` keeps the ones that really are there.
+ */
+export async function suggestLinks(session: EditorSession, pages: { slug: string; title: string; tags: string[] }[]): Promise<PhraseLink[]> {
+  const own = new Set(session.fields.tags.split(",").map((tag) => tag.trim().toLowerCase()).filter(Boolean));
+  const ranked = pages
+    .filter((page) => page.slug !== session.initial.slug)
+    .map((page) => ({ page, score: page.tags.filter((tag) => own.has(tag.toLowerCase())).length }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 40)
+    .map(({ page }) => page);
+  if (!session.editor || ranked.length === 0) return [];
+  const answer = await session.ask(
+    "Below is a list of the author's other posts (slug | title | tags), then the document. Pick up to six places where a phrase of the document could link to one of those posts because the post explains or extends it. Each phrase is 1 to 6 words copied EXACTLY from the document, in plain prose; use each post at most once. Answer with ONLY a JSON array of {\"phrase\": ..., \"slug\": ..., \"why\": one short sentence}, or [] when nothing fits.",
+    `Posts:\n${ranked.map((page) => `${page.slug} | ${page.title} | ${page.tags.join(", ")}`).join("\n")}\n\nDocument:\n${session.markdown()}`,
+  );
+  return placePhraseLinks(session.editor.state.doc, answer, ranked, session.initial.slug);
+}
+
+/** A title for the share card and `og:title`: it may be sharper than the page's title, and fits the card. */
+export async function draftShareTitle(session: EditorSession): Promise<string> {
+  const answer = await session.ask(
+    `Write a title for a link preview of this document: it names what the reader gets, in at most ${CARD_TITLE_MAX} characters, no clickbait and no quotes. Answer with the title only.`,
+    `${session.fields.title}\n${session.fields.summary}`.trim() || session.markdown().slice(0, 400),
+  );
+  return unquote(answer).slice(0, CARD_TITLE_MAX).trim();
 }
 
 /** Alt text for the image at `pos`, from its file name and the paragraphs around it. */
@@ -99,14 +139,9 @@ export function runCheckAction(
         .then(() => session.notify({ icon: "+", tone: "var(--grn)", text: `Created a draft for ⟦${action.target}⟧`, detail: "the link resolves now" }))
         .catch(() => session.notify({ icon: "!", tone: "var(--bad)", text: `Couldn't create ⟦${action.target}⟧` }));
       return;
-    case "linkMention": {
-      const { editor } = session;
-      const wikilink = editor?.schema.marks.wikilink;
-      // The check was made against an earlier text; a mention that has moved is left alone.
-      if (!editor || !wikilink || editor.state.doc.textBetween(action.from, Math.min(action.to, editor.state.doc.content.size)) !== action.text) return;
-      editor.view.dispatch(editor.state.tr.addMark(action.from, action.to, wikilink.create({ target: action.slug })));
+    case "linkMention":
+      linkRange(session, action);
       return;
-    }
     case "goToBlock":
       session.editor?.chain().focus().setTextSelection(Math.min(action.pos + 1, session.editor.state.doc.content.size)).scrollIntoView().run();
       return;

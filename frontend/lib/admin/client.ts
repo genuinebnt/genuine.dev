@@ -337,7 +337,9 @@ export async function adminAiCompose(req: AiComposeReq): Promise<AiComposeOut> {
   return res.json();
 }
 
-export type ReviewKind = "fact" | "code" | "directive" | "wording";
+export type ReviewKind = "fact" | "code" | "directive" | "wording" | "flow";
+/** Who reads the section for `adminReviewSection`: flow findings only, no fixes. */
+export type ReviewReader = "skimmer" | "beginner" | "scraper";
 export type ReviewSeverity = "error" | "warn" | "nit";
 
 /** One thing to change: the exact words, what to put there, and why. */
@@ -364,7 +366,7 @@ export async function adminReviewSections(document: string): Promise<{ outline: 
 }
 
 /** The model's findings for one section. */
-export async function adminReviewSection(req: { title: string; outline: string; section: string }): Promise<{ findings: ReviewFinding[] }> {
+export async function adminReviewSection(req: { title: string; outline: string; section: string; reader?: ReviewReader }): Promise<{ findings: ReviewFinding[] }> {
   const res = await authed("/api/admin/ai/review", { method: "POST", body: JSON.stringify(req) });
   return res.json();
 }
