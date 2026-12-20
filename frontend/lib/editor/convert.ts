@@ -12,6 +12,24 @@
 /** The shapes the matrix knows. Each is written as Markdown (a list, a table) or as one directive. */
 export type Shape = "prose" | "bullets" | "numbers" | "stack" | "meta-pills" | "icon-cards" | "timeline" | "matrix" | "grid" | "signals" | "cards" | "callout" | "details" | "quote";
 
+/** What each shape is called in a menu. */
+export const SHAPE_LABEL: Record<Shape, string> = {
+  prose: "Paragraph",
+  bullets: "Bulleted list",
+  numbers: "Numbered list",
+  stack: "Stack",
+  "meta-pills": "Meta pills",
+  "icon-cards": "Icon cards",
+  timeline: "Timeline",
+  matrix: "Matrix",
+  grid: "Grid",
+  signals: "Signals",
+  cards: "Cards",
+  callout: "Callout",
+  details: "Details",
+  quote: "Quote",
+};
+
 /** How a conversion is done: `shape` is exact and needs no model; `model` is proposed by the composer. */
 export type ConversionRoute = "shape" | "model";
 
@@ -275,4 +293,10 @@ export function meaningDelta(before: string, after: string): MeaningDelta {
   }
   const dropped = [...unmatched.values()].flatMap((entry) => Array<string>(entry.count).fill(entry.raw));
   return { dropped, added };
+}
+
+/** The instruction the composer gets for a conversion that needs wording: every word stays, only the shape changes. */
+export function conversionInstruction(from: Shape, to: Shape): string {
+  const target = to === "bullets" || to === "numbers" ? `a ${to === "bullets" ? "bulleted" : "numbered"} list` : `the :::${to} directive`;
+  return `Turn this ${SHAPE_LABEL[from].toLowerCase()} into ${target}. Keep every fact and every sentence of the text; add nothing it does not say, and choose any colour, icon or label only from what the text says.`;
 }
