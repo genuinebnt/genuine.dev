@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Reader: owner's phone photos, finish moment (plan M72, M36)
+- Wiki page on a phone: the book rail (filter field and book cards) no longer stacks above the title; the crumb and the prev/next cards lead to the book's pages, and the page gets the contents sheet and reading tools like a post. Page 1 of a book reads "Overview" on the prev/next cards (M36).
+- "On this page" drew a solid green block on touch screens: the 44px hit-area `::before` that every link in a side rail gets replaced the outline's 2px rail bar. The bar is now the link's `::after`.
+- A topic on the accent tone (Rust) pointed `--t-rust` at `--acc` while its page set `--acc` to `--t-rust`: a cycle that dropped the accent on every Rust post (progress line, selection, finish ring). The accent slot now reads `--acc-base`.
+- Reading bar without headings shows "Finished" at 90% instead of "100% · 0 min left"; before the first heading it says "Contents · n sections" instead of "0/n".
+- Finish moment (M72, board 14): at the end of a read post a ring in the topic colour closes, a check draws, "Finished · n min" with the READ label fades up, 300 ms later the next step slides up and the top reading line fades. Once per post per device (`finish-seen`), still finished state afterwards, one moment at a time (`claimMoment`), instant under Reduce motion.
+
 ## 2026-12-20 — Refresh lane F, part 3: live Analytics motion (board 27, M236–M245)
 - New events slide into the top of the live feed and a finished read gets a drawn check (M236); Reading now re-sorts with a FLIP slide and a changed count bumps once (M240). `useFlip` in `components/admin/analytics/liveHooks.ts`.
 - The last 30 minutes are minute bars that slide left when a minute rolls; the newest bar grows (M237). Replaces the line.

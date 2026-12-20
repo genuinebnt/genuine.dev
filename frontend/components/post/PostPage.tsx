@@ -16,6 +16,7 @@ import { AmbientReading } from "./AmbientReading";
 import { FindInPost } from "./FindInPost";
 import { PostBody } from "./PostBody";
 import { PostContents } from "./PostContents";
+import { FinishMoment } from "./FinishMoment";
 import { PostEndbar } from "./PostEndbar";
 import { PostReferences } from "./PostReferences";
 import { PostSubscribe } from "./PostSubscribe";
@@ -291,6 +292,7 @@ export function PostPage({
             )}
           />
           <div className="post-end">
+            <FinishMoment slug={doc.slug} minutes={doc.reading_min} />
             <PostEndbar title={doc.title} related={related} />
             <PostSubscribe />
             {series && position === series.parts.length && <SeriesDone series={series} list={seriesList} />}
