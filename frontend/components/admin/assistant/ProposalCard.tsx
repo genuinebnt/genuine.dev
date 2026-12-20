@@ -5,8 +5,8 @@ import type { ToolCall } from "../../../lib/agent/wire";
 
 /**
  * A change the assistant proposes, as the panel shows it (docs/redesign board 16): what it is, the words that go and the words that
- * replace them, then the buttons. The labels come from `describeCall`, so each says what pressing it does ("Publish now"), not
- * only "Accept". Nothing is applied until the owner presses the first button.
+ * replace them, then Accept, Reject and Try again. The board's words are kept; hovering Accept says what it does exactly
+ * ("Publish now", from `describeCall`). Nothing is applied until the owner presses Accept.
  */
 export default function ProposalCard({
   call,
@@ -25,9 +25,7 @@ export default function ProposalCard({
   const said = describeCall(call);
   return (
     <div className="ag-pd" role="group" aria-label={said.title}>
-      <div className="h">
-        <span>✦ {said.title}</span>
-      </div>
+      <div className="h">{said.title}</div>
       {said.detail && call.tool !== said.detail && <p className="q">{said.detail}</p>}
       {said.diff && (
         <p className="q" aria-label="The change">
@@ -43,11 +41,11 @@ export default function ProposalCard({
         </p>
       )}
       <div className="k-ai-acts">
-        <button className="go" type="button" disabled={busy} onClick={onAllow}>
-          {said.allow}
+        <button className="go" type="button" disabled={busy} data-tip={said.allow} onClick={onAllow}>
+          Accept
         </button>
-        <button type="button" disabled={busy} onClick={onRefuse}>
-          {said.refuse}
+        <button type="button" disabled={busy} data-tip={said.refuse} onClick={onRefuse}>
+          Reject
         </button>
         {onTryAgain && said.diff && (
           <button type="button" disabled={busy} onClick={onTryAgain}>

@@ -145,7 +145,7 @@ export default function AssistantDock() {
         {mark}
         Assistant
         <span className="sp" />
-        <button type="button" className="k-chip sm" aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)} title={thread?.title}>
+        <button type="button" className="k-chip sm" aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)} data-tip={thread?.title}>
           History
         </button>
         <Link className="k-chip sm" href="/admin/assistant" onClick={() => setDockOpen(false)}>

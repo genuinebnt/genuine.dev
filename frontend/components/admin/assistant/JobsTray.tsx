@@ -21,7 +21,7 @@ function Running({ job }: { job: RunningJob }) {
     <div className="ag-job" style={{ "--c": "var(--fnc)" } as CSSProperties}>
       <div className="t">
         <span className="ag-dot" />
-        <span>{job.title}</span>
+        {job.title}
         <small>{progressText(job)}</small>
       </div>
       <div className={done === null ? "p ind" : "p"} style={done === null ? undefined : ({ "--w": done } as CSSProperties)} role="progressbar" aria-label={job.title} aria-valuenow={done === null ? undefined : Math.round(done * 100)} aria-valuemin={0} aria-valuemax={100} />
@@ -46,7 +46,7 @@ function Waiting({ job, onReview }: { job: NeedsYouJob; onReview: () => void }) 
     <div className="ag-job">
       <div className="t">
         <span className="ag-dot" />
-        <span>{said.title}</span>
+        {said.title}
         <small>needs you</small>
       </div>
       {said.detail && <div className="s">{said.detail.split("\n")[0]}</div>}
@@ -65,7 +65,7 @@ function Recent({ job }: { job: RecentJob }) {
     <div className="ag-job" style={{ "--c": ending.color } as CSSProperties}>
       <div className="t">
         <span className="ag-dot" />
-        <span>{job.title}</span>
+        {job.title}
         <small>
           {ending.word} · {ago(job.ended_at)}
         </small>
@@ -101,7 +101,7 @@ export default function JobsTray({ jobs, failed, loaded, onClose, anchor }: { jo
 
   const empty = jobs.running.length + jobs.needs_you.length + jobs.recent.length === 0;
   return (
-    <div className="ag-tray" role="dialog" aria-label="Assistant jobs">
+    <div className="ag-tray" role="dialog" aria-label="Assistant jobs" data-tile="jobs-tray">
       <div className="h">
         Assistant jobs
         <span>{headline(jobs)}</span>

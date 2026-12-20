@@ -192,14 +192,13 @@ main.page:has(.ag-page) { padding-block: 0; }
 // A proposed change, with its answer (board 16, `.mx2-diff`).
 .ag-pd { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px; background: color-mix(in oklab, var(--vio) 6%, var(--panel)); font: 400 13.5px/1.6 var(--sans); color: var(--mut); }
 .ag-pd .h { display: flex; gap: 8px; font: 600 11.5px var(--mono); color: var(--vio); }
-.ag-pd .h span:last-child { margin-inline-start: auto; color: var(--grn); }
 .ag-pd .q { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .ag-pd .ai-del { color: var(--bad); text-decoration: line-through; }
 .ag-pd .ai-ins { color: var(--grn); }
 .ag-pd .k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
 
 // Phone: a full-height sheet under the header, with a scrim over everything.
-.ag-scrim { position: fixed; inset: 0; z-index: 59; background: #000a; animation: ag-fade var(--dur) var(--ease) both; }
+.ag-scrim { position: fixed; inset: 0; z-index: 59; background: color-mix(in oklab, #000 67%, transparent); animation: ag-fade var(--dur) var(--ease) both; }
 .ag-sheet { position: fixed; z-index: 60; inset-inline: 0; bottom: 0; top: var(--nav-h); display: flex; flex-direction: column; min-height: 0; gap: 10px; padding: 8px 14px calc(26px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; border-top: 1px solid var(--line); border-radius: 20px 20px 0 0; background: var(--panel); box-shadow: 0 -24px 50px -20px #000; animation: ag-rise var(--dur-slow) var(--ease) both; will-change: transform; }
 .ag-sheet.dragging { transition: none; animation: none; }
 .ag-sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--line); justify-self: center; align-self: center; margin: 2px 0 10px; flex: none; }

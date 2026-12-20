@@ -72,6 +72,45 @@ const openPhoneSheet = (tab, full = false) => async (page) => {
   await page.click(`.ed-mbar button:nth-child(${tab})`);
   if (full) await page.click(".ed-msh .grab");
 };
+/** The owner has the assistant on, and the jobs the board draws: one running, two waiting for an answer, one done. */
+async function seedAssistant(page, { open, waiting = true, extraWaiting = [] }) {
+  const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
+  await page.route("**/api/admin/ai/features", (route) =>
+    route.fulfill({ json: { features: [{ feature: "agent", on: true }], monthly_cap_cents: 1000, selection_only: false, guest_per_ip_per_hour: 5, journal_keep_days: 30, setting_changes_per_day: 5, settings_without_card: false } }));
+  await page.route("**/api/admin/agent/jobs", (route) =>
+    route.fulfill({ json: {
+      running: [{ run: "r1", thread: "t1", title: "Check all links", note: "3 broken so far, in 2 posts.", done: 142, total: 310, steps: 4 }],
+      needs_you: [...extraWaiting, ...(!waiting ? [] : [
+        { run: "r2", call: "c2", tool: "memory.remember", args: { text: "Summary for \"Reclaiming memory\"" }, asked_at: ago(3), thread: "t2" },
+        { run: "r3", call: "c3", tool: "memory.remember", args: { text: "Related posts for 3 drafts" }, asked_at: ago(4), thread: "t3" },
+      ])],
+      recent: [{ run: "r4", thread: "t4", title: "Alt text for 4 images", ending: "finished", summary: "Applied after you accepted.", ended_at: ago(2) }],
+    } }));
+  if (open === "dock") await page.evaluate(() => localStorage.setItem("genuine:assistant.dock", "open"));
+  await page.reload({ waitUntil: "load" });
+  if (open === "tray") await page.locator(".ag-jobs").first().click();
+}
+
+/** Opens the panel and sends the board's message; the stream is a fixed one so the run card and the proposal look the same every time. */
+async function askInPanel(page) {
+  const replace = { slug: "reclaiming-memory", quote: "Epoch based reclamation.", replacement: "Epoch-based reclamation without a GC, and the two bugs it hides." };
+  await seedAssistant(page, { open: "dock", waiting: false, extraWaiting: [{ run: "r7", call: "c3", tool: "docs.replace_text", args: replace, asked_at: new Date().toISOString(), thread: "tt" }] });
+  const frames = [
+    { t: "started", run: "r7", contract: "0.5.0" },
+    { t: "effect", effect: { effect: "run_tool", call: { id: "c1", tool: "docs.get", args: { slug: "reclaiming-memory" } }, site: "server" } },
+    { t: "tool_done", call: "c1", ok: true, ms: 14 },
+    { t: "effect", effect: { effect: "run_tool", call: { id: "c2", tool: "docs.review_links", args: { slug: "reclaiming-memory" } }, site: "server" } },
+    { t: "tool_done", call: "c2", ok: true, ms: 8 },
+    { t: "finished", run: { id: "r7", state: { state: "done" }, steps: 2, usage: { input_tokens: 1000, output_tokens: 200, cost_micros: 0 } } },
+  ];
+  await page.route("**/api/admin/agent/runs", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ status: 200, headers: { "content-type": "application/x-ndjson", "x-thread-id": "tt" }, body: frames.map((frame) => JSON.stringify(frame)).join("\n") + "\n" })
+      : route.continue());
+  await page.locator('.ag-dk [aria-label="Message"]').fill("Draft a summary for the selected post.");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".ag-dk .ag-pd");
+}
 
 export const TILES = [
   {
@@ -158,5 +197,31 @@ export const TILES = [
     app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-phone-sheet]", setup: openPhoneSheet(3, true) },
     text: "ignore",
     maxPixelRatio: 0.6,
+  },
+  {
+    id: "M100",
+    name: "Jobs tray",
+    board: "Refresh16-Assistant-desktop",
+    boardStage: ".mx2-tray",
+    viewport: { width: 1440, height: 900 },
+    app: { route: "/admin", auth: true, setup: (page) => seedAssistant(page, { open: "tray" }), root: "[data-tile=jobs-tray]" },
+    // Known difference, to build: the board's running job has a Pause button; the runtime has no pause yet (Stop only).
+    text: "ignore", // the job titles come from the owner's runs; the figures and layout are what the tile is about
+    tolerancePx: 3,
+    maxPixelRatio: 0.1,
+  },
+  {
+    id: "M99",
+    name: "Docked assistant panel",
+    board: "Refresh16-Assistant-desktop",
+    boardStage: ".mx2-panel",
+    viewport: { width: 1440, height: 807 }, // the panel runs from under the header (103px) to the bottom; the board's is 704px
+    app: { route: "/admin", auth: true, setup: askInPanel, root: "[data-tile=dock]" },
+    // Known differences: "Looking at" names the page, not a selection, until the Library reports one (lane F); the board's
+    // proposal says "verified" and Accept / Reject, the app's states what pressing does.
+    text: "ignore", // the conversation, run and proposal are the owner's own
+    ignoreExtra: true,
+    tolerancePx: 8,
+    maxPixelRatio: 0.2,
   },
 ];
