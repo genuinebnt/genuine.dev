@@ -235,8 +235,7 @@ export const TILES = [
     viewport: DESKTOP,
     app: { route: "/", setup: showAskPost, root: "[data-tile=ask-post]" },
     // Known differences: the board's starters name the post ("Why not epochs?"); the app has no per-post questions, so it offers two
-    // that fit any post, and they are buttons where the board draws spans. The board's "Make me a path" strip (Discover) and "Ask this series" are not built: the guests' helper
-    // answers about one post only.
+    // that fit any post, and they are buttons where the board draws spans. "Ask this series" (series page) and "Make me a path" (Discover) use the same card, so only the post's is measured.
     text: "ignore",
     ignoreExtra: true,
     tolerancePx: 8,
