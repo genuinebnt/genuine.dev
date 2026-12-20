@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { COPIED_MS } from "../../lib/copyCheck";
+import CheckMark from "../ui/CheckMark";
 import { postPath } from "../../lib/cmsPages";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { LikeButton, ReactionPicks } from "./Like";
@@ -17,7 +19,7 @@ export function PostEndbar({ title, related }: { title: string; related: Related
   async function copyLink() {
     await navigator.clipboard.writeText(window.location.href.split("#")[0]);
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    window.setTimeout(() => setCopied(false), COPIED_MS);
   }
 
   return (
@@ -31,7 +33,14 @@ export function PostEndbar({ title, related }: { title: string; related: Related
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
           <path d="M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1" />
         </svg>
-        {copied ? "✓ Copied" : "Copy link"}
+        {copied ? (
+          <>
+            <CheckMark />
+            Copied
+          </>
+        ) : (
+          "Copy link"
+        )}
       </button>
       {canShare && (
         <button

@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Reader motion: copy check, heading sweep, anchors (plan M70, M71, M166)
+- Copy buttons (code blocks, heading "#", end bar) turn into a check that draws itself and change back after 1.2 s (`lib/copyCheck.ts`, `.k-chk`); it sits still under Reduce motion.
+- The heading you land on from Contents gets an accent underline that sweeps across its text and fades (`:target`, M70). The heading "#" slides in on hover (M166).
+
 ## 2026-12-20 — Three sample code-project posts, and the bugs they showed
 - Why: the owner asked for posts that exercise the new multi-file code viewer, in the reader and the editor, to find bugs. They are demo rows (`origin = seed`, ledger key `demo:code-project-posts`), so they stay with the sample content and are removed by the sample-content switch.
 - Posts (`infra/seed_posts/`): "A ring buffer in Rust, file by file" (runnable, five files, `ins=` markers, a README that holds a fence, a warning the compiler prints on purpose), "A token bucket rate limiter in Python" (runnable, a package with folders, a `highlight=` line, steps across three files) and "A key-value store that survives a restart" (Go, view only, nine files in three folders, `ins=` and `del=` markers). A renderer test fails if a step names a missing file or a line past the end.

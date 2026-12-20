@@ -109,10 +109,10 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   :is(h2, h3) > a[id] { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; }
   .heading-anchor {
     position: absolute; left: -28px; top: 2px; padding: 0; border: 0; background: none; cursor: pointer;
-    font: 500 15px var(--mono); color: var(--dim); opacity: 0; transition: opacity 0.15s, color 0.15s;
-    &:hover, &:focus-visible { color: var(--acc); opacity: 1; }
+    font: 500 15px var(--mono); color: var(--dim); opacity: 0; transform: translateX(6px); transition: opacity 0.15s, transform 0.18s var(--ease), color 0.15s;
+    &:hover, &:focus-visible { color: var(--acc); opacity: 1; transform: none; }
   }
-  :is(h2, h3):hover .heading-anchor { opacity: 1; }
+  :is(h2, h3):hover .heading-anchor { opacity: 1; transform: none; }
   a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
   a:hover { text-decoration-color: var(--acc); }
   a.wikilink {
