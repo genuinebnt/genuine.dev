@@ -208,8 +208,35 @@ export function describeCall(call: ToolCall): CallDescription {
       refuse: "Leave it",
     };
   }
+  if (call.tool === "docs.set_status") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const slug = typeof args.slug === "string" ? args.slug.trim() : "";
+    const at = typeof args.scheduled_at === "string" ? args.scheduled_at.trim() : "";
+    if (args.status === "published") {
+      return { title: `Publish “${slug}” now`, detail: "It goes live on the site and the feed at once, and a post can email the subscribers who follow its topics.", allow: "Publish now", refuse: "Leave it" };
+    }
+    if (args.status === "scheduled") {
+      return { title: `Schedule “${slug}”`, detail: at ? `It goes live at ${at}.` : undefined, allow: "Schedule it", refuse: "Leave it" };
+    }
+    return { title: `Move “${slug}” back to a draft`, detail: "It disappears from the site until it is published again.", allow: "Move to draft", refuse: "Leave it" };
+  }
+  const removal = REMOVALS[call.tool];
+  if (removal) {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const named = typeof args[removal.field] === "string" ? (args[removal.field] as string).trim() : "";
+    return { title: `Delete ${removal.what}`, detail: named ? `${removal.label}: ${named}\n${removal.note}` : removal.note, allow: removal.allow, refuse: "Keep it" };
+  }
   return { title: "needs your yes", detail: call.tool, allow: "Allow", refuse: "Refuse" };
 }
+
+/** The deletions: which argument names the thing, what to call it, and what the owner should know before pressing Allow. */
+const REMOVALS: Record<string, { field: string; label: string; what: string; allow: string; note: string }> = {
+  "docs.delete": { field: "slug", label: "Document", what: "a document", allow: "Delete the document", note: "Undo makes it again as a draft; its revision history is not kept." },
+  "ideas.delete": { field: "id", label: "Idea", what: "an idea", allow: "Delete the idea", note: "Undo puts it back on the lane." },
+  "glossary.delete": { field: "term", label: "Term", what: "a glossary term", allow: "Delete the term", note: "Undo defines it again." },
+  "redirects.delete": { field: "from", label: "From", what: "a redirect", allow: "Remove the redirect", note: "The old address stops working. Undo sets it again." },
+  "series.delete": { field: "slug", label: "Series", what: "a series", allow: "Delete the series", note: "Only a series with no parts can go. Undo starts it again." },
+};
 
 /** "3 uses · last used 2 days ago" for the memory list. */
 export function usage(item: Pick<MemoryItem, "uses" | "last_used_at">, now: Date): string {

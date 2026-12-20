@@ -406,6 +406,58 @@ await step("inbox: a change left waiting is listed and Accept applies it", async
   const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
   await fetch(`${API}/api/admin/writing/goal`, { method: "PUT", headers: { "content-type": "application/json", authorization: `Bearer ${login.token}` }, body: JSON.stringify({ posts_per_month: was }) });
 });
+const ownerCall = async (method, path, body) => {
+  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  const res = await fetch(`${API}${path}`, { method, headers: { "content-type": "application/json", authorization: `Bearer ${login.token}` }, body: body ? JSON.stringify(body) : undefined });
+  return res;
+};
+const throwawayDraft = async (slug) => {
+  const res = await ownerCall("POST", "/api/admin/docs", { slug, kind: "post", title: `Live check ${slug}`, summary: "A throwaway draft for the live check", status: "draft", body: "Nothing to see here.", metadata: {} });
+  if (!res.ok) throw new Error(`could not make the throwaway draft: ${res.status}`);
+};
+await step("assistant page: delete a glossary term, Allow, Undo, Redo", async () => {
+  const term = `Livecheck ${Date.now() % 100000}`;
+  await ownerCall("POST", "/api/admin/glossary", { term, definition: "A term made for a live check" });
+  const has = async () => ((await (await fetch(`${API}/api/glossary`)).json()) ?? []).some((entry) => entry.term === term);
+  try {
+    await allowThenUndo({
+      ask: `Delete the glossary term "${term}". Use glossary.delete.`,
+      allowName: "Delete the term",
+      present: async () => !(await has()),
+    });
+  } finally {
+    const all = (await (await fetch(`${API}/api/glossary`)).json()) ?? [];
+    for (const entry of all.filter((one) => one.term === term)) await ownerCall("DELETE", `/api/admin/glossary/${entry.id}`);
+  }
+});
+await step("assistant page: schedule a draft, Allow, Undo, Redo", async () => {
+  const slug = `live-check-${Date.now() % 100000}`;
+  await throwawayDraft(slug);
+  const status = async () => (await ownerGet(`/api/admin/docs/${slug}`)).status;
+  try {
+    await allowThenUndo({
+      ask: `Schedule my draft ${slug} for 2099-01-01T09:00:00Z. Use docs.set_status.`,
+      allowName: "Schedule it",
+      present: async () => (await status()) === "scheduled",
+    });
+  } finally {
+    await ownerCall("DELETE", `/api/admin/docs/${slug}`);
+  }
+});
+await step("assistant page: delete a draft, Allow, Undo brings it back as a draft, Redo", async () => {
+  const slug = `live-check-${Date.now() % 100000}`;
+  await throwawayDraft(slug);
+  const gone = async () => (await ownerCall("GET", `/api/admin/docs/${slug}`)).status === 404;
+  try {
+    await allowThenUndo({
+      ask: `Delete my draft ${slug}. Use docs.delete.`,
+      allowName: "Delete the document",
+      present: gone,
+    });
+  } finally {
+    await ownerCall("DELETE", `/api/admin/docs/${slug}`);
+  }
+});
 await step("assistant page: open a review link, Allow, Undo, Redo", async () => {
   const open = async () => ((await ownerGet(`/api/admin/docs/${SLUG}/review-links`)) ?? []).filter((link) => link.state === "open").length;
   const before = await open();

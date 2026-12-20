@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: prepared actions (T3), documents and records first
+- Why: AGENT-PLAN §60 T3 and the owner's decision (2026-12-18) that the Allow card in the chat is the press for publish and delete. The assistant can now propose `docs.set_status` (publish now, schedule for a time, or back to draft), `docs.delete`, `ideas.delete`, `glossary.delete`, `redirects.delete` (hand-made ones only) and `series.delete` (only with no parts). Each is checked before the card (the document exists, the time is in the future, nothing to change is refused), shows exactly what it will do, and performs the one named call only when the owner presses Allow.
+- Undo: a deleted idea, term, redirect or series is made again; a deleted document comes back as a DRAFT from the copy the journal holds (revision history is not kept) and a redo removes it again only while nobody has written in it; a status change is put back, except that it is never put back to published, because subscribers would be emailed a second time.
+- Rule in code: a contract or host tool at tier T3 must require the owner (`agent-domain` refuses to assemble one that does not), the admin audience's ceiling is now T3, and the setting "turn on and tell me" never reaches these (it only relaxes T2 preference tools).
+- Frontend: Allow card words and What changed labels for each (`describeCall`, `labelFor`).
+- Tests: 5 new Postgres tests (lifecycle with a mail counter, delete and restore, the four removals), the T3 rule in agent-domain, vitest for the words and labels, and live Gemini steps for a glossary term, scheduling a draft and deleting a draft (Allow, Undo, Redo each).
+- Not built (T3 next): moderation (guestbook approve and delete, delete a comment), revoke a review link, remove a change note, media delete, newsletter test send, GitHub publish sync, backup run, deploys.
+
 ## 2026-12-20 — Assistant: journal retention, a daily limit, "turn on and tell me", and the outside-text rule
 - Why: AGENT-PLAN §56 (retention), §60 T2 (per-day cap, "turn on and tell me") and §62 A6 (taint). Board section "Settings · AI · Changes the assistant makes". Defaults picked: Undo kept 30 days, 30 setting changes a day, the switch off.
 - Settings → AI has a new panel with the three controls (`ChangesPanel.tsx`; `AiFeatures.journal_keep_days` 7 to 365, `setting_changes_per_day` 1 to 500, `settings_without_card`). A change older than the keep time is refused by Undo with a plain reason, and a daily job (`journal::spawn_compaction`) shrinks such rows to their summary line (tool, target, when); the documents' own revision history is not touched.

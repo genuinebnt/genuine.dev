@@ -7,6 +7,7 @@ use std::sync::Arc;
 use agent_core::{EffectClass, Idempotency, Site, ToolDescriptor, ToolName};
 use agent_pack::{HostCaps, PackManifest, PackSet, PackTool};
 use agent_ports::Tool;
+use agent_spec::Tier;
 use agent_spec::prompt::PromptSegment;
 use agent_spec::skill::Skill;
 
@@ -190,6 +191,12 @@ impl DomainContract {
                 }
             }
             check_cache(decl, &mut problems);
+            // The plan's rule for the work that is outward or hard to reverse: the owner's press is always in front of it.
+            if decl.tier >= Tier::T3 && !decl.requires_owner {
+                problems.push(format!(
+                    "{name}: a T3 tool must say requires_owner, because the owner's Allow card is the press"
+                ));
+            }
             if !matches!(decl.bind, Binding::Host) {
                 if decl.description.trim().is_empty() {
                     problems.push(format!(
@@ -649,6 +656,11 @@ fn check_host_tool(decl: &ToolDecl, granted: &HostTool, problems: &mut Vec<Strin
         problems.push(format!(
             "{name}: declared with effect {:?}, but the host's tool has {:?}",
             decl.effect, actual.effect
+        ));
+    }
+    if granted.tier >= Tier::T3 && !actual.requires_owner {
+        problems.push(format!(
+            "{name}: the host gives it tier T3, and a T3 tool always needs the owner's yes"
         ));
     }
     // The owner may let a host ask only once outside text has been read; asking every time is the contract's stricter default.

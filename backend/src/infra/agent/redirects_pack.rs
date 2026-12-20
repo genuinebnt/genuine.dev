@@ -27,7 +27,7 @@ const TIMEOUT_MS: u32 = 20_000;
 const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
 
 /// The rule that is there for `from`, with its kind, or `None`.
-async fn rule_for(
+pub(super) async fn rule_for(
     dispatch: &dyn AdminDispatch,
     from: &str,
 ) -> Result<Option<(Value, String)>, ToolError> {
