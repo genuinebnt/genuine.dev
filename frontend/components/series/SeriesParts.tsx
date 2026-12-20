@@ -4,10 +4,8 @@ import Link from "next/link";
 import { postPath } from "../../lib/cmsPages";
 import { useReadHistory } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
-import { partNumber, seriesReading, type PartReading } from "../../lib/seriesView";
+import { partNumber, seriesReading, shortPartDate, type PartReading } from "../../lib/seriesView";
 import { FollowSeries } from "./FollowSeries";
-
-const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
 
 /** Every part in reading order with this reader's place in each, then the parts still planned. */
 export function SeriesParts({ series }: { series: SeriesRecord }) {
@@ -59,7 +57,7 @@ export function SeriesParts({ series }: { series: SeriesRecord }) {
 
 function PartRow({ reading, current, index }: { reading: PartReading; current: boolean; index: number }) {
   const { part, percent, state } = reading;
-  const date = part.date ? ` · ${shortDate.format(new Date(part.date))}` : "";
+  const date = part.date ? ` · ${shortPartDate(part.date)}` : "";
   const phase =
     state === "done" ? (
       <div className="k-phase done">Read</div>

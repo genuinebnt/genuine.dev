@@ -38,6 +38,10 @@ code changes both go here so the history is complete.
 - Reading hours outlines the current hour and pulses it when a view lands in it (M243).
 - Hover is calm: a number or chart under the pointer is held until the pointer leaves, touch is ignored (M244–M245, `useHeldWhileHovered`).
 - All of it honours reduced motion. Board 27's live tiles are motion, not stills, so there is no pixel spec; `parity/refresh/live-analytics.mjs` sends three views and checks the dot, feed, roll and "+n".
+## 2026-12-20 — Refresh lane A, part 2: Series on a phone (board 12)
+- `/series` on a phone (≤700px) is a list of series cards, one tap target each: status label (Ongoing violet, Complete green) above the mono title, the pitch, numbered step squares (read green, current in the series colour, unread solid, planned dashed), part names (published bold, planned dim), and a 46px bar that says what to do next: "Start · part 1", "Continue · part 2 · 40%" (with the progress fill) or "Caught up · 1 of 1 out ✓" / "Finished". The bar opens the part directly; the rest of the card opens the series.
+- `/series/[slug]` on a phone is the same card without its caption, then one row per part (number, title, topic · minutes · date, READ / IN PROGRESS · % label), the next planned part as a SOON row, the others folded into one "+3 … planned" row, and a "Notify me when part N is out" bar (`FollowSeries bar`). The rail is hidden on phones; desktop and tablet are unchanged.
+- `seriesCardView` and `plannedRows` in `lib/seriesView.ts` hold the card's logic (with tests); `StatusLabel` gets an `ongoing` kind. The empty list uses `EmptyState`.
 
 ## 2026-12-20 — Refresh lane A, part 1: Home lower half, series card, Home at 1512 (boards 1, 2, 3, 4, 18)
 - Home "Most read · {month}" is the cover-card ranking of board 1 option B with A's rank numbers: the first post is a cover card, on a phone the rest are rows with a small cover, on desktop all three are cover cards. Ranks use `RankNumber`; each row carries topic, minutes and reads. `GET /api/popular` now also returns `views` (the board prints "612 reads"); it is the same count `share` was derived from.

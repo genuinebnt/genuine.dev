@@ -14,5 +14,5 @@ export const metadata: Metadata = {
 /** The index and a series share one page (Series board); the bare route opens on the series still being written. */
 export default async function SeriesIndex() {
   const [list, topics] = await Promise.all([fetchSeriesList(), fetchTopics()]);
-  return <SeriesPage list={list} current={defaultSeries(list)} topics={topicLabels(topics)} />;
+  return <SeriesPage list={list} current={defaultSeries(list)} topics={topicLabels(topics)} index />;
 }

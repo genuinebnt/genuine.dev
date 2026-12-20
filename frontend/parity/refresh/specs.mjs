@@ -224,4 +224,7 @@ export const TILES = [
     tolerancePx: 8,
     maxPixelRatio: 0.2,
   },
+  { id: "M21-series-index-card-phone", name: "Series index card, phone", board: "Refresh12-Series-phone", boardStage: ".mx9-sc", viewport: PHONE, app: { route: "/series", root: ".sr-cards > :nth-child(1)" }, ...SAMPLE },
+  { id: "M21-series-index-card-go-phone", name: "Series index card with a Start bar, phone", board: "Refresh12-Series-phone", boardStage: ".mx9-sc", boardNth: 1, viewport: PHONE, app: { route: "/series", root: ".sr-cards > :nth-child(2)" }, ...SAMPLE },
+  { id: "M21-series-part-rows-phone", name: "Series part rows, phone", board: "Refresh12-Series-phone", boardStage: ".mx9-rows", viewport: PHONE, app: { route: "/series/caching-algorithms-in-rust", root: ".sr-rows" }, ...SAMPLE },
 ];
