@@ -342,6 +342,7 @@ impl Tool for EndpointTool {
                 content,
                 new_artifact: proposes && !outside,
                 proposal_range: None,
+                outside_text: outside,
             })
         })
     }

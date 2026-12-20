@@ -19,6 +19,29 @@ pub struct ReadOp {
     pub query: &'static [(&'static str, &'static str)],
 }
 
+/// The reads whose answer can hold text a stranger chose: what visitors wrote, and what their requests left behind (a
+/// referrer, a path, an error message). Once a run has read one, the run is tainted (plan §62 A6).
+const OUTSIDE_TEXT: &[&str] = &[
+    "reviews.comments",
+    "library.discussions",
+    "comments.list",
+    "guestbook.list",
+    "analytics.readers",
+    "analytics.post",
+    "notifications.list",
+    "ops.errors",
+    "security.audit",
+    "security.rate_limits",
+];
+
+impl ReadOp {
+    /// Whether the answer can hold text strangers wrote. The run treats itself as tainted from then on, so a tool that asks
+    /// only when tainted asks.
+    pub fn returns_outside_text(&self) -> bool {
+        OUTSIDE_TEXT.contains(&self.name)
+    }
+}
+
 const RANGE: (&str, &str) = ("range", "7d, 30d or 90d (default 30d)");
 
 /// The reads (plan §60 batch 1).
@@ -629,6 +652,34 @@ pub fn describe(op: &ReadOp) -> Value {
 mod tests {
     use super::*;
     use std::collections::BTreeSet;
+
+    #[test]
+    fn what_visitors_wrote_and_what_their_requests_left_behind_taints_a_run_and_owner_data_does_not()
+     {
+        for name in [
+            "comments.list",
+            "guestbook.list",
+            "reviews.comments",
+            "ops.errors",
+        ] {
+            assert!(read_op(name).expect("op").returns_outside_text(), "{name}");
+        }
+        for name in ["docs.get", "docs.list", "writing.goal", "series.list"] {
+            assert!(!read_op(name).expect("op").returns_outside_text(), "{name}");
+        }
+        for name in OUTSIDE_TEXT {
+            assert!(read_op(name).is_some(), "{name} is no longer an operation");
+        }
+        for op in READS {
+            if op.summary.contains("outside material") {
+                assert!(
+                    op.returns_outside_text(),
+                    "{} says it is outside material",
+                    op.name
+                );
+            }
+        }
+    }
 
     /// The `/admin` operations the router registers, read from its source: axum cannot list its own routes.
     fn router_operations() -> BTreeSet<(String, String)> {

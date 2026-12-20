@@ -732,7 +732,7 @@
           "type": "integer"
         },
         "max_model_idle_ms": {
-          "default": 45000,
+          "default": 135000,
           "description": "Longest a model call may go without sending anything, in milliseconds, before it counts as failed. A\nprovider that stalls would otherwise hold the run until the owner presses Stop.",
           "format": "uint64",
           "minimum": 0,
@@ -1104,6 +1104,11 @@
           "description": "Whether the one nudge has been used.",
           "type": "boolean"
         },
+        "outside_text": {
+          "default": false,
+          "description": "Whether a tool result has brought in text that people outside wrote. From then on the run counts as untrusted.",
+          "type": "boolean"
+        },
         "pending": {
           "additionalProperties": {
             "$ref": "#/$defs/Pending"
@@ -1427,6 +1432,11 @@
           "minimum": 0,
           "type": "integer"
         },
+        "owner_when_tainted": {
+          "default": false,
+          "description": "For a tool that needs no yes by itself: it needs one once the run has taken in text that people outside wrote\n(a reader's comment, a guestbook note), so such text cannot steer it unseen.",
+          "type": "boolean"
+        },
         "requires_owner": {
           "description": "Whether each call waits for the owner's yes before it runs.",
           "type": "boolean"
@@ -1498,6 +1508,11 @@
           "properties": {
             "new_artifact": {
               "description": "Whether the call produced a new artifact.",
+              "type": "boolean"
+            },
+            "outside_text": {
+              "default": false,
+              "description": "Whether the result carries text people outside wrote, which the run must not trust to steer a change.",
               "type": "boolean"
             },
             "proposal_range": {

@@ -47,6 +47,7 @@ pub async fn run() -> Result<(), BoxError> {
         crate::config::upload_dir(),
     );
     crate::infra::outbox::spawn_outbox_worker(state.pool.clone());
+    crate::infra::agent::journal::spawn_compaction(state.pool.clone());
     crate::infra::health::spawn_health_checks(
         state.pool.clone(),
         state.link_checker.clone(),

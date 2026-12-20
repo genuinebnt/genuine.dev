@@ -157,7 +157,13 @@ pub async fn start(
         )));
     }
     let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
-    let roster = domains.owner_roster(&pool, domains.owner_port(token), req.agent.as_deref())?;
+    let cardless = ai_usage::load_features(&pool).await.settings_without_card;
+    let roster = domains.owner_roster(
+        &pool,
+        domains.owner_port(token),
+        req.agent.as_deref(),
+        cardless,
+    )?;
     let assistant = assistant::assemble(&pool, &settings, Audience::Admin, roster).await?;
 
     let (thread, earlier) = match req.thread {
@@ -267,8 +273,13 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
             let token = super::auth::encode_jwt(owner.user_id).map_err(|_| ApiError::Internal)?;
             let domains = &state.agent_domains;
             // It goes on as the agent it began with; one that has gone from the contracts closes the run as interrupted.
-            let roster =
-                domains.owner_roster(pool, domains.owner_port(token), run.agent.as_deref())?;
+            let cardless = ai_usage::load_features(pool).await.settings_without_card;
+            let roster = domains.owner_roster(
+                pool,
+                domains.owner_port(token),
+                run.agent.as_deref(),
+                cardless,
+            )?;
             let assistant = assistant::assemble(pool, &settings, Audience::Admin, roster).await?;
             state
                 .agent_hub
@@ -455,14 +466,17 @@ pub async fn inbox(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<Waiting>>, ApiError> {
     let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
-    let roster =
-        state
-            .agent_domains
-            .owner_roster(&pool, state.agent_domains.owner_port(token), None)?;
+    let cardless = ai_usage::load_features(&pool).await.settings_without_card;
+    let roster = state.agent_domains.owner_roster(
+        &pool,
+        state.agent_domains.owner_port(token),
+        None,
+        cardless,
+    )?;
     let needs_owner: std::collections::HashSet<String> = roster
         .tools
         .iter()
-        .filter(|tool| tool.descriptor().requires_owner)
+        .filter(|tool| tool.descriptor().requires_owner || tool.descriptor().owner_when_tainted)
         .map(|tool| tool.descriptor().name.to_string())
         .collect();
     Ok(Json(

@@ -4,6 +4,15 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: journal retention, a daily limit, "turn on and tell me", and the outside-text rule
+- Why: AGENT-PLAN §56 (retention), §60 T2 (per-day cap, "turn on and tell me") and §62 A6 (taint). Board section "Settings · AI · Changes the assistant makes". Defaults picked: Undo kept 30 days, 30 setting changes a day, the switch off.
+- Settings → AI has a new panel with the three controls (`ChangesPanel.tsx`; `AiFeatures.journal_keep_days` 7 to 365, `setting_changes_per_day` 1 to 500, `settings_without_card`). A change older than the keep time is refused by Undo with a plain reason, and a daily job (`journal::spawn_compaction`) shrinks such rows to their summary line (tool, target, when); the documents' own revision history is not touched.
+- The settings and dictionary tools stop at the day's limit in `preflight`, before the Allow card, and say so; taking a change back never counts.
+- With "turn on and tell me" on, those tools carry `owner_when_tainted` instead of `requires_owner`: they apply at once and show in What changed with Undo. A contract that says `requires_owner` may be met by such a host tool (`check_host_tool`), never by one that never asks.
+- Taint: `ToolOutput::outside` marks a result that holds text strangers wrote (`admin.read` does for comments, guestbook, discussions, review comments, analytics sources, errors, notifications, audit), the result event carries `outside_text`, and a run that has read one asks the owner for every `owner_when_tainted` tool from then on. `Run.outside_text` and `ToolOutcome::Ok.outside_text` default to false so old logs replay; the wire schema was regenerated and the contract version stays 0.3.0 (additive). The inbox lists calls that wait for either reason.
+- Tests: runtime (a tool that asks only when tainted runs freely, then asks after outside text), policy, agent-core replay, `check_host_tool`, the read list, Postgres tests for compaction, expiry, the daily limit and the descriptors, vitest for the panel and the number parser, and a live Gemini step (switch on, a setting applied with no card, Undo takes it back).
+- Not built: saved views and calendar slots (T2), per-part provenance (H8), a per-day limit for cards of other kinds.
+
 ## 2026-12-20 — Assistant: the proposal inbox
 - Why: AGENT-PLAN §21, board section "Inbox". A change the assistant asked you to allow no longer exists only inside the chat it was asked in.
 - `GET /admin/agent/inbox` (`infra/agent/inbox.rs`) reads the run log for each owner run still going and returns the tool calls of its latest model step that need your yes and have no answer; nothing is stored twice. The page `/admin/assistant/inbox` shows them with Accept, Review (the words of the change) and Discard, which send the same decision the chat's card sends. An Inbox link sits in the Assistant header.

@@ -113,6 +113,7 @@ pub fn tools() -> (Vec<Arc<dyn Tool>>, Proposals) {
                 content: json!({ "proposed": true }),
                 new_artifact: true,
                 proposal_range: Some(1),
+                outside_text: false,
             })
         },
     ));

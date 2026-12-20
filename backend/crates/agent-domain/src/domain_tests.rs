@@ -1067,6 +1067,23 @@ mod hardening {
             output_cap_bytes: 1_024,
             idempotency: agent_core::Idempotency::Keyed,
             requires_owner,
+            owner_when_tainted: false,
+        }))
+    }
+
+    /// A host tool that asks the owner only once outside text has been read: `taint` says whether it may.
+    pub(super) fn coded_tainted(name: &str, taint: bool) -> Arc<dyn Tool> {
+        Arc::new(Coded(ToolDescriptor {
+            name: ToolName::new(name).expect("name"),
+            description: "coded".into(),
+            input_schema: json!({ "type": "object" }),
+            effect: EffectClass::Propose,
+            site: agent_core::Site::Server,
+            timeout_ms: 1_000,
+            output_cap_bytes: 1_024,
+            idempotency: agent_core::Idempotency::Keyed,
+            requires_owner: false,
+            owner_when_tainted: taint,
         }))
     }
 
@@ -1104,6 +1121,33 @@ mod hardening {
     fn a_host_tool_described_as_it_is_assembles_for_the_audiences_the_host_grants() {
         let found = found_with(&host_with_archive(), &with_archive(archive_decl()));
         assert!(found.is_empty(), "{found:?}");
+    }
+
+    #[test]
+    fn a_host_may_ask_less_than_the_contract_only_by_asking_once_outside_text_was_read() {
+        let host_with = |tool| {
+            let mut host = host();
+            host.host_tools = vec![HostTool {
+                tool,
+                tier: Tier::T1,
+                audiences: ["admin".to_owned()].into(),
+            }];
+            host
+        };
+        let contract = with_archive(archive_decl());
+        let found = found_with(
+            &host_with(hardening::coded_tainted("notes.archive", true)),
+            &contract,
+        );
+        assert!(found.is_empty(), "{found:?}");
+        let found = found_with(
+            &host_with(hardening::coded_tainted("notes.archive", false)),
+            &contract,
+        );
+        assert!(
+            found.iter().any(|p| p.contains("requires_owner is true")),
+            "a host that never asks does not match a contract that says it does: {found:?}"
+        );
     }
 
     #[test]

@@ -174,6 +174,7 @@ impl AgentDomains {
             &shared,
             Audience::Guest,
             None,
+            false,
         )
         .map_err(|error| config_error("contracts", error))?;
         let mut refused = Vec::new();
@@ -190,8 +191,16 @@ impl AgentDomains {
                     [Audience::Guest, Audience::Admin]
                         .into_iter()
                         .try_for_each(|audience| {
-                            build(&with, pool, guest_port.clone(), &shared, audience, None)
-                                .map(|_| ())
+                            build(
+                                &with,
+                                pool,
+                                guest_port.clone(),
+                                &shared,
+                                audience,
+                                None,
+                                false,
+                            )
+                            .map(|_| ())
                         });
                 match tried {
                     Ok(()) => contracts = with,
@@ -202,8 +211,16 @@ impl AgentDomains {
         for (name, why) in &refused {
             tracing::error!(domain = %name, %why, "an agent contract was not accepted and is left out");
         }
-        let guest = build(&contracts, pool, guest_port, &shared, Audience::Guest, None)
-            .map_err(|error| config_error("contracts", error))?;
+        let guest = build(
+            &contracts,
+            pool,
+            guest_port,
+            &shared,
+            Audience::Guest,
+            None,
+            false,
+        )
+        .map_err(|error| config_error("contracts", error))?;
         shared
             .outside
             .register(contracts.iter().map(|loaded| {
@@ -262,6 +279,7 @@ impl AgentDomains {
         pool: &PgPool,
         port: Arc<RouterPort>,
         agent: Option<&str>,
+        settings_without_card: bool,
     ) -> Result<Roster, AppError> {
         build(
             &self.contracts,
@@ -270,6 +288,7 @@ impl AgentDomains {
             &self.shared,
             Audience::Admin,
             agent,
+            settings_without_card,
         )
         .map_err(|error| config_error("contracts", error))
     }
@@ -342,8 +361,10 @@ fn build(
     shared: &Shared,
     audience: Audience,
     agent: Option<&str>,
+    settings_without_card: bool,
 ) -> Result<Roster, String> {
-    let host = host_bindings(pool, port, shared).map_err(|error| error.to_string())?;
+    let host = host_bindings(pool, port, shared, settings_without_card)
+        .map_err(|error| error.to_string())?;
     let domains: Vec<Domain> = contracts
         .iter()
         .map(|loaded| loaded.assemble(&host))
@@ -400,6 +421,7 @@ fn host_bindings(
     pool: &PgPool,
     port: Arc<RouterPort>,
     shared: &Shared,
+    settings_without_card: bool,
 ) -> Result<HostBindings, AppError> {
     let dispatch = Arc::new(HostDispatch {
         router: port.clone(),
@@ -476,9 +498,9 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let series = series_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
-    let settings = settings_pack::tools(port.clone(), pool.clone())
+    let settings = settings_pack::tools(port.clone(), pool.clone(), settings_without_card)
         .map_err(|error| config_error("tools", error))?;
-    let grammar = grammar_pack::tools(port.clone(), pool.clone())
+    let grammar = grammar_pack::tools(port.clone(), pool.clone(), settings_without_card)
         .map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     host.host_tools = [
@@ -560,7 +582,7 @@ mod tests {
         match audience {
             Audience::Guest => domains.guest_roster(),
             Audience::Admin => domains
-                .owner_roster(&lazy_pool(), port, None)
+                .owner_roster(&lazy_pool(), port, None, false)
                 .expect("the contracts are accepted"),
         }
     }
@@ -652,10 +674,10 @@ mod tests {
             "a visitor's run got its own copy of the tools, so nothing would be shared"
         );
         let owners = domains
-            .owner_roster(&pool, domains.owner_port("token".to_owned()), None)
+            .owner_roster(&pool, domains.owner_port("token".to_owned()), None, false)
             .expect("roster");
         let owners_again = domains
-            .owner_roster(&pool, domains.owner_port("token".to_owned()), None)
+            .owner_roster(&pool, domains.owner_port("token".to_owned()), None, false)
             .expect("roster");
         assert!(
             !owners
@@ -723,6 +745,7 @@ mod tests {
             &lazy_pool(),
             Arc::new(RouterPort::visitor(LateRouter::default())),
             &shared,
+            false,
         )
         .expect("host")
     }
@@ -863,6 +886,7 @@ mod tests {
                 &lazy_pool(),
                 domains.owner_port("token".to_owned()),
                 Some("recent_helper"),
+                false,
             )
             .expect("roster");
         assert_eq!(allowed(&roster), ["recent.list"]);

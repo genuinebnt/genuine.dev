@@ -219,6 +219,7 @@ impl DomainContract {
                     Idempotency::Keyed
                 },
                 requires_owner: decl.requires_owner,
+                owner_when_tainted: false,
             };
             let endpoint = |verb, path: &str, query: &[String], target| EndpointTool {
                 audience: String::new(),
@@ -650,7 +651,9 @@ fn check_host_tool(decl: &ToolDecl, granted: &HostTool, problems: &mut Vec<Strin
             decl.effect, actual.effect
         ));
     }
-    if actual.requires_owner != decl.requires_owner {
+    // The owner may let a host ask only once outside text has been read; asking every time is the contract's stricter default.
+    let relaxed = decl.requires_owner && !actual.requires_owner && actual.owner_when_tainted;
+    if actual.requires_owner != decl.requires_owner && !relaxed {
         problems.push(format!(
             "{name}: requires_owner is {}, but the host's tool says {}",
             decl.requires_owner, actual.requires_owner

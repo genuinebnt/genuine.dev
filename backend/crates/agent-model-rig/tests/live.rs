@@ -33,6 +33,7 @@ fn list_recent() -> ToolDescriptor {
         output_cap_bytes: 1_000,
         idempotency: Idempotency::Natural,
         requires_owner: false,
+        owner_when_tainted: false,
     }
 }
 

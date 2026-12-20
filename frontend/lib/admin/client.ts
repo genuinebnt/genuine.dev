@@ -257,6 +257,12 @@ export interface AiFeaturesView {
   selection_only: boolean;
   /** Questions one visitor may ask the guests' helper per hour. */
   guest_per_ip_per_hour: number;
+  /** How many days a change the assistant made can still be undone. */
+  journal_keep_days: number;
+  /** The most setting changes the assistant makes in a day. */
+  setting_changes_per_day: number;
+  /** Apply preference changes without the Allow card, unless the run read text strangers wrote. */
+  settings_without_card: boolean;
 }
 
 export const adminGetAiFeatures = async (): Promise<AiFeaturesView> =>

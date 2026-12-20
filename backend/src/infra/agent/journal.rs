@@ -118,3 +118,68 @@ pub async fn mark_undone(
     tx.commit().await?;
     Ok(Some(inverse))
 }
+
+/// Whether the journal has already shrunk this row to its summary line, which happens once it is older than the keep time.
+pub fn is_compacted(entry: &Entry) -> bool {
+    entry.before.as_object().is_some_and(|side| side.is_empty())
+        && entry.after.as_object().is_some_and(|side| side.is_empty())
+}
+
+/// Whether `entry` is older than `keep_days`, and so can no longer be taken back.
+pub fn is_expired(entry: &Entry, keep_days: u32) -> bool {
+    entry.created_at < time::OffsetDateTime::now_utc() - time::Duration::days(i64::from(keep_days))
+}
+
+/// Shrinks every row older than `keep_days` to its summary line (which tool, which target, when): what it held before
+/// and after goes, so the table does not keep old text for ever. The documents' own revision history is not touched.
+/// Returns how many rows were shrunk.
+pub async fn compact(pool: &PgPool, keep_days: u32) -> Result<u64, sqlx::Error> {
+    Ok(sqlx::query(
+        "update action_journal set before = '{}'::jsonb, after = '{}'::jsonb
+         where created_at < now() - make_interval(days => $1) and not (before = '{}'::jsonb and after = '{}'::jsonb)",
+    )
+    .bind(i32::try_from(keep_days).unwrap_or(i32::MAX))
+    .execute(pool)
+    .await?
+    .rows_affected())
+}
+
+/// How many setting changes the assistant has made since `since` (an undo is not a new change).
+pub async fn setting_changes_since(
+    pool: &PgPool,
+    since: time::OffsetDateTime,
+) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar(
+        "select count(*) from action_journal
+         where parent_id is null and created_at >= $1 and (tool like 'settings.%' or tool like 'grammar.%')",
+    )
+    .bind(since)
+    .fetch_one(pool)
+    .await
+}
+
+/// How often the journal is shrunk: once a day is plenty for a keep time counted in days.
+const COMPACT_EVERY: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
+
+/// Starts the daily job that shrinks journal rows older than the keep time in Settings → AI.
+pub fn spawn_compaction(pool: PgPool) {
+    tokio::spawn(async move {
+        // Not at the very start: a deploy restarts the server, and the first minute is busy enough.
+        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+        loop {
+            let keep = crate::infra::ai_usage::load_features(&pool)
+                .await
+                .journal_keep_days;
+            match compact(&pool, keep).await {
+                Ok(0) => {}
+                Ok(shrunk) => {
+                    tracing::info!(shrunk, keep, "old assistant journal rows were shrunk")
+                }
+                Err(error) => {
+                    tracing::warn!(%error, "the assistant journal could not be compacted")
+                }
+            }
+            tokio::time::sleep(COMPACT_EVERY).await;
+        }
+    });
+}

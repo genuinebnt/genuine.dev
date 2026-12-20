@@ -24,6 +24,7 @@ fn descriptor(name: &str) -> ToolDescriptor {
         output_cap_bytes: 1_000,
         idempotency: Idempotency::Natural,
         requires_owner: false,
+        owner_when_tainted: false,
     }
 }
 

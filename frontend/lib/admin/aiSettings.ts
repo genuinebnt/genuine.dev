@@ -94,3 +94,17 @@ export function parseGuestPerHour(text: string): number | null {
   const value = Number(trimmed);
   return value >= 1 && value <= MAX_GUEST_PER_HOUR ? value : null;
 }
+
+/** The longest the server keeps old changes undoable, and the shortest. */
+export const MIN_JOURNAL_KEEP_DAYS = 7;
+export const MAX_JOURNAL_KEEP_DAYS = 365;
+/** The most setting changes a day the server accepts. */
+export const MAX_SETTING_CHANGES_PER_DAY = 500;
+
+/** A whole number of `min` to `max` typed into a field, or null. */
+export function parseWholeIn(text: string, min: number, max: number): number | null {
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  return value >= min && value <= max ? value : null;
+}

@@ -52,3 +52,30 @@ pub(super) async fn journal_change(
         }
     }
 }
+
+/// Refuses another change to a site setting once the assistant has made as many in the last day as the owner allows
+/// (Settings → AI). Said before the Allow card is shown, so the owner is never asked about a change that will not be made.
+pub(super) async fn within_daily_limit(pool: &sqlx::PgPool) -> Result<(), ToolError> {
+    let limit = crate::infra::ai_usage::load_features(pool)
+        .await
+        .setting_changes_per_day;
+    let since = time::OffsetDateTime::now_utc() - time::Duration::days(1);
+    let made = super::journal::setting_changes_since(pool, since)
+        .await
+        .map_err(|error| failed(format!("the day's count could not be read: {error}")))?;
+    if made >= i64::from(limit) {
+        return Err(invalid(format!(
+            "the assistant has already made {made} setting changes in the last day, which is the limit in Settings > AI. Tell the owner and try again later"
+        )));
+    }
+    Ok(())
+}
+
+/// The sentence a preference tool ends its description with: whether the owner's Allow card stands in front of it.
+pub fn asks_words(without_card: bool) -> &'static str {
+    if without_card {
+        "It is applied at once and the owner can Undo it, unless this run has read text strangers wrote; then the owner must allow it first."
+    } else {
+        "The owner sees it and must allow it."
+    }
+}

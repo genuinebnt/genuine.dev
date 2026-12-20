@@ -21,7 +21,7 @@ use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::Request;
 use super::undo::Reversal;
-use super::writes::{journal_change, send};
+use super::writes::{asks_words, journal_change, send, within_daily_limit};
 use crate::domain::{
     DomainError, FeaturedPosts, FontSettings, NavigationSettings, SiteLayout, SiteProfile,
     SiteTheme, Topic, WritingGoal, validate_topics,
@@ -443,7 +443,10 @@ impl Tool for SetSetting {
     }
 
     fn preflight<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
-        Box::pin(async move { plan(&*self.dispatch, self.setting, args).await.map(|_| ()) })
+        Box::pin(async move {
+            within_daily_limit(&self.pool).await?;
+            plan(&*self.dispatch, self.setting, args).await.map(|_| ())
+        })
     }
 
     fn call<'a>(
@@ -452,6 +455,7 @@ impl Tool for SetSetting {
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
+            within_daily_limit(&self.pool).await?;
             let (before, next) = plan(&*self.dispatch, self.setting, &args).await?;
             put(&*self.dispatch, &context, self.setting, &next).await?;
             let entry = journal_change(
@@ -474,6 +478,7 @@ impl Tool for SetSetting {
 pub fn tools(
     dispatch: Arc<dyn AdminDispatch>,
     pool: PgPool,
+    without_card: bool,
 ) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     SETTINGS
         .iter()
@@ -481,10 +486,7 @@ pub fn tools(
             let tool: Arc<dyn Tool> = Arc::new(SetSetting {
                 descriptor: ToolDescriptor {
                     name: ToolName::new(setting.tool)?,
-                    description: format!(
-                        "{} The owner sees it and must allow it.",
-                        setting.description
-                    ),
+                    description: format!("{} {}", setting.description, asks_words(without_card)),
                     input_schema: json!({
                         "type": "object",
                         "properties": (setting.properties)(),
@@ -495,7 +497,8 @@ pub fn tools(
                     timeout_ms: TIMEOUT_MS,
                     output_cap_bytes: OUTPUT_CAP_BYTES,
                     idempotency: Idempotency::Keyed,
-                    requires_owner: true,
+                    requires_owner: !without_card,
+                    owner_when_tainted: without_card,
                 },
                 setting,
                 dispatch: dispatch.clone(),

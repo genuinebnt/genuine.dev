@@ -71,6 +71,7 @@ fn typical_run() -> Vec<Event> {
             result_hash: hash,
             new_artifact: false,
             proposal_range: None,
+            outside_text: false,
         },
     };
     vec![
