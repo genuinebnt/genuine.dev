@@ -2804,7 +2804,7 @@ impl AdminDispatch for Views {
 
 #[tokio::test]
 async fn a_saved_view_is_made_changed_and_taken_back_by_name_in_any_case() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let views = Arc::new(Views {
         saved: Mutex::new(Vec::new()),
     });
@@ -2903,7 +2903,7 @@ impl AdminDispatch for Review {
 
 #[tokio::test]
 async fn a_review_comment_is_resolved_and_opened_again_by_undo_and_resolved_again_by_redo() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let review = Arc::new(Review {
         resolved: Mutex::new(false),
         samples_shown: Mutex::new(true),
@@ -2947,7 +2947,7 @@ async fn a_review_comment_is_resolved_and_opened_again_by_undo_and_resolved_agai
 
 #[tokio::test]
 async fn the_sample_content_is_hidden_and_shown_again_by_undo() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let review = Arc::new(Review {
         resolved: Mutex::new(false),
         samples_shown: Mutex::new(true),

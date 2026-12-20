@@ -20,7 +20,7 @@ fn view(name: &str) -> StoredSavedView {
 
 #[tokio::test]
 async fn the_assistants_list_includes_hidden_views_and_a_removal_ignores_case() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let owner = Uuid::now_v7();
     sqlx::query("insert into users (id, username, password_hash) values ($1, 'owner', 'x')")
         .bind(owner)

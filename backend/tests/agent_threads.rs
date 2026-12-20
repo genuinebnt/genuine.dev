@@ -43,7 +43,7 @@ async fn a_thread_remembers_only_finished_turns_oldest_first() {
 
 #[tokio::test]
 async fn a_follow_up_is_shown_what_the_tools_found_in_the_turn_before() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let thread = threads::create(&pool, "Findings").await.expect("create");
     let run = Uuid::now_v7();
     threads::begin_turn(&pool, thread, run, "which posts mention WAL?")

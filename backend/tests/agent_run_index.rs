@@ -97,7 +97,7 @@ async fn only_one_process_can_claim_a_run_and_a_first_ending_is_kept() {
 async fn trimming_deletes_the_steps_of_old_finished_runs_and_nothing_a_restart_could_still_use() {
     use genuine_dev::infra::agent::retention::trim_step_logs;
 
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let (old_done, new_done, old_running, old_unindexed) = (
         Uuid::now_v7(),
         Uuid::now_v7(),
