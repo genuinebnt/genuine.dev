@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AssistantProvider } from "../../components/admin/assistant/AssistantProvider";
-import FloatingAssistant from "../../components/admin/assistant/FloatingAssistant";
+import AssistantDock from "../../components/admin/assistant/AssistantDock";
 import { StatusFrame } from "../../components/status/StatusFrame";
 import ConnectionBar from "../../components/ui/ConnectionBar";
 import { getToken } from "../../lib/auth";
@@ -32,7 +32,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <AssistantProvider>
         <ConnectionBar />
         {children}
-        {!isPublic && <FloatingAssistant />}
+        {!isPublic && <AssistantDock />}
       </AssistantProvider>
     );
   }

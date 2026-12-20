@@ -26,6 +26,7 @@ use crate::domain::AiFeature;
 use crate::infra::agent::assistant::{self, Audience};
 use crate::infra::agent::findings;
 use crate::infra::agent::inbox::{self, Waiting};
+use crate::infra::agent::jobs;
 use crate::infra::agent::journal;
 use crate::infra::agent::memory;
 use crate::infra::agent::run_index;
@@ -51,6 +52,7 @@ const MEMORY: &str = "/admin/agent/memories/{id}";
 const JOURNAL: &str = "/admin/agent/journal";
 const JOURNAL_UNDO: &str = "/admin/agent/journal/{id}/undo";
 const INBOX: &str = "/admin/agent/inbox";
+const JOBS: &str = "/admin/agent/jobs";
 
 /// The assistant's routes.
 pub fn routes() -> Router<AppState> {
@@ -67,6 +69,7 @@ pub fn routes() -> Router<AppState> {
         .route(JOURNAL, get(list_journal))
         .route(JOURNAL_UNDO, post(undo_change))
         .route(INBOX, get(inbox))
+        .route(JOBS, get(jobs))
 }
 
 #[derive(Deserialize)]
@@ -481,10 +484,18 @@ pub async fn inbox(
     State(pool): State<PgPool>,
     State(state): State<AppState>,
 ) -> Result<Json<Vec<Waiting>>, ApiError> {
+    Ok(Json(waiting_for_owner(&pool, &state, &user).await?))
+}
+
+async fn waiting_for_owner(
+    pool: &PgPool,
+    state: &AppState,
+    user: &AuthUser,
+) -> Result<Vec<Waiting>, ApiError> {
     let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
-    let cardless = ai_usage::load_features(&pool).await.settings_without_card;
+    let cardless = ai_usage::load_features(pool).await.settings_without_card;
     let roster = state.agent_domains.owner_roster(
-        &pool,
+        pool,
         state.agent_domains.owner_port(token),
         None,
         cardless,
@@ -495,9 +506,49 @@ pub async fn inbox(
         .filter(|tool| tool.descriptor().requires_owner || tool.descriptor().owner_when_tainted)
         .map(|tool| tool.descriptor().name.to_string())
         .collect();
-    Ok(Json(
-        inbox::waiting(&pool, |tool| needs_owner.contains(tool)).await?,
-    ))
+    Ok(inbox::waiting(pool, |tool| needs_owner.contains(tool)).await?)
+}
+
+/// One change waiting for the owner, with the conversation it came from so the tray can open it.
+#[derive(serde::Serialize)]
+pub struct NeedsYou {
+    #[serde(flatten)]
+    waiting: Waiting,
+    thread: Option<Uuid>,
+}
+
+/// The jobs tray's list: runs going now, changes waiting for the owner, and what finished lately.
+#[derive(serde::Serialize)]
+pub struct Jobs {
+    running: Vec<jobs::Running>,
+    needs_you: Vec<NeedsYou>,
+    recent: Vec<jobs::Recent>,
+}
+
+/// A snapshot of the assistant's work for the jobs tray (docs/redesign board 16). Cheap enough to ask every few seconds
+/// while something runs: the live part is read from memory, the rest from three small queries.
+pub async fn jobs(
+    user: AuthUser,
+    State(pool): State<PgPool>,
+    State(hub): State<Hub>,
+    State(state): State<AppState>,
+) -> Result<Json<Jobs>, ApiError> {
+    let running = jobs::running(&pool, hub.live()).await?;
+    let waiting = waiting_for_owner(&pool, &state, &user).await?;
+    let runs: Vec<Uuid> = waiting.iter().map(|item| item.run).collect();
+    let names = jobs::names(&pool, &runs).await?;
+    let needs_you = waiting
+        .into_iter()
+        .map(|waiting| NeedsYou {
+            thread: names.get(&waiting.run).map(|name| name.thread_id),
+            waiting,
+        })
+        .collect();
+    Ok(Json(Jobs {
+        running,
+        needs_you,
+        recent: jobs::recent(&pool).await?,
+    }))
 }
 
 /// Takes one change back, or puts back a change that was taken back (the same call: Redo undoes the undo). A passage the
@@ -684,6 +735,7 @@ mod tests {
             (Method::PATCH, THREAD),
             (Method::GET, JOURNAL),
             (Method::GET, INBOX),
+            (Method::GET, JOBS),
         ];
         posts
             .into_iter()

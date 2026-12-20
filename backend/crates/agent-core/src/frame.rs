@@ -64,6 +64,15 @@ pub enum Frame {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         total: Option<u32>,
     },
+    /// A server tool call ended, whether it worked or not, and how long it took, so a client can show the step as done.
+    ToolDone {
+        /// The call.
+        call: CallId,
+        /// Whether the tool returned a result rather than an error.
+        ok: bool,
+        /// How long it ran, in milliseconds.
+        ms: u64,
+    },
     /// The run ended or paused; `run.state` says which.
     Finished {
         /// The run as it stands.

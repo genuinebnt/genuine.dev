@@ -324,7 +324,7 @@ where
                         call,
                         site: Site::Server,
                     } => {
-                        running.insert(call.id.clone(), LastSaid::default());
+                        running.insert(call.id.clone(), LastSaid::started(self.clock.now_ms()));
                         let context = ToolRun {
                             run: state.run.id,
                             cancel: run_cancel.child_token(),
@@ -376,7 +376,13 @@ where
                     continue;
                 }
                 Wake::Tool(call, result) => {
-                    running.remove(&call.id);
+                    if let Some(said) = running.remove(&call.id) {
+                        sink.tool_done(
+                            &call.id,
+                            result.is_ok(),
+                            now_ms.saturating_sub(said.started_ms),
+                        );
+                    }
                     tool_event(now_ms, &call.id, result)
                 }
                 Wake::Tick => (Event::Tick { now_ms }, Vec::new()),
@@ -720,11 +726,23 @@ where
 const HEARTBEAT_EVERY: Duration = Duration::from_secs(5);
 
 /// What a running call last said, kept so each heartbeat can repeat it.
-#[derive(Default)]
 struct LastSaid {
+    /// When the call started, so its end can say how long it took.
+    started_ms: u64,
     note: Option<String>,
     done: Option<u32>,
     total: Option<u32>,
+}
+
+impl LastSaid {
+    fn started(now_ms: u64) -> Self {
+        Self {
+            started_ms: now_ms,
+            note: None,
+            done: None,
+            total: None,
+        }
+    }
 }
 
 /// What the driver hands a server tool call besides the call itself.
@@ -755,11 +773,9 @@ fn pass_on(sink: &mut dyn ChunkSink, running: &mut BTreeMap<CallId, LastSaid>, r
         Signal::Progress { note, done, total } => {
             sink.progress(&call, &note, done, total);
             if let Some(said) = running.get_mut(&call) {
-                *said = LastSaid {
-                    note: Some(note),
-                    done,
-                    total,
-                };
+                said.note = Some(note);
+                said.done = done;
+                said.total = total;
             }
         }
         Signal::Partial { content } => sink.partial(&call, &content),

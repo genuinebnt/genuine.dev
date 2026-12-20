@@ -113,6 +113,30 @@ fn lock(runs: &Runs) -> MutexGuard<'_, HashMap<RunId, Entry>> {
     runs.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// What a live run last said about its own progress.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Said {
+    /// A short phrase in plain words, when the tool gave one.
+    pub note: Option<String>,
+    /// How many parts are done.
+    pub done: Option<u32>,
+    /// How many parts there are.
+    pub total: Option<u32>,
+}
+
+/// A live run as a list of runs shows it: enough to draw a row without reading every frame.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LiveRun {
+    /// The run.
+    pub run: RunId,
+    /// How many tool calls it has started.
+    pub steps: usize,
+    /// True while a call waits for an answer from the owner or from the browser.
+    pub waiting: bool,
+    /// The latest thing a running tool said, if any.
+    pub said: Option<Said>,
+}
+
 /// The runs of one audience in this process.
 #[derive(Clone)]
 pub struct Hub {
@@ -146,6 +170,53 @@ impl Hub {
     /// How many runs are live.
     pub fn live_runs(&self) -> usize {
         live_count(&lock(&self.runs))
+    }
+
+    /// Every run that has not ended, with what it last reported. Runs that ended within the last two minutes are left out:
+    /// a list of live work is not a list of recent work.
+    pub fn live(&self) -> Vec<LiveRun> {
+        lock(&self.runs)
+            .iter()
+            .filter(|(_, entry)| entry.inbox.is_some())
+            .map(|(run, entry)| {
+                let feed = entry.shared.feed();
+                let steps = feed
+                    .frames
+                    .iter()
+                    .filter(|frame| {
+                        matches!(
+                            frame,
+                            Frame::Effect {
+                                effect: Effect::RunTool { .. }
+                            }
+                        )
+                    })
+                    .count();
+                let said = feed.frames.iter().rev().find_map(|frame| match frame {
+                    Frame::Progress {
+                        note, done, total, ..
+                    } => Some(Said {
+                        note: Some(note.clone()),
+                        done: *done,
+                        total: *total,
+                    }),
+                    Frame::Heartbeat {
+                        note, done, total, ..
+                    } => Some(Said {
+                        note: note.clone(),
+                        done: *done,
+                        total: *total,
+                    }),
+                    _ => None,
+                });
+                LiveRun {
+                    run: *run,
+                    steps,
+                    waiting: !feed.waiting.is_empty(),
+                    said,
+                }
+            })
+            .collect()
     }
 
     /// Stops taking new runs and waits up to `patience` for the live ones to end. Whatever is still live afterwards is
@@ -371,6 +442,14 @@ impl ChunkSink for FrameSink {
         self.shared.push(Frame::Partial {
             call: call.clone(),
             content: content.clone(),
+        });
+    }
+
+    fn tool_done(&mut self, call: &CallId, ok: bool, ms: u64) {
+        self.shared.push(Frame::ToolDone {
+            call: call.clone(),
+            ok,
+            ms,
         });
     }
 

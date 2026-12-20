@@ -37,6 +37,7 @@ import { isLightTheme, setSessionMode } from "../../lib/theme";
 import { HeaderClock } from "./HeaderClock";
 import { HeaderTimer } from "./HeaderTimer";
 import Notifications from "./Notifications";
+import AssistantButtons from "../admin/assistant/AssistantButtons";
 import { AreaIcon } from "./AreaIcon";
 import { Dock, type DockArea } from "./Dock";
 import { ReaderBar } from "./ReaderBar";
@@ -383,6 +384,7 @@ export default function Header() {
                   </button>
                 </Tip>
                 {signedIn && <Notifications />}
+                {signedIn && <AssistantButtons />}
                 <Link className="hd-cta go" href="/admin/new">
                   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
                     <path d="M8 3v10M3 8h10" />

@@ -117,38 +117,130 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ai-spark{display:inline-block;width:14px;height:14px;color:var(--vio)}
 .ag-cb, .ag-cb .fd { grid-template-columns: minmax(0, 1fr); } // a wide code line scrolls inside its block, never widens the chat
 
-// Floating panel (board "31. floating panel"): the `.ag-fp` rules are the board's, the wrapper `.ag-fl` is positioned by
-// transform only (left/top stay 0), so a drag never lays anything out again.
-.ag-fl{position:fixed;left:0;top:0;z-index:60;width:44px;height:44px;contain:layout} /* physical: placed by translate3d in screen coordinates */
-.ag-fl.dragging{cursor:grabbing;user-select:none}
-.ag-fl .ag-fp{position:relative;width:100%;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 30px 60px -24px var(--shadow),0 0 0 1px color-mix(in oklab,var(--vio) 22%,transparent);overflow:hidden;animation:ag-fp-in .18s cubic-bezier(.2,.8,.2,1)}
-.ag-fp .gh{display:flex;align-items:center;gap:8px;height:40px;padding:0 8px 0 10px;border-bottom:1px solid var(--line2)}
-.ag-fp .gh button{border:0;background:transparent;padding:0}
-.ag-fp .gh .gr{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font:700 13px var(--mono);letter-spacing:-.2em;color:var(--dim);cursor:grab;touch-action:none}
-.ag-fp .gh b{font-size:13px;font-weight:600;color:var(--fg)}
-.ag-fp .gh .sp{flex:1}
-.ag-fp .gh button{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font:600 12px var(--mono);color:var(--dim);cursor:pointer}
-.ag-fp .gh button:hover{background:var(--raise);color:var(--fg)}
-.ag-fp .gh button.on{color:var(--vio);background:color-mix(in oklab,var(--vio) 12%,transparent)}
-.ag-fl.dragging .ag-fp .gh .gr{cursor:grabbing}
-.ag-fp .ag-cb.bare{height:100%;border:0;border-radius:0;grid-template-rows:minmax(0,1fr) auto}
-.ag-fp .ag-cb .col{width:calc(100% - 24px)}
-.ag-fp .ag-cb .fine{padding:0 14px 8px;font-size:10.5px}
-.ag-fp .ag-cb .wel{width:calc(100% - 24px);padding-top:20px}
-.ag-fp .ag-cb .wel h4{font-size:20px}
-.ag-fp .ag-cb .wel p{font-size:13px}
-.ag-fp .ag-cb .sug{grid-template-columns:minmax(0,1fr);width:calc(100% - 24px)}
-.ag-fp .ag-cb .rec{width:calc(100% - 24px)}
-.ag-lch{width:44px;height:44px;position:relative;display:grid;place-items:center;border:1px solid var(--line);border-radius:22px;background:var(--panel);box-shadow:0 18px 40px -18px var(--shadow);color:var(--vio);cursor:pointer;touch-action:none;animation:ag-fp-in .18s cubic-bezier(.2,.8,.2,1)}
-.ag-lch:hover{background:var(--raise)}
-.ag-lch .cnt{position:absolute;inset-inline-end:-4px;top:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;display:inline-grid;place-items:center;background:var(--vio);color:var(--on-acc);font:700 10.5px var(--mono)}
-.ag-fl.dragging .ag-lch{cursor:grabbing}
-@keyframes ag-fp-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
-// On a phone it is a sheet above the bottom bar with no free placement; the launcher sits at the bottom right above it.
-.ag-fl.phone{inset-inline-start:auto;top:auto;inset-inline-end:12px;bottom:calc(72px + env(safe-area-inset-bottom));width:44px;height:44px;transform:none!important}
-.ag-fl.phone.compact,.ag-fl.phone.expanded{inset-inline:0;bottom:0;width:auto;height:72dvh}
-.ag-fl.phone .ag-fp{border-radius:16px 16px 0 0}
-@media (prefers-reduced-motion:reduce){.ag-fl .ag-fp,.ag-lch{animation:none}}
+// The assistant beside the page, as a sheet on a phone, and the jobs tray (docs/redesign/Refresh16-Assistant-desktop.dc.html and
+// Refresh10-Assistant-phone.dc.html). The values are the boards' own: `.mx2-panel`, `.mx2-sheet`, `.mx2-tray`, `.mx2-job`.
+
+// The header's two buttons: jobs (a count of runs going, blue) and the assistant (a count of changes waiting for you, violet).
+.ag-anchor { display: inline-flex; }
+@media (max-width: $phone-max) { .ag-anchor { display: none; } }
+// The admin header has no room for the jobs button (nor the "View the site" link) between a phone and a wide laptop: the tray opens from
+// a Jobs chip in the panel's own header instead, and the link stays on the header's other widths.
+.ag-jobs-chip { display: none; }
+@media (min-width: calc(#{$phone-max} + 1px)) and (max-width: 1100px) {
+  .hdr.admin .ag-jobs, .hdr.admin:has(.ag-anchor) .hdr-r > .hd-ib[href="/"] { display: none; }
+  .ag-dk .ph .ag-jobs-chip { display: inline-flex; }
+}
+.ag-badge { position: absolute; top: -5px; inset-inline-end: -5px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: var(--vio); color: var(--on-acc); font: 700 10px/17px var(--mono); text-align: center; pointer-events: none; }
+.ag-badge.run { background: var(--fnc); }
+.hd-ib.ag-ask { color: var(--vio); border-color: color-mix(in oklab, var(--vio) 40%, var(--line2)); font: 700 15px var(--sans); }
+.hd-ib.ag-ask.is-open { background: color-mix(in oklab, var(--vio) 14%, transparent); }
+.hd-ib.ag-jobs.is-open { box-shadow: 0 0 0 2px var(--fnc); }
+
+// The page makes room for the panel instead of sitting under it. The header is fixed and stays the full width.
+@media (min-width: #{$phone-max + 1px}) {
+  html[data-ag-dock="open"] body { padding-inline-end: 380px; }
+}
+
+.ag-dk { position: fixed; z-index: 20; top: var(--nav-h); bottom: 0; inset-inline-end: 0; width: 380px; display: flex; flex-direction: column; min-height: 0; border-inline-start: 1px solid var(--line2); background: var(--panel); }
+.ag-dk .ph { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; border-bottom: 1px solid var(--line2); font: 600 13.5px var(--sans); color: var(--fg); flex: none; }
+.ag-dk .ph .sp { flex: 1; }
+.ag-dk .ph .k-chip { cursor: pointer; background: none; text-decoration: none; }
+.ag-dk .ph .k-chip[aria-expanded="true"] { border-color: var(--vio); color: var(--vio); }
+.ag-dk .ph .k-mark { width: auto; height: auto; }
+.ag-ibx { width: 28px; height: 28px; display: grid; place-items: center; flex: none; border: 1px solid var(--line2); border-radius: 11px; background: none; color: var(--mut); font: 400 16px/1 var(--sans); cursor: pointer; transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast); }
+.ag-ibx:hover { border-color: var(--line); color: var(--fg); }
+.ag-dk-main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ag-dk-main .bd { flex: 1; min-height: 0; padding: 14px; display: grid; gap: 12px; align-content: start; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.ag-dk-main .bd::-webkit-scrollbar { display: none; }
+.ag-dk-main .ctx { display: flex; gap: 8px; align-items: center; font: 500 12px var(--mono); color: var(--dim); }
+.ag-dk-main .ctx .k-chip { color: var(--fg); background: none; cursor: pointer; }
+.ag-dk-main .ctx .k-chip.off { color: var(--dim); }
+.ag-dk-main .msg { padding: 10px 12px; border-radius: 12px; line-height: 1.55; font-size: 13.5px; overflow-wrap: anywhere; }
+.ag-dk-main .msg.me { justify-self: end; max-width: 86%; background: var(--raise); color: var(--fg); border-end-end-radius: 4px; white-space: pre-wrap; }
+.ag-dk-main .msg.ai { background: color-mix(in oklab, var(--vio) 8%, var(--bg)); border: 1px solid color-mix(in oklab, var(--vio) 24%, var(--line2)); color: var(--fg); border-end-start-radius: 4px; }
+.ag-dk-main .msg.ai .ag-ans { color: var(--fg); }
+.ag-dk-main .none { margin: 0; font: 400 13px/1.55 var(--sans); color: var(--mut); }
+.ag-dk-main .note { margin: 0; font: 500 11px var(--mono); color: var(--dim); }
+.ag-dk-main .err { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid color-mix(in oklab, var(--bad) 40%, var(--line2)); border-radius: 10px; background: color-mix(in oklab, var(--bad) 6%, var(--bg)); font-size: 13px; color: var(--mut); }
+.ag-dk-main .ag-cp { padding: 12px 14px 14px; border-top: 1px solid var(--line2); display: grid; gap: 8px; flex: none; }
+.ag-dk-main .ag-cp .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ag-dk-main .ag-cp .chips .k-chip { cursor: pointer; background: none; }
+.ag-dk-main .ag-cp textarea { width: 100%; box-sizing: border-box; height: 64px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font: 400 13.5px/1.5 var(--sans); color: var(--fg); resize: none; outline: 0; }
+.ag-dk-main .ag-cp textarea:focus { border-color: var(--vio); }
+// History opens over the conversation, not beside it.
+.ag-dk-main .ag-hl { position: absolute; inset: 0; grid-area: auto; width: 100%; border-inline-end: 0; box-shadow: none; z-index: 5; }
+
+// A run: what it did, step by step (board 16, `.mx2-run`).
+.ag-rc { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; font: 400 12.5px/1.4 var(--sans); color: var(--mut); }
+.ag-rc .rh { display: flex; gap: 8px; align-items: center; font: 500 11.5px var(--mono); color: var(--dim); }
+.ag-rc .rh b { font: 600 12.5px var(--sans); color: var(--fg); }
+.ag-rc .rh .ok { color: var(--grn); }
+.ag-rc .rh .bad { color: var(--bad); }
+.ag-rc .rh .sp { flex: 1; }
+.ag-rc .rh button { height: 22px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: none; font: 600 11px var(--sans); color: var(--fg); cursor: pointer; }
+.ag-rc .stp { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.ag-rc .stp i { font-style: normal; color: var(--grn); }
+.ag-rc .stp i.run { color: var(--vio); }
+.ag-rc .stp i.bad { color: var(--bad); }
+.ag-rc .stp small { font: 500 11px var(--mono); color: var(--dim); }
+
+// A proposed change, with its answer (board 16, `.mx2-diff`).
+.ag-pd { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px; background: color-mix(in oklab, var(--vio) 6%, var(--panel)); font: 400 13.5px/1.6 var(--sans); color: var(--mut); }
+.ag-pd .h { display: flex; gap: 8px; font: 600 11.5px var(--mono); color: var(--vio); }
+.ag-pd .h span:last-child { margin-inline-start: auto; color: var(--grn); }
+.ag-pd .q { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.ag-pd .ai-del { color: var(--bad); text-decoration: line-through; }
+.ag-pd .ai-ins { color: var(--grn); }
+.ag-pd .k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
+
+// Phone: a full-height sheet under the header, with a scrim over everything.
+.ag-scrim { position: fixed; inset: 0; z-index: 59; background: #000a; animation: ag-fade var(--dur) var(--ease) both; }
+.ag-sheet { position: fixed; z-index: 60; inset-inline: 0; bottom: 0; top: var(--nav-h); display: flex; flex-direction: column; min-height: 0; gap: 10px; padding: 8px 14px calc(26px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; border-top: 1px solid var(--line); border-radius: 20px 20px 0 0; background: var(--panel); box-shadow: 0 -24px 50px -20px #000; animation: ag-rise var(--dur-slow) var(--ease) both; will-change: transform; }
+.ag-sheet.dragging { transition: none; animation: none; }
+.ag-sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--line); justify-self: center; align-self: center; margin: 2px 0 10px; flex: none; }
+.ag-sheet .gh { touch-action: none; display: grid; flex: none; }
+.ag-sheet .sh { display: flex; align-items: center; gap: 8px; flex: none; }
+.ag-sheet .sh b { font: 600 16px var(--sans); color: var(--fg); }
+.ag-sheet .sh .sp { flex: 1; }
+.ag-sheet .sh .k-chip { background: none; cursor: pointer; }
+.ag-sheet .sh .ag-ibx { width: 32px; height: 32px; }
+.ag-sheet .ag-dk-main { gap: 10px; }
+.ag-sheet .bd { padding: 0; gap: 10px; }
+.ag-sheet .ctx { margin: 0; }
+.ag-sheet .ctx .k-chip { height: 26px; font-size: 11.5px; border-color: color-mix(in oklab, var(--vio) 40%, var(--line2)); }
+.ag-sheet .msg { font-size: 14px; }
+.ag-sheet .ag-pd { font-size: 13.5px; }
+.ag-sheet .ag-pd .k-ai-acts button { height: 40px; padding: 0 16px; }
+.ag-sheet .ag-cp { padding: 0; border: 0; gap: 10px; }
+.ag-in { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 6px 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.ag-in:focus-within { border-color: var(--vio); }
+.ag-in input { flex: 1; min-width: 0; height: 46px; border: 0; background: none; outline: 0; font: 400 16px var(--sans); color: var(--fg); }
+.ag-in input::placeholder { color: var(--dim); }
+.ag-in .go { height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--vio); color: var(--on-acc); font: 600 13px var(--sans); cursor: pointer; flex: none; }
+.ag-in .go:disabled { opacity: 0.45; cursor: not-allowed; }
+@keyframes ag-fade { from { opacity: 0; } }
+@keyframes ag-rise { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ag-scrim, .ag-sheet { animation: none; } }
+
+// The jobs tray (board 16, `.mx2-tray`).
+.ag-tray { position: fixed; z-index: 120; top: calc(var(--nav-h) + 6px); inset-inline-end: 20px; width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - var(--nav-h) - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 30px 70px -30px #000; animation: ag-fade var(--dur) var(--ease) both; }
+.ag-tray::-webkit-scrollbar { display: none; }
+.ag-tray .h { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line2); font: 600 13.5px var(--sans); color: var(--fg); }
+.ag-tray .h span { font: 500 11px var(--mono); color: var(--dim); }
+.ag-tray .none { margin: 0; padding: 14px; font: 400 12.5px/1.5 var(--sans); color: var(--mut); }
+.ag-job { display: grid; gap: 6px; padding: 12px 14px; border-top: 1px solid var(--line2); }
+.ag-job .t { display: flex; align-items: center; gap: 8px; font: 600 13px var(--sans); color: var(--fg); min-width: 0; }
+.ag-job .t > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-job .t small { margin-inline-start: auto; flex: none; font: 500 11px var(--mono); color: var(--dim); }
+.ag-job .p { height: 4px; border-radius: 2px; background: var(--line2); position: relative; overflow: hidden; }
+.ag-job .p::after { content: ""; position: absolute; inset: 0; background: var(--c, var(--vio)); border-radius: 2px; transform-origin: left; transform: scaleX(var(--w, 0)); transition: transform var(--dur-slow) var(--ease); }
+.ag-job .p.ind::after { inset: 0 auto 0 0; width: 40%; transform: none; animation: ag-slide 1.4s var(--ease) infinite; }
+.ag-job .s { font: 400 12.5px/1.5 var(--sans); color: var(--mut); overflow-wrap: anywhere; }
+.ag-job .a { display: flex; gap: 6px; }
+.ag-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--vio)); flex: none; }
+@keyframes ag-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .ag-tray { animation: none; } .ag-job .p.ind::after { animation: none; width: 100%; opacity: 0.4; } }
+
 
 // History: the list of conversations over the chat, from the page's "☰ History" button or the panel's ☰.
 .ag-cb{position:relative}

@@ -13,6 +13,7 @@ pub mod glossary_pack;
 pub mod grammar_pack;
 pub mod ideas_pack;
 pub mod inbox;
+pub mod jobs;
 pub mod journal;
 pub mod lifecycle_pack;
 pub mod media_pack;

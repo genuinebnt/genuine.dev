@@ -121,7 +121,8 @@ fn guest_event(frame: &Frame) -> Option<Value> {
         | Frame::Effect { .. }
         | Frame::Progress { .. }
         | Frame::Partial { .. }
-        | Frame::Heartbeat { .. } => None,
+        | Frame::Heartbeat { .. }
+        | Frame::ToolDone { .. } => None,
     }
 }
 
