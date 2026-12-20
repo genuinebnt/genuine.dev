@@ -41,6 +41,7 @@ Every item has a number (M1, M2 ...) so you can answer "M3 good, M7 change".
 | R13 | Home on a MacBook: does this page support full width? | **No**: Home has its own 1180 px column and ignores the setting (`owner-review/13-home-macbook-width.jpg`) | M105 |
 | R14 | Article pages, pages with left/right panels and pages without panels all size differently (`owner-review/14-three-width-systems.jpg`) | **Change**: one page frame with three modes, all driven by Settings → Layout | M106 |
 | R15 | Graph page on the MacBook: too cramped (`owner-review/15-graph-cramped.jpg`) | **Change** | M107 |
+| R40 | "Make calendar ui ux more impressive with features and all" | **Added** M320–M339 (board 32); M320 and M322 are board parity and are built first | M320–M339 |
 | R39 | "Need any icons on that small 2nd nav?" | **Proposed**: icons only on the four tools, not on collections | M319 |
 | R38 | "Editor left and right panel improvements" | **Added** M306–M318 (board 30) | M306–M318 |
 | R37 | "Anything on this bar?" (Library area bar, MacBook) | **Added** M300–M305 | M300–M305 |
@@ -708,6 +709,33 @@ Checked on master first. The left panel (Explorer, Outline, Find, History) is pi
 - **M316. From 900 to 1200 px, panels float over the page** instead of squeezing the column, and a click on the page closes them. Above 1200 they push as today.
 - **M317. Agentic panels.** The AI tab shows proposals as cards with the deck (M278, M279). The Outline row of a section being changed shows the ✦ working ring (M277).
 - **M318. Every tab has loading, empty and error states** (M156); empty says what to do next.
+
+## Calendar extras (owner R40, 2026-12-20: "Make calendar ui ux more impressive with features and all")
+
+**Drawn on board 32 (`Refresh32-Calendar-extras.dc.html`), one tile per item below. Waiting for keep, change or drop.**
+
+Read on master 3bbb9f2. The Calendar (`PublishingCalendar.tsx`, board `Calendar`) already has the summary tiles, month grid with best slots, drag to reschedule, the day card, drafts and ideas lanes, and Month, Week and List. Left alone. Two things the Calendar board draws are missing on master and are built first, as plain board parity: the **goal** in the first tile (M320) and **Plan the month** (M322). Everything else is new and not built until you answer.
+
+- **M320. Goal meter and pace.** The first tile shows "3 of 3 posts planned" with one segment per post of the goal (green out, violet scheduled, empty still to plan), a tick for how far the month is, and a streak strip of twelve months. Behind pace turns the label amber. The goal and streak come from `/api/admin/writing/stats`; today the tile only counts posts.
+- **M321. Draft due date** (board draws DRAFT DUE; no way to set it today). A "Due date" field on the day card and in the editor's Document tab. Stored in the post's metadata (`due`), so no migration. Due drafts show on their day, in the Drafts tile and as a pill in the rail.
+- **M322. Plan the month** (board draws it). A rule, not a model: the freshest draft goes to the next open best slot; one tap schedules it, with Undo. Reworded by the assistant when it is switched on (✦).
+- **M323. Year strip and Year view.** Twelve small bars by the month title (click to jump) and a Year view of twelve mini months with a dot per post.
+- **M324. Topic filter and mix.** A chip row like Library's; other topics fade. A thin bar shows the month's topic mix.
+- **M325. Ideas on the grid.** An idea with a target date shows on its day, dashed so it never reads as a plan. Drag to move; "Start draft" makes a post due that day.
+- **M326. Quiet gaps.** A stretch of days longer than your usual gap gets one "9 days quiet · Fill with an idea" marker. Never in the past.
+- **M327. Quick add on an empty day.** Click an empty day for a small menu: schedule a draft (typeahead), new idea, new post due that day.
+- **M328. Dragging.** The target day shows the time it will get and its lift before you drop; after the drop an Undo toast stays for ten seconds.
+- **M329. Week with hours.** Seven columns by hour (07 to 20), best-slot bands with their lift, posts as time blocks, the digest as a block, ideas and due drafts in an all-day row. Drag a block up or down to change the time; it snaps to 15 minutes.
+- **M330. Newsletter on the calendar.** The digest day from Settings → Newsletter shows on the grid, and a ✉ marks posts that email subscribers.
+- **M331. Calendar feed.** A private `.ics` link (long token) so your phone calendar shows scheduled, published and due dates. "New link" kills the old one. Backend: one route and a token setting.
+- **M332. Keyboard.** The grid becomes a roving-focus grid: arrows move between days, PgUp/PgDn change month, T today, M W Y L switch view, N new idea, ? shows the sheet.
+- **M333. Hover preview.** Cover, time, checks and reach for the post on a day, after 400 ms; never covers the day.
+- **M334. Checks before it goes out.** A scheduled post that would fail its publish checks gets an amber flag on its day; dropping one on a day says so first.
+- **M335. List with search.** Grouped by week, with the shared search field (typeahead) and Scheduled and Ideas chips.
+- **M336. Phone.** Dots on the month with the day's agenda under it; the week as a day strip with hours. Drag is replaced by "Move to…" on the day card, because drag fights scrolling.
+- **M337. Empty month.** A future month with nothing in it offers "Plan January" (same rule as M322) and "New idea".
+- **M338. Spread a series.** From a series row or the day card: put the unfinished parts one per week on your best slot. Shows the plan first; one Undo reverts all.
+- **M339. Push later ones back.** One action to move this and every later scheduled post by a day, a week or two weeks. Lists what moves first; Undo reverts.
 
 ## P2: one system for "phone"
 
