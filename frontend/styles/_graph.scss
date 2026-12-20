@@ -30,7 +30,7 @@
   }
 }
 .gr-wrap canvas { position: absolute; inset: 0; touch-action: none; }
-.gr-wrap canvas:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
+.gr-wrap canvas:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: -2px; }
 .gr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 // Empty state: the canvas drawn alone.
 .gcanvas { position: absolute; inset: 0; overflow: hidden; }

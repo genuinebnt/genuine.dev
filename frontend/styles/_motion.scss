@@ -34,11 +34,15 @@ html[data-accent-words="off"] .rgb { animation: none; }
 
 // ── Page and panel entrances (board motion block; anneal layout.css) ─────────
 // Route change: opacity only, so position:fixed chrome keeps its containing block.
-.k-route { animation: k-fade 0.34s var(--ease) both; }
+.k-route { animation: k-fade var(--dur-slow) var(--ease) both; }
 @keyframes k-fade { from { opacity: 0; } to { opacity: 1; } }
-// A staggered group: set `--i` on each child.
-.k-stag > * { animation: k-cat-rise 0.45s var(--ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
+// A staggered group: set `--i` on each child. The delay stops growing after the eighth item so a long list does not crawl in (M171; `staggerDelayMs` in lib/motionTokens.ts).
+.k-stag > * { animation: k-cat-rise var(--dur-slow) var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 45ms); }
 @keyframes k-cat-rise { from { opacity: 0; transform: translateY(14px); } }
+
+// ── Loops pause when nobody can see them (M172) ─────────────────────────────
+// `useLoopPause` sets the attribute while the element is off screen or the tab is hidden.
+[data-loop-paused], [data-loop-paused] *, [data-loop-paused] *::before, [data-loop-paused] *::after { animation-play-state: paused !important; }
 
 // ── Buttons and chrome (anneal design.css / kit.css) ────────────────────────
 // A light streak that crosses the control on hover; the host must clip it.
@@ -59,7 +63,7 @@ html[data-accent-words="off"] .rgb { animation: none; }
 @keyframes k-sheen { to { background-position: -220% 0; } }
 
 // A count or badge that just changed: add the class, remove it on animationend.
-.k-bump { animation: k-bump 0.3s var(--ease); }
+.k-bump { animation: k-bump var(--dur-slow) var(--ease); }
 @keyframes k-bump { 40% { transform: scale(1.22); color: var(--acc); } }
 
 // A ring that expands and fades around a thing that needs notice.

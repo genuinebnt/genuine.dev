@@ -191,6 +191,15 @@ $themes: (
   --nav-h: calc(103px + var(--safe-top));
   // Board helper tokens (docs/redesign/folio.css), derived so every theme family gets them.
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  // Motion tokens (board 25, M174): the only durations a component may use. `lib/motionTokens.ts` holds the same numbers for
+  // script-driven motion, and a test keeps the two equal. `--motion-scale` is 1; review tools set it to 5 to watch a motion slowly.
+  --motion-scale: 1;
+  --dur-fast: calc(120ms * var(--motion-scale));
+  --dur: calc(180ms * var(--motion-scale));
+  --dur-slow: calc(280ms * var(--motion-scale));
+  // The one focus ring (M161): accent, 2px, 2px off the control. High contrast mode widens it (_comfort.scss).
+  --focus-w: 2px;
+  --focus-gap: 2px;
   --inset: color-mix(in oklab, color-mix(in oklab, var(--bg) 45%, var(--panel)) 97%, var(--fg) 3%);
   // Ink on an accent fill, the boards' `--on-acc` (oklch .17 .02 255 dark, .99 .002 255 light).
   --on-acc: #091018;

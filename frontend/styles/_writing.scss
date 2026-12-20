@@ -37,7 +37,7 @@
   position: relative;
   .pt::after { content: ""; position: absolute; inset: 0; }
   .pt:focus-visible { outline: none; }
-  &:has(.pt:focus-visible) { outline: 2px solid var(--acc); outline-offset: -2px; }
+  &:has(.pt:focus-visible) { outline: var(--focus-w) solid var(--acc); outline-offset: -2px; }
   &:hover { background: color-mix(in oklab, var(--acc) 7%, transparent); }
 }
 .wri-save {

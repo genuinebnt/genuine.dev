@@ -16,7 +16,7 @@
   width: 16px; height: 16px; padding: 0; border-radius: 4px; border: 1.5px solid var(--line); background: none;
   display: grid; place-items: center; font: 700 10px var(--mono); color: var(--on-acc); cursor: pointer;
   &.on { background: var(--acc); border-color: var(--acc); }
-  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
 }
 .lb-more {
   border: 0; background: none; padding: 0; cursor: pointer; font: 500 12px var(--mono); color: var(--dim);

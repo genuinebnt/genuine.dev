@@ -1,12 +1,11 @@
 @use "tokens" as *;
 
 // ── Global interaction layer ──────────────────────────────────────────────────
-// One consistent focus ring (accent), a subtle press on interactive controls, and
+// The one focus ring (accent, M161), a subtle press on interactive controls, and
 // reusable content-entrance reveals. Style-neutral: adds motion/feedback, not new looks.
 :where(a, button, input, textarea, select, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
-  outline: 2px solid var(--acc);
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline: var(--focus-w) solid var(--acc);
+  outline-offset: var(--focus-gap);
 }
 :where(button) { font: inherit; }
 :where(button, a, summary, label[role="button"]) { transition: transform .12s var(--ease); }

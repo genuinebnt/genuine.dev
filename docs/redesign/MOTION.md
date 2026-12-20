@@ -24,6 +24,10 @@ Source of truth: `genuinebnt/anneal` `web/src` (design.css, layout.css, kit.css,
 | Skeleton shimmer | `k-shim` | `_kit.scss` |
 | Header clock, focus timer (`MiniTimer`, `FocusTimer` card) | `HeaderClock`, `HeaderTimer`, `lib/focusTimer.ts` | `components/header/`, `_header.scss` |
 | Accent tints (`--acc-bg`, `--sel`, presets) | one rule on `:root, [data-topic]`; anneal's nine presets | `_tokens.scss` |
+| Motion tokens (board 25, M174) | `--dur-fast` 120ms, `--dur` 180ms, `--dur-slow` 280ms times `--motion-scale`; `lib/motionTokens.ts` for script (a test keeps them equal) | `_tokens.scss`, `lib/` |
+| One moment at a time, stagger stops at 8 (M171) | `claimMoment`/`releaseMoment`, `staggerDelayMs`, `.k-stag` | `lib/oneMoment.ts`, `lib/motionTokens.ts` |
+| Loops pause off screen and in a hidden tab (M172) | `useLoopPause` sets `data-loop-paused` | `components/ui/useLoopPause.ts`, `_motion.scss` |
+| Assistant mark, five states (M276) | `AgentMark` / `.k-mark` | `components/ui/AgentMark.tsx`, `_kit.scss` |
 
 Not ported: anneal's Graph page physics (another thread), Celebration confetti/seal (no matching board).
 

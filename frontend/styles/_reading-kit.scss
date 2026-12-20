@@ -192,7 +192,7 @@ a.ly-ps:hover { background: color-mix(in oklab, var(--acc) 5%, transparent); }
   transition: transform 0.25s var(--ease), border-color 0.2s, background 0.2s, box-shadow 0.25s;
   animation: cat-rise 0.45s var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms);
   &:hover { transform: translateY(-2px); border-color: var(--line); box-shadow: 0 14px 24px -20px var(--shadow); }
-  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
+  &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
   &.on { border-color: color-mix(in oklab, var(--acc) 40%, var(--line)); background: var(--acc-bg); .rail-t { color: var(--acc); } }
 }
 .rail-top { display: flex; align-items: baseline; gap: 10px; }
@@ -644,7 +644,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
     white-space: nowrap; width: 100%; text-align: left; transition: background 0.15s; overflow: hidden;
     &:hover { background: var(--raise); }
     &.on { background: color-mix(in oklab, var(--acc) 10%, var(--raise)); color: var(--fg); }
-    &:focus-visible { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: -2px; }
+    &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: -2px; }
     .k { width: 26px; flex: none; font: 600 9.5px var(--mono); color: var(--dim); letter-spacing: 0.04em; }
     .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .b { margin-left: auto; flex: none; font: 500 10.5px var(--mono); color: var(--dim); em { font-style: normal; color: var(--grn); } }
@@ -759,7 +759,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 .cp-chip {
   position: absolute; z-index: 3; display: flex; align-items: center; gap: 2px; height: 34px; padding: 0 4px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--panel); box-shadow: 0 14px 30px -12px var(--shadow); font: 600 12px var(--sans); color: var(--fg); white-space: nowrap;
-  button { height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border-radius: 7px; transition: background 0.15s; &:hover { background: var(--raise); } &:focus-visible { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: -2px; } svg { width: 13px; height: 13px; color: var(--dim); } }
+  button { height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border-radius: 7px; transition: background 0.15s; &:hover { background: var(--raise); } &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: -2px; } svg { width: 13px; height: 13px; color: var(--dim); } }
 }
 // A file reference in a step's text (`queue.rs:23-28`): a small link chip, the board's `.refchip`.
 .cp .refchip {
@@ -820,7 +820,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   .seg { margin-inline-start: auto; display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; button { padding: 3px 9px; font: 600 11px var(--mono); color: var(--dim); &.on, &[aria-pressed="true"] { background: var(--raise); color: var(--fg); } } }
   .sz { margin-inline-start: auto; display: flex; align-items: center; gap: 6px; font: 500 11px var(--mono); color: var(--dim); button { display: grid; place-items: center; min-width: 26px; height: 22px; padding: 0 4px; border-radius: 5px; border: 1px solid var(--line); color: var(--mut); &:disabled { opacity: 0.4; cursor: default; } } }
   .sep { height: 1px; margin: 4px 6px; background: var(--line2); }
-  button:focus-visible { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: -2px; }
+  button:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: -2px; }
   &.cp-ctx { width: 200px; }
 }
 .cp .cp-ctx .o[role="menuitem"] { cursor: pointer; &:hover { background: var(--raise); } }

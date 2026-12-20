@@ -4,6 +4,16 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Refresh lane 0: shared foundations (status label, rank, empty state, icon button, assistant mark, focus ring, motion tokens)
+- Status label `StatusLabel` / `.k-status` (M111): READ, IN PROGRESS · n%, NEW, COMPLETE, DRAFT, SCHEDULED, LIVE, RUNNING, NEEDS YOU and more in one style (mono 800 11px, state colour); `postStatus` chooses the post label from the reader's percent. Lanes replace the old "✓ read" pill and the per-screen series words with it.
+- Rank numbers `RankNumber` / `.k-rank` (M259, M260): 32px, or 36px for a list's first item, in the topic colour.
+- `EmptyState` (M225) and `.k-empty` redrawn to board 27 (title 13/600, text 11.5, one button; the dashed box and icon tile are gone). The analytics "Charts appear" state uses it.
+- `IconButton` (M226): `.hd-ib` moved from `_header.scss` to `_kit.scss` as the one icon-button shape, with the 32px (board 23) and 26px (board 27) sizes; the label is required and becomes the tooltip and accessible name.
+- `AgentMark` (M276): idle, thinking (shimmer), working (ring with steps), needs you (amber dot), done (tick that fades); a still glyph with the state in words under Reduce motion; loops pause off screen.
+- One focus ring (M161): `--focus-w` and `--focus-gap` tokens, one global rule; the duplicate global rules in `_a11y.scss` and the header and the forced 4px radius on focus are gone, and 14 hand-written 2px rings now use the tokens (so high-contrast mode's 3px reaches them too).
+- Motion tokens (M174): `--dur-fast/--dur/--dur-slow` and `--motion-scale` in `_tokens.scss`, `lib/motionTokens.ts` for script with a test that they match; page-entrance, stagger and bump animations in `_motion.scss` use them, and a stagger stops growing after 8 items (M171). `claimMoment`/`releaseMoment` (`lib/oneMoment.ts`, one moment per screen) and `useLoopPause` (M172).
+- Tabular numbers (M149): `font-variant-numeric: tabular-nums` on `.k-num`, tables, `time` and key/value rows.
+- Tests: post status choice, rank format, motion-token drift, stagger limit, one moment at a time. Not done here (other lanes, as they rebuild their files): moving the 22 `.k-empty` and 16 `.hd-ib` callers to the components, `ax-empty` and the other empty styles, the Playwright motion test at 60 and 120 Hz (M173) and the raw-millisecond ratchet.
 ## 2026-12-20 — Assistant pages: title and transcript width (mobile plan P0: M57, M58)
 - The Assistant, Inbox and Memory pages name themselves in the header (`HeaderPlace here="Assistant"`), so a phone no longer shows a blank title (M57).
 - The feeds page's `.fd` rule (max-width 760px) leaked into the assistant's `.ag-cb .fd` transcript and narrowed it to 560px at desktop width; it is now scoped to `section.fd`, so the board class names the parity harness keys on stay unchanged (M58).

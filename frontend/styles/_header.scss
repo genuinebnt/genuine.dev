@@ -24,7 +24,6 @@
   padding-top: var(--safe-top);
   view-transition-name: site-header;
   font-family: var(--sans); font-size: 14px; color: var(--fg);
-  :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 }
 // Resets at zero specificity, so every component's single class wins over them.
 :where(.hdr) a { color: inherit; text-decoration: none; }
@@ -126,15 +125,6 @@ html.focus-mode .hd-prog { opacity: 0; }
   &.go { background: var(--grn); color: var(--on-acc); }
 }
 
-// The one icon-button shape in the header, also used by the optional widgets.
-.hd-ib {
-  position: relative; width: 34px; height: 34px; display: grid; place-items: center; flex: none;
-  border: 1px solid var(--line2); border-radius: 12px; color: var(--mut);
-  transition: border-color 0.2s, transform 0.18s var(--ease), background 0.2s, color 0.2s;
-  &:hover, &.is-open { border-color: var(--line); background: var(--raise); transform: translateY(-1px); color: var(--fg); }
-  svg { width: 15px; height: 15px; }
-  .hd-aa { font: 700 12px var(--sans); }
-}
 .hd-bell .hd-n-badge {
   position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
   background: var(--acc); color: var(--on-acc); font: 700 10px/16px var(--mono); text-align: center;
