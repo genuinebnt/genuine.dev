@@ -139,7 +139,15 @@ html[data-prose-width="wide"] :is(.px, .post-main) { --px-w: calc(var(--read-w) 
 @media (max-width: $phone-max) {
   .px {
     --px-base: 18px; --px-lh: 1.6; hyphens: auto;
+    // Board 5 draws the code at 13/1.7 and the paragraphs 14px apart.
+    --code-size: calc(13px * var(--px-scale)); --code-lh: 1.7;
     :is(p, li) { color: color-mix(in oklab, var(--fg) 90%, var(--mut)); }
+    p { margin: 14px 0; }
+    strong { font-weight: 700; }
+    // Hyphenation is for prose: a hyphen in a wrapped line of code would change what it says.
+    :is(.cb, code, pre) { hyphens: manual; }
+    .cb pre { padding: 12px 0; }
+    .cb .ln { padding: 0 14px; }
   }
   .post-main > .h-hero { font-size: 28px; line-height: 1.08; }
   html[data-line-spacing="compact"] .px { --px-lh: 1.45; }
@@ -176,7 +184,10 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
     &.ok { color: var(--grn); border-color: color-mix(in oklab, var(--grn) 45%, var(--line2)); }
   }
   .cb-h .k-btn { height: 26px; }
-  @media (max-width: $phone-max) { .cb-h { gap: 8px; padding-left: 12px; } }
+  @media (max-width: $phone-max) {
+    .cb-h { gap: 10px; height: 36px; padding-left: 12px; }
+    .cb-cp { font-size: 11.5px; border-radius: 6px; color: var(--mut); }
+  }
   // Output of a Run (Extras board `.out`): a status line, then what the program printed.
   .out {
     padding: 10px 14px; border-top: 1px solid var(--line2); background: var(--panel); font: 400 12px/1.7 var(--mono-code); color: var(--mut);
@@ -219,7 +230,7 @@ html[data-code-wrap="on"] { @include code-wrapped; }
   font: 500 0.84em var(--mono-code); color: var(--fg); background: var(--raise); padding: 2px 6px; border-radius: 4px;
   // A chip that wraps keeps its padding and rounding on both lines.
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
-  @media (max-width: $phone-max) { padding: 1px 4px; }
+  @media (max-width: $phone-max) { padding: 1px 4px; border-radius: 5px; }
 }
 .k-kw { color: var(--kw); }
 .k-ty { color: var(--ty); }
@@ -776,13 +787,20 @@ html[data-zen-page="paper"] {
 // Nothing floats over the text on a phone (Refresh board 5): the pill's tools are rows in the contents sheet, and the
 // panels they open are sheets of the same make.
 @media (max-width: $phone-max) {
-  .rdl { pointer-events: none; }
+  // Above the scrim (39) and the contents sheet (40), so a panel opened from the sheet is not dimmed by its own scrim.
+  .rdl { pointer-events: none; z-index: 41; }
   .rdl-fab, .rdl-bar { display: none; }
   .rdl .rdl-panel {
     position: fixed; inset: auto 0 0 0; z-index: 40; width: auto; max-width: none; max-height: 78dvh; pointer-events: auto;
     padding: 18px 16px max(26px, env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line); border-radius: 18px 18px 0 0;
     background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -24px 50px -20px #000;
     animation: rd-up 0.26s var(--ease) both;
+    // Rows are as tall as a thumb, so no two tap areas share pixels.
+    gap: 0;
+    :is(.rdl-row, .k-switch, .ls-row) { min-height: 44px; }
+    .rdl-row .k-seg button { height: 36px; }
+    // The pill is not drawn on a phone, so there is no position to put back.
+    .rdl-row:has(.rdl-reset) { display: none; }
   }
   .pbar { left: 16px; }
   .post-frame { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
