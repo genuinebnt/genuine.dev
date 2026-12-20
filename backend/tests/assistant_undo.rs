@@ -16,8 +16,8 @@ use genuine_dev::infra::agent::journal;
 use genuine_dev::infra::agent::undo::{Undo, undo};
 use genuine_dev::infra::agent::{
     docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack,
-    moderation_pack, notes_pack, redirects_pack, removals_pack, reviews_pack, series_pack,
-    settings_pack, social_pack, tags_pack,
+    moderation_pack, notes_pack, operations_pack, redirects_pack, removals_pack, reviews_pack,
+    series_pack, settings_pack, social_pack, tags_pack,
 };
 use genuine_dev::infra::repo::PgContentOrderingRepository;
 use genuine_dev::infra::restored::Restored;
@@ -2685,4 +2685,78 @@ async fn a_review_link_is_closed_and_opened_again_and_its_token_is_never_shown_t
         panic!("closed again");
     };
     assert_eq!(wall.links.lock().expect("lock")[1]["state"], "revoked");
+}
+
+/// Answers the three operation routes and remembers what was sent to them.
+struct Outside {
+    sent: Mutex<Vec<(String, Option<Value>)>>,
+}
+
+impl AdminDispatch for Outside {
+    fn get(&self, _uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        Box::pin(async { Ok((404, Value::Null)) })
+    }
+
+    fn write(
+        &self,
+        _verb: WriteVerb,
+        uri: String,
+        body: Option<Value>,
+        _run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        self.sent.lock().expect("lock").push((uri.clone(), body));
+        let answer = match uri.as_str() {
+            "/api/admin/newsletter/test" => json!({ "sent_to": "owner@example.org" }),
+            "/api/admin/backup/run" => json!({ "ok": true }),
+            _ => {
+                json!({ "committed": true, "files_changed": 2, "commit_url": "https://example.org/c" })
+            }
+        };
+        Box::pin(async move { Ok((200, answer)) })
+    }
+}
+
+#[tokio::test]
+async fn an_operation_is_journaled_with_what_happened_and_undo_says_why_it_cannot_be_taken_back() {
+    let (pool, _keep) = fresh_database().await;
+    let outside = Arc::new(Outside {
+        sent: Mutex::new(Vec::new()),
+    });
+    let run = Uuid::now_v7();
+    let tools = operations_pack::tools(outside.clone(), pool.clone()).expect("tools");
+
+    let mail = hard_tool(tools.clone(), operations_pack::SEND_TEST);
+    assert!(
+        mail.preflight(&json!({ "template": "spam" }))
+            .await
+            .is_err(),
+        "an unknown template is refused before the owner is asked"
+    );
+    hard_tool(tools.clone(), operations_pack::RUN_BACKUP)
+        .call(ctx(run), json!({}))
+        .await
+        .expect("the backup runs");
+    hard_tool(tools, operations_pack::SYNC_GITHUB)
+        .call(ctx(run), json!({}))
+        .await
+        .expect("the mirror is synced");
+
+    let sent = outside.sent.lock().expect("lock").clone();
+    assert_eq!(sent[0].0, "/api/admin/backup/run");
+    assert_eq!(sent[1].0, "/api/admin/publish/sync");
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    assert_eq!(entries.len(), 2);
+    assert_eq!(
+        entries[0].after["operation"]["said"],
+        "Ran the content backup"
+    );
+    assert_eq!(
+        entries[1].after["operation"]["said"],
+        "Sent 2 files to the GitHub mirror"
+    );
+    let Undo::Refused(reason) = undo(&*outside, &pool, &entries[1]).await.expect("undo") else {
+        panic!("a commit cannot be taken back");
+    };
+    assert!(reason.contains("revert it there"), "{reason}");
 }

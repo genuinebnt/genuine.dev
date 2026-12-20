@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: operations as prepared actions (test mail, backup, GitHub sync)
+- Why: AGENT-PLAN §60 T3. `newsletter.send_test` (mails a template to the owner's own address only; refused before the card when MAIL_FROM is not set), `backup.run` and `github.sync` (the content backup and the GitHub mirror, which commits only when something changed) in `infra/agent/operations_pack.rs`, each an Allow card. The tool domain for the mirror is `github` because `publish` is a reserved verb.
+- No Undo: a mail, a backup and a commit have left the app. The journal records one sentence for each ("Sent 2 files to the GitHub mirror"), the What changed list shows it without an Undo button and the Undo route says why.
+- Deploys stay a button in Settings > Deploy: the route asks for the owner's passphrase, which the assistant never has. Media delete is not built yet (a deleted image also has resized copies to restore).
+- Tests: a Postgres test with a recording fake (journal sentence, Undo refusal, template check), the domain roster tests, vitest for the Allow words and the list; live Gemini: the test mail is refused before any card.
+
 ## 2026-12-20 — Assistant: moderation as prepared actions, and a longer wait for rate limits
 - Why: AGENT-PLAN §60 T3 (moderation) with the Allow card as the press. New tools `guestbook.approve`, `guestbook.delete`, `comments.delete`, `docs.remove_change_note` and `reviews.revoke_link` (`infra/agent/moderation_pack.rs`, new contracts `guestbook` and `comments`). Each is checked before the card, journaled and undoable: an approved note is un-approved, a deleted note, comment or change note is made again with its own id and date, a revoked review link is reopened. The link's token is never shown to the model.
 - New owner routes for the inverses (`/admin/guestbook/{id}/unapprove`, `/admin/guestbook/restore`, `/admin/comments/restore`, `/admin/docs/{slug}/changes/restore`, `/admin/review-links/{token}/reopen`), all classified as Undo-only in `admin_ops.rs`.

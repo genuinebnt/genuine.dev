@@ -1,0 +1,20 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "github",
+  "version": 1,
+  "description": "Send the published posts to the GitHub mirror now, when the owner allows it",
+  "tools": [
+    {
+      "name": "github.sync",
+      "tier": "T3",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}

@@ -30,6 +30,8 @@ export type JournalSide = {
   note?: { name: string; body: string; approved: boolean } | null;
   comment?: { name: string; body: string; post_slug: string } | null;
   review_link?: { slug: string; access: string; state: string } | null;
+  /** An operation that left the app (a test mail, a backup, a GitHub sync): the sentence that says what happened. */
+  operation?: { said: string };
 };
 export type SeriesFields = { name: string; description: string; status: string; planned_parts: string[]; outcomes: unknown[]; completion: string };
 export type IdeaFields = { title: string; topic: string | null; target_date: string | null; note: string | null };
@@ -215,7 +217,10 @@ function moderationLabel(root: JournalEntry): string {
   }
 }
 
+const OPERATIONS = ["newsletter.send_test", "backup.run", "github.sync"];
+
 function labelFor(root: JournalEntry): string {
+  if (OPERATIONS.includes(root.tool)) return root.after.operation?.said ?? "Ran an operation";
   if (["guestbook.approve", "guestbook.delete", "comments.delete", "docs.remove_change_note", "reviews.revoke_link"].includes(root.tool)) return moderationLabel(root);
   if (root.tool === "docs.set_status" || root.tool === "docs.delete") return lifecycleLabel(root);
   if (root.tool.startsWith("grammar.")) return grammarLabel(root);
@@ -252,7 +257,7 @@ export function changesOf(entries: JournalEntry[]): Change[] {
     changes.push({
       head: head.id,
       inEffect: length % 2 === 1,
-      canUndo: root.tool !== "docs.replace_text" || Boolean((root.after.text ?? "").trim()),
+      canUndo: !OPERATIONS.includes(root.tool) && (root.tool !== "docs.replace_text" || Boolean((root.after.text ?? "").trim())),
       label: labelFor(root),
       slug: root.target_id,
       at: root.created_at,

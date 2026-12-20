@@ -64,6 +64,18 @@ describe("changesOf", () => {
     expect(edited).toMatchObject({ label: "Changed the note of “Lock-free queues”", canUndo: true });
   });
 
+  it("lists an operation with what happened and offers no Undo", () => {
+    const sent: JournalEntry = {
+      ...row("m", null, "", ""),
+      tool: "newsletter.send_test",
+      target_kind: "operation",
+      target_id: "newsletter.send_test",
+      before: {},
+      after: { operation: { said: "Sent a test mail to me@example.com" } },
+    };
+    expect(changesOf([sent])[0]).toMatchObject({ label: "Sent a test mail to me@example.com", canUndo: false });
+  });
+
   it("describes glossary terms and redirects", () => {
     const base = row("a", null, "", "");
     const defined = { ...base, tool: "glossary.add", before: { term: null }, after: { term: { term: "WAL", definition: "Write-ahead log" } } };
