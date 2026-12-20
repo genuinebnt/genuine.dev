@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Calendar extras</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+.cx-meter{display:flex;gap:4px}.cx-meter i{flex:1;height:6px;border-radius:3px;background:var(--line2);max-width:44px}.cx-meter i.g{background:var(--grn)}.cx-meter i.v{background:var(--vio)}.cx-meter.big i{height:10px;max-width:none}
+.cx-streak{display:flex;gap:3px}.cx-streak i{width:14px;height:14px;border-radius:4px;background:var(--line2)}.cx-streak i.g{background:var(--grn)}.cx-streak i.v{background:var(--vio)}
+.cx-yr{display:inline-flex;gap:3px;align-items:flex-end;height:30px;margin-left:6px}.cx-ym{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;width:14px}.cx-ym i{width:8px;border-radius:3px 3px 1px 1px;background:var(--line)}.cx-ym.on i{background:var(--acc)}.cx-ym b{font:600 9px var(--mono);color:var(--dim)}
+.cx-yrgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.cx-yrgrid span{display:flex;flex-wrap:wrap;gap:2px;font:600 8px var(--mono);color:var(--dim);align-content:flex-start;padding:3px;border:1px solid var(--line2);border-radius:5px;height:34px;overflow:hidden}.cx-yrgrid span.on{border-color:var(--acc)}.cx-yrgrid b{width:100%}.cx-yrgrid i{width:4px;height:4px;border-radius:1px;background:var(--line2)}.cx-yrgrid i.g{background:var(--grn)}.cx-yrgrid i.v{background:var(--vio)}
+.cx-chips{display:flex;gap:6px;align-items:center}.cx-chips .sp{flex:1}.cx-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border:1px solid var(--line);border-radius:999px;font:600 12px var(--sans);color:var(--mut)}.cx-chip i{width:8px;height:8px;border-radius:3px}.cx-chip b{font:600 10.5px var(--mono);color:var(--dim)}.cx-chip.on{background:var(--raise);color:var(--fg);border-color:var(--dim)}
+.cx-meta{font:500 11px var(--mono);color:var(--dim)}.cx-mix{display:flex;gap:2px;width:160px;height:8px;border-radius:4px;overflow:hidden}.cx-mix i{height:100%}
+.cx-feed{font:600 12px var(--mono);color:var(--acc);border:1px solid var(--line);border-radius:8px;height:32px;display:inline-flex;align-items:center;padding:0 12px}
+.cx-fade{opacity:.35}.cx-mini{display:inline-flex;align-items:center;gap:5px;font:600 10.5px var(--mono);color:var(--mut);border:1px solid var(--line2);border-left:3px solid var(--th);border-radius:6px;padding:3px 7px}
+.c-day.idea{border-style:dashed;border-color:var(--mut);background:transparent}.c-day.idea .k{color:var(--mut)}
+.c-day.gapday{border-style:dotted;background:transparent;gap:3px}.cx-gap{font:700 10.5px var(--mono);color:var(--warn);letter-spacing:.04em}.cx-fill{font:600 10.5px var(--mono);color:var(--acc)}
+.c-day.due{background:linear-gradient(180deg,color-mix(in oklab,var(--warn) 9%,var(--bg)),var(--bg) 70%);box-shadow:inset 3px 0 0 var(--warn)}
+.cx-ok{color:var(--grn)!important;background:var(--grn-bg)!important}.cx-mail{font-style:normal;color:var(--vio);font-size:12px}
+.cx-snap{font:700 10px var(--mono);color:var(--acc);background:var(--acc-bg);border-radius:4px;padding:1px 5px;align-self:flex-start}
+.cx-toast{display:flex;align-items:center;gap:14px;justify-self:start;border:1px solid var(--line);border-radius:10px;background:var(--raise);padding:8px 12px;font:500 12px var(--sans);color:var(--fg);box-shadow:0 14px 30px -16px #000}.cx-toast u{color:var(--acc);font-weight:700;text-decoration:none}
+.cx-ideacard{display:grid;gap:2px;border:1px dashed var(--mut);border-radius:10px;padding:9px 12px;font-size:13px}.cx-ideacard span{font:500 11px var(--mono);color:var(--dim)}
+.cx-wkgrid{border:1px solid var(--line2);border-radius:12px;background:var(--panel);padding:10px 12px;display:grid;gap:6px}
+.cx-wkhead,.cx-allday{display:grid;grid-template-columns:46px repeat(7,1fr);gap:0}.cx-wkhead span{text-align:center;font:700 13px var(--mono);color:var(--fg);padding:2px}.cx-wkhead b{display:block;font:600 10px var(--mono);letter-spacing:.14em;color:var(--dim)}.cx-wkhead .on{color:var(--acc)}
+.cx-allday{min-height:26px;border-bottom:1px solid var(--line2);padding-bottom:6px;align-items:center}.cx-allday>span:first-child{font:500 9.5px var(--mono);color:var(--dim)}.cx-allday span{padding:0 3px}
+.cx-idea{display:block;font-style:normal;font:600 10.5px var(--sans);color:var(--mut);border:1px dashed var(--mut);border-radius:6px;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cx-wkbody{display:grid;grid-template-columns:46px 1fr;position:relative}.cx-hrs span{display:block;font:500 9.5px var(--mono);color:var(--dim);transform:translateY(-6px)}
+.cx-cols{position:relative;display:grid;grid-template-columns:repeat(7,1fr)}.cx-col{border-left:1px solid var(--line2);height:100%}.cx-hl{position:absolute;left:0;right:0;height:1px;background:var(--line2)}
+.cx-band{position:absolute;width:calc(100% / 7);border:1px dashed var(--grn);background:var(--grn-bg);border-radius:6px;box-sizing:border-box;display:flex;justify-content:flex-end;align-items:flex-end;padding:2px 5px;font-style:normal}.cx-band b{font:700 10px var(--mono);color:var(--grn)}
+.cx-blk{position:absolute;border-radius:8px;padding:4px 7px;display:grid;gap:1px;align-content:start;box-sizing:border-box;overflow:hidden;font-size:11.5px}.cx-blk span{font:700 10px var(--mono)}.cx-blk b{font:600 11.5px var(--sans);color:var(--fg)}.cx-blk em{font:500 10px var(--mono);font-style:normal;color:var(--dim)}
+.cx-blk.sch{background:color-mix(in oklab,var(--vio) 16%,var(--panel));border:1px solid var(--vio);border-left-width:3px}.cx-blk.sch span{color:var(--vio)}
+.cx-blk.ghost{border:2px solid var(--acc);background:var(--acc-bg);box-shadow:0 14px 26px -12px #000}.cx-blk.ghost span{color:var(--acc)}
+.cx-blk.due{border:1px solid var(--warn);background:var(--warn-bg)}.cx-blk.due span{color:var(--warn)}.cx-blk.mail{border:1px solid var(--grn);background:var(--grn-bg)}.cx-blk.mail span{color:var(--grn)}
+.cx-phone{width:200px;border:1px solid var(--line);border-radius:22px;background:var(--panel);padding:10px;display:grid;gap:8px;align-content:start;height:440px;box-sizing:border-box;position:relative;overflow:hidden}.cx-phh{font:800 14px var(--sans);color:var(--fg);display:flex;justify-content:space-between}.cx-phh em{font:500 10px var(--mono);font-style:normal;color:var(--dim)}
+.cx-pm{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font:600 10px var(--mono);color:var(--mut);text-align:center}.cx-pm b{color:var(--dim);font-size:9px}.cx-pm span{position:relative;padding:5px 0 8px;border-radius:7px}.cx-pm .out{opacity:.35}.cx-pm .today{border:1.5px solid var(--acc)}.cx-pm .sel{background:var(--raise);outline:1.5px solid var(--fg)}
+.cx-pm i{position:absolute;left:50%;bottom:2px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--grn)}.cx-pm i.v{background:var(--vio)}.cx-pm i.w{background:var(--warn)}.cx-pm i.s{background:transparent;border:1px dashed var(--grn)}
+.cx-ag{display:grid;gap:5px;font:500 11.5px var(--sans)}.cx-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font:600 10px var(--mono);color:var(--mut);text-align:center}.cx-strip span{padding:6px 0;border-radius:7px}.cx-strip .on{background:var(--acc-bg);color:var(--acc)}
+.cx-hr{display:grid;grid-template-columns:34px 1fr;gap:6px;align-items:start}.cx-hr>span{font:500 9.5px var(--mono);color:var(--dim);padding-top:4px}.cx-bandrow{border:1px dashed var(--grn);background:var(--grn-bg);color:var(--grn);border-radius:7px;font:700 10px var(--mono);padding:8px}
+.cx-fab{position:absolute;right:12px;bottom:12px;width:38px;height:38px;border-radius:50%;background:var(--acc);color:var(--on-acc);display:grid;place-items:center;font:700 20px var(--sans)}
+.cx-tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--fg);border-radius:1px}.c-tb{display:inline-flex;align-items:center}.cx-stage{position:relative}.mx3-st .mx8-dlg{position:static}
+
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1504px;box-sizing:border-box">
+  <h1>32 · Calendar extras (M320–M339)</h1>
+  <p class="mx-note">The Calendar board stays the base: summary tiles, month grid, day card, drafts, key. Everything here is drawn on top of it, one tile per item, so each can be kept, changed or dropped. December 2026, today Sunday 20 December, goal three a month. Nothing needs a new design language: dashed means "not a plan yet", green means readers, violet means scheduled.</p>
+  <div class="mx8-g tall fx t-dark" style="background:none">
+    <div class="mx8-h">Month and week<span>board 32 · everything the Calendar could do, drawn on top of the board it already has</span></div>
+    <div class="mx3-t" style="grid-column:1/-1;height:auto"><span class="tag">M320 · M322 · M323 · M324 · M325 · M326 · M330 · M334 · the whole month, desktop 1440</span>
+<div class="cx-stage" style="padding:22px 26px;display:flex;flex-direction:column;gap:14px">
+  <div class="c-title" style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="ly-crumb"><span>Library</span><i>/</i><span>Calendar</span></div><h1 class="c-h1" style="margin:6px 0 0;font-size:34px;font-weight:800;letter-spacing:-.03em">Publishing <em class="rgb">calendar.</em></h1></div><span class="cx-feed">⌁ Subscribe in your calendar</span></div>
+  <div class="c-sum">
+  <div class="c-tile big"><small>DECEMBER</small><b>3 <i>of 3 posts planned</i></b>
+    <span class="cx-meter"><i class="g"></i><i class="g"></i><i class="v"></i></span>
+    <span>Goal: three a month · on pace · 8-month streak</span></div>
+  <div class="c-tile"><small>SCHEDULED</small><b>1</b><span>next Tue 09:00</span></div>
+  <div class="c-tile"><small>DRAFTS DUE</small><b>1</b><span>PACELC · Tue 29 · passes checks</span></div>
+  <div class="c-tile"><small>BEST SLOTS</small><div class="c-tcs"><span class="c-tc"><i></i>Tue 09:00 <b>+31%</b></span><span class="c-tc"><i></i>Thu 10:00 <b>+18%</b></span></div><span>from when readers open posts</span></div>
+</div>
+  <div class="c-top"><h2>December 2026</h2>
+  <div class="c-nav"><span class="c-nb">‹</span><span class="c-tb">Today</span><span class="c-nb">›</span></div>
+  <span class="cx-yr" aria-label="Posts per month this year"><span class="cx-ym"><i style="height:16px"></i><b>J</b></span><span class="cx-ym"><i style="height:8px"></i><b>F</b></span><span class="cx-ym"><i style="height:24px"></i><b>M</b></span><span class="cx-ym"><i style="height:16px"></i><b>A</b></span><span class="cx-ym"><i style="height:16px"></i><b>M</b></span><span class="cx-ym"><i style="height:24px"></i><b>J</b></span><span class="cx-ym"><i style="height:8px"></i><b>J</b></span><span class="cx-ym"><i style="height:16px"></i><b>A</b></span><span class="cx-ym"><i style="height:24px"></i><b>S</b></span><span class="cx-ym"><i style="height:16px"></i><b>O</b></span><span class="cx-ym"><i style="height:16px"></i><b>N</b></span><span class="cx-ym on"><i style="height:24px"></i><b>D</b></span></span>
+  <span class="sp"></span>
+  <div class="c-views"><span class="on" style="height:28px;padding:0 13px;border-radius:8px;display:inline-flex;align-items:center;font:700 12px var(--sans)">Month</span><span class="" style="height:28px;padding:0 13px;border-radius:8px;display:inline-flex;align-items:center;font:700 12px var(--sans)">Week</span><span class="" style="height:28px;padding:0 13px;border-radius:8px;display:inline-flex;align-items:center;font:700 12px var(--sans)">Year</span><span class="" style="height:28px;padding:0 13px;border-radius:8px;display:inline-flex;align-items:center;font:700 12px var(--sans)">List</span></div>
+</div>
+  <div class="cx-chips"><span class="cx-chip on">All <b>5</b></span><span class="cx-chip"><i style="background:var(--acc)"></i>Rust <b>2</b></span><span class="cx-chip"><i style="background:var(--vio)"></i>Distributed <b>2</b></span><span class="cx-chip"><i style="background:var(--bad)"></i>Security <b>1</b></span><span class="sp"></span><span class="cx-meta">Topic mix this month</span><span class="cx-mix"><i style="flex:2;background:var(--acc)"></i><i style="flex:1;background:var(--vio)"></i><i style="flex:1;background:var(--bad)"></i></span></div>
+  <div class="c-layout"><div class="c-main"><div class="c-grid"><div class="c-row"><span></span><span class="c-dh">MON</span><span class="c-dh">TUE</span><span class="c-dh">WED</span><span class="c-dh">THU</span><span class="c-dh">FRI</span><span class="c-dh">SAT</span><span class="c-dh">SUN</span></div><div class="c-row"><div class="c-wk"><b>W49</b><span><i class="g"></i>1</span></div><span class="c-day out " style="--th:var(--dim)">
+  <span class="n"><span>30</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>1</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>2</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day pub has" style="--th:var(--vio)">
+  <span class="n"><span>3</span></span>
+  <span class="k" style="color:var(--grn)">PUBLISHED</span>
+  <span class="t">Raft leader election</span>
+  <span class="tg"><i></i>Distributed</span>
+  
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>4</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>5</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>6</span></span>
+  
+  
+  
+  
+  
+</span></div><div class="c-row"><div class="c-wk"><b>W50</b><span><i class="g"></i>0</span></div><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>7</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>8</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>9</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>10</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>11</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>12</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>13</span></span>
+  
+  
+  
+  
+  
+</span></div><div class="c-row"><div class="c-wk"><b>W51</b><span><i class="g"></i>1</span></div><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>14</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day pub has" style="--th:var(--bad)">
+  <span class="n"><span>15</span></span>
+  <span class="k" style="color:var(--grn)">PUBLISHED</span>
+  <span class="t">OAuth redirect bugs</span>
+  <span class="tg"><i></i>Security</span>
+  
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>16</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>17</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>18</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>19</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day  today" style="--th:var(--dim)">
+  <span class="n"><span>20</span></span>
+  <span class="k" style="color:var(--acc)">TODAY</span>
+  
+  
+  
+  
+</span></div><div class="c-row"><div class="c-wk"><b>W52</b><span><i class="g"></i>1</span></div><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>21</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day sch has sel" style="--th:var(--acc)">
+  <span class="n"><span>22</span><em class="pin">◷ 09:00</em><em class="cx-mail" title="emails subscribers">✉</em></span>
+  <span class="k" style="color:var(--vio)">SCHEDULED</span>
+  <span class="t">Memory ordering in practice</span>
+  <span class="tg"><i></i>Rust</span>
+  <span class="flag">checks ✓</span>
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>23</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day slot" style="--th:var(--dim)">
+  <span class="n"><span>24</span></span>
+  <span class="k" style="color:var(--grn)">BEST SLOT</span>
+  
+  
+  <span class="flag cx-ok">+18%</span>
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>25</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day idea" style="--th:var(--acc)">
+  <span class="n"><span>26</span></span>
+  <span class="k" style="color:var(--dim)">IDEA</span>
+  <span class="t">Hazard pointers vs epochs</span>
+  <span class="tg"><i></i>Rust</span>
+  
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>27</span></span>
+  
+  
+  
+  
+  
+</span></div><div class="c-row"><div class="c-wk"><b>W53</b><span><i class="g"></i>0</span></div><span class="c-day gapday" style="--th:var(--dim)">
+  <span class="n"><span>28</span></span>
+  
+  
+  
+  
+  <span class="cx-gap">9 days quiet</span><span class="cx-fill">+ Fill with an idea</span>
+</span><span class="c-day due has" style="--th:var(--vio)">
+  <span class="n"><span>29</span></span>
+  <span class="k" style="color:var(--warn)">DRAFT DUE</span>
+  <span class="t">PACELC in practice</span>
+  <span class="tg"><i></i>Distributed</span>
+  <span class="flag">80%</span>
+  
+</span><span class="c-day " style="--th:var(--dim)">
+  <span class="n"><span>30</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day slot" style="--th:var(--dim)">
+  <span class="n"><span>31</span></span>
+  <span class="k" style="color:var(--grn)">BEST SLOT</span>
+  
+  
+  <span class="flag cx-ok">newsletter #26</span>
+  
+</span><span class="c-day out " style="--th:var(--dim)">
+  <span class="n"><span>1</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day out " style="--th:var(--dim)">
+  <span class="n"><span>2</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day out " style="--th:var(--dim)">
+  <span class="n"><span>3</span></span>
+  
+  
+  
+  
+  
+</span></div><div class="c-row"><div class="c-wk"><b>W1</b><span><i class="g"></i>0</span></div><span class="c-day out " style="--th:var(--dim)">
+  <span class="n"><span>4</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day out slot" style="--th:var(--dim)">
+  <span class="n"><span>5</span></span>
+  <span class="k" style="color:var(--grn)">BEST SLOT</span>
+  
+  
+  
+  
+</span><span class="c-day out " style="--th:var(--dim)">
+  <span class="n"><span>6</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day out idea" style="--th:var(--dim)">
+  <span class="n"><span>7</span></span>
+  <span class="k" style="color:var(--dim)">IDEA</span>
+  <span class="t">Year in review</span>
+  
+  
+  
+</span><span class="c-day out " style="--th:var(--dim)">
+  <span class="n"><span>8</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day out " style="--th:var(--dim)">
+  <span class="n"><span>9</span></span>
+  
+  
+  
+  
+  
+</span><span class="c-day out " style="--th:var(--dim)">
+  <span class="n"><span>10</span></span>
+  
+  
+  
+  
+  
+</span></div></div><div class="c-key" style="grid-template-columns:34px auto 34px auto 34px auto 34px auto 34px auto 34px auto;justify-content:start">
+  <span class="sw" style="background:color-mix(in oklab,var(--grn) 14%,var(--inset));border-color:var(--grn)"></span><span>Published</span>
+  <span class="sw" style="background:color-mix(in oklab,var(--vio) 16%,var(--inset));border-color:var(--vio)"></span><span>Scheduled</span>
+  <span class="sw" style="background:color-mix(in oklab,var(--warn) 14%,var(--inset));border-color:var(--warn)"></span><span>Draft due</span>
+  <span class="sw" style="border-style:dashed;border-color:var(--mut)"></span><span>Idea</span>
+  <span class="sw" style="border-style:dashed;border-color:var(--grn)"></span><span>Best slot</span>
+  <span class="sw td"></span><span>Today</span></div></div><div class="c-rail"><div class="c-card glass" style="position:absolute;inset:0;overflow:hidden">
+  <div class="c-dd"><span class="chip" style="color:var(--vio);border-color:var(--vio)">SCHEDULED</span><span class="big">Tuesday 22 December</span>
+  <span style="font-size:15px;font-weight:600">Memory ordering in practice</span>
+  <span style="font-size:13px;color:var(--mut)">Goes out automatically, then emails subscribers.</span></div>
+  <div class="ly-kv" style="font-size:12.5px"><div><span>Time</span><b>Tue 09:00 CET · best slot +31%</b></div><div><span>Email</span><b>312 subscribers · newsletter #26</b></div><div><span>Checks</span><b style="color:var(--grn)">all pass</b></div><div><span>Discussion</span><b>opens on publish</b></div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="btn go xs" style="height:32px">Open draft</span><span class="btn xs" style="height:32px">Reschedule</span><span class="btn xs" style="height:32px">Publish now</span><span class="btn xs ghost" style="height:32px">Push later ones back ▾</span></div>
+  <div class="ai-card"><div class="h"><svg class="ai-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="width:12px;height:12px"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg>Plan the month</div><p>Nothing is planned between Tue 22 and Tue 29. “PACELC in practice” is 80% done. Thu 24 is a best slot; schedule it there?</p><div class="ai-acts"><button class="go" type="button">Schedule Thu 24</button><button type="button">Not yet</button></div></div>
+  <div class="lab" style="font:600 11px var(--mono);letter-spacing:.14em;color:var(--dim);text-transform:uppercase">Drafts in flight · drag onto a day</div>
+  <div class="ly-cards" style="display:grid;gap:8px"><div class="ly-it" style="--c:var(--warn);--w:80%"><div class="ly-itt"><h5>PACELC in practice</h5><span>80% · due Tue 29</span></div><span class="ly-itb"></span></div><div class="ly-it" style="--c:var(--warn);--w:35%"><div class="ly-itt"><h5>A Treiber stack</h5><span>outline · no date</span></div><span class="ly-itb"></span></div></div>
+  <div class="lab" style="font:600 11px var(--mono);letter-spacing:.14em;color:var(--dim);text-transform:uppercase">Ideas · drag onto a day</div>
+  <div class="cx-ideacard"><b>Hazard pointers vs epochs</b><span>Rust · target Sat 26</span></div>
+</div></div></div>
+</div></div>
+    <div class="mx3-t" style="grid-column:1/-1;height:auto"><span class="tag">M329 · week with hours · M328 drag to a new time · M325 ideas on top · M330 newsletter</span>
+<div class="cx-stage" style="padding:18px 22px;display:grid;gap:12px">
+  <div class="c-top"><h2 style="font-size:20px">Week 52 · 21–27 Dec</h2><div class="c-nav"><span class="c-nb">‹</span><span class="c-tb">This week</span><span class="c-nb">›</span></div><span class="sp"></span><span class="cx-meta">Times in Europe/Berlin · readers peak Tue 09:00 and Thu 10:00</span><div class="c-views"><span style="height:28px;padding:0 13px;border-radius:8px;display:inline-flex;align-items:center;font:700 12px var(--sans)">Month</span><span class="on" style="height:28px;padding:0 13px;border-radius:8px;display:inline-flex;align-items:center;font:700 12px var(--sans)">Week</span><span style="height:28px;padding:0 13px;border-radius:8px;display:inline-flex;align-items:center;font:700 12px var(--sans)">Year</span><span style="height:28px;padding:0 13px;border-radius:8px;display:inline-flex;align-items:center;font:700 12px var(--sans)">List</span></div></div>
+  <div class="cx-wkgrid">
+    <div class="cx-wkhead"><span></span><span class=""><b>MON</b>21</span><span class="on"><b>TUE</b>22</span><span class=""><b>WED</b>23</span><span class=""><b>THU</b>24</span><span class=""><b>FRI</b>25</span><span class=""><b>SAT</b>26</span><span class=""><b>SUN</b>27</span></div>
+    <div class="cx-allday"><span>all day</span>
+      <span></span><span></span><span></span><span></span><span></span>
+      <span><em class="cx-idea">Hazard pointers vs epochs</em></span>
+      <span></span></div>
+    <div class="cx-wkbody" style="height:420px">
+      <div class="cx-hrs"><span style="height:30px">07:00</span><span style="height:30px">08:00</span><span style="height:30px">09:00</span><span style="height:30px">10:00</span><span style="height:30px">11:00</span><span style="height:30px">12:00</span><span style="height:30px">13:00</span><span style="height:30px">14:00</span><span style="height:30px">15:00</span><span style="height:30px">16:00</span><span style="height:30px">17:00</span><span style="height:30px">18:00</span><span style="height:30px">19:00</span><span style="height:30px">20:00</span></div>
+      <div class="cx-cols">
+        <i class="cx-col"></i><i class="cx-col"></i><i class="cx-col"></i><i class="cx-col"></i><i class="cx-col"></i><i class="cx-col"></i><i class="cx-col"></i>
+        <i class="cx-hl" style="top:0px"></i><i class="cx-hl" style="top:30px"></i><i class="cx-hl" style="top:60px"></i><i class="cx-hl" style="top:90px"></i><i class="cx-hl" style="top:120px"></i><i class="cx-hl" style="top:150px"></i><i class="cx-hl" style="top:180px"></i><i class="cx-hl" style="top:210px"></i><i class="cx-hl" style="top:240px"></i><i class="cx-hl" style="top:270px"></i><i class="cx-hl" style="top:300px"></i><i class="cx-hl" style="top:330px"></i><i class="cx-hl" style="top:360px"></i><i class="cx-hl" style="top:390px"></i>
+        <i class="cx-band" style="left:calc(1 * (100% / 7));top:60px;height:60px"><b>+31%</b></i><i class="cx-band" style="left:calc(3 * (100% / 7));top:90px;height:60px"><b>+18%</b></i>
+        <div class="cx-blk sch" style="left:calc(1 * (100% / 7) + 3px);width:calc(100% / 7 - 6px);top:60px;height:45px"><span>◷ 09:00 · ✉</span><b>Memory ordering in practice</b><em>checks ✓ · Rust</em></div>
+        <div class="cx-blk ghost" style="left:calc(3 * (100% / 7) + 3px);width:calc(100% / 7 - 6px);top:90px;height:48px"><span>Thu 10:00 · best slot +18%</span><b>PACELC in practice</b><em>snaps to 15 min</em></div>
+        <div class="cx-blk mail" style="left:calc(4 * (100% / 7) + 3px);width:calc(100% / 7 - 6px);top:270px;height:42px"><span>✉ newsletter #26</span><b>Digest goes out</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="cx-toast"><span>Moved “PACELC in practice” to Thu 24 Dec, 10:00</span><u>Undo</u></div>
+</div></div>
+    <div class="mx8-h">Goal, plan and rhythm<span>M320–M323</span></div>
+    <div class="mx3-t" style=""><span class="tag">M320 · goal meter and pace</span><div class="mx3-st" style=""><div class="mx8-in" style="gap:8px"><span class="mx8-k">December · goal three a month</span>
+<div style="display:flex;align-items:baseline;gap:8px"><b style="font:800 24px var(--sans);color:var(--fg)">3</b><span style="color:var(--mut)">of 3 planned · 2 live, 1 scheduled</span></div>
+<span class="cx-meter big" style="position:relative"><i class="g"></i><i class="g"></i><i class="v"></i><u class="cx-tick" style="left:64%"></u></span>
+<div style="display:flex;justify-content:space-between"><span class="mx8-k g">On pace</span><span class="mx8-meta">pace marker at 20 of 31 days</span></div>
+<div class="cx-streak"><i class="g"></i><i class="g"></i><i class="g"></i><i class="g"></i><i class="g"></i><i class="g"></i><i class="g"></i><i class="g"></i><i class=""></i><i class=""></i><i class=""></i><i class="v"></i></div></div></div><small>Segments are the goal: green out, violet scheduled, empty still to plan. A tick marks where the month is. Behind pace turns the label amber.</small></div><div class="mx3-t" style=""><span class="tag">M321 · draft due date (already on board)</span><div class="mx3-st" style=""><div class="mx8-in"><div class="mx8-card" style="box-shadow:none"><span class="mx8-k a">Due date</span><div class="mx8-fld" style="justify-content:space-between"><span>Tue 29 Dec 2026</span><span class="mx8-meta">clear</span></div><span class="mx8-meta">Your own deadline. Nothing is published on it.</span></div>
+<div class="mx8-row"><span class="mx8-k" style="color:var(--warn)">Due in 9 days</span><span class="r mx8-meta">80% · passes checks</span></div></div></div><small>The Calendar already draws DRAFT DUE; this is where it is set. Stored in the post's metadata, so no migration.</small></div><div class="mx3-t" style=""><span class="tag">M322 · plan the month (already on board)</span><div class="mx3-st" style=""><div class="mx8-in"><div class="ai-card" style="padding:9px 11px;gap:7px"><div class="h">Plan the month</div><p style="font-size:12px;margin:0">Nothing between Tue 22 and Tue 29. Thu 24 is a best slot for “PACELC in practice”.</p><div class="ai-acts"><button class="go" type="button" style="height:24px">Schedule Thu 24</button><button type="button" style="height:24px">Not yet</button></div></div><span class="mx8-meta">Works with the assistant off: drafts + best slots. ✦ rewords it when on.</span></div></div><small>A rule, not a model: the freshest draft goes to the next open best slot. One tap schedules it, with Undo.</small></div><div class="mx3-t" style=""><span class="tag">M323 · year strip and Year view</span><div class="mx3-st" style=""><div class="mx8-in" style="gap:6px"><div class="cx-yr" style="margin:0;height:46px;align-items:flex-end"><span class="cx-ym"><i style="height:16px"></i><b>J</b></span><span class="cx-ym"><i style="height:8px"></i><b>F</b></span><span class="cx-ym"><i style="height:24px"></i><b>M</b></span><span class="cx-ym"><i style="height:16px"></i><b>A</b></span><span class="cx-ym"><i style="height:16px"></i><b>M</b></span><span class="cx-ym"><i style="height:24px"></i><b>J</b></span><span class="cx-ym"><i style="height:8px"></i><b>J</b></span><span class="cx-ym"><i style="height:16px"></i><b>A</b></span><span class="cx-ym"><i style="height:24px"></i><b>S</b></span><span class="cx-ym"><i style="height:16px"></i><b>O</b></span><span class="cx-ym"><i style="height:16px"></i><b>N</b></span><span class="cx-ym on"><i style="height:24px"></i><b>D</b></span></div>
+<div class="cx-yrgrid"><span class=""><b>Jan</b><i class="g"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="g"></i><i class=""></i><i class=""></i></span><span class=""><b>Feb</b><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="g"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="v"></i><i class=""></i></span><span class=""><b>Mar</b><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="v"></i><i class=""></i><i class=""></i><i class="g"></i><i class=""></i><i class=""></i><i class=""></i></span><span class=""><b>Apr</b><i class=""></i><i class=""></i><i class="v"></i><i class=""></i><i class="g"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span class=""><b>May</b><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="g"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span class=""><b>Jun</b><i class=""></i><i class=""></i><i class=""></i><i class="g"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="v"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span class=""><b>Jul</b><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="v"></i><i class=""></i><i class=""></i><i class=""></i><i class="g"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span class=""><b>Aug</b><i class=""></i><i class=""></i><i class="g"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="g"></i></span><span class=""><b>Sep</b><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="g"></i><i class=""></i><i class=""></i><i class=""></i><i class="v"></i><i class=""></i><i class=""></i></span><span class=""><b>Oct</b><i class=""></i><i class="g"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="v"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="g"></i><i class=""></i></span><span class=""><b>Nov</b><i class=""></i><i class="v"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="g"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span class="on"><b>Dec</b><i class="g"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="g"></i><i class=""></i><i class="v"></i></span></div></div></div><small>The strip sits by the month title: click a month to jump. Year view is twelve mini months, a dot per post, same colours.</small></div>
+    <div class="mx8-h">On the grid<span>M324–M328</span></div>
+    <div class="mx3-t" style=""><span class="tag">M324 · topic filter and mix</span><div class="mx3-st" style=""><div class="mx8-in" style="gap:8px"><div class="cx-chips" style="flex-wrap:wrap"><span class="cx-chip">All <b>5</b></span><span class="cx-chip on"><i style="background:var(--acc)"></i>Rust <b>2</b></span><span class="cx-chip"><i style="background:var(--vio)"></i>Distributed <b>2</b></span></div>
+<div style="display:flex;gap:6px;align-items:center"><span class="mx8-k">Mix</span><span class="cx-mix"><i style="flex:2;background:var(--acc)"></i><i style="flex:1;background:var(--vio)"></i><i style="flex:1;background:var(--bad)"></i></span></div>
+<div style="display:flex;gap:6px"><span class="cx-mini" style="--th:var(--acc)">Rust</span><span class="cx-mini cx-fade" style="--th:var(--vio)">Distributed</span><span class="cx-mini cx-fade" style="--th:var(--bad)">Security</span></div>
+<span class="mx8-meta">Other topics fade to 35%; slots and today stay.</span></div></div><small>A chip row like Library's. The mix bar says if the month leans on one topic.</small></div><div class="mx3-t" style=""><span class="tag">M325 · ideas on the grid</span><div class="mx3-st" style=""><div class="mx8-in" style="grid-template-columns:1fr 1fr;gap:8px"><span class="c-day idea" style="min-height:74px;--th:var(--acc)"><span class="n"><span>26</span></span><span class="k">IDEA</span><span class="t">Hazard pointers vs epochs</span></span>
+<div class="mx8-card" style="box-shadow:none;align-self:start"><b>Hazard pointers vs epochs</b><span class="mx8-meta">Rust · target Sat 26</span><div style="display:flex;gap:6px;margin-top:2px"><span class="mx8-btn p" style="height:22px">Start draft</span><span class="mx8-btn" style="height:22px">Move</span></div></div></div></div><small>Ideas with a target date show on their day, dashed so they never read as plans. Drag to move; Start draft turns it into a post on that day.</small></div><div class="mx3-t" style=""><span class="tag">M326 · quiet gaps</span><div class="mx3-st" style=""><div class="mx8-in" style="grid-template-columns:repeat(3,1fr);gap:6px"><span class="c-day pub has" style="min-height:70px;--th:var(--vio)"><span class="n"><span>22</span></span><span class="k" style="color:var(--vio)">SCHED</span></span><span class="c-day gapday" style="min-height:70px"><span class="n"><span>28</span></span><span class="cx-gap">9 days quiet</span><span class="cx-fill">+ Fill</span></span><span class="c-day due has" style="min-height:70px;--th:var(--vio)"><span class="n"><span>29</span></span><span class="k" style="color:var(--warn)">DUE</span></span></div></div><small>A stretch longer than your usual gap (from the Ideas lane's rhythm) gets one quiet marker, with a way to fill it. It never shows in the past.</small></div><div class="mx3-t" style=""><span class="tag">M327 · quick add on an empty day</span><div class="mx3-st" style=""><div class="mx8-in"><div class="mx8-dlg" style="position:static;gap:4px;padding:8px;width:236px"><span class="mx8-k">Thu 24 Dec · best slot</span><div class="mx8-row">Schedule “PACELC in practice”<span class="r mx8-meta">10:00</span></div><div class="mx8-row">Schedule another draft ▸</div><div class="mx8-row">New idea for this day</div><div class="mx8-row">New post, due this day</div></div></div></div><small>Click an empty day for a small menu, not a page. Drafts are typeahead (the shared search field). Escape closes, focus returns to the day.</small></div>
+    <div class="mx3-t" style=""><span class="tag">M328 · dragging</span><div class="mx3-st" style=""><div class="mx8-in" style="grid-template-columns:1fr 1fr;gap:10px"><span class="c-day sch has drag" style="min-height:64px;--th:var(--vio);opacity:.45"><span class="n"><span>22</span></span><span class="k" style="color:var(--vio)">SCHED</span></span><span class="c-day slot drop" style="min-height:64px"><span class="n"><span>24</span></span><span class="k" style="color:var(--grn)">BEST SLOT</span><span class="cx-snap">Thu 10:00 · +18%</span></span>
+<div class="cx-toast" style="grid-column:1/-1"><span>Moved to Thu 24 Dec, 10:00</span><u>Undo</u></div></div></div><small>The target day says the time it will get and its lift before you let go. After the drop an Undo toast stays for ten seconds.</small></div><div class="mx3-t" style=""><span class="tag">M330 · newsletter on the calendar</span><div class="mx3-st" style=""><div class="mx8-in" style="gap:6px"><div class="mx8-row"><span class="mx8-k g">✉ #26</span> Dec digest · Thu 31 · 09:00<span class="r mx8-meta">312 to</span></div><div class="mx8-row"><span class="mx8-k v">✉</span> Memory ordering in practice · Tue 22<span class="r mx8-meta">sends on publish</span></div><span class="mx8-meta">Digest day comes from Settings → Newsletter. A ✉ marks a post that emails; turn it off per post.</span></div></div><small>Two things email people, and both show on the grid: the digest day and any post set to notify.</small></div><div class="mx3-t" style=""><span class="tag">M333 · hover preview</span><div class="mx3-st" style=""><div class="mx8-in"><div class="mx8-card" style="width:230px;gap:6px"><div style="height:46px;border-radius:7px;background:linear-gradient(120deg,var(--acc-bg),var(--vio-bg));border:1px solid var(--line2)"></div><b>Memory ordering in practice</b><span class="mx8-meta">RUST · 9 MIN · TUE 22 · 09:00</span><div style="display:flex;gap:6px"><span class="mx8-k g">checks ✓</span><span class="mx8-k v">✉ 312</span></div></div></div></div><small>Hover or focus a day for its post: cover, time, checks, reach. Opens after 400 ms and never covers the day.</small></div><div class="mx3-t" style=""><span class="tag">M334 · checks before it goes out</span><div class="mx3-st" style=""><div class="mx8-in" style="gap:6px"><div class="mx8-row" style="border-color:color-mix(in oklab,var(--warn) 50%,var(--line2))"><span class="mx8-k" style="color:var(--warn)">2 to fix</span> Memory ordering in practice<span class="r mx8-meta">Tue 22</span></div><span style="font-size:12px">No description · cover missing</span><div style="display:flex;gap:6px"><span class="mx8-btn p">Fix in editor</span><span class="mx8-btn">Schedule anyway</span></div><span class="mx8-meta">Uses the publish checks that already exist.</span></div></div><small>A scheduled post that would fail its checks shows an amber flag on its day, and dropping one there says so first.</small></div>
+    <div class="mx8-h">Around the calendar<span>M331–M339</span></div>
+    <div class="mx3-t" style=""><span class="tag">M331 · calendar feed</span><div class="mx3-st" style=""><div class="mx8-in" style="gap:6px"><div class="mx8-dlg" style="position:static;gap:6px;padding:9px"><span class="mx8-k">Subscribe in your calendar</span><div class="mx8-fld" style="font:500 10.5px var(--mono);color:var(--mut)">webcal://blog…/api/calendar/9f3c…c1.ics</div><div style="display:flex;gap:6px"><span class="mx8-btn p">Copy link</span><span class="mx8-btn">Open in Calendar</span><span class="mx8-btn bad">New link</span></div><span class="mx8-meta">Scheduled, published and due dates. Private: anyone with the link can read it.</span></div></div></div><small>A private .ics feed with a long token, so your phone shows publish days next to everything else. New link kills the old one. Needs one route.</small></div><div class="mx3-t" style=""><span class="tag">M332 · keyboard</span><div class="mx3-st" style=""><div class="mx8-in" style="grid-template-columns:auto 1fr;gap:5px 10px;align-items:center"><span class="mx8-kbd">← ↑ ↓ →</span><span>Move between days</span><span class="mx8-kbd">PgUp PgDn</span><span>Month before / after</span><span class="mx8-kbd">T</span><span>Today</span><span class="mx8-kbd">M W Y L</span><span>Month, Week, Year, List</span><span class="mx8-kbd">N</span><span>New idea on this day</span><span class="mx8-kbd">?</span><span>This sheet</span></div></div><small>The grid becomes a real roving-focus grid. The sheet opens with ? and lists only keys that work here.</small></div><div class="mx3-t" style=""><span class="tag">M335 · list view with search</span><div class="mx3-st" style=""><div class="mx8-in" style="gap:6px"><div class="mx8-fld">⌕ Search the plan<span class="mx8-meta" style="margin-left:auto">typeahead</span></div><div class="cx-chips"><span class="cx-chip on">All</span><span class="cx-chip">Scheduled</span><span class="cx-chip">Ideas</span></div>
+<div class="mx8-row"><b style="font:600 11px var(--mono);color:var(--dim)">W52</b>Tue 22 <span class="mx8-k v">SCHEDULED</span> Memory ordering…<span class="r mx8-meta">Rust</span></div><div class="mx8-row"><b style="font:600 11px var(--mono);color:var(--dim)">W53</b>Tue 29 <span class="mx8-k" style="color:var(--warn)">DRAFT DUE</span> PACELC…</div></div></div><small>Grouped by week, with the shared search field and status chips. Today it is a flat list.</small></div><div class="mx3-t" style=""><span class="tag">M337 · empty month</span><div class="mx3-st" style=""><div class="mx8-in" style="place-items:center;text-align:center;gap:6px;align-content:center"><b style="font:700 14px var(--sans);color:var(--fg)">Nothing planned in January</b><span style="max-width:250px">Drag a draft onto a day, or let the calendar propose where.</span><div style="display:flex;gap:6px"><span class="mx8-btn p">Plan January</span><span class="mx8-btn">New idea</span></div></div></div><small>Replaces the bare grid for a future month with nothing in it. Plan January uses the same rule as M322.</small></div>
+    <div class="mx3-t" style=""><span class="tag">M338 · spread a series</span><div class="mx3-st" style=""><div class="mx8-in" style="gap:6px"><span class="mx8-k">Series “Lock-free” · 3 drafts</span><div class="mx8-row"><span class="mx8-k a">Part 3</span>Hazard pointers<span class="r mx8-meta">Tue 5 Jan 09:00</span></div><div class="mx8-row"><span class="mx8-k a">Part 4</span>Epochs<span class="r mx8-meta">Tue 12 Jan 09:00</span></div><div class="mx8-row"><span class="mx8-k a">Part 5</span>Treiber stack<span class="r mx8-meta">Tue 19 Jan 09:00</span></div><div style="display:flex;gap:6px"><span class="mx8-btn p">Schedule all three</span><span class="mx8-btn">Change day</span></div></div></div><small>From a series row or the day card: put the unfinished parts one per week on your best slot. Shows the plan first; one Undo reverts all three.</small></div><div class="mx3-t" style=""><span class="tag">M339 · push later ones back</span><div class="mx3-st" style=""><div class="mx8-in" style="gap:6px"><span class="mx8-k">Illness, travel, a bad week</span><div class="mx8-dlg" style="position:static;gap:5px;padding:8px"><div class="mx8-row">Push this and later posts back</div><div style="display:flex;gap:6px"><span class="mx8-seg"><span>1 day</span><span class="on">1 week</span><span>2 weeks</span></span></div><span class="mx8-meta">2 scheduled posts move: Tue 22 → Tue 29, Tue 5 → Tue 12. Times stay.</span><div style="display:flex;gap:6px"><span class="mx8-btn p">Push back</span><span class="mx8-btn">Cancel</span></div></div></div></div><small>One action instead of dragging each post. Lists exactly what moves first, then offers Undo.</small></div><div class="mx3-t" style="grid-column:span 2;height:560px"><span class="tag">M336 · phone: dots on the month, agenda under it · M329 week as a day strip</span>
+<div class="mx3-st" style="height:464px;display:flex;gap:18px;justify-content:center;align-items:flex-start;padding-top:10px;background:var(--bg)">
+<div class="cx-phone"><div class="cx-phh">December 2026 <em>‹ ›</em></div><div class="cx-pm"><b>M</b><b>T</b><b>W</b><b>T</b><b>F</b><b>S</b><b>S</b><span class="out  ">29</span><span class="out  ">30</span><span class="  ">1</span><span class="  ">2</span><span class="  ">3<i class="g"></i></span><span class="  ">4</span><span class="  ">5</span><span class="  ">6</span><span class="  ">7</span><span class="  ">8</span><span class="  ">9</span><span class="  ">10</span><span class="  ">11</span><span class="  ">12</span><span class="  ">13</span><span class="  ">14</span><span class="  ">15<i class="g"></i></span><span class="  ">16</span><span class="  ">17</span><span class="  ">18</span><span class="  ">19</span><span class=" today ">20</span><span class="  ">21</span><span class="  sel">22<i class="v"></i></span><span class="  ">23</span><span class="  ">24<i class="s"></i></span><span class="  ">25</span><span class="  ">26</span><span class="  ">27</span><span class="  ">28</span><span class="  ">29<i class="w"></i></span><span class="  ">30</span><span class="  ">31</span><span class="out  ">1</span><span class="out  ">2</span></div><div class="cx-ag"><span class="mx8-k">Tue 22 Dec</span><div class="mx8-row" style="border-color:var(--vio)"><span class="mx8-k v">09:00</span>Memory ordering in practice<span class="r">✉</span></div><span class="mx8-k" style="margin-top:6px">Thu 24 · best slot</span><div class="mx8-row" style="border-style:dashed">Schedule a draft here</div><span class="mx8-k" style="margin-top:6px">Tue 29 · due</span><div class="mx8-row" style="border-color:var(--warn)">PACELC in practice<span class="r mx8-meta">80%</span></div></div></div>
+<div class="cx-phone"><div class="cx-phh">Week 52 <em>day strip</em></div><div class="cx-strip"><span class="">M 21</span><span class="on">T 22</span><span class="">W 23</span><span class="">T 24</span><span class="">F 25</span><span class="">S 26</span><span class="">S 27</span></div><div class="cx-ag"><div class="cx-hr"><span>09:00</span><div class="mx8-row" style="border-color:var(--vio);min-height:44px">Memory ordering in practice<span class="r mx8-meta">checks ✓</span></div></div><div class="cx-hr"><span>10:00</span><div class="cx-bandrow">best slot +18%</div></div><div class="cx-hr"><span>11:00</span></div></div><div class="cx-fab">＋</div></div>
+</div><small>Swipe the month or the strip for the next one. Long-press a dot day for the quick add (M327). Drag is replaced by “Move to…” on the day card, because drag fights scrolling.</small></div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1504,"height":3600}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

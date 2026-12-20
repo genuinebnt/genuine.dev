@@ -15,6 +15,7 @@ import { notificationLook, shortDate, splitNotifications, timeAgo, type Notifica
 import { connectNotificationWs } from "../../lib/admin/notificationsWs";
 import type { AdminNotificationList } from "../../lib/admin/types";
 import { BellIcon } from "../navbar/icons";
+import IconButton from "../ui/IconButton";
 
 /** The socket pushes changes; this only covers the time it is down. */
 const FALLBACK_POLL_MS = 120_000;
@@ -129,20 +130,14 @@ export default function Notifications() {
 
   return (
     <div className="nt" ref={wrapRef}>
-      <button
-        type="button"
-        className={`hd-ib hd-bell${open ? " is-open" : ""}`}
-        aria-expanded={open}
-        aria-label={unread > 0 ? `${unread} unread notifications` : "Notifications"}
-        onClick={() => setOpen((v) => !v)}
-      >
+      <IconButton label={unread > 0 ? `${unread} unread notifications` : "Notifications"} className="hd-bell" open={open} onClick={() => setOpen((v) => !v)}>
         <BellIcon />
         {unread > 0 && (
           <span className="hd-n-badge" aria-hidden>
             {unread > 9 ? "9+" : unread}
           </span>
         )}
-      </button>
+      </IconButton>
       {open &&
         // Portalled out of the header: its own backdrop-filter would otherwise limit the
         // panel's blur to the header strip instead of the page behind it.

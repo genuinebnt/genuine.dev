@@ -260,7 +260,12 @@ fn follow_run(hub: &Hub, pool: &PgPool, run: RunId) {
         tokio::spawn(record_turn(tap, pool.clone(), run.0));
     }
     if let Some(tap) = hub.watch(run, 0) {
-        tokio::spawn(run_index::follow(pool.clone(), tap, run.0));
+        tokio::spawn(run_index::follow(
+            pool.clone(),
+            run_index::Audience::Admin,
+            tap,
+            run.0,
+        ));
     }
 }
 

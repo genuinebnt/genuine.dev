@@ -163,6 +163,16 @@ jobs:
           else
             echo "no base commit to compare with"
           fi
+      - name: Motion durations come from the tokens
+        working-directory: .
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE" ] && [ "$BASE" != 0000000000000000000000000000000000000000 ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            python3 scripts/check-motion-durations.py "$BASE"
+          else
+            echo "no base commit to compare with"
+          fi
       - run: npm run lint
       # The native TypeScript 7 compiler; `next build` skips its own, slower check.
       - run: npm run typecheck
@@ -306,6 +316,10 @@ jobs:
       - name: Browser smoke test
         if: ${{ !cancelled() }}
         run: npm run smoke
+        working-directory: frontend
+      - name: Motion at 60 and 120 Hz
+        if: ${{ !cancelled() }}
+        run: npm run motion
         working-directory: frontend
       - name: Review detectors still catch the known bugs
         if: ${{ !cancelled() }}

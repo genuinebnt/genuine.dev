@@ -41,6 +41,8 @@ Every item has a number (M1, M2 ...) so you can answer "M3 good, M7 change".
 | R13 | Home on a MacBook: does this page support full width? | **No**: Home has its own 1180 px column and ignores the setting (`owner-review/13-home-macbook-width.jpg`) | M105 |
 | R14 | Article pages, pages with left/right panels and pages without panels all size differently (`owner-review/14-three-width-systems.jpg`) | **Change**: one page frame with three modes, all driven by Settings → Layout | M106 |
 | R15 | Graph page on the MacBook: too cramped (`owner-review/15-graph-cramped.jpg`) | **Change** | M107 |
+| R41 | "Anymore component updates for ui ux?" / "Anymore new not in plan?" | **Added** M340–M358 (board 33); owner: "Ya", keep all | M340–M358 |
+| R40 | "Make calendar ui ux more impressive with features and all" | **Added** M320–M339 (board 32); M320 and M322 are board parity and are built first | M320–M339 |
 | R39 | "Need any icons on that small 2nd nav?" | **Proposed**: icons only on the four tools, not on collections | M319 |
 | R38 | "Editor left and right panel improvements" | **Added** M306–M318 (board 30) | M306–M318 |
 | R37 | "Anything on this bar?" (Library area bar, MacBook) | **Added** M300–M305 | M300–M305 |
@@ -708,6 +710,58 @@ Checked on master first. The left panel (Explorer, Outline, Find, History) is pi
 - **M316. From 900 to 1200 px, panels float over the page** instead of squeezing the column, and a click on the page closes them. Above 1200 they push as today.
 - **M317. Agentic panels.** The AI tab shows proposals as cards with the deck (M278, M279). The Outline row of a section being changed shows the ✦ working ring (M277).
 - **M318. Every tab has loading, empty and error states** (M156); empty says what to do next.
+
+## Calendar extras (owner R40, 2026-12-20: "Make calendar ui ux more impressive with features and all")
+
+**Drawn on board 32 (`Refresh32-Calendar-extras.dc.html`), one tile per item below. Waiting for keep, change or drop.**
+
+Read on master 3bbb9f2. The Calendar (`PublishingCalendar.tsx`, board `Calendar`) already has the summary tiles, month grid with best slots, drag to reschedule, the day card, drafts and ideas lanes, and Month, Week and List. Left alone. Two things the Calendar board draws are missing on master and are built first, as plain board parity: the **goal** in the first tile (M320) and **Plan the month** (M322). Everything else is new and not built until you answer.
+
+- **M320. Goal meter and pace.** The first tile shows "3 of 3 posts planned" with one segment per post of the goal (green out, violet scheduled, empty still to plan), a tick for how far the month is, and a streak strip of twelve months. Behind pace turns the label amber. The goal and streak come from `/api/admin/writing/stats`; today the tile only counts posts.
+- **M321. Draft due date** (board draws DRAFT DUE; no way to set it today). A "Due date" field on the day card and in the editor's Document tab. Stored in the post's metadata (`due`), so no migration. Due drafts show on their day, in the Drafts tile and as a pill in the rail.
+- **M322. Plan the month** (board draws it). A rule, not a model: the freshest draft goes to the next open best slot; one tap schedules it, with Undo. Reworded by the assistant when it is switched on (✦).
+- **M323. Year strip and Year view.** Twelve small bars by the month title (click to jump) and a Year view of twelve mini months with a dot per post.
+- **M324. Topic filter and mix.** A chip row like Library's; other topics fade. A thin bar shows the month's topic mix.
+- **M325. Ideas on the grid.** An idea with a target date shows on its day, dashed so it never reads as a plan. Drag to move; "Start draft" makes a post due that day.
+- **M326. Quiet gaps.** A stretch of days longer than your usual gap gets one "9 days quiet · Fill with an idea" marker. Never in the past.
+- **M327. Quick add on an empty day.** Click an empty day for a small menu: schedule a draft (typeahead), new idea, new post due that day.
+- **M328. Dragging.** The target day shows the time it will get and its lift before you drop; after the drop an Undo toast stays for ten seconds.
+- **M329. Week with hours.** Seven columns by hour (07 to 20), best-slot bands with their lift, posts as time blocks, the digest as a block, ideas and due drafts in an all-day row. Drag a block up or down to change the time; it snaps to 15 minutes.
+- **M330. Newsletter on the calendar.** The digest day from Settings → Newsletter shows on the grid, and a ✉ marks posts that email subscribers.
+- **M331. Calendar feed.** A private `.ics` link (long token) so your phone calendar shows scheduled, published and due dates. "New link" kills the old one. Backend: one route and a token setting.
+- **M332. Keyboard.** The grid becomes a roving-focus grid: arrows move between days, PgUp/PgDn change month, T today, M W Y L switch view, N new idea, ? shows the sheet.
+- **M333. Hover preview.** Cover, time, checks and reach for the post on a day, after 400 ms; never covers the day.
+- **M334. Checks before it goes out.** A scheduled post that would fail its publish checks gets an amber flag on its day; dropping one on a day says so first.
+- **M335. List with search.** Grouped by week, with the shared search field (typeahead) and Scheduled and Ideas chips.
+- **M336. Phone.** Dots on the month with the day's agenda under it; the week as a day strip with hours. Drag is replaced by "Move to…" on the day card, because drag fights scrolling.
+- **M337. Empty month.** A future month with nothing in it offers "Plan January" (same rule as M322) and "New idea".
+- **M338. Spread a series.** From a series row or the day card: put the unfinished parts one per week on your best slot. Shows the plan first; one Undo reverts all.
+- **M339. Push later ones back.** One action to move this and every later scheduled post by a day, a week or two weeks. Lists what moves first; Undo reverts.
+
+## Components and states not in the plan yet (owner R41, 2026-12-20: "anymore component updates", "anymore new not in plan?")
+
+Approved by the owner ("Ya", 2026-12-20): keep all. Drawn on board 33 (`Refresh33-More-components.dc.html`), one tile per item. Checked against the plan and against master first. Already on master and left out: read aloud, saved posts, Surprise me, pinch-zoom lightbox, read ahead (honours data saver), your reading time, the finish moment, part stepper, glossary peeks, symbol peeks, the note stack, reading presets, `hyphens: auto` on the body.
+
+- **M340. Browser colour follows the page.** `theme-color` meta (and the PWA status bar) takes the page background, changes with light and dark and with Settings > Appearance, and goes to the topic accent only on a topic's own page. Today the iOS address bar stays one colour while the page changes under it. Master has no `theme-color`.
+- **M341. Back closes the top layer.** A sheet, dialog, lightbox, ⌘K or the Contents sheet pushes one history entry; the phone back gesture closes it instead of leaving the page, and the ✕ pops the same entry. Today back leaves the page and the open sheet is lost.
+- **M342. Phone in landscape.** At 844 × 390 the header slims to 36 px and hides while reading, content respects the left and right safe areas (notch), the reader keeps its measure, and sheets become side panels instead of covering the short screen. Nothing in the plan covers it.
+- **M343. Tablet is its own tier (768–1100).** Two cards per row, one rail you open and close (not two), 18 px reader body, hover and touch both work (`pointer` and `hover` queries, not width). Board 33 shows Home at 820.
+- **M344. Pull to refresh, only on live lists.** Analytics live feed, the Library list and the assistant Inbox. The ✦ mark turns into the spinner (M276 states). The reader and Home never get it, so a scroll up is never taken for a reload.
+- **M345. Reading fonts in Aa.** Body face: Sans, Serif, Mono, and a dyslexia-friendly face (Atkinson Hyperlegible); letter and word spacing as two steps each. It sits beside the size and width controls and joins the presets (reading presets exist on master).
+- **M346. One selection menu.** Today Highlight, Ask ✦ (M199), Quote card (M267) and Copy link (M166) would each add their own bar. One menu: Highlight · Note · Ask ✦ · Quote · Link, same order in the reader and the editor, on phone placed under the native callout so the two never overlap. Overflow goes in "⋯".
+- **M347. Cite this post.** In the end bar: Copy link, Copy as BibTeX, APA, Markdown link; the ones used for papers on master's References are mirrored. One button with a small menu, remembered last choice.
+- **M348. Copy the post as Markdown.** End bar and the "⋯" menu; `/writing/<slug>.md` serves the same text (needs a small route). Code blocks already have their own copy.
+- **M349. No one-word last lines.** `text-wrap: pretty` on summaries and card text, `balance` on every card and post title, not only the Library page title (the one place master has it).
+- **M350. Cards fit their container, not the screen.** Post, series and stat cards use container queries (`@container`) so the same card works in Home's grid, a rail and a sheet without a media query each. Master only does this in the Library table.
+- **M351. The right keyboard on every field.** `inputmode`, `enterkeyhint`, `autocomplete`, `autocapitalize="off"` and `spellcheck="false"` set per field type (slug, URL, email, number, search, code). Master has them on a few fields only.
+- **M352. Graph as a list.** A Graph | List switch: posts grouped by topic, sorted by links, same filters, keyboard and screen-reader friendly, and the quick way to explore on a phone where the canvas is cramped.
+- **M353. One date and time picker, finished.** Master already has `DateTimeField` (a month grid with arrow keys and a typed time, replacing the native input), so this is not a new component: it adds what it lacks and puts it everywhere. No native `datetime-local`. A field you can type into ("tomorrow 9:00"), a month sheet, presets (Today, Tomorrow, Next Tuesday), the time zone written next to it, and the same control for publish scheduling, Library filters and Analytics ranges (M209, M192).
+- **M354. Site health board.** One admin list of what needs care: posts untouched for 12 months, broken links, missing alt text, no cover, no backlinks, series gaps. Each row has its fix button; ✦ proposes the batch as a deck (M279). The per-post checks (linter) already exist; this is the site-wide view.
+- **M355. The session never eats a draft.** Five minutes before the token ends, a quiet strip "Signed in for 5 more minutes · Stay signed in". If it ends anyway, a sign-in sheet opens over the editor, the draft stays in place, and saving resumes after sign-in.
+- **M356. Same post open somewhere else.** A banner in the editor: "Edited on another device 2 min ago." Compare (opens History, M308), Take theirs, Keep mine. Today the second save silently wins.
+- **M357. Cover focal point.** Tap the cover to set the point that matters; the 16:9 card, 1:1 tile, tall phone card and the share image (1.91:1) all crop around it. The preview shows each crop.
+- **M358. Optimistic actions with a soft undo.** Like, save, approve, reorder and archive change instantly. If the server refuses, the item returns with "Couldn't save. Try again" and keeps its place; no spinner on the item while it waits.
+
 
 ## P2: one system for "phone"
 

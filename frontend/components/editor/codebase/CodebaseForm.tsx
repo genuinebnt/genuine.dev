@@ -23,6 +23,7 @@ import { CommandPalette } from "./CommandPalette";
 import { ReplacePanel } from "./ReplacePanel";
 import { TitleField } from "./TitleField";
 import type { RunResult } from "./useCodebase";
+import EmptyState from "../../ui/EmptyState";
 
 interface CodebaseFormProps extends NodeViewProps {
   codebase: { project: CodeProject; run: (commands: ProjectCommand | readonly ProjectCommand[]) => RunResult };
@@ -354,10 +355,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
                 />
               </>
             ) : (
-              <div className="cp-empty">
-                <b>No files yet</b>
-                <span>Add a file in the list to start.</span>
-              </div>
+              <EmptyState className="cp-empty" title="No files yet" text="Add a file in the list to start." />
             )}
             <div className="cpe-steps" role="group" aria-label="Walkthrough steps">
               <span className="lab">Steps</span>

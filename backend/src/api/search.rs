@@ -12,8 +12,11 @@ use sqlx::PgPool;
 use std::sync::Arc;
 
 use crate::api::error::ApiError;
-use crate::domain::search::{fuzzy_phrase, guess_from_path, prefix_tsquery};
+use crate::api::site_blob;
+use crate::domain::search::{fuzzy_phrase, guess_from_path, prefix_tsquery_with};
+use crate::domain::search_settings::SearchSettings;
 use crate::domain::{Kind, public_path};
+use crate::infra::cache::SharedSiteSettingsRepo;
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::search;
@@ -78,13 +81,25 @@ pub struct SearchOut {
     close_matches: bool,
 }
 
+/// The owner's search rules; a read that fails means searching as if none were set.
+async fn search_settings(settings: &SharedSiteSettingsRepo) -> SearchSettings {
+    site_blob::load::<SearchSettings>(settings)
+        .await
+        .unwrap_or_else(|_| {
+            tracing::error!("could not load search settings, using the defaults");
+            SearchSettings::default()
+        })
+}
+
 pub async fn search(
     State(pool): State<PgPool>,
+    State(settings): State<SharedSiteSettingsRepo>,
     State(limiter): State<Arc<RateLimiter>>,
     headers: HeaderMap,
     Query(query): Query<SearchQ>,
 ) -> Result<Json<SearchOut>, ApiError> {
     let typed = query.q.trim();
+    let rules = search_settings(&settings).await;
     let wants_meaning = typed.chars().count() >= MEANING_MIN_CHARS
         && limiter
             .check(
@@ -94,7 +109,7 @@ pub async fn search(
             )
             .is_ok();
     let text = async {
-        let exact = match prefix_tsquery(typed) {
+        let exact = match prefix_tsquery_with(typed, |word| rules.synonyms_of(word)) {
             Some(tsquery) => search::full_text(&pool, &tsquery).await?,
             None => Vec::new(),
         };
@@ -122,12 +137,38 @@ pub async fn search(
     let (text, code, meaning): (Result<(Vec<search::TextHit>, bool), ApiError>, _, _) =
         tokio::join!(text, code, meaning);
     let (text, close_matches) = text?;
+    let mut text: Vec<search::TextHit> = text
+        .into_iter()
+        .filter(|hit| rules.searches(&hit.kind))
+        .collect();
+    // A pinned page comes first for exactly its query, whatever the scope: the owner asked for it.
+    let pinned = rules.pinned_for(typed);
+    if !pinned.is_empty() {
+        let mut pinned_hits = search::by_slugs(&pool, &pinned).await?;
+        text.retain(|hit| !pinned_hits.iter().any(|pin| pin.slug == hit.slug));
+        pinned_hits.append(&mut text);
+        text = pinned_hits;
+    }
+    let left_out = rules.left_out_kinds();
+    let meaning = match meaning {
+        Some(hits) if !left_out.is_empty() => {
+            let slugs: Vec<String> = hits.iter().map(|hit| hit.slug.clone()).collect();
+            let kept = search::slugs_in_scope(&pool, &slugs, &left_out).await?;
+            Some(
+                hits.into_iter()
+                    .filter(|hit| kept.contains(&hit.slug))
+                    .collect(),
+            )
+        }
+        other => other,
+    };
 
     Ok(Json(SearchOut {
         text: text.into_iter().filter_map(text_item).collect(),
         close_matches,
         code: code?
             .into_iter()
+            .filter(|hit| rules.searches(hit.kind.as_str()))
             .filter_map(|hit| {
                 Some(CodeItem {
                     href: public_path(hit.kind, &hit.slug, &hit.metadata)?,
@@ -214,8 +255,16 @@ pub struct SearchIndex {
 /// What the ⌘K type-ahead searches in the browser: every published document's
 /// title, tags and summary. Small (a few hundred entries), so it is sent whole; the route's
 /// `revalidate::always` layer lets the browser check it with an ETag, and a publish changes the body and so the tag.
-pub async fn index(State(pool): State<PgPool>) -> Result<Json<SearchIndex>, ApiError> {
+pub async fn index(
+    State(pool): State<PgPool>,
+    State(settings): State<SharedSiteSettingsRepo>,
+) -> Result<Json<SearchIndex>, ApiError> {
+    let rules = search_settings(&settings).await;
     let (entries, code_blocks) = search::index(&pool).await?;
+    let entries: Vec<_> = entries
+        .into_iter()
+        .filter(|entry| rules.searches(&entry.kind))
+        .collect();
     // Parsing every page's HTML is CPU work; keep it off the async workers.
     let documents = tokio::task::spawn_blocking(move || index_documents(entries))
         .await

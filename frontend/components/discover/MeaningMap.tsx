@@ -3,6 +3,7 @@ import type { DiscoverMap, MapPoint } from "../../lib/api";
 import { neighbourRing, topicRegions } from "../../lib/discover";
 import { topicColor } from "../../lib/topic";
 import { HideReadToggle, UnlessRead } from "./ReadFilter";
+import EmptyState from "../ui/EmptyState";
 
 /** Points stay this far inside the map's edges, so a dot and its label never clip. */
 const INSET = 0.07;
@@ -27,10 +28,10 @@ export function MeaningMap({
 }) {
   if (!map) {
     return (
-      <div className="k-empty">
-        <h4>The map needs embeddings</h4>
-        <p>Pages are placed by what they mean, and nothing has been embedded yet. Set an embedding provider in Settings.</p>
-      </div>
+      <EmptyState
+        title="The map needs embeddings"
+        text="Pages are placed by what they mean, and nothing has been embedded yet. Set an embedding provider in Settings."
+      />
     );
   }
   const near = new Set(neighbours);
