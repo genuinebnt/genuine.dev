@@ -5,6 +5,7 @@ import { useState } from "react";
 import { OPEN_CONTENTS_EVENT } from "../../lib/navigation";
 import type { Heading } from "../../lib/api";
 import { minutesLeft } from "../../lib/postOutline";
+import { READ_PERCENT } from "../../lib/readHistory";
 import { useCurrentSection } from "../../lib/useReadingPosition";
 
 /** True when the reader came here from another page of this site, so Back can return there. */
@@ -39,7 +40,7 @@ export function ReaderBar({
   const left = minutes ? `${minutesLeft(minutes, progress)} min left` : null;
   const status = `${percent}% read${left ? `, ${left}` : ""}`;
   const section = useCurrentSection(headings);
-  const where = headings.length > 0 ? { name: headings[section]?.text ?? "Contents", place: `${section + 1}/${headings.length}` } : null;
+  const where = headings.length > 0 ? { name: headings[section]?.text ?? "Contents", place: section < 0 ? `${headings.length} sections` : `${section + 1}/${headings.length}` } : null;
 
   const back = () => {
     if (cameFromThisSite() && window.history.length > 1) router.back();
@@ -73,7 +74,7 @@ export function ReaderBar({
             <span>· {where.place}</span>
           </span>
         ) : (
-          <span className="cap">{`${percent}%${left ? ` · ${left}` : ""}`}</span>
+          <span className="cap">{percent >= READ_PERCENT ? "Finished" : `${percent}%${left ? ` · ${left}` : ""}`}</span>
         )}
       </button>
       <button className="hd-ib" type="button" onClick={share} aria-label="Share">

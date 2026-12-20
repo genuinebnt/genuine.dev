@@ -44,7 +44,7 @@ html[data-chrome="away"] .hdr.reading:not(:focus-within) {
 // so 60, 120 and 144 Hz displays all look the same (the easing lives in lib/smoothScale.ts). `--sp` is written by useScrollProgressLine.
 .hd-prog {
   position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; z-index: 2; pointer-events: none;
-  container-type: inline-size;
+  container-type: inline-size; transition: opacity calc(400ms * var(--motion-scale)) var(--ease);
 }
 .hd-prog-fill {
   position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--sp, 0));
