@@ -4,16 +4,18 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { adminGetAiFeatures } from "../../../lib/admin/client";
 import { DEFAULT_STATE, isPhone, readState, reduce, sizeOf, snapPoint, writeState, type PanelMode, type PanelState } from "../../../lib/floating/panel";
-import { clampPoint, dragStarted, nudgeForKey, placeFromPoint, pointFromPlace, type Point, type Size, type Viewport } from "../../../lib/floating/placement";
+import { FLOAT_CLEAR_CHANGED, clampPoint, dragStarted, nudgeForKey, placeFromPoint, pointFromPlace, type Point, type Size, type Viewport } from "../../../lib/floating/placement";
 import AssistantChat from "./AssistantChat";
 import { useAssistantThread } from "./AssistantProvider";
 
 /** The Assistant page is the chat itself, and the login page has no assistant to open. */
 const HIDDEN_ON = ["/admin/assistant", "/admin/login"];
 
+/** The window minus the header above and any bar marked `data-float-clear` along the bottom (the editor's status bar), which the launcher must not cover. */
 function viewport(): Viewport {
   const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-h"));
-  return { width: window.innerWidth, height: window.innerHeight, top: Number.isFinite(header) ? header : 0 };
+  const bottomBar = document.querySelector<HTMLElement>("[data-float-clear]")?.offsetHeight ?? 0;
+  return { width: window.innerWidth, height: window.innerHeight - bottomBar, top: Number.isFinite(header) ? header : 0 };
 }
 
 function Spark({ size = 14 }: { size?: number }) {
@@ -72,9 +74,13 @@ export default function FloatingAssistant() {
   }, [pathname]);
 
   useEffect(() => {
-    const onResize = () => setVpSeen((n) => n + 1);
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    const onViewportChange = () => setVpSeen((n) => n + 1);
+    window.addEventListener("resize", onViewportChange);
+    window.addEventListener(FLOAT_CLEAR_CHANGED, onViewportChange);
+    return () => {
+      window.removeEventListener("resize", onViewportChange);
+      window.removeEventListener(FLOAT_CLEAR_CHANGED, onViewportChange);
+    };
   }, []);
 
   const hidden = !available || HIDDEN_ON.includes(pathname);

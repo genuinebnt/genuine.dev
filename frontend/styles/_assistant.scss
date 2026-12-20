@@ -72,7 +72,8 @@
 .ag-cb .rec button:hover{background:var(--raise)}
 .ag-cb .rec button span:last-child{margin-inline-start:auto;font:500 11px var(--mono);color:var(--dim)}
 .ag-page { padding: 18px 20px 0; }
-.ag-page .ag-cb { height: calc(100dvh - 150px); min-height: 460px; }
+// The admin header and tab strip put the page at 143px, plus the 18px padding above; 180px leaves a gap under the chat.
+.ag-page .ag-cb { height: calc(100dvh - 180px); min-height: 460px; }
 .ag-page .ag-cb .box textarea { font-family: var(--sans); }
 .ag-cb .send { border: 0; cursor: pointer; }
 .ag-cb .send:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -102,7 +103,15 @@
 .ag-ans .cb { @include hljs-tokens; }
 .ag-ans.streaming > :last-child::after { content: ""; display: inline-block; width: 7px; height: 15px; margin-inline-start: 2px; vertical-align: -2px; border-radius: 2px; background: var(--vio); animation: ag-blink 1s steps(2, jump-none) infinite; }
 // On a phone the header, the tab strip and the bottom bar take about 240px; the chat fills what is left and drops the hint.
-@media (max-width: 640px) { .ag-page { padding: 0; } .ag-page .ag-cb { border-radius: 0; border-inline: 0; height: calc(100dvh - 250px); min-height: 380px; } .ag-page .ag-cb .hd .ag-cnt { display: none; } }
+@media (max-width: 640px) {
+  .ag-page { padding: 0; }
+  .ag-page .ag-cb { border-radius: 0; border-inline: 0; height: calc(100dvh - 250px); min-height: 380px; }
+  .ag-page .ag-cb .hd .ag-cnt { display: none; }
+  // Four buttons fill the width, so the title goes on a row of its own instead of shrinking to one letter.
+  .ag-page .ag-cb .hd { height: auto; min-height: 52px; flex-wrap: wrap; gap: 8px 6px; padding: 10px 12px; }
+  .ag-page .ag-cb .hd .hbtn { padding-inline: 8px; }
+  .ag-page .ag-cb .hd .ttl { order: 9; flex: 1 0 100%; }
+}
 .ai-spark{display:inline-block;width:14px;height:14px;color:var(--vio)}
 .ag-cb, .ag-cb .fd { grid-template-columns: minmax(0, 1fr); } // a wide code line scrolls inside its block, never widens the chat
 
@@ -141,14 +150,15 @@
 
 // History: the list of conversations over the chat, from the page's "☰ History" button or the panel's ☰.
 .ag-cb{position:relative}
-.ag-cb .hd .hbtn{height:28px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;background:transparent;font:600 12px var(--sans);color:var(--mut);cursor:pointer}
+.ag-cb .hd .hbtn{height:28px;padding:0 10px;white-space:nowrap;flex:none;border:1px solid var(--line2);border-radius:8px;background:transparent;font:600 12px var(--sans);color:var(--mut);cursor:pointer}
 .ag-cb .hd .hbtn:hover:not(:disabled){background:var(--raise);color:var(--fg)}
 .ag-cb .hd a.hbtn{display:inline-flex;align-items:center;text-decoration:none}
 .ag-cb .hd .hbtn:disabled{opacity:.45;cursor:not-allowed}
 .ag-cb .hd .hbtn.go{background:var(--vio);border-color:var(--vio);color:var(--on-acc)}
 .ag-cb .hd .ttl,.ag-fp .gh .ttl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ag-hl{position:absolute;inset-inline-start:0;top:52px;bottom:0;z-index:5;width:min(340px,100%);display:grid;grid-template-rows:auto auto auto minmax(0,1fr);border-inline-end:1px solid var(--line2);background:var(--panel);box-shadow:12px 0 30px -22px var(--shadow)}
-.ag-cb.bare .ag-hl{top:0;width:100%;border-inline-end:0;box-shadow:none}
+// Placed over the grid rows under the header, so it follows the header whatever height that wraps to.
+.ag-hl{position:absolute;grid-area:2 / 1 / 4 / 2;inset-inline-start:0;top:0;bottom:0;z-index:5;width:min(340px,100%);display:grid;grid-template-rows:auto auto auto minmax(0,1fr);border-inline-end:1px solid var(--line2);background:var(--panel);box-shadow:12px 0 30px -22px var(--shadow)}
+.ag-cb.bare .ag-hl{grid-row:1 / -1;width:100%;border-inline-end:0;box-shadow:none}
 .ag-hl .top{display:flex;gap:8px;padding:10px 10px 6px}
 .ag-hl .top input{flex:1;min-width:0;height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);font:400 13px var(--sans);color:var(--fg);outline:0}
 .ag-hl .top input:focus{border-color:var(--vio)}
@@ -182,7 +192,9 @@
 
 // Memory (board "Assistant · memory"): a plain list over a one-note composer.
 .ag-mem{display:grid;gap:14px;align-content:start;max-width:820px;margin:0 auto;padding-bottom:40px}
-.ag-mem .mh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ag-mem .mh{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px}
+.ag-mem .mh > :first-child{flex:1 1 280px;min-width:0}
+.ag-mem .mh > .k-btn{flex:none}
 .ag-mem .mh h2{margin:0;font-size:26px;font-weight:800;letter-spacing:-.03em;color:var(--fg)}
 .ag-mem .mh p{margin:4px 0 0;font-size:13.5px;line-height:1.6;color:var(--mut)}
 .ag-mem .add{display:grid;gap:8px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}

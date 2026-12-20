@@ -190,6 +190,14 @@ function cardSlot(id: string): HTMLElement {
   return slot;
 }
 
+/** The empty box the ghost text's Accept and Next buttons are rendered into, in the flow after the block it continues. */
+function ghostSlot(): HTMLElement {
+  const slot = document.createElement("div");
+  slot.className = "ag-slot";
+  slot.dataset.aiGhost = "";
+  return slot;
+}
+
 /** The position after the text block holding `pos`, where the card sits so it pushes the next block down instead of covering it. */
 function afterBlock(state: EditorState, pos: number): number {
   return state.doc.resolve(pos).after();
@@ -327,7 +335,12 @@ export const AiSuggestion = Extension.create({
                 }),
               );
             }
-            if (ghost) decorations.push(Decoration.widget(ghost.pos, () => ghostSpan(ghost.text), { side: 1, key: `ghost-${ghost.text}` }));
+            if (ghost) {
+              decorations.push(Decoration.widget(ghost.pos, () => ghostSpan(ghost.text), { side: 1, key: `ghost-${ghost.text}` }));
+              decorations.push(
+                Decoration.widget(afterBlock(state, ghost.pos), ghostSlot, { side: 1, key: "ghost-slot", stopEvent: () => true, ignoreSelection: true }),
+              );
+            }
             return decorations.length ? DecorationSet.create(state.doc, decorations) : null;
           },
         },
