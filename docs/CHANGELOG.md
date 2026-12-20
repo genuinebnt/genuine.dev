@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: operations as prepared actions (test mail, backup, GitHub sync)
+- Why: AGENT-PLAN §60 T3. `newsletter.send_test` (mails a template to the owner's own address only; refused before the card when MAIL_FROM is not set), `backup.run` and `github.sync` (the content backup and the GitHub mirror, which commits only when something changed) in `infra/agent/operations_pack.rs`, each an Allow card. The tool domain for the mirror is `github` because `publish` is a reserved verb.
+- No Undo: a mail, a backup and a commit have left the app. The journal records one sentence for each ("Sent 2 files to the GitHub mirror"), the What changed list shows it without an Undo button and the Undo route says why.
+- Deploys stay a button in Settings > Deploy: the route asks for the owner's passphrase, which the assistant never has.
+- Tests: a Postgres test with a recording fake (journal sentence, Undo refusal, template check), the domain roster tests, vitest for the Allow words and the list; live Gemini: the test mail is refused before any card.
+
 ## 2026-12-20 — Editor: three readers, link suggestions, a share title, claim notes (W7, W5, W6, H6)
 - Why: the rest of the writer bundle that can be built on the compose and review routes.
 - **Readers** (§63 H6): AI tab chips "Skimmer reads", "Newcomer reads" and "AI reader reads". `POST /admin/ai/review` takes an optional `reader`; the model then reads each section as that reader and reports only where they get lost (new finding kind `flow`, quote copied from the section, no fix). The renderer's own checks are left to the editor's review. Same card, same section-by-section run and Stop/Read again as "Review the whole draft".

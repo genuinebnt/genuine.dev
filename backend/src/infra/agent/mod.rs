@@ -20,6 +20,7 @@ pub mod memory;
 pub mod memory_pack;
 pub mod moderation_pack;
 pub mod notes_pack;
+pub mod operations_pack;
 pub mod reader_context;
 pub mod records;
 pub mod redirects_pack;
