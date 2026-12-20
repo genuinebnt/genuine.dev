@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { ZOOM_STEPS, readComfortPrefs, writeComfortPrefs, type ComfortPrefs } from "../../lib/comfort";
 import { customAccent } from "../../lib/accentCustom";
 import { ColorField } from "../ui/ColorField";
+import IconButton from "../ui/IconButton";
 import { readMotionPrefs, writeMotionPrefs, type MotionPrefs } from "../../lib/motion";
 import {
   ACCENT_PRESETS,
@@ -141,19 +142,12 @@ export function ThemePicker() {
 
   return (
     <span className="thp-wrap" ref={wrapRef}>
-      <button
-        className={`hd-ib${open ? " is-open" : ""}`}
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        data-tip="Appearance · ⌘⇧L"
-        aria-label="Appearance"
-        aria-expanded={open}
-      >
+      <IconButton label="Appearance" hint="appearance" open={open} onClick={() => setOpen((v) => !v)}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
           <circle cx="8" cy="8" r="6" />
           <path d="M8 2a6 6 0 0 0 0 12z" fill="currentColor" stroke="none" />
         </svg>
-      </button>
+      </IconButton>
       {open && (
         <div className="thp-pop" role="dialog" aria-label="Appearance">
           <div className="thp-head">

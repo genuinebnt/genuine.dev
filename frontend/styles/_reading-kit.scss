@@ -192,7 +192,7 @@ a.ly-ps:hover { background: color-mix(in oklab, var(--acc) 5%, transparent); }
   display: block; width: 100%; margin-bottom: 10px; padding: 14px 15px; border: 1px solid var(--line2); border-radius: 8px;
   background: var(--panel); text-align: left; text-decoration: none; color: inherit; font: inherit; cursor: pointer;
   transition: transform 0.25s var(--ease), border-color 0.2s, background 0.2s, box-shadow 0.25s;
-  animation: cat-rise 0.45s var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms);
+  animation: k-cat-rise var(--dur-slow) var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
   &:hover { transform: translateY(-2px); border-color: var(--line); box-shadow: 0 14px 24px -20px var(--shadow); }
   &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
   &.on { border-color: color-mix(in oklab, var(--acc) 40%, var(--line)); background: var(--acc-bg); .rail-t { color: var(--acc); } }
@@ -225,7 +225,6 @@ a.ly-ps:hover { background: color-mix(in oklab, var(--acc) 5%, transparent); }
   span { font: 600 10.5px var(--mono); color: var(--dim); }
   em { font: 500 10.5px var(--mono); font-style: normal; color: var(--grn); }
 }
-@keyframes cat-rise { from { opacity: 0; transform: translateY(14px); } }
 
 // ── section heading, grids, motion helpers ──────────────────────────────────
 .k-sech {
@@ -239,7 +238,6 @@ a.ly-ps:hover { background: color-mix(in oklab, var(--acc) 5%, transparent); }
 .k-g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .k-g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .k-g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.k-stag > * { animation: cat-rise 0.45s var(--ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
 .k-lift {
   transition: transform 0.25s var(--ease), border-color 0.2s, box-shadow 0.25s;
   &:hover { transform: translateY(-3px); border-color: var(--line); box-shadow: 0 22px 40px -26px var(--shadow); }
@@ -394,10 +392,6 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
     text-decoration: none; position: relative; border-radius: 10px; border: 1px solid var(--line2); display: grid; place-items: center; overflow: hidden;
     background: radial-gradient(90% 120% at 0% 100%, color-mix(in oklab, var(--c) 18%, transparent), transparent 65%), var(--inset);
     .bdg { position: absolute; top: 10px; left: 10px; z-index: 2; }
-    .rd {
-      position: absolute; top: 10px; right: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px;
-      border-radius: 7px; background: color-mix(in oklab, var(--bg) 80%, transparent); font: 600 10.5px var(--mono); color: var(--grn);
-    }
   }
   h3 { margin: 0; padding: 0 4px; font-size: 17px; line-height: 1.3; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; a { color: inherit; text-decoration: none; } }
   p { margin: 0; padding: 0 4px; font-size: 13.5px; line-height: 1.55; color: var(--mut); }
@@ -707,7 +701,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
     opacity: 1; background: linear-gradient(90deg, color-mix(in oklab, var(--c) 18%, transparent), transparent 88%); box-shadow: inset 3px 0 0 var(--c);
   }
 }
-.cp-empty { flex: 1; display: grid; place-content: center; gap: 6px; padding: 24px; text-align: center; color: var(--dim); font-size: 13px; b { color: var(--mut); font-size: 14px; } }
+.cp-empty { flex: 1; align-content: center; }
 .cp-narr {
   border-top: 1px solid var(--line2); background: var(--panel); outline-offset: -2px;
   .pl-say { margin: 12px 16px 0; }
