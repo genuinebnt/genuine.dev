@@ -19,9 +19,9 @@ function readViewModePrefs(): ViewModePrefs {
   }
 }
 
-/** Defaults to "grid" for a visitor with no stored preference yet. */
-export function readViewMode(section: ViewModeSection): ViewMode {
-  return readViewModePrefs()[section] ?? "grid";
+/** The reader's pick, else `fallback` (the owner's default, "grid" unless a page says otherwise). */
+export function readViewMode(section: ViewModeSection, fallback: ViewMode = "grid"): ViewMode {
+  return readViewModePrefs()[section] ?? fallback;
 }
 
 export function writeViewMode(section: ViewModeSection, mode: ViewMode) {

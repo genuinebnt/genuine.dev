@@ -19,6 +19,7 @@ mod graph;
 mod guestbook;
 mod health;
 mod history;
+pub mod home_layout;
 mod import;
 mod login_policy;
 mod navigation;

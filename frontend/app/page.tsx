@@ -5,12 +5,13 @@ import { fetchFeatured } from "../lib/featured";
 import { fetchPopular } from "../lib/popular";
 import { fetchSeriesList } from "../lib/series";
 import { fetchSiteProfile } from "../lib/siteProfile";
+import { fetchHomeLayout } from "../lib/siteTheme";
 import { fetchTopics } from "../lib/topic";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [profile, intro, posts, topics, series, featuredOrder, popular] = await Promise.all([
+  const [profile, intro, posts, topics, series, featuredOrder, popular, layout] = await Promise.all([
     fetchSiteProfile(),
     getDoc("pages", "home"),
     getPosts(),
@@ -18,6 +19,7 @@ export default async function Home() {
     fetchSeriesList(),
     fetchFeatured(),
     fetchPopular(30, 3),
+    fetchHomeLayout(),
   ]);
   const lead = featuredRow(posts, featuredOrder)?.lead;
   const leadStats = lead ? await loadLeadStats(lead.slug) : null;
@@ -32,6 +34,7 @@ export default async function Home() {
       topics={topics}
       leadStats={leadStats}
       popular={popular}
+      layout={layout}
       now={new Date()}
     />
   );
