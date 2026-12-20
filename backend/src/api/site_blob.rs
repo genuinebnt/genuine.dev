@@ -11,6 +11,7 @@ use serde::de::DeserializeOwned;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::SiteSettingsRepository;
+use crate::domain::analytics_rules::AnalyticsRules;
 use crate::domain::home_layout::HomeLayout;
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::{DomainError, SiteReading};
@@ -36,6 +37,10 @@ impl SiteBlob for HomeLayout {
     fn validate(&self) -> Result<(), DomainError> {
         HomeLayout::validate(self)
     }
+}
+
+impl SiteBlob for AnalyticsRules {
+    const KEY: &'static str = AnalyticsRules::SETTINGS_KEY;
 }
 
 impl SiteBlob for OwnerAlerts {

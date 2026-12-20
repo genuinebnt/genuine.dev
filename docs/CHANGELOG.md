@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Refresh lane F, part 8: leave out my own visits (board 27, M215; ADR-141)
+- Settings → Analytics and comments gains "Leave out my own visits": while a browser is signed in as the owner it sends no page-view beacon. Stored as `site_settings.analytics_rules`, public `GET /api/analytics-rules`, JWT `PUT /api/admin/analytics-rules`; the page now saves comments and this rule through one Save bar.
+
 ## 2026-12-20 — Editor side panels, part 2: Outline drag, Explorer cards, grouped Find, the AI proposal card, views change sides (board 30, M306, M307, M309, M315, M317)
 - Outline (M306): a heading row has a grip; dragging a heading (grip with a mouse, a 350 ms press on touch) moves its whole section, a drop line shows where, "↕ +N blocks" travels with it, Esc cancels. ⌥↑ / ⌥↓ move the section from the keyboard and a live line says where it went. A heading whose section has a rewrite waiting wears the ✦ ring. Non-heading blocks stay listed, indented, so nothing in the old outline is lost. Section maths is in `lib/editor/outline.ts` (`sectionAt`, `dropSlots`, `moveSection`, tested).
 - Explorer (M307): Pinned and Recent cards above the tree (a pin button on each row's hover, five recents, both kept per browser), the Draft / Scheduled / Live `StatusLabel`, the hover tip "N min read · edited X ago", and a row dragged onto the page inserts a link. Known difference: board 30 draws Draft in the accent colour and Scheduled in violet; the shared `StatusLabel` (the board's own "like everywhere else", M111) draws Draft quiet and Scheduled accent, and the shared component wins.

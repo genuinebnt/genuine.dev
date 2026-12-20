@@ -6,6 +6,8 @@ import SettingField from "../../../../components/admin/settings/SettingField";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
 import { Switch } from "../../../../components/admin/settings/controls";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
+import { DEFAULT_ANALYTICS_RULES, type AnalyticsRules } from "../../../../lib/analyticsRules";
+import { fetchAnalyticsRules, saveAnalyticsRules } from "../../../../lib/siteTheme";
 import { DEFAULT_SITE_PROFILE, fetchSiteProfile, saveSiteProfile, type SiteProfile } from "../../../../lib/siteProfile";
 
 /**
@@ -16,6 +18,8 @@ import { DEFAULT_SITE_PROFILE, fetchSiteProfile, saveSiteProfile, type SiteProfi
 export default function CommentsSettingsPage() {
   const [saved, setSaved] = useState<SiteProfile>(DEFAULT_SITE_PROFILE);
   const [profile, setProfile] = useState<SiteProfile>(DEFAULT_SITE_PROFILE);
+  const [savedRules, setSavedRules] = useState<AnalyticsRules>(DEFAULT_ANALYTICS_RULES);
+  const [rules, setRules] = useState<AnalyticsRules>(DEFAULT_ANALYTICS_RULES);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,12 +30,21 @@ export default function CommentsSettingsPage() {
     });
   }, []);
 
+  useEffect(() => {
+    void fetchAnalyticsRules().then((value) => {
+      setSavedRules(value);
+      setRules(value);
+    });
+  }, []);
+
   async function save() {
     setSaving(true);
     setError(null);
     try {
       await saveSiteProfile(profile);
       setSaved(profile);
+      await saveAnalyticsRules(rules);
+      setSavedRules(rules);
     } catch {
       setError("not saved");
     } finally {
@@ -40,11 +53,14 @@ export default function CommentsSettingsPage() {
   }
 
   useSettingsDraft({
-    changes: countChanges(saved, profile),
+    changes: countChanges(saved, profile) + countChanges(savedRules, rules),
     saving,
     error,
     onSave: save,
-    onDiscard: () => setProfile(saved),
+    onDiscard: () => {
+      setProfile(saved);
+      setRules(savedRules);
+    },
   });
 
   return (
@@ -72,6 +88,19 @@ export default function CommentsSettingsPage() {
         <h5 className="ly-pnh">
           <span>Analytics</span>
         </h5>
+        <SettingField
+          id="analytics-skip-owner"
+          label="Leave out my own visits"
+          help="While you are signed in on a browser, its page views are not counted. Other readers are counted as before."
+          changed={isChanged(savedRules, rules, "skip_owner_visits")}
+          onReset={() => setRules((current) => ({ ...current, skip_owner_visits: savedRules.skip_owner_visits }))}
+        >
+          <Switch
+            on={rules.skip_owner_visits}
+            label="Leave out my own visits"
+            onChange={(on) => setRules((current) => ({ ...current, skip_owner_visits: on }))}
+          />
+        </SettingField>
         <div className="ly-kv" style={{ fontSize: 12.5 }}>
           <div>
             <span>Tracker</span>
