@@ -27,6 +27,18 @@
       "bind": {
         "kind": "host"
       }
+    },
+    {
+      "name": "ideas.make_draft",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
     }
   ]
 }

@@ -15,8 +15,8 @@ use genuine_dev::infra::agent::admin_pack::{AdminDispatch, WriteVerb};
 use genuine_dev::infra::agent::journal;
 use genuine_dev::infra::agent::undo::{Undo, undo};
 use genuine_dev::infra::agent::{
-    docs_pack, glossary_pack, ideas_pack, notes_pack, redirects_pack, reviews_pack, series_pack,
-    social_pack, tags_pack,
+    docs_pack, drafts_pack, glossary_pack, ideas_pack, notes_pack, redirects_pack, reviews_pack,
+    series_pack, social_pack, tags_pack,
 };
 use genuine_dev::infra::repo::PgContentOrderingRepository;
 use genuine_dev::infra::restored::Restored;
@@ -1377,5 +1377,257 @@ async fn a_review_link_is_revoked_by_undo_opened_again_by_redo_and_its_token_is_
     assert_eq!(
         again.target_id, links[1].0,
         "the chain follows the new token"
+    );
+}
+
+const IDEA: &str = "0195f8a0-0000-7000-8000-0000000000aa";
+
+/// A small desk: documents, the ideas lane and series, answering the way the routes do.
+#[derive(Default)]
+struct Desk {
+    docs: Mutex<Vec<Value>>,
+    lane: Mutex<Vec<String>>,
+    promoted: Mutex<Vec<(String, String)>>,
+    series: Mutex<Vec<(String, Vec<String>)>>,
+}
+
+impl Desk {
+    fn new() -> Arc<Self> {
+        let desk = Self::default();
+        desk.docs.lock().expect("lock").push(json!({
+            "slug": "wal", "kind": "post", "title": "WAL", "summary": null, "status": "published",
+            "body_markdown": "The log comes first.", "cover_image": null, "metadata": {}
+        }));
+        desk.lane.lock().expect("lock").push(IDEA.to_owned());
+        Arc::new(desk)
+    }
+
+    fn slugs(&self) -> Vec<String> {
+        self.docs
+            .lock()
+            .expect("lock")
+            .iter()
+            .map(|d| d["slug"].as_str().unwrap_or("").to_owned())
+            .collect()
+    }
+
+    fn add(&self, slug: &str, title: &str, body: &str) {
+        self.docs.lock().expect("lock").push(json!({
+            "slug": slug, "kind": "post", "title": title, "summary": null, "status": "draft",
+            "body_markdown": body, "cover_image": null, "metadata": {}
+        }));
+    }
+}
+
+impl AdminDispatch for Desk {
+    fn get(&self, uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        Box::pin(async move {
+            Ok(match uri.as_str() {
+                "/api/admin/ideas" => (
+                    200,
+                    json!({ "ideas": self.lane.lock().expect("lock").iter().map(|id| json!({ "id": id, "title": "Lock-free queues" })).collect::<Vec<_>>() }),
+                ),
+                "/api/admin/series" => (
+                    200,
+                    Value::Array(
+                        self.series
+                            .lock()
+                            .expect("lock")
+                            .iter()
+                            .map(|(slug, parts)| json!({ "slug": slug, "parts": parts.iter().map(|p| json!({ "slug": p })).collect::<Vec<_>>() }))
+                            .collect(),
+                    ),
+                ),
+                "/api/admin/series/templates" => (200, json!([{ "key": "deep-dive" }])),
+                path => match path.strip_prefix("/api/admin/docs/") {
+                    Some(slug) => match self.docs.lock().expect("lock").iter().find(|d| d["slug"] == slug) {
+                        Some(doc) => (200, doc.clone()),
+                        None => (404, json!({})),
+                    },
+                    None => (404, json!({})),
+                },
+            })
+        })
+    }
+
+    fn write(
+        &self,
+        verb: WriteVerb,
+        uri: String,
+        request: Option<Value>,
+        _run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        Box::pin(async move {
+            let body = request.unwrap_or_default();
+            Ok(match (verb, uri.as_str()) {
+                (WriteVerb::Post, "/api/admin/docs") => {
+                    self.add(
+                        body["slug"].as_str().unwrap_or(""),
+                        body["title"].as_str().unwrap_or(""),
+                        body["body"].as_str().unwrap_or(""),
+                    );
+                    (200, json!({ "slug": body["slug"] }))
+                }
+                (WriteVerb::Post, "/api/admin/docs/wal/duplicate") => {
+                    self.add("wal-copy", "WAL", "The log comes first.");
+                    (200, json!({ "slug": "wal-copy" }))
+                }
+                (WriteVerb::Post, p) if p == format!("/api/admin/ideas/{IDEA}/draft") => {
+                    self.add("lock-free-queues", "Lock-free queues", "");
+                    self.lane.lock().expect("lock").clear();
+                    self.promoted
+                        .lock()
+                        .expect("lock")
+                        .push((IDEA.into(), "lock-free-queues".into()));
+                    (201, json!({ "slug": "lock-free-queues" }))
+                }
+                (WriteVerb::Post, p) if p == format!("/api/admin/ideas/{IDEA}/unpromote") => {
+                    let mut promoted = self.promoted.lock().expect("lock");
+                    if promoted
+                        .iter()
+                        .any(|(_, slug)| Some(slug.as_str()) == body["slug"].as_str())
+                    {
+                        promoted.clear();
+                        self.lane.lock().expect("lock").push(IDEA.into());
+                        (204, Value::Null)
+                    } else {
+                        (409, json!({ "error": "no longer points there" }))
+                    }
+                }
+                (WriteVerb::Post, "/api/admin/series/from-template") => {
+                    let slug = "inside-databases".to_owned();
+                    let parts = vec![
+                        "inside-databases-storage".to_owned(),
+                        "inside-databases-indexes".to_owned(),
+                    ];
+                    for part in &parts {
+                        self.add(part, part, "Outline");
+                    }
+                    self.series
+                        .lock()
+                        .expect("lock")
+                        .push((slug.clone(), parts.clone()));
+                    (
+                        201,
+                        json!({ "slug": slug, "parts": parts.iter().map(|p| json!({ "slug": p })).collect::<Vec<_>>() }),
+                    )
+                }
+                (WriteVerb::Delete, path) if path.starts_with("/api/admin/docs/") => {
+                    let slug = path.rsplit('/').next().unwrap_or("");
+                    self.docs
+                        .lock()
+                        .expect("lock")
+                        .retain(|d| d["slug"] != slug);
+                    (204, Value::Null)
+                }
+                (WriteVerb::Delete, path) if path.starts_with("/api/admin/series/") => {
+                    self.series.lock().expect("lock").clear();
+                    (204, Value::Null)
+                }
+                (_, other) => (404, json!({ "error": format!("no {other}") })),
+            })
+        })
+    }
+}
+
+#[tokio::test]
+async fn a_copy_an_idea_draft_and_a_template_series_are_removed_only_while_untouched_and_made_again_by_redo()
+ {
+    let (pool, _keep) = fresh_database().await;
+    let desk = Desk::new();
+    let run = Uuid::now_v7();
+    let tools = drafts_pack::tools(desk.clone(), pool.clone()).expect("tools");
+
+    assert!(
+        tools[1]
+            .preflight(&json!({ "id": "0195f8a0-0000-7000-8000-000000000000" }))
+            .await
+            .is_err(),
+        "an idea that is not on the lane"
+    );
+    assert!(
+        tools[2]
+            .preflight(&json!({ "template": "nope", "name": "Inside Databases" }))
+            .await
+            .is_err()
+    );
+
+    // A copy: removed by undo, made again by redo, and kept once the owner writes in it.
+    tools[0]
+        .call(ctx(run), json!({ "slug": "wal" }))
+        .await
+        .expect("copied");
+    let rows = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(inverse) = undo(&*desk, &pool, &rows[0]).await.expect("undo") else {
+        panic!("the copy goes");
+    };
+    assert!(!desk.slugs().contains(&"wal-copy".to_owned()));
+    let Undo::Done(again) = undo(&*desk, &pool, &inverse).await.expect("redo") else {
+        panic!("the copy is made again");
+    };
+    assert!(desk.slugs().contains(&"wal-copy".to_owned()));
+    for doc in desk.docs.lock().expect("lock").iter_mut() {
+        if doc["slug"] == "wal-copy" {
+            doc["body_markdown"] = json!("The owner wrote more.");
+        }
+    }
+    let Undo::Refused(reason) = undo(&*desk, &pool, &again).await.expect("undo") else {
+        panic!("a draft written in is kept");
+    };
+    assert!(reason.contains("written in"), "{reason}");
+    assert!(desk.slugs().contains(&"wal-copy".to_owned()));
+
+    // An idea's draft: undo removes the draft and the idea is back on the lane.
+    tools[1]
+        .call(ctx(run), json!({ "id": IDEA }))
+        .await
+        .expect("drafted");
+    assert!(desk.lane.lock().expect("lock").is_empty());
+    let rows = journal::for_run(&pool, run).await.expect("journal");
+    let row = rows
+        .iter()
+        .find(|row| row.tool == "ideas.make_draft")
+        .expect("row");
+    let Undo::Done(_) = undo(&*desk, &pool, row).await.expect("undo") else {
+        panic!("the draft goes and the idea returns");
+    };
+    assert_eq!(desk.lane.lock().expect("lock").as_slice(), [IDEA]);
+    assert!(!desk.slugs().contains(&"lock-free-queues".to_owned()));
+
+    // A template series: undo removes the drafts and the series, but not when it has another part now.
+    tools[2]
+        .call(
+            ctx(run),
+            json!({ "template": "deep-dive", "name": "Inside Databases" }),
+        )
+        .await
+        .expect("series");
+    assert_eq!(desk.series.lock().expect("lock")[0].1.len(), 2);
+    let rows = journal::for_run(&pool, run).await.expect("journal");
+    let row = rows
+        .iter()
+        .find(|row| row.tool == "series.from_template")
+        .expect("row");
+    desk.series.lock().expect("lock")[0].1.push("wal".into());
+    let Undo::Refused(_) = undo(&*desk, &pool, row).await.expect("undo") else {
+        panic!("a series with another part stays");
+    };
+    assert_eq!(
+        desk.slugs()
+            .iter()
+            .filter(|slug| slug.starts_with("inside-databases"))
+            .count(),
+        2,
+        "nothing was removed"
+    );
+    desk.series.lock().expect("lock")[0].1.pop();
+    let Undo::Done(_) = undo(&*desk, &pool, row).await.expect("undo") else {
+        panic!("an untouched template series goes");
+    };
+    assert!(desk.series.lock().expect("lock").is_empty());
+    assert!(
+        desk.slugs()
+            .iter()
+            .all(|slug| !slug.starts_with("inside-databases"))
     );
 }

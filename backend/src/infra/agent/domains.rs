@@ -27,8 +27,8 @@ use super::assistant::Audience;
 use super::dir_files::DirFiles;
 use super::router_port::{LateRouter, RouterPort};
 use super::{
-    docs_pack, glossary_pack, ideas_pack, notes_pack, redirects_pack, reviews_pack, series_pack,
-    social_pack, tags_pack,
+    docs_pack, drafts_pack, glossary_pack, ideas_pack, notes_pack, redirects_pack, reviews_pack,
+    series_pack, social_pack, tags_pack,
 };
 use super::{memory_pack, site_pack};
 use crate::error::AppError;
@@ -460,6 +460,8 @@ fn host_bindings(
         social_pack::tools(port.clone(), pool.clone())
             .map_err(|error| config_error("tools", error))?,
     );
+    let drafts = drafts_pack::tools(port.clone(), pool.clone())
+        .map_err(|error| config_error("tools", error))?;
     let reviews = reviews_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
     let ideas = ideas_pack::tools(port.clone(), pool.clone())
@@ -484,6 +486,7 @@ fn host_bindings(
         coded(tags, Tier::T1, &["admin"]),
         coded(series, Tier::T1, &["admin"]),
         coded(reviews, Tier::T1, &["admin"]),
+        coded(drafts, Tier::T1, &["admin"]),
     ]
     .into_iter()
     .flatten()
@@ -576,16 +579,19 @@ mod tests {
                 "admin.find",
                 "admin.read",
                 "docs.add_change_note",
+                "docs.duplicate",
                 "docs.replace_text",
                 "docs.set_social",
                 "glossary.add",
                 "glossary.update",
                 "ideas.add",
+                "ideas.make_draft",
                 "ideas.update",
                 "memory.remember",
                 "redirects.set",
                 "reviews.create_link",
                 "series.create",
+                "series.from_template",
                 "series.set_parts",
                 "series.update",
                 "site.list_recent",
@@ -607,7 +613,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 19);
+        assert_eq!(registered(&admin).len(), 22);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 

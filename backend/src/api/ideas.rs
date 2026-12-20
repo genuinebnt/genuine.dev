@@ -211,3 +211,27 @@ pub(crate) async fn free_slug(
         "too many documents already use that title".to_owned(),
     ))
 }
+
+#[derive(Deserialize)]
+pub struct UnpromoteIn {
+    /// The draft the idea became; the idea only goes back to the lane while it still points there.
+    slug: String,
+}
+
+/// Puts an idea back on the lane after the assistant's draft from it was taken back.
+pub async fn unpromote(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<UnpromoteIn>,
+) -> Result<StatusCode, ApiError> {
+    if !PgIdeaRepository::new(pool)
+        .clear_promoted(id, &input.slug)
+        .await?
+    {
+        return Err(ApiError::Conflict(
+            "the idea no longer points at that draft, so it was left as it is".to_owned(),
+        ));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}

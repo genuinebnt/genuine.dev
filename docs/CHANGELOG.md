@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: copy a document, draft from an idea, series from a template
+- Why: AGENT-PLAN §60 batch 2, the T1 writes that create drafts. Nothing is published.
+- `docs.duplicate`, `ideas.make_draft` and `series.from_template` (`infra/agent/drafts_pack.rs`), each behind the Allow card and journaled with what the draft held when made. Undo removes the drafts only while every one is exactly as made (a draft the owner wrote in is kept and nothing at all is removed), and a template series only while it holds exactly those drafts; undoing an idea's draft puts the idea back on the lane. Redo makes them again.
+- New owner route `POST /admin/ideas/{id}/unpromote` (409 unless the idea still points at that draft), classified as excluded in the admin-operations table (Undo calls it, a model never does).
+- One Postgres-backed test with in-memory routes covering all three, and a live run on Gemini for each (Allow, Undo, Redo).
+- Not built: a stored proposal inbox.
+
 ## 2026-12-20 — Assistant: change notes, social card, review links
 - Why: AGENT-PLAN §60 batch 2 (the rest of the T1 writes that edit one thing and can be taken back exactly).
 - `docs.add_change_note` (published posts only; undo removes it, redo adds it again under a new id), `docs.set_social` (layout, card title, quote; undo restores the card, or the default card when there was none, which readers cannot tell from none; a card changed since is left alone) and `reviews.create_link` (a private read or comment link to a draft; undo revokes it, redo opens a new one with the same access and expiry). The link's secret token is never handed to the model: the owner copies it from the editor's Review links list.

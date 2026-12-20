@@ -114,4 +114,17 @@ describe("changesOf", () => {
       "Opened a read link to wal for 1d",
     ]);
   });
+
+  it("describes the drafts a tool made", () => {
+    const base = row("a", null, "", "");
+    const made = (count: number, again = {}) => ({ drafts: { made: Array.from({ length: count }, (_, index) => ({ slug: `d${index}`, title: "t" })), again } });
+    const copy = { ...base, tool: "docs.duplicate", before: made(0), after: made(1, { from: "wal" }) };
+    const idea = { ...base, id: "b", tool: "ideas.make_draft", before: made(0), after: made(1) };
+    const template = { ...base, id: "c", tool: "series.from_template", target_id: "inside", before: made(0), after: made(3) };
+    expect(changesOf([copy, idea, template]).map((change) => change.label)).toEqual([
+      "Copied wal into the draft d0",
+      "Made the draft d0 from an idea",
+      "Started the series inside from a template (3 drafts)",
+    ]);
+  });
 });
