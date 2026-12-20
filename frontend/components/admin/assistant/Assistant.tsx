@@ -3,12 +3,14 @@
 import Link from "next/link";
 import AssistantChat from "./AssistantChat";
 import { useAssistantThread } from "./AssistantProvider";
+import { HeaderPlace } from "../../header/HeaderPlace";
 
 /** The Assistant page: the open conversation, full width, with its title bar and the history of the others. */
 export default function Assistant() {
   const { thread, historyOpen, setHistoryOpen, newChat, busy, turns } = useAssistantThread();
   return (
     <div className="ag-page">
+      <HeaderPlace here="Assistant" />
       <AssistantChat
         header={
           <div className="hd">

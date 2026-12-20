@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant pages: title and transcript width (mobile plan P0: M57, M58)
+- The Assistant, Inbox and Memory pages name themselves in the header (`HeaderPlace here="Assistant"`), so a phone no longer shows a blank title (M57).
+- The feeds page's `.fd` rule (max-width 760px) leaked into the assistant's `.ag-cb .fd` transcript and narrowed it to 560px at desktop width; it is now scoped to `section.fd`, so the board class names the parity harness keys on stay unchanged (M58).
+
 ## 2026-12-20 — Diff checkers for the refresh build
 - Tile parity checker (`frontend/parity/refresh`): compares a refresh board's tile with the app's version by pixels, item boxes, computed style and copy, and writes a board | app | diff image. Self-test runs in CI (`parity:tiles:selftest`).
 - Review detectors gain `overlap`, `hit-area-overlap`, `tight-padding` and `misaligned`, with fixtures and self-test cases, so overlaps, crowded padding and almost-aligned blocks are found by a run, not by eye.

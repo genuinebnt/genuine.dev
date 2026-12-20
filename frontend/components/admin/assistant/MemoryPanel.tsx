@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { addMemory, listMemories, MAX_MEMORY_CHARS, patchMemory, usage, type MemoryItem } from "../../../lib/agent/memory";
 import { Checkbox } from "../../ui/Checkbox";
 import { Typeahead } from "../../ui/Typeahead";
+import { HeaderPlace } from "../../header/HeaderPlace";
 
 /**
  * What the assistant has been asked to keep in mind (docs/AGENT-PLAN.md §5, §54): add a note by hand, edit, pin as "always",
@@ -65,6 +66,7 @@ export default function MemoryPanel() {
   const now = new Date();
   return (
     <div className="ag-page ag-mem">
+      <HeaderPlace here="Assistant" />
       <div className="mh">
         <div>
           <h2>Memory</h2>
