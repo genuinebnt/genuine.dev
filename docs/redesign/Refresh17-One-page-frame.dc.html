@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One page frame</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1580px;box-sizing:border-box">
+  <h1>17 · One page frame, three modes, all from Settings → Layout (R12–R14, M103–M106)</h1>
+  <p class="mx-note">Measured on the live site at 1512 px (your MacBook). Today every kind of page sizes itself differently and two of them ignore your settings. Proposed: one frame; each page picks Read, Panels or Plain; the widths come from Layout and nowhere else. Striped areas are space the page wastes today.</p>
+  <div class="mx3-fr fx t-dark" style="background:none">
+    <span></span><span class="h">Today at 1512</span><span class="h">Proposed at 1512</span>
+
+    <div class="m"><b>Read</b>Articles. Today a fixed 1360 frame with 236/268 rails, so the text stays 720 although Reading column is 880.</div>
+    <div><div class="mx3-scr"><div class="mx3-nav"></div><div class="mx3-gap" style="left:0;width:31px"></div><div class="mx3-gap" style="right:0;width:31px"></div>
+      <div class="mx3-row" style="left:31px;right:31px"><div class="mx3-blk r" style="width:97px">rail 236</div><div class="mx3-blk c" style="flex:1">text 720<br>(setting 880 ignored)</div><div class="mx3-blk r" style="width:110px">rail 268</div></div></div></div>
+    <div><div class="mx3-scr"><div class="mx3-nav"></div>
+      <div class="mx3-row" style="left:16px;right:16px"><div class="mx3-blk r" style="width:105px">left rail 260</div><div class="mx3-blk c" style="flex:1">text = Reading column 880</div><div class="mx3-blk r" style="width:118px">right rail 300</div></div></div><div class="mx3-cap">Frame = rails + Reading column + gaps, centred. If it doesn't fit, the right rail tucks into a button first, then the left.</div></div>
+
+    <div class="m"><b>Panels</b>Writing, Wiki, Series, Library, Discover, Graph. Today rails come from the sliders (360/320) but Graph uses its own clamp, and the middle takes the rest.</div>
+    <div><div class="mx3-scr"><div class="mx3-nav"></div>
+      <div class="mx3-row" style="left:16px;right:16px"><div class="mx3-blk r" style="width:148px">rail 360</div><div class="mx3-blk c" style="flex:1">middle 680</div><div class="mx3-blk r" style="width:131px">rail 320</div></div></div><div class="mx3-cap">Graph: its own clamp widths, cramped left column (R15).</div></div>
+    <div><div class="mx3-scr"><div class="mx3-nav"></div>
+      <div class="mx3-row" style="left:16px;right:16px"><div class="mx3-blk r" style="width:136px">rail (Discover's) 330</div><div class="mx3-blk c" style="flex:1">middle up to Index pages width</div><div class="mx3-blk r" style="width:124px">rail 300</div></div></div><div class="mx3-cap">One side-panel component for every page here, Discover's look (R16).</div></div>
+
+    <div class="m"><b>Plain</b>Home and other pages without panels. Today Home sits in its own 1180 box and ignores Index pages: full.</div>
+    <div><div class="mx3-scr"><div class="mx3-nav"></div><div class="mx3-gap" style="left:0;width:68px"></div><div class="mx3-gap" style="right:0;width:68px"></div>
+      <div class="mx3-row" style="left:68px;right:68px"><div class="mx3-blk c" style="flex:1">Home 1180 (.k-wrap)</div></div></div></div>
+    <div><div class="mx3-scr"><div class="mx3-nav"></div>
+      <div class="mx3-row" style="left:16px;right:16px"><div class="mx3-blk c" style="flex:1">Index pages width (full = edge to edge minus a 40 px gutter)</div></div></div><div class="mx3-cap">Wide screens get more columns, not wider lines (board 18).</div></div>
+  </div>
+  <div class="mx-lab" style="justify-items:start"><b>Settings → Appearance → Layout, with a live preview</b>
+    <div class="mx3-set fx t-dark">
+      <div class="f">
+        <div class="fl"><span>Reading column<em>880 px</em></span><div class="sl"><i style="width:62%"></i></div></div>
+        <div class="fl"><span>Index pages<em>Full</em></span><div class="seg"><span>1180</span><span>1440</span><span class="on">Full</span></div></div>
+        <div class="fl"><span>Left panel<em>330 px</em></span><div class="sl"><i style="width:45%"></i></div></div>
+        <div class="fl"><span>Right panel<em>300 px</em></span><div class="sl"><i style="width:40%"></i></div></div>
+        <div class="fl"><span>Panels on articles</span><div class="seg"><span class="on">Both</span><span>Left</span><span>Right</span><span>None</span></div></div>
+      </div>
+      <div class="pv">
+        <div>READ · ARTICLE<div class="mx3-mini"><i style="left:8px;width:46px;background:var(--raise)"></i><i style="left:60px;right:58px;background:var(--acc-bg);border:1px solid color-mix(in oklab,var(--acc) 50%,transparent)"></i><i style="right:8px;width:44px;background:var(--raise)"></i></div></div>
+        <div>PANELS · WRITING<div class="mx3-mini"><i style="left:8px;width:58px;background:var(--raise)"></i><i style="left:72px;right:62px;background:var(--acc-bg);border:1px solid color-mix(in oklab,var(--acc) 50%,transparent)"></i><i style="right:8px;width:48px;background:var(--raise)"></i></div></div>
+        <div>PLAIN · HOME<div class="mx3-mini"><i style="left:8px;right:8px;background:var(--acc-bg);border:1px solid color-mix(in oklab,var(--acc) 50%,transparent)"></i></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1580,"height":1459}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

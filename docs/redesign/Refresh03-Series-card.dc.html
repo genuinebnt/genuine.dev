@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Series card</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1196px;box-sizing:border-box">
+  <h1>3 · Series card: same idea, layout fixed (R4)</h1>
+  <p class="mx-note">Left is today. Right: the card's padding matches the other cards, no forced-height empty band, the stepper starts at the left edge like its labels, title and status share one line, each step is named inside its own box ("soon" sits with the step it belongs to), and one progress line replaces the two bars with wording that doesn't contradict "Ongoing".</p>
+  <div class="mx-rw">
+    <div class="mx-lab old"><b>Today</b><img src="refresh-img/04-home-series-cards-fix.png" style="width:390px;border-radius:24px;border:1px solid #20242c"></div>
+    <div class="mx-lab"><b>Proposed</b>
+      <div class="phone" style="height:620px"><div class="fx t-dark" style="height:100%;position:relative"><div class="ph-body" style="padding-top:20px">
+        <div class="mx-sc" style="--c:var(--vio)"><div class="top"><b>Caching algorithms in Rust</b><span class="mx-st">Ongoing</span></div><div class="steps"><span class="bx g">LRU</span><i>→</i><span class="bx d">ARC<small>soon</small></span><i>→</i><span class="bx d">LFU<small>soon</small></span><i>→</i><span class="bx d">CLOCK<small>soon</small></span><i>→</i><span class="bx d">W-TinyLFU<small>soon</small></span></div><p>Eviction policies built from the mechanics up, starting with an LRU on an arena.</p><div class="mx-pg"><div class="mx-l"><b>Caught up</b><span>1 of 1 published · 24 min</span></div><div class="segs" style="grid-template-columns:repeat(5,1fr)"><span class="y"></span><span class="p"></span><span class="p"></span><span class="p"></span><span class="p"></span></div></div></div>
+        <div class="mx-sc" style="--c:var(--grn)"><div class="top"><b>Crafting a parser in Rust</b><span class="mx-st">Complete</span></div><div class="steps"><span class="bx">lexer</span><i>→</i><span class="bx">descent</span><i>→</i><span class="bx">AST</span><i>→</i><span class="bx">Pratt</span><i>→</i><span class="bx">recovery</span><i>→</i><span class="bx">ambiguity</span><i>→</i><span class="bx">incremental</span><i>→</i><span class="bx">fuzzing</span></div><p>A hand-written parser, from tokens to error recovery and fuzzing.</p><div class="mx-pg"><div class="mx-l"><b style="color:var(--dim)">Not started</b><span>0 of 8 · 1 h 40 min</span></div><div class="segs" style="grid-template-columns:repeat(8,1fr)"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div></div>
+      </div></div></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1196,"height":1119}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

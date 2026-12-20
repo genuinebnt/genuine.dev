@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Editor side panel on phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1856px;box-sizing:border-box">
+  <h1>21 · The editor's side panel on phone (M110)</h1>
+  <p class="mx-note">Today at phone width the editor's side panel (AI, Checks, review chips, readers, metadata, link suggestions) is not shown at all, so none of it can be used on a phone. Proposed: a bar above the keyboard toolbar with AI, Checks and Details. Each opens the same panel, with the same tabs as desktop, as one sheet: half height so the text stays visible, drag up for full.</p>
+  <div class="mx-rw">
+    <div class="mx-lab old"><b>Today</b>
+      <div class="phone" style="height:700px"><div class="fx t-dark" style="height:100%;position:relative">
+        <div class="mx2-hdr"><span class="mx2-ib"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 3 5 8l5 5"/></svg></span><span class="t">Draft</span><span class="sp"></span><span style="font:500 11.5px var(--mono);color:var(--grn)">saved</span></div>
+        <div class="mx2-ed"><h2>Writing a lock-free queue</h2><p>A <code style="font:500 .84em var(--code)">Mutex</code> is fine until a thread holding the lock gets descheduled.</p><p>On x86-64 only 48 bits of a pointer are used. The rest are free, which is really useful here. That counter is the tag.</p><p>The queue itself is two atomics and a node type. Everything else is memory ordering.</p></div>
+      </div></div>
+      <span>No way to reach AI, Checks, readers or the metadata card.</span>
+    </div>
+    <div class="mx-lab"><b>Proposed · the bar</b>
+      <div class="phone" style="height:700px"><div class="fx t-dark" style="height:100%;position:relative">
+        <div class="mx2-hdr"><span class="mx2-ib"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 3 5 8l5 5"/></svg></span><span class="t">Draft</span><span class="sp"></span><span style="font:500 11.5px var(--mono);color:var(--grn)">saved</span></div>
+        <div class="mx2-ed"><h2>Writing a lock-free queue</h2><p>A <code style="font:500 .84em var(--code)">Mutex</code> is fine until a thread holding the lock gets descheduled.</p><p>On x86-64 only 48 bits of a pointer are used. The rest are free, which is <span class="mx5-mark">really useful</span> here. That counter is the tag.</p><p>The queue itself is two atomics and a node type. Everything else is memory ordering.</p></div>
+        <div class="mx5-eb"><span class="v">✦ AI</span><span>Checks <em>2</em></span><span>Details</span></div>
+      </div></div>
+      <span>Pinned above the keyboard toolbar; the Checks count matches the marks in the text.</span>
+    </div>
+    <div class="mx-lab"><b>Proposed · Checks, half height</b>
+      <div class="phone" style="height:700px"><div class="fx t-dark" style="height:100%;position:relative">
+        <div class="mx2-hdr"><span class="mx2-ib"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 3 5 8l5 5"/></svg></span><span class="t">Draft</span><span class="sp"></span></div>
+        <div class="mx2-ed"><p>On x86-64 only 48 bits of a pointer are used. The rest are free, which is <span class="mx5-mark">really useful</span> here. That counter is the tag.</p></div>
+        <div class="mx5-sh" style="height:430px"><div class="grab"></div>
+          <div class="mx5-tabs"><span>✦ AI</span><span class="on">Checks 2</span><span>Details</span></div>
+          <div class="mx5-ck" style="--c:var(--warn)"><div class="t"><i></i>Filler words<small>¶ 14</small></div><p>"really useful" says little. Say what the spare bits are for.</p><div class="a"><span>Show in text</span><span>Ignore</span></div></div>
+          <div class="mx5-ck" style="--c:var(--fnc)"><div class="t"><i></i>Link suggestion<small>¶ 16</small></div><p>Link "memory ordering" to the post <b style="color:var(--fg)">Memory ordering in practice</b>.</p><div class="a"><span class="go">Accept</span><span>Reject</span></div></div>
+        </div>
+      </div></div>
+      <span>Tapping a check scrolls the text to it above the sheet; rows and buttons 44 px.</span>
+    </div>
+    <div class="mx-lab"><b>Proposed · Details, full height</b>
+      <div class="phone" style="height:700px"><div class="fx t-dark" style="height:100%;position:relative">
+        <div class="mx5-sh" style="height:640px"><div class="grab"></div>
+          <div class="mx5-tabs"><span>✦ AI</span><span>Checks 2</span><span class="on">Details</span></div>
+          <div class="mx5-meta"><div>Slug<small>lock-free-queue</small></div><div>Topic<small>Rust</small></div><div>Series<small>Lock-free · part 1</small></div><div>Cover<small>auto</small></div><div>Summary<small>32 words</small></div></div>
+          <div class="mx2-row hd" style="margin:4px 12px 6px">Review</div>
+          <div class="mx5-ck" style="--c:var(--vio)"><div class="t"><i></i>2 readers asked<small>review chips</small></div><p>Two reviewers left 3 comments on the draft.</p><div class="a"><span>Open comments</span></div></div>
+          <div class="mx2-row hd" style="margin:4px 12px 6px">Readers</div>
+          <div class="mx5-meta"><div>Read to end<small>41%</small></div><div>Most re-read<small>¶ 14 Tagged pointers</small></div></div>
+        </div>
+      </div></div>
+      <span>One sheet, not two: Details replaces M11's separate sheet.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1856,"height":1040}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

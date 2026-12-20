@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>More motion and the motion system</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1660px;box-sizing:border-box">
+  <h1>25 · More motion and the motion system (M163–M174, M195–M204)</h1>
+  <p class="mx-note">Effects found walking the pages, then the rules every animation follows. Same tokens as board 22: 120 / 180 / 280 ms, springs for dragging, transform and opacity only, Reduce motion respected.</p>
+  <div class="mx6-g fx t-dark" style="background:none">
+    <div class="mx6-h">Effects<span>found walking the pages</span></div>
+    <div class="mx3-t"><span class="tag">M163 · page loading line</span><div class="mx3-st"><div style="position:absolute;left:0;right:0;top:0;height:26px;background:var(--panel);border-bottom:1px solid var(--line2)"></div><i class="q163"></i><div class="mx8-in" style="top:40px"><i class="mx8-ln" style="width:100%"></i><i class="mx8-ln" style="width:92%"></i><i class="mx8-ln" style="width:96%"></i><i class="mx8-ln" style="width:70%"></i></div></div><small>Only when a page takes over 300 ms. No spinner over the page.</small></div>
+    <div class="mx3-t"><span class="tag">M164 · images open from where they are</span><div class="mx3-st"><div class="mx8-in"><i class="mx8-ln" style="width:100%"></i><i class="mx8-ln" style="width:92%"></i><i class="mx8-ln" style="width:96%"></i><i class="mx8-ln" style="width:70%"></i><i class="mx8-ln" style="width:88%"></i></div><div class="q164s"></div><div class="q164"></div></div><small>Zooms from its own place; on phones drag down to close.</small></div>
+    <div class="mx3-t"><span class="tag">M165 · diagrams draw once</span><div class="mx3-st"><svg class="q165" width="270" height="110" fill="none" stroke="var(--acc)" stroke-width="1.6" style="position:absolute;left:12px;top:0"><rect x="4" y="38" width="60" height="34" rx="6"/><rect x="94" y="38" width="60" height="34" rx="6"/><rect x="184" y="38" width="60" height="34" rx="6"/><path d="M64 55h30M154 55h30"/><text x="20" y="59" stroke="none">head</text><text x="110" y="59" stroke="none">node</text><text x="202" y="59" stroke="none">tail</text></svg></div><small>Lines draw as it first scrolls in, labels after. Never text or code.</small></div>
+    <div class="mx3-t"><span class="tag">M166 · heading anchor</span><div class="mx3-st"><div class="q166"><i>#</i>The textbook shape</div></div><small>The # slides in on hover; copying shows the drawn check.</small></div>
+    <div class="mx3-t"><span class="tag">M167 · header border on scroll</span><div class="mx3-st"><div class="q167h"></div><div class="q167c"><i class="mx8-ln" style="width:100%"></i><i class="mx8-ln" style="width:92%"></i><i class="mx8-ln" style="width:96%"></i><i class="mx8-ln" style="width:70%"></i><i class="mx8-ln" style="width:88%"></i><i class="mx8-ln" style="width:64%"></i><i class="mx8-ln" style="width:100%"></i><i class="mx8-ln" style="width:92%"></i></div></div><small>The line appears only once content slides under the header.</small></div>
+    <div class="mx3-t"><span class="tag">M168 · graph node to post</span><div class="mx3-st"><div class="mx8-in" style="top:62px"><i class="mx8-ln" style="width:100%"></i><i class="mx8-ln" style="width:92%"></i><i class="mx8-ln" style="width:96%"></i></div><div class="q168"></div></div><small>The node grows into the post's header; Back shrinks it home.</small></div>
+    <div class="mx3-t"><span class="tag">M169 · drag to reorder</span><div class="mx3-st"><div class="q169"><div class="mx8-row d">Part 2 · Hazard pointers</div><div class="mx8-row n">Part 3 · Epochs</div><div class="mx8-row n">Part 4 · Arenas</div><i class="ln"></i></div></div><small>Lifts, a drop line shows where, the others make room.</small></div>
+    <div class="mx3-t"><span class="tag">M195 · code walkthrough</span><div class="mx3-st"><div class="q195"><div class="p"><b></b><span style="top:6px">1. Load the tail</span><span style="top:42px">2. Link the node</span><span style="top:78px">3. Swing the tail</span></div><div class="c"><b></b>let t = tail.load();<br>let next = t.next;<br>t.next.cas(null, n);<br>…<br>tail.cas(t, n);</div></div></div><small>Scrolling the steps lights the matching lines.</small></div>
+    <div class="mx3-t"><span class="tag">M196 · step-through diagram</span><div class="mx3-st"><div class="q196"><i>A</i><i>B</i><i>C</i></div><div class="q196p"></div><div class="q196b"><span class="mx8-btn" style="height:22px">← Back</span><span class="mx8-btn p" style="height:22px">Next →</span></div></div><small>Back and Next animate the diagram's states.</small></div>
+    <div class="mx3-t"><span class="tag">M197 · text size keeps your place</span><div class="mx3-st"><div class="q197"><i></i><i style="width:80%"></i><i></i><i></i><i class="m"></i><i class="m" style="width:70%"></i><i></i><i style="width:60%"></i></div><span class="q197a">▶</span></div><small>The paragraph you're on stays put while the text reflows.</small></div>
+    <div class="mx3-t"><span class="tag">M198 · save</span><div class="mx3-st"><div class="q198"></div><span class="mx8-meta" style="position:absolute;left:12px;bottom:10px">Saved 4 → 5</span></div><small>A ribbon drops in; the Saved count pops.</small></div>
+    <div class="mx3-t"><span class="tag">M199 · Ask chip from the selection</span><div class="mx3-st"><div class="mx8-in" style="top:34px;line-height:18px;color:var(--fg)">publish a hazard before you read the node</div><div class="q199s"></div><span class="q199"><span class="mx8-btn" style="background:var(--vio);border-color:var(--vio);color:var(--on-acc)">✦ Ask</span></span></div><small>It grows out of the end of the selection.</small></div>
+    <div class="mx3-t"><span class="tag">M200 · empty to first item</span><div class="mx3-st"><div class="q200e">No drafts yet</div><div class="q200r"><div class="mx8-row">Epochs, explained<span class="r mx8-k">Draft</span></div></div></div><small>The empty state shrinks away as the first row slides in.</small></div>
+    <div class="mx3-t"><span class="tag">M201 · legend hover</span><div class="mx3-st"><svg width="270" height="110" style="position:absolute;left:12px;top:0"><g stroke="var(--line)" fill="none"><path d="M60 30 130 55 210 30M130 55 90 90M130 55 200 88"/></g><circle cx="130" cy="55" r="8" fill="var(--acc)"/><circle cx="60" cy="30" r="5" fill="var(--acc)"/><g class="o"><circle cx="210" cy="30" r="5" fill="var(--grn)"/><circle cx="90" cy="90" r="5" fill="var(--vio)"/><circle cx="200" cy="88" r="5" fill="var(--bad)"/></g></svg><span class="mx8-chip on" style="position:absolute;right:8px;bottom:8px">● Rust</span></div><small>Pointing at a topic in the legend fades the others.</small></div>
+    <div class="mx3-t"><span class="tag">M202 · accent change ripples</span><div class="mx3-st"><div class="q202"><span class="mx8-btn p" style="justify-self:start">Publish</span><div style="height:4px;width:60%;background:var(--acc);border-radius:2px"></div></div><div class="q202 n"><span class="mx8-btn p" style="justify-self:start">Publish</span><div style="height:4px;width:60%;background:var(--acc);border-radius:2px"></div></div></div><small>In Settings, the new accent spreads across the preview.</small></div>
+    <div class="mx3-t"><span class="tag">M203 · finish ring becomes Back to top</span><div class="mx3-st"><div class="q203"><svg width="36" height="36" viewBox="0 0 34 34" fill="none" stroke-width="3"><circle cx="17" cy="17" r="14" stroke="var(--line2)"/><circle class="r" cx="17" cy="17" r="14"/></svg><span class="mx8-btn">↑ Back to top</span></div></div><small>At the end of a post the progress ring turns into the button.</small></div>
+    <div class="mx3-t"><span class="tag">M204 · contents sheet</span><div class="mx3-st"><div class="q204"><div class="mx8-row">The LRU in one paragraph</div><div class="mx8-row" style="animation-delay:.04s;border-color:var(--acc)">The textbook shape<span class="r mx8-k a">Here</span></div><div class="mx8-row" style="animation-delay:.08s">Tagged pointers</div></div></div><small>Rows stagger in; the section you're on is already marked.</small></div>
+    <div class="mx6-h">The motion system<span>rules every animation follows</span></div>
+    <div class="mx3-t"><span class="tag">M170 · interruptible</span><div class="mx3-st"><span class="q170t">tap ✕ halfway: it reverses from there</span><div class="q170"></div></div><small>Sheets, menus, pills and toasts turn back from where they are.</small></div>
+    <div class="mx3-t"><span class="tag">M171 · one moment at a time</span><div class="mx3-st"><div class="q171"><div class="mx8-row">M72 · finished<span class="r mx8-k g">Playing</span></div><div class="mx8-row">M114 · Home stats<span class="r mx8-k">Waiting</span></div><div class="mx8-row">M115 · glitch<span class="r mx8-k">Skipped</span></div></div></div><small>One moment plays; staggers stop after 8 items.</small></div>
+    <div class="mx3-t"><span class="tag">M172 · loops pause off screen</span><div class="mx3-st"><div class="q172"><i></i><div class="q172o">PAUSED · OFF SCREEN</div></div></div><small>Cover loops, graph pulse and jobs ring stop when hidden.</small></div>
+    <div class="mx3-t"><span class="tag">M173 · tested at 60 and 120 Hz</span><div class="mx3-st"><div class="q173"><span>60 Hz</span><div class="q173t" style="--s:12px"><i></i></div><span>120 Hz</span><div class="q173t" style="--s:6px"><i></i></div><span style="color:var(--grn)">same end, same 280 ms</span></div></div><small>Fixed clock in Playwright; plus Slow motion ×5 for review.</small></div>
+    <div class="mx3-t"><span class="tag">M174 · tokens in one place</span><div class="mx3-st"><div class="q174"><div>120 ms<i style="width:30%"></i></div><div>180 ms<i style="width:45%"></i></div><div>280 ms<i style="width:70%"></i></div><div>spring<i style="width:85%;background:var(--vio)"></i></div></div></div><small>CSS variables plus one TS export; raw ms values are counted.</small></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1660,"height":1415}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

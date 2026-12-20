@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Discover columns, desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1378px;box-sizing:border-box">
+  <h1>6 · Discover on desktop (R7): results get the room, panels match Graph</h1>
+  <p class="mx-note">Today at 1280 px: left panel 360, results 520, right panel 320. Proposed: the same column sizes as Graph (left 17% of the window, 244 to 290 px; right 20%, 270 to 340 px), so at 1280 the results column grows from 520 to 686 px and at 1440 from 680 to 827 px.</p>
+  <div class="desk" style="width:1280px"><div class="fx t-dark" style="padding:28px 20px 32px">
+    <div class="mx-lab" style="justify-items:start;margin-bottom:12px"><b>Today · 1280 px</b></div>
+    <div class="mx-3col" style="grid-template-columns:360px 520px 320px">
+      <div class="mx-pane"><b>Discover from</b><div class="mx-row"></div><div class="mx-row"></div><div class="mx-row"></div><div class="mx-row"></div></div>
+      <div style="display:grid;gap:12px"><div class="mx-q">why retry loops?</div><div class="mx-hit"><div><b>Writing a lock-free queue</b><p>…someone linked a node and has not moved tail yet, so we help and retry.</p></div><span class="sc">88%</span></div><div class="mx-hit"><div><b>Memory ordering in practice</b><p>A failed compare_exchange returns the current value, so the loop retries…</p></div><span class="sc">81%</span></div></div>
+      <div class="mx-pane"><b>Passage</b><div class="mx-row"></div><div class="mx-row"></div></div>
+    </div>
+  </div></div>
+  <div class="desk" style="width:1280px"><div class="fx t-dark" style="padding:28px 20px 32px">
+    <div class="mx-lab" style="justify-items:start;margin-bottom:12px"><b>Proposed · 1280 px (Graph's columns)</b></div>
+    <div class="mx-3col" style="grid-template-columns:244px 686px 270px">
+      <div class="mx-pane"><b>Discover from</b><div class="mx-row"></div><div class="mx-row"></div><div class="mx-row"></div><div class="mx-row"></div></div>
+      <div style="display:grid;gap:12px"><div class="mx-q">why retry loops?</div><div class="mx-hit"><div><b>Writing a lock-free queue</b><p>…someone linked a node and has not moved tail yet, so we help and retry.</p></div><span class="sc">88%</span></div><div class="mx-hit"><div><b>Memory ordering in practice</b><p>A failed compare_exchange returns the current value, so the loop retries…</p></div><span class="sc">81%</span></div></div>
+      <div class="mx-pane"><b>Passage</b><div class="mx-row"></div><div class="mx-row"></div></div>
+    </div>
+  </div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1378,"height":1543}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Assistant on phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1406px;box-sizing:border-box">
+  <h1>10 · The assistant on phone, without a floating window (M98–M101, A-5, A-6)</h1>
+  <p class="mx-note">No launcher floating over the page. The assistant opens from a ✦ button in the top bar (with a count when something needs you) or from an Ask chip on whatever you are looking at. It is a full-height sheet with a scrim: drag down or tap outside to close, the dock stays reachable underneath once closed, and the keyboard waits for your tap.</p>
+  <div class="mx-rw">
+    <div class="mx-lab old"><b>Today</b>
+      <div class="phone" style="height:700px"><div class="fx t-dark" style="height:100%;position:relative">
+        <div class="mx2-hdr"><span class="t">Library</span><span class="sp"></span><span class="mx2-ib">🔔</span></div>
+        <div class="ph-body" style="height:auto;padding-top:14px"><div class="lib-it"><b>Memory ordering in practice</b><span>DRAFT · checks ✓ · 2 h</span></div><div class="lib-it"><b>Reclaiming memory</b><span>SCHEDULED · Tue</span></div></div>
+        <div style="position:absolute;left:0;right:0;bottom:0;height:72%;border-top:1px solid var(--line);border-radius:18px 18px 0 0;background:var(--panel);display:grid;grid-template-rows:auto 1fr auto">
+          <div style="display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border-bottom:1px solid var(--line2);font:600 13px var(--sans);color:var(--fg)">⋮⋮ Assistant<span style="flex:1"></span><span style="color:var(--dim)">☰ ● ⤢ –</span></div>
+          <div style="padding:14px;font:400 13px/1.6 var(--sans);color:var(--mut)">Reads your published posts. It cannot change, publish or send anything.</div>
+          <div style="padding:12px;border-top:1px solid var(--line2)"><div class="mx2-in" style="height:44px;font-size:13.5px">Ask anything<span style="margin-left:auto;padding-right:8px;font:500 11px var(--mono)">⌘↵ send</span></div></div>
+        </div>
+      </div></div>
+      <span>72% panel over the dock, no scrim, ⋮⋮ grip that does nothing on touch, unclear ● and –, key hint on a phone.</span>
+    </div>
+    <div class="mx-lab"><b>Proposed · entry</b>
+      <div class="phone" style="height:700px"><div class="fx t-dark" style="height:100%;position:relative">
+        <div class="mx2-hdr"><span class="t">Library</span><span class="sp"></span><span class="mx2-ib v">✦<span class="mx2-badge">2</span></span><span class="mx2-ib">🔔</span></div>
+        <div class="ph-body" style="height:auto;padding-top:14px">
+          <div class="mx2-in" style="height:44px;font-size:15px">✦ Ask about your library…</div>
+          <div class="lib-it"><b>Memory ordering in practice</b><span>DRAFT · checks ✓ · 2 h</span></div>
+          <div class="lib-it"><b>Reclaiming memory</b><span>SCHEDULED · Tue</span></div>
+          <div class="lib-it" style="border-color:color-mix(in oklab,var(--vio) 40%,var(--line2))"><b>Writing a lock-free queue</b><span style="color:var(--vio)">✦ 2 suggestions waiting · links, summary</span></div>
+        </div>
+        <nav class="dock"><a class="on" style="--c:var(--acc)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2.5" width="12" height="4.5" rx="1"/><rect x="2" y="9" width="12" height="4.5" rx="1"/></svg><span class="lbl"><span><b>Library</b></span></span></a><a style="--c:var(--fnc)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 13V8M6.5 13V4M10 13V9M13.5 13V6"/></svg></a><a style="--c:var(--vio)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6"/></svg></a></nav>
+      </div></div>
+      <span>✦ in the top bar with a "needs you" count; an Ask bar on the page; suggestions show on the rows they are about.</span>
+    </div>
+    <div class="mx-lab"><b>Proposed · open</b>
+      <div class="phone" style="height:700px"><div class="fx t-dark" style="height:100%;position:relative">
+        <div class="mx2-hdr"><span class="t">Library</span></div>
+        <div class="mx2-scrim"></div>
+        <div class="mx2-sheet" style="top:48px;display:flex;flex-direction:column;gap:10px">
+          <div class="grab"></div>
+          <div style="display:flex;align-items:center;gap:8px"><b style="font:600 16px var(--sans);color:var(--fg)">Assistant</b><span style="flex:1"></span><span class="chip sm">History</span><span class="mx2-ib" style="width:32px;height:32px">×</span></div>
+          <div class="ctx" style="margin:0">Looking at<span class="chip">Library · 57 items ×</span></div>
+          <div class="msg me" style="font-size:14px">Which drafts are closest to done?</div>
+          <div class="msg ai" style="font-size:14px">Two are ready apart from checks:<br><b>Memory ordering</b> (1 broken link) and <b>Reclaiming memory</b> (no summary).</div>
+          <div class="mx2-diff" style="font-size:13.5px"><div class="h"><span>✦ Summary · Reclaiming memory</span><span>verified</span></div><div>Epoch-based reclamation without a GC, with the two bugs it hides.</div><div class="ai-acts"><button class="go" type="button" style="height:40px;padding:0 16px">Accept</button><button type="button" style="height:40px;padding:0 16px">Reject</button></div></div>
+          <div style="flex:1"></div>
+          <div class="mx2-in" style="height:48px;font-size:16px">Ask, or say what to change<span class="go">Send</span></div>
+        </div>
+      </div></div>
+      <span>Full-height sheet, scrim, × and drag to close, History as a chip, 16 px box, no key hints, 40 px actions.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1406,"height":1040}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

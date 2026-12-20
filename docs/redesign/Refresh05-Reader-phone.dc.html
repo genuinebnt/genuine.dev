@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reader on phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1388px;box-sizing:border-box">
+  <h1>5 · Reader on phone (R6, M23): calmer text, nothing floating over it</h1>
+  <p class="mx-note">Body text near-white at 18 px with 1.6 spacing (was grey, 17 px, 1.78). Long words hyphenate and code chips are slimmer, so the right edge is even. While you scroll down, the top bar and the contents button slide away and only the progress line stays; scroll up and the bar returns. Contents open from the bar's progress label, so nothing floats over the text. Code drops line numbers on phones (a toggle in the code header brings them back).</p>
+  <div class="mx-rw">
+    <div class="mx-lab old"><b>Today</b><img src="refresh-img/06-post-ragged-right.png" style="width:390px;border-radius:24px;border:1px solid #20242c"></div>
+    <div class="mx-lab"><b>Scrolling down</b>
+      <div class="phone"><div class="fx t-dark" style="height:100%;position:relative">
+        <span class="rd-only" style="width:31%"></span>
+        <div class="rd-body new" style="padding-top:22px">
+          <p><b>The borrow checker moved to runtime.</b> <code>RefCell</code> doesn't remove the aliasing rule, it defers it to a runtime check that panics instead of failing to compile. Detaching a node touches its <code>prev</code>, its <code>next</code>, and the node itself: three <code>borrow_mut()</code> calls alive simultaneously.</p>
+          <div class="rd-cb new"><div class="h"><b>lru.rs</b><span>rust</span><span class="sp"></span><button>1 2 3</button><button>Copy</button></div><pre><span class="kw">impl</span>&lt;K, V&gt; <span class="ty">Lru</span>&lt;K, V&gt;
+<span class="kw">where</span>
+    K: <span class="ty">Debug</span> + <span class="ty">Clone</span> + <span class="ty">Hash</span> + <span class="ty">Eq</span>,
+{
+    <span class="kw">pub fn</span> <span class="fn">new</span>(capacity: <span class="ty">usize</span>) -&gt; <span class="ty">Self</span> {
+        <span class="mac">assert!</span>(capacity &gt; <span class="num">0</span>);
+        <span class="com">// Reversed so `pop()` hands out</span>
+        <span class="com">// slot 0 first.</span></pre></div>
+          <p><b>The cycles leak.</b> <code>prev</code> and <code>next</code> are mutual strong references: A keeps B alive, B keeps A alive, the refcount never reaches zero, and the whole list leaks when the cache drops.</p>
+        </div>
+      </div></div>
+      <span>Only the 2 px progress line stays. Nothing covers the text.</span>
+    </div>
+    <div class="mx-lab"><b>Scrolled up · contents open</b>
+      <div class="phone"><div class="fx t-dark" style="height:100%;position:relative">
+        <div class="rd-bar"><span class="hd-ib">←</span><span class="toc">☰ <u>Why not Rc&lt;RefCell&gt;</u> · 3/8</span><span class="hd-ib">⇪</span><span class="rd-prog" style="width:31%"></span></div>
+        <div class="rd-body new">
+          <p><b>The borrow checker moved to runtime.</b> <code>RefCell</code> doesn't remove the aliasing rule, it defers it to a runtime check that panics instead of failing to compile.</p>
+          <p>Now consider a two-element list, where the node's <code>prev</code> and its <code>next</code> are <i>the same node</i>.</p>
+        </div>
+        <div class="dim-scrim"></div>
+        <div class="rd-sheet"><div class="grab"></div><div class="hd">Contents<span>18 min left</span></div><a class="read">The LRU in one paragraph</a><a class="read">The textbook shape</a><a class="on">Why not Rc&lt;RefCell&gt;</a><a>Arena indices instead</a><a>mem::replace and the Entry API</a><a>Benchmarks</a><div class="seg" style="width:100%;margin-top:10px"><button type="button">A−</button><button type="button" class="on">A</button><button type="button">A+</button><button type="button">Zen</button></div></div>
+      </div></div>
+      <span>The bar's label names the section you're in; tapping it opens the contents sheet (and text size).</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1388,"height":1184}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

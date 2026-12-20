@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Refresh boards 1 to 30 land in docs/redesign (planning only)
+- Redesign: boards `Refresh01` to `Refresh30` (phone and desktop upgrades, agentic cards, editor side panels, motion, settings and analytics), their plan `REFRESH-PLAN.md` and the build map `REFRESH.md` land in `docs/redesign/`. No app code changes; the build follows lane by lane.
+
 ## 2026-12-20 — Phone and reader fixes that need no board (mobile plan P0: M1-M7, M26-M36, M18a)
 - Reader: progress reads 0% until the article has a height and re-measures when it grows (`windowScrollProgress`, a ResizeObserver on `#reading-target`, `load`), so a page no longer opens on "100% · 0 min left". Phone body is 16px and the title 28/1.08 as the Mobile board draws them. The contents sheet moves focus to the section you are in, keeps it inside, and gives it back to the opener; A−/A/A+ carry `aria-pressed`; the bar's button is named "Contents, 36% read, 2 min left"; the renderer's empty heading links are no longer tab stops.
 - The header progress tip only shows inside an article, past 0%.
