@@ -282,7 +282,7 @@ mod tests {
         let mut archive = ZipArchive::new(Cursor::new(bytes)).unwrap();
 
         let first = archive.by_index(0).unwrap();
-        assert_eq!(first.name(), "mimetype");
+        assert_eq!(first.name().unwrap(), "mimetype");
         assert_eq!(first.compression(), CompressionMethod::Stored);
         drop(first);
 
