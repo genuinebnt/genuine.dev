@@ -7,7 +7,7 @@
 
 use std::sync::Arc;
 
-use agent_core::ToolCall;
+use agent_core::{Message, Part, ToolCall};
 use agent_ports::ToolOutput;
 use serde_json::Value;
 
@@ -31,10 +31,43 @@ pub enum Delivery {
     Withhold(String),
 }
 
+/// What a hook says about the conversation before it is sent to the model.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Prompt {
+    /// Send it as it is.
+    Send,
+    /// Send this in its place (a scrubbed copy). Only what goes to the provider changes; the run's own record does not.
+    Revise(Vec<Message>),
+    /// Do not call the model; the run ends as refused and the reason goes to the server log.
+    Refuse(String),
+}
+
+/// What a hook says about the model's answer, before it is recorded and acted on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Reply {
+    /// Keep it as it is.
+    Accept,
+    /// Record this text instead. Text already streamed to the client has been seen; this is what the log and the
+    /// following steps hold.
+    Revise(String),
+    /// Throw the answer and its tool calls away; the run ends as refused and the reason goes to the server log.
+    Reject(String),
+}
+
 /// One hook. Every method has a do-nothing default, so a hook implements only the points it cares about.
 pub trait Hook: Send + Sync {
     /// A short name for the trace.
     fn name(&self) -> &str;
+
+    /// Before the model is called, with the conversation it would be sent.
+    fn before_model(&self, _messages: &[Message]) -> Prompt {
+        Prompt::Send
+    }
+
+    /// After the model answered, with the text of the answer.
+    fn after_model(&self, _text: &str) -> Reply {
+        Reply::Accept
+    }
 
     /// Before a tool runs.
     fn before_tool(&self, _call: &ToolCall) -> Gate {
@@ -69,6 +102,47 @@ impl Hooks {
     /// Whether anything is registered.
     pub fn is_empty(&self) -> bool {
         self.hooks.is_empty()
+    }
+
+    /// Asks every hook about the conversation before the model is called. A refusal beats a revision; revisions apply in
+    /// registration order, each to what the one before left. `Ok(None)` means send it as it is.
+    pub fn before_model(&self, messages: &[Message]) -> Result<Option<Vec<Message>>, String> {
+        let mut refused: Vec<String> = Vec::new();
+        let mut revised: Option<Vec<Message>> = None;
+        for hook in &self.hooks {
+            let current = revised.as_deref().unwrap_or(messages);
+            match hook.before_model(current) {
+                Prompt::Send => {}
+                Prompt::Revise(messages) => revised = Some(messages),
+                Prompt::Refuse(reason) => refused.push(format!("{}: {reason}", hook.name())),
+            }
+        }
+        if refused.is_empty() {
+            Ok(revised)
+        } else {
+            refused.sort();
+            Err(refused.join("; "))
+        }
+    }
+
+    /// Asks every hook about the model's answer, on the same terms as [`Hooks::before_model`]. `Ok(None)` keeps the text.
+    pub fn after_model(&self, text: &str) -> Result<Option<String>, String> {
+        let mut rejected: Vec<String> = Vec::new();
+        let mut revised: Option<String> = None;
+        for hook in &self.hooks {
+            let current = revised.as_deref().unwrap_or(text);
+            match hook.after_model(current) {
+                Reply::Accept => {}
+                Reply::Revise(text) => revised = Some(text),
+                Reply::Reject(reason) => rejected.push(format!("{}: {reason}", hook.name())),
+            }
+        }
+        if rejected.is_empty() {
+            Ok(revised)
+        } else {
+            rejected.sort();
+            Err(rejected.join("; "))
+        }
     }
 
     /// Asks every hook before a tool runs. One block stops it, and when several block, every reason is kept, in the
@@ -146,6 +220,18 @@ impl Scrubber {
         }
     }
 
+    fn text_holds_secret(&self, text: &str) -> bool {
+        self.secrets
+            .iter()
+            .any(|secret| text.contains(secret.as_str()))
+    }
+
+    fn masked_text(&self, text: &str) -> String {
+        self.secrets.iter().fold(text.to_owned(), |text, secret| {
+            text.replace(secret.as_str(), MASK)
+        })
+    }
+
     /// A copy of `value` with every secret masked.
     fn masked(&self, value: &Value) -> Value {
         match value {
@@ -172,6 +258,57 @@ impl Scrubber {
 impl Hook for Scrubber {
     fn name(&self) -> &str {
         "scrub"
+    }
+
+    fn before_model(&self, messages: &[Message]) -> Prompt {
+        let holds = |part: &Part| match part {
+            Part::Text { text } => self.text_holds_secret(text),
+            Part::ToolResult { content, .. } => self.holds_secret(content),
+            Part::ToolCall { call } => self.holds_secret(&call.args),
+        };
+        if !messages.iter().flat_map(|m| &m.parts).any(holds) {
+            return Prompt::Send;
+        }
+        Prompt::Revise(
+            messages
+                .iter()
+                .map(|message| Message {
+                    role: message.role,
+                    parts: message
+                        .parts
+                        .iter()
+                        .map(|part| match part {
+                            Part::Text { text } => Part::Text {
+                                text: self.masked_text(text),
+                            },
+                            Part::ToolResult {
+                                call,
+                                content,
+                                is_error,
+                            } => Part::ToolResult {
+                                call: call.clone(),
+                                content: self.masked(content),
+                                is_error: *is_error,
+                            },
+                            Part::ToolCall { call } => Part::ToolCall {
+                                call: ToolCall {
+                                    args: self.masked(&call.args),
+                                    ..call.clone()
+                                },
+                            },
+                        })
+                        .collect(),
+                })
+                .collect(),
+        )
+    }
+
+    fn after_model(&self, text: &str) -> Reply {
+        if self.text_holds_secret(text) {
+            Reply::Revise(self.masked_text(text))
+        } else {
+            Reply::Accept
+        }
     }
 
     fn after_tool(&self, _call: &ToolCall, result: &Value) -> Delivery {
@@ -405,5 +542,59 @@ mod tests {
             "{deliveries:?}"
         );
         assert_eq!(deliveries[0], Err("w: no".into()));
+    }
+
+    use agent_core::Role;
+
+    fn said(text: &str) -> Vec<Message> {
+        vec![Message::text(Role::User, text)]
+    }
+
+    struct Refuses(&'static str);
+    impl Hook for Refuses {
+        fn name(&self) -> &str {
+            self.0
+        }
+        fn before_model(&self, _messages: &[Message]) -> Prompt {
+            Prompt::Refuse("no".into())
+        }
+        fn after_model(&self, _text: &str) -> Reply {
+            Reply::Reject("no".into())
+        }
+    }
+
+    #[test]
+    fn the_scrubber_masks_a_secret_the_owner_pasted_before_the_provider_sees_it() {
+        let hooks = Hooks::new().with(Arc::new(Scrubber::new([fake_key()])));
+
+        let sent = hooks
+            .before_model(&said(&format!("my key is {} ok", fake_key())))
+            .expect("not refused")
+            .expect("revised");
+
+        assert_eq!(sent, said("my key is [secret] ok"));
+        assert_eq!(hooks.before_model(&said("clean")), Ok(None));
+    }
+
+    #[test]
+    fn the_scrubber_masks_a_secret_in_the_answer_that_is_recorded() {
+        let hooks = Hooks::new().with(Arc::new(Scrubber::new([fake_key()])));
+
+        let kept = hooks.after_model(&format!("it is {}", fake_key()));
+
+        assert_eq!(kept, Ok(Some("it is [secret]".into())));
+        assert_eq!(hooks.after_model("fine"), Ok(None));
+    }
+
+    #[test]
+    fn a_refusal_of_the_model_call_beats_a_revision_whatever_the_order() {
+        let scrub = || -> Arc<dyn Hook> { Arc::new(Scrubber::new([fake_key()])) };
+        let secret = said(&fake_key());
+        let first = Hooks::new().with(scrub()).with(Arc::new(Refuses("r")));
+        let second = Hooks::new().with(Arc::new(Refuses("r"))).with(scrub());
+
+        assert_eq!(first.before_model(&secret), Err("r: no".into()));
+        assert_eq!(second.before_model(&secret), Err("r: no".into()));
+        assert_eq!(first.after_model("x"), Err("r: no".into()));
     }
 }

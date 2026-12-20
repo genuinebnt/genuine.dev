@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: hooks around the model call, run cassettes (C3, C5, C6)
+- Why: plan §62. A key pasted into a message went to the provider; there was no way to refuse a prompt or check an answer; a bad production run could not be reproduced without the provider.
+- `Hook::before_model` and `Hook::after_model` (`hooks.rs`), run by the driver around every model call; a refusal ends the run as `refused` with the reason in the log. The scrubber masks its secrets in the prompt and the answer too. Tests: a pasted key is masked in the request the model receives, a refusing hook means the model is never called, refusal beats revision in any order.
+- `agent_testkit::cassette::Cassette::from_log` builds a scripted model and replaying tools from a step log. Test: a run with a read and a refused call, replayed from its own log, ends in the same state with the same conversation.
+- C6 (MCP packs) was already delivered by `agent-connect` (ADR-121). C4, A5 and C1 are not built yet; ADR-123 says why and what they wait for.
+
 ## 2026-12-20 — Phone: long code lines no longer grow on iPhone (the 2026-11-02 fix never shipped)
 - **Root cause:** Next's default browserslist names desktop Safari but not iOS Safari, so Lightning CSS treated `-webkit-text-size-adjust` (read only by iOS) as unneeded and dropped it from the build, leaving `-moz-` and the unprefixed property. iOS kept autosizing every code line wider than its block (the long lines drew larger than the short ones). Confirmed on prod's stylesheet and by running the bundled Lightning CSS with and without `ios_saf`.
 - **Fix:** `browserslist` in `frontend/package.json` = Next's defaults plus `ios_saf 16.4`, so the build keeps the prefixes iOS needs.

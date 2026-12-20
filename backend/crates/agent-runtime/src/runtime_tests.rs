@@ -1809,3 +1809,144 @@ async fn a_tool_sees_what_the_run_may_still_use() {
     );
     assert_eq!(budget.tokens, limits.max_tokens - 120);
 }
+
+#[tokio::test]
+async fn a_secret_in_the_owners_message_never_reaches_the_provider() {
+    let hooks =
+        crate::hooks::Hooks::new().with(Arc::new(crate::hooks::Scrubber::new([fake_key()])));
+    let tools = tools(vec![read_tool("read_post", json!({}))]).with_hooks(hooks);
+    let config = config(&tools, Limits::default());
+    let runtime = runtime(
+        tools,
+        ScriptedModel::new([answer("done", vec![])]),
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let opening = vec![Message::text(
+        Role::User,
+        format!("use {} for it", fake_key()),
+    )];
+
+    runtime
+        .start(
+            run_id(),
+            opening,
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("runs");
+
+    let sent = serde_json::to_string(&runtime.model.requests()[0].messages).expect("json");
+    assert!(
+        sent.contains("use [secret] for it") && !sent.contains(&fake_key()),
+        "{sent}"
+    );
+}
+
+#[tokio::test]
+async fn a_hook_that_refuses_the_prompt_ends_the_run_without_calling_the_model() {
+    struct NoModel;
+    impl crate::hooks::Hook for NoModel {
+        fn name(&self) -> &str {
+            "no-model"
+        }
+        fn before_model(&self, _messages: &[Message]) -> crate::hooks::Prompt {
+            crate::hooks::Prompt::Refuse("not today".into())
+        }
+    }
+    let tools = tools(vec![read_tool("read_post", json!({}))])
+        .with_hooks(crate::hooks::Hooks::new().with(Arc::new(NoModel)));
+    let config = config(&tools, Limits::default());
+    let runtime = runtime(
+        tools,
+        ScriptedModel::new([answer("never asked", vec![])]),
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("runs");
+
+    assert!(runtime.model.requests().is_empty());
+    assert!(matches!(
+        finished.run.state,
+        RunState::Failed(Failure::Model {
+            class: ErrorClass::Refused
+        })
+    ));
+}
+
+#[tokio::test]
+async fn a_run_replayed_from_its_log_decides_the_same_things() {
+    // The original: a read, a refused call, then an answer.
+    let original_tools = tools(vec![
+        read_tool("read_post", json!({ "title": "WAL" })),
+        read_tool("forbidden", json!({})),
+    ]);
+    let config = config(&original_tools, Limits::default());
+    let store = Arc::new(InMemoryRunStore::new());
+    let original = runtime(
+        original_tools,
+        ScriptedModel::new([
+            answer(
+                "",
+                vec![
+                    call("c1", "read_post", json!({})),
+                    call("c2", "forbidden", json!({})),
+                ],
+            ),
+            answer("The post is WAL.", vec![]),
+        ]),
+        store.clone(),
+        ScriptedAdmission::default(),
+    );
+    let first = original
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("runs");
+
+    // The replay: nothing but the log.
+    let cassette =
+        agent_testkit::cassette::Cassette::from_log(&store.load(run_id()).await.expect("log"))
+            .expect("a log reads back");
+    let replay_tools = tools(vec![
+        cassette.tool(descriptor("read_post", EffectClass::Read, Site::Server)),
+        cassette.tool(descriptor("forbidden", EffectClass::Read, Site::Server)),
+    ]);
+    let replay = runtime(
+        replay_tools,
+        cassette.model(),
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let second = replay
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("replays");
+
+    assert_eq!(cassette.model_calls(), 2);
+    assert_eq!(second.run.state, first.run.state);
+    assert_eq!(second.messages, first.messages);
+}
