@@ -523,6 +523,23 @@ await step("assistant page: remove a change note, Allow, Undo, Redo", async () =
     await ownerCall("DELETE", `/api/admin/docs/${POST_SLUG}/changes/${made.id}`);
   }
 });
+await step("assistant page: a test mail with no sender set is refused before any card", async () => {
+  await owner.goto(`${BASE}/admin/assistant`);
+  await owner.locator("textarea").first().fill("Send me a test of the digest newsletter mail. Use newsletter.send_test.");
+  await owner.keyboard.press("Control+Enter");
+  await owner.waitForFunction(() => /MAIL_FROM|nowhere to go|not set/i.test(document.body.innerText), null, { timeout: 120_000 });
+  if (await owner.locator(".ag-prop").count()) throw new Error("the owner was asked about a mail that cannot be sent");
+});
+await step("assistant page: run the content backup, Allow, and no Undo is offered", async () => {
+  await owner.goto(`${BASE}/admin/assistant`);
+  await owner.locator("textarea").first().fill("Run the content backup now. Use backup.run.");
+  await owner.keyboard.press("Control+Enter");
+  await owner.locator(".ag-prop").first().waitFor({ timeout: 120_000 });
+  await owner.getByRole("button", { name: "Run the backup" }).click();
+  await owner.waitForFunction(() => !document.querySelector(".ag-prop"), null, { timeout: 120_000 });
+  await owner.waitForTimeout(1500);
+  if (await owner.locator(".ag-hs").getByRole("button", { name: "Undo" }).count()) throw new Error("a backup cannot be undone but Undo was offered");
+});
 await step("assistant page: close a review link, Allow, Undo, Redo", async () => {
   const made = await (await ownerCall("POST", `/api/admin/docs/${SLUG}/review-links`, { access: "read", expires: "1d" })).json();
   const state = async () => (((await ownerGet(`/api/admin/docs/${SLUG}/review-links`)) ?? []).find((one) => one.token === made.token) ?? {}).state;
