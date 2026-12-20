@@ -16,6 +16,11 @@ code changes both go here so the history is complete.
 - Not built: M308 (History named versions, ✦ assistant marks, the scrubber) needs the backend to keep a name and an author per revision; it waits for that.
 - Moved out of `LeftPanels.tsx`: `ExplorerPanel`, `FindPanel`, `OutlinePanel`, `panelTree`. The Find typeahead exemption moved with it.
 
+## 2026-12-20 — Board 28: the assistant on an item's own card (M277, M281, M282, lane E, ADR-141)
+- Backend: the hub's `LiveRun` carries the last tool call, so `jobs::target_of` can name the item a running job is about (docs → `document` slug, series → `series` slug, ideas → `idea` id); `GET /admin/agent/jobs` rows gain `target`. `journal::recently_edited` and `GET /admin/agent/edited` list items the assistant changed in the last 14 days with the changes that still stand (an undo cancels its change, a redo brings it back).
+- Frontend: `ItemAssist` (`components/admin/assistant`) draws the working strip with Stop, the "edited 2 h ago · 3 changes" badge that opens the old and new words with Undo, and a ✦ corner that asks one line about the item. It is on the Library table, board, phone rows, series header and the ideas lane, and nowhere while the assistant is off. `lib/agent/edited.ts` and `editedStore.ts` (polls every 30 s while a badge is on screen) feed it.
+- Tests: target mapping, the edited list through undo and redo, and `workOn` and `editedLine`.
+
 ## 2026-12-20 — Board 28: "Ask this post" card at the end of a post (M287, lane E)
 - `components/companion/AskPostCard.tsx`: a one-line question, two starters and the answer growing in the card, on the reading companion's engine (`/agent/guest/ask`), so its switch, allowance and section citations apply. Not drawn when the companion is off. Enter sends; a phone also shows an Ask button. Wired into `PostPage` at the end of a post (one line).
 - `AnswerView` moved out of `CompanionPanel` into its own file so the panel and the card share it.

@@ -6,6 +6,7 @@ import type { DocStatus } from "../../../lib/lifecycle";
 import { BOARD_COLUMNS, formatCount, slotLabel, topicOf, type LibraryRow } from "../../../lib/library";
 import { topicColor } from "../../../lib/topic";
 import SchedulePrompt from "./SchedulePrompt";
+import ItemAssist from "../assistant/ItemAssist";
 
 /** Cards a column shows before pointing at the list; a board of fifty live posts plans nothing. */
 const CARDS_PER_COLUMN = 8;
@@ -66,32 +67,34 @@ export default function LibraryKanban({
             {cards.slice(0, CARDS_PER_COLUMN).map((row) => {
               const topic = topicOf(row);
               return (
-                <Link
-                  key={row.slug}
-                  href={`/admin/edit/${row.slug}`}
-                  className={`lb-card${dragging === row.slug ? " lift" : ""}`}
-                  draggable
-                  onDragStart={(e) => {
-                    e.dataTransfer.effectAllowed = "move";
-                    setDragging(row.slug);
-                  }}
-                  onDragEnd={() => {
-                    setDragging(null);
-                    setOver(null);
-                  }}
-                >
-                  <b>{row.title}</b>
-                  <span className="m">
-                    {topic && (
-                      <span className="k-tp" style={{ "--c": topicColor(topic) } as CSSProperties}>
-                        {topic}
-                      </span>
-                    )}
-                    {row.status === "scheduled" && row.scheduled_at && <span>{slotLabel(row.scheduled_at, now)}</span>}
-                    {row.status === "published" && <span>{formatCount(row.views)} views</span>}
-                    {row.status === "draft" && <span>{row.reading_min} min</span>}
-                  </span>
-                </Link>
+                <div key={row.slug} className="lb-cardx ag-host">
+                  <Link
+                    href={`/admin/edit/${row.slug}`}
+                    className={`lb-card${dragging === row.slug ? " lift" : ""}`}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = "move";
+                      setDragging(row.slug);
+                    }}
+                    onDragEnd={() => {
+                      setDragging(null);
+                      setOver(null);
+                    }}
+                  >
+                    <b>{row.title}</b>
+                    <span className="m">
+                      {topic && (
+                        <span className="k-tp" style={{ "--c": topicColor(topic) } as CSSProperties}>
+                          {topic}
+                        </span>
+                      )}
+                      {row.status === "scheduled" && row.scheduled_at && <span>{slotLabel(row.scheduled_at, now)}</span>}
+                      {row.status === "published" && <span>{formatCount(row.views)} views</span>}
+                      {row.status === "draft" && <span>{row.reading_min} min</span>}
+                    </span>
+                  </Link>
+                  <ItemAssist item={{ kind: "document", id: row.slug }} title={row.title} />
+                </div>
               );
             })}
             {cards.length > CARDS_PER_COLUMN && (

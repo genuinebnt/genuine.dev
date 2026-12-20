@@ -1,5 +1,6 @@
 "use client";
 
+import ItemAssist from "../assistant/ItemAssist";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Fragment, useState, type DragEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
@@ -207,6 +208,9 @@ export default function SeriesCollection({
                   {open ? "close" : "edit"}
                 </button>
               </span>
+            </div>
+            <div className="lb-sga ag-host">
+              <ItemAssist item={{ kind: "series", id: record.slug }} title={record.name} />
             </div>
             {open && (
               <SeriesForm

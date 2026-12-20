@@ -52,6 +52,7 @@ const THREAD: &str = "/admin/agent/threads/{id}";
 const MEMORIES: &str = "/admin/agent/memories";
 const MEMORY: &str = "/admin/agent/memories/{id}";
 const JOURNAL: &str = "/admin/agent/journal";
+const EDITED: &str = "/admin/agent/edited";
 const JOURNAL_UNDO: &str = "/admin/agent/journal/{id}/undo";
 const INBOX: &str = "/admin/agent/inbox";
 const JOBS: &str = "/admin/agent/jobs";
@@ -71,6 +72,7 @@ pub fn routes() -> Router<AppState> {
         .route(MEMORIES, get(list_memories).post(add_memory))
         .route(MEMORY, axum::routing::patch(update_memory))
         .route(JOURNAL, get(list_journal))
+        .route(EDITED, get(edited))
         .route(JOURNAL_UNDO, post(undo_change))
         .route(INBOX, get(inbox))
         .route(JOBS, get(jobs))
@@ -482,6 +484,21 @@ pub async fn list_journal(
     ))
 }
 
+/// How far back "edited by the assistant" looks.
+const EDITED_DAYS: i32 = 14;
+
+/// The items the assistant changed lately and whose changes still stand, for the "edited by the assistant" mark on their cards.
+pub async fn edited(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<journal::Edited>>, ApiError> {
+    Ok(Json(
+        journal::recently_edited(&pool, EDITED_DAYS)
+            .await
+            .map_err(crate::error::AppError::from)?,
+    ))
+}
+
 /// Every change the assistant has asked the owner to allow that nobody has answered yet, across all runs.
 pub async fn inbox(
     user: AuthUser,
@@ -767,6 +784,7 @@ mod tests {
             (Method::GET, JOURNAL),
             (Method::GET, INBOX),
             (Method::GET, JOBS),
+            (Method::GET, EDITED),
         ];
         posts
             .into_iter()

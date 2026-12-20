@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use agent_core::{CONTRACT_VERSION, CallId, Config, Effect, Frame, Message, RunId, Site};
+use agent_core::{CONTRACT_VERSION, CallId, Config, Effect, Frame, Message, RunId, Site, ToolCall};
 use agent_ports::{Admission, ChunkSink, Clock, Inbound, Inbox, ModelPort, RunStore};
 use tokio::sync::{Notify, mpsc};
 
@@ -125,7 +125,7 @@ pub struct Said {
 }
 
 /// A live run as a list of runs shows it: enough to draw a row without reading every frame.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct LiveRun {
     /// The run.
     pub run: RunId,
@@ -137,6 +137,8 @@ pub struct LiveRun {
     pub paused: bool,
     /// The latest thing a running tool said, if any.
     pub said: Option<Said>,
+    /// The tool call it started last: what it is working on now.
+    pub latest_call: Option<ToolCall>,
 }
 
 /// The runs of one audience in this process.
@@ -226,12 +228,19 @@ impl Hub {
                         _ => None,
                     })
                     .unwrap_or(false);
+                let latest_call = feed.frames.iter().rev().find_map(|frame| match frame {
+                    Frame::Effect {
+                        effect: Effect::RunTool { call, .. },
+                    } => Some(call.clone()),
+                    _ => None,
+                });
                 LiveRun {
                     run: *run,
                     steps,
                     waiting: !feed.waiting.is_empty(),
                     paused,
                     said,
+                    latest_call,
                 }
             })
             .collect()

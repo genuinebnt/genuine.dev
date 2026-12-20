@@ -2836,5 +2836,6 @@ Owner: no floating chat window; the agent lives in the page's workflow (REFRESH-
 - [x] Board 28, M279 review deck and M280 flip for why: `ReviewDeck`, Inbox "Review one by one" (ADR-136)
 - [x] Board 28, M288 hand-off card: tray "Hand off", `?agent=<conversation>` deep link, `lib/qr.ts` (ADR-136)
 - [x] Board 28, M287 "Ask this post" card at the end of a post (guests' helper). "Ask this series" and Discover's "Make me a path" wait for a helper that answers about more than one post
-- [ ] Board 28, M277 working strip, M278 proposal card (Apply / Edit / Dismiss), M281 edited badge, M282 ask in a card, M283 live pinned cards, M284 ghost cards, M285 cost and time chip, M286 autonomy dial
+- [x] Board 28, M277 working strip, M281 edited badge, M282 ask in a card: a run names the item its latest call is about (`Running.target`), `GET /admin/agent/edited` lists items changed lately with their standing changes, `ItemAssist` on the Library table, board, phone rows, series and ideas (ADR-141)
+- [ ] Board 28, M278 proposal card (Apply / Edit / Dismiss), M283 live pinned cards, M284 ghost cards, M285 cost and time chip, M286 autonomy dial
 
