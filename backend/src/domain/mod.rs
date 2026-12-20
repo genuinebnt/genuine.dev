@@ -38,6 +38,7 @@ mod retirement;
 mod review;
 mod revision;
 pub mod search;
+pub mod search_settings;
 mod series;
 mod series_template;
 pub mod site_layout;

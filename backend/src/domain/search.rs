@@ -12,11 +12,33 @@ const MAX_TERMS: usize = 8;
 /// Only letters and digits pass through, so the result is valid tsquery syntax
 /// whatever the reader typed: no operators, quotes or parentheses get in.
 pub fn prefix_tsquery(typed: &str) -> Option<String> {
+    prefix_tsquery_with(typed, |_| Vec::new())
+}
+
+/// [`prefix_tsquery`] where `alternatives(word)` lists other words that count as `word`
+/// (the owner's synonyms): "pg" becomes `(pg:* | postgres:*)`. Alternatives are words of
+/// letters and digits, as the settings require, so the query stays valid tsquery syntax.
+pub fn prefix_tsquery_with(
+    typed: &str,
+    alternatives: impl Fn(&str) -> Vec<String>,
+) -> Option<String> {
     let terms: Vec<String> = typed
         .split(|c: char| !c.is_alphanumeric())
         .filter(|word| !word.is_empty())
         .take(MAX_TERMS)
-        .map(|word| format!("{}:*", word.to_lowercase()))
+        .map(|word| {
+            let word = word.to_lowercase();
+            let others: Vec<String> = alternatives(&word)
+                .into_iter()
+                .filter(|other| !other.is_empty() && other.chars().all(char::is_alphanumeric))
+                .map(|other| format!("{other}:*"))
+                .collect();
+            if others.is_empty() {
+                format!("{word}:*")
+            } else {
+                format!("({word}:* | {})", others.join(" | "))
+            }
+        })
         .collect();
     (!terms.is_empty()).then(|| terms.join(" & "))
 }
@@ -109,6 +131,24 @@ pub fn first_matching_line<'a>(code: &'a str, needle: &str) -> Option<(usize, &'
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_synonym_widens_only_the_word_it_belongs_to() {
+        let query = super::prefix_tsquery_with("pg index", |word| {
+            if word == "pg" {
+                vec!["postgres".to_owned()]
+            } else {
+                Vec::new()
+            }
+        });
+        assert_eq!(query.as_deref(), Some("(pg:* | postgres:*) & index:*"));
+    }
+
+    #[test]
+    fn a_synonym_that_is_not_a_plain_word_is_ignored_rather_than_reaching_tsquery() {
+        let query = super::prefix_tsquery_with("pg", |_| vec!["a' | b".to_owned()]);
+        assert_eq!(query.as_deref(), Some("pg:*"));
+    }
+
     use super::*;
 
     #[test]

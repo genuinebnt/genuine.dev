@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Refresh lane F, part 13: Search settings (board 27, M210; ADR-151)
+- Settings → Search: switch Posts, Wiki or TIL out of reader search and ⌘K, add synonyms ("pg" also finds "postgres"), and pin a published page to the top for an exact query. `GET/PUT /api/admin/search-settings`, tracked in Settings history, Reset panel. Pages are always searched.
+
 ## 2026-12-20 — Refresh lane F, part 12: Writing defaults (board 27, M213; ADR-150)
 - Settings → Writing defaults: the topic a new post starts in, a Markdown template for its body, and how long after the last keystroke an existing draft saves (2.5 / 5 / 10 s). Smart quotes and spellcheck language are listed as planned. `GET/PUT /api/admin/writing-defaults`, tracked in Settings history, with a Reset panel.
 - A multi-line settings field (`.set-area`) was drawn 30px tall because `.set-f .k-inp` out-ranked it; it now grows by its rows, on touch too.
