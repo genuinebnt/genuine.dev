@@ -1,5 +1,5 @@
 //! The site-setting tools (docs/AGENT-PLAN.md §60 batch 2, tier T2): `settings.set_theme`, `set_fonts`, `set_layout`,
-//! `set_navigation`, `set_profile`, `set_featured`, `set_topic` and `set_writing_goal`. Each setting is one stored value
+//! `set_navigation`, `set_profile`, `set_featured`, `set_topic`, `set_writing_goal` and `set_digest`. Each setting is one stored value
 //! the public pages render with, so they share one recipe: read the value as the site serves it, lay the requested fields
 //! over it, check the result the way the setting's own route does, and write it back whole. The owner's yes on the Allow
 //! card is the press. The journal keeps the whole value before and after, so Undo puts the whole value back, and refuses
@@ -23,8 +23,8 @@ use super::records::Request;
 use super::undo::Reversal;
 use super::writes::{asks_words, journal_change, send, within_daily_limit};
 use crate::domain::{
-    DomainError, FeaturedPosts, FontSettings, NavigationSettings, SiteLayout, SiteProfile,
-    SiteTheme, Topic, WritingGoal, validate_topics,
+    DigestSettings, DomainError, FeaturedPosts, FontSettings, NavigationSettings, SiteLayout,
+    SiteProfile, SiteTheme, Topic, WritingGoal, validate_topics,
 };
 
 /// The journal side every setting is kept under: `{"setting": <the whole value>}`.
@@ -69,8 +69,9 @@ pub const PROFILE: &str = "settings.set_profile";
 pub const FEATURED: &str = "settings.set_featured";
 pub const TOPIC: &str = "settings.set_topic";
 pub const WRITING_GOAL: &str = "settings.set_writing_goal";
+pub const DIGEST: &str = "settings.set_digest";
 
-static SETTINGS: [Setting; 8] = [
+static SETTINGS: [Setting; 9] = [
     Setting {
         tool: THEME,
         name: "theme",
@@ -246,6 +247,22 @@ static SETTINGS: [Setting; 8] = [
         },
         required: &["posts_per_month"],
         check: |value| checked::<WritingGoal>(value, WritingGoal::validate),
+    },
+    Setting {
+        tool: DIGEST,
+        name: "digest",
+        read_uri: "/api/admin/newsletter/digest",
+        write_uri: "/api/admin/newsletter/digest",
+        keyed_by: None,
+        description: "Proposes the newsletter digest: whether sign-up offers it in place of one email per post, and how often it is sent. Switching it on emails no one by itself; subscribers who choose it get the next one.",
+        properties: || {
+            json!({
+                "enabled": { "type": "boolean" },
+                "cadence": { "type": "string", "enum": ["weekly", "monthly"] }
+            })
+        },
+        required: &[],
+        check: |value| checked::<DigestSettings>(value, |_| Ok(())),
     },
 ];
 
@@ -549,6 +566,7 @@ mod tests {
             (&SETTINGS[4], json!(SiteProfile::default())),
             (&SETTINGS[5], json!(FeaturedPosts::default())),
             (&SETTINGS[7], json!(WritingGoal::default())),
+            (&SETTINGS[8], json!(DigestSettings::default())),
         ] {
             let canonical = (setting.check)(stored.clone()).expect(setting.name);
             assert_eq!(canonical, stored, "{} stores what it reads", setting.name);

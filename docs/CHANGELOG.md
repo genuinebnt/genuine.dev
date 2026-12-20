@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: the newsletter digest setting and the Library's saved views
+- Why: AGENT-PLAN §60 T2. `settings.set_digest` is a row in the settings table (`settings_pack.rs`, route `/admin/newsletter/digest`): switch the digest on or off and weekly or monthly; the read's extra figures (next send, counts) are dropped by the checked type, so Undo compares only the setting. Switching it on emails nobody by itself.
+- `library.save_view` (`infra/agent/views_pack.rs`, domain `library`): saves a named Library filter or replaces the one with that name (case ignored), checked like the route (name 24 characters, status, sort, 200-character search). A refused request or an identical view never reaches the card. Undo takes a new view away, or saves the replaced one again (so it becomes the newest, as every save does).
+- To find a view the Library hides (it lists the newest eight), `GET /admin/library/views?all=true` returns all; new owner route `POST /admin/library/views/remove` is Undo-only (classified EXCLUDED, the Library has no button for it). Admin roster is 47 tools, BUILT_IN is 17 contracts.
+- Frontend: Allow card words and What changed labels for both.
+- Tests: `tests/saved_views.rs` (hidden views listed, removal ignores case), `assistant_undo.rs` (refusals before the card, save, change, Undo both), the journal and Allow-card words in vitest.
+
 ## 2026-12-20 — Assistant: remove an unused file from the media library, with Undo (ADR-122)
 - Why: AGENT-PLAN §60 T3 (media delete). `media.delete` is an Allow card; Undo must bring the file back byte for byte, which a journal row cannot hold, so the file is shelved, not deleted.
 - `infra/storage.rs`: `LocalDiskStorage::shelve`, `unshelve` and `purge_shelves` move an upload and its resized copies to `.shelf/<name>/` inside the upload root. The uploads server refuses any dot folder (`reaches_hidden_folder`), so a shelved file is not served. The daily journal job purges shelves older than the keep time.

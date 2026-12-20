@@ -17,7 +17,7 @@ use genuine_dev::infra::agent::undo::{Undo, undo};
 use genuine_dev::infra::agent::{
     docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack, media_pack,
     moderation_pack, notes_pack, redirects_pack, removals_pack, reviews_pack, series_pack,
-    settings_pack, social_pack, tags_pack,
+    settings_pack, social_pack, tags_pack, views_pack,
 };
 use genuine_dev::infra::repo::PgContentOrderingRepository;
 use genuine_dev::infra::restored::Restored;
@@ -2779,4 +2779,94 @@ async fn a_file_nothing_uses_is_shelved_and_comes_back_on_undo_but_a_used_one_is
         panic!("removed again");
     };
     assert_eq!(files.items.lock().expect("lock").len(), 1);
+}
+
+/// The Library's saved views as the route keeps them.
+struct Views {
+    saved: Mutex<Vec<Value>>,
+}
+
+impl AdminDispatch for Views {
+    fn get(&self, uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let found = uri
+            .starts_with("/api/admin/library/views")
+            .then(|| self.saved.lock().expect("lock").clone());
+        Box::pin(
+            async move { Ok(found.map_or((404, Value::Null), |list| (200, Value::Array(list)))) },
+        )
+    }
+
+    fn write(
+        &self,
+        _verb: WriteVerb,
+        uri: String,
+        body: Option<Value>,
+        _run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let body = body.unwrap_or_default();
+        let name = body["name"].as_str().unwrap_or("").to_lowercase();
+        let mut saved = self.saved.lock().expect("lock");
+        saved.retain(|view| view["name"].as_str().unwrap_or("").to_lowercase() != name);
+        if !uri.ends_with("/remove") {
+            saved.push(body);
+        }
+        Box::pin(async { Ok((204, Value::Null)) })
+    }
+}
+
+#[tokio::test]
+async fn a_saved_view_is_made_changed_and_taken_back_by_name_in_any_case() {
+    let (pool, _keep) = fresh_database().await;
+    let views = Arc::new(Views {
+        saved: Mutex::new(Vec::new()),
+    });
+    let run = Uuid::now_v7();
+    let save = views_pack::tools(views.clone(), pool.clone())
+        .expect("tools")
+        .remove(0);
+    assert!(save.descriptor().requires_owner);
+    for refused in [
+        json!({ "name": "  " }),
+        json!({ "name": "x".repeat(25) }),
+        json!({ "name": "A", "status": "archived" }),
+        json!({ "name": "A", "sort": "random" }),
+    ] {
+        assert!(save.preflight(&refused).await.is_err(), "{refused}");
+    }
+
+    save.call(
+        ctx(run),
+        json!({ "name": "Stale drafts", "status": "draft" }),
+    )
+    .await
+    .expect("saved");
+    assert!(
+        save.preflight(&json!({ "name": "Stale drafts", "status": "draft" }))
+            .await
+            .is_err(),
+        "the same view again is refused before the card"
+    );
+    save.call(ctx(run), json!({ "name": "STALE drafts", "query": "wal" }))
+        .await
+        .expect("changed");
+    let now = views.saved.lock().expect("lock").clone();
+    assert_eq!(now.len(), 1, "the name is one view in any case");
+    assert_eq!(
+        (now[0]["status"].as_str(), now[0]["query"].as_str()),
+        (Some("draft"), Some("wal")),
+        "what was not sent stays as it was"
+    );
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(_) = undo(&*views, &pool, &entries[1])
+        .await
+        .expect("undo change")
+    else {
+        panic!("the earlier filter comes back");
+    };
+    assert_eq!(views.saved.lock().expect("lock")[0]["query"], "");
+    let Undo::Done(_) = undo(&*views, &pool, &entries[0]).await.expect("undo save") else {
+        panic!("the view is taken away");
+    };
+    assert!(views.saved.lock().expect("lock").is_empty());
 }

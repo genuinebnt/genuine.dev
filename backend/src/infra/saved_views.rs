@@ -25,8 +25,9 @@ impl PgSavedViewRepository {
         Self { pool }
     }
 
-    /// The owner's newest views, oldest first so a new one appears last.
-    pub async fn list(&self, user_id: Uuid) -> Result<Vec<StoredSavedView>, AppError> {
+    /// The owner's newest views, oldest first so a new one appears last. `all` also returns the older ones the Library
+    /// does not list, which the assistant needs to find a view by name.
+    pub async fn list(&self, user_id: Uuid, all: bool) -> Result<Vec<StoredSavedView>, AppError> {
         Ok(sqlx::query_as(
             "select name, status, query, sort from ( \
                 select name, status, query, sort, saved_at from library_saved_views \
@@ -34,9 +35,21 @@ impl PgSavedViewRepository {
              ) newest order by saved_at",
         )
         .bind(user_id)
-        .bind(VIEWS_LISTED)
+        .bind(if all { i64::MAX } else { VIEWS_LISTED })
         .fetch_all(&self.pool)
         .await?)
+    }
+
+    /// Removes a view by name (any case); whether there was one.
+    pub async fn remove(&self, user_id: Uuid, name: &str) -> Result<bool, AppError> {
+        let result = sqlx::query(
+            "delete from library_saved_views where user_id = $1 and lower(name) = lower($2)",
+        )
+        .bind(user_id)
+        .bind(name)
+        .execute(&self.pool)
+        .await?;
+        Ok(result.rows_affected() > 0)
     }
 
     /// Saves a view, replacing the one with the same name (any case) and making it the newest.

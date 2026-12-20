@@ -30,6 +30,8 @@ export type JournalSide = {
   note?: { name: string; body: string; approved: boolean } | null;
   comment?: { name: string; body: string; post_slug: string } | null;
   review_link?: { slug: string; access: string; state: string } | null;
+  /** A saved Library view (`null` before it was saved). */
+  view?: { name: string; status: string; query: string; sort: string } | null;
   /** An upload removed from the media library, as it was (`null` once it is gone). */
   media?: { url: string; original_name: string; mime: string; byte_size: number } | null;
 };
@@ -100,6 +102,11 @@ function termLabel(root: JournalEntry): string {
   return "Changed a glossary term";
 }
 
+function viewLabel(root: JournalEntry): string {
+  const now = root.after.view;
+  return `${root.before.view ? "Changed" : "Saved"} the view “${shorten(now?.name ?? root.target_id)}”`;
+}
+
 function redirectLabel(root: JournalEntry): string {
   const now = root.after.redirect;
   if (!now && root.before.redirect) return `Removed the redirect from ${shorten(root.before.redirect.from)}`;
@@ -166,6 +173,7 @@ const SETTING_WORDS: Record<string, string> = {
   featured: "the featured articles",
   topics: "a topic",
   writing_goal: "the writing goal",
+  digest: "the newsletter digest",
 };
 
 /** The fields a settings change touched, or the topic it added or changed. */
@@ -218,6 +226,7 @@ function moderationLabel(root: JournalEntry): string {
 }
 
 function labelFor(root: JournalEntry): string {
+  if (root.tool === "library.save_view") return viewLabel(root);
   if (root.tool === "media.delete") return `Removed the file “${shorten(root.before.media?.original_name ?? root.target_id)}”`;
   if (["guestbook.approve", "guestbook.delete", "comments.delete", "docs.remove_change_note", "reviews.revoke_link"].includes(root.tool)) return moderationLabel(root);
   if (root.tool === "docs.set_status" || root.tool === "docs.delete") return lifecycleLabel(root);

@@ -1,7 +1,7 @@
 //! The Library's saved views: named filters the owner re-applies. Admin-only.
 
 use axum::Json;
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
@@ -61,11 +61,21 @@ impl TryFrom<SavedViewBody> for StoredSavedView {
     }
 }
 
+#[derive(Deserialize)]
+pub struct ListQuery {
+    /// Also the views older than the ones the Library lists.
+    #[serde(default)]
+    all: bool,
+}
+
 pub async fn list(
     user: AuthUser,
     State(pool): State<PgPool>,
+    Query(query): Query<ListQuery>,
 ) -> Result<Json<Vec<SavedViewBody>>, ApiError> {
-    let views = PgSavedViewRepository::new(pool).list(user.user_id).await?;
+    let views = PgSavedViewRepository::new(pool)
+        .list(user.user_id, query.all)
+        .await?;
     Ok(Json(views.into_iter().map(SavedViewBody::from).collect()))
 }
 
@@ -79,6 +89,28 @@ pub async fn save(
         .save(user.user_id, &view)
         .await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+pub struct RemoveBody {
+    name: String,
+}
+
+/// `POST /api/admin/library/views/remove`: takes a saved view away by name. The Library has no button for it; Undo of an
+/// assistant save calls it.
+pub async fn remove(
+    user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(body): Json<RemoveBody>,
+) -> Result<StatusCode, ApiError> {
+    if PgSavedViewRepository::new(pool)
+        .remove(user.user_id, body.name.trim())
+        .await?
+    {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
 }
 
 #[cfg(test)]
