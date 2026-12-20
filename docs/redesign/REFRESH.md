@@ -3,7 +3,7 @@
 **Status:** boards approved by the owner on 2026-12-20 ("lets build and ensure 1-1 parity with mockup and no deviation"). The plan,
 with every idea, the owner's review log (R1 to R39) and the reasons, is [REFRESH-PLAN.md](REFRESH-PLAN.md). This file is the build map.
 
-Open `Refresh01-...` to `Refresh30-...` in a browser (they use `folio.css` and `refresh.css`, no server). The canvas copy is
+Open `Refresh01-...` to `Refresh31-...` in a browser (they use `folio.css` and `refresh.css`, no server). The canvas copy is
 <https://claude.ai/artifact/92VM7ao1FfRQuxPaijFcEH>.
 
 ## Rules for building from these boards
@@ -56,8 +56,9 @@ Open `Refresh01-...` to `Refresh30-...` in a browser (they use `folio.css` and `
 | 28 | Agentic cards | M276 to M288 | E |
 | 29 | Outside the box, configurability, Library area bar | M261 to M275, M289 to M298, M300 to M305, M319 | B (reader ones), A (Home builder, card style), F (settings), C (area bar) |
 | 30 | Editor side panels | M306 to M318 | D |
+| 31 | Areas never drawn: comments, TIL, guestbook, welcome email, 404, error, sign-in, status, Deploy/Backup/Security | M246 to M258 | F (after the owner's keep, change or drop) |
 
-Not drawn, built from the plan text: M246 to M258 (comments, TIL, guestbook, welcome email, 404, error, sign-in, status, Deploy/Backup/Security) lane F, with board first.
+Board 31 (2026-12-20) draws M246 to M258; lane F builds each tile after the owner answers keep, change or drop. Comments are switched off on master (native comments wait for Discussions), so M246 to M250 are built when they return.
 
 ## Lanes (each touches its own files, so they do not collide)
 
