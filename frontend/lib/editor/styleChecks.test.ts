@@ -36,6 +36,7 @@ describe("vague claims", () => {
     const [issue] = findStyleIssues("It is blazing.");
     expect(issue.needsModel).toBe(true);
     expect(issue.replacement).toBeUndefined();
+    expect(issue.sentence).toEqual({ from: 0, to: "It is blazing.".length });
   });
 });
 

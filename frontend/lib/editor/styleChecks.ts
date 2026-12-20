@@ -21,6 +21,8 @@ export interface StyleIssue {
   /** What to put in place of `from`–`to`; an empty string deletes the words. Absent when a model has to write the fix. */
   replacement?: string;
   needsModel: boolean;
+  /** The sentence a model fix would rewrite; present exactly when `needsModel` is. */
+  sentence?: { from: number; to: number };
 }
 
 export interface StyleOptions {
@@ -114,21 +116,21 @@ function vagueClaimIssues(sentences: Sentence[]): StyleIssue[] {
     const match = pattern.exec(sentence.text);
     if (!match) return [];
     const from = sentence.from + match.index;
-    return [{ kind: "vague-claim", from, to: from + match[0].length, message: `“${match[0]}” with no number: how fast, compared with what?`, needsModel: true }];
+    return [{ kind: "vague-claim", from, to: from + match[0].length, message: `“${match[0]}” with no number: how fast, compared with what?`, needsModel: true, sentence: { from: sentence.from, to: sentence.to } }];
   });
 }
 
 function longSentenceIssues(sentences: Sentence[]): StyleIssue[] {
   return sentences.flatMap((sentence): StyleIssue[] => {
     const count = words(sentence.text).length;
-    return count > LONG_SENTENCE_WORDS ? [{ kind: "long-sentence", from: sentence.from, to: sentence.to, message: `${count} words in one sentence; consider splitting it`, needsModel: true }] : [];
+    return count > LONG_SENTENCE_WORDS ? [{ kind: "long-sentence", from: sentence.from, to: sentence.to, message: `${count} words in one sentence; consider splitting it`, needsModel: true, sentence: { from: sentence.from, to: sentence.to } }] : [];
   });
 }
 
 function passiveChainIssues(sentences: Sentence[]): StyleIssue[] {
   return sentences.flatMap((sentence): StyleIssue[] => {
     const passives = [...sentence.text.matchAll(PASSIVE)];
-    return passives.length >= 2 ? [{ kind: "passive-chain", from: sentence.from, to: sentence.to, message: `${passives.length} passive verbs in one sentence; say who does what`, needsModel: true }] : [];
+    return passives.length >= 2 ? [{ kind: "passive-chain", from: sentence.from, to: sentence.to, message: `${passives.length} passive verbs in one sentence; say who does what`, needsModel: true, sentence: { from: sentence.from, to: sentence.to } }] : [];
   });
 }
 
@@ -143,7 +145,7 @@ function repeatedOpeningIssues(sentences: Sentence[]): StyleIssue[] {
     run = same ? run + 1 : 1;
     if (run >= 3) {
       const word = words(sentence.text)[0];
-      issues.push({ kind: "repeated-opening", from: sentence.from, to: sentence.from + word.length, message: `${run} sentences in a row start with “${word}”`, needsModel: true });
+      issues.push({ kind: "repeated-opening", from: sentence.from, to: sentence.from + word.length, message: `${run} sentences in a row start with “${word}”`, needsModel: true, sentence: { from: sentence.from, to: sentence.to } });
     }
   });
   return issues;

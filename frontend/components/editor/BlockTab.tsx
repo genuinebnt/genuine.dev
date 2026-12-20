@@ -9,6 +9,7 @@ import { selectedBlock } from "./extensions/blockFocus";
 import { isRunnableLanguage } from "../../lib/runCode";
 import { CODE_LANGUAGES, TONE_COLOURS } from "./nodeViews";
 import { CodebaseInspector } from "./codebase/CodebaseInspector";
+import { ConvertField } from "./ConvertField";
 import { draftAlt, setImageAlt } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
 import { Select } from "@/components/ui/Select";
@@ -179,6 +180,8 @@ export function BlockTab({ session }: { session: EditorSession }) {
           </div>
         </div>
       )}
+
+      {["bulletList", "orderedList", "directive", "rawBlock"].includes(node.type.name) && <ConvertField session={session} pos={pos} node={node} />}
 
       {node.type.name === "heading" && (
         <div className="k-fld">
