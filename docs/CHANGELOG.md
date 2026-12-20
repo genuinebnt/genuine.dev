@@ -9,6 +9,12 @@ code changes both go here so the history is complete.
 - New tools that run through the composer: Define this term, Transition, Complexity note, Explain the command, Explain the regular expression, TL;DR. Ids of the old `/ai` actions changed (`draft` is now `draft-section`, and so on); nothing else stored them.
 - Why: the same actions lived in three places and the assistant could reach none of them; adding a tool should be one entry.
 
+## 2026-12-20 — Assistant: hooks around the model call, run cassettes (C3, C5, C6)
+- Why: plan §62. A key pasted into a message went to the provider; there was no way to refuse a prompt or check an answer; a bad production run could not be reproduced without the provider.
+- `Hook::before_model` and `Hook::after_model` (`hooks.rs`), run by the driver around every model call; a refusal ends the run as `refused` with the reason in the log. The scrubber masks its secrets in the prompt and the answer too. Tests: a pasted key is masked in the request the model receives, a refusing hook means the model is never called, refusal beats revision in any order.
+- `agent_testkit::cassette::Cassette::from_log` builds a scripted model and replaying tools from a step log. Test: a run with a read and a refused call, replayed from its own log, ends in the same state with the same conversation.
+- C6 (MCP packs) was already delivered by `agent-connect` (ADR-121). C4, A5 and C1 are not built yet; ADR-123 says why and what they wait for.
+
 ## 2026-12-20 — Phone: long code lines no longer grow on iPhone (the 2026-11-02 fix never shipped)
 - **Root cause:** Next's default browserslist names desktop Safari but not iOS Safari, so Lightning CSS treated `-webkit-text-size-adjust` (read only by iOS) as unneeded and dropped it from the build, leaving `-moz-` and the unprefixed property. iOS kept autosizing every code line wider than its block (the long lines drew larger than the short ones). Confirmed on prod's stylesheet and by running the bundled Lightning CSS with and without `ios_saf`.
 - **Fix:** `browserslist` in `frontend/package.json` = Next's defaults plus `ios_saf 16.4`, so the build keeps the prefixes iOS needs.
@@ -186,6 +192,7 @@ code changes both go here so the history is complete.
 ## 2026-12-19 — AI: long posts and free-key rate limits
 - Fix: editor field tasks (titles, summary, tags, tighten, continue) refused any draft over 20,000 characters with a 400, and a 24-minute read is over 30,000. The draft sent as background is now cut to the window (`fit_context`) instead of refused. Checked live with a 47,000-character draft.
 - Rate limits (the owner's Gemini key is a free one): a model call that fails before it has said anything with a 429 or a provider hiccup is waited out and tried again, twice in an agent run (`MODEL_RETRIES`, waits what the provider asked for, at most 20 s, Stop still works while waiting) and once in the single-shot AI calls (at most 15 s). Tests `a_rate_limit_before_any_text_is_waited_out_and_tried_again` and `a_rate_limit_that_does_not_clear_ends_the_run_after_two_retries`.
+
 ## 2026-12-19 — Agent: connector and MCP clients (ADR-121)
 - New crate `agent-connect` (layer `connector-adapter` in `scripts/check-agent-crates.py`): web API client and MCP client over streamable HTTP behind the contract's `Dispatch`. https only, no redirects, `allow_paths`, secret in one header, time and size caps, concurrency and per-minute limits, pinned MCP schemas checked against the server at connect. 12 tests against real local servers.
 - `Target::Connector`/`Target::Mcp` carry the domain. genuine.dev: `AGENT_ALLOWED_ORIGINS`, `AGENT_SECRET_<NAME>` (owner only); the owner's audience may use connectors (`max_effect` external).
@@ -204,6 +211,7 @@ code changes both go here so the history is complete.
 - Compose, suggest and chat wait at most 85 s (`within_budget`) and then answer with "The AI did not finish within 85 seconds…" instead of the gateway's silent 100 s timeout, which the editor could only show as "took too long". Usage labels are trimmed to 80 characters.
 - Runs survive a restart (AGENT-PLAN §62 B3, A2, A3): migration 0084 adds `audience`, `owner_id`, `state`, `ended_at`, `resumes` to `agent_runs`; on boot the owner's unfinished runs are resumed (at most twice, claimed with a compare-and-set so two servers cannot both take one); on SIGTERM the server stops new runs and waits up to 20 s for live ones. A turn is no longer closed by a dropped watcher, so a restart leaves it running. Verified live with `kill -9` mid-run.
 - New standing checklist `docs/AI-LIVE-FLOWS.md` and the script `frontend/parity/live/ai-flows.mjs` (every editor AI action, assistant page, floating panel and guest helper through the real UI against a real provider).
+
 ## 2026-12-19 — Agent: cached reads, set in the contract (ADR-119)
 - `tools[].cache` (format 1.2): `ttl_seconds`, `scope` (`audience` or `run`), `max_entries`. Per-audience caches inside each tool instance, reads only, errors never kept, `Domain::cache_stats`, `HostBindings.clock`. Eight new tests (76 in all) and bench `one_cached_call`.
 - genuine.dev: `site.list_recent` caches 30 s and `site.search` 60 s; the guests' roster is built once at boot (`AgentDomains::built_in(&pool)`) so visitors share the caches. The notes example now caches `notes.search`.
@@ -430,6 +438,7 @@ code changes both go here so the history is complete.
 - **`docs/AGENT-CONTRACTS.md`:** crates mapped to clean architecture and DDD, the contract and versioning rules, and what a host registers (tools, roles and RBAC, agents, packs, skills, prompts, instructions, MCP servers) with built and planned status.
 - **Plan §57:** profiling and benchmark method (instruction-count gates, allocation-count tests, flamegraph and tracing recipes, techniques allowed and not, what is measured per phase); §36 registration seam; §39 verdicts on WAL, LSM trees and Bloom filters. Checklist items ticked only where verified.
 - Built on branch `claude/project-thread-8641av` in a worktree; merged to master only when the whole build works (owner, 2026-12-18).
+
 ## 2026-12-18 — Code projects: import from a public GitHub address
 - The import dialog has the board's "Or from a public GitHub repository" field. `POST /api/admin/import/github-zip {address}` (owner only) parses `github.com/owner/repo[/tree/<ref>/<folder>]` once in `domain::repo_address` (GitHub name rules per part, no `..`, only github.com), downloads the archive in `infra::github_zip` (redirects only to codeload.github.com, no token ever sent, 25 MB and 60 s caps, 403/429 and 404 answered in words) and returns the zip with the repository name and folder in headers.
 - The browser reads that zip exactly like a picked one (`lib/codeProject/importRepo.ts`: top folder dropped, only the named folder kept), so the filters, review step and limits are the same. Tests: address parsing (accepted and refused forms), archive address, `keepFolder` and a zip built like GitHub's. Not run against GitHub from the sandbox (its proxy blocks codeload.github.com).
@@ -493,6 +502,7 @@ code changes both go here so the history is complete.
 - **`render::project`** (`parse_project`, `write_project`): a `:::codebase` block as plain data and back to Markdown. Writing picks a fence longer than any backticks in the code, escapes step lines that look like directive fences, and keeps fence attributes the model has no field for. Reading reports what it could not keep (no `filename=`, bad path, text between files, unquoted attributes), so the editor offers the form only for blocks it can write back unchanged. Tests include a property test that `write` then `parse` is the identity for generated projects.
 - **WASM**: `codebase_parse` and `codebase_write` added to the module's ABI; `renderWasm.ts` exposes `parseCodebase` and `writeCodebase`; `lib/codeProject/codec.ts` maps the wire shape to the model (steps get ids by position).
 - **Decision (ADR-111 addendum)**: the block stays a directive atom in the editor instead of new ProseMirror nodes, so the editor wire format and codec benchmark do not change; `directive::Block` gained `loose_text` for the loss check.
+
 ## 2026-12-17 — Screenshot sweep: layout and code fixes
 Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in both themes and checked for console errors, failed requests and sideways overflow.
 - **A fence inside `:::details`, `:::callout`, `:::aside` or `:::quote` is now drawn as the code block** (filename, copy button, line numbers, scroll, run button). The body went through plain `markdown_to_html`, so it was a bare `<pre>` that ran past the card and was cut off at the screen edge. Bodies are parsed with the same directive parser as the page, so nested lines, run numbers and diagnostics stay the author's lines. `RENDERER_VERSION` 9 re-renders stored posts.
@@ -583,6 +593,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - **Tooltips and names:** hovering or focusing a tab says what the count means ("Articles · 9 of 25 read", "Series · 1 of 3 finished"), and that sentence is its accessible name. The names follow the labels set in Settings → Navigation.
 - **Phone dock:** icons only, and the current area opens to its name and count (no scrolling row, no scrollbar). The admin dock uses the same icons instead of text glyphs.
 - Boards changed: `Header`, `Mobile`, `Mobile2`, and `folio.css` (`.hd-areas`, `.hd-ag`, `.hd-thumb`, `.hd-aicon`, `.hd-ring`, `.dock`). Parity baseline updated for the tab ring (the board sample data has reading progress; an empty local database does not).
+
 ## 2026-12-13 — Reading panel fixed; the reading pill moves anywhere
 - **Aa panel no longer overflows**: the panel's single grid column grew to the Ambient caption's width, so Width, Font, Lines and Notes ran past the right edge. One `minmax(0, 1fr)` column, a truncating caption ("dim the page") and a viewport-capped, scrollable panel fix it at every width.
 - **Size is a drawn slider** (`components/ui/Slider.tsx`, `.k-rng`): visible track, fill and thumb, drag, tap, arrow, Page and Home/End keys; the native range input (no track in some browsers) is gone, and the Appearance width sliders use it too.
@@ -632,6 +643,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - **Actions are a typed command set** on a pure project model (files, project, steps, view), so the explorer, keyboard, context menu and any future agent tools share one set of rules and one undo history.
 - **File explorer and VS Code import** added to the proposal (Project panel in the editor's left panel with context menu, drag and Move to…, undoable delete; a review-first dialog that reads a folder, .zip or .code-workspace in the browser and says what it left out).
 - Registered on the Index and canvas; `dc-files.js` rebuilt.
+
 ## 2026-12-13 — Agent use cases mapped to tools, tiers and phases
 - **`docs/AGENT-USE-CASES.md`**: the owner's 20 writing requests (titles, grammar, structure, references, SVG and Mermaid, review, rewrite, delete, schedule, memory, history, undo, blocks, links, run programs, code and tests, benchmarks) mapped to tools, tier and phase, with the gaps named: no live web before P5, drafts are not runnable today, sandbox benchmarks are indicative only.
 
@@ -736,6 +748,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 
 ---
 ---
+
 ## 2026-11-02 (parity: every ReaderPlus state reached)
 - Demo seed: `reading-a-queue-diagram` (two pictures, for the image viewer), `demo:change-diff` (a change note whose two kept versions differ — the earlier note swapped text the post never held, so "Show changes" drew nothing), and `forty-five-edited-paragraphs` (more changed paragraphs than the view shows, one added paragraph).
 - Parity harness: fake speech voice (headless Chromium has none, so Listen's highlight never showed), text-exact selection, `top`/`viewport`/`clickSelector`/`waitFor` steps, a glossary term and read history for the unseen-change banner; `PARITY_VERBOSE=1` prints why a step failed and screenshots it.
@@ -748,6 +761,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - Checked with the contact sheet: no static covers, no drawing spilling out of the frame, in dark and light themes, at phone width and at hero size; frame-rate numbers are in `docs/COVER-CONTACT-SHEET.md`.
 
 ---
+
 ## 2026-11-02 — Writing flow: reader preview, publish checks, share step (ADR-107)
 - **Preview is the site's post page** in a frame (`/draft-preview`, `PreviewPane`), live from the draft, at Phone 390, Tablet 820 or Desktop 1180 and in dark or light; both choices are remembered. Replaces the old title-and-body preview, which could not show breakpoints, rails, cover or series.
 - **Publish dialog rebuilt as checks, then share** (board `WritingFlow`): Must fix / Worth a look / Notes / Looks good, a search snippet and share-card preview, and a button on each row that closes the dialog and jumps to the field or block. Only an empty title, empty body or taken slug blocks; missing alt text and dead links are advice (alt text was an error before). New checks: empty body, no cover picture, no tags. A wikilink with no page is no longer reported twice.
@@ -764,6 +778,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - Tests: Postgres integration tests for a faithful backup, a missing image, a document missing from the backup, and the claim/report cycle (`tests/restore_drill.rs`); verdict rules, monthly slot and check wording as unit tests; the scripts were run end to end against a real API and Postgres.
 
 ---
+
 ## 2026-11-02 — Search: typo tolerance, marks in the opened post, More like this (ADR-105)
 - `/api/search` falls back to trigram close matches when nothing matches exactly (`close_matches` flag; the palette says "No exact match … Showing close ones"). Why: a mistyped word returned nothing.
 - Opening a search result carries the typed words (`?hl=`); the post marks every match, scrolls to the first, and a find pill steps next/previous (Enter, Esc clears). Smooth scroll is off under reduced motion.
@@ -774,6 +789,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - Editor "AI request failed" now shows the server's own reason (feature switched off, monthly cap spent, provider error) instead of always blaming the API key; gateway timeouts and network drops get their own copy. Why: with a working key, a 403 from the Rewrite/Continue switch or the cap read as a key problem.
 
 ---
+
 ## 2026-11-02 (parity: more reader states reached)
 - Floating surfaces (`.ed-pop`, so the selection toolbar, note and popovers) now use the board's glass: 82% panel mix, blur, 80% border.
 - Rename: `.rdl-say` → `.ls-say`; the "updated since you read it" banner is `.callout.info` as on the board; `.diff .dh` 10.5px, `.diff` margin as drawn.
@@ -784,6 +800,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - **Backup to a private GitHub repository** (Settings → Backup, board `Backup`): "Back up now" and a daily or weekly schedule export all writing as Markdown with front matter plus JSON collections and push one commit only when something changed. Token sealed with `secret_box`, public repositories refused, runs in `content_backup_runs`, failures notify and are audited. Import (preview, apply) adds what is missing and never overwrites. See `docs/CONTENT-BACKUP.md`.
 - New shared modules `infra::github_repo` (one-commit client) and `infra::secret_box` (sealed credentials), reused by Publish.
 - Tests: front matter round trip, slot scheduling, import verdicts, secret box; Postgres tests for hide/show without clashes, export → import → export identity, and import never overwriting (`tests/sample_content_and_backup.rs`, set `TEST_DATABASE_SERVER_URL` to run without Docker).
+
 ## 2026-11-02 — Cover polish: 245 → 237 animations, bugs fixed, suggestions tuned
 - **Removed 8 near-duplicates**: `devops-branches`, `rust-branch` (→ `tip-git-branch`), `cloud-cdn` (→ `cache-cdn`), `web-load-balancer` (→ `cloud-load-balancer`), `micro-token-bucket` (→ `web-rate-limit`), `sys-http-multiplexing` (→ `web-http-versions`), `dist-mesh` (→ `dist-gossip`), `sec-hash` (→ `hash-avalanche`). Their keywords moved to the survivor, and `RETIRED_MOTIFS` maps old ids so a post that pinned one keeps a cover.
 - **Redrew** GitOps (drift → operator notices → git's version applied) and git branch/merge (fork, feature commits, merge commit) as sequenced scripts; the fragment shader is one sweeping band instead of 84 blinking cells.
@@ -793,11 +810,13 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - **Contact sheet**: `frontend/cover-sheet/` (`render`, `analyze`, `perf`), documented in `COVER-CONTACT-SHEET.md`.
 
 ---
+
 ## 2026-11-02 — ReaderPlus and Extras: board names for the series bar, completion card, viewer, feeds
 - Renamed to the boards' names where they are the same element: `part-bar`/`-step`/`-next` → `pbar`/`st`/`nx`, `sr-done`/`sr-medal` → `done`/`medal`, the image viewer's `img-lightbox`/`lb-btn` → `lbx`/`nav` (`x l r n cap pic`), `fd-row` → `feed`, the Up-next block gains `upn`, the Listen rows are `ls-row`, "My highlights" uses the kit `sech`.
 - Rust primitive types (`usize`, `u8`, …) are `k-ty`; the grammar scopes them like `let`, so the token's name decides.
 - Harness: the selection toolbar and note popover open (the article body, not the lede, is the selectable root), the hover card waits for its index, and Run output is reached through a runnable TIL note added to the demo seed.
 ---
+
 ## 2026-11-02 — Deploy from the admin (ADR-106)
 - **Settings → Deploy** (new board `Deploy.dc.html`, four states and the confirm dialog): live vs latest master, the commits not yet live, Deploy latest, Roll back, live log tail and the last 10 deploys. Buttons are disabled with a reason when the agent is missing, unreachable or a deploy is running.
 - **Host-side deploy agent** (`deploy/agent/deploy_agent.py`, `ops/deploy-agent.service`): runs `deploy/deploy-manual.sh` on the VM over a unix socket with a bearer token, one deploy at a time, only commits on `origin/master`, logs and results kept on disk, token scrubbed from output, interrupted deploys marked after a restart. No container gets the Docker socket. Protocol tests in `deploy/agent/test_deploy_agent.py`.
@@ -806,6 +825,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - One-time VM steps are in DEPLOY.md, "Deploy from the admin UI".
 
 ---
+
 ## 2026-11-02 — ReaderPlus and Extras: code block, selection toolbar, change dates
 - **Code blocks are the board's `.cb`** (ADR-102): `figure.cb` with `.cb-h`, `.fn`, `.lang`, `.sp`, `.cb-cp`, numbered `.ln > .g + .tx` lines and the kit's `k-kw/k-ty/k-fn/k-str/k-num/k-mac/k-lt/k-com` tokens. The renderer maps TextMate scopes to those kinds itself instead of emitting syntect's scope classes, so a line is well-formed alone and the span-replay code is gone. `_code-highlight.scss` and the `.code/.chead/.code-line` styles are deleted; the syntax colours are theme tokens in `_tokens.scss`. `RENDERER_VERSION` is 5, so stored posts re-render at start.
 - **Selection toolbar, note popover and definition are the editor's popover**: `ed-pop ed-bub`, `ed-pop note-pop` and `sel-def`, as ReaderPlus draws them; `.hl-pop/.hl-bub/.hl-note/.hl-def/.hl-sw` are deleted. `.ed-pop` gets the board's entry animation.
@@ -820,28 +840,34 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - Not changed: chips, pills, kbd, tree rows, status bars (dense controls, not headers).
 
 ---
+
 ## 2026-11-02 — Wheel no longer trapped by sideways scrollers
 - Code blocks, tables, diagrams, math, tab strips and toolbars used `overscroll-behavior: contain` on both axes, so the vertical wheel over them never reached the page. They now contain only the x axis (`overscroll-behavior-x`); the Run output pane chains at its edges. `lib/scrollChaining.test.ts` guards against the pattern returning.
+
 ## 2026-11-02 — Server view covers the whole VM (ADR-102)
 - Memory, swap and uptime read from the host's `/proc` instead of `sysinfo`, which reported the API container's 256 MB cgroup cap as the machine's RAM; tiles now say Host CPU / Host memory / Host disk.
 - New Postgres volume disk panel and Host up row; compose mounts `pgdata` read-only into the backend at `/host/pgdata`.
 - History CPU points are the minute's mean of the 3 s readings, so spikes between samples are no longer missed.
 
 ---
+
 ## 2026-11-02 — Post end spacing
 - Everything under the article (reactions bar, series completion card, up-next nav) sits in one `.post-end` grid with a single 14px gap; the completion card used to touch Keep reading because a sibling-margin rule never matched.
 - Copy link and Share wrap together so Share no longer strands alone; Keep reading shows 3 cards so the grid fills evenly.
+
 ## 2026-11-02 — Publish posts to a public GitHub repo
 - Settings → Publish (board `Publish`): one public repository mirrors published posts; modes Articles and code / Code only / Articles only, licence, automatic sync on publish, edit, unpublish and delete, "Sync now", a preview of the file tree and the sync history (migration `0076_github_publish`, ADR-100, [PUBLISH-TO-GITHUB.md](PUBLISH-TO-GITHUB.md)).
 - One GitHub Discussion per post, created on first sync and linked from the post page with "Discuss on GitHub", "View source" and "Open on GitHub".
 - `render::code_blocks` returns every fenced block; `runnable_code_blocks` now filters it.
 
 ---
+
 ## 2026-11-02 — Saved views on the server; legacy check green
 - Library saved views are stored per owner (migration `0075_library_saved_views`, `GET/POST /api/admin/library/views`, ADR-099) so they follow the owner across browsers; views left in the browser are moved over once. Additive only.
 - Removed the unrendered `.rail-tab` from `_kit.scss`'s touch-target list, which made `npm run parity:legacy` fail on master.
 
 ---
+
 ## 2026-11-02 — Ask AI everywhere it helps, only when it can work (ADR 098)
 - One availability answer: `GET /api/admin/ai/availability` says per feature whether it is ready, has no key, is switched off or is over the monthly cap (`AiFeatures::availability`, unit-tested); the public reading companion status uses the same rule.
 - One frontend gate (`useAiGate`) and one control (`AskAiButton`, disabled with the reason and a cost hint). Migrated to it: the editor's AI state, ⌘K Ask tab and `?` shortcut, Library "This week", Ask your analytics. Settings → AI refreshes it on save and test.
@@ -854,10 +880,12 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 
 ## 2026-11-02 — Mobile parity baseline
 - `parity/baseline.txt` now holds the known deviations at 820, 390 and 360 (dark and light) as well as 1440, so the mobile layout can only get closer to the boards. Run `npm run parity:mobile`; a width run judges only its own widths and leaves desktop and phone-frame entries alone.
+
 ## 2026-11-02 — LibraryToday and OpsExtras parity
 - Library: the Today panel and saved-views row take the board's own classes (`lt-task`, `lt-views`) in place of the old `lb-*` ones, and a post going out today now shows its countdown (`in 2h`) with its title linking to the editor, as drawn.
 - Parity harness: OpsExtras also visits Author tools for the content-health rows, and reports one browser crash to the throwaway parity database first so the Errors list has a group to compare (it was always empty, so its rows counted as missing).
 ---
+
 ## 2026-11-02 — ⌘K utilities: calculator, units, dates, zones, bases, colours, writing helpers (ADR 097)
 - New pure module `frontend/lib/tools/` (unit-tested): safe expression parser with percentages, functions and bit operations; unit conversion (length, mass, temperature, data decimal/binary, time, speed, volume, area); date maths ("in 3 weeks", "days until christmas", between, weekday, ISO week, unix); time zones through `Intl`; number bases; hex/rgb/hsl/oklch colours and WCAG contrast; word count and reading time (200 wpm, as the renderer), slugs, case conversion; base64, URL, HTML, JSON, UUID and SHA hashes.
 - The palette shows the answer as a Result group with a preview of other forms; ↵ copies (with a toast), ⌘↵ inserts into the open editor; used lines go to recents. `=` asks for tools alone. In the editor, "Insert <template>" commands appear once searched for.
@@ -883,6 +911,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - Fixed `formState.test.ts` fixtures for the `cover` field (typecheck was red on master) and added a cover round-trip test.
 
 ---
+
 ## 2026-11-02 — Performance: image pipeline, read-ahead, fonts, budget (P1)
 
 - **Image pipeline (ADR-095):** uploads are decoded, measured and given AVIF and WebP copies at 480/960/1600 px plus a 24 px blur-up placeholder; the original's file name carries its size. Rendered images become `<picture>` (AVIF, then WebP, then the original) with `width`/`height`, `sizes` and lazy loading, so there is no layout shift and a phone fetches the 480 px copy. AVIF is encoded at speed 10 and `rav1e` is built at opt-level 3 even in release (14 s for a 1600 px upload in a debug build; measure in release). Deleting an upload removes its copies. Renderer version 4 re-renders stored posts once on start. A synthetic 2400×1500 JPEG of 425 KB is served to a phone as a 2.5 KB copy; real photographs shrink far less, so measure on real uploads.
@@ -903,6 +932,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - Migrations 0062 `redirects`, 0063 `tag_aliases`, 0064 `content_ideas` (all additive). ADR-096. Tests: redirect/tag/cadence/template domain tests, `splitPinned`, `rewriteOldTags`, cadence labels, and repository tests for rename, chained renames and tag merges.
 
 ---
+
 ## 2026-11-02 — Ops extras: link checker, error tracking, monthly dependency PRs (X1)
 
 - **Link checker rebuilt** (`infra/linkcheck.rs`, ADR-094): never fetches a loopback, private or link-local address (also after a redirect or through DNS), honours robots.txt, one request a second per host, five at once, 10 s timeout. A timeout, an unreachable host, a refused address and a 404 are now stored and shown as different things (migration 0071). Links are rechecked daily instead of weekly. A newly gone link rings the bell once per run.
@@ -917,17 +947,20 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 ## 2026-11-02 — Cover animations, batch 4a: databases and caching
 
 - 25 new animations in the `db` family: storage engines (B-tree lookup and split, LSM compaction, WAL, MVCC, slotted page, buffer-pool clock, row vs column store, index vs scan), queries and transactions (planner, hash/nested-loop/merge join, isolation, deadlock, replication stream) and caching (LRU, LFU, cache-aside, write-through/back, invalidation, CDN, stampede, TTL). Shared shapes live in `motifs/parts.tsx`; `a-drain` and `a-flash` keyframes added to `_cover-art.scss`.
+
 ## 2026-11-02 — Cover animations batch 7: cloud, DevOps, microservices
 
 - **34 parametric animations** (`lib/cover/catalogue/cloud.ts`, drawings in `components/cover/motifs/{cloud,devops,microservices}.tsx`, shared `flow.tsx`): cloud (VPC, IAM, queue, serverless, object store, load balancer, autoscaling, CDN, regions, pub/sub, storage tiers) under Distributed, DevOps (pipeline, containers, k8s scheduling, blue/green, canary, observability, IaC, GitOps, rolling update, branching, chaos) under Systems, microservices (mesh, circuit breaker, saga, event sourcing, gateway, backpressure, discovery, bulkhead, retry/backoff, CQRS, token bucket, strangler) under Distributed. Each is seed-driven, CSS-keyframe based and reads the shared palette.
 - **`a-third` keyframe** in `_cover-art.scss`: visible for the first third of a cycle, so three states (circuit breaker closed/open/half-open) can take turns.
 ---
+
 ## 2026-11-02 — Cover animations, systems batch (batch 6)
 
 - 42 parametric animations under Systems (`sys-*`): operating systems (scheduler, paging, page walk, interrupt, syscall, allocator, fork, deadlock, mutex, producer/consumer), architecture (pipeline, cache levels and sets, branch prediction, out-of-order, SIMD), hardware (logic gate, ALU, ripple-carry, SRAM, DRAM refresh, bus, CPU vs GPU), graphics (rasterisation, ray tracing, fragment shader, GPU pipeline), performance (flame graph, cache line, false sharing, traversal order, latency ladder), low-level (call stack, endianness, address space) and networking (TCP/TLS handshakes, congestion control, sliding window, DNS, HTTP multiplexing, routing).
 - Own files so threads don't collide: `lib/cover/catalogue/systems.ts` and `components/cover/motifs/systems*.tsx`; one registration line each in `library.ts` and `motifs/index.ts`. Existing keyframes only; no new CSS.
 
 ---
+
 ## 2026-11-02 — Cover animations batch 8: web, patterns, idioms, tips
 
 - **37 more animations** under Systems (`catalogue/web.ts`, `motifs/web.tsx`, `motifs/patterns.tsx`): web applications 12 (request lifecycle, SSR vs CSR, WebSocket, OAuth, JWT, session cookie, cache headers, HTTP/2, load balancer, GraphQL, CORS, rate limit), design patterns 8, idiomatic patterns 9 (memoize, lazy, batching, debounce, pool, zero-copy, COW, arena, SIMD), tips 8 (test pyramid, git branch/internals/rebase/bisect, TDD, feature flag, focus).
@@ -939,6 +972,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - **`motifs/script.tsx`**: scripted motion for covers that tell a sequence. Each element gets a CSS keyframe built from its own stops, all sharing one cycle, so the story stays in step; still pure CSS (time-based, stilled by reduced motion, paused off-screen). `choreograph` moves elements between successive arrangements (used by the sorts, heap and cache next). `motifs/shapes.ts` has the tree and graph layouts and walks (BFS, DFS, Dijkstra) the later groups reuse.
 
 ---
+
 ## 2026-11-02 — Per-article cover animations (batch 1, ADR-093)
 
 - **`metadata.cover`** (`{motif, seed}`) picks an animation from the new catalogue (`lib/cover/`): 37 parametric animations in Rust (9), Distributed (9) and Security (19: stack/heap/integer overflow, format string, UAF, ROP, canary, disassembly, CFG, ARM vs x86 registers, debugger, symmetric vs asymmetric, hashing, XSS, SQLi, packet capture, scanner). Cards on Home, Writing and the featured lead draw it via `PostCover`; no choice falls back to the topic's own animation.
@@ -947,6 +981,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - Board `CoverArt.dc.html`. Plan and remaining groups: `docs/redesign/COVER-CATALOGUE.md`.
 
 ---
+
 ## 2026-11-02 — Browser-only reading features (V1)
 
 - **Continue reading** (5.1) was already on Home (`ContinueStrip`): finished posts (≥90%) drop out and a deleted post never appears, so nothing was added.
@@ -1038,6 +1073,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - **Hovercards on touch**: a tap opens a footnote or glossary card and a tap elsewhere or Esc closes it (`lib/noteHovercards.ts`, `GlossaryTerms`); Esc now also dismisses hover/focus footnote cards.
 - Board: `ReaderPlus.dc.html` gains the selection toolbar, up-next bar, image viewer and ambient sections.
 - Already shipped, so unchanged: text size (4 steps) and line spacing (3 steps) in the Aa panel, remembered per device. Not built: the quote card (image export); the plan lists it, no board draws it.
+
 ## 2026-11-02 — Timer in the tab title, custom accent colour (V2)
 
 - **Tab title** (`lib/tabTitle.ts`): while the focus timer runs the title reads `18:42 · Focus — <page title>`; it keeps the prefix across route changes and restores the page's exact title on stop or finish. Driven by the store's clock-based remaining time.
@@ -1052,6 +1088,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - **Readable font** switch in Appearance → Comfort: self-hosted Atkinson Hyperlegible with slightly wider letter and word spacing, applied before first paint (`data-readable`, `styles/_a11y.scss`). Code stays monospace.
 - **Print** rules for the shared chrome (`styles/_print.scss`): header, footer and companion hidden, link URLs shown, no page breaks inside code, figures and tables.
 - **Smoke test** now runs axe on Home, Writing, Wiki, TIL, Changelog, Glossary, Topics, Discover, Graph, Status, Newsletter, sign-in, a post, and Home under high contrast + readable font; plus a skip-link keyboard check. Still non-blocking in CI until it has run green once.
+
 ## 2026-11-02 — Share images for every route and quote cards (E1)
 
 - Series, topic pages and the site (the default for every route without its own) now carry a 1200x630 `og:image`/`twitter:image` from `/social/series/<slug>`, `/social/topic/<key>` and `/social/home`, drawn by the same `SocialCardArt` as posts. Each link carries a hash of what the card draws from, so it is cached for good and changes only when the content does.
@@ -1151,6 +1188,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - Decision: a link keeps working after its post is published (reviewers may still comment) until it expires or is revoked; deleting the post removes it (cascade).
 - Token compare audit: the token is a random v4 UUID (122 bits) matched by an indexed equality lookup in Postgres, with no application-side string comparison to time.
 - Not done: the reviewer-side board (needs design), site time zone setting.
+
 ## 2026-11-02 — Navigation and palette (package U2)
 
 - New Navigation board (`docs/redesign/Navigation.dc.html`): breadcrumb trail, the palette's "On this page" group, the shortcut tooltip and the per-page sheet.
@@ -1186,6 +1224,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - Inline code and inline raw/math spans are now replaced by the noun `thing` in the text sent to harper (adjacent spans collapse to one), instead of being deleted, which left "Use  to run it" and made harper flag a double space and a missing object. Footnote references and images are removed together with the space before them. Issues overlapping a placeholder, and non-spelling issues on the word next to one (a/an, agreement, capitalisation), are dropped in `grammarMap.ts`; misspellings next to code are still shown.
 - Backend builds the curated lint group once (`OnceLock`) instead of per request.
 - Spike: harper-core 3 has a Markdown parser but does not know wikilinks, directives, math or footnotes, so the WYSIWYG tab keeps extracting prose from the editor tree (ADR-084 accepted). Still open under H1: WASM move, personal dictionary, per-rule switches, ignore-once.
+
 ## 2026-11-02 — Admin analytics charts animate everywhere
 
 - KPI sparklines, row sparklines and the Server line charts wipe in (clip-path, time-based); bar tracks, disk bar and request bars grow in and ease to new values; the visitors area fades in. Charts re-key on range change so the draw replays. Every KPI figure counts up (`CountUp`), not just Page views. Reduced motion is covered by the global `_motion.scss` rule.
@@ -1202,6 +1241,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 ## 2026-11-02 — Editor menus stay clear of the active block
 
 - `Popover` takes `keepClear`: the slash and `[[` menus open past the edge of the block being typed in (a code block, callout) instead of over its next lines, flipping above when there's no room below, and capping `max-height` to the space left when neither side fits.
+
 ## 2026-11-02 — Library: undo and shift-select (part of package U5)
 
 - Publish, schedule and move-to-draft in the Library (single, bulk and board drags) now show an Undo toast that restores each document's previous status and schedule. Delete has no Undo: the server hard-deletes, so it keeps its confirm dialog.
@@ -1230,6 +1270,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - Deploy treats path-skipped jobs as passed, so a frontend-only master commit still ships; failures and cancellations still block it.
 - New always-running `CI result` job is the single check to require, so skipped jobs never block a merge.
 - `just ci-local` mirrors the CI checks (migrations, fmt, clippy, tests, lint, types, build) for use before pushing.
+
 ## 2026-11-02 — Backups with a restore check (ADR-085)
 
 - `scripts/backup.sh` keeps 14 nightly and 8 weekly dumps, detects a failed `pg_dump`, and reports each run to the app; new `scripts/restore-check.sh` (`just backup-check`) restores a dump into a throwaway `restore-check` compose container and reports pass or fail.
@@ -1249,6 +1290,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - Reach replaces the fixed one-hop recession: a selection keeps its neighbourhood bright out to the chosen hops (default 1, as anneal). `neighbourhood` and `looksOff` are restored with tests.
 
 ---
+
 ## 2026-11-02 — Theme preview on the Themes board
 
 - **Live preview** (`components/appearance/ThemePreview.tsx`, Themes board `.pvw`): Settings → Appearance now draws a sample post in the default theme being chosen, with a Dark/Light switch and an accent row to try. The theme attributes sit on the preview element, so `_tokens.scss` scopes the accent presets and `--acc-bg` to `.pvw` as well as `<html>`; nothing on the page you are editing changes. Mode and accent here are try-outs; only the default theme is saved.
@@ -1262,6 +1304,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - **Accent presets** are anneal's nine (red, teal, orange, blue, purple, yellow, copper, rose, sky) with its exact dark and light values, replacing violet and gold.
 
 ---
+
 ## 2026-11-02 — Improvement plan
 
 - **Planning only**: `docs/IMPROVEMENT-PLAN.md` plans the next wave (discovery, author tools, reliability, reading, reach, UI/UX, the Harper false-positive fix) with a recommended sequence; ADR 081-084 added as proposed. Nothing built.
@@ -1802,6 +1845,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - Author tools' document picker moved above the cards ("Working on"), shared by review links and the card.
 - Fonts for the image: Inter (Regular, Display ExtraBold) and JetBrains Mono Medium in `frontend/assets/og`,
   with their OFL licences.
+
 ## 2026-11-01 — Discover: "Others asked"
 
 - **"Others asked"** in Discover's right panel (Discover board): the questions other readers asked whose top
@@ -1821,6 +1865,7 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
 - **Background checker** (`infra::health`): a minute after start and every six hours, rechecks external
   links older than a week and crate versions older than a day; answers cached in migration 0032
   (`link_checks`, `crate_versions`). Manifest parsing and version comparison in `domain::health`. ADR-060.
+
 ## 2026-11-01 — Editor codec in Rust (WASM)
 
 - **The renderer is a crate of its own** (`backend/crates/render`), linked by the API and compiled to WASM

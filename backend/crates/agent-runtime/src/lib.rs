@@ -445,6 +445,12 @@ where
         if let Some(nudge) = &nudge {
             messages.push(Message::text(Role::System, nudge_text(nudge)));
         }
+        // Hooks see exactly what would be sent; a revision changes the request only, not the run's own record.
+        match self.tools.hooks.before_model(&messages) {
+            Ok(Some(revised)) => messages = revised,
+            Ok(None) => {}
+            Err(reason) => return self.model_refused(config, state, "before", &reason).await,
+        }
         let request = ModelRequest {
             step: step_number,
             messages,
@@ -520,7 +526,14 @@ where
                 };
                 self.apply_own(config, state, event, Vec::new()).await
             }
-            Answer::Done(Ok(response)) => {
+            Answer::Done(Ok(mut response)) => {
+                match self.tools.hooks.after_model(&response.text) {
+                    Ok(Some(revised)) => response.text = revised,
+                    Ok(None) => {}
+                    Err(reason) => {
+                        return self.model_refused(config, state, "after", &reason).await;
+                    }
+                }
                 let mut parts = Vec::new();
                 if !response.text.is_empty() {
                     parts.push(Part::Text {
@@ -547,7 +560,23 @@ where
         }
     }
 
-    /// Runs one server tool under its own time and size limits.
+    /// A model hook refused the call or its answer: the run ends as refused, and the hook's reason stays in the server log
+    /// (it may quote what it refused, so it is not sent to the client).
+    async fn model_refused(
+        &self,
+        config: &Config,
+        state: &mut State,
+        when: &str,
+        reason: &str,
+    ) -> Result<(), DriverError> {
+        tracing::warn!(run = %state.run.id, when, reason, "a hook refused a model call");
+        let event = Event::ModelFailed {
+            now_ms: self.clock.now_ms(),
+            class: ErrorClass::Refused,
+        };
+        self.apply_own(config, state, event, Vec::new()).await
+    }
+
     /// Why a call waiting for the owner could not run, if the tool can already tell: arguments that do not fit its
     /// schema, or its own check ([`Tool::preflight`]). Only `InvalidInput` is returned, the one answer the run accepts
     /// for a call that has not been allowed yet.

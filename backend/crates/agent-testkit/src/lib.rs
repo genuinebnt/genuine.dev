@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+pub mod cassette;
 pub mod conformance;
 
 use std::collections::{BTreeMap, VecDeque};
