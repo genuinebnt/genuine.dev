@@ -220,12 +220,12 @@ function Preview({ item, insertable }: { item: PaletteItem | undefined; insertab
  * browser; full text, code and meaning arrive from the server a moment later,
  * and the tiers are fused into one ranked list per group.
  */
-export default function SearchPalette() {
+export default function SearchPalette({ openedByLauncher = false }: { openedByLauncher?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const signedIn = useSignedIn();
   const run = useRunAction();
-  const [state, dispatch] = useReducer(paletteReducer, CLOSED);
+  const [state, dispatch] = useReducer(paletteReducer, CLOSED, (closed) => (openedByLauncher ? paletteReducer(closed, { type: "open" }) : closed));
   const [index, setIndex] = useState<SearchIndex | null>(null);
   const [server, setServer] = useState<{ query: string; response: SearchResponse } | null>(null);
   const [recent, setRecent] = useState<string[]>([]);

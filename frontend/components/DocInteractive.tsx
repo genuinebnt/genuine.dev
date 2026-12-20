@@ -7,9 +7,25 @@ import { attachNoteHovercardControls } from "../lib/noteHovercards";
 import { openImageLightbox } from "../lib/imageLightbox";
 import { findScrollRoot, scrollToHashTarget } from "../lib/scrollRoot";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
-import { activateCodeProjects } from "../lib/codeProject/activate";
 import { CHECK_SVG, COPIED_MS, flashCopied } from "../lib/copyCheck";
 import { attachCodeToggles } from "../lib/codeToggles";
+
+/**
+ * The code project reader (folding, find, zip) is tens of kilobytes and most posts have no
+ * `:::codebase` block, so it loads only for a page that has one.
+ */
+function activateCodeProjectsOnDemand(root: ParentNode): () => void {
+  if (!root.querySelector("figure.cp[data-cp]")) return () => undefined;
+  let cancelled = false;
+  let deactivate: (() => void) | null = null;
+  void import("../lib/codeProject/activate").then(({ activateCodeProjects }) => {
+    if (!cancelled) deactivate = activateCodeProjects(root);
+  });
+  return () => {
+    cancelled = true;
+    deactivate?.();
+  };
+}
 
 /**
  * Both libraries are only needed on pages that actually contain a mermaid
@@ -358,7 +374,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   copyBtns.forEach((btn) => btn.addEventListener("click", handleCopy));
 
   const deactivateRunnable = activateRunnableBlocks(root, options.runSlug);
-  const deactivateCodeProjects = activateCodeProjects(root);
+  const deactivateCodeProjects = activateCodeProjectsOnDemand(root);
 
   const players = playerControls();
 

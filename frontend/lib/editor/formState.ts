@@ -5,7 +5,8 @@
  * the save payload. Whether anything changed is the save state machine's (`saveState.ts`).
  */
 import type { DocMetadata, EditDoc, SaveReq } from "../admin/types";
-import { parseCover, type CoverSpec } from "../cover/schema";
+import { parseCover } from "../cover/schema";
+import type { CoverSpec } from "../cover/spec";
 import { docWiki, postCtf } from "../metadata";
 import { socialSettings } from "../socialCard";
 import { draftsFromMetadata, referencesFromDrafts, type ReferenceDraft } from "../references";

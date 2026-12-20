@@ -2,12 +2,12 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { CoverArt } from "../../components/cover/CoverArt";
+import DrawnCover from "../../components/cover/DrawnCover";
 import { MOTIF_DRAWS } from "../../components/cover/motifs";
 import { COVER_INSTRUCTION, COVER_OPTIONS, parseCoverAnswer } from "./ai";
 import { COVER_LIBRARY } from "./library";
-import { hashText, parseCover } from "./schema";
-import { RETIRED_MOTIFS } from "./library";
+import { parseCover } from "./schema";
+import { RETIRED_MOTIFS, hashText, parseCoverSpec } from "./spec";
 import { LANGUAGE_HINTS, readMarkdown, suggestCovers, type CoverContext } from "./suggest";
 
 const post = (overrides: Partial<CoverContext>): CoverContext => ({
@@ -27,13 +27,13 @@ describe("cover catalogue", () => {
   it("draws every animation to markup without throwing, for several seeds", () => {
     for (const { id } of COVER_LIBRARY) {
       for (const seed of [0, 7, 123456789, 0xffffffff]) {
-        expect(renderToStaticMarkup(createElement(CoverArt, { spec: { motif: id, seed } }))).toContain("<svg");
+        expect(renderToStaticMarkup(createElement(DrawnCover, { spec: { motif: id, seed } }))).toContain("<svg");
       }
     }
   });
 
   it("draws the same markup for the same seed and a different one for another", () => {
-    const draw = (seed: number) => renderToStaticMarkup(createElement(CoverArt, { spec: { motif: "sec-scan", seed } }));
+    const draw = (seed: number) => renderToStaticMarkup(createElement(DrawnCover, { spec: { motif: "sec-scan", seed } }));
     expect(draw(5)).toBe(draw(5));
     expect(draw(5)).not.toBe(draw(6));
   });
@@ -70,6 +70,20 @@ describe("parseCover", () => {
 
   it("keeps only the motif and seed of a richer object", () => {
     expect(parseCover({ motif: "sec-rop", seed: 3, svg: "<svg onload=x>" })).toEqual({ motif: "sec-rop", seed: 3 });
+  });
+});
+
+describe("parseCoverSpec", () => {
+  it("reads a stored cover without the catalogue, retiring old ids", () => {
+    expect(parseCoverSpec({ motif: "devops-branches", seed: 3 })).toEqual({ motif: "tip-git-branch", seed: 3 });
+  });
+
+  it("keeps an id the catalogue no longer lists, for the renderer to fall back from", () => {
+    expect(parseCoverSpec({ motif: "gone-motif", seed: 1 })).toEqual({ motif: "gone-motif", seed: 1 });
+  });
+
+  it.each([[{ motif: "<svg onload=x>", seed: 1 }], [{ motif: "Sec-Rop", seed: 1 }], [{ motif: "sec-rop", seed: 0.5 }], [{ motif: "sec--rop", seed: 1 }]])("rejects %j", (value) => {
+    expect(parseCoverSpec(value)).toBeUndefined();
   });
 });
 

@@ -4,7 +4,8 @@
  * a library motif and an integer seed; the one-line reason is plain text, length-capped.
  */
 import { COVER_LIBRARY } from "./library";
-import { parseCover, type CoverSpec } from "./schema";
+import { parseCover } from "./schema";
+import type { CoverSpec } from "./spec";
 import type { CoverContext } from "./suggest";
 
 const BODY_EXCERPT = 1800;
