@@ -3,12 +3,14 @@
 import { useState, type CSSProperties } from "react";
 import { adminLookupReferences } from "../../lib/admin/client";
 import { detectReferences, type DetectedReference } from "../../lib/referenceDetect";
-import { draftFromFound, foundName, inBatches, lookupItemFor, statusLabel, type LookupAnswer } from "../../lib/referenceLookup";
+import { draftFromFound, foundName, inBatches, lookupItemFor, resolvesToListed, statusLabel, type LookupAnswer } from "../../lib/referenceLookup";
 import { KIND_COLOR, KIND_LABEL, REFERENCE_LIMITS, type ReferenceDraft } from "../../lib/references";
 
 interface Found {
   key: string;
   reference: DetectedReference;
+  /** The block (¶) of the draft it was found in, when the editor can say. */
+  paragraph: number | null;
   /** `"asking"` while the server is being asked; the answer once it has been. */
   answer?: LookupAnswer | "asking";
 }
@@ -18,16 +20,34 @@ interface Found {
  * and nothing added until Add. Asking about a paper, package or bare address happens as soon as the list
  * shows, so the status reads "found" before the author decides.
  */
-export function FoundReferences({ markdown, rows, onAdd }: { markdown: () => string; rows: ReferenceDraft[]; onAdd: (drafts: ReferenceDraft[]) => void }) {
+export function FoundReferences({
+  markdown,
+  rows,
+  paragraphAt,
+  onAdd,
+}: {
+  markdown: () => string;
+  rows: ReferenceDraft[];
+  /** The ¶ number of the block a Markdown line is in. */
+  paragraphAt: (line: number) => number | null;
+  onAdd: (drafts: ReferenceDraft[]) => void;
+}) {
   const [found, setFound] = useState<Found[] | null>(null);
   const room = REFERENCE_LIMITS.count - rows.length;
 
   const patch = (keys: string[], answer: (key: string) => Found["answer"]) =>
-    setFound((current) => current && current.map((entry) => (keys.includes(entry.key) ? { ...entry, answer: answer(entry.key) } : entry)));
+    setFound(
+      (current) =>
+        current &&
+        current
+          .map((entry) => (keys.includes(entry.key) ? { ...entry, answer: answer(entry.key) } : entry))
+          // A title or name that turns out to be a source the post lists already is not news.
+          .filter((entry) => !(entry.answer && entry.answer !== "asking" && resolvesToListed(entry.answer, rows))),
+    );
 
   async function find() {
     const detected = detectReferences(markdown(), rows);
-    const entries = detected.map((reference, index) => ({ key: `found-${index}`, reference }));
+    const entries = detected.map((reference, index) => ({ key: `found-${index}`, reference, paragraph: paragraphAt(reference.line) }));
     const items = entries.flatMap(({ key, reference }) => lookupItemFor(reference, key) ?? []);
     setFound(entries.map((entry) => (items.some((item) => item.key === entry.key) ? { ...entry, answer: "asking" as const } : entry)));
     for (const batch of inBatches(items)) {
@@ -55,7 +75,7 @@ export function FoundReferences({ markdown, rows, onAdd }: { markdown: () => str
       {found !== null && (
         <div className="ed-found-list" role="group" aria-label="Found in your draft">
           <div className="ed-found-hd">Found in your draft · {found.length}</div>
-          {found.length === 0 && <span className="k-help">Nothing new: every link, DOI, arXiv number, RFC and imported package in the text is already listed.</span>}
+          {found.length === 0 && <span className="k-help">Nothing new: every link, DOI, arXiv number, RFC, quoted paper title and imported package in the text is already listed.</span>}
           {found.map((entry) => {
             const status = statusLabel(entry.reference, entry.answer);
             return (
@@ -65,7 +85,10 @@ export function FoundReferences({ markdown, rows, onAdd }: { markdown: () => str
                 </span>
                 <span>
                   <b>{entry.answer && entry.answer !== "asking" && entry.answer.status === "found" && entry.answer.title ? entry.answer.title : foundName(entry.reference)}</b>
-                  <small>{entry.reference.quote}</small>
+                  <small>
+                    {entry.reference.quote}
+                    {entry.paragraph !== null && ` · ¶ ${entry.paragraph}`}
+                  </small>
                 </span>
                 <em className={`st ${status.tone}`}>{status.text}</em>
                 <button type="button" className="k-chip sm" disabled={room <= 0 || entry.answer === "asking"} onClick={() => add([entry])}>

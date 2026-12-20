@@ -29,6 +29,8 @@ pub enum SourceKind {
     Doi,
     Crate,
     Npm,
+    /// A work the draft names by its title ("the paper “…”", "according to …").
+    Title,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -36,7 +38,7 @@ pub struct LookupItem {
     /// Returned unchanged, so the editor can match an answer to the row that asked.
     pub key: String,
     pub source: SourceKind,
-    /// The address for a page, otherwise the identifier: arXiv number, DOI, package name.
+    /// The address for a page, otherwise the identifier: arXiv number, DOI, package name, work title.
     pub value: String,
 }
 
@@ -145,6 +147,7 @@ impl ReferenceLookup {
             SourceKind::Doi if valid_doi(&value) => self.doi(&value).await,
             SourceKind::Crate if valid_crate_name(&value) => self.crate_info(&value).await,
             SourceKind::Npm if valid_npm_name(&value) => self.npm(&value).await,
+            SourceKind::Title if valid_title(&value) => self.titled(&value).await,
             // An identifier that cannot exist is an answer, not an error to retry.
             _ => Asked::Details(None),
         };
@@ -207,6 +210,27 @@ impl ReferenceLookup {
             Err(()) => suggestions.failed.push("OpenAlex"),
         }
         Some(suggestions)
+    }
+
+    /// The work whose title is `title`, from OpenAlex. Only an exact title (case and punctuation aside) counts, so
+    /// a near miss is "not found" rather than a different paper offered as the one the draft named.
+    async fn titled(&self, title: &str) -> Asked {
+        let url = format!(
+            "https://api.openalex.org/works?search={}&per-page={TITLE_CANDIDATES}&select=display_name,doi,publication_year,authorships",
+            encode_query(&tidy(title))
+        );
+        self.registry_json(&url, |json| {
+            let candidate = openalex_results(json)
+                .into_iter()
+                .find(|work| same_title(&work.title, title))?;
+            Some(Details {
+                title: candidate.title,
+                author: candidate.author,
+                url: Some(candidate.url),
+                note: String::new(),
+            })
+        })
+        .await
     }
 
     async fn page(&self, address: &str) -> Asked {
@@ -277,6 +301,38 @@ impl ReferenceLookup {
         }
         Ok(Some(read_capped(response, REGISTRY_MAX_BYTES).await))
     }
+}
+
+const TITLE_CANDIDATES: usize = 5;
+const TITLE_CHARS: std::ops::RangeInclusive<usize> = 6..=250;
+
+fn valid_title(title: &str) -> bool {
+    TITLE_CHARS.contains(&tidy(title).chars().count())
+}
+
+/// A title as a reader compares two: lower case, accents and punctuation dropped, words kept.
+fn title_words(title: &str) -> Vec<String> {
+    title
+        .to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Whether `found` is the work `wanted` names: the same words, or `wanted` is the part of
+/// `found` before its subtitle ("Hazard pointers" for "Hazard pointers: safe memory reclamation").
+fn same_title(found: &str, wanted: &str) -> bool {
+    let wanted_words = title_words(wanted);
+    if wanted_words.is_empty() {
+        return false;
+    }
+    let found_words = title_words(found);
+    if found_words == wanted_words {
+        return true;
+    }
+    let main_title = found.split(':').next().map(title_words).unwrap_or_default();
+    found.contains(':') && wanted_words.len() >= 2 && main_title == wanted_words
 }
 
 fn valid_arxiv_id(id: &str) -> bool {
@@ -569,6 +625,30 @@ mod tests {
         assert!(!valid_arxiv_id("1706.037"));
         assert!(!valid_arxiv_id("1706.03762&x=1"));
         assert!(!valid_arxiv_id("../etc"));
+    }
+
+    #[test]
+    fn a_title_matches_only_the_same_words_or_the_part_before_the_subtitle() {
+        let cases = [
+            ("Hazard Pointers: Safe Memory Reclamation", "hazard pointers — safe memory reclamation", true),
+            ("Hazard Pointers: Safe Memory Reclamation", "Hazard pointers", true),
+            ("Attention Is All You Need", "Attention is all you need.", true),
+            ("Hazard Pointers", "Hazard Pointers: Safe Memory Reclamation", false),
+            ("Lock-free queues", "Lock-free stacks", false),
+            ("A Survey of Lock-Free Queues", "Lock-Free Queues", false),
+            ("Queues: A Survey", "Queues", false),
+            ("anything", "!!!", false),
+        ];
+        for (found, wanted, expected) in cases {
+            assert_eq!(same_title(found, wanted), expected, "{found} / {wanted}");
+        }
+    }
+
+    #[test]
+    fn a_title_to_search_for_must_be_a_phrase_not_a_word_or_an_essay() {
+        assert!(valid_title("Attention Is All You Need"));
+        assert!(!valid_title("Rust"));
+        assert!(!valid_title(&"x ".repeat(200)));
     }
 
     #[test]

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { canonicalAddress, detectReferences, guessKind } from "./referenceDetect";
+import { canonicalAddress, detectReferences, guessKind, mentionedName, quotedPaperTitle, titleKey } from "./referenceDetect";
 
-const detect = (markdown: string, listed: string[] = []) => detectReferences(markdown, listed.map((url) => ({ url })));
+const detect = (markdown: string, listed: string[] = [], titles: string[] = []) => detectReferences(markdown, [...listed.map((url) => ({ url })), ...titles.map((title) => ({ url: "", title }))]);
 
 it("treats an arXiv paper's own DOI as its abstract address", () => {
   expect(canonicalAddress("https://doi.org/10.48550/arxiv.2511.09410")).toBe(canonicalAddress("https://arxiv.org/abs/2511.09410v2"));
@@ -101,5 +101,92 @@ describe("canonicalAddress", () => {
 
   it("keeps a parameter that changes the page", () => {
     expect(canonicalAddress("https://example.com/a?id=1")).not.toBe(canonicalAddress("https://example.com/a?id=2"));
+  });
+});
+
+describe("quoted paper titles", () => {
+  // before, title, after, expected: a quoted phrase is a work only when it reads like a title and something around it says so.
+  const cases: [string, string, string, boolean][] = [
+    ["in the paper", "Simple, Fast, and Practical Non-Blocking Queues", " by Michael and Scott", true],
+    ["", "Hazard Pointers: Safe Memory Reclamation", " (Michael, 2004) shows", true],
+    ["", "Attention Is All You Need", ", 2017, introduced", true],
+    ["as described in", "Lock-Free Data Structures Done Right", " earlier", true],
+    ["the essay titled", "Worse Is Better", " argues", true],
+    ["", "the simplest thing that could possibly work", " (Beck, 1999)", false],
+    ["a function called", "Hello Big World", " prints", false],
+    ["he said", "Fast Is Fine", " and left", false],
+    ["in the paper", "Hazards", " by Michael", false],
+    ["in the paper", "This sentence ends here. Then another begins", " by Michael", false],
+    ["see", "Two Words", "", false],
+  ];
+  it.each(cases)("%s «%s»%s → %s", (before, title, after, expected) => {
+    expect(quotedPaperTitle(title, before, after)).toBe(expected);
+  });
+
+  it("proposes the title as a paper to look up, with the line it was found on", () => {
+    const [found] = detect("The queue follows the paper “Simple, Fast, and Practical Non-Blocking Queues” by Michael and Scott.");
+    expect(found).toMatchObject({ kind: "paper", title: "Simple, Fast, and Practical Non-Blocking Queues", url: null, origin: "title", verify: "title.lookup" });
+    expect(found.quote).toContain("Michael and Scott");
+  });
+
+  it("reads straight quotes too, and skips a directive's quoted attribute", () => {
+    expect(detect('See the paper "Hazard Pointers: Safe Memory Reclamation" (Michael, 2004).').map((reference) => reference.title)).toEqual(["Hazard Pointers: Safe Memory Reclamation"]);
+    expect(detect(':::callout{title="The Paper Called Nothing" by Michael}\nbody\n:::')).toEqual([]);
+  });
+
+  it("skips a title the post already lists under another spelling, and one a link already names", () => {
+    const quoted = "In the paper “Hazard Pointers: Safe Memory Reclamation” (Michael, 2004) it is shown.";
+    expect(detect(quoted, [], ["Hazard pointers — safe memory reclamation"])).toEqual([]);
+    const linked = `${quoted} See [hazard pointers: safe memory reclamation](https://doi.org/10.1109/TPDS.2004.8).`;
+    expect(detect(linked).map((reference) => reference.origin)).toEqual(["link"]);
+  });
+});
+
+describe("“according to X” mentions", () => {
+  const names: [string, string | null][] = [
+    ["Michael and Scott", "Michael and Scott"],
+    ["Michael and Scott,", "Michael and Scott"],
+    ["Hennessy & Patterson.", "Hennessy & Patterson"],
+    ["Linus’s", "Linus"],
+    ["Some", null],
+    ["I", null],
+    ["Their", null],
+  ];
+  it.each(names)("%s → %s", (raw, expected) => {
+    expect(mentionedName(raw)).toBe(expected);
+  });
+
+  it("proposes the name, not the clause that follows it", () => {
+    const found = detect("According to Michael and Scott, a queue needs two locks. Also, according to the Rust Reference, aliasing is UB.");
+    expect(found.map((reference) => [reference.title, reference.origin, reference.verify, reference.url])).toEqual([
+      ["Michael and Scott", "mention", "title.lookup", null],
+      ["Rust Reference", "mention", "title.lookup", null],
+    ]);
+  });
+
+  it("ignores lower-case and pronoun subjects", () => {
+    expect(detect("According to some, it works. according to the docs it works. According to us it does not.")).toEqual([]);
+  });
+
+  it("proposes a name once, however often it is quoted, and not when the post lists it", () => {
+    expect(detect("According to Knuth, x. Later, according to Knuth, y.")).toHaveLength(1);
+    expect(detect("According to Knuth, x.", [], ["knuth"])).toEqual([]);
+  });
+});
+
+describe("titleKey", () => {
+  it("ignores case, accents and punctuation but not words", () => {
+    expect(titleKey("Hazard Pointers: Safe Memory Reclamation")).toBe(titleKey("hazard pointers — safe memory reclamation"));
+    expect(titleKey("Café Queues")).toBe(titleKey("Cafe queues"));
+    expect(titleKey("Lock-free queues")).not.toBe(titleKey("Lock free stacks"));
+  });
+});
+
+describe("where in the draft", () => {
+  it("gives the Markdown line, counting past a code block that was taken out", () => {
+    const markdown = "Intro.\n\n```rust\nuse tokio::time;\nfn main() {}\n```\n\nSee RFC 9110 here.\n";
+    const found = detect(markdown);
+    expect(found.find((reference) => reference.origin === "rfc")?.line).toBe(8);
+    expect(found.find((reference) => reference.origin === "package")?.line).toBe(3);
   });
 });

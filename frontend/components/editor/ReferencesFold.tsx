@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { Select } from "@/components/ui/Select";
 import { Typeahead } from "@/components/ui/Typeahead";
 import { adminMetadata } from "../../lib/metadata";
@@ -20,6 +20,7 @@ import { Fold } from "./Fold";
 import { FoundReferences } from "./FoundReferences";
 import { SuggestedReferences } from "./SuggestedReferences";
 import { toList } from "../../lib/editor/formState";
+import { blockAtLine } from "../../lib/editor/blockLines";
 import type { EditorSession } from "./useEditorSession";
 
 const KIND_OPTIONS = REFERENCE_KINDS.map((kind) => ({ value: kind, label: KIND_LABEL[kind] }));
@@ -44,6 +45,15 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
     return [...authors].sort().map((author) => ({ value: author }));
   }, [docs]);
 
+  const { editor, renderer, markdown } = session;
+  const paragraphAt = useCallback(
+    (line: number): number | null => {
+      const block = blockAtLine(editor.state.doc, markdown(), line, (node) => renderer.serialize(editor.schema.topNodeType.create(null, node)));
+      return block ? editor.state.doc.resolve(block.from).index(0) + 1 : null;
+    },
+    [editor, renderer, markdown],
+  );
+
   const change = (key: string, patch: Partial<ReferenceDraft>) =>
     setField("references", rows.map((row) => (row.key === key ? { ...row, ...patch } : row)));
   const saved = referencesFromDrafts(rows).length;
@@ -51,7 +61,7 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
   return (
     <Fold id="references" title="References" keywords="sources citations papers links" hint={saved ? String(saved) : undefined} startsOpen={saved > 0}>
       <div className="k-fld">
-        <FoundReferences markdown={session.markdown} rows={rows} onAdd={(drafts) => setField("references", [...rows, ...drafts])} />
+        <FoundReferences markdown={markdown} rows={rows} paragraphAt={paragraphAt} onAdd={(drafts) => setField("references", [...rows, ...drafts])} />
         <SuggestedReferences title={fields.title} tags={toList(fields.tags)} rows={rows} onAdd={(draft) => setField("references", [...rows, draft])} />
         {rows.map((row, index) => {
           const problem = draftProblem(row);
