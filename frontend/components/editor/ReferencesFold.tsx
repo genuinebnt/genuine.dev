@@ -17,6 +17,9 @@ import {
   type ReferenceDraft,
 } from "../../lib/references";
 import { Fold } from "./Fold";
+import { FoundReferences } from "./FoundReferences";
+import { SuggestedReferences } from "./SuggestedReferences";
+import { toList } from "../../lib/editor/formState";
 import type { EditorSession } from "./useEditorSession";
 
 const KIND_OPTIONS = REFERENCE_KINDS.map((kind) => ({ value: kind, label: KIND_LABEL[kind] }));
@@ -48,6 +51,8 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
   return (
     <Fold id="references" title="References" hint={saved ? String(saved) : undefined} startsOpen={saved > 0}>
       <div className="k-fld">
+        <FoundReferences markdown={session.markdown} rows={rows} onAdd={(drafts) => setField("references", [...rows, ...drafts])} />
+        <SuggestedReferences title={fields.title} tags={toList(fields.tags)} rows={rows} onAdd={(draft) => setField("references", [...rows, draft])} />
         {rows.map((row, index) => {
           const problem = draftProblem(row);
           return (

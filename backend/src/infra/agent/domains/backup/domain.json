@@ -1,0 +1,20 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "backup",
+  "version": 1,
+  "description": "Run the content backup now, when the owner allows it",
+  "tools": [
+    {
+      "name": "backup.run",
+      "tier": "T3",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}

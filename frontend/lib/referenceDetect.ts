@@ -41,7 +41,11 @@ export function canonicalAddress(value: string): string {
   const host = url.hostname.replace(/^www\./, "").toLowerCase();
   let path = url.pathname.replace(/\/+$/, "");
   if (host === "arxiv.org") path = path.replace(/^\/pdf\//, "/abs/").replace(/\.pdf$/, "").replace(/v\d+$/, "");
-  if (host === "doi.org" || host === "dx.doi.org") return `doi.org${path.toLowerCase()}`;
+  if (host === "doi.org" || host === "dx.doi.org") {
+    // arXiv gives every paper a DOI of its own, which names the same page as its abstract address.
+    const arxivDoi = /^\/10\.48550\/arxiv\.(.+)$/i.exec(path);
+    return arxivDoi ? `arxiv.org/abs/${arxivDoi[1].replace(/v\d+$/, "")}` : `doi.org${path.toLowerCase()}`;
+  }
   const keep = [...url.searchParams].filter(([name]) => !/^(utm_|fbclid|gclid|ref$)/.test(name));
   const search = keep.length ? `?${new URLSearchParams(keep).toString()}` : "";
   return `${host}${path}${search}`;

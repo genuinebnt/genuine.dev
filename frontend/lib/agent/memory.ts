@@ -248,6 +248,16 @@ export function describeCall(call: ToolCall): CallDescription {
     const slug = typeof args.slug === "string" ? args.slug : "";
     return { title: "Close a review link early", detail: `${slug && `Draft: ${slug}\n`}Reviewers lose access now. Undo opens the same link again.`, allow: "Close the link", refuse: "Keep it open" };
   }
+  if (call.tool === "newsletter.send_test") {
+    const template = typeof (call.args as { template?: unknown } | undefined)?.template === "string" ? (call.args as { template: string }).template : "new-post";
+    return { title: "Send yourself a test mail", detail: `Mail: ${template}\nIt goes to your own address only. A mail that is sent cannot be taken back.`, allow: "Send the test", refuse: "Don’t send" };
+  }
+  if (call.tool === "backup.run") {
+    return { title: "Run the content backup now", detail: "Every post and setting is written to the backup repository. It cannot be taken back; older backups stay.", allow: "Run the backup", refuse: "Not now" };
+  }
+  if (call.tool === "github.sync") {
+    return { title: "Send the published posts to GitHub", detail: "A commit is made on the mirror only if something changed. Revert it on GitHub if it is wrong.", allow: "Send to GitHub", refuse: "Not now" };
+  }
   const removal = REMOVALS[call.tool];
   if (removal) {
     const args = (call.args ?? {}) as Record<string, unknown>;

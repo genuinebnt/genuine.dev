@@ -3,6 +3,10 @@ import { canonicalAddress, detectReferences, guessKind } from "./referenceDetect
 
 const detect = (markdown: string, listed: string[] = []) => detectReferences(markdown, listed.map((url) => ({ url })));
 
+it("treats an arXiv paper's own DOI as its abstract address", () => {
+  expect(canonicalAddress("https://doi.org/10.48550/arxiv.2511.09410")).toBe(canonicalAddress("https://arxiv.org/abs/2511.09410v2"));
+});
+
 describe("detectReferences", () => {
   it("takes a Markdown link's text as the title and needs no check", () => {
     const [found] = detect("See [the Tokio tutorial](https://tokio.rs/tokio/tutorial) first.");

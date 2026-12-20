@@ -2,6 +2,7 @@ import { API } from "../api";
 import { getToken } from "../auth/session";
 import type { ChangeEntry } from "../changes";
 import type { OwnerGuestbookNote } from "../guestbook";
+import type { LookupAnswer, LookupItem, Suggestions } from "../referenceLookup";
 import type { DocStatus } from "../lifecycle";
 import type { SeriesRecord } from "../series";
 import type {
@@ -622,6 +623,14 @@ export type LinkState = "fine" | "broken" | "timeout" | "refused" | "skipped" | 
 /** Where each outbound link stands: cached for a day, asked of its server when older. */
 export const adminCheckLinks = async (urls: string[]): Promise<{ url: string; state: LinkState; status: number | null }[]> =>
   (await authed("/api/admin/links/check", { method: "POST", body: JSON.stringify({ urls }) })).json();
+
+/** Title, authors and a clean address for what a draft cites (a paper, a package, a page); changes nothing. */
+export const adminLookupReferences = async (items: LookupItem[]): Promise<LookupAnswer[]> =>
+  (await authed("/api/admin/references/lookup", { method: "POST", body: JSON.stringify({ items }) })).json();
+
+/** Related papers for a topic from arXiv and OpenAlex; changes nothing. */
+export const adminSuggestReferences = async (query: string): Promise<Suggestions> =>
+  (await authed("/api/admin/references/suggest", { method: "POST", body: JSON.stringify({ query }) })).json();
 
 export const adminBackups = async (): Promise<BackupRun[]> => (await authed("/api/admin/backups")).json();
 

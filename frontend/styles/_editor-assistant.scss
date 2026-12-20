@@ -218,3 +218,27 @@
     color: var(--mut);
   }
 }
+
+/* References · found in the draft: dashed violet rows, nothing added until Add. */
+.ed-ws .ed-refs-find { justify-self: start; color: var(--vio); border-color: color-mix(in oklab, var(--vio) 45%, var(--line2)); }
+.ed-ws .ed-found-list { display: grid; gap: 6px; }
+.ed-ws .ed-found-hd { font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+.ed-ws .ed-found {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 8px 10px;
+  border: 1px dashed color-mix(in oklab, var(--vio) 40%, var(--line2)); border-radius: 8px; background: color-mix(in oklab, var(--vio) 4%, var(--bg));
+  text-align: start;
+  b { display: block; font-size: 12.5px; color: var(--fg); font-weight: 600; overflow-wrap: anywhere; }
+  small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 500 10.5px var(--mono); color: var(--dim); overflow-wrap: anywhere; }
+  .st { grid-column: 2; grid-row: 2; font: 500 10px var(--mono); font-style: normal; color: var(--dim); &.ok { color: var(--grn); } &.warn { color: var(--warn); } }
+  .k-chip { grid-column: 3; grid-row: 1; }
+}
+
+// Same reset as above, for the kit's chips: without this they lose their border and padding inside the editor.
+.ed-ws .k-chip {
+  padding: 0 12px; border: 1px solid var(--line2); font: 500 11px var(--mono); color: var(--mut);
+  &.sm { padding: 0 9px; }
+  &:hover:not(:disabled) { border-color: var(--line); color: var(--fg); }
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+}
+.ed-ws .ed-found.ed-sug { grid-template-columns: auto minmax(0, 1fr); }
+.ed-ws .ed-found .ed-found-acts { grid-column: 2; display: flex; gap: 6px; flex-wrap: wrap; }

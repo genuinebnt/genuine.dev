@@ -11,8 +11,8 @@ use super::admin_pack::AdminDispatch;
 use super::journal::{self, Entry};
 use super::{
     docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack, media_pack,
-    moderation_pack, notes_pack, redirects_pack, removals_pack, resolve_pack, reviews_pack,
-    sample_pack, series_pack, settings_pack, social_pack, tags_pack, views_pack,
+    moderation_pack, notes_pack, operations_pack, redirects_pack, removals_pack, resolve_pack,
+    reviews_pack, sample_pack, series_pack, settings_pack, social_pack, tags_pack, views_pack,
 };
 
 /// How taking a change back ended.
@@ -80,6 +80,7 @@ pub async fn undo(
         views_pack::SAVE => views_pack::reverse(dispatch, entry).await?,
         media_pack::DELETE => media_pack::reverse(dispatch, entry).await?,
         tool if moderation_pack::owns(tool) => moderation_pack::reverse(dispatch, entry).await?,
+        tool if operations_pack::owns(tool) => operations_pack::reverse(tool),
         tool if grammar_pack::owns(tool) => grammar_pack::reverse(dispatch, entry).await?,
         tool if settings_pack::owns(tool) => settings_pack::reverse(dispatch, entry).await?,
         other => Reversal::Refused(format!("`{other}` changes cannot be taken back yet")),

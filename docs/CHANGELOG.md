@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: operations as prepared actions (test mail, backup, GitHub sync)
+- Why: AGENT-PLAN §60 T3. `newsletter.send_test` (mails a template to the owner's own address only; refused before the card when MAIL_FROM is not set), `backup.run` and `github.sync` (the content backup and the GitHub mirror, which commits only when something changed) in `infra/agent/operations_pack.rs`, each an Allow card. The tool domain for the mirror is `github` because `publish` is a reserved verb.
+- No Undo: a mail, a backup and a commit have left the app. The journal records one sentence for each ("Sent 2 files to the GitHub mirror"), the What changed list shows it without an Undo button and the Undo route says why.
+- Deploys stay a button in Settings > Deploy: the route asks for the owner's passphrase, which the assistant never has.
+- Tests: a Postgres test with a recording fake (journal sentence, Undo refusal, template check), the domain roster tests, vitest for the Allow words and the list; live Gemini: the test mail is refused before any card.
+
 ## 2026-12-20 — Editor: three readers, link suggestions, a share title, claim notes (W7, W5, W6, H6)
 - Why: the rest of the writer bundle that can be built on the compose and review routes.
 - **Readers** (§63 H6): AI tab chips "Skimmer reads", "Newcomer reads" and "AI reader reads". `POST /admin/ai/review` takes an optional `reader`; the model then reads each section as that reader and reports only where they get lost (new finding kind `flow`, quote copied from the section, no fix). The renderer's own checks are left to the editor's review. Same card, same section-by-section run and Stop/Read again as "Review the whole draft".
@@ -47,6 +53,15 @@ code changes both go here so the history is complete.
 - Privacy: what `admin.read` returns to the model no longer carries visitors' email addresses (`admin_ops::withhold`); visitors' text is outside text, so a run that read it asks the owner for every write.
 - Rate limits: the runtime now waits out a provider rate limit up to four times (5 s, 10 s, 20 s, 40 s, or what the provider asks, at most 65 s) before the run fails; a provider hiccup still gets two tries and 20 s. Found live: a free Gemini key's per-minute limit ended five runs in a row.
 - Tests: 3 Postgres tests for the restore routes, 3 more in `assistant_undo.rs`, the withhold unit test and the two runtime tests for the new count; live Gemini steps for approve and delete a guestbook note, delete a comment and close a review link (Allow, Undo, Redo); the change-note step is written but the key was rate limited when it ran.
+
+## 2026-12-20 — References: Suggest more, searched in arXiv and OpenAlex
+- **Suggest more** (board "references", Document tab → References): searches arXiv and OpenAlex for the post's title and first two tags and lists related papers with Add and Not relevant. Every result is a record the index returned, so title, authors and address are the index's own; results already listed under any spelling (including an arXiv paper's own DOI) are left out, and nothing is added until Add. Backend `POST /api/admin/references/suggest` (`ReferenceLookup::suggest`, one request to each index, 6 results each, a failed index is named instead of hiding the rest). T0 for the assistant, not audited.
+- Not built yet from the board: the model's "supports this sentence" line, tying a reference to a paragraph, and the "searches today" budget (no model is called, so there is no cost to budget yet; add the counter when the model line is added).
+
+## 2026-12-20 — References: Find in draft, with a lookup that fills title and authors
+- **Find in draft** (board "references", Document tab → References): lists what the text already cites (links, bare addresses, arXiv ids, DOIs, RFC numbers, crates and npm packages its code blocks import), each with how it was checked, and adds nothing until Add (or Add the N). A paper, package or bare address is looked up as soon as the list shows; when the source does not answer, the row keeps what the draft said and the status says it could not be checked, never an invented title.
+- Backend `POST /api/admin/references/lookup` (`infra/reference_lookup.rs`, at most 10 items): arXiv and Crossref for papers, crates.io and the npm registry for packages (fixed hosts, identifiers checked against each registry's grammar first, no redirects followed), and for pages `LinkChecker::fetch_page`, which reads the first 256 KB through the same address vetting, robots.txt and per-host delay as the link checker. Read-only: listed as T0 for the assistant and not in the audit log.
+- Fixes found while checking in the browser: a style underline's popover closed the moment it opened (the grammar plugin's click handler closed it), and the kit's chips lost their border inside the editor.
 
 ## 2026-12-20 — Editor assistant: Turn into on a block, and writing style underlines
 - **Turn into** (Block tab, on lists, directives and raw blocks; board "convert and make it visual"): the exact conversions apply as a preview with the rendered result and the changes, Accept or Back; conversions that need the model go through the composer; blocked ones are disabled with the reason. `lib/editor/convert.ts` gained `conversionInstruction`.

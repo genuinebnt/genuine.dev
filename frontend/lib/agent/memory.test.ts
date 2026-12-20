@@ -125,6 +125,13 @@ describe("describeCall for moderation", () => {
     expect(call("reviews.revoke_link", { slug: "wal" })).toMatchObject({ title: "Close a review link early", allow: "Close the link" });
   });
 
+  it("says that an operation cannot be taken back", () => {
+    expect(call("newsletter.send_test", { template: "digest" })).toMatchObject({ allow: "Send the test" });
+    expect(call("newsletter.send_test", {}).detail).toContain("new-post");
+    expect(call("backup.run", {}).detail).toContain("cannot be taken back");
+    expect(call("github.sync", {})).toMatchObject({ allow: "Send to GitHub" });
+  });
+
   it("names the thing a moderation deletion removes", () => {
     expect(call("comments.delete", { id: "c1" })).toMatchObject({ title: "Delete a reader’s comment", allow: "Delete the comment" });
     expect(call("docs.remove_change_note", { slug: "wal", id: "x1" })).toMatchObject({ allow: "Remove the note" });
