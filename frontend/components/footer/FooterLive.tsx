@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { API } from "../../lib/api";
+import { KeyHint } from "../KeyHint";
 
 /** Live API health for the footer's status line, checked from the reader's browser. */
 export function SystemStatus() {
@@ -25,7 +26,7 @@ export function SystemStatus() {
 export function OverlayLink({ event, label, shortcut }: { event: "open-cmdk" | "open-kbd-help"; label: string; shortcut: string }) {
   return (
     <button type="button" className="ft2-link" onClick={() => window.dispatchEvent(new CustomEvent(event))}>
-      {label} <kbd>{shortcut}</kbd>
+      {label} <KeyHint>{shortcut}</KeyHint>
     </button>
   );
 }

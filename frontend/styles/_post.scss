@@ -134,6 +134,11 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
 // The owner sets the measure (Settings → Appearance); the reader's width steps around it.
 html[data-prose-width="narrow"] :is(.px, .post-main) { --px-w: calc(var(--read-w) - 100px); }
 html[data-prose-width="wide"] :is(.px, .post-main) { --px-w: calc(var(--read-w) + 140px); }
+// The Mobile board's post draws a 16px body and a 28/1.08 title (Mobile.dc.html); the Aa sizes below still win.
+@media (max-width: $phone-max) {
+  .px { --px-size: 16px; }
+  .post-main > .h-hero { font-size: 28px; line-height: 1.08; }
+}
 html[data-font-scale="small"] .px { --px-size: 15.5px; }
 html[data-font-scale="large"] .px { --px-size: 18.5px; }
 html[data-font-scale="xlarge"] .px { --px-size: 20px; }

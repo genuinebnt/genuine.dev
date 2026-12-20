@@ -36,5 +36,5 @@
   }
 }
 @keyframes sk-in { from { opacity: 0; transform: translateY(-10px) scale(0.97); } }
-@media (max-width: 760px) { .keys { grid-template-columns: 1fr; } }
+@media (max-width: $phone-max) { .keys { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .sk-card { animation: none; } }

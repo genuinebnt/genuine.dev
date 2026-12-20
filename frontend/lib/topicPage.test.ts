@@ -4,6 +4,7 @@ import type { Topic } from "./topic";
 import {
   buildTopicRail,
   filterRail,
+  listedTitle,
   postsInTopic,
   popularIn,
   postsWithEveryTag,
@@ -93,6 +94,21 @@ describe("startHere", () => {
     expect(startHere(rust, []).map((p) => p.slug)).toEqual(["ownership", "pin", "tokio"]);
     expect(startHere(rust, ["gone"]).map((p) => p.slug)).toEqual(["ownership", "pin", "tokio"]);
   });
+
+  it("begins a series at its first part even when its parts were dated newest-first", () => {
+    const parser = [
+      post("parser-1", "2026-12-10", "rust", []),
+      post("parser-2", "2026-12-02", "rust", []),
+      post("parser-3", "2026-11-20", "rust", []),
+      post("ownership", "2026-12-15", "rust", []),
+    ];
+    const series = [{ slug: "parser", name: "Parser", slugs: ["parser-1", "parser-2", "parser-3"] }];
+    expect(startHere(postsInTopic(parser, "rust"), [], series).map((p) => p.slug)).toEqual([
+      "parser-1",
+      "parser-2",
+      "parser-3",
+    ]);
+  });
 });
 
 describe("topicForTag", () => {
@@ -119,5 +135,20 @@ describe("popularIn", () => {
   it("keeps the site's rank order and drops posts from other topics", () => {
     const own = postsInTopic(posts, "rust");
     expect(popularIn(own, ["raft", "pin", "queue"]).map((p) => p.slug)).toEqual(["pin", "queue"]);
+  });
+});
+
+describe("listedTitle", () => {
+  const series = [{ slug: "parser", name: "Parser", slugs: ["p1", "p2"] }];
+
+  it("shortens a series part to its number and its own title", () => {
+    expect(listedTitle("Crafting a parser, part 2: grammars and recursive descent", "p2", series)).toBe(
+      "Part 2 \u00b7 Grammars and recursive descent",
+    );
+  });
+
+  it("leaves a title that doesn't carry a part marker, and a post outside any series, as written", () => {
+    expect(listedTitle("Writing a lock-free queue from scratch", "p1", series)).toBe("Writing a lock-free queue from scratch");
+    expect(listedTitle("Crafting a parser, part 2: x", "elsewhere", series)).toBe("Crafting a parser, part 2: x");
   });
 });

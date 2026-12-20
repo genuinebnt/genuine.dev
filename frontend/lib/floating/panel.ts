@@ -1,6 +1,7 @@
 // The assistant's floating panel as a small state machine (docs/AGENT-PLAN.md §52). The panel lives in the admin shell, so this is
 // plain data: which of its states it is in, whether it is pinned, where it sits, and how big each state is. No DOM here.
 
+import { PHONE_MAX_WIDTH } from "../phone";
 import { clampPoint, EDGE_PX, type Place, type Point, type Size, type Viewport } from "./placement";
 
 export type PanelMode = "launcher" | "compact" | "expanded";
@@ -35,9 +36,8 @@ export const EXPANDED_MAX: Size = { width: 720, height: 0 };
 export const LAUNCHER: Size = { width: 44, height: 44 };
 /** Within this distance of an edge a dragged panel settles against it. */
 export const SNAP_PX = 24;
-/** Below this width the panel is a bottom sheet and cannot be placed freely. */
-export const PHONE_MAX_WIDTH = 640;
 
+/** At the phone width the panel is a bottom sheet and cannot be placed freely. */
 export function isPhone(vp: Viewport): boolean {
   return vp.width <= PHONE_MAX_WIDTH;
 }

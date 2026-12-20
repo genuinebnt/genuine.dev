@@ -1,3 +1,4 @@
+@use "tokens" as *;
 @use "base" as *;
 
 // The assistant's chat screen, ported from docs/redesign/Agent.dc.html ("30. chatbot screen"). The rules are the board's own;
@@ -71,9 +72,10 @@
 .ag-cb .rec button{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;color:var(--mut);font-size:13px;text-align:start}
 .ag-cb .rec button:hover{background:var(--raise)}
 .ag-cb .rec button span:last-child{margin-inline-start:auto;font:500 11px var(--mono);color:var(--dim)}
-.ag-page { padding: 18px 20px 0; }
-// The admin header and tab strip put the page at 143px, plus the 18px padding above; 180px leaves a gap under the chat.
-.ag-page .ag-cb { height: calc(100dvh - 180px); min-height: 460px; }
+.ag-page { padding: 18px 20px; }
+// The chat sizes itself to the window, so the page's own block padding would only push it under the dock.
+main.page:has(.ag-page) { padding-block: 0; }
+.ag-page .ag-cb { height: calc(100dvh - var(--nav-h) - var(--dock-h) - 36px); min-height: 460px; }
 .ag-page .ag-cb .box textarea { font-family: var(--sans); }
 .ag-cb .send { border: 0; cursor: pointer; }
 .ag-cb .send:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -102,10 +104,10 @@
 .ag-ans .cb.nolines .ln { padding-inline: 12px; }
 .ag-ans .cb { @include hljs-tokens; }
 .ag-ans.streaming > :last-child::after { content: ""; display: inline-block; width: 7px; height: 15px; margin-inline-start: 2px; vertical-align: -2px; border-radius: 2px; background: var(--vio); animation: ag-blink 1s steps(2, jump-none) infinite; }
-// On a phone the header, the tab strip and the bottom bar take about 240px; the chat fills what is left and drops the hint.
-@media (max-width: 640px) {
+// On a phone the chat fills what the header (with its tab strip) and the dock leave, and drops the hint.
+@media (max-width: $phone-max) {
   .ag-page { padding: 0; }
-  .ag-page .ag-cb { border-radius: 0; border-inline: 0; height: calc(100dvh - 250px); min-height: 380px; }
+  .ag-page .ag-cb { border-radius: 0; border-inline: 0; height: calc(100dvh - var(--nav-h) - var(--dock-h)); min-height: 380px; }
   .ag-page .ag-cb .hd .ag-cnt { display: none; }
   // Four buttons fill the width, so the title goes on a row of its own instead of shrinking to one letter.
   .ag-page .ag-cb .hd { height: auto; min-height: 52px; flex-wrap: wrap; gap: 8px 6px; padding: 10px 12px; }

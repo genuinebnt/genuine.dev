@@ -28,6 +28,7 @@ import { MarkdownView } from "./MarkdownView";
 import { RightPanel } from "./RightPanel";
 import { useEditorSession, type EditorSession } from "./useEditorSession";
 import { ActivityBar, DocBar, DocTabs, PhoneBar, StatusBar } from "./WorkspaceChrome";
+import { useVisualViewport } from "../../lib/useVisualViewport";
 
 const KIND_TAB: Record<string, string> = { post: COLLECTIONS.posts.label, wiki: COLLECTIONS.wiki.label, page: COLLECTIONS.pages.label };
 
@@ -265,7 +266,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     return () => window.removeEventListener(EDITOR_INSERT_EVENT, onInsert);
   });
 
-  useVisualViewportPin();
+  useVisualViewport();
   const [widths, setWidths] = useState<PanelWidths>(DEFAULT_WIDTHS);
   const [resizing, setResizing] = useState(false);
   // Read after mount so server and client render the same first frame.
@@ -345,30 +346,4 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       <Toasts toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
-}
-
-/**
- * Publishes the visual viewport's top and height as `--ed-vv-top` / `--ed-vv-height` on the
- * root. A phone's on-screen keyboard shrinks the visual viewport but not `100dvh` (iOS), so the
- * phone layout sizes the workspace by these to keep its toolbar just above the keyboard.
- */
-function useVisualViewportPin() {
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-    const root = document.documentElement.style;
-    const update = () => {
-      root.setProperty("--ed-vv-top", `${viewport.offsetTop}px`);
-      root.setProperty("--ed-vv-height", `${viewport.height}px`);
-    };
-    update();
-    viewport.addEventListener("resize", update);
-    viewport.addEventListener("scroll", update);
-    return () => {
-      viewport.removeEventListener("resize", update);
-      viewport.removeEventListener("scroll", update);
-      root.removeProperty("--ed-vv-top");
-      root.removeProperty("--ed-vv-height");
-    };
-  }, []);
 }

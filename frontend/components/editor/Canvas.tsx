@@ -10,6 +10,7 @@ import { aiSuggestion } from "./extensions/aiSuggestion";
 import { ComposeCard } from "./ComposeCard";
 import { RewriteCards } from "./RewriteCards";
 import { SelectionTooltip } from "./SelectionTooltip";
+import { KeyHint } from "../KeyHint";
 import { continueWriting, draftTags, fieldId } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
 
@@ -148,10 +149,10 @@ function GhostActions({ session }: { session: EditorSession }) {
   return createPortal(
     <div className="k-ai-acts">
       <button type="button" className="go" onClick={() => editor.chain().focus().acceptGhost().run()}>
-        Accept · Tab
+        Accept <KeyHint as="span">· Tab</KeyHint>
       </button>
       <button type="button" onClick={() => void continueWriting(session).catch(session.aiFailed)}>
-        Next suggestion · ⌥]
+        Next suggestion <KeyHint as="span">· ⌥]</KeyHint>
       </button>
     </div>,
     slot,

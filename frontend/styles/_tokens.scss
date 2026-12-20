@@ -2,6 +2,9 @@
 @use "sass:color";
 @use "sass:list";
 
+// The widest screen that gets the phone layout (the dock, the reading bar, a full-width assistant). TypeScript reads it from lib/phone.ts.
+$phone-max: 760px;
+
 @function a($c, $alpha) {
   @return color.change($c, $alpha: $alpha);
 }
@@ -184,7 +187,8 @@ $themes: (
   --read-measure-focus: min(720px, 100%);
   --gutter: 32px;    // home/footer horizontal padding (mockup 28px; +4px breathing room)
   // The fixed two-tier header (58 + 44 + 1px border); full-bleed surfaces subtract this.
-  --nav-h: 103px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --nav-h: calc(103px + var(--safe-top));
   // Board helper tokens (docs/redesign/folio.css), derived so every theme family gets them.
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --inset: color-mix(in oklab, color-mix(in oklab, var(--bg) 45%, var(--panel)) 97%, var(--fg) 3%);

@@ -80,7 +80,7 @@ main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
   .k-itb { display: block; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--c, var(--acc)) var(--w, 30%), var(--line2) 0); }
 }
 
-@media (max-width: 760px) {
+@media (max-width: $phone-max) {
   .st-frame { grid-template-columns: minmax(0, 1fr); padding: 28px 20px; min-height: 0; }
   .st-code { order: -1; text-align: left; font-size: 84px; }
   .st-centre h1 { font-size: 28px; }
@@ -127,4 +127,4 @@ main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
   &.running { color: var(--grn); background: color-mix(in oklab, var(--grn) 14%, transparent); }
   &.exited { color: var(--bad); background: color-mix(in oklab, var(--bad) 14%, transparent); }
 }
-@media (max-width: 760px) { .su-tr { min-width: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; > :last-child { display: none; } } }
+@media (max-width: $phone-max) { .su-tr { min-width: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; > :last-child { display: none; } } }

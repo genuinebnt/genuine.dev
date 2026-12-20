@@ -130,15 +130,47 @@ export function tagQuery(selected: string[]): string {
 }
 
 /**
+ * Posts oldest first, except that the parts of one series keep their part order: a series
+ * written newest-part-first would otherwise send a reader to its last part. The parts take
+ * the slots their dates give them, so the rest of the order is untouched.
+ */
+function inReadingOrder<Post extends { slug: string; date: string | null }>(posts: Post[], series: TopicSeries[]): Post[] {
+  const ordered = [...posts].sort((a, b) => byNewest(b, a));
+  for (const { slugs } of series) {
+    const partOf = new Map(slugs.map((slug, index) => [slug, index]));
+    const slots = ordered.flatMap((post, index) => (partOf.has(post.slug) ? [index] : []));
+    const parts = slots.map((slot) => ordered[slot]).sort((a, b) => partOf.get(a.slug)! - partOf.get(b.slug)!);
+    slots.forEach((slot, index) => (ordered[slot] = parts[index]));
+  }
+  return ordered;
+}
+
+/**
  * Where to begin a topic: the posts the owner picked (Settings → Topics), in their
  * order, skipping any that are no longer published here. With none picked, the
- * topic's earliest posts, in the order they were written.
+ * topic's earliest posts, in the order they were written (a series' parts in part order).
  */
-export function startHere<Post extends { slug: string; date: string | null }>(posts: Post[], picked: string[]): Post[] {
+export function startHere<Post extends { slug: string; date: string | null }>(
+  posts: Post[],
+  picked: string[],
+  series: TopicSeries[] = [],
+): Post[] {
   const bySlug = new Map(posts.map((post) => [post.slug, post]));
   const chosen = picked.flatMap((slug) => bySlug.get(slug) ?? []);
   if (chosen.length > 0) return chosen.slice(0, START_HERE_LENGTH);
-  return [...posts].sort((a, b) => byNewest(b, a)).slice(0, START_HERE_LENGTH);
+  return inReadingOrder(posts, series).slice(0, START_HERE_LENGTH);
+}
+
+/**
+ * A series part's title as a list shows it: "Part 1 · From source to tokens" for the series' own
+ * "Crafting a parser, part 1: from source to tokens", so a cut line still tells the parts apart. Titles that
+ * don't follow that pattern, and posts outside a series, stay as written.
+ */
+export function listedTitle(title: string, slug: string, series: TopicSeries[]): string {
+  const part = series.map((entry) => entry.slugs.indexOf(slug)).find((index) => index >= 0);
+  const named = title.match(/^.*?,?\s*part\s+\d+\s*[:\u2013\u2014-]\s*(.+)$/i);
+  if (part === undefined || !named) return title;
+  return `Part ${part + 1} \u00b7 ${named[1][0].toUpperCase()}${named[1].slice(1)}`;
 }
 
 /** Series with at least one part in this topic. */

@@ -192,6 +192,11 @@ function attachNoteBodies(root: HTMLElement) {
 function attachHeadingAnchors(proseRoot: HTMLElement) {
   const headings = proseRoot.querySelectorAll<HTMLElement>("h2, h3, h4");
   headings.forEach((h) => {
+    // The renderer's own empty link per heading is a tab stop with no name a reader can see; the copy button below is the one stop.
+    h.querySelectorAll("a.anchor").forEach((link) => {
+      link.setAttribute("tabindex", "-1");
+      link.setAttribute("aria-hidden", "true");
+    });
     if (h.querySelector(".heading-anchor")) return;
     const anchor = h.querySelector<HTMLAnchorElement>("a[id]");
     const id = anchor?.id ?? h.id;

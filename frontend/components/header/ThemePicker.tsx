@@ -22,6 +22,7 @@ import {
   type ThemeMode,
 } from "../../lib/theme";
 import { PALETTE_BY_KEY } from "../../lib/themePalettes";
+import { KeyHint } from "../KeyHint";
 
 const ACCENT_LABELS: Record<(typeof ACCENT_PRESETS)[number], string> = {
   red: "Red",
@@ -157,7 +158,7 @@ export function ThemePicker() {
         <div className="thp-pop" role="dialog" aria-label="Appearance">
           <div className="thp-head">
             <b>Appearance</b>
-            <kbd>⌘⇧L</kbd>
+            <KeyHint>⌘⇧L</KeyHint>
           </div>
           <div className="thp-fld">
             <span className="k-lab">Mode</span>

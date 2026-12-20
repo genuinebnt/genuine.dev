@@ -639,8 +639,8 @@
   // over the whole screen (site header included), sized to the visual viewport so the keyboard
   // never covers the toolbar.
   .editor-fullbleed {
-    position: fixed; z-index: 40; left: 0; right: 0; top: var(--ed-vv-top, 0); background: var(--bg);
-    height: var(--ed-vv-height, 100dvh); max-height: none;
+    position: fixed; z-index: 40; inset-inline: 0; top: var(--vv-top, 0); background: var(--bg);
+    height: var(--vv-height, 100dvh); max-height: none;
   }
   .ed-ws .ed-mh, .ed-ws .ed-mtool { display: flex; }
   .ed-ws :is(.vtabs, .subbar, .tstrip, .statusb) { display: none; }

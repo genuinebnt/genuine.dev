@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useFocusTrap } from "./ui/useFocusTrap";
 import type { Heading, PostNavItem } from "../lib/api";
 import { OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
 import { sectionStates } from "../lib/postOutline";
@@ -184,10 +185,27 @@ function stepFontScale(delta: -1 | 1, from: number) {
 /**
  * The contents sheet (Mobile board): the outline with the sections read and the one the
  * reader is in, then text size and zen. It stands in for the contents rail where that
- * rail doesn't fit. The grab bar closes it, as do the scrim and Esc.
+ * rail doesn't fit. The grab bar closes it, as do the scrim and Esc. Focus moves to the section
+ * the reader is in, stays inside the sheet, and returns to whatever opened it.
  */
 function ContentsSheet({ headings, prefs, onClose }: { headings: Heading[]; prefs: ReadingPrefs; onClose: () => void }) {
-  const states = sectionStates(headings.length, useCurrentSection(headings));
+  const current = useCurrentSection(headings);
+  const states = sectionStates(headings.length, current);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const focusing = useRef({ opener: null as HTMLElement | null, openedAt: 0 });
+  useFocusTrap(sheetRef);
+  useEffect(() => {
+    const state = focusing.current;
+    state.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    state.openedAt = performance.now();
+    return () => state.opener?.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    // The section is measured a frame after the sheet opens, so focus follows it once; later scrolling behind the scrim never moves focus.
+    if (performance.now() - focusing.current.openedAt > 300) return;
+    const sheet = sheetRef.current;
+    (sheet?.querySelector<HTMLElement>(".toc a[aria-current]") ?? sheet?.querySelector<HTMLElement>(".toc a"))?.focus({ preventScroll: true });
+  }, [current]);
   const scale = FONT_SCALES.indexOf(prefs.fontScale);
   const sizes = [
     { label: "A−", on: scale < DEFAULT_SCALE, pick: () => stepFontScale(-1, scale), name: "Smaller text" },
@@ -197,7 +215,7 @@ function ContentsSheet({ headings, prefs, onClose }: { headings: Heading[]; pref
   return (
     <>
       <div className="rdl-scrim" onClick={onClose} aria-hidden />
-      <div className="rdl-sheet" role="dialog" aria-modal="true" aria-label="Contents">
+      <div className="rdl-sheet" role="dialog" aria-modal="true" aria-label="Contents" ref={sheetRef}>
         <button type="button" className="grab" aria-label="Close contents" onClick={onClose} />
         <header>
           <b>Contents</b>
@@ -220,7 +238,7 @@ function ContentsSheet({ headings, prefs, onClose }: { headings: Heading[]; pref
         </nav>
         <div className="k-seg rdl-sheet-seg" role="group" aria-label="Text size and zen">
           {sizes.map((size) => (
-            <button key={size.label} type="button" className={size.on ? "on" : ""} aria-label={size.name} onClick={size.pick}>
+            <button key={size.label} type="button" className={size.on ? "on" : ""} aria-pressed={size.on} aria-label={size.name} onClick={size.pick}>
               {size.label}
             </button>
           ))}

@@ -7,6 +7,7 @@ import { askAssistant } from "../../lib/agent/ask";
 import { getThread, listThreads, patchThread, type ThreadSummary } from "../../lib/agent/threads";
 import { adminSave } from "../../lib/auth";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
+import { KeyHint } from "../KeyHint";
 
 /**
  * A fresh `{ __html }` object literal every render makes React re-diff (and
@@ -189,7 +190,7 @@ export function AskPanel({ question, onClose }: { question: AskQuestion | null; 
     return (
       <div className="sp-ans">
         <p className="sp-ans-hint">
-          Ask about anything on the site. <kbd>↵</kbd> asks; the assistant searches your posts to answer.
+          Ask about anything on the site. <KeyHint>↵</KeyHint> asks; the assistant searches your posts to answer.
         </p>
         {error && <p className="sp-ans-err">{error}</p>}
         {conversations.length > 0 && (

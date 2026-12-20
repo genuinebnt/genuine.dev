@@ -31,6 +31,7 @@ import {
 import { collectionCounts, type Collection } from "../../lib/library";
 import { useHeaderPlace } from "./HeaderPlace";
 import { recordProgress, unfinished, useReadHistory, useReadSlugs } from "../../lib/readHistory";
+import { PHONE_QUERY } from "../../lib/phone";
 import { useScrollProgress, useScrollProgressLine } from "../../lib/useReadingPosition";
 import { isLightTheme, setSessionMode } from "../../lib/theme";
 import { HeaderClock } from "./HeaderClock";
@@ -43,13 +44,12 @@ import { ThemePicker } from "./ThemePicker";
 import { crumbSteps } from "../../lib/breadcrumbs";
 import { Tip } from "../ui/Tip";
 import { tipText } from "../../lib/shortcuts";
+import { KeyHint } from "../KeyHint";
 
 /** How often the owner's header re-measures the API's round trip. */
 const LATENCY_POLL_MS = 30_000;
 /** The rightmost pill always means "the owner's admin", whoever is looking. */
 const ADMIN_INITIALS = "Ad";
-/** Matches the phone layout in _header.scss. */
-const PHONE_QUERY = "(max-width: 760px)";
 
 function useLightMode(): boolean {
   const [light, setLight] = useState(false);
@@ -285,7 +285,7 @@ export default function Header() {
   const backHref = area in PUBLIC_AREAS ? PUBLIC_AREAS[area as PublicArea].href : "/";
   // Home's tabs jump within the page, so on a phone, as on the board, it goes without them.
   const phoneTabs = !reading && area !== "home" && tabs.length > 1;
-  const headerClass = ["hdr", reading && "reading", phoneTabs && "phone-tabs"].filter(Boolean).join(" ");
+  const headerClass = ["hdr", admin && "admin", reading && "reading", phoneTabs && "phone-tabs"].filter(Boolean).join(" ");
 
   const toggleMode = () => setSessionMode(isLightTheme() ? "dark" : "light");
   const modeTitle = light ? "Light mode: switch to dark" : "Dark mode: switch to light";
@@ -353,7 +353,7 @@ export default function Header() {
                 <path d="M10.5 10.5 14 14" />
               </svg>
               <span>{admin ? "Search documents, settings, commands…" : "Search posts, series, wiki, code…"}</span>
-              <kbd>⌘K</kbd>
+              <KeyHint>⌘K</KeyHint>
             </button>
           )}
 

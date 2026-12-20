@@ -34,6 +34,12 @@
   }
 }
 
+// A finger needs 44px rows; the rows are packed 2px apart, so the taller row takes the room.
+@media (pointer: coarse) {
+  .wiki-book li a { align-items: center; min-height: 44px; }
+  .wiki-table .k-tr { min-height: 44px; }
+}
+
 // The A–Z and Recently changed views, on the Writing board's table.
 .wiki-table .k-tr {
   grid-template-columns: 22px minmax(0, 1fr) 220px 90px;
@@ -43,7 +49,7 @@
   }
 }
 
-.wiki-none { margin: 40px 0; text-align: center; color: var(--dim); font-size: 14px; }
+.wiki-none { display: grid; justify-items: center; gap: 12px; margin: 40px 0; text-align: center; color: var(--dim); font-size: 14px; p { margin: 0; } }
 
 // ── Wiki page ───────────────────────────────────────────────────────────────
 .wiki-article {

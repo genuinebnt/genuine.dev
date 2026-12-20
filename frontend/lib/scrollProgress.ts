@@ -3,16 +3,21 @@ import { findScrollRoot } from "./scrollRoot";
 /** The element whose reading the header measures, when the page has one (article pages). */
 export const READING_TARGET_ID = "reading-target";
 
-function progressForElementScroll(scrollEl: HTMLElement): number {
-  const max = scrollEl.scrollHeight - scrollEl.clientHeight;
+/**
+ * Progress through an article that scrolls inside its own panel. An article with no height has
+ * not been laid out yet, which says nothing about how far anyone has read.
+ */
+export function elementScrollProgress(scrollTop: number, scrollHeight: number, clientHeight: number): number {
+  if (scrollHeight <= 0) return 0;
+  const max = scrollHeight - clientHeight;
   if (max <= 0) return 100;
-  return Math.min(100, Math.max(0, (scrollEl.scrollTop / max) * 100));
+  return Math.min(100, Math.max(0, (scrollTop / max) * 100));
 }
 
-function progressForWindowScroll(target: HTMLElement): number {
-  const rect = target.getBoundingClientRect();
-  const viewport = window.innerHeight;
-  const total = target.offsetHeight - viewport;
+/** Progress through an article that scrolls with the window; the same rule for an article not yet laid out. */
+export function windowScrollProgress(rect: { top: number; bottom: number }, height: number, viewport: number): number {
+  if (height <= 0) return 0;
+  const total = height - viewport;
   if (total <= 0) {
     if (rect.bottom <= viewport) return 100;
     if (rect.top <= 0) return 50;
@@ -30,7 +35,9 @@ export function pageProgress(): number {
   const target = document.getElementById(READING_TARGET_ID);
   if (target) {
     const scrollRoot = findScrollRoot(target);
-    return scrollRoot === window ? progressForWindowScroll(target) : progressForElementScroll(scrollRoot as HTMLElement);
+    if (scrollRoot === window) return windowScrollProgress(target.getBoundingClientRect(), target.offsetHeight, window.innerHeight);
+    const panel = scrollRoot as HTMLElement;
+    return elementScrollProgress(panel.scrollTop, panel.scrollHeight, panel.clientHeight);
   }
   const doc = document.documentElement;
   const max = doc.scrollHeight - doc.clientHeight;

@@ -7,6 +7,7 @@ import { HeaderPlace } from "../header/HeaderPlace";
 import { READ_PERCENT, useReadHistory, type ReadHistory } from "../../lib/readHistory";
 import {
   formatMinutes,
+  listedTitle,
   shortDate,
   type RelatedTopic,
   type TagCount,
@@ -158,7 +159,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
                 <div className="topic-rows">
                   {popular.map((post) => (
                     <Link key={post.slug} className="k-frow" href={postPath(post.slug)}>
-                      <span><span className="wri-tl-t">{post.title}</span></span>
+                      <span><span className="wri-tl-t">{listedTitle(post.title, post.slug, series)}</span></span>
                       <span>{post.readingMin} min</span>
                     </Link>
                   ))}
@@ -174,7 +175,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
                   <Link key={post.slug} className="k-frow" href={postPath(post.slug)}>
                     <span>
                       <span className="num topic-date">{shortDate(post.date)}</span>
-                      <span className="wri-tl-t">{post.title}</span>
+                      <span className="wri-tl-t">{listedTitle(post.title, post.slug, series)}</span>
                     </span>
                     <span>{post.readingMin} min</span>
                   </Link>

@@ -30,7 +30,7 @@
   input:not(.hp-field) { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 0 10px; font: 400 14px var(--sans); color: var(--fg); }
 }
 .ft2-btn {
-  position: relative; overflow: hidden; height: 36px; padding: 0 14px; display: inline-flex; align-items: center;
+  position: relative; height: 36px; padding: 0 14px; display: inline-flex; align-items: center;
   border-radius: 4px; border: 1px solid var(--grn); background: var(--grn); color: var(--on-acc);
   font: 700 13px var(--sans); white-space: nowrap; cursor: pointer;
   transition: transform 0.2s var(--ease), box-shadow 0.25s;

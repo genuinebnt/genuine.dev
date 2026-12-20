@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSignedIn } from "../lib/auth/useSignedIn";
 import { shortcutGroupsFor, isTyping, resolveShortcut, type PendingPrefix, type ShortcutAction } from "../lib/shortcuts";
 import { useRunAction } from "../lib/useRunAction";
+import { KeyHint } from "./KeyHint";
 
 /**
  * Global single-key shortcuts and the `?` sheet (docs/redesign Shortcuts board).
@@ -66,7 +67,7 @@ export default function KeyboardShortcuts() {
             Keyboard <em className="rgb">shortcuts.</em>
           </h1>
           <button type="button" className="sk-close" onClick={() => setOpen(false)}>
-            Close <kbd>esc</kbd>
+            Close <KeyHint>esc</KeyHint>
           </button>
         </div>
         <div className="keys">
@@ -81,7 +82,7 @@ export default function KeyboardShortcuts() {
                       key === "or" ? (
                         <span key={i}> or </span>
                       ) : (
-                        <kbd key={i}>{key}</kbd>
+                        <KeyHint key={i}>{key}</KeyHint>
                       ),
                     )}
                   </span>

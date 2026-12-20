@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import type { Heading } from "./api";
 import { currentSection } from "./postOutline";
-import { pageProgress, progressTipColor } from "./scrollProgress";
+import { pageProgress, progressTipColor, READING_TARGET_ID } from "./scrollProgress";
 import { createSmoother, type Smoother } from "./smoothScale";
 
 /** How far below the header a heading counts as reached. */
@@ -14,7 +14,11 @@ function readingLine(): number {
   return nav + READING_LINE_OFFSET;
 }
 
-/** Runs `onFrame` now, whenever `key` changes, and once a frame while the page scrolls or resizes. */
+/**
+ * Runs `onFrame` now, whenever `key` changes, and once a frame while the page scrolls or resizes. The article
+ * growing counts as resizing: images, fonts and late-rendered blocks change how far through it a reader is
+ * without a scroll or a window resize, and the first measure can come before any of them.
+ */
 function useFrameSampler(onFrame: () => void, key: unknown) {
   const measure = useEffectEvent(onFrame);
   useEffect(() => {
@@ -30,9 +34,15 @@ function useFrameSampler(onFrame: () => void, key: unknown) {
     // Capture phase: some article pages scroll inside a panel, not the window.
     window.addEventListener("scroll", schedule, { capture: true, passive: true });
     window.addEventListener("resize", schedule);
+    window.addEventListener("load", schedule);
+    const article = document.getElementById(READING_TARGET_ID);
+    const growth = article ? new ResizeObserver(schedule) : null;
+    if (article) growth?.observe(article);
     return () => {
       window.removeEventListener("scroll", schedule, { capture: true });
       window.removeEventListener("resize", schedule);
+      window.removeEventListener("load", schedule);
+      growth?.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
   }, [key]);
@@ -66,6 +76,9 @@ export function useScrollProgressLine(line: RefObject<HTMLElement | null>, key =
   useFrameSampler(() => {
     const percent = pageProgress();
     line.current?.style.setProperty("--tipc", progressTipColor(percent));
+    // The tip is the reader's place in an article: at the start, or on a page that is not one, it is a stray dot at the screen edge.
+    const inArticle = document.getElementById(READING_TARGET_ID) !== null;
+    line.current?.style.setProperty("--tip", inArticle && percent > 0 ? "1" : "0");
     smoother.current?.set(percent / 100);
   }, key);
 }

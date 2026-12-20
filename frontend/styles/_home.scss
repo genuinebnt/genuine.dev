@@ -105,7 +105,11 @@
 
 // Latest: filter bar and the grid / list of posts.
 .hm-latest {
-  .k-kbar .k-chips { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; }
+  .k-kbar .k-chips {
+    flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
+    // A scroller clips its children's 44px touch hit area, so on touch the row is padded to hold it.
+    @media (pointer: coarse) { padding-block: 7px; margin-block: -7px; }
+  }
   .k-select { width: auto; min-width: 130px; height: 38px; }
 }
 .hm-count { margin: 12px 4px 14px; }
