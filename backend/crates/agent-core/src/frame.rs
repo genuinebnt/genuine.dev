@@ -76,7 +76,7 @@ pub enum Frame {
     /// The run ended or paused; `run.state` says which.
     Finished {
         /// The run as it stands.
-        run: Run,
+        run: Box<Run>,
     },
     /// The run could not be driven (a fault of the host, not an outcome of the run).
     Failed {

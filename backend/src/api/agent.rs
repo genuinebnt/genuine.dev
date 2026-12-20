@@ -42,6 +42,8 @@ const MAX_PROMPT_CHARS: usize = 20_000;
 // route belongs here and in `paths()`.
 const START: &str = "/admin/agent/runs";
 const CANCEL: &str = "/admin/agent/runs/{id}/cancel";
+const PAUSE: &str = "/admin/agent/runs/{id}/pause";
+const RESUME: &str = "/admin/agent/runs/{id}/resume";
 const DECISION: &str = "/admin/agent/runs/{id}/decision";
 const TOOL_RESULT: &str = "/admin/agent/runs/{id}/tool_result";
 const EVENTS: &str = "/admin/agent/runs/{id}/events";
@@ -59,6 +61,8 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route(START, post(start))
         .route(CANCEL, post(cancel))
+        .route(PAUSE, post(pause))
+        .route(RESUME, post(resume))
         .route(DECISION, post(decision))
         .route(TOOL_RESULT, post(tool_result))
         .route(EVENTS, get(events))
@@ -650,6 +654,24 @@ pub async fn cancel(
     delivered(hub.deliver(RunId(run), Inbound::Cancel))
 }
 
+/// The owner pressed Pause: what is running finishes, nothing new starts.
+pub async fn pause(
+    _user: AuthUser,
+    State(hub): State<Hub>,
+    Path(run): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    delivered(hub.deliver(RunId(run), Inbound::Pause))
+}
+
+/// The owner pressed Resume on a paused run.
+pub async fn resume(
+    _user: AuthUser,
+    State(hub): State<Hub>,
+    Path(run): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    delivered(hub.deliver(RunId(run), Inbound::Resume))
+}
+
 #[derive(Deserialize)]
 pub struct DecisionReq {
     call: String,
@@ -727,7 +749,16 @@ mod tests {
     const RUN: &str = "00000000-0000-0000-0000-000000000001";
 
     fn paths() -> Vec<(Method, String)> {
-        let posts = [START, CANCEL, DECISION, TOOL_RESULT, JOURNAL_UNDO].map(|p| (Method::POST, p));
+        let posts = [
+            START,
+            CANCEL,
+            PAUSE,
+            RESUME,
+            DECISION,
+            TOOL_RESULT,
+            JOURNAL_UNDO,
+        ]
+        .map(|p| (Method::POST, p));
         let others = [
             (Method::GET, EVENTS),
             (Method::GET, THREADS),

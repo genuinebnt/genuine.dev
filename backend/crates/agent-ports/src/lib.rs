@@ -557,6 +557,10 @@ pub enum Inbound {
     },
     /// The budget was raised, so a paused run may continue.
     BudgetRaised,
+    /// The owner pressed Pause: what is running finishes, nothing new starts.
+    Pause,
+    /// The owner pressed Resume on a paused run.
+    Resume,
     /// The owner pressed Stop.
     Cancel,
 }

@@ -113,6 +113,17 @@ describe("frames a running tool sends", () => {
   });
 });
 
+describe("pausing a run", () => {
+  it("marks the run held until it is released, and keeps what it had", () => {
+    const start: Action[] = [{ t: "started", run: "r1", contract: "0.6.0" }, { t: "text", text: "Reading" }];
+    const held = fold([...start, { t: "effect", effect: { effect: "hold" } }]);
+    expect(held.held).toBe(true);
+    expect(held.text).toBe("Reading");
+    expect(held.status).toBe("streaming");
+    expect(fold([...start, { t: "effect", effect: { effect: "hold" } }, { t: "effect", effect: { effect: "release" } }]).held).toBe(false);
+  });
+});
+
 describe("the steps of a run", () => {
   const start: Action[] = [
     { t: "started", run: "r1", contract: "0.5.0" },

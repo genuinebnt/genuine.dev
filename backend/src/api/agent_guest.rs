@@ -247,7 +247,7 @@ mod tests {
     fn finished(state: RunState) -> Frame {
         let mut run = Run::new(RunId(Uuid::nil()));
         run.state = state;
-        Frame::Finished { run }
+        Frame::Finished { run: Box::new(run) }
     }
 
     #[test]
