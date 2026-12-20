@@ -81,15 +81,20 @@ function Recent({ job }: { job: RecentJob }) {
  */
 export default function JobsTray({ jobs, failed, loaded, onClose, anchor }: { jobs: Jobs; failed: boolean; loaded: boolean; onClose: () => void; anchor: React.RefObject<HTMLElement | null> }) {
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    // Captured and stopped, so Esc puts the tray away and leaves the panel under it open.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      onClose();
+    };
     const onPress = (event: PointerEvent) => {
       const target = event.target as Node;
       if (!anchor.current?.contains(target) && !(target as Element).closest?.("[data-tray-toggle]")) onClose();
     };
-    window.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
     window.addEventListener("pointerdown", onPress);
     return () => {
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("pointerdown", onPress);
     };
   }, [onClose, anchor]);

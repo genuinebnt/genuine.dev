@@ -8,7 +8,7 @@ type Thread = ReturnType<typeof useAssistant>;
 const ThreadContext = createContext<Thread | null>(null);
 
 /**
- * Holds the one assistant thread above every admin page, so the Assistant page and the floating panel show the same
+ * Holds the one assistant thread above every admin page, so the Assistant page and the docked panel show the same
  * conversation and a run keeps going while the owner moves between pages (docs/AGENT-PLAN.md §52: one thread, three ways in).
  */
 export function AssistantProvider({ children }: { children: ReactNode }) {

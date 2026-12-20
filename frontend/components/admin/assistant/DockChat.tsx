@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { decideCall } from "../../../lib/agent/client";
 import { actionsFor, type AgentAction } from "../../../lib/agent/actions";
 import { takeDockRequest, useDockRequest } from "../../../lib/agent/dock";
-import { refreshJobs, useJobs } from "../../../lib/agent/jobsStore";
+import { refreshJobs, setTrayOpen, useJobs, useTrayOpen } from "../../../lib/agent/jobsStore";
 import { lookingAt, useLookingDetail } from "../../../lib/agent/looking";
 import { useHeaderPlace } from "../../header/HeaderPlace";
 import AnswerBody from "./AnswerBody";
@@ -71,6 +71,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
   const detail = useLookingDetail();
   const { turns, busy, send, stop, decide, historyOpen, openThread } = useAssistantThread();
   const { jobs } = useJobs();
+  const tray = useTrayOpen();
   const request = useDockRequest();
   const [draft, setDraft] = useState("");
   const [contextOff, setContextOff] = useState(false);
@@ -164,6 +165,11 @@ export default function DockChat({ phone }: { phone: boolean }) {
           <button type="button" className={`k-chip sm${contextOff ? " off" : ""}`} aria-pressed={!contextOff} data-tip={contextOff ? "Look at this page again" : "Stop telling it where you are"} onClick={() => setContextOff(!contextOff)}>
             {contextOff ? "Nothing" : looking.label} {!contextOff && <span aria-hidden="true">×</span>}
           </button>
+          {!phone && (
+            <button type="button" className="k-chip sm ag-jobs-chip" data-tray-toggle aria-expanded={tray} onClick={() => setTrayOpen(!tray)}>
+              Jobs{jobs.running.length > 0 ? ` · ${jobs.running.length}` : ""}
+            </button>
+          )}
         </div>
         {turns.length === 0 && elsewhere.length === 0 && <p className="none">Ask about your posts, or say what to change. It proposes changes; nothing is applied until you press the button.</p>}
         {turns.map((turn) => {

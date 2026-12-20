@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { useAssistantOn } from "../../../lib/agent/available";
 import { dockAvailable, restoreDock, setDockOpen, toggleDock, useDockOpen } from "../../../lib/agent/dock";
-import { setTrayOpen, useJobs, useTrayOpen } from "../../../lib/agent/jobsStore";
 import { shouldClose } from "../../../lib/agent/sheetDrag";
 import { PHONE_QUERY } from "../../../lib/phone";
 import AgentMark from "../../ui/AgentMark";
@@ -35,8 +34,6 @@ export default function AssistantDock() {
   const on = useAssistantOn();
   const open = useDockOpen();
   const phone = usePhone();
-  const { jobs } = useJobs();
-  const tray = useTrayOpen();
   const { busy, historyOpen, setHistoryOpen, turns, thread } = useAssistantThread();
   const box = useRef<HTMLElement>(null);
   const sheet = useRef<HTMLElement>(null);
@@ -128,10 +125,7 @@ export default function AssistantDock() {
             <div className="sh">
               <b>Assistant</b>
               <span className="sp" />
-              <button type="button" className="k-chip sm ag-jobs-chip" data-tray-toggle aria-expanded={tray} onClick={() => setTrayOpen(!tray)}>
-          Jobs{jobs.running.length > 0 ? ` · ${jobs.running.length}` : ""}
-        </button>
-        <button type="button" className="k-chip sm" aria-expanded={historyOpen} onPointerDown={(event) => event.stopPropagation()} onClick={() => setHistoryOpen(!historyOpen)}>
+              <button type="button" className="k-chip sm" aria-expanded={historyOpen} onPointerDown={(event) => event.stopPropagation()} onClick={() => setHistoryOpen(!historyOpen)}>
                 History
               </button>
               <button type="button" className="ag-ibx" aria-label="Close the assistant" onPointerDown={(event) => event.stopPropagation()} onClick={() => setDockOpen(false)}>

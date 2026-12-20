@@ -122,7 +122,7 @@ function Bot({ turn, onRetry, onDecide }: { turn: Extract<Turn, { role: "bot" }>
 }
 
 /**
- * The transcript and the composer of the one assistant thread, shared by the Assistant page and the floating panel. `header`
+ * The transcript and the composer of the one assistant thread, shared by the Assistant page and the docked panel. `header`
  * is the page's title bar; the panel brings its own and passes none.
  */
 export default function AssistantChat({ header, autoFocus = false }: { header?: ReactNode; autoFocus?: boolean }) {

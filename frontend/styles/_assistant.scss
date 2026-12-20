@@ -123,12 +123,12 @@ main.page:has(.ag-page) { padding-block: 0; }
 // The header's two buttons: jobs (a count of runs going, blue) and the assistant (a count of changes waiting for you, violet).
 .ag-anchor { display: inline-flex; }
 @media (max-width: $phone-max) { .ag-anchor { display: none; } }
-// The admin header has no room for the jobs button (nor the "View the site" link) between a phone and a wide laptop: the tray opens from
+// The admin header has no room for the jobs button (nor the "View the site" link) between a phone and a 1240px laptop: the tray opens from
 // a Jobs chip in the panel's own header instead, and the link stays on the header's other widths.
 .ag-jobs-chip { display: none; }
-@media (min-width: calc(#{$phone-max} + 1px)) and (max-width: 1100px) {
+@media (min-width: calc(#{$phone-max} + 1px)) and (max-width: 1240px) {
   .hdr.admin .ag-jobs, .hdr.admin:has(.ag-anchor) .hdr-r > .hd-ib[href="/"] { display: none; }
-  .ag-dk .ph .ag-jobs-chip { display: inline-flex; }
+  .ag-dk-main .ctx .ag-jobs-chip { display: inline-flex; margin-inline-start: auto; }
 }
 .ag-badge { position: absolute; top: -5px; inset-inline-end: -5px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: var(--vio); color: var(--on-acc); font: 700 10px/17px var(--mono); text-align: center; pointer-events: none; }
 .ag-badge.run { background: var(--fnc); }
@@ -136,9 +136,14 @@ main.page:has(.ag-page) { padding-block: 0; }
 .hd-ib.ag-ask.is-open { background: color-mix(in oklab, var(--vio) 14%, transparent); }
 .hd-ib.ag-jobs.is-open { box-shadow: 0 0 0 2px var(--fnc); }
 
-// The page makes room for the panel instead of sitting under it. The header is fixed and stays the full width.
-@media (min-width: #{$phone-max + 1px}) {
+// The page makes room for the panel instead of sitting under it, where what is left (1020px) still holds the pages' wide layouts.
+// Their breakpoints follow the window, not the room left, so on a narrower window the panel lies over the page's edge with a shadow.
+// The header is fixed and stays the full width.
+@media (min-width: 1400px) {
   html[data-ag-dock="open"] body { padding-inline-end: 380px; }
+}
+@media (max-width: 1399px) {
+  .ag-dk { box-shadow: -18px 0 40px -24px var(--shadow); }
 }
 
 .ag-dk { position: fixed; z-index: 20; top: var(--nav-h); bottom: 0; inset-inline-end: 0; width: 380px; display: flex; flex-direction: column; min-height: 0; border-inline-start: 1px solid var(--line2); background: var(--panel); }
@@ -249,7 +254,7 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-cb .hd a.hbtn{display:inline-flex;align-items:center;text-decoration:none}
 .ag-cb .hd .hbtn:disabled{opacity:.45;cursor:not-allowed}
 .ag-cb .hd .hbtn.go{background:var(--vio);border-color:var(--vio);color:var(--on-acc)}
-.ag-cb .hd .ttl,.ag-fp .gh .ttl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag-cb .hd .ttl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 // Placed over the grid rows under the header, so it follows the header whatever height that wraps to.
 .ag-hl{position:absolute;grid-area:2 / 1 / 4 / 2;inset-inline-start:0;top:0;bottom:0;z-index:5;width:min(340px,100%);display:grid;grid-template-rows:auto auto auto minmax(0,1fr);border-inline-end:1px solid var(--line2);background:var(--panel);box-shadow:12px 0 30px -22px var(--shadow)}
 .ag-cb.bare .ag-hl{grid-row:1 / -1;width:100%;border-inline-end:0;box-shadow:none}
