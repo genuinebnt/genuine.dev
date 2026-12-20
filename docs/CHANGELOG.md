@@ -12,7 +12,6 @@ code changes both go here so the history is complete.
 - Home at 1512 gets a third column beside the featured row (continue reading, most read in 30 days, series) and fills the screen (content 1432 wide); under 1500 the same three are the strip and sections lower down.
 - Fix: the focus timer card's `.ft` rule also matched every post card's footer, so Home's and Writing's card footers were positioned absolutely and clipped; the timer card is now `.hd-ft`. Home's featured title link `.ft-go` (which shared a name with the timer's button) is `.ft-title`.
 - Fix: `READ_PERCENT` lives in `lib/readPercent.ts`, so server components can import `RankNumber` and `postStatus` (they pulled `readHistory`'s hooks in).
-
 - Checkers: `tiles.mjs` `boardStage` takes `boardNth` so the specs of boards 1 to 4, 11, 12 and 18 (several of one kind per board) can pick their element.
 
 ## 2026-12-20 — Library on phone gets a search field (owner R40, board 13)
