@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { changesOf, listJournal, undoChange, type Change } from "../../../lib/agent/journal";
+import { changesOf, listJournal, undoChange, undoMany, undoSummary, type Change } from "../../../lib/agent/journal";
 
 function clock(iso: string): string {
   return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -15,6 +15,7 @@ export default function Changes({ run }: { run: string }) {
   const [changes, setChanges] = useState<Change[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ head: string; text: string } | null>(null);
+  const [summary, setSummary] = useState<{ text: string; warn: boolean } | null>(null);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -35,6 +36,7 @@ export default function Changes({ run }: { run: string }) {
   const press = async (change: Change) => {
     setBusy(change.head);
     setProblem(null);
+    setSummary(null);
     try {
       await undoChange(change.head);
     } catch (error) {
@@ -44,6 +46,24 @@ export default function Changes({ run }: { run: string }) {
     setBusy(null);
   };
 
+  // Everything still in effect that can be taken back, oldest first. "Undo" takes the newest, "Undo to here" a change and
+  // everything after it, "Undo run" all of them.
+  const inEffect = changes.filter((change) => change.inEffect && change.canUndo);
+  const pressMany = async (group: Change[]) => {
+    setBusy("group");
+    setProblem(null);
+    const { done, skipped } = await undoMany(group);
+    setSummary({ text: undoSummary(done, skipped), warn: skipped.length > 0 });
+    await load();
+    setBusy(null);
+  };
+  const buttonFor = (change: Change) => {
+    if (!change.canUndo) return null;
+    if (!change.inEffect) return { text: "Redo", act: () => press(change) };
+    if (change === inEffect[inEffect.length - 1]) return { text: "Undo", act: () => press(change) };
+    return { text: "Undo to here", act: () => pressMany(inEffect.slice(inEffect.indexOf(change))) };
+  };
+
   return (
     <div className="ag-hs" role="group" aria-label="What changed">
       <div className="g">
@@ -51,24 +71,42 @@ export default function Changes({ run }: { run: string }) {
         <span className="sp" />
         <span>kept in the database</span>
       </div>
-      {changes.map((change) => (
-        <div key={change.head} className={`e${change.inEffect ? "" : " undone"}${problem?.head === change.head ? " cf" : ""}`}>
-          <span className={`ag-sv${change.inEffect ? "" : " i"}`} />
-          <span>
-            <b>{change.label}</b>
-            <small>
-              {change.slug} · {clock(change.at)}
-              {change.inEffect ? "" : " · undone"}
-            </small>
-            {problem?.head === change.head && <small role="alert">{problem.text}</small>}
-          </span>
-          {change.canUndo && (
-            <button className="k-btn xs" type="button" disabled={busy !== null} onClick={() => void press(change)}>
-              {change.inEffect ? "Undo" : "Redo"}
-            </button>
-          )}
+      {inEffect.length > 1 && (
+        <div className="g run">
+          <span>{inEffect.length} changes</span>
+          <span className="sp" />
+          <button className="k-btn xs" type="button" disabled={busy !== null} onClick={() => void pressMany(inEffect)}>
+            Undo run
+          </button>
         </div>
-      ))}
+      )}
+      {summary && (
+        <div className={`e${summary.warn ? " cf" : ""}`} role={summary.warn ? "alert" : "status"}>
+          <span className={`ag-sv${summary.warn ? " w" : ""}`} />
+          <span>{summary.text}</span>
+        </div>
+      )}
+      {changes.map((change) => {
+        const button = buttonFor(change);
+        return (
+          <div key={change.head} className={`e${change.inEffect ? "" : " undone"}${problem?.head === change.head ? " cf" : ""}`}>
+            <span className={`ag-sv${change.inEffect ? "" : " i"}`} />
+            <span>
+              <b>{change.label}</b>
+              <small>
+                {change.slug} · {clock(change.at)}
+                {change.inEffect ? "" : " · undone"}
+              </small>
+              {problem?.head === change.head && <small role="alert">{problem.text}</small>}
+            </span>
+            {button && (
+              <button className="k-btn xs" type="button" disabled={busy !== null} onClick={() => void button.act()}>
+                {button.text}
+              </button>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

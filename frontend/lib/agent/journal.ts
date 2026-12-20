@@ -243,3 +243,33 @@ export async function listJournal(run: string, signal?: AbortSignal): Promise<Jo
 export async function undoChange(id: string): Promise<void> {
   await check(await fetch(`${API}/api/admin/agent/journal/${id}/undo`, { method: "POST", headers: headers() }), "That couldn't be undone. Try again in a moment.");
 }
+
+/** A change that was left alone, and why. */
+export type Skipped = { change: Change; reason: string };
+
+/**
+ * Takes several changes back, newest first, so each one finds the text it was made on. A change that cannot be taken back
+ * (the owner edited it since) is left alone and the rest still go: it undoes what still applies and says what it skipped.
+ * `changes` is oldest first, as `changesOf` returns them.
+ */
+export async function undoMany(changes: Change[], undo: (head: string) => Promise<void> = undoChange): Promise<{ done: Change[]; skipped: Skipped[] }> {
+  const done: Change[] = [];
+  const skipped: Skipped[] = [];
+  for (const change of [...changes].reverse()) {
+    try {
+      await undo(change.head);
+      done.push(change);
+    } catch (error) {
+      skipped.push({ change, reason: error instanceof Error ? error.message : "That couldn't be undone." });
+    }
+  }
+  return { done, skipped };
+}
+
+/** What the list says after a grouped undo: what went back, and what was left alone and why. */
+export function undoSummary(done: Change[], skipped: Skipped[]): string {
+  const count = (n: number) => `${n} ${n === 1 ? "change" : "changes"}`;
+  if (skipped.length === 0) return `Undid ${count(done.length)}.`;
+  const left = skipped.map(({ change, reason }) => `“${shorten(change.label)}” was left alone: ${reason}`).join(" ");
+  return `Undid ${done.length} of ${count(done.length + skipped.length)}. ${left}`;
+}

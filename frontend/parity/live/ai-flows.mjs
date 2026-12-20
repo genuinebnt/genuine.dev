@@ -339,6 +339,27 @@ await step("assistant page: add a word to the dictionary, Allow, Undo, Redo", as
     present: async () => ((await ownerGet("/api/admin/grammar/settings")).words ?? []).includes(word),
   });
 });
+await step("assistant page: two changes in one run, Undo run takes both back", async () => {
+  const goal = async () => (await ownerGet("/api/admin/writing/goal")).posts_per_month;
+  const words = async () => (await ownerGet("/api/admin/grammar/settings")).words ?? [];
+  const was = await goal();
+  const target = was === 9 ? 10 : 9;
+  const word = `Quuxlet${Date.now() % 100000}`;
+  await owner.goto(`${BASE}/admin/assistant`);
+  await owner.locator("textarea").first().fill(`Do two things: set my writing goal to ${target} posts a month (settings.set_writing_goal), then add the word ${word} to my spelling dictionary (grammar.add_word).`);
+  await owner.keyboard.press("Control+Enter");
+  const allow = owner.getByRole("button", { name: /^(Save the change|Add the word)$/ });
+  for (let cards = 0; cards < 2; cards++) {
+    await allow.first().waitFor({ timeout: 120_000 });
+    await allow.first().click();
+    await owner.waitForFunction(() => !document.querySelector(".ag-prop"), null, { timeout: 120_000 }).catch(() => {});
+  }
+  await owner.getByRole("button", { name: "Undo run" }).waitFor({ timeout: 60_000 });
+  if ((await goal()) !== target || !(await words()).includes(word)) throw new Error("allowing both did not make both changes");
+  await owner.getByRole("button", { name: "Undo run" }).click();
+  await owner.locator(".ag-hs").getByRole("button", { name: "Redo" }).first().waitFor({ timeout: 30_000 });
+  if ((await goal()) !== was || (await words()).includes(word)) throw new Error("Undo run did not take both back");
+});
 await step("assistant page: open a review link, Allow, Undo, Redo", async () => {
   const open = async () => ((await ownerGet(`/api/admin/docs/${SLUG}/review-links`)) ?? []).filter((link) => link.state === "open").length;
   const before = await open();
