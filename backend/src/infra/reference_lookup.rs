@@ -630,10 +630,26 @@ mod tests {
     #[test]
     fn a_title_matches_only_the_same_words_or_the_part_before_the_subtitle() {
         let cases = [
-            ("Hazard Pointers: Safe Memory Reclamation", "hazard pointers — safe memory reclamation", true),
-            ("Hazard Pointers: Safe Memory Reclamation", "Hazard pointers", true),
-            ("Attention Is All You Need", "Attention is all you need.", true),
-            ("Hazard Pointers", "Hazard Pointers: Safe Memory Reclamation", false),
+            (
+                "Hazard Pointers: Safe Memory Reclamation",
+                "hazard pointers — safe memory reclamation",
+                true,
+            ),
+            (
+                "Hazard Pointers: Safe Memory Reclamation",
+                "Hazard pointers",
+                true,
+            ),
+            (
+                "Attention Is All You Need",
+                "Attention is all you need.",
+                true,
+            ),
+            (
+                "Hazard Pointers",
+                "Hazard Pointers: Safe Memory Reclamation",
+                false,
+            ),
             ("Lock-free queues", "Lock-free stacks", false),
             ("A Survey of Lock-Free Queues", "Lock-Free Queues", false),
             ("Queues: A Survey", "Queues", false),
