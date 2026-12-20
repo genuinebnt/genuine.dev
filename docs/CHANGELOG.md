@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Three sample code-project posts, and the bugs they showed
+- Why: the owner asked for posts that exercise the new multi-file code viewer, in the reader and the editor, to find bugs. They are demo rows (`origin = seed`, ledger key `demo:code-project-posts`), so they stay with the sample content and are removed by the sample-content switch.
+- Posts (`infra/seed_posts/`): "A ring buffer in Rust, file by file" (runnable, five files, `ins=` markers, a README that holds a fence, a warning the compiler prints on purpose), "A token bucket rate limiter in Python" (runnable, a package with folders, a `highlight=` line, steps across three files) and "A key-value store that survives a restart" (Go, view only, nine files in three folders, `ins=` and `del=` markers). A renderer test fails if a step names a missing file or a line past the end.
+- Fix: on every Rust post `--acc` was invalid. The topic record's `acc` slot wrote `--t-rust: var(--acc)` and the topic scope on `<html>` wrote `--acc: var(--t-rust)`, a cycle the browser answers by dropping `--acc` for the whole page (progress bars, links and focus rings lost the accent). `topicInk` now names `--acc-base`, the theme's own accent, for the `acc` slot.
+- Fix: a compile error or traceback in a project's Run output names a file; `src/ring.rs:21:12` and `File "limiter/bucket.py", line 12` are now links that open the file and light the line (`lib/codeProject/outputLinks.ts`), as the Codebase board draws them. The output panel is `role="log"`, as CODEBASE.md says.
+- Fix: in the editor, `.ed-ws button { font: inherit; border: 0; … }` outranked kit classes on buttons, so the code project's Back/Next/Play controls were bare text, the "Readers can run it" switch read at 17px and the Visual/Markdown and Post/TIL/Wiki/Page segments lost their padding. The reset is now `:where(button)` (no specificity), so a class always wins over it.
+- Not changed: see the list the thread sent back (block width in the reader, crowded editor header, duplicate keys in cover motifs).
 ## 2026-12-20 — Library on phone gets a search field (owner R40, board 13)
 - Board 13 now draws a 44px search field with typeahead under the chip row (`.mx13-search`), and the phone Library builds it (`LibrarySearch`, the same `Typeahead` and recent searches as the desktop bar). The label is the touch target; the input keeps the board's 24px. Tile spec M52c.
 ## 2026-12-20 — Reader on phone, refresh board 5 (plan M22, M23, M28, M61–M64)

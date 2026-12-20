@@ -1,3 +1,5 @@
+import { deepLinkHash } from "./codeProject/reader";
+import { splitOutputLinks } from "./codeProject/outputLinks";
 import { describeFinish, RunRefused, streamRun } from "./runCode";
 
 /** Cleanup returned to the caller, which re-runs this each time the HTML is replaced. */
@@ -28,6 +30,7 @@ export function activateRunnableBlocks(root: HTMLElement, slug: string | undefin
     const status = element("div", "st meta", "running…");
     const output = element("div", "o");
     panel.replaceChildren(status, output);
+    const projectFiles = frame.matches(".cp") ? new Set(Array.from(frame.querySelectorAll<HTMLElement>(".cp-file[data-path]"), (file) => file.dataset.path ?? "")) : null;
     const stop = new AbortController();
     running.set(button, stop);
     button.textContent = "■ Stop";
@@ -37,7 +40,7 @@ export function activateRunnableBlocks(root: HTMLElement, slug: string | undefin
         block,
         (event) => {
           if (event.event === "stdout" || event.event === "stderr") {
-            output.append(element("span", event.event === "stderr" ? "err" : "", event.text));
+            output.append(outputSpan(event.event === "stderr" ? "err" : "", event.text, frame, projectFiles));
           } else if (event.event === "finished") {
             const { ok, text } = describeFinish(event);
             status.className = `st ${ok ? "ok" : "err"}`;
@@ -76,10 +79,27 @@ function outputPanel(frame: HTMLElement): HTMLElement {
   let panel = frame.querySelector<HTMLElement>(":scope > .out");
   if (!panel) {
     panel = element("div", "out");
-    panel.setAttribute("role", "status");
+    panel.setAttribute("role", "log");
     frame.append(panel);
   }
   return panel;
+}
+
+/** A chunk of program output; in a code project, the places it names in the project's files are links that open the file and light the line. */
+function outputSpan(className: string, text: string, frame: HTMLElement, projectFiles: ReadonlySet<string> | null): HTMLElement {
+  const span = element("span", className);
+  for (const piece of projectFiles ? splitOutputLinks(text, projectFiles) : [text]) {
+    if (typeof piece === "string") {
+      span.append(piece);
+      continue;
+    }
+    const link = element("a", "out-ref", piece.text) as HTMLAnchorElement;
+    link.href = deepLinkHash(frame.id, piece.file, [[piece.line, piece.line]]);
+    link.dataset.file = piece.file;
+    link.dataset.lines = String(piece.line);
+    span.append(link);
+  }
+  return span;
 }
 
 function say(panel: HTMLElement, text: string, className: string) {

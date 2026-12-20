@@ -33,6 +33,52 @@ const DRAFT_SLUG: &str = "pacelc-in-practice";
 const SCHEDULED_SLUG: &str = "oauth-redirect-bugs";
 const AGENTIC_FLOW_SLUG: &str = "how-the-assistant-works";
 
+/// The posts that show a multi-file `:::codebase` block: the standard runnable Rust one, a Python
+/// package that runs, and a Go project that is only read. Each text lives in its own file.
+const CODE_PROJECT_POSTS: [CodeProjectPost; 3] = [
+    CodeProjectPost {
+        slug: "a-ring-buffer-file-by-file",
+        title: "A ring buffer in Rust, file by file",
+        summary: "A queue that forgets its oldest entry, as a three-file project you can step through and run.",
+        markdown: include_str!("seed_posts/ring_buffer.md"),
+        topic: "rust",
+        tags: &["rust", "data-structures"],
+        glyph: "[1][2][3][4]\npush → drop 1",
+        days_ago: 3,
+    },
+    CodeProjectPost {
+        slug: "a-token-bucket-rate-limiter",
+        title: "A token bucket rate limiter in Python",
+        summary: "A burst, then a steady rate: the bucket, a clock you can move by hand, and a simulation to run.",
+        markdown: include_str!("seed_posts/token_bucket.md"),
+        topic: "systems",
+        tags: &["python", "systems"],
+        glyph: "tokens = min(cap,\n  tokens + earned)",
+        days_ago: 5,
+    },
+    CodeProjectPost {
+        slug: "a-key-value-store-with-a-log",
+        title: "A key-value store that survives a restart",
+        summary: "Write the change to a log, then to memory. Nine Go files read in the order they call each other.",
+        markdown: include_str!("seed_posts/kv_log.md"),
+        topic: "distributed",
+        tags: &["go", "storage"],
+        glyph: "set k v → log\nlog → replay → map",
+        days_ago: 8,
+    },
+];
+
+struct CodeProjectPost {
+    slug: &'static str,
+    title: &'static str,
+    summary: &'static str,
+    markdown: &'static str,
+    topic: &'static str,
+    tags: &'static [&'static str],
+    glyph: &'static str,
+    days_ago: i64,
+}
+
 /// Adds whichever demo blocks this database has never had.
 pub async fn seed_demo(pool: &PgPool) -> Result<(), AppError> {
     once(pool, "demo:analytics", seed_analytics::seed(pool)).await?;
@@ -55,6 +101,12 @@ pub async fn seed_demo(pool: &PgPool) -> Result<(), AppError> {
     once(pool, "demo:runnable-til", seed_runnable_til(pool)).await?;
     once(pool, "demo:figure-til", seed_figure_til(pool)).await?;
     once(pool, "demo:agentic-flow-post", seed_agentic_flow_post(pool)).await?;
+    once(
+        pool,
+        "demo:code-project-posts",
+        seed_code_project_posts(pool),
+    )
+    .await?;
     Ok(())
 }
 
@@ -90,7 +142,7 @@ async fn seed_documents(pool: &PgPool) -> Result<(), AppError> {
     let repo = PgContentRepository::new(pool.clone());
     let renderer = MarkdownRenderer::new();
     let now = OffsetDateTime::now_utc();
-    create_unpublished(
+    create_demo_post(
         &repo,
         &renderer,
         DRAFT_SLUG,
@@ -101,7 +153,7 @@ async fn seed_documents(pool: &PgPool) -> Result<(), AppError> {
         Lifecycle::Draft,
     )
     .await?;
-    create_unpublished(
+    create_demo_post(
         &repo,
         &renderer,
         SCHEDULED_SLUG,
@@ -121,7 +173,7 @@ async fn seed_documents(pool: &PgPool) -> Result<(), AppError> {
 /// published. The text lives in its own file because the diagrams are long.
 async fn seed_agentic_flow_post(pool: &PgPool) -> Result<(), AppError> {
     let repo = PgContentRepository::new(pool.clone());
-    create_unpublished(
+    create_demo_post(
         &repo,
         &MarkdownRenderer::new(),
         AGENTIC_FLOW_SLUG,
@@ -134,8 +186,32 @@ async fn seed_agentic_flow_post(pool: &PgPool) -> Result<(), AppError> {
     .await
 }
 
+/// Published posts built around a `:::codebase` block, so the code viewer has multi-file projects
+/// to open in the reader and the editor.
+async fn seed_code_project_posts(pool: &PgPool) -> Result<(), AppError> {
+    let repo = PgContentRepository::new(pool.clone());
+    let renderer = MarkdownRenderer::new();
+    let now = OffsetDateTime::now_utc();
+    for post in &CODE_PROJECT_POSTS {
+        create_demo_post(
+            &repo,
+            &renderer,
+            post.slug,
+            post.title,
+            post.summary,
+            post.markdown,
+            json!({ "glyph": post.glyph, "topic": post.topic, "tags": post.tags }),
+            Lifecycle::Published {
+                at: now - Duration::days(post.days_ago),
+            },
+        )
+        .await?;
+    }
+    Ok(())
+}
+
 #[allow(clippy::too_many_arguments)]
-async fn create_unpublished(
+async fn create_demo_post(
     repo: &PgContentRepository,
     renderer: &MarkdownRenderer,
     slug: &str,
@@ -766,5 +842,27 @@ mod tests {
         );
         assert_eq!(rendered.html.matches(r#"class="diagram-wrap""#).count(), 2);
         assert_eq!(rendered.html.matches("data-count=\"7\"").count(), 1);
+    }
+
+    /// A step that names a missing file, or lines past the end of one, is reported by the renderer and
+    /// then silently dropped from the walkthrough, so a typo in a seed post would only show on screen.
+    #[test]
+    fn the_code_project_posts_render_without_diagnostics() {
+        for post in &CODE_PROJECT_POSTS {
+            let rendered = MarkdownRenderer::new().render(post.markdown, &NoLinkTargets);
+
+            assert!(
+                rendered.diagnostics.is_empty(),
+                "{}: {:?}",
+                post.slug,
+                rendered.diagnostics
+            );
+            assert_eq!(
+                rendered.html.matches(r#"class="cp""#).count(),
+                1,
+                "{}",
+                post.slug
+            );
+        }
     }
 }
