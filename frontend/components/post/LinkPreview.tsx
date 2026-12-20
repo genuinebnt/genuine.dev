@@ -167,6 +167,7 @@ export function LinkPreview({ rootRef }: { rootRef: RefObject<HTMLElement | null
       ref={cardRef}
       href={doc.href}
       className="hc"
+      data-tile="link-card"
       style={{ "--c": topicColor(doc.topic ?? undefined), top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" } as CSSProperties}
       onPointerEnter={() => window.clearTimeout(closeTimer.current)}
       onPointerLeave={() => setShown(null)}
