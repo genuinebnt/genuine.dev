@@ -25,7 +25,6 @@ function ToolMark({ icon }: { icon: ToolIcon }) {
 }
 
 /** Width the "More" button keeps free at the right end while any tab is folded into it. */
-const MORE_WIDTH = 92;
 
 /**
  * The Library's bar under the header (board 29, M300 to M305, M319): six collections with their totals, a divider, then the
@@ -53,10 +52,10 @@ export function LibraryBar({ tabs, current }: { tabs: HeaderTab[]; current: Head
     const measure = () => {
       const items = Array.from(box.querySelectorAll<HTMLElement>("[data-tab]"));
       const fits = (limit: number) => items.findIndex((item) => item.offsetLeft + item.offsetWidth > limit);
-      const all = fits(box.clientWidth);
+      const first = fits(box.clientWidth);
       // A phone keeps one row that scrolls sideways (M300) instead of a menu.
       const scrolls = window.matchMedia(PHONE_QUERY).matches;
-      setFolded(all === -1 || scrolls ? 0 : items.length - fits(box.clientWidth - MORE_WIDTH));
+      setFolded(first === -1 || scrolls ? 0 : items.length - first);
       const on = box.querySelector<HTMLElement>("[data-tab].on");
       setThumb(on && !on.classList.contains("ovf") ? { x: on.offsetLeft, w: on.offsetWidth } : null);
     };
@@ -83,8 +82,8 @@ export function LibraryBar({ tabs, current }: { tabs: HeaderTab[]; current: Head
   const foldedTabs = tabs.slice(tabs.length - folded);
 
   return (
-    <nav className="hd-lib" aria-label="Library">
-      <div className="hd-lib-row pd-host" ref={row} data-tile="library-bar">
+    <nav className="hd-lib" aria-label="Library" data-tile="library-bar">
+      <div className="hd-lib-row pd-host" ref={row}>
         {thumb && <span className="hd-thumb hd-lib-thumb" style={{ transform: `translateX(${thumb.x}px)`, width: thumb.w } as CSSProperties} />}
         {tabs.map((tab, index) => {
           const on = tab === current;
@@ -110,10 +109,10 @@ export function LibraryBar({ tabs, current }: { tabs: HeaderTab[]; current: Head
           );
         })}
       </div>
-      {folded > 0 && (
+      {(
         <>
-          <button ref={moreButton} type="button" className="hd-lib-more" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-            More <span aria-hidden="true">▾</span>
+          <button ref={moreButton} type="button" className="hd-lib-more" aria-label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+            More ▾
           </button>
           {open &&
             createPortal(
@@ -123,6 +122,7 @@ export function LibraryBar({ tabs, current }: { tabs: HeaderTab[]; current: Head
                 className="k-menu"
                 style={{ top: placement?.top ?? 0, left: placement?.left ?? 0, width: placement?.width, maxHeight: placement?.maxHeight, visibility: placement ? "visible" : "hidden" }}
               >
+                {foldedTabs.length === 0 && <p className="hd-lib-none">Everything fits in the bar.</p>}
                 {foldedTabs.map((tab) => (
                   <Link key={tab.href} role="menuitem" href={tab.href} className="hd-lib-item" onClick={() => setOpen(false)}>
                     {tab.tool && <ToolMark icon={tab.tool} />}

@@ -54,7 +54,7 @@ export function HomePage({
   if (!featured) {
     return (
       <div className="k-page">
-        <div className="k-wrap lg">
+        <div className="k-wrap">
           <HomeEmpty tagline={tagline} />
         </div>
       </div>
@@ -97,7 +97,7 @@ export function HomePage({
 
   return (
     <div className="k-page">
-      <div className="k-wrap lg hm-wrap">
+      <div className="k-wrap hm-wrap">
         {visibleSections(layout).map((key) => (
           <Fragment key={key}>{sections[key]}</Fragment>
         ))}
