@@ -9,6 +9,14 @@ describe("page tone", () => {
   });
 });
 
+describe("paragraph spacing", () => {
+  it("is normal unless a known value is stored", () => {
+    expect(DEFAULT_READING_PREFS.paragraphSpacing).toBe("normal");
+    expect(parseReadingPrefs(JSON.stringify({ paragraphSpacing: "airy" })).paragraphSpacing).toBe("airy");
+    expect(parseReadingPrefs(JSON.stringify({ paragraphSpacing: "huge" })).paragraphSpacing).toBe("normal");
+  });
+});
+
 describe("parseReadingPrefs", () => {
   it("gives the defaults for nothing stored or an unreadable value", () => {
     expect(parseReadingPrefs(null)).toEqual(DEFAULT_READING_PREFS);
