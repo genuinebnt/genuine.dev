@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { decideCall } from "../../../lib/agent/client";
 import { listInbox, rowsOf, type InboxRow, type Waiting } from "../../../lib/agent/inbox";
+import { HeaderPlace } from "../../header/HeaderPlace";
 
 function ago(iso: string): string {
   const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
@@ -56,6 +57,7 @@ export default function Inbox() {
 
   return (
     <div className="ag-page ag-inbox">
+      <HeaderPlace here="Assistant" />
       <div className="mh">
         <div>
           <h2>Inbox</h2>
