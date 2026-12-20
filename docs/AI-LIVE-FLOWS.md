@@ -38,6 +38,7 @@ Nothing here runs in CI: it spends provider money. Record what was run in the PR
 - [x] Assistant page: rename a tag; Allow card is the press, Undo restores every post and alias, Redo renames again (2026-12-20)
 - [x] Assistant page: start a series, then choose its parts; each Allow card is the press, Undo and Redo check the Library (2026-12-20)
 - [x] Assistant page: add a change note to a published post, set its social card, open a review link; each Allow card is the press, Undo and Redo checked against the admin routes (2026-12-20)
+- [x] Assistant page: change the writing goal, the code font and add a dictionary word; each Allow card is the press, Undo and Redo checked against the admin routes (2026-12-20)
 - [x] Assistant page: copy a post into a draft, turn an idea into a draft, start a series from a template; Allow, Undo (draft removed, idea back on the lane), Redo (2026-12-20)
 - [x] Review: a misspelt directive name comes back with its fix, no model call (2026-12-20)
 - [x] Selection tooltip: Shorten (a word-level diff, then Tweak and Reject), Ask and Make block (both end in the block composer card)

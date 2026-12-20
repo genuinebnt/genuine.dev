@@ -18,6 +18,10 @@ export type JournalSide = {
   placements?: { document: string; series: string | null; part: number | null; label: string | null }[];
   /** A tag cleanup: the tag lists of the posts it changed, and the alias rows it wrote. */
   tags?: { documents: { id: string; tags: string[] }[]; aliases: { alias: string; tag: string | null }[] };
+  /** A word of the owner's dictionary, or one of the checker's rules, and whether it is in or on. */
+  grammar?: { word?: string; rule?: string; on: boolean };
+  /** A site setting: its whole value (an object, or the list of topics). */
+  setting?: unknown;
 };
 export type SeriesFields = { name: string; description: string; status: string; planned_parts: string[]; outcomes: unknown[]; completion: string };
 export type IdeaFields = { title: string; topic: string | null; target_date: string | null; note: string | null };
@@ -140,7 +144,44 @@ function draftsLabel(root: JournalEntry): string {
   return `Started the series ${root.target_id} from a template (${made.length} ${made.length === 1 ? "draft" : "drafts"})`;
 }
 
+const SETTING_WORDS: Record<string, string> = {
+  theme: "the theme",
+  fonts: "the fonts",
+  layout: "the page widths",
+  navigation: "the header",
+  profile: "the site profile",
+  featured: "the featured articles",
+  topics: "a topic",
+  writing_goal: "the writing goal",
+};
+
+/** The fields a settings change touched, or the topic it added or changed. */
+function settingLabel(root: JournalEntry): string {
+  const words = SETTING_WORDS[root.target_id] ?? "a setting";
+  const was = root.before.setting;
+  const now = root.after.setting;
+  if (Array.isArray(now) && Array.isArray(was)) {
+    const key = (topic: unknown) => (topic as { key?: string }).key;
+    const touched = (now as unknown[]).find((topic) => JSON.stringify(topic) !== JSON.stringify((was as unknown[]).find((old) => key(old) === key(topic))));
+    const label = (touched as { label?: string } | undefined)?.label ?? key(touched);
+    const added = touched !== undefined && !(was as unknown[]).some((old) => key(old) === key(touched));
+    return `${added ? "Added" : "Changed"} the topic “${shorten(label ?? "")}”`;
+  }
+  const before = (was ?? {}) as Record<string, unknown>;
+  const after = (now ?? {}) as Record<string, unknown>;
+  const fields = Object.keys(after).filter((field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]));
+  return `Changed ${words}${fields.length ? ` (${fields.join(", ").replace(/_/g, " ")})` : ""}`;
+}
+
+function grammarLabel(root: JournalEntry): string {
+  const now = root.after.grammar;
+  if (now?.rule !== undefined) return `Turned the checker rule ${now.rule} ${now.on ? "on" : "off"}`;
+  return `${now?.on ? "Added" : "Removed"} “${root.target_id}” ${now?.on ? "to" : "from"} the dictionary`;
+}
+
 function labelFor(root: JournalEntry): string {
+  if (root.tool.startsWith("grammar.")) return grammarLabel(root);
+  if (root.tool.startsWith("settings.")) return settingLabel(root);
   if (root.tool === "docs.duplicate" || root.tool === "ideas.make_draft" || root.tool === "series.from_template") return draftsLabel(root);
   if (root.tool === "docs.add_change_note" || root.tool === "docs.set_social" || root.tool === "reviews.create_link") return postLabel(root);
   if (root.tool.startsWith("series.")) return seriesLabel(root);

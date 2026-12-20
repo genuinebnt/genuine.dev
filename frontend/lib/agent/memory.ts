@@ -55,6 +55,17 @@ export type CallDescription = {
   refuse: string;
 };
 
+const SETTING_TITLES: Record<string, string> = {
+  "settings.set_theme": "the site theme",
+  "settings.set_fonts": "the site fonts",
+  "settings.set_layout": "the page widths",
+  "settings.set_navigation": "the header",
+  "settings.set_profile": "the site profile",
+  "settings.set_featured": "the featured articles",
+  "settings.set_topic": "a topic",
+  "settings.set_writing_goal": "the writing goal",
+};
+
 export function describeCall(call: ToolCall): CallDescription {
   if (call.tool === "memory.remember") {
     const args = (call.args ?? {}) as { text?: unknown; always?: unknown };
@@ -94,6 +105,24 @@ export function describeCall(call: ToolCall): CallDescription {
       allow: adding ? "Add the idea" : "Change the idea",
       refuse: "Leave it",
     };
+  }
+  if (call.tool === "grammar.add_word" || call.tool === "grammar.remove_word") {
+    const word = typeof (call.args as { word?: unknown } | undefined)?.word === "string" ? ((call.args as { word: string }).word).trim() : "";
+    const adding = call.tool === "grammar.add_word";
+    return { title: adding ? "Add a word to the dictionary" : "Remove a word from the dictionary", detail: word && `Word: ${word}`, allow: adding ? "Add the word" : "Remove the word", refuse: "Leave it" };
+  }
+  if (call.tool === "grammar.set_rule") {
+    const args = (call.args ?? {}) as { rule?: unknown; enabled?: unknown };
+    const rule = typeof args.rule === "string" ? args.rule : "";
+    const on = args.enabled === true;
+    return { title: `Turn a checker rule ${on ? "on" : "off"}`, detail: rule && `Rule: ${rule}`, allow: on ? "Turn it on" : "Turn it off", refuse: "Leave it" };
+  }
+  if (call.tool.startsWith("settings.")) {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const what = SETTING_TITLES[call.tool] ?? "a setting";
+    const shown = (value: unknown) => (typeof value === "string" ? value : JSON.stringify(value));
+    const lines = Object.entries(args).map(([field, value]) => `${field.replace(/_/g, " ")}: ${shown(value)}`);
+    return { title: `Change ${what}`, detail: lines.join("\n") || undefined, allow: "Save the change", refuse: "Leave it" };
   }
   if (call.tool === "glossary.add" || call.tool === "glossary.update") {
     const args = (call.args ?? {}) as Record<string, unknown>;

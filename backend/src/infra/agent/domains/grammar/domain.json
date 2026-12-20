@@ -1,0 +1,44 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "grammar",
+  "version": 1,
+  "description": "Change the writing checker's dictionary and rules when the owner allows it",
+  "tools": [
+    {
+      "name": "grammar.add_word",
+      "tier": "T2",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "grammar.remove_word",
+      "tier": "T2",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "grammar.set_rule",
+      "tier": "T2",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}

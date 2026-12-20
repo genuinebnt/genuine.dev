@@ -58,6 +58,15 @@ describe("describeCall", () => {
     expect(describeCall({ id: "c13", tool: "reviews.create_link", args: { slug: "wal", access: "read", expires: "1d" } })).toMatchObject({ allow: "Open the link", detail: "Draft: wal\nReviewers can: read\nOpen for: 1d" });
   });
 
+  it("words a settings change for the Allow card, one line per field", () => {
+    expect(describeCall({ id: "c20", tool: "settings.set_theme", args: { theme: "nord", accent_words: false } })).toMatchObject({ title: "Change the site theme", allow: "Save the change", detail: "theme: nord\naccent words: false" });
+  });
+
+  it("words the dictionary and checker tools for the Allow card", () => {
+    expect(describeCall({ id: "c21", tool: "grammar.add_word", args: { word: "Kubernetes" } })).toMatchObject({ allow: "Add the word", detail: "Word: Kubernetes" });
+    expect(describeCall({ id: "c22", tool: "grammar.set_rule", args: { rule: "SpellCheck", enabled: false } })).toMatchObject({ title: "Turn a checker rule off", allow: "Turn it off", detail: "Rule: SpellCheck" });
+  });
+
   it("words the draft-making tools for the Allow card", () => {
     expect(describeCall({ id: "c14", tool: "docs.duplicate", args: { slug: "wal" } })).toMatchObject({ allow: "Make the copy", detail: "Copy: wal" });
     expect(describeCall({ id: "c15", tool: "series.from_template", args: { template: "deep-dive", name: "Inside" } })).toMatchObject({ allow: "Start the series", detail: "Name: Inside\nTemplate: deep-dive" });

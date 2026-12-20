@@ -10,8 +10,8 @@ use agent_ports::ToolError;
 use super::admin_pack::AdminDispatch;
 use super::journal::{self, Entry};
 use super::{
-    docs_pack, drafts_pack, glossary_pack, ideas_pack, notes_pack, redirects_pack, reviews_pack,
-    series_pack, social_pack, tags_pack,
+    docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, notes_pack, redirects_pack,
+    reviews_pack, series_pack, settings_pack, social_pack, tags_pack,
 };
 
 /// How taking a change back ended.
@@ -60,6 +60,8 @@ pub async fn undo(
         social_pack::SET => social_pack::reverse(dispatch, entry).await?,
         reviews_pack::CREATE_LINK => reviews_pack::reverse(dispatch, entry).await?,
         tags_pack::MERGE | tags_pack::REMOVE => tags_pack::reverse(dispatch, entry).await?,
+        tool if grammar_pack::owns(tool) => grammar_pack::reverse(dispatch, entry).await?,
+        tool if settings_pack::owns(tool) => settings_pack::reverse(dispatch, entry).await?,
         other => Reversal::Refused(format!("`{other}` changes cannot be taken back yet")),
     };
     let target = match reversal {

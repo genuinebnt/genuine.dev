@@ -15,8 +15,8 @@ use genuine_dev::infra::agent::admin_pack::{AdminDispatch, WriteVerb};
 use genuine_dev::infra::agent::journal;
 use genuine_dev::infra::agent::undo::{Undo, undo};
 use genuine_dev::infra::agent::{
-    docs_pack, drafts_pack, glossary_pack, ideas_pack, notes_pack, redirects_pack, reviews_pack,
-    series_pack, social_pack, tags_pack,
+    docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, notes_pack, redirects_pack,
+    reviews_pack, series_pack, settings_pack, social_pack, tags_pack,
 };
 use genuine_dev::infra::repo::PgContentOrderingRepository;
 use genuine_dev::infra::restored::Restored;
@@ -1630,4 +1630,318 @@ async fn a_copy_an_idea_draft_and_a_template_series_are_removed_only_while_untou
             .iter()
             .all(|slug| !slug.starts_with("inside-databases"))
     );
+}
+
+/// The site's settings held in memory: a read answers with what a save last stored, as the public routes do.
+struct Site {
+    stored: Mutex<std::collections::HashMap<String, Value>>,
+}
+
+impl Site {
+    fn with(values: &[(&str, Value)]) -> Arc<Self> {
+        Arc::new(Self {
+            stored: Mutex::new(
+                values
+                    .iter()
+                    .map(|(uri, value)| ((*uri).to_owned(), value.clone()))
+                    .collect(),
+            ),
+        })
+    }
+
+    fn at(&self, uri: &str) -> Value {
+        self.stored.lock().expect("lock")[&uri.replace("/api/admin/", "/api/")].clone()
+    }
+}
+
+impl AdminDispatch for Site {
+    fn get(&self, uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let found = self
+            .stored
+            .lock()
+            .expect("lock")
+            .get(&uri.replace("/api/admin/", "/api/"))
+            .cloned();
+        Box::pin(async move {
+            Ok(match found {
+                Some(value) => (200, value),
+                None => (404, Value::Null),
+            })
+        })
+    }
+
+    fn write(
+        &self,
+        _verb: WriteVerb,
+        uri: String,
+        body: Option<Value>,
+        _run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        self.stored.lock().expect("lock").insert(
+            uri.replace("/api/admin/", "/api/"),
+            body.unwrap_or_default(),
+        );
+        Box::pin(async { Ok((204, Value::Null)) })
+    }
+}
+
+fn setting_tool(site: &Arc<Site>, pool: &PgPool, name: &str) -> Arc<dyn agent_ports::Tool> {
+    settings_pack::tools(site.clone(), pool.clone())
+        .expect("tools")
+        .into_iter()
+        .find(|tool| tool.descriptor().name.as_str() == name)
+        .expect("tool")
+}
+
+#[tokio::test]
+async fn a_setting_changes_only_the_fields_sent_is_taken_back_whole_and_never_over_a_later_change()
+{
+    let (pool, _keep) = fresh_database().await;
+    let site = Site::with(&[
+        (
+            "/api/theme",
+            json!({ "theme": "genuine", "reader_families": ["genuine", "nord"], "accent_words": true }),
+        ),
+        (
+            "/api/layout",
+            json!({ "reading_column": 720, "index_pages": null, "left_rail": 360, "right_rail": 320, "post_rails": "both" }),
+        ),
+        (
+            "/api/navigation",
+            json!({
+                "areas": [
+                    { "area": "writing", "enabled": true, "label": "" },
+                    { "area": "series", "enabled": true, "label": "" },
+                    { "area": "wiki", "enabled": true, "label": "" },
+                    { "area": "explore", "enabled": true, "label": "" }
+                ],
+                "widgets": { "search": true, "theme": true, "reading": true, "clock": true, "pomodoro": true }
+            }),
+        ),
+        (
+            "/api/topics",
+            json!([{ "key": "rust", "label": "Rust", "tone": "acc", "color": null, "description": "", "cover": "rust", "start_here": [] }]),
+        ),
+    ]);
+    let run = Uuid::now_v7();
+    let theme = setting_tool(&site, &pool, "settings.set_theme");
+
+    for refused in [
+        json!({}),
+        json!({ "colour": "red" }),
+        json!({ "theme": "neon" }),
+        json!({ "accent_words": true }),
+    ] {
+        assert!(
+            theme.preflight(&refused).await.is_err(),
+            "{refused} never reaches the owner"
+        );
+    }
+    theme
+        .call(ctx(run), json!({ "theme": "nord", "accent_words": false }))
+        .await
+        .expect("set");
+    let stored = site.at("/api/theme");
+    assert_eq!(stored["theme"], "nord");
+    assert_eq!(stored["accent_words"], false);
+    assert_eq!(stored["reader_families"], json!(["genuine", "nord"]));
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].target_id, "theme");
+    let Undo::Done(inverse) = undo(&*site, &pool, &entries[0]).await.expect("undo") else {
+        panic!("the theme goes back");
+    };
+    assert_eq!(site.at("/api/theme")["theme"], "genuine");
+    assert_eq!(site.at("/api/theme")["accent_words"], true);
+    let Undo::Done(_) = undo(&*site, &pool, &inverse).await.expect("redo") else {
+        panic!("redo puts the change in again");
+    };
+    assert_eq!(site.at("/api/theme")["theme"], "nord");
+
+    // The owner picks another theme by hand: undoing the redo's undo must not overwrite that.
+    let rows = journal::for_run(&pool, run).await.expect("journal");
+    let mut by_hand = site.at("/api/theme");
+    by_hand["theme"] = json!("genuine");
+    site.stored
+        .lock()
+        .expect("lock")
+        .insert("/api/theme".to_owned(), by_hand);
+    let last = rows.last().expect("row");
+    let Undo::Refused(_) = undo(&*site, &pool, last).await.expect("undo") else {
+        panic!("a setting changed since is left alone");
+    };
+
+    // Nested fields merge: switching one header control off leaves the others on.
+    setting_tool(&site, &pool, "settings.set_navigation")
+        .call(ctx(run), json!({ "widgets": { "clock": false } }))
+        .await
+        .expect("widgets");
+    let widgets = site.at("/api/navigation")["widgets"].clone();
+    assert_eq!(widgets["clock"], false);
+    assert_eq!(widgets["search"], true);
+
+    // The layout's own limits apply before the owner is asked.
+    let layout = setting_tool(&site, &pool, "settings.set_layout");
+    assert!(
+        layout
+            .preflight(&json!({ "reading_column": 1200 }))
+            .await
+            .is_err()
+    );
+    layout
+        .call(
+            ctx(run),
+            json!({ "reading_column": 800, "index_pages": 1200 }),
+        )
+        .await
+        .expect("layout");
+    assert_eq!(site.at("/api/layout")["index_pages"], 1200);
+
+    // A topic is found by its key: changed when it exists, added when it does not.
+    let topic = setting_tool(&site, &pool, "settings.set_topic");
+    assert!(
+        topic
+            .preflight(&json!({ "key": "db", "label": "Databases" }))
+            .await
+            .is_err(),
+        "a new topic needs its tone and cover"
+    );
+    topic
+        .call(ctx(run), json!({ "key": "rust", "label": "Rust lang" }))
+        .await
+        .expect("change");
+    topic
+        .call(
+            ctx(run),
+            json!({ "key": "db", "label": "Databases", "tone": "vio", "cover": "db" }),
+        )
+        .await
+        .expect("add");
+    let topics = site.at("/api/topics");
+    assert_eq!(topics.as_array().expect("list").len(), 2);
+    assert_eq!(topics[0]["label"], "Rust lang");
+    assert_eq!(topics[1]["key"], "db");
+}
+
+/// The checker's dictionary and rules held in memory, answering as `/admin/grammar/settings` does.
+struct Checker {
+    words: Mutex<Vec<String>>,
+    off: Mutex<Vec<String>>,
+}
+
+impl AdminDispatch for Checker {
+    fn get(&self, _uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let off = self.off.lock().expect("lock").clone();
+        let rules: Vec<Value> = ["SpellCheck", "SentenceCapitalization"]
+            .iter()
+            .map(|name| json!({ "name": name, "description": "", "enabled": !off.iter().any(|o| o == name) }))
+            .collect();
+        let body = json!({ "words": self.words.lock().expect("lock").clone(), "rules": rules });
+        Box::pin(async move { Ok((200, body)) })
+    }
+
+    fn write(
+        &self,
+        verb: WriteVerb,
+        uri: String,
+        body: Option<Value>,
+        _run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let body = body.unwrap_or_default();
+        match verb {
+            WriteVerb::Post => self
+                .words
+                .lock()
+                .expect("lock")
+                .push(body["word"].as_str().unwrap_or_default().to_owned()),
+            WriteVerb::Delete => {
+                let word = uri.rsplit('/').next().unwrap_or_default().to_owned();
+                self.words
+                    .lock()
+                    .expect("lock")
+                    .retain(|known| *known != word);
+            }
+            WriteVerb::Put => {
+                let rule = uri.rsplit('/').next().unwrap_or_default().to_owned();
+                let mut off = self.off.lock().expect("lock");
+                off.retain(|known| *known != rule);
+                if body["enabled"] == json!(false) {
+                    off.push(rule);
+                }
+            }
+        }
+        Box::pin(async { Ok((204, Value::Null)) })
+    }
+}
+
+#[tokio::test]
+async fn a_dictionary_word_and_a_checker_rule_are_changed_and_put_back_by_undo() {
+    let (pool, _keep) = fresh_database().await;
+    let checker = Arc::new(Checker {
+        words: Mutex::new(vec!["Postgres".to_owned()]),
+        off: Mutex::new(Vec::new()),
+    });
+    let run = Uuid::now_v7();
+    let tools = grammar_pack::tools(checker.clone(), pool.clone()).expect("tools");
+    let (add, remove, rule) = (&tools[0], &tools[1], &tools[2]);
+
+    assert!(
+        add.preflight(&json!({ "word": "Postgres" })).await.is_err(),
+        "already there"
+    );
+    assert!(
+        add.preflight(&json!({ "word": "two words" }))
+            .await
+            .is_err()
+    );
+    assert!(
+        remove
+            .preflight(&json!({ "word": "Absent" }))
+            .await
+            .is_err()
+    );
+    assert!(
+        rule.preflight(&json!({ "rule": "NoSuchRule", "enabled": false }))
+            .await
+            .is_err()
+    );
+    assert!(
+        rule.preflight(&json!({ "rule": "SpellCheck", "enabled": true }))
+            .await
+            .is_err(),
+        "it is on already"
+    );
+
+    add.call(ctx(run), json!({ "word": "Kubernetes" }))
+        .await
+        .expect("add");
+    rule.call(ctx(run), json!({ "rule": "SpellCheck", "enabled": false }))
+        .await
+        .expect("off");
+    remove
+        .call(ctx(run), json!({ "word": "Postgres" }))
+        .await
+        .expect("remove");
+    assert_eq!(
+        *checker.words.lock().expect("lock"),
+        vec!["Kubernetes".to_owned()]
+    );
+    assert_eq!(
+        *checker.off.lock().expect("lock"),
+        vec!["SpellCheck".to_owned()]
+    );
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    assert_eq!(entries.len(), 3);
+    for entry in &entries {
+        let Undo::Done(_) = undo(&*checker, &pool, entry).await.expect("undo") else {
+            panic!("each change goes back");
+        };
+    }
+    assert_eq!(
+        *checker.words.lock().expect("lock"),
+        vec!["Postgres".to_owned()]
+    );
+    assert!(checker.off.lock().expect("lock").is_empty());
 }

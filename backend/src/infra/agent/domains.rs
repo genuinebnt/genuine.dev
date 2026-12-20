@@ -27,14 +27,14 @@ use super::assistant::Audience;
 use super::dir_files::DirFiles;
 use super::router_port::{LateRouter, RouterPort};
 use super::{
-    docs_pack, drafts_pack, glossary_pack, ideas_pack, notes_pack, redirects_pack, reviews_pack,
-    series_pack, social_pack, tags_pack,
+    docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, notes_pack, redirects_pack,
+    reviews_pack, series_pack, settings_pack, social_pack, tags_pack,
 };
 use super::{memory_pack, site_pack};
 use crate::error::AppError;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 11] = [
+const BUILT_IN: [&str; 13] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -44,6 +44,8 @@ const BUILT_IN: [&str; 11] = [
     include_str!("domains/tags/domain.json"),
     include_str!("domains/series/domain.json"),
     include_str!("domains/reviews/domain.json"),
+    include_str!("domains/settings/domain.json"),
+    include_str!("domains/grammar/domain.json"),
     include_str!("domains/admin/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
@@ -474,6 +476,10 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let series = series_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
+    let settings = settings_pack::tools(port.clone(), pool.clone())
+        .map_err(|error| config_error("tools", error))?;
+    let grammar = grammar_pack::tools(port.clone(), pool.clone())
+        .map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),
@@ -487,6 +493,8 @@ fn host_bindings(
         coded(series, Tier::T1, &["admin"]),
         coded(reviews, Tier::T1, &["admin"]),
         coded(drafts, Tier::T1, &["admin"]),
+        coded(settings, Tier::T2, &["admin"]),
+        coded(grammar, Tier::T2, &["admin"]),
     ]
     .into_iter()
     .flatten()
@@ -511,7 +519,7 @@ impl Audience {
     pub fn caps(self) -> AudienceCaps {
         match self {
             Audience::Admin => AudienceCaps {
-                max_tier: Tier::T1,
+                max_tier: Tier::T2,
                 max_effect: EffectClass::External,
                 limits: Limits::default(),
                 quota: Quota::default(),
@@ -584,6 +592,9 @@ mod tests {
                 "docs.set_social",
                 "glossary.add",
                 "glossary.update",
+                "grammar.add_word",
+                "grammar.remove_word",
+                "grammar.set_rule",
                 "ideas.add",
                 "ideas.make_draft",
                 "ideas.update",
@@ -594,6 +605,14 @@ mod tests {
                 "series.from_template",
                 "series.set_parts",
                 "series.update",
+                "settings.set_featured",
+                "settings.set_fonts",
+                "settings.set_layout",
+                "settings.set_navigation",
+                "settings.set_profile",
+                "settings.set_theme",
+                "settings.set_topic",
+                "settings.set_writing_goal",
                 "site.list_recent",
                 "site.search",
                 "tags.merge",
@@ -613,7 +632,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 22);
+        assert_eq!(registered(&admin).len(), 33);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 
