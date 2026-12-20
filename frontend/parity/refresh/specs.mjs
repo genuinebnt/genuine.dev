@@ -6,6 +6,7 @@
  *   name: "Proposal card",
  *   board: "Refresh28-Agentic-cards", the board file in docs/redesign, without `.dc.html`
  *   boardStage: ".mx7-new",           optional: the board's part by selector, for a board that draws it outside a tagged `.mx3-t` tile
+ *   boardNth: 2,                      optional: which visible match of `boardStage` (boards with several of one kind, such as 1 to 4)
  *   boardRoot: ".mx10-pc",            the part of the tile to compare (omit for the whole stage)
  *   board_setup: async (page, root) => {},   optional: put the board's tile in a state (hover, open) first
  *   viewport: { width: 390, height: 844 },
@@ -21,6 +22,11 @@
  *   ignoreStyle: [],                  computed properties to leave out, with a reason in a comment
  * }
  */
+const PHONE = { width: 390, height: 844 };
+
+/** Data-driven tiles: the board shows sample posts, the app the seeded ones, so copy is paired by kind. */
+const SAMPLE = { text: "ignore", maxPixelRatio: 0.35 };
+
 /** The Library suggestion card with AI on: the fake gate and brief keep it the same on every run. */
 async function showSuggestion(page) {
   await page.route("**/api/admin/ai/availability", (route) =>
@@ -104,4 +110,10 @@ export const TILES = [
     tolerancePx: 4,
     maxPixelRatio: 0.1,
   },
+  { id: "M20-mr-lead-phone", name: "Most read, first post, phone", board: "Refresh01-Home-lower-phone", boardStage: ".mx-cov", viewport: PHONE, app: { route: "/", root: ".hm-mr:nth-child(1)" }, ...SAMPLE },
+  { id: "M20-mr-row-phone", name: "Most read, a ranked row, phone", board: "Refresh01-Home-lower-phone", boardStage: ".mx-pc.thumb.rk3", viewport: PHONE, app: { route: "/", root: ".hm-mr:nth-child(2)" }, ...SAMPLE },
+  { id: "M20-sech-phone", name: "Section heading, phone", board: "Refresh01-Home-lower-phone", boardStage: ".mx-sech", boardNth: 2, viewport: PHONE, app: { route: "/", root: ".hm-mostread .hm-sech" }, ...SAMPLE },
+  { id: "M20-mr-lead-desktop", name: "Most read, first post, desktop", board: "Refresh02-Home-lower-desktop", boardStage: ".mx-cov", viewport: { width: 1440, height: 900 }, app: { route: "/", root: ".hm-mr:nth-child(1)" }, ...SAMPLE },
+  { id: "M21-series-card-phone", name: "Series card, phone", board: "Refresh03-Series-card", boardStage: ".mx-sc", viewport: PHONE, app: { route: "/", root: ".hm-sc:nth-child(1)" }, ...SAMPLE },
+  { id: "M21-series-card-complete", name: "Series card, complete, phone", board: "Refresh03-Series-card", boardStage: ".mx-sc", boardNth: 1, viewport: PHONE, app: { route: "/", root: ".hm-sc:nth-child(2)" }, ...SAMPLE },
 ];

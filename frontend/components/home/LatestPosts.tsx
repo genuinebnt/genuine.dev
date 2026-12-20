@@ -4,17 +4,20 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
-import { filterPosts, POST_SORTS, shortDate, SORT_LABELS, type PostSort, type TopicCount } from "../../lib/home";
+import { filterPosts, isNewPost, POST_SORTS, shortDate, SORT_LABELS, type PostSort, type TopicCount } from "../../lib/home";
 import { glyphCaption, postGlyph } from "../../lib/metadata";
 import { READ_PERCENT, useReadHistory } from "../../lib/readHistory";
 import { toggleSaved, useSavedPosts } from "../../lib/savedPosts";
 import { readViewMode, writeViewMode, type ViewMode } from "../../lib/viewMode";
 import { PostCover } from "../cover/PostCover";
+import { SectionHead } from "./SectionHead";
 import { lookOf, topicStyle, type TopicLooks } from "./topics";
 import { Select } from "@/components/ui/Select";
 import { Typeahead } from "@/components/ui/Typeahead";
 import { postSuggestions } from "@/lib/search/suggestSources";
 import { KeyHint } from "../KeyHint";
+import StatusLabel from "../ui/StatusLabel";
+import { postStatus } from "../../lib/statusLabel";
 
 /** How many posts the section shows before "Show all". */
 const SHOWN = 9;
@@ -30,10 +33,12 @@ export function LatestPosts({
   posts,
   topics,
   looks,
+  now,
 }: {
   posts: PostItem[];
   topics: TopicCount[];
   looks: TopicLooks;
+  now: Date;
 }) {
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState<string | null>(null);
@@ -71,16 +76,11 @@ export function LatestPosts({
   const topicLabel = topic ? (looks[topic]?.label ?? topic) : null;
   const countLine = topicLabel ? `${matching.length} in ${topicLabel}` : `${shown.length} of ${matching.length}`;
   const percentOf = (slug: string) => history[slug]?.percent ?? 0;
+  const statusOf = (post: PostItem) => postStatus(history[post.slug]?.percent ?? null, isNewPost(post.date, now));
 
   return (
-    <section id="latest" className="hm-latest k-sec">
-      <div className="k-sech">
-        <span className="t">Latest</span>
-        <span className="rule" />
-        <Link className="c" href="/writing">
-          all {posts.length} posts · archive by year →
-        </Link>
-      </div>
+    <section id="latest" className="hm-latest hm-sec">
+      <SectionHead title="Latest" href="/writing" link={`All ${posts.length} posts →`} />
       <div className="k-kbar">
         <label className="srch">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
@@ -151,13 +151,19 @@ export function LatestPosts({
             const look = lookOf(post, looks);
             const percent = percentOf(post.slug);
             const isSaved = saved.has(post.slug);
+            const status = statusOf(post);
             return (
               <article key={post.slug} className="k-pc k-lift" style={topicStyle(look.color, i)}>
                 <Link className="cv" href={postPath(post.slug)} aria-hidden="true" tabIndex={-1}>
                   <span className="bdg k-tp">{look.label}</span>
-                  {percent >= READ_PERCENT && <span className="rd">✓ read</span>}
                   <PostCover metadata={post.metadata} topicCover={look.cover} caption={glyphCaption(postGlyph(post.metadata))} />
                 </Link>
+                <div className="m">
+                  <span className="k-tp">{look.label}</span>
+                  <span>{post.reading_min} min</span>
+                  <span>{shortDate(post.date)}</span>
+                  {status && <StatusLabel {...status} />}
+                </div>
                 <h3>
                   <Link href={postPath(post.slug)}>{post.title}</Link>
                 </h3>
@@ -172,6 +178,7 @@ export function LatestPosts({
                       </>
                     )}
                   </span>
+                  {status && <StatusLabel {...status} />}
                   <button
                     className={isSaved ? "save on" : "save"}
                     type="button"
@@ -221,11 +228,6 @@ export function LatestPosts({
           })}
         </div>
       )}
-      <div className="hm-more">
-        <Link className="k-btn" href="/writing">
-          Show all {posts.length} posts <span className="kb">→</span>
-        </Link>
-      </div>
     </section>
   );
 }

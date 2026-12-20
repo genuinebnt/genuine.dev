@@ -3,9 +3,10 @@ import type { PostItem } from "./api";
 import {
   featuredRow,
   featuredSlots,
+  compactCount,
   filterPosts,
+  isNewPost,
   relativeDays,
-  seriesCaption,
   weeklyDensity,
   writingSinceLine,
 } from "./home";
@@ -103,15 +104,19 @@ describe("filterPosts", () => {
   });
 });
 
-describe("seriesCaption", () => {
-  it("joins the part labels, numbers an unlabelled part, and marks planned parts", () => {
-    const series = {
-      parts: [
-        { part: 1, label: "queue" },
-        { part: 2, label: null },
-      ],
-      planned_parts: ["stack"],
-    };
-    expect(seriesCaption(series)).toBe("queue → part 2 → (soon) stack");
+describe("compactCount", () => {
+  it("prints small counts whole and thousands with one decimal until ten thousand", () => {
+    expect(compactCount(612)).toBe("612");
+    expect(compactCount(1900)).toBe("1.9k");
+    expect(compactCount(12400)).toBe("12k");
+  });
+});
+
+describe("isNewPost", () => {
+  const now = new Date("2026-12-20T12:00:00Z");
+  it("is new for two weeks after publishing and never for an undated post", () => {
+    expect(isNewPost("2026-12-10T08:00:00Z", now)).toBe(true);
+    expect(isNewPost("2026-12-01T08:00:00Z", now)).toBe(false);
+    expect(isNewPost(null, now)).toBe(false);
   });
 });

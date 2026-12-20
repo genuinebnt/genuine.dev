@@ -8,9 +8,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { clearPace } from "./readingPace";
+import { READ_PERCENT } from "./readPercent";
 
-/** Scrolled through this much of a document, it counts as read. */
-export const READ_PERCENT = 90;
+export { READ_PERCENT };
 export const READ_HISTORY_EVENT = "read-history-changed";
 
 const STORAGE_KEY = "folio-progress";

@@ -139,7 +139,7 @@ function TimerCard() {
   const worked = Math.floor(spent / 60);
 
   return (
-    <div className={`ft${tone}`} role="dialog" aria-label="Focus timer">
+    <div className={`hd-ft${tone}`} role="dialog" aria-label="Focus timer">
       <h6 className="ft-h">
         <span>FOCUS</span>
         <span className="ft-modes" role="group" aria-label="Timer mode">

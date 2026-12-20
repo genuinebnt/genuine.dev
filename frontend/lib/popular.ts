@@ -1,13 +1,13 @@
 import { API } from "./api";
 
-/** A post on the "Most read" list. `share` is its views over the top post's (1 for #1):
- *  the API never exposes raw counts. */
+/** A post on the "Most read" list: its view count, and `share`, its views over the top post's (1 for #1). */
 export type PopularPost = {
   slug: string;
   title: string;
   topic: string | null;
   href: string;
   rank: number;
+  views: number;
   share: number;
 };
 

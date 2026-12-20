@@ -3,6 +3,7 @@ import type { PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
 import { newestFirst, plural, type TopicCount } from "../../lib/home";
 import { deriveTopic } from "../../lib/topic";
+import { SectionHead } from "./SectionHead";
 import { topicStyle, type TopicLooks } from "./topics";
 
 const CARDS = 5;
@@ -22,14 +23,8 @@ export function TopicCards({
 }) {
   const sorted = newestFirst(posts);
   return (
-    <section className="k-sec wide">
-      <div className="k-sech">
-        <span className="t">Topics</span>
-        <span className="rule" />
-        <Link className="c" href="/topics">
-          {plural(topics.length, "topic")} · {plural(tagCount, "tag")}
-        </Link>
-      </div>
+    <section className="hm-sec">
+      <SectionHead title="Topics" href="/topics" link={`${plural(topics.length, "topic")} · ${plural(tagCount, "tag")} →`} />
       <div className="hm-topics k-stag">
         {topics.slice(0, CARDS).map((t, i) => {
           const look = looks[t.key];
