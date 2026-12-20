@@ -83,11 +83,7 @@ async fn undo_swaps_the_words_back_redo_puts_them_in_again_and_a_later_edit_is_n
     let tools = docs_pack::tools(draft.clone(), pool.clone()).expect("tools");
     tools[0]
         .call(
-            ToolContext {
-                run: RunId(run),
-                call: CallId::new("c1").expect("id"),
-                idempotency_key: "k".into(),
-            },
+            ToolContext::detached(RunId(run), CallId::new("c1").expect("id"), "k".into()),
             json!({ "slug": "wal", "quote": "protects commits", "replacement": "keeps commits safe" }),
         )
         .await
@@ -161,11 +157,7 @@ async fn a_change_that_removed_words_cannot_be_undone_and_says_where_to_look() {
     let tools = docs_pack::tools(draft.clone(), pool.clone()).expect("tools");
     tools[0]
         .call(
-            ToolContext {
-                run: RunId(run),
-                call: CallId::new("c1").expect("id"),
-                idempotency_key: "k".into(),
-            },
+            ToolContext::detached(RunId(run), CallId::new("c1").expect("id"), "k".into()),
             json!({ "slug": "wal", "quote": " Drop this.", "replacement": "" }),
         )
         .await
@@ -253,11 +245,7 @@ impl AdminDispatch for Lane {
 }
 
 fn ctx(run: Uuid) -> ToolContext {
-    ToolContext {
-        run: RunId(run),
-        call: CallId::new("c1").expect("id"),
-        idempotency_key: "k".into(),
-    }
+    ToolContext::detached(RunId(run), CallId::new("c1").expect("id"), "k".into())
 }
 
 #[tokio::test]

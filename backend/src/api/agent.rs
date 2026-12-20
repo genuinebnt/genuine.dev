@@ -5,7 +5,7 @@
 use std::convert::Infallible;
 
 use agent_core::{CallId, Frame, RunId, ToolErrorClass};
-use agent_ports::{Inbound, ToolError, ToolOutput};
+use agent_ports::{Inbound, RunStore, ToolError, ToolOutput};
 use agent_runtime::hub::{DeliverError, Hub, LaunchError, Watch};
 use axum::Json;
 use axum::Router;
@@ -24,6 +24,7 @@ use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::domain::AiFeature;
 use crate::infra::agent::assistant::{self, Audience};
+use crate::infra::agent::findings;
 use crate::infra::agent::inbox::{self, Waiting};
 use crate::infra::agent::journal;
 use crate::infra::agent::memory;
@@ -110,10 +111,25 @@ impl TurnRecorder {
         }
         let (pool, run, said) = (self.pool.clone(), self.run, std::mem::take(&mut self.said));
         tokio::spawn(async move {
-            if let Err(error) = threads::end_turn(&pool, run, &said, ending).await {
+            let findings = findings_of(&pool, run).await;
+            if let Err(error) = threads::end_turn(&pool, run, &said, ending, &findings).await {
                 tracing::error!(%error, "a conversation turn could not be closed");
             }
         });
+    }
+}
+
+/// What the run's tools found, read from its log. A log that cannot be read costs the turn its findings, not its answer.
+async fn findings_of(pool: &PgPool, run: Uuid) -> Vec<findings::Finding> {
+    match crate::infra::agent::run_store(pool.clone())
+        .load(RunId(run))
+        .await
+    {
+        Ok(records) => findings::from_log(&records),
+        Err(error) => {
+            tracing::warn!(%error, %run, "a turn's tool findings could not be read from its log");
+            Vec::new()
+        }
     }
 }
 
@@ -298,7 +314,7 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
             Err(error) => {
                 tracing::warn!(run = %id, ?error, "an unfinished assistant run was closed instead of carried on");
                 run_index::finish(pool, id, "interrupted").await?;
-                threads::end_turn(pool, id, "", Ending::Stopped).await?;
+                threads::end_turn(pool, id, "", Ending::Stopped, &[]).await?;
             }
         }
     }

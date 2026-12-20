@@ -664,6 +664,112 @@
           "type": "object"
         },
         {
+          "description": "A running server tool says what it is doing.",
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/CallId",
+              "description": "The call."
+            },
+            "done": {
+              "description": "How many parts are done.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "note": {
+              "description": "A short phrase in plain words.",
+              "type": "string"
+            },
+            "t": {
+              "const": "progress",
+              "type": "string"
+            },
+            "total": {
+              "description": "How many parts there are.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "t",
+            "call",
+            "note"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A running server tool found part of its result early, which the client may show as a card at once.",
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/CallId",
+              "description": "The call."
+            },
+            "content": {
+              "description": "The result so far."
+            },
+            "t": {
+              "const": "partial",
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "call",
+            "content"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A server tool call is still running. Sent every few seconds while it is, so a client tells slow from stuck by the\nage of the last frame for the call.",
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/CallId",
+              "description": "The call."
+            },
+            "done": {
+              "description": "How many parts are done.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "note": {
+              "description": "The last thing the tool said.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "t": {
+              "const": "heartbeat",
+              "type": "string"
+            },
+            "total": {
+              "description": "How many parts there are.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "t",
+            "call"
+          ],
+          "type": "object"
+        },
+        {
           "description": "The run ended or paused; `run.state` says which.",
           "properties": {
             "run": {
@@ -1643,5 +1749,5 @@
     }
   },
   "title": "agent-wire",
-  "version": "0.3.0"
+  "version": "0.4.0"
 }

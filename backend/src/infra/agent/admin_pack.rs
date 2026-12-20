@@ -288,11 +288,11 @@ mod tests {
     }
 
     fn context() -> ToolContext {
-        ToolContext {
-            run: RunId(uuid::Uuid::nil()),
-            call: CallId::new("c1").expect("id"),
-            idempotency_key: "k".into(),
-        }
+        ToolContext::detached(
+            RunId(uuid::Uuid::nil()),
+            CallId::new("c1").expect("id"),
+            "k".into(),
+        )
     }
 
     #[tokio::test]

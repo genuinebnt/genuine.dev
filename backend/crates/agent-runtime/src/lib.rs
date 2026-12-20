@@ -25,9 +25,9 @@ use agent_core::{
     ToolCall, ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome, step,
 };
 use agent_ports::{
-    Admission, Admit, BoxFuture, ChunkSink, Claim, Clock, Inbound, Inbox, Ledger, ModelError,
-    ModelPort, ModelRequest, ModelResponse, Recorded, RunStore, StepRecord, StoreError, Tool,
-    ToolContext, ToolError, ToolOutput,
+    Admission, Admit, BoxFuture, BudgetLeft, CancellationToken, ChunkSink, Claim, Clock, Inbound,
+    Inbox, Ledger, ModelError, ModelPort, ModelRequest, ModelResponse, Progress, Recorded,
+    Reported, RunStore, Signal, StepRecord, StoreError, Tool, ToolContext, ToolError, ToolOutput,
 };
 use std::panic::AssertUnwindSafe;
 
@@ -294,6 +294,16 @@ where
     ) -> Result<Finished, DriverError> {
         let offered = self.offered_tools(config);
         let mut in_flight: FuturesUnordered<ToolDone<'_>> = FuturesUnordered::new();
+        // Tools stop when the run stops: this token is cancelled when the driver returns, however it returns.
+        let run_cancel = CancellationToken::new();
+        let _stop_tools_on_exit = run_cancel.clone().drop_guard();
+        let (progress, mut signals) = Progress::channel();
+        let mut running: BTreeMap<CallId, LastSaid> = BTreeMap::new();
+        let mut beat = tokio::time::interval_at(
+            tokio::time::Instant::now() + HEARTBEAT_EVERY,
+            HEARTBEAT_EVERY,
+        );
+        beat.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         loop {
             while let Some(effect) = state.queue.pop_front() {
                 // A call that cannot work is answered to the model now; the owner is only asked about one that can.
@@ -313,7 +323,16 @@ where
                     Effect::RunTool {
                         call,
                         site: Site::Server,
-                    } => in_flight.push(self.run_tool(state.run.id, call)),
+                    } => {
+                        running.insert(call.id.clone(), LastSaid::default());
+                        let context = ToolRun {
+                            run: state.run.id,
+                            cancel: run_cancel.child_token(),
+                            progress: progress.for_call(call.id.clone()),
+                            budget: budget_left(config, &state.run, self.clock.now_ms()),
+                        };
+                        in_flight.push(self.run_tool(context, call));
+                    }
                     // The client is told through `sink.effect`; its answer arrives on the inbox.
                     Effect::RunTool {
                         site: Site::Client, ..
@@ -333,16 +352,33 @@ where
                 Wake::Inbound(Some(inbound))
             } else {
                 tokio::select! {
+                    // What a tool said before it finished is passed on before its result.
+                    biased;
+                    Some(reported) = signals.recv() => Wake::Said(reported),
                     Some((call, result)) = in_flight.next(), if !in_flight.is_empty() => {
                         Wake::Tool(call, result)
                     }
+                    _ = beat.tick(), if !running.is_empty() => Wake::Beat,
                     inbound = inbox.next() => Wake::Inbound(inbound),
                     () = wall_clock_wait(config, &state.run, self.clock.now_ms()) => Wake::Tick,
                 }
             };
             let now_ms = self.clock.now_ms();
             let (event, messages) = match wake {
-                Wake::Tool(call, result) => tool_event(now_ms, &call.id, result),
+                Wake::Said(reported) => {
+                    pass_on(sink, &mut running, reported);
+                    continue;
+                }
+                Wake::Beat => {
+                    for (call, said) in &running {
+                        sink.heartbeat(call, said.note.as_deref(), said.done, said.total);
+                    }
+                    continue;
+                }
+                Wake::Tool(call, result) => {
+                    running.remove(&call.id);
+                    tool_event(now_ms, &call.id, result)
+                }
                 Wake::Tick => (Event::Tick { now_ms }, Vec::new()),
                 Wake::Inbound(None | Some(Inbound::Cancel)) => {
                     (Event::Cancel { now_ms }, Vec::new())
@@ -408,6 +444,12 @@ where
         let mut messages = state.messages.clone();
         if let Some(nudge) = &nudge {
             messages.push(Message::text(Role::System, nudge_text(nudge)));
+        }
+        // Hooks see exactly what would be sent; a revision changes the request only, not the run's own record.
+        match self.tools.hooks.before_model(&messages) {
+            Ok(Some(revised)) => messages = revised,
+            Ok(None) => {}
+            Err(reason) => return self.model_refused(config, state, "before", &reason).await,
         }
         let request = ModelRequest {
             step: step_number,
@@ -483,7 +525,14 @@ where
                 };
                 self.apply_own(config, state, event, Vec::new()).await
             }
-            Answer::Done(Ok(response)) => {
+            Answer::Done(Ok(mut response)) => {
+                match self.tools.hooks.after_model(&response.text) {
+                    Ok(Some(revised)) => response.text = revised,
+                    Ok(None) => {}
+                    Err(reason) => {
+                        return self.model_refused(config, state, "after", &reason).await;
+                    }
+                }
                 let mut parts = Vec::new();
                 if !response.text.is_empty() {
                     parts.push(Part::Text {
@@ -510,7 +559,23 @@ where
         }
     }
 
-    /// Runs one server tool under its own time and size limits.
+    /// A model hook refused the call or its answer: the run ends as refused, and the hook's reason stays in the server log
+    /// (it may quote what it refused, so it is not sent to the client).
+    async fn model_refused(
+        &self,
+        config: &Config,
+        state: &mut State,
+        when: &str,
+        reason: &str,
+    ) -> Result<(), DriverError> {
+        tracing::warn!(run = %state.run.id, when, reason, "a hook refused a model call");
+        let event = Event::ModelFailed {
+            now_ms: self.clock.now_ms(),
+            class: ErrorClass::Refused,
+        };
+        self.apply_own(config, state, event, Vec::new()).await
+    }
+
     /// Why a call waiting for the owner could not run, if the tool can already tell: arguments that do not fit its
     /// schema, or its own check ([`Tool::preflight`]). Only `InvalidInput` is returned, the one answer the run accepts
     /// for a call that has not been allowed yet.
@@ -529,8 +594,14 @@ where
         }
     }
 
-    fn run_tool(&self, run: RunId, call: ToolCall) -> ToolDone<'_> {
+    fn run_tool(&self, context: ToolRun, call: ToolCall) -> ToolDone<'_> {
         Box::pin(async move {
+            let ToolRun {
+                run,
+                cancel,
+                progress,
+                budget,
+            } = context;
             let Some(tool) = self.tools.by_name.get(&call.tool) else {
                 let error = ToolError {
                     class: ToolErrorClass::Unavailable,
@@ -560,6 +631,9 @@ where
                 run,
                 call: call.id.clone(),
                 idempotency_key: format!("{run}:{}", call.id.as_str()),
+                cancel: cancel.clone(),
+                progress,
+                budget,
             };
             let ledgered = match (&self.tools.ledger, descriptor.idempotency) {
                 (Some(ledger), Idempotency::Keyed) => Some(ledger),
@@ -618,13 +692,17 @@ where
                     class: ToolErrorClass::Failed,
                     message: format!("{} panicked", call.tool),
                 }),
-                Err(_) => Err(ToolError {
-                    class: ToolErrorClass::Timeout,
-                    message: format!(
-                        "{} took longer than {} ms",
-                        call.tool, descriptor.timeout_ms
-                    ),
-                }),
+                Err(_) => {
+                    // The future is dropped, but whatever the tool spawned only stops if it was told to.
+                    cancel.cancel();
+                    Err(ToolError {
+                        class: ToolErrorClass::Timeout,
+                        message: format!(
+                            "{} took longer than {} ms",
+                            call.tool, descriptor.timeout_ms
+                        ),
+                    })
+                }
             };
             if let Some(ledger) = ledgered {
                 // If this write fails the effect is done but unrecorded; the next attempt finds it in doubt and
@@ -638,7 +716,59 @@ where
     }
 }
 
+/// How often a client hears that a server tool call is still running.
+const HEARTBEAT_EVERY: Duration = Duration::from_secs(5);
+
+/// What a running call last said, kept so each heartbeat can repeat it.
+#[derive(Default)]
+struct LastSaid {
+    note: Option<String>,
+    done: Option<u32>,
+    total: Option<u32>,
+}
+
+/// What the driver hands a server tool call besides the call itself.
+struct ToolRun {
+    run: RunId,
+    cancel: CancellationToken,
+    progress: Progress,
+    budget: BudgetLeft,
+}
+
+/// What the run may still use, as it stands now.
+fn budget_left(config: &Config, run: &Run, now_ms: u64) -> BudgetLeft {
+    let limits = &config.limits;
+    BudgetLeft {
+        steps: limits.max_steps.saturating_sub(run.steps),
+        tokens: limits.max_tokens.saturating_sub(run.usage.total_tokens()),
+        cost_micros: limits.max_cost_micros.saturating_sub(run.usage.cost_micros),
+        wall_ms: limits
+            .max_wall_ms
+            .saturating_sub(now_ms.saturating_sub(run.started_ms)),
+    }
+}
+
+/// Sends what a tool said to the client and remembers it for the next heartbeat.
+fn pass_on(sink: &mut dyn ChunkSink, running: &mut BTreeMap<CallId, LastSaid>, reported: Reported) {
+    let Reported { call, signal } = reported;
+    match signal {
+        Signal::Progress { note, done, total } => {
+            sink.progress(&call, &note, done, total);
+            if let Some(said) = running.get_mut(&call) {
+                *said = LastSaid {
+                    note: Some(note),
+                    done,
+                    total,
+                };
+            }
+        }
+        Signal::Partial { content } => sink.partial(&call, &content),
+    }
+}
+
 enum Wake {
+    Said(Reported),
+    Beat,
     Tool(ToolCall, Result<ToolOutput, ToolError>),
     Inbound(Option<Inbound>),
     Tick,

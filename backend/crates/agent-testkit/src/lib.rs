@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+pub mod cassette;
 pub mod conformance;
 
 use std::collections::{BTreeMap, VecDeque};
@@ -444,11 +445,11 @@ mod tests {
             descriptor("echo", EffectClass::Read, Site::Server),
             |args| Ok(ToolOutput::content(args.clone())),
         );
-        let context = ToolContext {
-            run: run_id(),
-            call: agent_core::CallId::new("c1").expect("id"),
-            idempotency_key: "k".into(),
-        };
+        let context = ToolContext::detached(
+            run_id(),
+            agent_core::CallId::new("c1").expect("id"),
+            "k".into(),
+        );
         let output = tool.call(context, json!({"a": 1})).await.expect("ok");
         assert_eq!(output.content, json!({"a": 1}));
     }

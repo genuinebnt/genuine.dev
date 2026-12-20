@@ -2567,12 +2567,12 @@ Writer and reader:
 - [x] B6 guest helper takes slug and selection; Companion switched to it; `companion.rs` deleted (2026-12-19: `infra/agent/reader_context.rs`, `GET /agent/guest/status`, tests `a_request_about_a_post_must_carry_what_its_task_needs` and 6 in reader_context; live run not yet done)
 - [x] B7 argument validation against `input_schema` in the runtime (2026-12-19: `agent_core::args::check`, the JSON Schema subset tool schemas use; runs before hooks; the model gets `InvalidInput` with the path, e.g. `args.query: expected string, got a number`)
 - [x] B8 live-run cap per audience with 429 and a catalogue message (2026-12-19: `Hub::with_limit`; owner 4, guests 6 in separate hubs; 429 with a sentence)
-- [ ] A4 `ToolContext` with cancel, progress and budget
-- [ ] A5 model router port with per-role choice and fallback
+- [x] A4 `ToolContext` with cancel, progress and budget (2026-12-20: `ToolContext.{cancel,progress,budget}`, frames `progress`, `partial`, `heartbeat` every 5 s, contract 0.4.0, ADR-124; tests in `runtime_tests.rs`. The screen that shows them is board 33, not built)
+- [ ] A5 model router port with per-role choice and fallback (waits for a second model to be configurable in Settings > AI; with one model it would be a wrapper with nothing to route to)
 - [x] A6 taint marks on outside text; tainted arguments need the owner's card; adversarial test (2026-12-20: run-level, stricter than per argument: once a run has read outside text every `owner_when_tainted` tool asks; `ToolOutput::outside`, `Run.outside_text`, `admin.read` marks comments, guestbook, discussions, review comments, analytics sources, errors, notifications and audit; runtime test with an injected comment. Per-part provenance is H8, not built)
-- [ ] A7 per-turn tool findings in threads; summarise instead of drop
-- [ ] A8 retention job before guests go live
-- [ ] C1 child runs; C2 typed partial frames (contract bump); C3 model hooks; C4 run events to the outbox; C5 cassettes; C6 MCP packs
+- [x] A7 per-turn tool findings in threads; summarise instead of drop (2026-12-20: migration 0088, `findings.rs`; old turns are shortened to a line, not summarised by a model; results with outside text are never kept)
+- [x] A8 retention job before guests go live (2026-12-20: `retention.rs`, step logs of finished runs deleted after 30 days, fixed until the Data and privacy screen exists)
+- [ ] C1 child runs (waits for W1 Tweak or the verifier); ~~C2 typed partial frames~~ (done 2026-12-20 with A4: `progress`, `partial`, `heartbeat`; proposals streamed as they form are not built); ~~C3 model hooks~~ (done 2026-12-20, ADR-125); C4 run events to the outbox (waits for the §39 `domain_events` table and a first consumer); ~~C5 cassettes~~ (done 2026-12-20: `Cassette::from_log`); ~~C6 MCP packs~~ (done by `agent-connect`, ADR-121)
 - [ ] 62.4 items, each ticked where its own section lives (§41, §52, §53, §60) or here
 
 ## 63. What applies from the owner's two feature checklists (2026-12-19)
