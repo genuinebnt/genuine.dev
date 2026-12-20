@@ -32,6 +32,7 @@ mod popular;
 mod profile;
 mod publish;
 mod redirects;
+mod references;
 mod restore_drill;
 mod reviews;
 mod run;
@@ -345,6 +346,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/writing/stats", get(writing::stats))
         .route("/admin/health", get(health::report))
         .route("/admin/links/check", post(health::check_links))
+        .route("/admin/references/lookup", post(references::lookup))
         // A notebook carries its figures inline as base64, so it can outgrow the
         // default 2 MB body; the use case still caps each figure at 5 MB.
         .route(

@@ -1,0 +1,101 @@
+/**
+ * What "Find in draft" asks the server and how an answer becomes a reference row (AGENT-PLAN §65.1, R1).
+ * A paper, package or bare address is looked up where it lives; the draft's own words (a link's text, an
+ * RFC number) need no lookup. An answer that is not "found" never invents a title: the row falls back to
+ * what the draft itself said, and the status says it could not be checked.
+ */
+import type { DetectedReference } from "./referenceDetect";
+import { blankReference, REFERENCE_LIMITS, type ReferenceDraft } from "./references";
+
+export type LookupSource = "page" | "arxiv" | "doi" | "crate" | "npm";
+
+export interface LookupItem {
+  key: string;
+  source: LookupSource;
+  value: string;
+}
+
+export type LookupStatus = "found" | "not_found" | "blocked" | "unavailable";
+
+export interface LookupAnswer {
+  key: string;
+  status: LookupStatus;
+  title: string;
+  author: string;
+  url: string | null;
+  note: string;
+}
+
+/** Most items one request may carry (the server refuses more). */
+export const LOOKUP_BATCH = 10;
+
+/** What to ask the server for this detected entry, or `null` when it needs no lookup. */
+export function lookupItemFor(reference: DetectedReference, key: string): LookupItem | null {
+  switch (reference.verify) {
+    case "none":
+      return null;
+    case "fetch-title":
+      return reference.url ? { key, source: "page", value: reference.url } : null;
+    case "paper.lookup": {
+      if (!reference.url) return null;
+      if (reference.origin === "arxiv") return { key, source: "arxiv", value: reference.url.replace(/^.*\/abs\//, "") };
+      if (reference.origin === "doi") return { key, source: "doi", value: reference.url.replace(/^https:\/\/doi\.org\//, "") };
+      return null;
+    }
+    case "package.info":
+      return { key, source: reference.ecosystem === "crates" ? "crate" : "npm", value: reference.title };
+  }
+}
+
+/** Splits items into requests the server will accept. */
+export function inBatches<T>(items: T[], size: number = LOOKUP_BATCH): T[][] {
+  const batches: T[][] = [];
+  for (let start = 0; start < items.length; start += size) batches.push(items.slice(start, start + size));
+  return batches;
+}
+
+/** The short line under a found entry: what will happen to it, or what the lookup said. */
+export function statusLabel(reference: DetectedReference, answer: LookupAnswer | "asking" | undefined): { text: string; tone: "ok" | "warn" | "dim" } {
+  if (answer === "asking") return { text: "looking up…", tone: "dim" };
+  if (answer) {
+    switch (answer.status) {
+      case "found":
+        return { text: "found", tone: "ok" };
+      case "not_found":
+        return { text: "not found there", tone: "warn" };
+      case "blocked":
+        return { text: "site asks not to be read", tone: "warn" };
+      case "unavailable":
+        return { text: "could not check", tone: "warn" };
+    }
+  }
+  if (reference.verify === "none") return { text: "no check needed", tone: "ok" };
+  if (reference.verify === "fetch-title") return { text: "title from page", tone: "dim" };
+  if (reference.verify === "paper.lookup") return { text: "will look up", tone: "dim" };
+  return { text: reference.ecosystem === "crates" ? "check on crates.io" : "check on npm", tone: "dim" };
+}
+
+/** What to call a detected entry before any lookup: its own title, or the identifier the draft gave. */
+export function foundName(reference: DetectedReference): string {
+  if (reference.title) return reference.title;
+  const arxiv = /arxiv\.org\/abs\/(.+)$/.exec(reference.url ?? "");
+  if (reference.origin === "arxiv" && arxiv) return `arXiv ${arxiv[1]}`;
+  if (reference.origin === "doi") return `DOI ${(reference.url ?? "").replace(/^https:\/\/doi\.org\//, "")}`;
+  return reference.url ?? "";
+}
+
+const clip = (value: string, limit: number) => (value.length > limit ? `${value.slice(0, limit - 1)}…` : value);
+
+/** The reference row to add for a detected entry, using the server's answer where it found one. */
+export function draftFromFound(reference: DetectedReference, answer?: LookupAnswer | "asking"): ReferenceDraft {
+  const found = answer && answer !== "asking" && answer.status === "found" ? answer : null;
+  const url = found?.url ?? reference.url ?? "";
+  return {
+    ...blankReference(),
+    kind: reference.kind,
+    title: clip(found?.title || foundName(reference), REFERENCE_LIMITS.title),
+    url: clip(url, REFERENCE_LIMITS.url),
+    author: clip(found?.author ?? "", REFERENCE_LIMITS.author),
+    note: clip(found?.note ?? "", REFERENCE_LIMITS.note),
+  };
+}

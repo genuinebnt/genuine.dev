@@ -26,6 +26,19 @@ const ROBOTS_TTL: Duration = Duration::from_secs(60 * 60);
 const ROBOTS_MAX_BYTES: usize = 128 * 1024;
 const USER_AGENT_TOKEN: &str = "genuine-dev-linkcheck";
 
+/// The most of a page's body read for its title: the head of any real page is well inside this.
+const PAGE_MAX_BYTES: usize = 256 * 1024;
+
+/// The start of a page fetched by [`LinkChecker::fetch_page`].
+#[derive(Debug, Clone)]
+pub struct FetchedPage {
+    pub status: u16,
+    /// Where the redirects ended; the address worth keeping.
+    pub final_url: Url,
+    /// The first [`PAGE_MAX_BYTES`] of an HTML page, empty for anything else.
+    pub body: String,
+}
+
 /// What asking about one link came to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LinkOutcome {
@@ -134,14 +147,10 @@ impl LinkChecker {
             return LinkOutcome::Unreachable("link checker shut down".into());
         };
         for _ in 0..=MAX_REDIRECTS {
-            let target = match self.vet(&url).await {
+            let target = match self.admit(&url).await {
                 Ok(target) => target,
                 Err(outcome) => return outcome,
             };
-            if !self.robots_allow(&target).await {
-                return LinkOutcome::Skipped;
-            }
-            self.wait_turn(&target.host).await;
             match self.request(&target).await {
                 Ok(Response::Final(status)) => return LinkOutcome::Reached(status),
                 Ok(Response::Redirect(location)) => match url.join(&location) {
@@ -152,6 +161,69 @@ impl LinkChecker {
             }
         }
         LinkOutcome::Unreachable("too many redirects".into())
+    }
+
+    /// Reads the start of a page (GET, redirects followed by hand) for what a person would
+    /// copy from it: its title and author. Every hop is vetted like a link check, and the body
+    /// is cut at [`PAGE_MAX_BYTES`], so a huge or endless response costs nothing.
+    pub async fn fetch_page(&self, raw_url: &str) -> Result<FetchedPage, LinkOutcome> {
+        let mut url = Url::parse(raw_url).map_err(|_| LinkOutcome::Refused)?;
+        let _permit = self
+            .permits
+            .acquire()
+            .await
+            .map_err(|_| LinkOutcome::Unreachable("link checker shut down".into()))?;
+        for _ in 0..=MAX_REDIRECTS {
+            let target = self.admit(&url).await?;
+            let response = self
+                .pinned_client(&target)?
+                .get(target.url.clone())
+                .send()
+                .await
+                .map_err(classify_failure)?;
+            let status = response.status();
+            let next = status
+                .is_redirection()
+                .then(|| {
+                    response
+                        .headers()
+                        .get(reqwest::header::LOCATION)
+                        .and_then(|value| value.to_str().ok())
+                        .and_then(|location| url.join(location).ok())
+                })
+                .flatten();
+            if let Some(next) = next {
+                url = next;
+                continue;
+            }
+            let is_html = response
+                .headers()
+                .get(reqwest::header::CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok())
+                .is_some_and(|kind| kind.contains("html"));
+            let body = if is_html {
+                read_capped(response, PAGE_MAX_BYTES).await
+            } else {
+                String::new()
+            };
+            return Ok(FetchedPage {
+                status: status.as_u16(),
+                final_url: target.url,
+                body,
+            });
+        }
+        Err(LinkOutcome::Unreachable("too many redirects".into()))
+    }
+
+    /// Vets the address, then waits for robots.txt and this host's turn: the checks every
+    /// request here passes before it leaves.
+    async fn admit(&self, url: &Url) -> Result<Target, LinkOutcome> {
+        let target = self.vet(url).await?;
+        if !self.robots_allow(&target).await {
+            return Err(LinkOutcome::Skipped);
+        }
+        self.wait_turn(&target.host).await;
+        Ok(target)
     }
 
     /// Resolves the host and refuses anything that is not entirely public addresses.
@@ -294,6 +366,19 @@ impl LinkChecker {
             _ => RobotsRules::default(),
         }
     }
+}
+
+/// Reads a response body up to `max` bytes, then stops, so the rest is never downloaded.
+pub(crate) async fn read_capped(mut response: reqwest::Response, max: usize) -> String {
+    let mut bytes = Vec::new();
+    while let Ok(Some(chunk)) = response.chunk().await {
+        bytes.extend_from_slice(&chunk);
+        if bytes.len() >= max {
+            bytes.truncate(max);
+            break;
+        }
+    }
+    String::from_utf8_lossy(&bytes).into_owned()
 }
 
 struct Target {
