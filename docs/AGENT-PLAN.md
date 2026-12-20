@@ -2829,6 +2829,7 @@ Owner: no floating chat window; the agent lives in the page's workflow (REFRESH-
 - [x] `GET /admin/agent/jobs`, `Hub::live()`, `Frame::ToolDone`, contract 0.5.0
 - [x] Floating panel code deleted
 - [ ] Pause on a running job (board 16 draws it; needs a runtime `Pause`/`Resume` and a route)
-- [ ] ⌘K agent rows (M102): Ask first with an answer and sources, "On this post" actions, "Go and do"
+- [x] ⌘K agent rows (M102): Ask row first, "On this post" / "On this page" actions, "Open in panel →" on an Ask answer
+- [ ] ⌘K inline answer with source chips in All, and ⇥ as "open in panel" (board 16 palette tile)
 - [ ] Library reports its selection to "Looking at" (`setLookingDetail`, lane F)
 - [ ] Board 28 cards (M276 to M288)

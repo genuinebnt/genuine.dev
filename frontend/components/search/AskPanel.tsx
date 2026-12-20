@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { adminPreview } from "../../lib/admin/client";
 import { askAssistant } from "../../lib/agent/ask";
+import { dockAvailable, openAssistant } from "../../lib/agent/dock";
 import { getThread, listThreads, patchThread, type ThreadSummary } from "../../lib/agent/threads";
 import { adminSave } from "../../lib/auth";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
@@ -39,6 +40,7 @@ export type AskQuestion = { id: number; text: string };
  */
 export function AskPanel({ question, onClose }: { question: AskQuestion | null; onClose: () => void }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [conversations, setConversations] = useState<ThreadSummary[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -243,6 +245,18 @@ export function AskPanel({ question, onClose }: { question: AskQuestion | null; 
               {i === messages.length - 1 && (
                 <button type="button" onClick={askAgain} disabled={sending}>
                   ↻ Again
+                </button>
+              )}
+              {i === messages.length - 1 && activeId && dockAvailable(pathname) && (
+                <button
+                  type="button"
+                  className="go"
+                  onClick={() => {
+                    onClose();
+                    openAssistant({ thread: activeId });
+                  }}
+                >
+                  Open in panel →
                 </button>
               )}
             </div>
