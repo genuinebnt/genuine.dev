@@ -136,6 +136,12 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
 // The owner sets the measure (Settings → Appearance); the reader's width steps around it.
 html[data-prose-width="narrow"] :is(.px, .post-main) { --px-w: calc(var(--read-w) - 100px); }
 html[data-prose-width="wide"] :is(.px, .post-main) { --px-w: calc(var(--read-w) + 140px); }
+// Dark mode care (M150, board 24): photos sit a little lower so they do not glare against the page; they are full on hover or tap.
+// A vector diagram drawn for a white page is inverted to a dark one (hue kept) instead of a white slab.
+html[data-scheme="dark"]:not([data-page-tone="sepia"]) .px img { filter: brightness(0.9); transition: filter var(--dur); }
+html[data-scheme="dark"]:not([data-page-tone="sepia"]) .px img:is(:hover, :active) { filter: none; }
+html[data-scheme="dark"]:not([data-page-tone="sepia"]) .px img[src$=".svg" i] { filter: invert(0.9) hue-rotate(180deg); }
+html[data-scheme="dark"]:not([data-page-tone="sepia"]) .px img[src$=".svg" i]:is(:hover, :active) { filter: none; }
 // Balanced titles leave no lone last word (M183).
 .post-main > .h-hero { text-wrap: balance; }
 // Refresh board 5 (M22, M23, M28): near-white 18px text at 1.6 on a phone, long words hyphenate so the right edge is even, and
@@ -395,6 +401,17 @@ html[data-notes="hover"] .px {
 // ── end of a post ────────────────────────────────────────────────────────────
 // One vertical rhythm for everything under the article; children carry no margins of their own.
 .post-end { display: grid; gap: 14px; margin-top: 44px; }
+// "Read first" chips and the level (M176; board 26 `.mx8-chip`, `.mx8-k`): what this post builds on, above the text.
+.rf { display: grid; gap: 10px; margin-top: 18px; }
+.rf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rf-k { font: 600 11px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+.rf-level { color: var(--acc); }
+.rf-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 7px;
+  font: 500 12px var(--mono); color: var(--mut); text-decoration: none; transition: color var(--dur), border-color var(--dur);
+  small { font: 500 10px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+  &:hover { color: var(--fg); border-color: var(--line); }
+}
 // "You finished it" (M72; board 14 `.m72`): a ring in the topic colour closes, a check draws inside it, "Finished · n min" and READ fade up,
 // and 300 ms after that the next step slides up. Hidden until the post is read; the space stays reserved so nothing jumps when it appears.
 .fm {
@@ -759,6 +776,14 @@ html.ambient:not([data-contrast="high"]) {
     small { margin-left: auto; padding-left: 10px; flex: none; font: 500 12px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
     &.read small { color: var(--grn); }
   }
+}
+// The series line above the outline (M146, board 24 `.mx8-step`): name, "Part 3 of 8", and a step for every part.
+.rdl-series {
+  flex: none; display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 4px; padding: 0 6px; border-radius: 8px; text-decoration: none;
+  b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px var(--sans); color: var(--fg); }
+  .rdl-series-at { margin-left: auto; flex: none; font: 600 11px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--vio); white-space: nowrap; }
+  .rdl-step { flex: none; display: flex; gap: 3px; i { width: 10px; height: 4px; border-radius: 2px; background: var(--line2); &.d { background: var(--grn); } &.c { background: var(--vio); } } }
+  &:hover { background: var(--raise); }
 }
 .rdl-sheet-seg { flex: none; width: 100%; margin-top: 10px; }
 .rdl-tools {

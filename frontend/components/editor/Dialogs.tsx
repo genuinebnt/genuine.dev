@@ -114,6 +114,7 @@ export function CompareDialog({ session, revision, label, onClose }: { session: 
 const SHORTCUTS: [string, string[]][] = [
   ["Insert block", ["/"]],
   ["Toggle left / right panel", ["⌘B", "⌥⌘B"]],
+  ["Right panel tab: Block, Document, Checks, AI, Tools", ["⌘⌥1", "…", "⌘⌥5"]],
   ["Zen", ["⌘."]],
   ["Typewriter mode", ["⌘K → typewriter"]],
   ["Visual / Markdown", ["⌘⇧M"]],

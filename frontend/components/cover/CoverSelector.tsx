@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { COVER_FAMILIES, COVER_LIBRARY, FAMILY_LABELS, groupsOf, type CoverVariant } from "../../lib/cover/library";
 import { COVER_INSTRUCTION, COVER_OPTIONS, coverPromptText, parseCoverAnswer } from "../../lib/cover/ai";
-import { hashText, type CoverSpec } from "../../lib/cover/schema";
+import { hashText, type CoverSpec } from "../../lib/cover/spec";
 import { readMarkdown, suggestCovers, type CoverContext } from "../../lib/cover/suggest";
 import { topicColor } from "../../lib/topic";
 import { Select } from "../ui/Select";
@@ -21,11 +21,39 @@ type Proposal = { spec: CoverSpec; reason: string };
 
 const specFor = (slug: string, id: string): CoverSpec => ({ motif: id, seed: hashText(`${slug}|${id}`) });
 
+const whenSeen = new WeakMap<Element, () => void>();
+let sightings: IntersectionObserver | null = null;
+
+/** Runs `onSeen` once, when `element` first comes near the visible area. One observer serves every tile. */
+function watchUntilSeen(element: Element, onSeen: () => void) {
+  sightings ??= new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        sightings?.unobserve(entry.target);
+        whenSeen.get(entry.target)?.();
+        whenSeen.delete(entry.target);
+      }
+    },
+    { rootMargin: "160px" },
+  );
+  whenSeen.set(element, onSeen);
+  sightings.observe(element);
+  return () => {
+    sightings?.unobserve(element);
+    whenSeen.delete(element);
+  };
+}
+
+/** A tile draws its animation only once scrolled near: the catalogue holds hundreds and the panel opens with them all in the list. */
 function Tile({ spec, label, note, on, onPick }: { spec: CoverSpec; label: string; note?: string; on: boolean; onPick: () => void }) {
+  const frame = useRef<HTMLSpanElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => (frame.current && !seen ? watchUntilSeen(frame.current, () => setSeen(true)) : undefined), [seen]);
   return (
     <button type="button" className="cva-item" aria-pressed={on} onClick={onPick} data-tip={note}>
-      <span className={`cva-tile${on ? " on" : ""}`}>
-        <CoverArt spec={spec} />
+      <span ref={frame} className={`cva-tile${on ? " on" : ""}`}>
+        {seen && <CoverArt spec={spec} />}
       </span>
       <span>{label}</span>
     </button>

@@ -34,6 +34,7 @@ mod publish;
 mod redirects;
 mod references;
 mod restore_drill;
+mod revalidate;
 mod reviews;
 mod run;
 mod sample_content;
@@ -59,6 +60,13 @@ use axum::routing::{delete, get, post, put};
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/healthz", get(feeds::healthz))
+        .merge(feed_routes())
+        .nest("/api", api_routes())
+}
+
+/// Feeds and the sitemap: polled by readers and crawlers, so they answer `If-None-Match` and may be reused for minutes.
+fn feed_routes() -> Router<AppState> {
+    Router::new()
         .route("/feed.xml", get(feeds::feed))
         .route("/feed.atom", get(feeds::feed_atom))
         .route("/feed.json", get(feeds::feed_json))
@@ -69,7 +77,7 @@ pub fn router() -> Router<AppState> {
         .route("/til.json", get(feeds::til_feed_json))
         .route("/topics/{file}", get(feeds::topic_feed))
         .route("/series/{file}", get(feeds::series_feed))
-        .nest("/api", api_routes())
+        .route_layer(axum::middleware::from_fn(revalidate::feeds))
 }
 
 fn api_routes() -> Router<AppState> {
@@ -139,7 +147,10 @@ fn api_routes() -> Router<AppState> {
         .route("/wiki/{slug}/history", get(content::wiki_history))
         .route("/run", post(run::run_block))
         .route("/search", get(search::search))
-        .route("/search/index", get(search::index))
+        .route(
+            "/search/index",
+            get(search::index).route_layer(axum::middleware::from_fn(revalidate::always)),
+        )
         .route("/suggest", get(search::suggest))
         .route("/search/suggestions", post(search::suggest_topic))
         .route("/graph", get(explore::get_graph))

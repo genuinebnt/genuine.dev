@@ -16,6 +16,8 @@ import { AmbientReading } from "./AmbientReading";
 import { FindInPost } from "./FindInPost";
 import { PostBody } from "./PostBody";
 import { PostContents } from "./PostContents";
+import { postLevel } from "../../lib/metadata";
+import { ReadFirst } from "./ReadFirst";
 import { FinishMoment } from "./FinishMoment";
 import { PostEndbar } from "./PostEndbar";
 import { PostReferences } from "./PostReferences";
@@ -270,6 +272,8 @@ export function PostPage({
             <LikeCount />
           </div>
 
+          <ReadFirst readFirst={doc.read_first ?? []} level={postLevel(doc.metadata)} />
+
           {doc.cover_image && (
             <figure className="post-cover">
               {/* Uploads are arbitrary files with unknown dimensions, not build-time assets. */}
@@ -306,7 +310,7 @@ export function PostPage({
           )}
         </article>
         {series && <PartStepper previous={series.parts[position - 2] ?? null} next={series.parts[position] ?? null} position={position} total={series.parts.length} />}
-        <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} seriesNext={doc.series_next} />
+        <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} seriesNext={doc.series_next} series={series ? { name: series.name, href: `/series/${series.slug}`, position, total: series.parts.length } : null} />
       </PostFrame>
     </LikeProvider>
   );

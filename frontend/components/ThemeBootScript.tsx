@@ -1,6 +1,7 @@
 "use client";
 
 import { useServerInsertedHTML } from "next/navigation";
+import { useRef } from "react";
 import { themeBootScript, type SiteTheme } from "../lib/theme";
 import { DEFAULT_FONT_SETTINGS, type FontSettings } from "../lib/fonts";
 import { DEFAULT_SITE_LAYOUT, type SiteLayout } from "../lib/siteLayout";
@@ -20,6 +21,9 @@ import { DEFAULT_SITE_READING, type SiteReading } from "../lib/siteReading";
  * script source for Next's client runtime to eval once JS loads, which is too
  * late and produces a dark/light flash. A parser-blocking inline `<script>`
  * executes as soon as `document.documentElement` exists, before `<body>` paints.
+ *
+ * Next calls the callback once per flush of the streamed response, so it answers only the first
+ * time; otherwise every chunk of the page repeats the script.
  */
 export default function ThemeBootScript({
   siteTheme,
@@ -32,13 +36,18 @@ export default function ThemeBootScript({
   layout?: SiteLayout;
   reading?: SiteReading;
 }) {
-  useServerInsertedHTML(() => (
-    <script
-      id="theme-boot"
-      dangerouslySetInnerHTML={{
-        __html: themeBootScript(siteTheme, fonts, layout, reading),
-      }}
-    />
-  ));
+  const inserted = useRef(false);
+  useServerInsertedHTML(() => {
+    if (inserted.current) return null;
+    inserted.current = true;
+    return (
+      <script
+        id="theme-boot"
+        dangerouslySetInnerHTML={{
+          __html: themeBootScript(siteTheme, fonts, layout, reading),
+        }}
+      />
+    );
+  });
   return null;
 }

@@ -23,6 +23,7 @@
  * }
  */
 const PHONE = { width: 390, height: 844 };
+const DESKTOP = { width: 1440, height: 900 };
 
 /** Data-driven tiles: the board shows sample posts, the app the seeded ones, so copy is paired by kind. */
 const SAMPLE = { text: "ignore", maxPixelRatio: 0.35 };
@@ -79,7 +80,7 @@ async function seedAssistant(page, { open, waiting = true, extraWaiting = [] }) 
     route.fulfill({ json: { features: [{ feature: "agent", on: true }], monthly_cap_cents: 1000, selection_only: false, guest_per_ip_per_hour: 5, journal_keep_days: 30, setting_changes_per_day: 5, settings_without_card: false } }));
   await page.route("**/api/admin/agent/jobs", (route) =>
     route.fulfill({ json: {
-      running: [{ run: "r1", thread: "t1", title: "Check all links", note: "3 broken so far, in 2 posts.", done: 142, total: 310, steps: 4 }],
+      running: [{ run: "r1", thread: "t1", title: "Check all links", note: "3 broken so far, in 2 posts.", done: 142, total: 310, steps: 4, paused: false }],
       needs_you: [...extraWaiting, ...(!waiting ? [] : [
         { run: "r2", call: "c2", tool: "memory.remember", args: { text: "Summary for \"Reclaiming memory\"" }, asked_at: ago(3), thread: "t2" },
         { run: "r3", call: "c3", tool: "memory.remember", args: { text: "Related posts for 3 drafts" }, asked_at: ago(4), thread: "t3" },
@@ -111,6 +112,10 @@ async function askInPanel(page) {
   await page.keyboard.press("Enter");
   await page.waitForSelector(".ag-dk .ag-pd");
 }
+
+const REFRESH30 = "Refresh30-Editor-panels";
+const EDITOR_DESKTOP = { width: 1440, height: 900 };
+const editorReady = async (page) => page.waitForSelector(".ed-ws .ProseMirror", { timeout: 60_000 });
 
 export const TILES = [
   {
@@ -252,7 +257,7 @@ export const TILES = [
     boardStage: ".mx2-tray",
     viewport: { width: 1440, height: 900 },
     app: { route: "/admin", auth: true, setup: (page) => seedAssistant(page, { open: "tray" }), root: "[data-tile=jobs-tray]" },
-    // Known difference, to build: the board's running job has a Pause button; the runtime has no pause yet (Stop only).
+    // The running job draws [Pause][Stop] as the board does (ADR-132).
     text: "ignore", // the job titles come from the owner's runs; the figures and layout are what the tile is about
     tolerancePx: 3,
     maxPixelRatio: 0.1,
@@ -277,4 +282,90 @@ export const TILES = [
   { id: "M37-articles-head-phone", name: "Articles title and stats, phone", board: "Refresh11-Articles-phone", boardStage: ".mx9-h1", viewport: PHONE, app: { route: "/writing", root: ".wri-ph-h" }, ...SAMPLE },
   { id: "M37-articles-rows-phone", name: "Articles rows, phone", board: "Refresh11-Articles-phone", boardStage: ".mx9-rows", viewport: PHONE, app: { route: "/writing", root: ".wri-rows" }, ...SAMPLE },
   { id: "M37-articles-chips-phone", name: "Articles topic chips and filter button, phone", board: "Refresh04-Writing-list", boardStage: ".mx-filter", viewport: PHONE, app: { route: "/writing", root: ".wri-chiprow" }, ...SAMPLE },
+  { id: "M2-articles-title-desktop", name: "Articles title and counts, desktop", board: "Refresh04-Writing-list", boardStage: ".mx-wh", boardNth: 1, viewport: DESKTOP, app: { route: "/writing", root: ".wri-dh" }, ...SAMPLE },
+  { id: "M2-articles-pane-desktop", name: "Articles topics pane, desktop", board: "Refresh04-Writing-list", boardStage: ".mx-pane", viewport: DESKTOP, app: { route: "/writing", root: ".wri-pane" }, ...SAMPLE },
+  { id: "M2-articles-card-desktop", name: "Articles card with cover, desktop", board: "Refresh04-Writing-list", boardStage: ".mx-pc.thumb", viewport: DESKTOP, app: { route: "/writing", root: ".wri-card" }, ...SAMPLE },
+  {
+    id: "M310",
+    name: "Editor right panel: the shared header, tabs and counts",
+    board: REFRESH30,
+    boardStage: ".mx11-pn.r .mx11-hd",
+    viewport: EDITOR_DESKTOP,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-right-header]", setup: editorReady },
+    // The counts are the open document's own.
+    text: "ignore",
+  },
+  {
+    id: "M310-left",
+    name: "Editor left panel: the shared header",
+    board: REFRESH30,
+    boardStage: ".mx11-pn:not(.r) .mx11-hd",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-left-header]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.click(".act button[aria-label=Outline]");
+      },
+    },
+  },
+  {
+    id: "M311",
+    name: "Editor right panel under 300px: the tabs as icons",
+    board: REFRESH30,
+    boardStage: ".mx3-t:has(.tag:text('M311')) .mx11-hd",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-right-header]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.click(".ed-pt.block");
+      },
+    },
+    text: "ignore",
+  },
+  {
+    id: "M313",
+    name: "Editor closed right panel: the rail",
+    board: REFRESH30,
+    boardStage: ".mx11-rail",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-rail]",
+      setup: async (page) => {
+        await editorReady(page);
+        await page.keyboard.press("Alt+Control+KeyB");
+        await page.waitForTimeout(700);
+      },
+    },
+    // The board's rail is cut to its tile's height; the app's runs the height of the panel.
+    text: "ignore",
+    maxPixelRatio: 0.6,
+  },
+  {
+    id: "M312",
+    name: "Editor Document tab: Ready to publish with jump links",
+    board: REFRESH30,
+    boardStage: ".mx11-rdy",
+    viewport: EDITOR_DESKTOP,
+    // A new document is missing its summary, topic and tags.
+    app: { route: "/admin/new", auth: true, root: "[data-tile=editor-ready]", setup: editorReady },
+    text: "ignore",
+  },
+  {
+    id: "M312-search",
+    name: "Editor Document tab: search over the sections",
+    board: REFRESH30,
+    boardStage: ".mx11-bd .mx8-fld",
+    viewport: EDITOR_DESKTOP,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-fold-search]", setup: editorReady },
+    // The board counts eight sections; the app counts the ones this kind of document has.
+    text: "ignore",
+  },
 ];

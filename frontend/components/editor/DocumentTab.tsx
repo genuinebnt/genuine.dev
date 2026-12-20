@@ -1,7 +1,8 @@
 "use client";
 
+import { POST_LEVELS } from "../../lib/metadata";
 import { NumberField } from "@/components/ui/NumberField";
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
 import { failureReason, uploadImage } from "../../lib/admin/client";
 import { IMAGE_ACCEPT, IMAGE_LIMITS_HINT, imageFileProblem } from "../../lib/admin/media";
 import { adminMetadata, docWiki, postTags, CTF_DIFFICULTIES } from "../../lib/metadata";
@@ -9,7 +10,9 @@ import { topicColor } from "../../lib/topic";
 import { SITE_URL } from "../../lib/site";
 import { CARD_TITLE_MAX } from "../../lib/socialCard";
 import { CoverSelector } from "../cover/CoverSelector";
-import { Fold } from "./Fold";
+import { Fold, FoldFilter, foldMatches, openFold, type FoldEntry } from "./Fold";
+import { FOLD_OF_FIELD, missingBeforePublish, type Missing } from "../../lib/editor/readiness";
+import { Typeahead } from "../ui/Typeahead";
 import { MoreLikeThis } from "./MoreLikeThis";
 import { ReferencesFold } from "./ReferencesFold";
 import { Popover } from "./Popover";
@@ -62,6 +65,14 @@ export function DocumentTab({ session }: { session: EditorSession }) {
   const [summaryBusy, setSummaryBusy] = useState(false);
   const [coverBusy, setCoverBusy] = useState(false);
   const coverInput = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
+  const [sections, setSections] = useState<FoldEntry[]>([]);
+  const register = useCallback((entry: FoldEntry) => {
+    setSections((current) => [...current.filter((known) => known.id !== entry.id), entry]);
+    return () => setSections((current) => current.filter((known) => known.id !== entry.id));
+  }, []);
+  const filter = useMemo(() => ({ query, register }), [query, register]);
+  const sectionNames = useMemo(() => sections.map((section) => ({ value: section.title, keywords: section.keywords.split(" ").filter(Boolean) })).sort((a, b) => a.value.localeCompare(b.value)), [sections]);
 
   const knownTags = useMemo(() => {
     const all = new Set<string>();
@@ -97,6 +108,14 @@ export function DocumentTab({ session }: { session: EditorSession }) {
       ? { cls: " err", text: "Taken by another document" }
       : { cls: " ok", text: "✓ available" };
 
+  const missing = missingBeforePublish({ kind: fields.kind, summary: fields.summary, topic: fields.topic, tagCount: tagList.length, coverImage: fields.coverImage, coverAlt: fields.coverAlt });
+  const found = sections.filter((section) => foldMatches(section, query)).length;
+  const jumpTo = (item: Missing) => {
+    setQuery("");
+    openFold(FOLD_OF_FIELD[item.field]);
+    window.setTimeout(() => document.getElementById(item.field === "coverAlt" ? "ed-f-cover-alt" : fieldId(item.field))?.focus(), 0);
+  };
+
   const writeSummary = () => {
     setSummaryBusy(true);
     draftSummary(session)
@@ -120,7 +139,32 @@ export function DocumentTab({ session }: { session: EditorSession }) {
 
   return (
     <div className="ed-ins ed-folds">
-      <Fold id="address" title="Address" hint={`${prefix}${fields.slug || "…"}`}>
+      <div className={`ed-rdy${missing.length ? "" : " ok"}`} data-tile="editor-ready">
+        <b>{missing.length ? `Ready to publish · ${missing.length} missing` : "Ready to publish"}</b>
+        {missing.length > 0 && (
+          <div className="jumps">
+            {missing.map((item) => (
+              <button key={item.id} type="button" onClick={() => jumpTo(item)}>
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="ed-fsw" data-tile="editor-fold-search">
+        <i aria-hidden="true">⌕</i>
+        <Typeahead className="k-inp ed-fsearch" placeholder={sections.length ? `Search the ${sections.length} sections` : "Search the sections"} aria-label="Search the sections" value={query} onChange={setQuery} items={sectionNames} />
+      </div>
+      {query.trim() !== "" && found === 0 && (
+        <div className="ed-fnone">
+          <span>No section matches “{query.trim()}”</span>
+          <button type="button" className="k-btn xs" onClick={() => setQuery("")}>
+            Clear search
+          </button>
+        </div>
+      )}
+      <FoldFilter.Provider value={filter}>
+      <Fold id="address" title="Address" keywords="slug url path link" hint={`${prefix}${fields.slug || "…"}`}>
       <div className="k-fld">
         <label htmlFor={fieldId("slug")}>Slug</label>
         <div className="k-inpw">
@@ -150,7 +194,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
 
       </Fold>
 
-      <Fold id="describe" title="Describe" hint={topic?.label ?? (fields.topic || undefined)}>
+      <Fold id="describe" title="Describe" keywords="topic series summary description" hint={topic?.label ?? (fields.topic || undefined)}>
       <div className="k-fld">
         <span className="k-fld-l">Topic</span>
         <button id={fieldId("topic")} className="k-selbtn" type="button" style={{ width: "100%" }} onClick={(event) => setMenu({ kind: "topic", anchor: event.currentTarget })}>
@@ -245,7 +289,12 @@ export function DocumentTab({ session }: { session: EditorSession }) {
 
       </Fold>
 
-      <Fold id="tags" title="Tags and cover" hint={tagList.length ? `${tagList.length} tag${tagList.length === 1 ? "" : "s"}` : undefined}>
+      <Fold
+        id="tags"
+        title="Tags and cover"
+        keywords="tags cover image picture alt text word goal glyph"
+        hint={fields.coverImage && !fields.coverAlt.trim() ? <span className="warn">alt missing</span> : tagList.length ? `${tagList.length} tag${tagList.length === 1 ? "" : "s"}` : undefined}
+      >
       <div className="k-fld">
         <label htmlFor={fieldId("tags")}>Tags</label>
         <TagInput id={fieldId("tags")} tags={tagList} known={knownTags} onChange={(next) => setField("tags", next.join(", "))} />
@@ -282,7 +331,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
           }}
         />
         <span className="k-help">{IMAGE_LIMITS_HINT}</span>
-        {fields.coverImage && <input className="k-inp" placeholder="Alt text" aria-label="Cover alt text" value={fields.coverAlt} onChange={(event) => setField("coverAlt", event.target.value)} />}
+        {fields.coverImage && <input id="ed-f-cover-alt" className="k-inp" placeholder="Alt text" aria-label="Cover alt text" value={fields.coverAlt} onChange={(event) => setField("coverAlt", event.target.value)} />}
       </div>
 
       <div className="k-fld">
@@ -290,6 +339,26 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         <input id="ed-f-goal" className="k-inp mono" inputMode="numeric" placeholder="e.g. 1500" value={fields.wordGoal} onChange={(event) => setField("wordGoal", event.target.value.replace(/\D/g, ""))} />
         <span className="k-help">The status bar shows how far the draft is. Leave empty for no goal.</span>
       </div>
+
+      {fields.kind === "post" && (
+        <>
+          <div className="k-fld">
+            <label htmlFor="ed-f-readfirst">Read first</label>
+            <input id="ed-f-readfirst" className="k-inp mono" placeholder="post-slug, wiki-page-slug" value={fields.readFirst} onChange={(event) => setField("readFirst", event.target.value)} />
+            <span className="k-help">Up to four posts or wiki pages this one builds on, shown as chips at the top. Only published ones appear.</span>
+          </div>
+          <div className="k-fld">
+            <label htmlFor="ed-f-level">Level</label>
+            <Select
+              id="ed-f-level"
+              ariaLabel="Level"
+              value={fields.level}
+              onChange={(level) => setField("level", level)}
+              options={[{ value: "", label: "Not set" }, ...POST_LEVELS.map((level) => ({ value: level, label: level[0].toUpperCase() + level.slice(1) }))]}
+            />
+          </div>
+        </>
+      )}
 
       {fields.kind === "post" && (
         <div className="k-fld">
@@ -302,13 +371,13 @@ export function DocumentTab({ session }: { session: EditorSession }) {
       </Fold>
 
       {fields.kind === "post" && (
-        <Fold id="coverart" title="Cover animation" hint={fields.cover ? "chosen" : "topic's"}>
+        <Fold id="coverart" title="Cover animation" keywords="art motion" hint={fields.cover ? "chosen" : "topic's"}>
           <CoverSelector session={session} />
         </Fold>
       )}
 
       {fields.kind === "wiki" && (
-        <Fold id="wiki" title="Wiki placement" hint={fields.wikiBook || "new book"}>
+        <Fold id="wiki" title="Wiki placement" keywords="book chapter parent" hint={fields.wikiBook || "new book"}>
         <div className="k-fld">
           <span className="k-fld-l">Book</span>
           <Select
@@ -331,7 +400,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
       )}
 
       {fields.kind === "post" && (
-        <Fold id="ctf" title="CTF write-up" hint={fields.ctfEvent || undefined} startsOpen={false}>
+        <Fold id="ctf" title="CTF write-up" keywords="event challenge capture the flag" hint={fields.ctfEvent || undefined} startsOpen={false}>
         <div className="k-fld">
           <span className="k-fld-l">Event</span>
           <input className="k-inp" placeholder="Event, e.g. picoCTF 2026" aria-label="CTF event" value={fields.ctfEvent} onChange={(event) => setField("ctfEvent", event.target.value)} />
@@ -367,7 +436,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
 
       {fields.kind === "post" && <ReferencesFold session={session} />}
 
-      <Fold id="seo" title="Search engines" hint={fields.noindex ? "hidden" : undefined} startsOpen={false}>
+      <Fold id="seo" title="Search engines" keywords="meta description share title social image canonical noindex open graph" hint={fields.noindex ? "hidden" : undefined} startsOpen={false}>
       <div className="k-fld">
         <span className="k-fld-l">Meta description</span>
         <textarea className="k-inp" style={{ minHeight: 56 }} placeholder="Meta description: the summary when empty" aria-label="Meta description" value={fields.metaDescription} onChange={(event) => setField("metaDescription", event.target.value)} />
@@ -379,7 +448,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
       </div>
       </Fold>
 
-      <Fold id="publish" title="Publish options">
+      <Fold id="publish" title="Publish options" keywords="email subscribers feature home">
       <div className="k-fld">
         {fields.kind === "post" && <Switch on={fields.emailSubscribers} label="Email subscribers" onChange={(on) => setField("emailSubscribers", on)} />}
         <Switch on={fields.featured} label="Feature on home" onChange={(on) => setField("featured", on)} />
@@ -387,6 +456,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
       </div>
       </Fold>
       <MoreLikeThis session={session} />
+      </FoldFilter.Provider>
     </div>
   );
 }

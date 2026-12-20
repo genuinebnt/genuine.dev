@@ -1,0 +1,43 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
+
+// The palette (search, the calculator and converters, commands, the owner's Ask) is a large part of
+// every page's script and nobody needs it before pressing ⌘K, so it arrives once the page is idle.
+const SearchPalette = dynamic(() => import("./SearchPalette"), { ssr: false });
+
+type Launch = "waiting" | "closed" | "open";
+
+/**
+ * Stands in for the palette until it has loaded. A ⌘K or "open-cmdk" before then mounts it already
+ * open; once mounted, the palette listens for those itself.
+ */
+export default function PaletteLauncher() {
+  const [launch, setLaunch] = useState<Launch>("waiting");
+
+  useEffect(() => {
+    if (launch !== "waiting") return;
+    const open = () => setLaunch("open");
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        open();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("open-cmdk", open);
+    const load = () => setLaunch((now) => (now === "waiting" ? "closed" : now));
+    // Safari has no requestIdleCallback.
+    const hasIdle = "requestIdleCallback" in window;
+    const idle = hasIdle ? window.requestIdleCallback(load) : window.setTimeout(load, 2500);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("open-cmdk", open);
+      if (hasIdle) window.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+    };
+  }, [launch]);
+
+  return launch === "waiting" ? null : <SearchPalette openedByLauncher={launch === "open"} />;
+}

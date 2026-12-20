@@ -56,7 +56,7 @@ describe("buildDocMetadata", () => {
       topic: "",
       glyph: "",
       cover: null,
-      wordGoal: "",
+      wordGoal: "", readFirst: "", level: "",
       wikiBook: "",
       wikiParent: "",
       ctfEvent: "",
@@ -117,7 +117,7 @@ describe("BLANK_DOC", () => {
 });
 
 describe("cover metadata", () => {
-  const fields = { ...{ topic: "", glyph: "", cover: null, wordGoal: "", wikiBook: "", wikiParent: "", ctfEvent: "", ctfCategory: "", ctfDifficulty: "", ctfPlatform: "", ctfPoints: "", tags: "", kind: "post", coverAlt: "", metaDescription: "", ogImage: "", ogTitle: "", canonical: "", noindex: false, emailSubscribers: true, references: [] } };
+  const fields = { ...{ topic: "", glyph: "", cover: null, wordGoal: "", readFirst: "", level: "", wikiBook: "", wikiParent: "", ctfEvent: "", ctfCategory: "", ctfDifficulty: "", ctfPlatform: "", ctfPoints: "", tags: "", kind: "post", coverAlt: "", metaDescription: "", ogImage: "", ogTitle: "", canonical: "", noindex: false, emailSubscribers: true, references: [] } };
 
   it("stores only the motif and seed of a chosen cover", () => {
     const md = buildDocMetadata({}, { ...fields, cover: { motif: "sec-rop", seed: 7 } });
@@ -135,7 +135,7 @@ describe("ctf metadata", () => {
       topic: "",
       glyph: "",
       cover: null,
-      wordGoal: "",
+      wordGoal: "", readFirst: "", level: "",
       wikiBook: "",
       wikiParent: "",
       ctfEvent: "",
@@ -192,7 +192,7 @@ describe("parseWordGoal", () => {
 });
 
 describe("share title in metadata.social", () => {
-  const fields = { topic: "", glyph: "", cover: null, wordGoal: "", wikiBook: "", wikiParent: "", ctfEvent: "", ctfCategory: "", ctfDifficulty: "", ctfPlatform: "", ctfPoints: "", tags: "", kind: "post", coverAlt: "", metaDescription: "", ogImage: "", ogTitle: "", canonical: "", noindex: false, emailSubscribers: true, references: [] };
+  const fields = { topic: "", glyph: "", cover: null, wordGoal: "", readFirst: "", level: "", wikiBook: "", wikiParent: "", ctfEvent: "", ctfCategory: "", ctfDifficulty: "", ctfPlatform: "", ctfPoints: "", tags: "", kind: "post", coverAlt: "", metaDescription: "", ogImage: "", ogTitle: "", canonical: "", noindex: false, emailSubscribers: true, references: [] };
 
   it("keeps the layout and quote the Social card tool set while changing the title", () => {
     const md = buildDocMetadata({ social: { layout: "quote", quote: "A line" } }, { ...fields, ogTitle: " A shorter title " });

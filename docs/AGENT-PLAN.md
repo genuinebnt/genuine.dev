@@ -2828,7 +2828,7 @@ Owner: no floating chat window; the agent lives in the page's workflow (REFRESH-
 - [x] Dock, phone sheet, header buttons, jobs tray, run card with step timings, proposal card (board 16 copy)
 - [x] `GET /admin/agent/jobs`, `Hub::live()`, `Frame::ToolDone`, contract 0.5.0
 - [x] Floating panel code deleted
-- [ ] Pause on a running job (board 16 draws it; needs a runtime `Pause`/`Resume` and a route)
+- [x] Pause on a running job: `RunState::Paused`, `Pause`/`Resume` events, `Hold`/`Release` effects, routes, tray button, contract 0.6.0 (ADR-132)
 - [x] ⌘K agent rows (M102): Ask row first, "On this post" / "On this page" actions, "Open in panel →" on an Ask answer
 - [ ] ⌘K inline answer with source chips in All, and ⇥ as "open in panel" (board 16 palette tile)
 - [ ] Library reports its selection to "Looking at" (`setLookingDetail`, lane F)

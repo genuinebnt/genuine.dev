@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { seededRandom } from "../../../lib/cover/schema";
+import { seededRandom } from "../../../lib/cover/spec";
 
 export const W = 240;
 export const H = 150;
