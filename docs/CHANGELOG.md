@@ -30,6 +30,12 @@ code changes both go here so the history is complete.
 - Not built: M308 (History named versions, ✦ assistant marks, the scrubber) needs the backend to keep a name and an author per revision; it waits for that.
 - Moved out of `LeftPanels.tsx`: `ExplorerPanel`, `FindPanel`, `OutlinePanel`, `panelTree`. The Find typeahead exemption moved with it.
 
+## 2026-12-20 — Board 28: ghost cards at the end of a list (M284, lane E, ADR-144)
+- `GET /admin/suggestions`: up to three ideas read from the questions readers asked in Discover (30 days, at least two askers, not already an open idea, topic of the page that answered), and the most-read post Home does not feature while the row has room. `domain::idea_suggestions` holds the rules; `discover::most_asked_questions` the query. Nothing is written by a model, so it costs nothing to show.
+- `GhostCard` (`components/ai`): the dashed card, a button. Tapping it on the Ideas lane saves the idea and the next one appears; on Settings > Featured it adds the post to the list being edited (the settings bar saves it).
+- The assistant can read the same list (`ideas.suggested`).
+- Tile spec M284 passes in both themes. Not built: a "next series part" ghost (planned parts already draw as rows of the series).
+
 ## 2026-12-20 — Board 28: the assistant on an item's own card (M277, M281, M282, lane E, ADR-141)
 - Backend: the hub's `LiveRun` carries the last tool call, so `jobs::target_of` can name the item a running job is about (docs → `document` slug, series → `series` slug, ideas → `idea` id); `GET /admin/agent/jobs` rows gain `target`. `journal::recently_edited` and `GET /admin/agent/edited` list items the assistant changed in the last 14 days with the changes that still stand (an undo cancels its change, a redo brings it back).
 - Frontend: `ItemAssist` (`components/admin/assistant`) draws the working strip with Stop, the "edited 2 h ago · 3 changes" badge that opens the old and new words with Undo, and a ✦ corner that asks one line about the item. It is on the Library table, board, phone rows, series header and the ideas lane, and nowhere while the assistant is off. `lib/agent/edited.ts` and `editedStore.ts` (polls every 30 s while a badge is on screen) feed it.

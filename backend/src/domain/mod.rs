@@ -62,7 +62,9 @@ pub use change_note::ChangeNote;
 pub use connect::{
     AUTHORED_COST, Connection, Hop, TAG_COST, WeightedEdge, semantic_cost, shortest_connection,
 };
-pub use content_planning::{Cadence, IdeaDraft, cadence};
+pub use content_planning::{
+    Cadence, IdeaDraft, IdeaSuggestion, ReaderQuestion, cadence, idea_suggestions,
+};
 pub use digest::{DigestCadence, DigestPost, DigestPreferences, DigestSettings};
 pub use document::{
     Document, Kind, Lifecycle, Status, WRITING_PATH, emails_subscribers, metadata_tags,
