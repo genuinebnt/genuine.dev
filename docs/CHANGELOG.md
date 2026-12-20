@@ -29,6 +29,13 @@ code changes both go here so the history is complete.
 - New tools that run through the composer: Define this term, Transition, Complexity note, Explain the command, Explain the regular expression, TL;DR. Ids of the old `/ai` actions changed (`draft` is now `draft-section`, and so on); nothing else stored them.
 - Why: the same actions lived in three places and the assistant could reach none of them; adding a tool should be one entry.
 
+## 2026-12-20 — CI, tests and deploy: faster (ADR-124)
+- Why: the owner wants lint, tests, deploy and development to be fast. Measured before: backend job 8 min (tests 4 m 47 s), backend image 5 min, a pull request's parity job 10 min (a cold 3 m 17 s Rust build every time).
+- Integration tests share one Postgres per test binary and clone a migrated template per test (`backend/tests/support`, `agent-store-postgres/tests`), instead of a container and 85 migrations per test; `repo_integration.rs` lost its private copy of that code. Those binaries: about 87 s to about 19 s. No test was removed or weakened: all of them pass unchanged against the shared server.
+- `ci.yml`: backend lint and tests, and frontend checks and build, are separate jobs; tests run against a pgvector service container; the Rust cache is saved only on master and shared with the parity job; the deploy job no longer sets up buildx.
+- Release profile: `lto = false`, so the four binaries link in seconds instead of each re-running the optimiser (binary 49 to 53 MB). Debug builds keep line tables for our crates only, now in `Cargo.toml`, not CI env vars.
+- `just test-backend` (dev Postgres, no container per run); `just ci-local` runs the backend and frontend halves side by side.
+
 ## 2026-12-20 — Phone: long code lines no longer grow on iPhone (the 2026-11-02 fix never shipped)
 - **Root cause:** Next's default browserslist names desktop Safari but not iOS Safari, so Lightning CSS treated `-webkit-text-size-adjust` (read only by iOS) as unneeded and dropped it from the build, leaving `-moz-` and the unprefixed property. iOS kept autosizing every code line wider than its block (the long lines drew larger than the short ones). Confirmed on prod's stylesheet and by running the bundled Lightning CSS with and without `ios_saf`.
 - **Fix:** `browserslist` in `frontend/package.json` = Next's defaults plus `ios_saf 16.4`, so the build keeps the prefixes iOS needs.

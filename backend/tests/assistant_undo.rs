@@ -74,7 +74,7 @@ fn edit(draft: &Draft, body: &str) {
 
 #[tokio::test]
 async fn undo_swaps_the_words_back_redo_puts_them_in_again_and_a_later_edit_is_never_overwritten() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let draft = Arc::new(Draft {
         body: Mutex::new("The log protects commits. Then it flushes.".to_owned()),
     });
@@ -153,7 +153,7 @@ async fn undo_swaps_the_words_back_redo_puts_them_in_again_and_a_later_edit_is_n
 
 #[tokio::test]
 async fn a_change_that_removed_words_cannot_be_undone_and_says_where_to_look() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let draft = Arc::new(Draft {
         body: Mutex::new("Keep this. Drop this.".to_owned()),
     });
@@ -262,7 +262,7 @@ fn ctx(run: Uuid) -> ToolContext {
 
 #[tokio::test]
 async fn an_added_idea_is_taken_back_put_back_with_a_new_id_and_taken_back_again() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let lane = Lane::new();
     let run = Uuid::now_v7();
     let tools = ideas_pack::tools(lane.clone(), pool.clone()).expect("tools");
@@ -299,7 +299,7 @@ async fn an_added_idea_is_taken_back_put_back_with_a_new_id_and_taken_back_again
 
 #[tokio::test]
 async fn an_idea_edited_since_is_left_alone_and_an_untouched_one_goes_back_as_it_was() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let lane = Lane::new();
     let run = Uuid::now_v7();
     let tools = ideas_pack::tools(lane.clone(), pool.clone()).expect("tools");
@@ -342,7 +342,7 @@ async fn an_idea_edited_since_is_left_alone_and_an_untouched_one_goes_back_as_it
 
 #[tokio::test]
 async fn a_request_the_lane_would_refuse_never_reaches_the_owner() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let lane = Lane::new();
     let tools = ideas_pack::tools(lane.clone(), pool).expect("tools");
     let empty = tools[0].preflight(&json!({ "title": "  " })).await;
@@ -411,7 +411,7 @@ impl AdminDispatch for Book {
 
 #[tokio::test]
 async fn a_defined_term_is_found_by_name_changed_and_both_are_taken_back() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let book = Arc::new(Book {
         terms: Mutex::new(Vec::new()),
     });
@@ -507,7 +507,7 @@ impl AdminDispatch for Rules {
 
 #[tokio::test]
 async fn a_redirect_is_set_changed_and_taken_back_but_an_automatic_one_is_never_overwritten() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let rules = Arc::new(Rules {
         rules: Mutex::new(vec![
             json!({ "from": "/renamed", "to": "/now", "kind": "rename" }),
@@ -662,7 +662,7 @@ async fn aliases(pool: &PgPool) -> Vec<(String, String)> {
 #[tokio::test]
 async fn a_tag_merge_is_taken_back_exactly_with_its_aliases_and_redone_and_never_over_a_later_edit()
 {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     tagged(&pool, "a", json!(["Rustlang", "Async"])).await;
     tagged(&pool, "b", json!(["rust", "rustlang"])).await;
     tagged(&pool, "c", json!(["unrelated"])).await;
@@ -742,7 +742,7 @@ async fn a_tag_merge_is_taken_back_exactly_with_its_aliases_and_redone_and_never
 
 #[tokio::test]
 async fn removing_a_tag_is_taken_back_on_every_document_that_carried_it() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     tagged(&pool, "a", json!(["old", "keep"])).await;
     tagged(&pool, "b", json!(["old"])).await;
     let cleanup = Arc::new(Cleanup { pool: pool.clone() });
@@ -918,7 +918,7 @@ async fn placement_of(
 
 #[tokio::test]
 async fn a_series_is_made_renamed_and_taken_back_and_removed_only_while_it_has_no_parts() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let library = Arc::new(Library { pool: pool.clone() });
     let run = Uuid::now_v7();
     let tools = series_pack::tools(library.clone(), pool.clone()).expect("tools");
@@ -1023,7 +1023,7 @@ async fn inverse_chain(pool: &PgPool, run: Uuid) -> journal::Entry {
 #[tokio::test]
 async fn moving_posts_between_series_is_taken_back_with_every_position_and_label_and_never_over_a_later_move()
  {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let library = Arc::new(Library { pool: pool.clone() });
     let repo = PgSeriesRepository::new(pool.clone());
     for name in ["Alpha", "Beta"] {
@@ -1242,7 +1242,7 @@ impl AdminDispatch for Post {
 
 #[tokio::test]
 async fn a_change_note_is_removed_by_undo_added_again_by_redo_and_a_draft_never_gets_one() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let post = Post::published();
     let run = Uuid::now_v7();
     let tools = notes_pack::tools(post.clone(), pool.clone()).expect("tools");
@@ -1285,7 +1285,7 @@ async fn a_change_note_is_removed_by_undo_added_again_by_redo_and_a_draft_never_
 
 #[tokio::test]
 async fn a_social_card_is_set_and_taken_back_to_the_default_and_never_over_a_later_change() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let post = Post::published();
     let run = Uuid::now_v7();
     let tools = social_pack::tools(post.clone(), pool.clone()).expect("tools");
@@ -1341,7 +1341,7 @@ async fn a_social_card_is_set_and_taken_back_to_the_default_and_never_over_a_lat
 #[tokio::test]
 async fn a_review_link_is_revoked_by_undo_opened_again_by_redo_and_its_token_is_never_shown_to_the_model()
  {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let post = Post::published();
     let run = Uuid::now_v7();
     let tools = reviews_pack::tools(post.clone(), pool.clone()).expect("tools");
@@ -1534,7 +1534,7 @@ impl AdminDispatch for Desk {
 #[tokio::test]
 async fn a_copy_an_idea_draft_and_a_template_series_are_removed_only_while_untouched_and_made_again_by_redo()
  {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let desk = Desk::new();
     let run = Uuid::now_v7();
     let tools = drafts_pack::tools(desk.clone(), pool.clone()).expect("tools");
@@ -1697,7 +1697,7 @@ fn setting_tool(site: &Arc<Site>, pool: &PgPool, name: &str) -> Arc<dyn agent_po
 #[tokio::test]
 async fn a_setting_changes_only_the_fields_sent_is_taken_back_whole_and_never_over_a_later_change()
 {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let site = Site::with(&[
         (
             "/api/theme",
@@ -1878,7 +1878,7 @@ impl AdminDispatch for Checker {
 
 #[tokio::test]
 async fn a_dictionary_word_and_a_checker_rule_are_changed_and_put_back_by_undo() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let checker = Arc::new(Checker {
         words: Mutex::new(vec!["Postgres".to_owned()]),
         off: Mutex::new(Vec::new()),
@@ -1960,7 +1960,7 @@ async fn store_features(pool: &PgPool, features: Value) {
 
 #[tokio::test]
 async fn an_old_change_is_shrunk_to_its_summary_and_can_no_longer_be_undone() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let site = Site::with(&[(
         "/api/theme",
         json!({ "theme": "genuine", "reader_families": ["genuine", "nord"], "accent_words": true }),
@@ -2012,7 +2012,7 @@ async fn an_old_change_is_shrunk_to_its_summary_and_can_no_longer_be_undone() {
 
 #[tokio::test]
 async fn the_assistant_stops_at_the_days_limit_of_setting_changes_before_the_owner_is_asked() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let site = Site::with(&[(
         "/api/theme",
         json!({ "theme": "genuine", "reader_families": ["genuine", "nord"], "accent_words": true }),
@@ -2050,7 +2050,7 @@ async fn the_assistant_stops_at_the_days_limit_of_setting_changes_before_the_own
 
 #[tokio::test]
 async fn preference_tools_ask_every_time_or_only_after_outside_text_when_the_owner_says_so() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let site = Site::with(&[]);
     let asks = |without_card| {
         settings_pack::tools(site.clone(), pool.clone(), without_card)
@@ -2075,7 +2075,7 @@ fn hard_tool(tools: Vec<Arc<dyn agent_ports::Tool>>, name: &str) -> Arc<dyn agen
 
 #[tokio::test]
 async fn deleting_an_idea_a_term_and_a_redirect_is_taken_back_and_done_again_by_redo() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let run = Uuid::now_v7();
 
     // An idea: removed by id, put back under a new id, removed again.
@@ -2172,7 +2172,7 @@ async fn deleting_an_idea_a_term_and_a_redirect_is_taken_back_and_done_again_by_
 
 #[tokio::test]
 async fn a_series_is_deleted_only_when_it_has_no_parts_and_comes_back_on_undo() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let library = Arc::new(Library { pool: pool.clone() });
     let run = Uuid::now_v7();
     series_pack::tools(library.clone(), pool.clone()).expect("tools")[0]
@@ -2306,7 +2306,7 @@ impl AdminDispatch for Shelf {
 
 #[tokio::test]
 async fn a_post_is_published_and_moved_back_and_undo_never_publishes_it_a_second_time() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let shelf = Shelf::with(vec![post("wal", "draft", "The log protects commits.")]);
     let run = Uuid::now_v7();
     let set = hard_tool(
@@ -2360,7 +2360,7 @@ async fn a_post_is_published_and_moved_back_and_undo_never_publishes_it_a_second
 
 #[tokio::test]
 async fn scheduling_a_draft_is_taken_back_to_a_draft_and_scheduled_again_by_redo() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let shelf = Shelf::with(vec![post("wal", "draft", "x")]);
     let run = Uuid::now_v7();
     let set = hard_tool(
@@ -2386,7 +2386,7 @@ async fn scheduling_a_draft_is_taken_back_to_a_draft_and_scheduled_again_by_redo
 
 #[tokio::test]
 async fn a_deleted_document_comes_back_as_a_draft_and_a_redo_removes_it_unless_it_was_edited() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let shelf = Shelf::with(vec![post("wal", "published", "The log protects commits.")]);
     let run = Uuid::now_v7();
     let delete = hard_tool(

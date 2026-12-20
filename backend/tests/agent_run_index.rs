@@ -28,7 +28,7 @@ async fn state(pool: &PgPool, run: Uuid) -> String {
 
 #[tokio::test]
 async fn a_restart_carries_on_only_the_owners_runs_that_have_begun_and_were_not_tried_too_often() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let owner = Uuid::now_v7();
     let (mine, guest, empty, done, tired) = (
         Uuid::now_v7(),
@@ -69,7 +69,7 @@ async fn a_restart_carries_on_only_the_owners_runs_that_have_begun_and_were_not_
 
 #[tokio::test]
 async fn only_one_process_can_claim_a_run_and_a_first_ending_is_kept() {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let run = Uuid::now_v7();
     run_index::register(&pool, run, Audience::Admin, Some(Uuid::now_v7()), None)
         .await

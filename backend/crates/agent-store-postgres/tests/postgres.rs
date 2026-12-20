@@ -1,5 +1,5 @@
 //! The adapter against a real Postgres. Uses `TEST_DATABASE_SERVER_URL` (a server URL with no database path)
-//! when set, otherwise starts a container, like the host's own integration tests.
+//! when set, otherwise starts one container for the whole file, like the host's own integration tests.
 
 // An integration test file is not `cfg(test)` to clippy, so its helpers need the allowance the test functions get.
 #![allow(clippy::expect_used)]
@@ -20,47 +20,80 @@ use agent_testkit::{
 use sqlx::{Connection, PgConnection, PgPool};
 use uuid::Uuid;
 
-/// A database of its own with the agent tables, and whatever keeps its server alive.
-async fn fresh_pool() -> (PgPool, Option<Box<dyn std::any::Any>>) {
-    let (server_url, keep_alive): (String, Option<Box<dyn std::any::Any>>) =
-        match std::env::var("TEST_DATABASE_SERVER_URL") {
-            Ok(url) => (url, None),
-            Err(_) => {
-                use testcontainers::core::wait::LogWaitStrategy;
-                use testcontainers::core::{IntoContainerPort, WaitFor};
-                use testcontainers::runners::AsyncRunner;
-                use testcontainers::{GenericImage, ImageExt};
-                let container = GenericImage::new("postgres", "17")
-                    .with_wait_for(WaitFor::Log(
-                        LogWaitStrategy::stdout_or_stderr(
-                            "database system is ready to accept connections",
-                        )
-                        .with_times(2),
-                    ))
-                    .with_exposed_port(5432.tcp())
-                    .with_env_var("POSTGRES_USER", "postgres")
-                    .with_env_var("POSTGRES_PASSWORD", "postgres")
-                    .start()
-                    .await
-                    .expect("start a Postgres container — is Docker running?");
-                let port = container.get_host_port_ipv4(5432).await.expect("port");
-                (
-                    format!("postgres://postgres:postgres@127.0.0.1:{port}"),
-                    Some(Box::new(container)),
-                )
+/// The server tests connect through, and the database with the agent tables every test database is cloned from.
+struct SharedServer {
+    /// Server URL with no database path.
+    url: String,
+    template: String,
+    // Held only to keep the container (and the runtime its client lives on) alive for the whole test
+    // binary; the testcontainers reaper removes it on exit. The container is absent when the
+    // environment provides the server.
+    _container: Option<testcontainers::ContainerAsync<testcontainers::GenericImage>>,
+    _runtime: tokio::runtime::Runtime,
+}
+
+fn shared_server() -> &'static SharedServer {
+    static SHARED: std::sync::OnceLock<SharedServer> = std::sync::OnceLock::new();
+    SHARED.get_or_init(|| {
+        // Each `#[tokio::test]` has its own runtime, and blocking inside one is not allowed, so the
+        // one-time setup gets a thread and a runtime of its own.
+        std::thread::spawn(|| {
+            let runtime = tokio::runtime::Runtime::new().expect("test setup runtime");
+            let (container, url) = runtime.block_on(start_server());
+            let template = format!("agent_template_{}", Uuid::now_v7().simple());
+            runtime.block_on(migrate_template(&url, &template));
+            SharedServer {
+                url,
+                template,
+                _container: container,
+                _runtime: runtime,
             }
-        };
-    let name = format!("agent_test_{}", Uuid::now_v7().simple());
+        })
+        .join()
+        .expect("shared Postgres setup")
+    })
+}
+
+async fn start_server() -> (
+    Option<testcontainers::ContainerAsync<testcontainers::GenericImage>>,
+    String,
+) {
+    if let Ok(url) = std::env::var("TEST_DATABASE_SERVER_URL") {
+        return (None, url);
+    }
+    use testcontainers::core::wait::LogWaitStrategy;
+    use testcontainers::core::{IntoContainerPort, WaitFor};
+    use testcontainers::runners::AsyncRunner;
+    use testcontainers::{GenericImage, ImageExt};
+    let container = GenericImage::new("postgres", "17")
+        .with_wait_for(WaitFor::Log(
+            LogWaitStrategy::stdout_or_stderr("database system is ready to accept connections")
+                .with_times(2),
+        ))
+        .with_exposed_port(5432.tcp())
+        .with_env_var("POSTGRES_USER", "postgres")
+        .with_env_var("POSTGRES_PASSWORD", "postgres")
+        .start()
+        .await
+        .expect("start a Postgres container — is Docker running?");
+    let port = container.get_host_port_ipv4(5432).await.expect("port");
+    (
+        Some(container),
+        format!("postgres://postgres:postgres@127.0.0.1:{port}"),
+    )
+}
+
+async fn migrate_template(server_url: &str, template: &str) {
     let mut admin = PgConnection::connect(&format!("{server_url}/postgres"))
         .await
         .expect("connect to the test server");
-    sqlx::query(sqlx::AssertSqlSafe(format!("create database {name}")))
+    sqlx::query(sqlx::AssertSqlSafe(format!("create database {template}")))
         .execute(&mut admin)
         .await
-        .expect("create the test database");
-    let pool = PgPool::connect(&format!("{server_url}/{name}"))
+        .expect("create the template database");
+    let pool = PgPool::connect(&format!("{server_url}/{template}"))
         .await
-        .expect("connect to the test database");
+        .expect("connect to the template database");
     sqlx::raw_sql(MIGRATION_SQL)
         .execute(&pool)
         .await
@@ -69,24 +102,43 @@ async fn fresh_pool() -> (PgPool, Option<Box<dyn std::any::Any>>) {
         .execute(&pool)
         .await
         .expect("apply the ledger migration");
-    (pool, keep_alive)
+    // A template can't be cloned while anything is connected to it.
+    pool.close().await;
 }
 
-async fn fresh_store() -> (PgRunStore, Option<Box<dyn std::any::Any>>) {
-    let (pool, keep_alive) = fresh_pool().await;
-    (PgRunStore::new(pool), keep_alive)
+/// A database of its own with the agent tables, cloned from the shared template.
+async fn fresh_pool() -> PgPool {
+    let server = shared_server();
+    let name = format!("agent_test_{}", Uuid::now_v7().simple());
+    let mut admin = PgConnection::connect(&format!("{}/postgres", server.url))
+        .await
+        .expect("connect to the test server");
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "create database {name} template {}",
+        server.template
+    )))
+    .execute(&mut admin)
+    .await
+    .expect("clone the template database");
+    PgPool::connect(&format!("{}/{name}", server.url))
+        .await
+        .expect("connect to the test database")
+}
+
+async fn fresh_store() -> PgRunStore {
+    PgRunStore::new(fresh_pool().await)
 }
 
 #[tokio::test]
 async fn the_postgres_ledger_passes_the_ledger_conformance_suite() {
-    let (pool, _server) = fresh_pool().await;
+    let pool = fresh_pool().await;
     conformance::ledger_conformance(&PgLedger::new(pool)).await;
 }
 
 #[tokio::test]
 async fn two_processes_racing_for_one_key_get_one_fresh_and_one_in_doubt() {
     use agent_ports::{Claim, Ledger};
-    let (pool, _server) = fresh_pool().await;
+    let pool = fresh_pool().await;
     let a = PgLedger::new(pool.clone());
     let b = PgLedger::new(pool);
     let (first, second) = tokio::join!(a.claim("race:1"), b.claim("race:1"));
@@ -108,13 +160,13 @@ async fn two_processes_racing_for_one_key_get_one_fresh_and_one_in_doubt() {
 
 #[tokio::test]
 async fn the_postgres_store_passes_the_run_store_conformance_suite() {
-    let (store, _server) = fresh_store().await;
+    let store = fresh_store().await;
     conformance::run_store_conformance(&store).await;
 }
 
 #[tokio::test]
 async fn two_writers_racing_for_one_sequence_number_get_one_success_and_one_duplicate() {
-    let (store, _server) = fresh_store().await;
+    let store = fresh_store().await;
     let run = RunId(Uuid::now_v7());
     let record = || StepRecord {
         seq: 0,
@@ -137,7 +189,7 @@ async fn two_writers_racing_for_one_sequence_number_get_one_success_and_one_dupl
 
 #[tokio::test]
 async fn a_run_driven_through_postgres_can_be_resumed_by_a_new_process() {
-    let (store, _server) = fresh_store().await;
+    let store = fresh_store().await;
     let store = Arc::new(store);
     let read: Arc<dyn Tool> = Arc::new(FnTool::new(
         descriptor("read_item", EffectClass::Read, Site::Server),

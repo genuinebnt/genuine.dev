@@ -37,7 +37,7 @@ async fn message(
 #[tokio::test]
 async fn old_conversations_become_threads_with_one_turn_per_question_and_the_copy_is_safe_to_repeat()
  {
-    let (pool, _keep) = fresh_database().await;
+    let pool = fresh_database().await;
     let conversation = Uuid::now_v7();
     sqlx::query("insert into ai_conversations (id, title) values ($1, 'About WAL')")
         .bind(conversation)

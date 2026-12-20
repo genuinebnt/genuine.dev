@@ -27,16 +27,14 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  # No debug info in CI builds: smaller target dir, faster links and cache save/restore. Tests
-  # still report file and line on panic.
-  CARGO_PROFILE_DEV_DEBUG: line-tables-only
-  CARGO_PROFILE_TEST_DEBUG: line-tables-only
   SITE_URL: https://blog.genuinebasil.dev
   IMAGE_PREFIX: ghcr.io/genuinebnt/genuine.dev
 
 jobs:
-  backend:
-    name: Backend (fmt, clippy, tests)
+  # Lint and tests are separate jobs so they run side by side: clippy only type-checks, the tests need
+  # a full build, and neither's artifacts help the other.
+  backend-lint:
+    name: Backend lint (fmt, clippy)
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
@@ -65,6 +63,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend
+          # Only master saves: a pull request's cache would push master's out of the 10 GB quota, and
+          # every pull request restores from master's.
+          save-if: ${{ github.ref == 'refs/heads/master' }}
       - name: Agent crate boundaries
         working-directory: .
         run: python3 scripts/check-agent-crates.py
@@ -72,8 +73,40 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # The editor's WASM module is the render crate without syntect; check that build as it ships.
       - run: cargo clippy --locked -p genuine-render-wasm --target wasm32-unknown-unknown -- -D warnings
+
+  backend-test:
+    name: Backend tests
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    # One Postgres for every integration test: each test clones its own database from a migrated template
+    # (backend/tests/support), so no test starts a container of its own.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 15
+    env:
+      TEST_DATABASE_SERVER_URL: postgres://postgres:postgres@localhost:5432
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+          # The parity job builds the same dependencies, so they share one cache (written here, on master).
+          shared-key: backend-build
+          save-if: ${{ github.ref == 'refs/heads/master' }}
       - run: cargo test --locked -p genuine-render --no-default-features
-      # Integration tests start Postgres through testcontainers, which uses the runner's Docker.
       - run: cargo test --workspace --locked
       # The wire contract (agent-core/contract) must match the Rust types; UPDATE_CONTRACT=1 regenerates it.
       - run: cargo test --locked -p agent-core --features schema
@@ -100,8 +133,9 @@ jobs:
       - run: cargo audit
         working-directory: backend
 
+  # The checks and the build are separate jobs so they run side by side; each installs its own dependencies.
   frontend:
-    name: Frontend (lint, types, tests, build, audit)
+    name: Frontend (lint, types, tests, audit)
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
@@ -118,12 +152,6 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      # Next's incremental build cache; a hit skips recompiling unchanged routes.
-      - uses: actions/cache@v6
-        with:
-          path: frontend/.next/cache
-          key: next-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/**/*.ts', 'frontend/**/*.tsx', 'frontend/**/*.scss') }}
-          restore-keys: next-${{ hashFiles('frontend/package-lock.json') }}-
       # New stylesheet lines use logical properties so right-to-left text can flip the layout.
       - name: Logical CSS properties
         working-directory: .
@@ -141,9 +169,32 @@ jobs:
       - run: npm test
       # Fails when old-design code (an unrendered stylesheet class, a retired token or theme) comes back.
       - run: npm run parity:legacy
-      - run: npm run build
       # Fail only on high/critical advisories (moderate transitive deps don't block).
       - run: npm audit --audit-level=high
+
+  frontend-build:
+    name: Frontend build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      # Next's incremental build cache; a hit skips recompiling unchanged routes.
+      - uses: actions/cache@v6
+        with:
+          path: frontend/.next/cache
+          key: next-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/**/*.ts', 'frontend/**/*.tsx', 'frontend/**/*.scss') }}
+          restore-keys: next-${{ hashFiles('frontend/package-lock.json') }}-
+      - run: npm run build
 
   # Decides which jobs a commit can affect. The backend's API shapes feed the frontend's types, so `backend/src/api/`
   # counts as frontend-relevant. Anything unknown (no base commit, manual run) runs everything.
@@ -215,6 +266,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend
+          # Restores the dependencies the backend tests built on master; only that job writes the cache.
+          shared-key: backend-build
+          save-if: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -316,7 +370,7 @@ jobs:
   deploy:
     name: Deploy to production
     # A job skipped by the path filter counts as passed; a failed or cancelled one does not.
-    needs: [backend, frontend, audit, images]
+    needs: [backend-lint, backend-test, frontend, frontend-build, audit, images]
     if: >-
       always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
       && github.ref == 'refs/heads/master'
@@ -333,7 +387,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: docker/setup-buildx-action@v4
+      # The runner image already has `docker buildx`, which `imagetools` below needs; no setup step.
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -375,7 +429,7 @@ jobs:
   result:
     name: CI result
     if: always() && github.event_name != 'schedule'
-    needs: [changes, backend, frontend, audit, parity, images]
+    needs: [changes, backend-lint, backend-test, frontend, frontend-build, audit, parity, images]
     runs-on: ubuntu-latest
     steps:
       - run: |

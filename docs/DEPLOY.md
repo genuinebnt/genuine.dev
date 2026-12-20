@@ -8,12 +8,15 @@ way anneal deploys (genuinebnt/anneal, `docs/DEPLOY.md` there).
 
 ```
 push to master ──► GitHub Actions (.github/workflows/ci.yml)
-                   ├─ backend: migration safety, fmt, clippy -D warnings, tests (testcontainers), cargo audit
-                   ├─ frontend: lint, tsc, vitest, next build, npm audit
+                   ├─ backend lint: migration safety, fmt, clippy -D warnings        ┐ side by side
+                   ├─ backend tests: one Postgres service, a database cloned per test ┘
+                   ├─ frontend checks: lint, tsc, vitest, npm audit                  ┐ side by side
+                   ├─ frontend build: next build                                      ┘
+                   ├─ cargo audit (only when a Cargo.lock changed, and weekly)
                    ├─ images (in parallel with the checks)
                    │    ├─ build + push ghcr.io/genuinebnt/genuine.dev-backend:<sha>
                    │    └─ build + push ghcr.io/genuinebnt/genuine.dev-frontend:<sha>
-                   └─ deploy (master only, after all three)
+                   └─ deploy (master only, after all of them)
                         ├─ retag :<sha> as :latest
                         ├─ ssh deploy@VM "deploy <sha>"  ─► deploy/ssh-deploy.sh ─► deploy/deploy.sh
                         └─ smoke test https://blog.genuinebasil.dev/healthz and /
