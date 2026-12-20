@@ -86,7 +86,8 @@ section.done .medal {
 }
 
 // The feeds page (ReaderPlus board "Feeds for exactly what you read").
-.fd {
+// `section`: the assistant's chat feed is a `.fd` too (Agent board), and must not take this page's column.
+section.fd {
   max-width: 760px; margin: 0 auto; padding-top: 24px; display: grid; gap: 16px;
   h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
 }

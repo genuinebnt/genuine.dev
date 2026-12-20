@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant pages: title and transcript width (mobile plan P0: M57, M58)
+- The Assistant, Inbox and Memory pages name themselves in the header (`HeaderPlace here="Assistant"`), so a phone no longer shows a blank title (M57).
+- The feeds page's `.fd` rule (max-width 760px) leaked into the assistant's `.ag-cb .fd` transcript and narrowed it to 560px at desktop width; it is now scoped to `section.fd`, so the board class names the parity harness keys on stay unchanged (M58).
+
 ## 2026-12-20 — Refresh boards 1 to 30 land in docs/redesign (planning only)
 - Redesign: boards `Refresh01` to `Refresh30` (phone and desktop upgrades, agentic cards, editor side panels, motion, settings and analytics), their plan `REFRESH-PLAN.md` and the build map `REFRESH.md` land in `docs/redesign/`. No app code changes; the build follows lane by lane.
 
