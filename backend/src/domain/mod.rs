@@ -26,6 +26,7 @@ mod import;
 mod login_policy;
 mod navigation;
 pub mod owner_alerts;
+mod pinned;
 mod profile;
 mod projection;
 mod publishing;
@@ -95,6 +96,7 @@ pub use navigation::{
     Area, AreaSetting, BookSlugs, HeaderWidgets, NavSummary, NavigationSettings, SeriesSlugs,
     published_within,
 };
+pub use pinned::{IDLE_DRAFT_DAYS, PinKind, Refresh};
 pub use profile::SiteProfile;
 pub use projection::project_to_plane;
 pub use publishing::{BestSlot, HourlyViews, MIN_VIEWS_FOR_SLOTS, best_slots};

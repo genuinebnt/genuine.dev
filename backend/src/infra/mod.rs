@@ -46,6 +46,7 @@ pub mod newsletter;
 pub mod notifications;
 pub mod outbox;
 pub mod outline;
+pub mod pinned;
 pub mod popular;
 pub mod ratelimit;
 pub mod redirects;

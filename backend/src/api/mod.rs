@@ -3,6 +3,7 @@
 mod admin;
 mod agent;
 pub use agent::resume_unfinished;
+pub use pins::spawn_refresh_worker as spawn_pinned_cards_worker;
 mod agent_guest;
 mod ai;
 mod analytics;
@@ -28,6 +29,7 @@ mod navigation;
 mod newsletter;
 mod notifications;
 mod ops;
+mod pins;
 mod popular;
 mod profile;
 mod publish;
@@ -293,6 +295,9 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/library/views/remove", post(saved_views::remove))
         .route("/admin/suggestions", get(suggestions::list))
+        .route("/admin/pins", get(pins::list).post(pins::create))
+        .route("/admin/pins/{id}", delete(pins::remove))
+        .route("/admin/pins/{id}/run", post(pins::run))
         .route("/admin/ideas", get(ideas::list).post(ideas::create))
         .route(
             "/admin/ideas/{id}",

@@ -192,7 +192,28 @@ async function sizeGhost(page) {
   await page.addStyleTag({ content: ".ag-ghost{width:284px!important;box-sizing:border-box}" });
 }
 
+/** The board draws the live cards in a 284px tile; the app's sit in the home's right column, which is wider. */
+async function sizePins(page) {
+  await page.locator(".ag-pins").first().waitFor();
+  await page.addStyleTag({ content: ".ag-pins{width:284px!important;box-sizing:border-box}" });
+}
+
 export const TILES = [
+  {
+    id: "M283",
+    name: "Live pinned cards",
+    board: "Refresh28-Agentic-cards",
+    boardRoot: "div[style*='grid-template-columns:1fr 1fr']",
+    viewport: DESKTOP,
+    app: { route: "/admin", auth: true, setup: sizePins, root: ".ag-pins" },
+    // Known differences: the numbers and the pins are the sandbox's own (the board draws 3, 2 and 1,284), the card that ends the grid
+    // says "pick from list" where the board says "from Ask or ⌘K" (the app pins the site's own counts, not an answer from Ask), and a card on a schedule says
+    // "ran just now" or "ran 2 h ago" where the board writes "daily · 9:00" (the app has no time of day to quote: it counts a day after the last count).
+    text: "ignore",
+    ignoreExtra: true,
+    tolerancePx: 8,
+    maxPixelRatio: 0.3,
+  },
   {
     id: "M284",
     name: "Ghost card",
