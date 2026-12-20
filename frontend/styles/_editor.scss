@@ -268,8 +268,8 @@
   // selected block's kind tag (`.ed-selb::after`, above the top edge) is cut off. Corners are rounded on the cells instead.
   .tableWrapper { overflow: visible; }
   .tableWrapper table { border-collapse: separate; border-spacing: 0; }
-  .tableWrapper th:first-child { border-top-left-radius: 7px; }
-  .tableWrapper th:last-child { border-top-right-radius: 7px; }
+  .tableWrapper th:first-child { border-start-start-radius: 7px; }
+  .tableWrapper th:last-child { border-start-end-radius: 7px; }
   .tableWrapper td code { white-space: normal; }
 }
 .ed-ws .ProseMirror-dropcursor {
