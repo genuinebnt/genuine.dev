@@ -241,6 +241,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/tags", get(topics::overview))
         .route("/admin/tags/preview", post(topics::preview))
         .route("/admin/tags/apply", post(topics::apply))
+        .route("/admin/tags/restore", post(topics::restore))
         .route(
             "/admin/redirects",
             get(redirects::list)

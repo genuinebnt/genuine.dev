@@ -13,8 +13,10 @@ use agent_ports::{BoxFuture, ToolContext};
 use genuine_dev::infra::agent::admin_pack::{AdminDispatch, WriteVerb};
 use genuine_dev::infra::agent::journal;
 use genuine_dev::infra::agent::undo::{Undo, undo};
-use genuine_dev::infra::agent::{docs_pack, glossary_pack, ideas_pack, redirects_pack};
+use genuine_dev::infra::agent::{docs_pack, glossary_pack, ideas_pack, redirects_pack, tags_pack};
+use genuine_dev::infra::topics::{PgTagRepository, Restored};
 use serde_json::{Value, json};
+use sqlx::PgPool;
 use uuid::Uuid;
 
 use support::fresh_database;
@@ -545,4 +547,215 @@ async fn a_redirect_is_set_changed_and_taken_back_but_an_automatic_one_is_never_
     };
     let current = rules.rules.lock().expect("lock").clone();
     assert!(!current.iter().any(|r| r["from"] == "/old"));
+}
+
+/// The tag cleanup routes, answered by the real repository over the test database.
+struct Cleanup {
+    pool: PgPool,
+}
+
+impl AdminDispatch for Cleanup {
+    fn get(&self, _uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        Box::pin(async { Err("not read here".to_owned()) })
+    }
+
+    fn write(
+        &self,
+        _verb: WriteVerb,
+        uri: String,
+        request: Option<Value>,
+        _run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        Box::pin(async move {
+            let repo = PgTagRepository::new(self.pool.clone());
+            let body = request.unwrap_or_default();
+            let list = |value: &Value| -> Vec<String> {
+                value
+                    .as_array()
+                    .map(|items| {
+                        items
+                            .iter()
+                            .filter_map(Value::as_str)
+                            .map(str::to_owned)
+                            .collect()
+                    })
+                    .unwrap_or_default()
+            };
+            match uri.as_str() {
+                "/api/admin/tags/preview" => {
+                    let docs = repo
+                        .carrying(&list(&body["from"]))
+                        .await
+                        .map_err(|e| e.to_string())?;
+                    Ok((
+                        200,
+                        json!({ "documents": docs.iter().map(|d| json!({ "slug": d.slug })).collect::<Vec<_>>() }),
+                    ))
+                }
+                "/api/admin/tags/apply" => {
+                    let rewrite = repo
+                        .rewrite(&list(&body["from"]), body["into"].as_str())
+                        .await
+                        .map_err(|e| e.to_string())?;
+                    Ok((
+                        200,
+                        serde_json::to_value(rewrite).map_err(|e| e.to_string())?,
+                    ))
+                }
+                "/api/admin/tags/restore" => {
+                    let expect = serde_json::from_value(body["expect"].clone())
+                        .map_err(|e| e.to_string())?;
+                    let set =
+                        serde_json::from_value(body["set"].clone()).map_err(|e| e.to_string())?;
+                    match repo
+                        .restore(&expect, &set)
+                        .await
+                        .map_err(|e| e.to_string())?
+                    {
+                        Restored::Done => Ok((200, json!({ "restored": 1 }))),
+                        Restored::Changed(reason) => Ok((409, json!({ "error": reason }))),
+                    }
+                }
+                other => Err(format!("unexpected route {other}")),
+            }
+        })
+    }
+}
+
+async fn tagged(pool: &PgPool, slug: &str, tags: Value) {
+    sqlx::query(
+        "insert into documents (id, slug, kind, title, body_markdown, body_html, status, metadata)
+         values ($1, $2, 'post', $2, '', '', 'draft', $3)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(slug)
+    .bind(json!({ "tags": tags }))
+    .execute(pool)
+    .await
+    .expect("insert");
+}
+
+async fn tags_of(pool: &PgPool, slug: &str) -> Value {
+    let metadata: Value = sqlx::query_scalar("select metadata from documents where slug = $1")
+        .bind(slug)
+        .fetch_one(pool)
+        .await
+        .expect("document");
+    metadata["tags"].clone()
+}
+
+async fn aliases(pool: &PgPool) -> Vec<(String, String)> {
+    sqlx::query_as("select alias, tag from tag_aliases order by alias")
+        .fetch_all(pool)
+        .await
+        .expect("aliases")
+}
+
+#[tokio::test]
+async fn a_tag_merge_is_taken_back_exactly_with_its_aliases_and_redone_and_never_over_a_later_edit()
+{
+    let (pool, _keep) = fresh_database().await;
+    tagged(&pool, "a", json!(["Rustlang", "Async"])).await;
+    tagged(&pool, "b", json!(["rust", "rustlang"])).await;
+    tagged(&pool, "c", json!(["unrelated"])).await;
+    // `rusty` was already an alias of the old spelling, so a merge moves it; an undo must move it back.
+    sqlx::query("insert into tag_aliases (alias, tag) values ('rusty', 'rustlang')")
+        .execute(&pool)
+        .await
+        .expect("alias");
+    let cleanup = Arc::new(Cleanup { pool: pool.clone() });
+    let run = Uuid::now_v7();
+    let tools = tags_pack::tools(cleanup.clone(), pool.clone()).expect("tools");
+
+    assert!(
+        tools[0]
+            .preflight(&json!({ "from": ["nothing-uses-this"], "into": "rust" }))
+            .await
+            .is_err(),
+        "a tag nobody uses is refused before the owner is asked"
+    );
+    tools[0]
+        .call(ctx(run), json!({ "from": ["Rustlang"], "into": "rust" }))
+        .await
+        .expect("merge");
+    assert_eq!(tags_of(&pool, "a").await, json!(["rust", "async"]));
+    assert_eq!(tags_of(&pool, "b").await, json!(["rust"]));
+    assert_eq!(
+        aliases(&pool).await,
+        [
+            ("rustlang".to_owned(), "rust".to_owned()),
+            ("rusty".to_owned(), "rust".to_owned())
+        ]
+    );
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(inverse) = undo(&*cleanup, &pool, &entries[0]).await.expect("undo") else {
+        panic!("the merge comes back");
+    };
+    // Exactly as before: the other tag keeps its capital, the second document keeps both spellings, the old alias is back.
+    assert_eq!(tags_of(&pool, "a").await, json!(["Rustlang", "Async"]));
+    assert_eq!(tags_of(&pool, "b").await, json!(["rust", "rustlang"]));
+    assert_eq!(
+        aliases(&pool).await,
+        [("rusty".to_owned(), "rustlang".to_owned())]
+    );
+    assert_eq!(tags_of(&pool, "c").await, json!(["unrelated"]));
+
+    let Undo::Done(_) = undo(&*cleanup, &pool, &inverse).await.expect("redo") else {
+        panic!("the merge goes in again");
+    };
+    assert_eq!(tags_of(&pool, "a").await, json!(["rust", "async"]));
+
+    // The owner then retags a document by hand: an undo must not overwrite that.
+    sqlx::query(
+        "update documents set metadata = '{\"tags\": [\"rust\", \"mine\"]}' where slug = 'a'",
+    )
+    .execute(&pool)
+    .await
+    .expect("edit");
+    let latest = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Refused(reason) = undo(&*cleanup, &pool, latest.last().expect("row"))
+        .await
+        .expect("undo")
+    else {
+        panic!("an edited tag list is left alone");
+    };
+    assert!(
+        reason.contains("Nothing was changed") || reason.contains("left as they are"),
+        "{reason}"
+    );
+    assert_eq!(tags_of(&pool, "a").await, json!(["rust", "mine"]));
+    assert_eq!(
+        tags_of(&pool, "b").await,
+        json!(["rust"]),
+        "nothing at all was put back"
+    );
+}
+
+#[tokio::test]
+async fn removing_a_tag_is_taken_back_on_every_document_that_carried_it() {
+    let (pool, _keep) = fresh_database().await;
+    tagged(&pool, "a", json!(["old", "keep"])).await;
+    tagged(&pool, "b", json!(["old"])).await;
+    let cleanup = Arc::new(Cleanup { pool: pool.clone() });
+    let run = Uuid::now_v7();
+    let tools = tags_pack::tools(cleanup.clone(), pool.clone()).expect("tools");
+
+    tools[1]
+        .call(ctx(run), json!({ "tags": ["old"] }))
+        .await
+        .expect("remove");
+    assert_eq!(tags_of(&pool, "a").await, json!(["keep"]));
+    assert_eq!(tags_of(&pool, "b").await, json!([]));
+    assert!(
+        aliases(&pool).await.is_empty(),
+        "removing a tag writes no alias"
+    );
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(_) = undo(&*cleanup, &pool, &entries[0]).await.expect("undo") else {
+        panic!("the tag comes back");
+    };
+    assert_eq!(tags_of(&pool, "a").await, json!(["old", "keep"]));
+    assert_eq!(tags_of(&pool, "b").await, json!(["old"]));
 }

@@ -3,7 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use super::DomainError;
 
@@ -92,6 +93,53 @@ pub fn rewrite_tags(tags: &[String], from: &[String], into: Option<&str>) -> Vec
         }
     }
     out
+}
+
+/// One document's tag list exactly as stored.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DocumentTags {
+    pub id: Uuid,
+    pub tags: Vec<String>,
+}
+
+/// What the alias table says about one old spelling; `None` is no row.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AliasState {
+    pub alias: String,
+    pub tag: Option<String>,
+}
+
+/// The part of the tag data one cleanup touched, at one moment: the documents it changed and the alias rows it wrote.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TagState {
+    pub documents: Vec<DocumentTags>,
+    pub aliases: Vec<AliasState>,
+}
+
+/// A cleanup that was made, with the state before and after it so it can be taken back exactly (a merge cannot be undone
+/// from the new tag list alone: which documents carried the old spelling, and how each other tag was written, is lost).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TagRewrite {
+    pub changed: usize,
+    pub before: TagState,
+    pub after: TagState,
+}
+
+impl TagRewrite {
+    /// Drops the alias keys the cleanup looked at but did not change, so the journal keeps only what an undo must put back.
+    pub fn without_unchanged_aliases(mut self) -> Self {
+        let mut kept_before = Vec::new();
+        let mut kept_after = Vec::new();
+        for (was, now) in self.before.aliases.into_iter().zip(self.after.aliases) {
+            if was != now {
+                kept_before.push(was);
+                kept_after.push(now);
+            }
+        }
+        self.before.aliases = kept_before;
+        self.after.aliases = kept_after;
+        self
+    }
 }
 
 #[cfg(test)]

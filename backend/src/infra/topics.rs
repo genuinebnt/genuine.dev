@@ -2,7 +2,12 @@
 
 use sqlx::PgPool;
 
-use crate::domain::{TagUse, Topic, TopicCover, TopicTone, rewrite_tags};
+use std::collections::BTreeSet;
+
+use crate::domain::{
+    AliasState, DocumentTags, TagRewrite, TagState, TagUse, Topic, TopicCover, TopicTone,
+    rewrite_tags,
+};
 use crate::error::AppError;
 
 #[derive(sqlx::FromRow)]
@@ -149,8 +154,13 @@ impl PgTagRepository {
 
     /// Replaces every tag in `from` with `into` (merge, rename) or removes them (`into` is
     /// `None`) on every document that carries one, and points the old spellings at the survivor
-    /// so old tag links keep working. One transaction; returns how many documents changed.
-    pub async fn rewrite(&self, from: &[String], into: Option<&str>) -> Result<usize, AppError> {
+    /// so old tag links keep working. One transaction. Returns what changed, with the state
+    /// before and after, so [`Self::restore`] can put it back exactly.
+    pub async fn rewrite(
+        &self,
+        from: &[String],
+        into: Option<&str>,
+    ) -> Result<TagRewrite, AppError> {
         let mut tx = self.pool.begin().await?;
         let rows: Vec<(uuid::Uuid, serde_json::Value)> = sqlx::query_as(concat!(
             "select id, metadata from documents where ",
@@ -160,6 +170,10 @@ impl PgTagRepository {
         .bind(from)
         .fetch_all(&mut *tx)
         .await?;
+        let keys = alias_keys(&mut tx, from, into).await?;
+        let aliases_before = alias_rows(&mut tx, &keys).await?;
+        let mut before = Vec::new();
+        let mut after = Vec::new();
         for (id, metadata) in &rows {
             let current: Vec<String> = metadata
                 .get("tags")
@@ -172,14 +186,15 @@ impl PgTagRepository {
                 })
                 .unwrap_or_default();
             let rewritten = rewrite_tags(&current, from, into);
-            // `updated_at` stays: housekeeping is not an edit readers should see as one.
-            sqlx::query(
-                "update documents set metadata = jsonb_set(metadata, '{tags}', $2::jsonb) where id = $1",
-            )
-            .bind(id)
-            .bind(serde_json::json!(rewritten))
-            .execute(&mut *tx)
-            .await?;
+            set_tags(&mut tx, *id, &rewritten).await?;
+            before.push(DocumentTags {
+                id: *id,
+                tags: current,
+            });
+            after.push(DocumentTags {
+                id: *id,
+                tags: rewritten,
+            });
         }
         if let Some(survivor) = into {
             for alias in from.iter().filter(|alias| alias.as_str() != survivor) {
@@ -203,8 +218,75 @@ impl PgTagRepository {
                 .execute(&mut *tx)
                 .await?;
         }
+        let aliases_after = alias_rows(&mut tx, &keys).await?;
         tx.commit().await?;
-        Ok(rows.len())
+        Ok(TagRewrite {
+            changed: rows.len(),
+            before: TagState {
+                documents: before,
+                aliases: aliases_before,
+            },
+            after: TagState {
+                documents: after,
+                aliases: aliases_after,
+            },
+        }
+        .without_unchanged_aliases())
+    }
+
+    /// Puts the tag data back as `set` says, but only if it is still exactly as `expect` says (the state a cleanup left):
+    /// a document or alias edited since is a reason to change nothing at all.
+    pub async fn restore(&self, expect: &TagState, set: &TagState) -> Result<Restored, AppError> {
+        let mut tx = self.pool.begin().await?;
+        let ids: Vec<uuid::Uuid> = expect.documents.iter().map(|doc| doc.id).collect();
+        let rows: Vec<(uuid::Uuid, serde_json::Value)> =
+            sqlx::query_as("select id, metadata from documents where id = any($1) for update")
+                .bind(&ids)
+                .fetch_all(&mut *tx)
+                .await?;
+        for wanted in &expect.documents {
+            let stored = rows
+                .iter()
+                .find(|(id, _)| *id == wanted.id)
+                .map(|(_, metadata)| tags_of(metadata));
+            if stored.as_ref() != Some(&wanted.tags) {
+                return Ok(Restored::Changed(
+                    "a post's tags were changed since, so the tags were left as they are"
+                        .to_owned(),
+                ));
+            }
+        }
+        let keys: Vec<String> = expect.aliases.iter().map(|row| row.alias.clone()).collect();
+        if alias_rows(&mut tx, &keys).await? != expect.aliases {
+            return Ok(Restored::Changed(
+                "the tag aliases were changed since, so the tags were left as they are".to_owned(),
+            ));
+        }
+        for doc in &set.documents {
+            set_tags(&mut tx, doc.id, &doc.tags).await?;
+        }
+        for row in &set.aliases {
+            match &row.tag {
+                Some(tag) => {
+                    sqlx::query(
+                        "insert into tag_aliases (alias, tag) values ($1, $2) \
+                         on conflict (alias) do update set tag = excluded.tag",
+                    )
+                    .bind(&row.alias)
+                    .bind(tag)
+                    .execute(&mut *tx)
+                    .await?;
+                }
+                None => {
+                    sqlx::query("delete from tag_aliases where alias = $1")
+                        .bind(&row.alias)
+                        .execute(&mut *tx)
+                        .await?;
+                }
+            }
+        }
+        tx.commit().await?;
+        Ok(Restored::Done)
     }
 
     /// Old tag spelling → surviving tag, for redirecting old tag links.
@@ -215,4 +297,84 @@ impl PgTagRepository {
                 .await?,
         )
     }
+}
+
+/// How [`PgTagRepository::restore`] ended.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Restored {
+    Done,
+    /// The data is not as the cleanup left it; nothing was written.
+    Changed(String),
+}
+
+fn tags_of(metadata: &serde_json::Value) -> Vec<String> {
+    metadata
+        .get("tags")
+        .and_then(serde_json::Value::as_array)
+        .map(|tags| {
+            tags.iter()
+                .filter_map(serde_json::Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+// `updated_at` stays: housekeeping is not an edit readers should see as one.
+async fn set_tags(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    id: uuid::Uuid,
+    tags: &[String],
+) -> Result<(), AppError> {
+    sqlx::query(
+        "update documents set metadata = jsonb_set(metadata, '{tags}', $2::jsonb) where id = $1",
+    )
+    .bind(id)
+    .bind(serde_json::json!(tags))
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}
+
+/// Every alias a cleanup of `from` into `into` can write: the old spellings, the survivor, and the aliases that already
+/// pointed at an old spelling.
+async fn alias_keys(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    from: &[String],
+    into: Option<&str>,
+) -> Result<Vec<String>, AppError> {
+    let pointing: Vec<(String,)> =
+        sqlx::query_as("select alias from tag_aliases where tag = any($1)")
+            .bind(from)
+            .fetch_all(&mut **tx)
+            .await?;
+    let mut keys: BTreeSet<String> = from.iter().cloned().collect();
+    keys.extend(into.map(str::to_owned));
+    keys.extend(pointing.into_iter().map(|(alias,)| alias));
+    Ok(keys.into_iter().collect())
+}
+
+/// What the alias table says for each of `keys`, in key order.
+async fn alias_rows(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    keys: &[String],
+) -> Result<Vec<AliasState>, AppError> {
+    let found: Vec<(String, String)> =
+        sqlx::query_as("select alias, tag from tag_aliases where alias = any($1)")
+            .bind(keys)
+            .fetch_all(&mut **tx)
+            .await?;
+    let mut sorted = keys.to_vec();
+    sorted.sort();
+    sorted.dedup();
+    Ok(sorted
+        .into_iter()
+        .map(|alias| AliasState {
+            tag: found
+                .iter()
+                .find(|(key, _)| *key == alias)
+                .map(|(_, tag)| tag.clone()),
+            alias,
+        })
+        .collect())
 }

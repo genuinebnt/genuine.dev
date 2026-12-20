@@ -260,6 +260,18 @@ await step("assistant page: set a redirect, Allow, Undo, Redo", async () => {
     present: async () => ((await (await fetch(`${API}/api/admin/redirects`, { headers: { authorization: `Bearer ${login.token}` } })).json()) ?? []).some((rule) => rule.from === from),
   });
 });
+await step("assistant page: rename a tag, Allow, Undo, Redo", async () => {
+  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  const overview = async () => (await (await fetch(`${API}/api/admin/tags`, { headers: { authorization: `Bearer ${login.token}` } })).json()).tags.map((use) => use.tag);
+  const old = (await overview())[0];
+  if (!old) throw new Error("the sandbox has no tag in use to rename");
+  const renamed = `${old}-renamed-${Date.now() % 100000}`;
+  await allowThenUndo({
+    ask: `Rename the tag "${old}" to "${renamed}". Use tags.merge.`,
+    allowName: "Change the tags",
+    present: async () => (await overview()).includes(renamed),
+  });
+});
 await step("assistant page: 9,000-character paste", async () => {
   await owner.locator("textarea").first().fill(`Check the technical claims in this text:\n\n${"A write-ahead log is appended before pages are flushed. ".repeat(170)}`);
   await owner.keyboard.press("Control+Enter");
