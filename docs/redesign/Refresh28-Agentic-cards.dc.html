@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agentic design in cards</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1504px;box-sizing:border-box">
+  <h1>28 · Agentic design in cards (M276–M288)</h1>
+  <p class="mx-note">One agent look on every card: the mark and its states, proposals, a review deck, flip for why, edits shown on the item, live pinned cards, ghost cards, cost first, and how much it may do alone. The editor banner, insights and Undo run already exist in the agent plan; these are the card designs.</p>
+  <div class="mx8-g tall fx t-dark" style="background:none">
+    <div class="mx8-h">The agent's look<span>one mark, one card family, used on every card, row, chip and tray</span></div>
+    <div class="mx3-t"><span class="tag">M276 · one mark, five states</span><div class="mx3-st"><div class="mx10-st">
+<div><span class="mx10-mk">✦</span>Idle</div>
+<div><span class="mx10-mk q276s">✦</span>Thinking</div>
+<div><svg class="q276r" width="28" height="28" fill="none"><circle cx="14" cy="14" r="12" stroke="var(--line2)" stroke-width="3"/><circle class="p" cx="14" cy="14" r="12" stroke="var(--vio)" stroke-width="3" stroke-linecap="round"/><text x="14" y="18" text-anchor="middle" font-size="9" font-weight="700" font-family="monospace" fill="var(--fg)">2/5</text></svg>Working</div>
+<div><span class="mx10-mk">✦<i class="q276n"></i></span>Needs you</div>
+<div><span class="mx10-mk q276d">✓</span>Done</div></div>
+<div class="mx8-in" style="top:110px"><div class="mx8-row">Cards, rows, chips, tray, ⌘K<span class="r mx8-k">one part</span></div><span class="mx8-meta">Reduce motion: still glyph + the state in words</span></div></div><small>Shimmer while thinking, a ring with steps while working, amber when it needs you, a tick that fades when done.</small></div>
+    <div class="mx3-t"><span class="tag">M277 · working on this card</span><div class="mx3-st"><div class="mx10-pc" style="position:absolute;left:14px;right:14px;top:16px;padding:0;gap:0;overflow:hidden">
+<div style="display:flex;gap:10px;padding:10px 12px;align-items:center"><span class="mx10-thumb"></span><div style="display:grid;gap:3px"><span class="mx8-k a">Draft · Rust</span><b>Reclaiming memory</b></div></div>
+<div class="mx10-strip"><svg class="q276r" width="28" height="28" fill="none"><circle cx="14" cy="14" r="12" stroke="var(--line2)" stroke-width="3"/><circle class="p" cx="14" cy="14" r="12" stroke="var(--vio)" stroke-width="3" stroke-linecap="round"/><text x="14" y="18" text-anchor="middle" font-size="9" font-weight="700" font-family="monospace" fill="var(--fg)">2/5</text></svg><span>Tightening the intro</span><span class="mx8-meta" style="margin-left:auto">2 of 5</span><span class="mx8-btn" style="height:22px">Stop</span><i class="bar q277"></i></div></div>
+<span class="mx8-meta" style="position:absolute;left:14px;bottom:10px">Library, series and idea cards; the editor keeps its banner</span></div><small>The item's own card shows what the assistant is doing to it, with Stop. Nothing is hidden in a panel.</small></div>
+    <div class="mx3-t"><span class="tag">M278 · one proposal card</span><div class="mx3-st"><div class="mx10-pc" style="position:absolute;left:14px;right:14px;top:12px">
+<span class="mx8-k v">✦ Proposal · title</span>
+<span class="mx10-old">Some notes on memory reclamation</span>
+<span class="mx10-new">Reclaiming memory: hazard pointers vs epochs</span>
+<span class="mx10-eff">Changes 1 draft · nothing published</span>
+<div class="mx10-btns"><span class="mx8-btn p">Apply</span><span class="mx8-btn">Edit</span><span class="mx8-btn" style="border-color:transparent;color:var(--dim)">Dismiss</span></div></div></div><small>Before and after, what it changes, then Apply / Edit / Dismiss. Apply leaves Undo for 10 s.</small></div>
+    <div class="mx3-t"><span class="tag">M279 · review deck</span><div class="mx3-st"><div class="q279">
+<div class="mx10-pc c3"><span class="mx8-k v">✦ Proposal</span><b>Tag 3 posts “atomics”</b></div>
+<div class="mx10-pc c2"><span class="mx8-k v">✦ Proposal</span><b>Fix 2 broken links</b></div>
+<div class="mx10-pc c1"><span class="mx8-k v">✦ Proposal · 1 of 4</span><b>Retitle “Some notes on…”</b><span class="mx10-eff">Changes 1 draft</span><span class="stamp">APPLY</span></div></div>
+<div style="position:absolute;left:14px;right:14px;bottom:10px;display:flex;justify-content:space-between" class="mx8-meta"><span>← dismiss</span><span>↑ later</span><span style="color:var(--grn)">apply →</span></div></div><small>Many proposals become a stack. Swipe on phone, arrow keys on desktop. The count sits on top.</small></div>
+    <div class="mx3-t"><span class="tag">M280 · flip for why</span><div class="mx3-st"><div class="q280"><div>
+<div class="mx10-pc f"><span class="mx8-k a">✦ Insight · Analytics</span><b>Tuesday: 3× the usual reads</b><span style="font:400 12px/1.4 var(--sans);color:var(--mut)">Most came to “Hazard pointers”.</span><span class="mx8-btn" style="justify-self:start">Why?</span></div>
+<div class="mx10-pc bk"><span class="mx8-k">The facts it used</span><span class="mx8-meta">412 views · usual 130</span><span class="mx8-meta">61% from news.ycombinator.com</span><span class="mx8-meta">post: Hazard pointers · 9 min</span><span class="mx8-a" style="font:600 11.5px var(--sans)">Open the run →</span></div></div></div></div><small>Any insight or proposal flips to the numbers, posts and links behind it.</small></div>
+    <div class="mx3-t"><span class="tag">M281 · edited by the assistant</span><div class="mx3-st"><div class="mx10-pc" style="position:absolute;left:14px;right:14px;top:14px">
+<div style="display:flex;gap:10px;align-items:center"><span class="mx10-thumb"></span><div style="display:grid;gap:4px"><b>Lock-free queues</b><span class="mx10-badge">✦ edited 2h ago · 3 changes</span></div></div></div>
+<div class="mx8-card" style="position:absolute;left:60px;right:20px;top:92px;gap:3px"><span class="mx10-old" style="font-size:11px">load(Relaxed)</span><span class="mx10-new" style="font-size:11px;color:var(--grn)">load(Acquire)</span><div class="mx10-btns" style="justify-content:space-between;align-items:center"><span class="mx8-meta">+2 more</span><span class="mx8-btn" style="height:22px">Undo</span></div></div></div><small>The post's card says it changed; hover or long-press shows a small diff, with Undo.</small></div>
+    <div class="mx3-t"><span class="tag">M282 · ask inside the card</span><div class="mx3-st"><div class="mx10-pc" style="position:absolute;left:14px;right:14px;top:10px">
+<div style="display:flex;align-items:center;gap:8px"><b>Epochs, explained</b><span class="mx10-mk" style="margin-left:auto;width:22px;height:22px;border-radius:6px;background:var(--acc-bg);font-size:12px">✦</span></div>
+<div class="mx8-fld" style="height:28px">✦ Why do readers stop early?</div>
+<div class="q282"><span style="font:400 12px/1.45 var(--sans);color:var(--mut);display:block">Most stop at the benchmark table (60% down). Splitting it into two figures may help.</span><span class="mx8-btn p" style="margin-top:6px">Draft the split</span></div></div></div><small>A ✦ corner on hover, or long-press on phone. The answer grows the card in place.</small></div>
+    <div class="mx3-t"><span class="tag">M283 · live cards on the admin home</span><div class="mx3-st"><div style="position:absolute;inset:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+<div class="mx10-live"><span class="mx8-k r">Broken links</span><span class="n">3</span><span class="mx8-meta"><i class="q283">↻</i> ran 2h ago</span></div>
+<div class="mx10-live"><span class="mx8-k a">Drafts idle 14 d</span><span class="n">2</span><span class="mx8-meta">↻ daily · 9:00</span></div>
+<div class="mx10-live"><span class="mx8-k g">Readers this week</span><span class="n">1,284</span><span class="mx8-meta">▲ 12% · live</span></div>
+<div class="mx10-gh" style="place-content:center;justify-items:center"><b>+ Pin an answer</b><span class="mx8-meta">from Ask or ⌘K</span></div></div></div><small>Pin any answer or saved question. It refreshes on its schedule and says when it last ran.</small></div>
+    <div class="mx3-t"><span class="tag">M284 · ghost cards</span><div class="mx3-st"><div class="mx8-in" style="gap:6px"><span class="mx8-k">Ideas</span>
+<div class="mx8-row">Arena allocators, part 2</div><div class="mx8-row">Why CAS loops spin</div>
+<div class="mx10-gh"><span class="mx8-k a">✦ Suggested</span><b>ARC vs LRU, measured</b><span class="mx8-meta">from 3 reader questions · tap to add</span></div></div></div><small>A dashed card at the end of a list: an idea, a next series part, a Featured pick. Tap to make it real.</small></div>
+    <div class="mx3-t"><span class="tag">M285 · cost and time first</span><div class="mx3-st"><div class="mx8-in" style="gap:12px;top:22px">
+<div class="mx8-row" style="min-height:36px">Summarise for the newsletter<span class="r mx8-chip">≈ 20 s · ≈ ₹1</span><span class="mx8-btn p" style="height:24px">Run</span></div>
+<div class="mx8-row" style="min-height:36px;border-color:color-mix(in oklab,var(--grn) 45%,transparent)">Summary ready<span class="r mx8-chip">took 14 s · ₹0.6</span><span class="mx8-k g">✓</span></div></div></div><small>The estimate before running, the real figures after. Same chip everywhere.</small></div>
+    <div class="mx3-t"><span class="tag">M286 · autonomy dial per card type</span><div class="mx3-st"><div class="mx8-in" style="gap:7px">
+<div class="mx8-row">Fix broken links<span class="r mx10-dial"><span>Suggest</span><span>Ask me</span><span class="d">Do it</span></span></div>
+<div class="mx8-row">Retitle a draft<span class="r mx10-dial"><span class="s">Suggest</span><span>Ask me</span><span>Do it</span></span></div>
+<div class="mx8-row">Tag posts<span class="r mx10-dial"><span>Suggest</span><span class="a">Ask me</span><span>Do it</span></span></div>
+<span class="mx8-meta">Do it = drafts only · same as the tier table in Settings › AI</span></div></div><small>Shown on the card too: a small label says which of the three applies.</small></div>
+    <div class="mx3-t"><span class="tag">M287 · reader cards that answer</span><div class="mx3-st"><div class="mx10-pc" style="position:absolute;left:14px;right:14px;top:12px">
+<span class="mx8-k a">✦ Ask this post</span><div class="mx8-fld" style="height:28px;color:var(--dim)">Ask about hazard pointers…</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="mx8-chip">Why not epochs?</span><span class="mx8-chip">Where's the ABA bug?</span></div></div>
+<div class="mx10-gh" style="position:absolute;left:14px;right:14px;bottom:10px;padding:6px 10px"><b style="font-size:12px">✦ Make me a path · Discover</b></div></div><small>End of a post, a series page (“Ask this series”, answers link to parts) and Discover.</small></div>
+    <div class="mx3-t"><span class="tag">M288 · hand-off card</span><div class="mx3-st"><div class="mx10-pc" style="position:absolute;left:14px;right:14px;top:16px">
+<div style="display:flex;align-items:center;gap:10px"><svg class="q276r" width="28" height="28" fill="none"><circle cx="14" cy="14" r="12" stroke="var(--line2)" stroke-width="3"/><circle class="p" cx="14" cy="14" r="12" stroke="var(--vio)" stroke-width="3" stroke-linecap="round"/><text x="14" y="18" text-anchor="middle" font-size="9" font-weight="700" font-family="monospace" fill="var(--fg)">3/6</text></svg><div style="display:grid;gap:2px"><b style="font-size:13px">Newsletter #15</b><span class="mx8-meta">building · on 2 devices</span></div><span class="mx10-qr" style="margin-left:auto"></span></div>
+<div class="mx10-btns"><span class="mx8-btn">Open on desktop</span><span class="mx8-btn" style="border-color:transparent;color:var(--dim)">Copy link</span></div></div></div><small>A running job shows the same progress on both; open it on the other device by link or QR.</small></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1504,"height":1507}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

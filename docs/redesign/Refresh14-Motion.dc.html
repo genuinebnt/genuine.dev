@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion, playing</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1470px;box-sizing:border-box">
+  <h1>14 · Motion, playing (M68–M80, M109)</h1>
+  <p class="mx-note">Each tile loops the effect at its real speed. All are time-based (same on 60, 120 and 144 Hz), use only transform, opacity and clip-path, and drop to an instant change when the reader has Reduce Motion on.</p>
+  <div class="mx3-mo fx t-dark" style="background:none">
+    <div class="mx3-t"><span class="tag">M68 · open a post</span><div class="mx3-st"><div class="m68"></div></div><small>The card's cover glides into the post header (View Transitions, 320 ms).</small></div>
+    <div class="mx3-t"><span class="tag">M69 · header on scroll</span><div class="mx3-st"><div class="m69"></div><div class="mx3-lines"><i></i><i style="width:80%"></i><i></i><i style="width:60%"></i></div></div><small>Slides away scrolling down, back scrolling up, 180 ms.</small></div>
+    <div class="mx3-t"><span class="tag">M70 · landing on a heading</span><div class="mx3-st"><span class="m70">Tagged pointers</span></div><small>An accent underline sweeps under the heading you jumped to from Contents.</small></div>
+    <div class="mx3-t"><span class="tag">M71 · copy</span><div class="mx3-st"><div class="m71"><span>Copy</span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke-width="2"><path d="M3.5 9.5 7.5 13 14.5 5"/></svg></div></div><small>The label becomes a check that draws itself, back after 1.2 s.</small></div>
+    <div class="mx3-t"><span class="tag">M72 · you finished it</span><div class="mx3-st"><div class="m72"><div class="h"><svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke-width="2.5"><circle cx="17" cy="17" r="14" stroke="var(--line2)"/><circle class="r" cx="17" cy="17" r="14"/><path class="c" d="M11 17.5l4 4 8-8"/></svg><span class="t">Finished · 9 min<span>READ</span></span></div><div class="n">Next in the series · <b>Part 2: ARC</b> →</div></div></div><small>The ring closes, a check draws, "Finished" and READ fade up, then the next part slides in. Once per post, no confetti.</small></div>
+    <div class="mx3-t"><span class="tag">M73 · filter</span><div class="mx3-st"><div class="m73"><i></i><i></i><i></i></div></div><small>Cards slide to their new places when the topic changes; the rest fade.</small></div>
+    <div class="mx3-t"><span class="tag">M74 · most read</span><div class="mx3-st"><div class="m74"><i style="--w:92%"></i><i style="--w:70%"></i><i style="--w:48%"></i><i style="--w:30%"></i></div></div><small>Bars grow one after another as the block scrolls in.</small></div>
+    <div class="mx3-t"><span class="tag">M75 · series progress</span><div class="mx3-st"><div class="m75"><i></i><i></i><i></i><i></i><i></i></div></div><small>Steps fill in order on first view; the current part pings once.</small></div>
+    <div class="mx3-t"><span class="tag">M76 · dock</span><div class="mx3-st"><div class="m76"><i></i></div></div><small>The active pill slides between tabs with a slight spring.</small></div>
+    <div class="mx3-t"><span class="tag">M77 · sheets</span><div class="mx3-st"><div class="m77s"></div><div class="m77"></div></div><small>Sheets follow the finger and snap with a spring; the dimming follows the sheet.</small></div>
+    <div class="mx3-t"><span class="tag">M78 · assistant proposal</span><div class="mx3-st"><div class="m78"><del>reclaims memory late</del> <ins>frees nodes once no reader holds them</ins></div></div><small>The change sweeps in as a diff; Accept folds it into the text.</small></div>
+    <div class="mx3-t"><span class="tag">M79 · publish</span><div class="mx3-st"><div class="m79"><span>Publish</span><i class="r"></i><svg class="c" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3.5 9.5 7.5 13 14.5 5"/></svg></div></div><small>The button becomes a ring while it works, then a check.</small></div>
+    <div class="mx3-t"><span class="tag">M80 · light and dark</span><div class="mx3-st"><span class="m80b"></span><div class="m80"></div></div><small>The new theme spreads as a circle from the toggle.</small></div>
+    <div class="mx3-t"><span class="tag">M109 · hold and drag the selection</span><div class="mx3-st"><div class="m109"><div class="p"></div><div class="l"><span>Articles</span><span>Series</span><span>Wiki</span></div><div class="f"></div></div></div><small>Hold the pill: it lifts and follows your finger or mouse; tabs light up as you pass; let go and it springs onto that tab. Solid colours, no glass.</small></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1470,"height":1191}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

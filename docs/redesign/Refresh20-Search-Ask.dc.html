@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Every search with room for Ask</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1524px;box-sizing:border-box">
+  <h1>20 · Every search field, with room for Ask (R17, M108)</h1>
+  <p class="mx-note">One search component everywhere. Its layout already has the place AI will use: an Ask row at the top of the results, an answer with sources under it, and plain words turned into filter chips. Until AI ships the slot is not shown and the field works as today, so nothing moves when it arrives. AI itself is built last.</p>
+  <div class="mx4-g fx t-dark" style="background:none">
+    <div><div class="mx4-s">
+      <div class="mx4-in"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>lock-free<span class="h">esc</span></div>
+      <div class="mx4-slot">Ask row goes here (hidden until AI ships)</div>
+      <div class="mx4-gp">Posts</div>
+      <div class="mx4-it on">Writing a lock-free queue from scratch<small>Rust · 2 min</small></div>
+      <div class="mx4-it">Reclaiming memory: hazard pointers vs epochs<small>Rust · 2 min</small></div>
+      <div class="mx4-gp">Series</div>
+      <div class="mx4-it">Lock-free from scratch<small>1 of 3</small></div>
+      <div class="mx4-gp">Wiki</div>
+      <div class="mx4-it">ABA problem<small>4 links</small></div>
+      <div class="mx4-ft"><span>↵ open</span><span>↑↓ move</span><span>esc close</span></div>
+    </div><div class="mx4-cap">Now, the build before AI: typeahead as today, with the slot drawn here only to show where it sits.</div></div>
+    <div><div class="mx4-s">
+      <div class="mx4-in"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>why do lock-free queues need tags?<span class="h">esc</span></div>
+      <div class="mx4-gp">Ask</div>
+      <div class="mx4-it v on"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4z"/></svg>Ask: why do lock-free queues need tags?<small>↵</small></div>
+      <div class="mx4-ans">A freed node's address can be reused, so CAS sees the "same" pointer and succeeds wrongly (ABA). A counter in the spare pointer bits makes the reused address look different.<div class="mx4-src"><span>Writing a lock-free queue ¶14</span><span>wiki/ABA problem</span><span style="color:var(--vio)">Open in panel →</span></div></div>
+      <div class="mx4-gp">Posts</div>
+      <div class="mx4-it">Writing a lock-free queue from scratch<small>Rust · 2 min</small></div>
+      <div class="mx4-ft"><span>↵ ask</span><span>⇥ open in panel</span><span>esc close</span></div>
+    </div><div class="mx4-cap">Later, with AI: a question gets an answer with sources; ordinary results stay underneath.</div></div>
+    <div><div class="mx4-s">
+      <div class="mx4-in"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>rust under 10 min I haven't read<span class="h">esc</span></div>
+      <div class="mx4-gp">Understood as filters</div>
+      <div class="mx4-chips"><span>topic: Rust ×</span><span>≤ 10 min ×</span><span>unread ×</span></div>
+      <div class="mx4-gp">3 posts</div>
+      <div class="mx4-it"><span class="tp" style="--c:var(--acc)"></span>Pin and self-referential structs<small>8 min</small></div>
+      <div class="mx4-it"><span class="tp" style="--c:var(--acc)"></span>Reclaiming memory<small>2 min</small></div>
+      <div class="mx4-it"><span class="tp" style="--c:var(--acc)"></span>Memory ordering in practice<small>7 min</small></div>
+      <div class="mx4-ft"><span>↵ apply filters</span><span>⌫ remove last</span></div>
+    </div><div class="mx4-cap">Later, with AI: plain words become filter chips on list pages (Articles, Library, Wiki).</div></div>
+  </div>
+  <div class="mx-lab" style="justify-items:start"><b>The same field in every place, sized by its page</b>
+    <div class="mx4-use fx t-dark" style="background:none">
+      <div class="mx4-u"><span>Header · ⌘K</span><div class="mx4-f">Search or ask<span class="k">⌘K</span></div></div>
+      <div class="mx4-u"><span>Articles · Wiki · Series</span><div class="mx4-f">Filter posts, or describe them…</div></div>
+      <div class="mx4-u"><span>Graph · Discover</span><div class="mx4-f">Find a page on the graph…</div></div>
+      <div class="mx4-u"><span>Library · admin tables · Settings</span><div class="mx4-f">Find posts, drafts, settings…</div></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1524,"height":768}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Assistant without a floating window</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1560px;box-sizing:border-box">
+  <h1>16 · The assistant without a floating window, desktop (M98–M102)</h1>
+  <p class="mx-note">Three places, no floating panel. Docked: the assistant is a column the page makes room for, never over content (the editor's inspector already works this way on the Agent board). ⌘K: "Ask" is the first row, and agent actions for this page sit with the usual commands. Jobs tray: long runs live in the header with progress, results and a "needs you" count.</p>
+  <div style="display:grid;gap:30px">
+    <div class="mx-lab" style="justify-items:start"><b>Docked on any page (here Library), with a suggestion on the row it is about</b>
+      <div class="mx2-desk"><div class="fx t-dark">
+        <div class="mx2-dh"><span class="crumb">Library <span>/ Posts</span></span><span class="sp"></span><span class="k"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>Search or ask<kbd>⌘K</kbd></span><span class="mx2-ib"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4h11M2.5 8h7M2.5 12h4"/></svg><span class="mx2-badge" style="background:var(--fnc)">1</span></span><span class="mx2-ib v" style="background:color-mix(in oklab,var(--vio) 14%,transparent)">✦<span class="mx2-badge">2</span></span><span class="btn go xs" style="height:34px;padding:0 12px">+ New</span></div>
+        <div class="mx2-split">
+          <div class="mx2-main">
+            <div style="display:flex;align-items:baseline;gap:12px"><h2 style="margin:0;font:800 26px var(--sans);letter-spacing:-.02em;color:var(--fg)">Posts</h2><span class="cap" style="font:500 12px var(--mono);color:var(--dim)">14 · 6 drafts</span></div>
+            <div class="mx2-tbl">
+              <div class="mx2-tr"><span></span><span>Title</span><span>State</span><span>Reads</span><span>Edited</span></div>
+              <div class="mx2-tr"><span class="ck"></span><b>Memory ordering in practice</b><span class="tp" style="--c:var(--warn)">draft</span><span>–</span><span>2 h</span></div>
+              <div class="mx2-tr hl"><span class="ck on"></span><span><b>Reclaiming memory</b><br><span style="font:500 11.5px var(--mono);color:var(--vio)">✦ summary proposed · Accept · Reject</span></span><span class="tp" style="--c:var(--vio)">scheduled</span><span>–</span><span>1 d</span></div>
+              <div class="mx2-tr"><span class="ck"></span><b>Writing a lock-free queue</b><span class="tp" style="--c:var(--grn)">live</span><span>1.9k</span><span>3 d</span></div>
+              <div class="mx2-tr"><span class="ck"></span><b>OAuth redirect bugs</b><span class="tp" style="--c:var(--grn)">live</span><span>288</span><span>4 d</span></div>
+              <div class="mx2-tr"><span class="ck"></span><b>Pin and self-referential structs</b><span class="tp" style="--c:var(--grn)">live</span><span>488</span><span>6 d</span></div>
+            </div>
+          </div>
+          <aside class="mx2-panel">
+            <div class="ph">✦ Assistant<span class="sp"></span><span class="chip sm">History</span><span class="chip sm">⇤ Undock to page</span><span class="mx2-ib" style="width:28px;height:28px">×</span></div>
+            <div class="bd">
+              <div class="ctx" style="display:flex;gap:8px;align-items:center;font:500 12px var(--mono);color:var(--dim)">Looking at<span class="chip sm" style="color:var(--fg)">Library · 1 selected ×</span></div>
+              <div class="msg me" style="font-size:13.5px">Draft a summary for the selected post.</div>
+              <div class="mx2-run"><div class="rh"><b>Run 7</b><span class="ok">done</span><span class="sp"></span><span>1.2k tokens</span></div><div class="stp"><i>✓</i><span>Read "Reclaiming memory"</span><small>14 ms</small></div><div class="stp"><i>✓</i><span>Checked length and voice</span><small>8 ms</small></div></div>
+              <div class="mx2-diff" style="font-size:13.5px"><div class="h"><span>Summary · Reclaiming memory</span><span>verified</span></div><div>Epoch-based reclamation without a GC, and the two bugs it hides.</div><div class="ai-acts"><button class="go" type="button">Accept</button><button type="button">Reject</button><button type="button">Try again</button></div></div>
+            </div>
+            <div class="cp"><div class="chips" style="gap:6px;display:flex;flex-wrap:wrap"><span class="chip sm">Find stale posts</span><span class="chip sm">Check all links</span><span class="chip sm">Plan next week</span></div><textarea placeholder="Ask, or say what to change…"></textarea></div>
+          </aside>
+        </div>
+      </div></div>
+    </div>
+    <div class="mx-rw">
+      <div class="mx-lab" style="justify-items:start"><b>⌘K on a post: Ask first, then this page's agent actions</b>
+        <div class="mx2-desk" style="width:860px;height:640px"><div class="fx t-dark" style="filter:none">
+          <div class="mx2-dh"><span class="crumb">Writing a lock-free queue</span><span class="sp"></span></div>
+          <div style="padding:30px 60px;opacity:.35"><div style="height:30px;width:60%;border-radius:6px;background:var(--raise)"></div><div style="margin-top:16px;height:12px;border-radius:4px;background:var(--raise)"></div><div style="margin-top:10px;height:12px;width:90%;border-radius:4px;background:var(--raise)"></div></div>
+          <div class="mx2-pal">
+            <div class="q"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>why does the tag need 16 bits?</div>
+            <div class="g">Ask</div>
+            <div class="it v on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4z"/></svg>Ask: why does the tag need 16 bits?<small>↵</small></div>
+            <div class="ans">On x86-64 only the low 48 bits of a pointer address memory, so the top 16 are free to count reuses. With 5-level paging only 7 are free.<div class="src"><span class="chip sm">¶ 14 · Tagged pointers</span><span class="chip sm">wiki/paging</span><span class="chip sm" style="color:var(--vio)">Open in panel →</span></div></div>
+            <div class="g">On this post</div>
+            <div class="it v"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h10M3 8h7M3 12h9"/></svg>Summarise this post</div>
+            <div class="it v"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1"/></svg>Check links<small>runs in the tray</small></div>
+            <div class="it v"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="4" cy="8" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="12" cy="12" r="2"/><path d="M6 7l4-2M6 9l4 2"/></svg>Suggest related posts</div>
+            <div class="g">Go and do</div>
+            <div class="it"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg>New post…<small>N</small></div>
+            <div class="it"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12V7M6.5 12V4M10 12V8M13.5 12V5"/></svg>Open analytics for this post</div>
+            <div class="ft"><span>↵ ask</span><span>↑↓ move</span><span>⇥ open in panel</span><span>esc close</span></div>
+          </div>
+        </div></div>
+      </div>
+      <div class="mx-lab" style="justify-items:start"><b>Jobs tray in the header</b>
+        <div class="mx2-desk" style="width:560px;height:640px"><div class="fx t-dark">
+          <div class="mx2-dh"><span class="crumb">Library</span><span class="sp"></span><span class="mx2-ib" style="box-shadow:0 0 0 2px var(--fnc)"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4h11M2.5 8h7M2.5 12h4"/></svg><span class="mx2-badge" style="background:var(--fnc)">1</span></span><span class="mx2-ib v">✦<span class="mx2-badge">2</span></span></div>
+          <div class="mx2-tray" style="right:20px;top:62px;width:420px">
+            <div class="h">Assistant jobs<span>1 running · 2 need you</span></div>
+            <div class="mx2-job" style="--c:var(--fnc)"><div class="t"><span class="mx2-dot"></span>Check all links<small>142 of 310</small></div><div class="p" style="--w:46%"></div><div class="s">3 broken so far, in 2 posts.</div><div class="a ai-acts"><button type="button">Pause</button><button type="button">Stop</button></div></div>
+            <div class="mx2-job"><div class="t"><span class="mx2-dot"></span>Summary for "Reclaiming memory"<small>needs you</small></div><div class="s">Proposed a 14-word summary.</div><div class="a ai-acts"><button class="go" type="button">Review</button></div></div>
+            <div class="mx2-job"><div class="t"><span class="mx2-dot"></span>Related posts for 3 drafts<small>needs you</small></div><div class="s">6 links proposed.</div><div class="a ai-acts"><button class="go" type="button">Review</button></div></div>
+            <div class="mx2-job" style="--c:var(--grn)"><div class="t"><span class="mx2-dot"></span>Alt text for 4 images<small>done · 2 min ago</small></div><div class="s">Applied after you accepted.</div></div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1560,"height":1731}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

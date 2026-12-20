@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Editor side panels</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1504px;box-sizing:border-box">
+  <h1>30 · Editor side panels (M306–M318)</h1>
+  <p class="mx-note">Desktop first; phones keep board 21 (M110). Resize with double-click reset, fold memory and the Checks count already exist, so they are not redrawn.</p>
+  <div class="mx8-g tall fx t-dark" style="background:none">
+    <div class="mx8-h">The whole editor, desktop 1440<span>left: Outline you can drag · right: one header, counts, Ready to publish</span></div>
+    <div class="mx3-t" style="grid-column:1/-1;height:auto"><span class="tag">M306 · M310 · M311 · M312 · M317</span><div class="mx3-st" style="height:430px"><div class="mx11-ed">
+<div class="mx11-act"><i>▤</i><i class="on">≡</i><i>⌕</i><i>◷</i></div>
+<div class="mx11-pn"><div class="mx11-hd">Outline<span class="x">«</span></div><div class="mx11-bd">
+<div class="mx11-o "><span class="g">⋮⋮</span><span class="k">H1</span><span>Reclaiming memory</span><span></span></div>
+<div class="mx11-o sub"><span class="g">⋮⋮</span><span class="k">H2</span><span>The textbook shape</span><span></span></div>
+<div class="mx11-drop"></div>
+<div class="mx11-o sub drag"><span class="g">⋮⋮</span><span class="k">H2</span><span>Benchmarks</span><span><span class="mx8-meta">↕ moving</span></span></div>
+<div class="mx11-o sub on"><span class="g">⋮⋮</span><span class="k">H2</span><span>ABA, step by step</span><span><svg width="16" height="16" fill="none"><circle cx="8" cy="8" r="6" stroke="var(--line2)" stroke-width="2.5"/><circle cx="8" cy="8" r="6" stroke="var(--vio)" stroke-width="2.5" stroke-dasharray="38" stroke-dashoffset="20" transform="rotate(-90 8 8)"/></svg></span></div>
+<div class="mx11-o sub"><span class="g">⋮⋮</span><span class="k">H3</span><span>Where it bites</span><span></span></div>
+<div class="mx11-o sub"><span class="g">⋮⋮</span><span class="k">H2</span><span>Hazard pointers</span><span></span></div>
+<div class="mx11-o sub"><span class="g">⋮⋮</span><span class="k">H2</span><span>Epochs</span><span></span></div>
+<span class="mx8-meta" style="margin-top:6px">drag a heading = move its section · ⌥↑ ⌥↓ · ✦ ring: being changed</span></div></div>
+<div class="mx11-pg"><h3>Reclaiming memory</h3><i class="mx8-ln" style="width:100%"></i><i class="mx8-ln" style="width:92%"></i><i class="mx8-ln" style="width:96%"></i><i class="mx8-ln" style="width:70%"></i><div style="height:10px"></div><i class="mx8-ln" style="width:100%"></i><i class="mx8-ln" style="width:92%"></i><i class="mx8-ln" style="width:96%"></i><i class="mx8-ln" style="width:70%"></i><i class="mx8-ln" style="width:88%"></i><div style="height:10px"></div><i class="mx8-ln" style="width:100%"></i><i class="mx8-ln" style="width:92%"></i><i class="mx8-ln" style="width:96%"></i></div>
+<div class="mx11-pn r"><div class="mx11-hd" style="padding:0 6px;gap:2px"><span class="mx11-tb">Block</span><span class="mx11-tb on">Document</span><span class="mx11-tb">Checks<em class="w">3</em></span><span class="mx11-tb">✦ AI<em>2</em></span><span class="mx11-tb">Tools</span><span class="x">»</span></div>
+<div class="mx11-bd"><div class="mx11-rdy"><b>Ready to publish · 3 missing</b><div style="display:flex;gap:10px;flex-wrap:wrap"><a>Cover alt text</a><a>Description</a><a>Tags</a></div></div>
+<div class="mx8-fld" style="height:28px;color:var(--dim)">⌕ Search the 8 sections</div>
+<div class="mx11-fold">Address<span>/reclaiming-memory</span></div><div class="mx11-fold">Describe<span>Rust</span></div><div class="mx11-fold">Tags and cover<span style="color:#e8a23a">alt missing</span></div><div class="mx11-fold">Cover animation<span>topic's</span></div><div class="mx11-fold">Search engines<span>›</span></div><div class="mx11-fold">Publish options<span>›</span></div></div></div>
+</div></div><small>Both panels share one header (title row, same height, « and »). Counts on tabs: Checks 3, ✦ AI 2 waiting. Document opens with what's missing as jump links. The Outline row of the section being changed shows the ✦ ring.</small></div>
+    <div class="mx8-h">Left panel<span></span></div>
+    <div class="mx3-t"><span class="tag">M307 · Explorer</span><div class="mx3-st"><div class="mx8-in" style="gap:4px"><span class="mx8-k">Pinned</span><div class="mx8-row">Reclaiming memory<span class="r mx8-k a">Draft</span></div>
+<span class="mx8-k" style="margin-top:4px">Recent</span><div class="mx8-row">Hazard pointers<span class="r mx8-k v">Sched · Tue</span></div><div class="mx8-row">Lock-free queues<span class="r mx8-k g">Live</span></div>
+<div class="mx8-card" style="margin-top:4px;padding:6px 8px"><span class="mx8-meta">drag a row onto the page → inserts a link</span></div></div></div><small>Pinned and Recent first; status labels like everywhere else (M111); words and last edit on hover.</small></div>
+    <div class="mx3-t"><span class="tag">M308 · History</span><div class="mx3-st"><div class="mx8-in" style="gap:5px"><div class="mx8-row">● Now<span class="r mx8-meta">unsaved</span></div><div class="mx8-row"><b style="font:700 12px var(--sans)">Before the rewrite</b><span class="r mx8-k a">named</span></div><div class="mx8-row">✦ Assistant · tightened intro<span class="r mx8-meta">2 h</span></div><div class="mx8-row">You · 14 Nov<span class="r mx8-meta">+320 w</span></div>
+<div style="position:relative;height:16px;margin-top:4px"><div style="position:absolute;left:0;right:0;top:7px;height:3px;border-radius:2px;background:var(--line2)"></div><i style="position:absolute;left:40%;top:1px;width:14px;height:14px;border-radius:50%;background:var(--fg)"></i></div></div></div><small>Name a version; ✦ marks the assistant's; drag the scrubber to preview the page at that point.</small></div>
+    <div class="mx3-t"><span class="tag">M309 · Find</span><div class="mx3-st"><div class="mx8-in" style="gap:5px"><div class="mx8-fld" style="height:28px">Relaxed<span class="mx8-meta" style="margin-left:auto">4 in 2 sections</span></div><div class="mx8-fld" style="height:28px">Acquire</div>
+<span class="mx8-k">The textbook shape · 3</span><div style="font:400 11.5px var(--sans);color:var(--mut)">…load the tail with <span class="mx10-old" style="font-size:11.5px">Relaxed</span> <span style="color:var(--grn)">Acquire</span>…</div>
+<span class="mx8-k">Benchmarks · 1</span><span class="mx8-btn p" style="justify-self:start;height:24px">Replace all 4</span></div></div><small>Results with context, grouped by section; Replace all shows the change first.</small></div>
+    <div class="mx3-t"><span class="tag">M306 · Outline drag, phone too</span><div class="mx3-st"><div class="mx8-in" style="gap:4px"><div class="mx8-row">H2 The textbook shape</div><div class="mx8-row" style="border-color:var(--acc);box-shadow:0 10px 18px -12px #000;transform:translateX(6px)">⋮⋮ H2 Benchmarks <span class="r mx8-meta">+ 2 blocks</span></div><div style="height:2px;background:var(--acc)"></div><div class="mx8-row">H2 ABA, step by step</div><div class="mx8-row">H2 Hazard pointers</div></div></div><small>The section moves with its paragraphs, code and figures. Undo puts it back. Long-press to drag on phone.</small></div>
+    <div class="mx8-h">Right panel<span></span></div>
+    <div class="mx3-t"><span class="tag">M311 · narrow: icons</span><div class="mx3-st"><div style="position:absolute;left:30px;top:20px;width:260px;border:1px solid var(--line2);border-radius:10px;background:var(--panel)"><div class="mx11-hd" style="justify-content:space-between;padding:0 8px"><span class="mx11-tb">▢</span><span class="mx11-tb on">▤</span><span class="mx11-tb">✓<em class="w">3</em></span><span class="mx11-tb" style="color:var(--vio)">✦<em>2</em></span><span class="mx11-tb">⚒</span><span class="x">»</span></div>
+<div style="padding:10px" class="mx8-meta">Document · ⌘⌥2</div></div></div><small>Under 300 px the five tabs become icons with a tooltip and a key; counts stay.</small></div>
+    <div class="mx3-t"><span class="tag">M313 · a rail when closed</span><div class="mx3-st"><div style="position:absolute;inset:10px 10px 10px 30px;display:grid;grid-template-columns:1fr 36px;border:1px solid var(--line2);border-radius:10px;overflow:hidden"><div style="padding:14px;display:grid;gap:7px;align-content:start"><i class="mx8-ln" style="width:100%"></i><i class="mx8-ln" style="width:92%"></i><i class="mx8-ln" style="width:96%"></i><i class="mx8-ln" style="width:70%"></i><i class="mx8-ln" style="width:88%"></i><i class="mx8-ln" style="width:64%"></i><i class="mx8-ln" style="width:100%"></i></div>
+<div class="mx11-rail"><i>▢</i><i>▤</i><i>✓<b>3</b></i><i style="color:var(--vio)">✦<b style="background:var(--vio);color:#fff">2</b></i><i>⚒</i></div></div></div><small>Closing the panel leaves 36 px of icons and badges; a click reopens that tab.</small></div>
+    <div class="mx3-t"><span class="tag">M314 · widths snap</span><div class="mx3-st"><div class="mx8-in" style="gap:10px;top:24px"><div style="position:relative;height:40px;border:1px solid var(--line2);border-radius:8px;background:var(--panel)"><i style="position:absolute;left:62%;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:var(--acc)"></i>
+<span style="position:absolute;left:35%;top:44px;transform:translateX(-50%)" class="mx8-meta">260</span><i style="position:absolute;left:35%;bottom:-1px;width:1px;height:8px;background:var(--dim)"></i><span style="position:absolute;left:62%;top:44px;transform:translateX(-50%)" class="mx8-meta">320</span><i style="position:absolute;left:62%;bottom:-1px;width:1px;height:8px;background:var(--dim)"></i><span style="position:absolute;left:90%;top:44px;transform:translateX(-50%)" class="mx8-meta">420</span><i style="position:absolute;left:90%;bottom:-1px;width:1px;height:8px;background:var(--dim)"></i></div>
+<div style="height:14px"></div><span class="mx8-meta">AI remembers 420 · Block remembers 260 · double-click resets (exists)</span></div></div><small>Dragging snaps to three widths; each tab keeps its own.</small></div>
+    <div class="mx3-t"><span class="tag">M315 · views change sides</span><div class="mx3-st"><div style="position:absolute;inset:14px;display:grid;grid-template-columns:90px 1fr 90px;gap:8px"><div style="border:1px dashed var(--acc);border-radius:8px;background:var(--acc-bg);display:grid;place-items:center" class="mx8-meta">drop here</div><div style="border:1px solid var(--line2);border-radius:8px"></div><div style="border:1px solid var(--line2);border-radius:8px;padding:6px;display:grid;gap:4px;align-content:start"><span class="mx8-chip">Block</span><span class="mx8-chip on" style="transform:translate(-70px,20px) rotate(-3deg);box-shadow:0 10px 18px -10px #000">✓ Checks</span></div></div></div><small>Drag Outline, Checks or ✦ AI to the other panel; remembered.</small></div>
+    <div class="mx3-t"><span class="tag">M316 · 900–1200 px: panels float</span><div class="mx3-st"><div style="position:absolute;inset:10px;border:1px solid var(--line2);border-radius:10px;overflow:hidden"><div style="position:absolute;inset:0;padding:16px 60px;display:grid;gap:7px;align-content:start"><i class="mx8-ln" style="width:100%"></i><i class="mx8-ln" style="width:92%"></i><i class="mx8-ln" style="width:96%"></i><i class="mx8-ln" style="width:70%"></i><i class="mx8-ln" style="width:88%"></i><i class="mx8-ln" style="width:64%"></i><i class="mx8-ln" style="width:100%"></i><i class="mx8-ln" style="width:92%"></i></div><div style="position:absolute;inset:0;background:color-mix(in oklab,var(--bg) 55%,transparent)"></div>
+<div style="position:absolute;right:0;top:0;bottom:0;width:120px;background:var(--panel);border-left:1px solid var(--line);box-shadow:-14px 0 24px -14px #000;padding:8px;display:grid;gap:5px;align-content:start"><span class="mx8-k">Document</span><i class="mx8-ln" style="width:100%"></i><i class="mx8-ln" style="width:92%"></i><i class="mx8-ln" style="width:96%"></i><i class="mx8-ln" style="width:70%"></i></div></div></div><small>The page keeps its column; the panel slides over it and a click on the page closes it. Wider screens push as today.</small></div>
+    <div class="mx3-t"><span class="tag">M317 · ✦ AI tab</span><div class="mx3-st"><div class="mx10-pc" style="position:absolute;left:24px;right:24px;top:14px"><span class="mx8-k v">✦ 2 waiting · 1 of 2</span><span class="mx10-old">Some notes on memory reclamation</span><span class="mx10-new">Reclaiming memory: hazard pointers vs epochs</span><div class="mx10-btns"><span class="mx8-btn p">Apply</span><span class="mx8-btn">Edit</span><span class="mx8-btn" style="border-color:transparent;color:var(--dim)">Next →</span></div></div></div><small>Proposals as the one proposal card (M278); several become the deck (M279).</small></div>
+    <div class="mx3-t"><span class="tag">M318 · states in every tab</span><div class="mx3-st"><div class="mx8-in" style="grid-template-columns:1fr 1fr 1fr;gap:8px"><span class="mx8-k">Loading</span><span class="mx8-k">Empty</span><span class="mx8-k r">Error</span>
+<div style="display:grid;gap:6px"><i class="mx8-ln" style="width:90%"></i><i class="mx8-ln" style="width:70%"></i><i class="mx8-ln" style="width:80%"></i><i class="mx8-ln" style="width:60%"></i></div><div style="display:grid;gap:6px;justify-items:start;font:500 11.5px var(--sans);color:var(--fg)">No headings yet<span class="mx8-meta">type ## to add one</span></div><div style="display:grid;gap:6px;justify-items:start;font:500 11.5px var(--sans);color:var(--fg)">History didn't load<span class="mx8-btn">Try again</span></div></div></div><small>Outline, History, Checks and AI each say what's happening and what to do.</small></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1504,"height":1778}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

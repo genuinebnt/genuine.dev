@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library suggestion card</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1376px;box-sizing:border-box">
+  <h1>23 · Library suggestion card: a real refresh button (R23, M141)</h1>
+  <p class="mx-note">Today a violet band holds nothing but a small cream "refresh" pill that reads like highlighted text, and the suggestion sits in a second box inside the card. Proposed: one card, one header row with the kind as a status label, a square ↻ icon button with a tooltip; pressing it turns the icon and fades the next suggestion in at the same height.</p>
+  <div class="mx7-g fx t-dark" style="background:none">
+    <div class="mx-lab old" style="justify-items:stretch"><b>Today</b>
+      <div class="mx7-old"><div class="band"><span>refresh</span></div><div class="in"><span class="g">gap</span><h4>Write a queue follow-up</h4><p>Writing a lock-free queue from scratch leads with 6 views.</p><span class="mx7-btn">Start a draft</span></div></div>
+    </div>
+    <div class="mx-lab" style="justify-items:stretch"><b>Proposed</b>
+      <div class="mx7-new"><div class="hd"><span>✦ Suggestion</span><span class="mx7-k">· GAP</span><span class="sp"></span><span style="letter-spacing:0;text-transform:none;font:500 11.5px var(--mono);color:var(--dim)">1 of 3</span><span class="mx7-ib mx7-spin"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3"/></svg></span></div><span class="mx7-tip">Show another suggestion</span>
+        <div class="mx7-sw" style="display:grid;gap:6px"><h4>Write a queue follow-up</h4><p>"Writing a lock-free queue from scratch" is your most read post (6 views this week) and has no part 2 yet.</p></div>
+        <div style="display:flex;gap:10px;margin-top:4px"><span class="mx7-btn go">Start a draft</span><span class="mx7-btn">Not now</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1376,"height":477}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

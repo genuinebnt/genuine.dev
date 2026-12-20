@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion for every component</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1660px;box-sizing:border-box">
+  <h1>22 · Motion for every component, small to large (M112–M140)</h1>
+  <p class="mx-note">Each component gets one defined motion, so the whole site moves the same way. Three durations: 120 ms small, 180 ms medium, 280 ms large; springs only for things you drag. Below them, new moments found walking every page. All loop here so you can see them.</p>
+  <div class="mx6-g fx t-dark" style="background:none">
+    <div class="mx6-h">Small · 120 ms<span>controls you press</span></div>
+    <div class="mx3-t"><span class="tag">M128 · button</span><div class="mx3-st"><div class="mx6-c k128">Publish</div></div><small>Press to 97%, spring back.</small></div>
+    <div class="mx3-t"><span class="tag">M129 · toggle</span><div class="mx3-st"><div class="mx6-c k129"><i></i></div></div><small>Thumb springs across; the track colour follows it.</small></div>
+    <div class="mx3-t"><span class="tag">M130 · checkbox</span><div class="mx3-st"><div class="mx6-c k130"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke-width="2"><path d="M2.5 7.5 5.5 10.5 11.5 3.5"/></svg></div></div><small>The tick draws itself.</small></div>
+    <div class="mx3-t"><span class="tag">M131 · chips</span><div class="mx3-st"><div class="mx6-c k131"><span class="f">Rust 7</span><span class="x">unread ×</span><span>≤ 10 min</span></div></div><small>Select fills from the tap point; × shrinks it and the row closes up.</small></div>
+    <div class="mx3-t"><span class="tag">M132 · input</span><div class="mx3-st"><div class="mx6-c k132">you@example</div></div><small>Focus ring grows in; an error shakes once, never loops.</small></div>
+    <div class="mx3-t"><span class="tag">M133 · tooltip</span><div class="mx3-st"><div class="mx6-c k133b">↻</div><span class="k133">Show another suggestion</span></div><small>After a short hover it fades up 4 px; leaving hides it at once.</small></div>
+    <div class="mx3-t"><span class="tag">M134 · badges and counts</span><div class="mx3-st"><div class="mx6-c k134"><span class="b"><i>1<br>2</i></span><span class="n"><i>47<br>48</i></span></div></div><small>New counts pop; digits roll instead of jumping.</small></div>
+    <div class="mx3-t"><span class="tag">M135 · tabs, segments</span><div class="mx3-st"><div class="m76"><i></i></div></div><small>The pill or underline slides; same part as the dock (M76) and drag (M109).</small></div>
+    <div class="mx3-t"><span class="tag">M136 · slider</span><div class="mx3-st"><div class="mx6-c k136"><i></i><b>880</b></div></div><small>Thumb grows while dragged; the value rides above it.</small></div>
+    <div class="mx3-t"><span class="tag">M141 · refresh</span><div class="mx3-st"><div class="mx6-c mx7-ib mx7-spin"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3"/></svg></div></div><small>The icon turns once while the next item loads.</small></div>
+
+    <div class="mx6-h">Medium · 180 ms<span>things that open or change in place</span></div>
+    <div class="mx3-t"><span class="tag">M137 · menu, select</span><div class="mx3-st"><span class="mx6-c k137t">Updated ▾</span><div class="k137"><i></i><i></i><i></i></div></div><small>Opens from its button; closes faster than it opens.</small></div>
+    <div class="mx3-t"><span class="tag">M138 · card hover</span><div class="mx3-st"><div class="mx6-c k138"><i style="width:60%"></i><i></i><i style="width:80%"></i></div></div><small>Desktop: lifts 2 px and the border brightens. Phones: a brief dim on press.</small></div>
+    <div class="mx3-t"><span class="tag">M139 · accordion</span><div class="mx3-st"><div class="k139"><div class="hd">How it ranks ▾</div><div class="bd"><i></i><i style="width:70%"></i><i style="width:85%"></i></div></div></div><small>Height opens, then the content fades in.</small></div>
+    <div class="mx3-t"><span class="tag">M140 · loading</span><div class="mx3-st"><div class="k140"><div class="sk"><i style="width:70%"></i><i></i><i style="width:85%"></i></div><div class="ct"><b>Reclaiming memory</b><br>Once the queue works, the hard part begins.</div></div></div><small>Content fades in over the skeleton, same size, no jump.</small></div>
+    <div class="mx3-t"><span class="tag">M119 · undo toast</span><div class="mx3-st"><div class="mx6-c k119">Image deleted<u>Undo</u><i></i></div></div><small>A thin bar shows the time left to undo; touching it pauses.</small></div>
+
+    <div class="mx6-h">On the pages<span>new moments found walking the site</span></div>
+    <div class="mx3-t"><span class="tag">M112 · covers on hover</span><div class="mx3-st"><div class="k112"><b></b><i></i><i></i><i></i><i></i><i></i></div></div><small>Each cover plays its own idea: the queue head moves along, EXPLAIN bars grow.</small></div>
+    <div class="mx3-t"><span class="tag">M113 · contents follows you</span><div class="mx3-st"><div class="k113"><div class="rl"></div><div class="mk"></div><span style="top:6px">The LRU in one paragraph</span><span style="top:30px">The textbook shape</span><span style="top:54px">Tagged pointers</span><span style="top:78px">Benchmarks</span></div></div><small>The marker slides to the section you're in.</small></div>
+    <div class="mx3-t"><span class="tag">M114 · Home stats</span><div class="mx3-st"><div class="mx6-c k114"><svg width="40" height="40" viewBox="0 0 34 34" fill="none" stroke-width="3"><circle cx="17" cy="17" r="14" stroke="var(--line2)"/><circle class="r" cx="17" cy="17" r="14"/></svg><div><b>12 of 26</b><small>YOU'VE READ</small></div></div></div><small>The ring fills and numbers count up, once per visit.</small></div>
+    <div class="mx3-t"><span class="tag">M115 · "break." glitch</span><div class="mx3-st"><div class="mx6-c k115">how they <em>break.</em></div></div><small>Once on load: a short split and offset, then still.</small></div>
+    <div class="mx3-t"><span class="tag">M116 · heatmap fills in</span><div class="mx3-st"><div class="mx6-c k116"><i style="animation-delay:0s"></i><i style="--c:var(--acc);animation-delay:.05s"></i><i style="animation-delay:.1s"></i><i style="--c:var(--grn);animation-delay:.15s"></i><i style="--c:var(--acc);animation-delay:.2s"></i><i style="animation-delay:.25s"></i><i style="--c:var(--bad);animation-delay:.3s"></i><i style="--c:var(--acc);animation-delay:.35s"></i><i style="animation-delay:.4s"></i><i style="--c:var(--grn);animation-delay:.45s"></i><i style="--c:var(--acc);animation-delay:.5s"></i><i style="--c:var(--fnc);animation-delay:.55s"></i><i style="--c:var(--acc);animation-delay:.6s"></i></div></div><small>Weeks appear left to right on first view.</small></div>
+    <div class="mx3-t"><span class="tag">M117 · graph pulse</span><div class="mx3-st"><svg class="k117" viewBox="0 0 270 110"><g stroke="var(--line)"><path d="M135 55 60 25M135 55 215 30M135 55 200 92M135 55 70 90"/></g><circle cx="135" cy="55" r="9" fill="var(--acc)"/><circle cx="60" cy="25" r="5" fill="var(--acc)"/><circle cx="215" cy="30" r="5" fill="var(--bad)"/><circle cx="200" cy="92" r="5" fill="var(--grn)"/><circle cx="70" cy="90" r="5" fill="var(--vio)"/></svg><i class="k117 d" style="offset-path:path('M135 55 L60 25');position:absolute;inset:auto"></i></div><small>Hovering a page lights its links and sends a dot to each neighbour.</small></div>
+    <div class="mx3-t"><span class="tag">M118 · ⌘K grows out</span><div class="mx3-st"><span class="k118f">Search or ask ⌘K</span><div class="k118"><i></i><i style="width:80%"></i><i style="width:60%"></i></div></div><small>The palette scales out of the field; rows stagger in 20 ms apart.</small></div>
+    <div class="mx3-t"><span class="tag">M120 · jobs icon</span><div class="mx3-st"><div class="mx6-c k120"><svg viewBox="0 0 40 40" fill="none" stroke-width="2.5"><circle cx="20" cy="20" r="16" stroke="var(--line2)"/><circle class="r" cx="20" cy="20" r="16" pathLength="100"/></svg><b>1</b></div></div><small>A ring fills while a job runs; the badge pops when it needs you.</small></div>
+    <div class="mx3-t"><span class="tag">M121 · assistant streams</span><div class="mx3-st"><div class="k121"><span>A freed node's address </span><span>can be reused, </span><span>so CAS sees the "same" pointer </span><span>and succeeds wrongly.</span></div></div><small>Phrases fade in, not single letters, so it reads calmly.</small></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1660,"height":1457}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

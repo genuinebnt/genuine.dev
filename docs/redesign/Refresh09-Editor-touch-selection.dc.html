@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Editor: asking about a selection, phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1856px;box-sizing:border-box">
+  <h1>9 · Editor on phone: asking about a selection (A-2)</h1>
+  <p class="mx-note">Today the selection bar is 455 px wide on a 390 px screen, so "Fix tone" is cut and "Make block" is off screen, and it sits where iOS draws its own Copy menu. Proposed: one "✦ Ask" chip just below the selection, clear of the iOS menu. It opens a sheet with 44 px rows, so every action fits and a thumb reaches them.</p>
+  <div class="mx-rw">
+    <div class="mx-lab old"><b>Today</b>
+      <div class="phone" style="height:700px"><div class="fx t-dark" style="height:100%;position:relative">
+        <div class="mx2-hdr"><span class="mx2-ib"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 3 5 8l5 5"/></svg></span><span class="t">Draft</span><span class="sp"></span><span style="font:500 11.5px var(--mono);color:var(--grn)">saved</span></div>
+        <div class="mx2-ed">
+          <h2>Writing a lock-free queue</h2>
+          <p>A <code style="font:500 .84em var(--code)">Mutex</code> is fine until a thread holding the lock gets descheduled.</p>
+          <p><span class="sel">On x86-64 only 48 bits of a pointer are used. The rest are free, which is really useful here.</span> That counter is the tag.</p>
+          <p>The queue itself is two atomics and a node type. Everything else is memory ordering.</p>
+        </div>
+        <div class="mx2-ios" style="left:60px;top:206px"><span>Copy</span><span>Look Up</span><span>Translate</span><span>›</span></div>
+        <div class="mx2-tipbar" style="left:-2px;top:252px;width:455px"><b class="v">✦ Ask</b><b>Rewrite</b><b>Shorten</b><b>Expand</b><b>Fix tone</b><b>Make block ▾</b></div>
+      </div></div>
+      <span>455 px bar on a 390 px screen, under the iOS menu, 28 px buttons.</span>
+    </div>
+    <div class="mx-lab"><b>Proposed · select</b>
+      <div class="phone" style="height:700px"><div class="fx t-dark" style="height:100%;position:relative">
+        <div class="mx2-hdr"><span class="mx2-ib"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 3 5 8l5 5"/></svg></span><span class="t">Draft</span><span class="sp"></span><span style="font:500 11.5px var(--mono);color:var(--grn)">saved</span></div>
+        <div class="mx2-ed">
+          <h2>Writing a lock-free queue</h2>
+          <p>A <code style="font:500 .84em var(--code)">Mutex</code> is fine until a thread holding the lock gets descheduled.</p>
+          <p><span class="sel">On x86-64 only 48 bits of a pointer are used. The rest are free, which is really useful here.</span> That counter is the tag.</p>
+          <p>The queue itself is two atomics and a node type. Everything else is memory ordering.</p>
+        </div>
+        <div class="mx2-ios" style="left:60px;top:206px"><span>Copy</span><span>Look Up</span><span>Translate</span><span>›</span></div>
+        <div class="mx2-ask" style="left:18px;top:418px">✦ Ask about this</div>
+      </div></div>
+      <span>One chip below the selection; iOS keeps its own menu above.</span>
+    </div>
+    <div class="mx-lab"><b>Proposed · sheet</b>
+      <div class="phone" style="height:700px"><div class="fx t-dark" style="height:100%;position:relative">
+        <div class="mx2-hdr"><span class="mx2-ib"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 3 5 8l5 5"/></svg></span><span class="t">Draft</span><span class="sp"></span></div>
+        <div class="mx2-ed"><h2>Writing a lock-free queue</h2><p><span class="sel">On x86-64 only 48 bits of a pointer are used. The rest are free, which is really useful here.</span></p></div>
+        <div class="mx2-scrim"></div>
+        <div class="mx2-sheet">
+          <div class="grab"></div>
+          <div class="ctx">Looking at<span class="chip">¶ 14 · 2 sentences ×</span></div>
+          <div class="mx2-in">Ask, or say what to change<span class="go">Ask</span></div>
+          <div class="mx2-row hd" style="margin-top:8px">Quick actions</div>
+          <div class="mx2-row"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12.5 12 3.5l1 1-9 9H3z"/></svg>Rewrite</div>
+          <div class="mx2-row"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h10M6 5 3 8l3 3"/></svg>Shorten<small>41 words</small></div>
+          <div class="mx2-row"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h10M10 5l3 3-3 3"/></svg>Expand</div>
+          <div class="mx2-row"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5"/><path d="M6 9.5c.6.6 1.2.9 2 .9s1.4-.3 2-.9"/></svg>Fix tone</div>
+          <div class="mx2-row"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M5 6.5h6M5 9.5h4"/></svg>Make a block<small>callout, table, steps</small></div>
+        </div>
+      </div></div>
+      <span>Context chip says what it sees; every row is 48 px; the keyboard opens only when you tap the box.</span>
+    </div>
+    <div class="mx-lab"><b>Proposed · the answer</b>
+      <div class="phone" style="height:700px"><div class="fx t-dark" style="height:100%;position:relative;display:flex;flex-direction:column">
+        <div class="mx2-hdr"><span class="mx2-ib"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 3 5 8l5 5"/></svg></span><span class="t">Draft</span><span class="sp"></span></div>
+        <div class="mx2-ed" style="flex:1">
+          <h2>Writing a lock-free queue</h2>
+          <div class="mx2-diff"><div class="h"><span>✦ Shorten · ¶ 14</span><span>41 → 33 words</span></div><div>On x86-64 only 48 bits of a pointer are used. <span class="ai-del">The rest are free, which is really useful here.</span><span class="ai-ins"> The 16 spare high bits can hold a counter, so a recycled address no longer looks identical.</span></div></div>
+          <p>The queue itself is two atomics and a node type. Everything else is memory ordering.</p>
+        </div>
+        <div class="mx2-bar"><span class="go">Accept</span><span>Reject</span><span class="more">⋯</span></div>
+      </div></div>
+      <span>The change shows in place as a diff; Accept and Reject sit in a 44 px bar at the thumb (M16, M49).</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1856,"height":1040}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

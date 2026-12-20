@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone footer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1196px;box-sizing:border-box">
+  <h1>8 · Footer on phone: one compact block instead of four link groups</h1>
+  <p class="mx-note">The dock and the menu already reach every area, so the phone footer keeps only what isn't elsewhere: the family sites, sign-in, status and build, and Top. No key hints on touch screens; section labels with normal letter spacing. Desktop keeps the four groups.</p>
+  <div class="mx-rw">
+    <div class="mx-lab old"><b>Today</b><img src="refresh-img/07-home-latest-footer.png" style="width:390px;border-radius:24px;border:1px solid #20242c"></div>
+    <div class="mx-lab"><b>Proposed</b>
+      <div class="phone" style="height:620px"><div class="fx t-dark" style="height:100%;position:relative">
+        <div class="ph-body" style="padding-top:18px">
+          <div class="mx-pc" style="--c:var(--bad)"><div class="m"><span class="tp" style="--c:var(--bad)">Security</span><span>11 min</span><span>Dec 17</span></div><h4>OAuth redirect bugs</h4><p>Three ways a redirect_uri check goes wrong, and the one rule that prevents all of them.</p><span class="bar" style="--w:0%"></span></div>
+          <div style="margin:18px -16px 0;padding:20px 16px 0;border-top:1px solid var(--line2);display:grid;gap:16px">
+            <div style="display:grid;gap:8px"><span style="font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)">The family</span>
+              <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="chip" style="height:36px">genuinebasil.dev</span><span class="chip" style="height:36px">anneal · Rust prep</span><span class="chip" style="height:36px">cairn</span><span class="chip" style="height:36px">All projects</span></div></div>
+            <div style="display:flex;align-items:center;gap:10px;font:500 12px var(--mono);color:var(--mut)"><span style="width:8px;height:8px;border-radius:50%;background:var(--grn)"></span>All systems normal<span style="flex:1"></span><span style="color:var(--dim)">build 855ccae</span></div>
+            <div style="display:flex;align-items:center;gap:10px;font:500 12px var(--mono);color:var(--dim)">© 2026 genuinebasil.dev<span style="flex:1"></span><span class="chip" style="height:36px">Sign in</span><span class="chip" style="height:36px">↑ Top</span></div>
+          </div>
+        </div>
+        <nav class="dock"><a style="--c:var(--acc)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 1.5h5.5L13 5v9.5H4zM9.5 1.5V5H13M6.2 8.2h4.6M6.2 10.8h4.6"/></svg></a><a style="--c:var(--vio)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2 1.5 5.2 8 8.4l6.5-3.2zM1.5 8.2 8 11.4l6.5-3.2M1.5 11.2 8 14.4l6.5-3.2"/></svg></a><a style="--c:var(--grn)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 4.2C6.6 3.2 4.8 2.8 2 2.8v9.6c2.8 0 4.6.4 6 1.4 1.4-1 3.2-1.4 6-1.4V2.8c-2.8 0-4.6.4-6 1.4zM8 4.2v9.6"/></svg></a><a style="--c:var(--fnc)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5.8 4.6 10 5.5M11 7.7 8.2 10.4M4.6 5.9 6.3 10M4 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg></a></nav>
+      </div></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1196,"height":1095}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
