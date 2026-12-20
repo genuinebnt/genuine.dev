@@ -18,6 +18,7 @@ pub mod redirects_pack;
 pub mod router_port;
 pub mod run_index;
 pub mod site_pack;
+pub mod tags_pack;
 pub mod threads;
 pub mod undo;
 

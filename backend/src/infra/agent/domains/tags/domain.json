@@ -1,0 +1,32 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "tags",
+  "version": 1,
+  "description": "Rename, merge or remove tags across the documents, when the owner allows it",
+  "tools": [
+    {
+      "name": "tags.merge",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "tags.remove",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}

@@ -2055,7 +2055,8 @@ async fn merging_tags_rewrites_every_document_and_keeps_the_old_spelling_as_an_a
     let changed = tags
         .rewrite(&["rustlang".to_owned()], Some("rust"))
         .await
-        .unwrap();
+        .unwrap()
+        .changed;
 
     assert_eq!(changed, 2);
     let after = repo

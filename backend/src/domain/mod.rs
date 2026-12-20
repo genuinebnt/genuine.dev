@@ -105,7 +105,10 @@ pub use series_template::{SERIES_TEMPLATES, SeriesTemplate, TemplatePart, templa
 pub use site_layout::{PostRails, SiteLayout};
 pub use slug::Slug;
 pub use social::{SocialCard, SocialLayout};
-pub use tag_cleanup::{TagUse, near_duplicate_groups, parse_tag, rewrite_tags};
+pub use tag_cleanup::{
+    AliasState, DocumentTags, TagRewrite, TagState, TagUse, near_duplicate_groups, parse_tag,
+    rewrite_tags,
+};
 pub use text_diff::{TextDiffResult, diff_paragraphs};
 pub use theme::{FAMILY_KEYS, SiteTheme};
 pub use topic::{Topic, TopicCover, TopicTone, validate_topics};

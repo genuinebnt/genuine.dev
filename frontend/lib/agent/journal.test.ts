@@ -78,4 +78,12 @@ describe("changesOf", () => {
       "Changed the redirect from /old to lead to /new",
     ]);
   });
+
+  it("describes a tag cleanup by how many posts it changed", () => {
+    const base = row("a", null, "", "");
+    const side = (count: number) => ({ tags: { documents: Array.from({ length: count }, (_, index) => ({ id: `d${index}`, tags: [] })), aliases: [] } });
+    const merged = { ...base, tool: "tags.merge", target_id: "rust", before: side(2), after: side(2) };
+    const removed = { ...base, id: "b", tool: "tags.remove", target_id: "old,stale", before: side(1), after: side(1) };
+    expect(changesOf([merged, removed]).map((change) => change.label)).toEqual(["Merged tags into “rust” on 2 posts", "Removed “old”, “stale” from 1 post"]);
+  });
 });

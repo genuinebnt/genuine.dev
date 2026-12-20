@@ -35,6 +35,7 @@ Nothing here runs in CI: it spends provider money. Record what was run in the PR
 - [x] Assistant page: ask it to add an idea; the Allow card is the press, the lane has it after Allow, and the What changed list's Undo removes it and Redo puts it back (2026-12-20)
 - [x] Assistant page: define a glossary term and set a redirect; each Allow card is the press, Undo takes it back and Redo puts it back (2026-12-20)
 - [x] AI tab: Check metadata opens one card (description, tags, alt text, search preview); a suggestion is accepted (2026-12-20)
+- [x] Assistant page: rename a tag; Allow card is the press, Undo restores every post and alias, Redo renames again (2026-12-20)
 - [x] Review: a misspelt directive name comes back with its fix, no model call (2026-12-20)
 - [x] Selection tooltip: Shorten (a word-level diff, then Tweak and Reject), Ask and Make block (both end in the block composer card)
 - [x] Slash menu: `/ai <sentence>` ends in the composer card

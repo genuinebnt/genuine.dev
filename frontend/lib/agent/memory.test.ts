@@ -38,6 +38,15 @@ describe("describeCall", () => {
     expect(describeCall({ id: "c6", tool: "redirects.set", args: { from: "/a", to: "/b" } })).toMatchObject({ allow: "Set the redirect", detail: "From: /a\nTo: /b" });
   });
 
+  it("words a tag merge and a tag removal for the Allow card", () => {
+    expect(describeCall({ id: "c7", tool: "tags.merge", args: { from: ["rustlang", "rust-lang"], into: "rust" } })).toMatchObject({
+      title: "Rename or merge tags",
+      allow: "Change the tags",
+      detail: "Tags: rustlang, rust-lang\nBecome: rust",
+    });
+    expect(describeCall({ id: "c8", tool: "tags.remove", args: { tags: ["old"] } })).toMatchObject({ allow: "Remove the tags", detail: "Tags: old" });
+  });
+
   it("falls back to the tool's name for any other call", () => {
     expect(describeCall({ id: "c2", tool: "docs.delete", args: {} })).toMatchObject({ detail: "docs.delete", allow: "Allow", refuse: "Refuse" });
   });

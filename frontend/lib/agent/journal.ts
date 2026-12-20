@@ -8,6 +8,8 @@ export type JournalSide = {
   idea?: IdeaFields | null;
   term?: { term: string; definition: string } | null;
   redirect?: { from: string; to: string } | null;
+  /** A tag cleanup: the tag lists of the posts it changed, and the alias rows it wrote. */
+  tags?: { documents: { id: string; tags: string[] }[]; aliases: { alias: string; tag: string | null }[] };
 };
 export type IdeaFields = { title: string; topic: string | null; target_date: string | null; note: string | null };
 
@@ -80,7 +82,15 @@ function redirectLabel(root: JournalEntry): string {
   return root.before.redirect ? `Changed the redirect from ${shorten(now.from)} to lead to ${shorten(now.to)}` : `Redirected ${shorten(now.from)} to ${shorten(now.to)}`;
 }
 
+function tagLabel(root: JournalEntry): string {
+  const posts = root.after.tags?.documents.length ?? 0;
+  const on = `${posts} ${posts === 1 ? "post" : "posts"}`;
+  if (root.tool === "tags.remove") return `Removed ${root.target_id.split(",").map((tag) => `“${shorten(tag)}”`).join(", ")} from ${on}`;
+  return `Merged tags into “${shorten(root.target_id)}” on ${on}`;
+}
+
 function labelFor(root: JournalEntry): string {
+  if (root.tool.startsWith("tags.")) return tagLabel(root);
   if (root.tool.startsWith("ideas.")) return ideaLabel(root);
   if (root.tool.startsWith("glossary.")) return termLabel(root);
   if (root.tool.startsWith("redirects.")) return redirectLabel(root);

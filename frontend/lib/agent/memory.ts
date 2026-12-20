@@ -118,6 +118,19 @@ export function describeCall(call: ToolCall): CallDescription {
       refuse: "Leave it",
     };
   }
+  if (call.tool === "tags.merge" || call.tool === "tags.remove") {
+    const args = (call.args ?? {}) as { from?: unknown; into?: unknown; tags?: unknown };
+    const names = (value: unknown) => (Array.isArray(value) ? value.filter((tag): tag is string => typeof tag === "string").join(", ") : "");
+    const merging = call.tool === "tags.merge";
+    const into = typeof args.into === "string" ? args.into.trim() : "";
+    const detail = merging ? `Tags: ${names(args.from)}\nBecome: ${into}` : `Tags: ${names(args.tags)}`;
+    return {
+      title: merging ? "Rename or merge tags" : "Remove tags",
+      detail: detail.replace(/(Tags|Become): $/gm, "").trim() || undefined,
+      allow: merging ? "Change the tags" : "Remove the tags",
+      refuse: "Leave it",
+    };
+  }
   return { title: "needs your yes", detail: call.tool, allow: "Allow", refuse: "Refuse" };
 }
 

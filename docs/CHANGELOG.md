@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Assistant: rename, merge and remove tags, with an exact Undo
+- Why: AGENT-PLAN §60 batch 2 (tags). A tag cleanup cannot be undone from the new tag names alone: it also writes alias rows (so old tag links keep working), moves aliases that pointed at an old spelling, and re-spells a document's other tags in lower case.
+- `PgTagRepository::rewrite` now returns what it changed with the exact tag data before and after (per document and per alias row); `restore(expect, set)` puts it back in one transaction, only if the data is still exactly `expect`. New owner route `POST /admin/tags/restore` (409 with the reason when something was edited since); `POST /admin/tags/apply` answers with the before and after too (the Settings page only reads `changed`). `/admin/tags/preview` is no longer written to the audit log (it changes nothing).
+- Tools `tags.merge` (rename is a merge of one tag) and `tags.remove` (pack `tags`, T1, Allow card is the press; checked first, so a tag nobody uses never reaches a card). Journaled; Undo and Redo put every document and alias back exactly; an edit since leaves everything as it is.
+- Allow card and "What changed" wording; two Postgres tests (merge with moved alias and re-spelt tags, undo, redo, a later edit blocks it; remove) and a live run on Gemini through the chat (audit names the run on apply and on both restores).
+- Not built: series tools, review links, moderation, a stored proposal inbox.
+
 ## 2026-12-20 — Directive repair: a misspelt name is mended, not re-asked
 - Why: AGENT-PLAN §34 W11 (deterministic repairs first, model repair second).
 - `render::catalogue`: `nearest_name` (at most two edits and under a third of the name; a tie is no answer), `corrected_line`, `repair_unknown_directives`. Only the name changes, never the body or arguments.

@@ -10,9 +10,11 @@ use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::domain::{TagUse, Topic, near_duplicate_groups, parse_tag, validate_topics};
+use crate::domain::{
+    TagRewrite, TagState, TagUse, Topic, near_duplicate_groups, parse_tag, validate_topics,
+};
 use crate::infra::cache::SharedContentRepo;
-use crate::infra::topics::{PgTagRepository, PgTopicRepository};
+use crate::infra::topics::{PgTagRepository, PgTopicRepository, Restored};
 
 pub async fn list(State(pool): State<PgPool>) -> Result<Json<Vec<Topic>>, ApiError> {
     Ok(Json(PgTopicRepository::new(pool).list().await?))
@@ -141,21 +143,49 @@ pub async fn preview(
     Ok(Json(TagPreview { documents }))
 }
 
-#[derive(Serialize)]
-pub struct TagApplied {
-    changed: usize,
-}
-
+/// What the cleanup changed, with the tag data before and after it so it can be taken back with [`restore`].
 pub async fn apply(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
     Json(input): Json<TagChangeIn>,
-) -> Result<Json<TagApplied>, ApiError> {
+) -> Result<Json<TagRewrite>, ApiError> {
     let change = TagChange::try_from(input)?;
-    let changed = PgTagRepository::new(pool)
+    let rewrite = PgTagRepository::new(pool)
         .rewrite(&change.from, change.into.as_deref())
         .await?;
     content_repo.invalidate_all().await;
-    Ok(Json(TagApplied { changed }))
+    Ok(Json(rewrite))
+}
+
+/// A cleanup taken back: the tag data must still be exactly `expect` (what the cleanup left), and becomes `set`.
+#[derive(Deserialize)]
+pub struct TagRestoreIn {
+    expect: TagState,
+    set: TagState,
+}
+
+#[derive(Serialize)]
+pub struct TagRestored {
+    restored: usize,
+}
+
+pub async fn restore(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
+    Json(input): Json<TagRestoreIn>,
+) -> Result<Json<TagRestored>, ApiError> {
+    match PgTagRepository::new(pool)
+        .restore(&input.expect, &input.set)
+        .await?
+    {
+        Restored::Done => {
+            content_repo.invalidate_all().await;
+            Ok(Json(TagRestored {
+                restored: input.set.documents.len(),
+            }))
+        }
+        Restored::Changed(reason) => Err(ApiError::Conflict(reason)),
+    }
 }
