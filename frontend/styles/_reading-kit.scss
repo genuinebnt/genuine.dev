@@ -165,8 +165,8 @@ a.ly-ps:hover { background: color-mix(in oklab, var(--acc) 5%, transparent); }
 // ── left rail (genuine.dev's Discover picker) ───────────────────────────────
 // Head (label + filter), a list that fades at both ends instead of a scrollbar, groups with counts,
 // cards: title + value, a 3px rule in the topic colour, a two-line why, then the topic pill and kind.
-.rail { display: flex; flex-direction: column; min-width: 0; min-height: 0; max-height: calc(100vh - var(--nav-h) - 40px); }
-.ly-lp.rail { display: flex; gap: 0; height: calc(100vh - var(--nav-h) - 40px); max-height: none; overflow: hidden; padding-right: 2px; }
+.rail { display: flex; flex-direction: column; min-width: 0; min-height: 0; max-height: calc(100dvh - var(--nav-h) - 40px); }
+.ly-lp.rail { display: flex; gap: 0; height: calc(100dvh - var(--nav-h) - 40px); max-height: none; overflow: hidden; padding-inline-end: 2px; }
 .rail-head { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 4px 0 10px; }
 .ly-lp.rail .rail-head { padding-top: 14px; }
 .rail-h { font: 500 9.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }

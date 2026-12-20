@@ -30,6 +30,8 @@ import { deriveTopic, topicColor } from "../../lib/topic";
 import { useRunAction } from "../../lib/useRunAction";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { AskPanel, type AskQuestion } from "./AskPanel";
+import { KeyHint } from "../KeyHint";
+import { useVisualViewport } from "../../lib/useVisualViewport";
 
 /** Long enough to skip the keystrokes of a word being typed, short enough to feel live. */
 const SERVER_DEBOUNCE_MS = 140;
@@ -193,14 +195,14 @@ function Preview({ item, insertable }: { item: PaletteItem | undefined; insertab
           ))}
         </div>
       )}
-      <div className="sp-prev-keys">
+      <div className="sp-prev-keys k-hint">
         {item.type === "tool" ? (
           <>
-            <kbd>↵</kbd> copy{insertable && <> · <kbd>⌘↵</kbd> insert into the post</>}
+            <KeyHint>↵</KeyHint> copy{insertable && <> · <KeyHint>⌘↵</KeyHint> insert into the post</>}
           </>
         ) : (
           <>
-            <kbd>↵</kbd> open{item.type === "doc" || item.type === "code" ? <> · <kbd>⌘↵</kbd> new tab</> : null}
+            <KeyHint>↵</KeyHint> open{item.type === "doc" || item.type === "code" ? <> · <KeyHint>⌘↵</KeyHint> new tab</> : null}
           </>
         )}
       </div>
@@ -290,20 +292,8 @@ export default function SearchPalette() {
     inputRef.current?.focus();
   }, [state.open, pathname]);
 
-  // A phone's keyboard shrinks the visual viewport but not `100dvh` (iOS), so the palette is sized by the
-  // visible height: its results scroll above the keyboard instead of hiding under it.
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!state.open || !viewport) return;
-    const root = document.documentElement.style;
-    const update = () => root.setProperty("--sp-vv-height", `${viewport.height}px`);
-    update();
-    viewport.addEventListener("resize", update);
-    return () => {
-      viewport.removeEventListener("resize", update);
-      root.removeProperty("--sp-vv-height");
-    };
-  }, [state.open]);
+  // The palette is sized by the visible height, so its results scroll above a phone's keyboard instead of hiding under it.
+  useVisualViewport(state.open);
 
   // Pages read are the palette's "Recent" before anything is typed, however the reader got there.
   useEffect(() => {
@@ -506,7 +496,7 @@ export default function SearchPalette() {
           />
           <span className="sp-ct">{countText}</span>
           <button type="button" className="sp-x" aria-label="Close search" onClick={close}>
-            <kbd>esc</kbd>
+            <KeyHint>esc</KeyHint>
             <CloseIcon />
           </button>
         </div>
@@ -633,25 +623,25 @@ export default function SearchPalette() {
         )}
         <div className="sp-hint">
           {!asking && (
-            <span>
-              <kbd>↑</kbd> <kbd>↓</kbd> move
-            </span>
+            <KeyHint as="span">
+              <KeyHint>↑</KeyHint> <KeyHint>↓</KeyHint> move
+            </KeyHint>
           )}
-          <span>
-            <kbd>↵</kbd> {asking ? "ask" : "open"}
-          </span>
-          <span>
-            <kbd>⇥</kbd> scope
-          </span>
+          <KeyHint as="span">
+            <KeyHint>↵</KeyHint> {asking ? "ask" : "open"}
+          </KeyHint>
+          <KeyHint as="span">
+            <KeyHint>⇥</KeyHint> scope
+          </KeyHint>
           {!asking && (
-            <span>
-              <kbd>&gt;</kbd> commands · <kbd>#</kbd> tag · <kbd>=</kbd> tools
-            </span>
+            <KeyHint as="span">
+              <KeyHint>&gt;</KeyHint> commands · <KeyHint>#</KeyHint> tag · <KeyHint>=</KeyHint> tools
+            </KeyHint>
           )}
           {signedIn && !asking && (
-            <span>
-              <kbd>?</kbd> ask
-            </span>
+            <KeyHint as="span">
+              <KeyHint>?</KeyHint> ask
+            </KeyHint>
           )}
           <span className="sp-ms">
             {query && !asking ? (ahead.ms < 1 ? "typed ahead in under 1 ms" : `typed ahead in ${Math.round(ahead.ms)} ms`) : ""}

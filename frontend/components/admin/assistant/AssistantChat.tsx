@@ -6,6 +6,7 @@ import { useAssistantThread } from "./AssistantProvider";
 import { describeCall } from "../../../lib/agent/memory";
 import ThreadList from "./ThreadList";
 import AnswerBody from "./AnswerBody";
+import { KeyHint } from "../../KeyHint";
 import Changes from "./Changes";
 import type { Turn } from "./useAssistant";
 
@@ -231,7 +232,7 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
             />
             <div className="tb">
               <span className="sp" />
-              <span>{busy ? "esc stops" : "⌘↵ send"}</span>
+              <KeyHint as="span">{busy ? "esc stops" : "⌘↵ send"}</KeyHint>
               {busy ? (
                 <button className="send stop" type="button" aria-label="Stop" onClick={stop}>
                   <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">

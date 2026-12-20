@@ -34,13 +34,14 @@ async function loadTopic(raw: string) {
   if (!topic) return null;
   const own = postsInTopic(posts, key);
   const picked = topics.find((record) => record.key === key)?.start_here ?? [];
+  const topicSeries = seriesInTopic(series, key);
   return {
     rail,
     topic,
     posts: own,
     tags: tagCounts(own),
-    path: startHere(own, picked),
-    series: seriesInTopic(series, key),
+    path: startHere(own, picked, topicSeries),
+    series: topicSeries,
     related: relatedTopics(rail, key),
     popular: popularIn(own, ranked.map((item) => item.slug)).slice(0, 5),
     facts: topicFacts(own),

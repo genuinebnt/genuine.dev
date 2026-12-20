@@ -30,6 +30,7 @@ import { Typeahead } from "@/components/ui/Typeahead";
 import { graphNodeSuggestions } from "@/lib/search/suggestSources";
 import GraphEmpty, { MIN_GRAPH_PAGES } from "./GraphEmpty";
 import { GraphCanvas, type GraphCanvasHandle, type GraphPaint } from "./GraphCanvas";
+import { KeyHint } from "../KeyHint";
 
 // Copy, panels and controls follow anneal's graph page (anneal.genuinebasil.dev/dsa/graph) as closely as the data allows.
 const MODES: { id: GraphMode; label: string; key: string }[] = [
@@ -61,7 +62,7 @@ function ModeSwitch({ mode, onPick }: { mode: GraphMode; onPick: (mode: GraphMod
       {MODES.map((m) => (
         <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} className={mode === m.id ? "on" : ""} onClick={() => onPick(m.id)}>
           {m.label}
-          <kbd>{m.key}</kbd>
+          <KeyHint>{m.key}</KeyHint>
         </button>
       ))}
     </div>
@@ -507,7 +508,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
                 <path d="M10.5 10.5 14 14" />
               </svg>
               <Typeahead ref={findRef} value={query} onChange={setQuery} items={nodeSuggestions} recentScope="graph" placeholder="Find a page on the graph…" aria-label="Find in the graph" />
-              <kbd>/</kbd>
+              <KeyHint>/</KeyHint>
             </label>
             <span className="gr-sp" />
             <div className="k-seg" role="radiogroup" aria-label="Colour by">
@@ -580,8 +581,8 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
               <canvas ref={minimapRef} />
             </div>
           </div>
-          <p className="gr-keys">
-            click a page to inspect · drag to pan or move · scroll to zoom · <kbd>/</kbd> find · <kbd>L</kbd> start · <kbd>S</kbd> looks like · <kbd>P</kbd> path · <kbd>Esc</kbd> clear
+          <p className="gr-keys k-hint">
+            click a page to inspect · drag to pan or move · scroll to zoom · <KeyHint>/</KeyHint> find · <KeyHint>L</KeyHint> start · <KeyHint>S</KeyHint> looks like · <KeyHint>P</KeyHint> path · <KeyHint>Esc</KeyHint> clear
           </p>
         </div>
 

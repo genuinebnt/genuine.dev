@@ -21,6 +21,7 @@
   -webkit-backdrop-filter: saturate(1.4) blur(10px);
   backdrop-filter: saturate(1.4) blur(10px);
   border-bottom: 1px solid var(--line2);
+  padding-top: var(--safe-top);
   view-transition-name: site-header;
   font-family: var(--sans); font-size: 14px; color: var(--fg);
   :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
@@ -45,8 +46,8 @@
 .hd-prog-tip {
   position: absolute; left: -3px; top: -2px; width: 6px; height: 6px; border-radius: 50%;
   background: var(--tipc, var(--acc)); box-shadow: 0 0 8px var(--tipc, var(--acc));
-  transform: translateX(calc(var(--sp, 0) * 100cqw));
-  transition: transform 0.16s var(--ease), background 0.3s, box-shadow 0.3s;
+  transform: translateX(calc(var(--sp, 0) * 100cqw)); opacity: var(--tip, 0);
+  transition: transform 0.16s var(--ease), opacity 0.2s, background 0.3s, box-shadow 0.3s;
   will-change: transform;
 }
 html.focus-mode .hd-prog { opacity: 0; }
@@ -117,7 +118,7 @@ html.focus-mode .hd-prog { opacity: 0; }
 .hdr-r { display: flex; align-items: center; gap: 8px; flex: none; }
 
 .hd-cta {
-  position: relative; overflow: hidden; height: 34px; display: inline-flex; align-items: center; gap: 8px;
+  position: relative; height: 34px; display: inline-flex; align-items: center; gap: 8px;
   padding: 0 14px; border-radius: 8px; background: var(--fg); color: var(--bg); font: 600 12px var(--mono);
   transition: transform 0.2s var(--ease), box-shadow 0.25s;
   &:hover { transform: translateY(-1px); box-shadow: 0 8px 22px -10px var(--fg); }
@@ -267,6 +268,13 @@ html.focus-mode .hd-prog { opacity: 0; }
   .hd-areas small, .hd-chips { display: none; }
   .hd-srch { max-width: 260px; }
 }
+// The admin header carries more than the public one (the wordmark and badge, three area tabs, the API chip, "New post"),
+// so below this width it sheds the extras and the search becomes an icon, rather than let the right-hand
+// controls run over the area tabs.
+@media (max-width: 1040px) and (min-width: calc(#{$phone-max} + 1px)) {
+  .hdr.admin .hdr-r :is(.hd-widget, .hd-vsep), .hdr.admin .hd-cta small, .hdr.admin .k-logo .hd-word { display: none; }
+  .hdr.admin .hd-srch { flex: none; width: 34px; padding: 0; margin: 0 0 0 auto; justify-content: center; span, kbd { display: none; } }
+}
 // Phone-only pieces (Mobile board): the page title beside the logo, the reading bar, the dock.
 .hd-title, .hd-rd, .dock { display: none; }
 
@@ -274,10 +282,11 @@ html.focus-mode .hd-prog { opacity: 0; }
 // mode; the areas move to the dock at the bottom. Tier two stays as a row of tabs where an
 // area has more than one (the board leaves it out, but Discover, Topics and the admin
 // sections are reached only from it). A reading page swaps tier one for the reading bar.
-@media (max-width: 760px) {
-  :root { --nav-h: 53px; --dock-h: 0px; }
-  :root:has(.hdr.phone-tabs) { --nav-h: 93px; }
-  :root:has(.dock) { --dock-h: 68px; }
+@media (max-width: $phone-max) {
+  :root { --nav-h: calc(53px + var(--safe-top)); --dock-h: 0px; }
+  :root:has(.hdr.phone-tabs) { --nav-h: calc(93px + var(--safe-top)); }
+  // 8px + the 44px icons + the 1px rule, then at least 14px below (more under a home indicator).
+  :root:has(.dock) { --dock-h: calc(53px + max(14px, env(safe-area-inset-bottom, 0px))); }
   body:has(.dock) { padding-bottom: var(--dock-h); }
 
   .hd-t1 { height: 52px; gap: 10px; padding: 0 14px; }

@@ -85,7 +85,7 @@
 .rv-main { min-width: 0; }
 .rv-badge { margin-bottom: 14px; }
 .rv-side {
-  position: sticky; top: 84px; display: grid; gap: 14px; max-height: calc(100vh - 100px);
+  position: sticky; top: 84px; display: grid; gap: 14px; max-height: calc(100dvh - 100px);
   overflow-y: auto; overscroll-behavior: contain;
 }
 .rv-quote {

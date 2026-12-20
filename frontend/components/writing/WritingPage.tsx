@@ -1,5 +1,6 @@
 "use client";
 
+import { KeyHint } from "../KeyHint";
 import { postSuggestions } from "../../lib/search/suggestSources";
 import { Typeahead } from "../ui/Typeahead";
 import Link from "next/link";
@@ -147,7 +148,7 @@ export default function WritingPage({
       <ActivityHeatmap posts={posts} />
 
       <div className="ly-lay">
-        <WritingRail posts={posts} topics={topics} series={series} query={query} history={history} lookup={lookup} />
+        <WritingRail posts={posts} shown={selected.length} topics={topics} series={series} query={query} history={history} lookup={lookup} />
 
         <div className="ly-cp">
           <FilterBar query={query} lookup={lookup} go={go} />
@@ -252,6 +253,7 @@ function share(done: number, total: number): string {
 
 function WritingRail({
   posts,
+  shown,
   topics,
   series,
   query,
@@ -259,6 +261,8 @@ function WritingRail({
   lookup,
 }: {
   posts: PostItem[];
+  /** How many posts the filters leave, so typing in the field answers beside it. */
+  shown: number;
   topics: Topic[];
   series: SeriesRecord[];
   query: WritingQuery;
@@ -300,6 +304,9 @@ function WritingRail({
           aria-label="Filter posts"
           data-page-filter
         />
+        <div className="cap" role="status">
+          {shown} {shown === 1 ? "post" : "posts"}
+        </div>
       </div>
       <div className="rail-list">
         <div className="rail-g">
@@ -457,7 +464,7 @@ function FilterBar({
         {VIEW_LABELS.map(([view, label, key]) => (
           <button key={view} type="button" className={query.view === view ? "on" : ""} aria-pressed={query.view === view} onClick={() => go({ view })}>
             {label}
-            <kbd>{key}</kbd>
+            <KeyHint>{key}</KeyHint>
           </button>
         ))}
       </div>

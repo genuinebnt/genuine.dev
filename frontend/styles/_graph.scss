@@ -147,7 +147,7 @@
 .gr-ctl button.on { color: var(--fg); background: var(--raise); }
 .gr-opt-row { display: grid; gap: 6px; }
 .gr-fromto { display: grid; gap: 6px; }
-.gr-wrap:fullscreen { height: 100vh; border-radius: 0; border: 0; }
+.gr-wrap:fullscreen { height: 100dvh; border-radius: 0; border: 0; }
 
 .ly-pbar, .ly-scrim, .gr-grab { display: none; }
 

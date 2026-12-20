@@ -14,6 +14,7 @@ import { lookOf, topicStyle, type TopicLooks } from "./topics";
 import { Select } from "@/components/ui/Select";
 import { Typeahead } from "@/components/ui/Typeahead";
 import { postSuggestions } from "@/lib/search/suggestSources";
+import { KeyHint } from "../KeyHint";
 
 /** How many posts the section shows before "Show all". */
 const SHOWN = 9;
@@ -95,7 +96,7 @@ export function LatestPosts({
             placeholder="Filter by title, tag or code…"
             aria-label="Filter posts"
           />
-          <kbd>/</kbd>
+          <KeyHint>/</KeyHint>
         </label>
         <div className="k-chips">
           <button className={topic === null ? "k-chip on" : "k-chip"} style={topicStyle("var(--fg)")} type="button" onClick={() => setTopic(null)}>

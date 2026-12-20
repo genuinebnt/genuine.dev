@@ -110,7 +110,7 @@
 @keyframes sp-rise { from { opacity: 0; translate: -50% 8px; } }
 
 @media (max-width: 720px) {
-  .sp-pal { top: 12px; width: calc(100vw - 24px); max-height: calc(var(--sp-vv-height, 100dvh) - 24px); }
+  .sp-pal { top: 12px; width: calc(100vw - 24px); max-height: calc(var(--vv-height, 100dvh) - 24px); }
   .sp-x { min-width: 44px; height: 44px; margin-inline-end: -12px; kbd { display: none; } svg { display: block; } }
   .sp-main { grid-template-columns: minmax(0, 1fr); > ul { max-height: none; } }
   .sp-prev { display: none; }

@@ -32,6 +32,7 @@ export function ReaderBar({
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const percent = Math.round(progress);
+  const status = `${percent}% read${minutes ? `, ${minutesLeft(minutes, progress)} min left` : ""}`;
 
   const back = () => {
     if (cameFromThisSite() && window.history.length > 1) router.back();
@@ -55,7 +56,7 @@ export function ReaderBar({
       <button className="hd-ib" type="button" onClick={back} aria-label="Back">
         ←
       </button>
-      <button className="hd-rd-at" type="button" onClick={() => window.dispatchEvent(new Event(OPEN_CONTENTS_EVENT))}>
+      <button className="hd-rd-at" type="button" aria-label={`Contents, ${status}`} aria-haspopup="dialog" onClick={() => window.dispatchEvent(new Event(OPEN_CONTENTS_EVENT))}>
         <span className="cap">
           {copied ? "Link copied" : `${percent}%${minutes ? ` · ${minutesLeft(minutes, progress)} min left` : ""}`}
         </span>

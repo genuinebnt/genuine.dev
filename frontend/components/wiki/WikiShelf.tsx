@@ -22,6 +22,7 @@ import {
   type ShelfView,
   type ShelvedPage,
 } from "../../lib/wiki";
+import { KeyHint } from "../KeyHint";
 
 /** Each view's label on the page's segmented control and on its header tab. */
 const VIEWS: { view: ShelfView; label: string; tab: string }[] = [
@@ -90,7 +91,7 @@ export default function WikiShelf({
             aria-label="Find a page in any book"
             data-page-filter
           />
-          <kbd>/</kbd>
+          <KeyHint>/</KeyHint>
         </label>
         <div className="k-seg" role="group" aria-label="List by">
           {VIEWS.map(({ view: v, label }) => (
@@ -102,7 +103,14 @@ export default function WikiShelf({
       </div>
 
       {shown.length === 0 ? (
-        <p className="wiki-none">{books.length === 0 ? "No books on the shelf yet." : `Nothing matches “${query.trim()}”.`}</p>
+        <div className="wiki-none">
+          <p>{books.length === 0 ? "No books on the shelf yet." : `Nothing matches “${query.trim()}”.`}</p>
+          {books.length > 0 && (
+            <button type="button" className="k-btn xs" onClick={() => setQuery("")}>
+              Clear search
+            </button>
+          )}
+        </div>
       ) : view === "books" ? (
         <div className="k-g3 k-stag">
           {shown.map((book, i) => (
@@ -150,7 +158,7 @@ function BookCard({
         {book.pages.map((page) => (
           <li key={page.slug}>
             <Link className={read.has(page.slug) ? "read" : undefined} href={wikiPagePath(book.slug, page.slug)}>
-              {page.title}
+              {page.slug === book.slug ? "Overview" : page.title}
             </Link>
           </li>
         ))}

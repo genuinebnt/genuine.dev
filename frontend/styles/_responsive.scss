@@ -3,7 +3,7 @@
 
 // ── mobile: single column; panels stack and scroll naturally ─────────────────
 
-@media (max-width: 760px) {
+@media (max-width: $phone-max) {
   :root { --gutter: 24px; }
 
   h1 { font-size: 24px; }

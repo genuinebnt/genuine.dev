@@ -168,7 +168,7 @@
   .dsc-lay { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); }
   .dsc-lay > .ly-rp { display: none; }
 }
-@media (max-width: 760px) {
+@media (max-width: $phone-max) {
   .dsc .dsc-wide-only { display: none; }
   .dsc .dsc-phone-only { display: inline; }
   .dsc .ly-tiles, .dsc-bar .dsc-spacer, .dsc-bar .dsc-vr, .dsc-bar .k-lab, .dsc-bar .k-seg.mono, .dsc-bar .k-chip { display: none; }

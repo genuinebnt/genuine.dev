@@ -15,13 +15,13 @@ export function MostReadMonth({ popular }: { popular: PopularPost[] }) {
           all writing →
         </Link>
       </div>
-      <div className="k-g3 stag">
-        {popular.map((item) => (
+      <div className="k-g3 k-stag">
+        {popular.map((item, index) => (
           <Link
             key={item.slug}
-            className="ly-it lift"
+            className="ly-it k-lift"
             href={item.href}
-            style={{ "--c": topicColor(item.topic ?? undefined), "--w": `${Math.round(item.share * 100)}%` } as CSSProperties}
+            style={{ "--i": index, "--c": topicColor(item.topic ?? undefined), "--w": `${Math.round(item.share * 100)}%` } as CSSProperties}
           >
             <div className="ly-itt">
               <h5>{item.title}</h5>
