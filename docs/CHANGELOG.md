@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Refresh lane F, part 1: Library suggestion card (board 23) and Library on phone (board 13)
+- Suggestion card (M141): the violet band, the second box and the "refresh" pill are gone. One card: "✦ Suggestion · GAP", "1 of 3", a 32px ↻ `IconButton` ("Show another suggestion"), the text fades out and in at the same height, "Start a draft" (green) and "Not now". ↻ walks through the cached suggestions without a new billed call; "Not now" drops one for the session; at the end the card says "That's all for now". `LibraryBrief` became `LibrarySuggestion`.
+- Library at 900px and narrower (M52): a chip row (All, Drafts, Scheduled, then the collections with counts), a "This week" card (published since Monday with their reads, drafts in progress) and one list of rows (title, figure, status label and detail). The 60%-tall Collections rail (a scroll trap), the heading and the four tiles are not drawn there. Series and Wiki keep their own views under the same chips. Search, sort, saved views and bulk actions stay on the desktop layout; board 13 draws none of them on a phone.
+- `weekSummary`, `phoneRowFacts`, `compactCount` in `lib/library.ts` with tests; `useMediaQuery`/`usePhone` in `lib/phone.ts`.
+- Diff checkers: specs for M141, M52 (This week card) and M52b (a row) in `parity/refresh/specs.mjs`; `boardStage` lets a spec name a board part that has no tagged tile (boards 13 and 23); the tile checker compares `oklch()` colours as the pixels they paint, so a board written in oklch no longer differs from an app that resolves the token to rgb.
 ## 2026-12-20 — Refresh lane 0: shared foundations (status label, rank, empty state, icon button, assistant mark, focus ring, motion tokens)
 - Status label `StatusLabel` / `.k-status` (M111): READ, IN PROGRESS · n%, NEW, COMPLETE, DRAFT, SCHEDULED, LIVE, RUNNING, NEEDS YOU and more in one style (mono 800 11px, state colour); `postStatus` chooses the post label from the reader's percent. Lanes replace the old "✓ read" pill and the per-screen series words with it.
 - Rank numbers `RankNumber` / `.k-rank` (M259, M260): 32px, or 36px for a list's first item, in the topic colour.

@@ -176,6 +176,11 @@ export function formatCount(n: number): string {
   return n.toLocaleString("en-US");
 }
 
+/** "1.9k": the phone's narrow columns, which the board writes compactly from 1,000. */
+export function compactCount(n: number): string {
+  return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n);
+}
+
 const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 const DAY_MONTH = new Intl.DateTimeFormat("en-GB", { month: "short", day: "numeric" });
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -295,4 +300,62 @@ export function todayTasks(rows: AdminItem[], now: Date): TodayTask[] {
     tasks.push({ tone: "grn", title: `Finish “${stale[0].title}”`, detail: "your oldest draft", action: { label: "Open", href: `/admin/edit/${stale[0].slug}` } });
   }
   return tasks;
+}
+
+const WEEK_DAY_MS = 7 * DAY_MS;
+
+/** Monday 00:00 of the week `now` falls in, in the browser's time zone. */
+function startOfWeek(now: Date): Date {
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  return monday;
+}
+
+export type WeekSummary = {
+  /** "Dec 14–20": the Monday to Sunday the card talks about. */
+  range: string;
+  published: { count: number; reads: number };
+  drafts: { count: number; latestTitle: string | null };
+};
+
+/** The phone Library's "This week" card: what went out since Monday and what is still being written. */
+export function weekSummary(rows: LibraryRow[], now: Date): WeekSummary {
+  const monday = startOfWeek(now);
+  const sunday = new Date(monday.getTime() + WEEK_DAY_MS - DAY_MS);
+  const sameMonth = monday.getMonth() === sunday.getMonth();
+  const range = `${monthDay(monday)}–${sameMonth ? sunday.getDate() : monthDay(sunday)}`;
+  const publishedThisWeek = rows.filter(
+    (row) => row.status === "published" && row.published_at !== null && Date.parse(row.published_at) >= monday.getTime(),
+  );
+  const drafts = rows.filter((row) => row.status === "draft").sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  return {
+    range,
+    published: { count: publishedThisWeek.length, reads: publishedThisWeek.reduce((sum, row) => sum + row.views, 0) },
+    drafts: { count: drafts.length, latestTitle: drafts[0]?.title ?? null },
+  };
+}
+
+const WEEKDAY_SHORT = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+
+/** One phone row's right-hand figure and its grey line under the title, by what the document is. */
+export function phoneRowFacts(row: LibraryRow, bookTitles: Map<string, string>, now: Date): { label: string; color: string; figure: string; detail: string } {
+  const topic = topicOf(row);
+  if (row.kind === "wiki") {
+    const book = docWiki(row.metadata)?.book;
+    return { label: "wiki", color: "var(--fnc)", figure: "wiki", detail: book && book !== row.slug ? `in ${bookTitles.get(book) ?? book}` : "book page" };
+  }
+  if (row.status === "draft") {
+    return { label: "draft", color: "var(--warn)", figure: relativeTime(row.updated_at, now).replace(" ago", ""), detail: `${row.reading_min} min read${topic ? ` · ${topic}` : ""}` };
+  }
+  if (row.status === "scheduled" && row.scheduled_at) {
+    const at = new Date(row.scheduled_at);
+    const time = `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+    return { label: "scheduled", color: "var(--vio)", figure: WEEKDAY_SHORT.format(at), detail: topic ? `${time} · ${topic}` : time };
+  }
+  return {
+    label: "live",
+    color: "var(--grn)",
+    figure: compactCount(row.views),
+    detail: row.readToEnd === null ? `${row.reading_min} min read${topic ? ` · ${topic}` : ""}` : `${row.readToEnd}% read to end`,
+  };
 }

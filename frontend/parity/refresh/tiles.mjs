@@ -24,6 +24,12 @@ const boardsDir = resolve(here, "../../../docs/redesign");
 const DEFAULT_MAX_PIXEL_RATIO = 0.01;
 
 async function boardRoot(page, spec) {
+  // Boards that draw a part outside a tagged `.mx3-t` tile (13 and 23) name it directly.
+  if (spec.boardStage) {
+    const direct = page.locator(spec.boardStage).filter({ visible: true }).first();
+    if ((await direct.count()) === 0) throw new Error(`${spec.id}: nothing matches ${spec.boardStage} on ${spec.board}`);
+    return direct;
+  }
   // The board runtime keeps a hidden copy of the template, so only a visible tile counts.
   const stage = page.locator(".mx3-t", { has: page.locator(".tag", { hasText: new RegExp(`\\b${spec.id}\\b`) }) }).filter({ visible: true }).first().locator(".mx3-st");
   if ((await stage.count()) === 0) throw new Error(`${spec.id}: no tile with that tag on ${spec.board}`);

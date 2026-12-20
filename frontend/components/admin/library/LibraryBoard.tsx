@@ -48,7 +48,12 @@ import LibraryRail from "./LibraryRail";
 import LibraryTable from "./LibraryTable";
 import LibraryKanban from "./LibraryKanban";
 import LibraryAside from "./LibraryAside";
-import LibraryBrief from "./LibraryBrief";
+import LibrarySuggestion from "./LibrarySuggestion";
+import { LibraryChips, PhoneRows, WeekCard } from "./LibraryPhone";
+import { useMediaQuery } from "../../../lib/phone";
+
+/** Where the page stacks its columns (the reading kit's 900 px): the Collections rail would otherwise be a 60%-tall box that traps scrolling. */
+const STACKED_QUERY = "(max-width: 900px)";
 import LibraryFirstRun from "./LibraryFirstRun";
 import WikiChapters from "./WikiChapters";
 import SeriesCollection from "./SeriesCollection";
@@ -77,6 +82,7 @@ const LIFECYCLE_VERB: Record<DocStatus, string> = { draft: "Moved to draft:", sc
 export default function LibraryBoard({ collection }: { collection: Collection }) {
   const confirm = useConfirm();
   const router = useRouter();
+  const phone = useMediaQuery(STACKED_QUERY);
   const [items, setItems] = useState<AdminItem[] | null>(null);
   const [views, setViews] = useState<DocumentViews | null>(null);
   const [series, setSeries] = useState<SeriesRecord[]>([]);
@@ -219,6 +225,40 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const last = Math.min(visible.length, first + PAGE_SIZE - 1);
   const def = COLLECTIONS[collection];
 
+  if (phone) {
+    return (
+      <div className="ly-page lb-phone">
+        <LibraryChips items={items} collection={collection} status={status} onStatus={setStatus} />
+        <WeekCard rows={rows} now={now} />
+        <LibrarySuggestion />
+        {error && <p className="lb-err" role="alert">{error}</p>}
+        {collection === "wiki" ? (
+          <WikiChapters rows={visible} onError={setError} onSaved={load} />
+        ) : collection === "series" ? (
+          <SeriesCollection
+            series={series}
+            posts={inCollection(rows, "posts")}
+            shown={(group) => seriesMatches(group.series.name, group.parts, status, query)}
+            onError={setError}
+            onSaved={load}
+          />
+        ) : (
+          <>
+            <PhoneRows rows={pageRows} bookTitles={bookTitles} now={now} />
+            <Pager
+              first={first}
+              last={last}
+              total={visible.length}
+              page={clampPage(page, visible.length, PAGE_SIZE)}
+              pages={Math.max(1, Math.ceil(visible.length / PAGE_SIZE))}
+              onPage={setPage}
+            />
+          </>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="ly-page">
       <div className="ly-head">
@@ -277,7 +317,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
         <LibraryRail rows={rows} series={series} collection={collection} now={now} />
 
         <div className="ly-cp">
-          <LibraryBrief />
+          <LibrarySuggestion />
           <div className="k-kbar" style={{ padding: "8px 10px" }}>
             <label className="k-srch" style={{ minWidth: 200 }}>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
