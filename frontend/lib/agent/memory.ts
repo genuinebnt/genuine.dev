@@ -95,6 +95,29 @@ export function describeCall(call: ToolCall): CallDescription {
       refuse: "Leave it",
     };
   }
+  if (call.tool === "glossary.add" || call.tool === "glossary.update") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");
+    const adding = call.tool === "glossary.add";
+    const parts = [text("term") && `Term: ${text("term")}`, text("new_term") && `New name: ${text("new_term")}`, text("definition") && `Definition: ${text("definition")}`].filter(Boolean);
+    return {
+      title: adding ? "Define a term" : "Change a term",
+      detail: parts.join("\n") || undefined,
+      allow: adding ? "Add the term" : "Change the term",
+      refuse: "Leave it",
+    };
+  }
+  if (call.tool === "redirects.set") {
+    const args = (call.args ?? {}) as { from?: unknown; to?: unknown };
+    const from = typeof args.from === "string" ? args.from.trim() : "";
+    const to = typeof args.to === "string" ? args.to.trim() : "";
+    return {
+      title: "Redirect an old address",
+      detail: from || to ? `From: ${from}\nTo: ${to}` : undefined,
+      allow: "Set the redirect",
+      refuse: "Leave it",
+    };
+  }
   return { title: "needs your yes", detail: call.tool, allow: "Allow", refuse: "Refuse" };
 }
 

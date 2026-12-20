@@ -1,0 +1,32 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "glossary",
+  "version": 1,
+  "description": "Define and change glossary terms, when the owner allows it",
+  "tools": [
+    {
+      "name": "glossary.add",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "glossary.update",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}

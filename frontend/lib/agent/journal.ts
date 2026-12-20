@@ -3,7 +3,12 @@ import { getToken } from "../auth/session";
 import { AgentRefused } from "./client";
 
 /** What one side of a change holds: the words of a passage, or an idea's fields (`null` when the idea did not exist). */
-export type JournalSide = { text?: string; idea?: IdeaFields | null };
+export type JournalSide = {
+  text?: string;
+  idea?: IdeaFields | null;
+  term?: { term: string; definition: string } | null;
+  redirect?: { from: string; to: string } | null;
+};
 export type IdeaFields = { title: string; topic: string | null; target_date: string | null; note: string | null };
 
 /** One row of the action journal (docs/AGENT-PLAN.md §56): a change the assistant made, or the undo or redo that followed. */
@@ -60,8 +65,25 @@ function ideaLabel(root: JournalEntry): string {
   return "Changed an idea";
 }
 
+function termLabel(root: JournalEntry): string {
+  const now = root.after.term;
+  const was = root.before.term;
+  if (!was && now) return `Defined “${shorten(now.term)}”`;
+  if (was && now && was.term !== now.term) return `Renamed “${shorten(was.term)}” to “${shorten(now.term)}”`;
+  if (was && now) return `Changed the definition of “${shorten(now.term)}”`;
+  return "Changed a glossary term";
+}
+
+function redirectLabel(root: JournalEntry): string {
+  const now = root.after.redirect;
+  if (!now) return "Changed a redirect";
+  return root.before.redirect ? `Changed the redirect from ${shorten(now.from)} to lead to ${shorten(now.to)}` : `Redirected ${shorten(now.from)} to ${shorten(now.to)}`;
+}
+
 function labelFor(root: JournalEntry): string {
   if (root.tool.startsWith("ideas.")) return ideaLabel(root);
+  if (root.tool.startsWith("glossary.")) return termLabel(root);
+  if (root.tool.startsWith("redirects.")) return redirectLabel(root);
   const was = root.before.text ?? "";
   const now = root.after.text ?? "";
   if (!now.trim()) return `Removed “${shorten(was)}”`;
@@ -87,7 +109,7 @@ export function changesOf(entries: JournalEntry[]): Change[] {
     changes.push({
       head: head.id,
       inEffect: length % 2 === 1,
-      canUndo: root.tool.startsWith("ideas.") || Boolean((root.after.text ?? "").trim()),
+      canUndo: !root.tool.startsWith("docs.") || Boolean((root.after.text ?? "").trim()),
       label: labelFor(root),
       slug: root.target_id,
       at: root.created_at,

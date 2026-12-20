@@ -1,0 +1,20 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "redirects",
+  "version": 1,
+  "description": "Set redirects from old site paths to new ones, when the owner allows it",
+  "tools": [
+    {
+      "name": "redirects.set",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}
