@@ -2509,8 +2509,8 @@ Asked on 2026-12-19 (owner, planning thread "Plan missing AI features"): add too
 
 Checklist (tick only after a live run, plan §0):
 
-- [ ] P1 `grammar.check` in the `site` pack (or a `writing` pack), with a test on the grammar corpus — partial, not ticked (2026-12-21: `POST /admin/grammar-check` is classified as a T0 read the assistant can reach through `admin.read` (`infra/agent/admin_ops.rs`) and the grammar pack has `add_word`, `remove_word` and `set_rule`; there is no `grammar.check` tool in a pack and no live run, which this section requires before ticking)
-- [ ] P2 `package.info`, `vuln.check`, `paper.lookup`, `browser.support`: hardened fetch, per-host allowlist, cache, size cap, timeout; eval cases for wrong or missing packages
+- [ ] P1 `grammar.check` in the `site` pack (or a `writing` pack), with a test on the grammar corpus — partial, not ticked (2026-12-21: `POST /admin/grammar-check` is classified as a T0 read the assistant can reach through `admin.read` (`infra/agent/admin_ops.rs`) and the grammar pack has `add_word`, `remove_word` and `set_rule`; `grammar.check` is now a T0 read tool in the grammar contract (2026-12-21, tested with a real database) but there is no live run, which this section requires before ticking)
+- [ ] (partial 2026-12-21, not ticked: no live run yet; `lookup.package` and `lookup.advisories` built as T0 reads at fixed hosts over the references' hardened client with a day's and an hour's cache, tests with a stand-in registry; `grammar.check` built as a T0 read in the grammar contract, tested against Postgres; NOT built: `paper.lookup`, `browser.support`, eval cases for wrong or missing packages) P2 `package.info`, `vuln.check`, `paper.lookup`, `browser.support`: hardened fetch, per-host allowlist, cache, size cap, timeout; eval cases for wrong or missing packages
 - [ ] P3 `docs.lookup`, `asm.view` (owner switch, scrubber before send)
 - [ ] P4 `rust.check`, `bench.run` through the runner with quotas; `search.queries` after the owner decides on Search Console
 - [ ] Library Tools page lists each with its source, tier and whether it is on

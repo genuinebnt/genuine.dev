@@ -364,7 +364,7 @@ pub(crate) fn valid_crate_name(name: &str) -> bool {
 }
 
 /// npm's rule: lowercase, optionally scoped, only URL-safe characters.
-fn valid_npm_name(name: &str) -> bool {
+pub(crate) fn valid_npm_name(name: &str) -> bool {
     let (scope, package) = match name.strip_prefix('@') {
         Some(rest) => match rest.split_once('/') {
             Some((scope, package)) => (Some(scope), package),

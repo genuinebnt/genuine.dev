@@ -1,0 +1,30 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "lookup",
+  "version": 1,
+  "description": "Check a package a post names against its registry and the advisory database",
+  "tools": [
+    {
+      "name": "lookup.package",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "lookup.advisories",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}
