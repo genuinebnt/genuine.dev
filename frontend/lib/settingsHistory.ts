@@ -28,6 +28,8 @@ export const SETTING_LABEL: Record<string, string> = {
   writing_defaults: "Writing defaults",
   search_settings: "Search",
   media_settings: "Media",
+  site_features: "Features and words",
+  site_words: "Features and words",
   site_notice: "Site notice",
   time_settings: "Time and dates",
 };
@@ -49,6 +51,8 @@ export const SETTING_PAGE: Record<string, string> = {
   writing_defaults: "writing",
   search_settings: "search",
   media_settings: "media",
+  site_features: "features",
+  site_words: "features",
   site_notice: "notice",
   time_settings: "time",
 };

@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Settings → Features and words: switches for guestbook, short notes, glossary, newsletter and code runner, and names for three sections (board 29 M297, M298; ADR-195)
+- New blobs `site_features` and `site_words` with public reads and owner writes, history, and a `features` reset section. A part that is off answers 404 on its write route and its page shows the 404 screen; the newsletter and run controls are hidden by `data-features-off` on `<html>`.
+- Words (Articles, TIL, Guestbook) are written once in Settings and read through `lib/words.ts` by the navigation labels, the page titles and headings, the Library collection label and the admin Guestbook tab.
+- Comments, Wiki and Ask keep their own switches elsewhere; the page links to them. Not yet: short notes still appear in search, feeds and the graph when off; emails and the graph legend keep the default words.
 ## 2026-12-21 — Header links, one progress bar, stat strip, search topic row (board 42, M448, M450, M451, M453, M457; owner "use suggested except the Library table")
 - Card-header links (`.ly-pnh a`) are 34 px ghost buttons with a chevron, quiet until hover; header buttons (reset, clear) are borderless 34 px buttons; 40 px on touch. They show only when something is behind them: "All 12" on the Topic page's Latest only above five posts, Library aside's Up next link only with something queued, Site health "Open" only with something to fix, Discussions "GitHub" only with threads; an empty Discussions card says what will appear. The "→" is gone from the words.
 - `.k-rdbar` is the one progress bar: 8 px track with an end knob that follows `SmoothFill`'s eased value (`--p`); Settings usage and reindex, Ready to publish, Library first run and Discover's "How these were found" all use it, and so does Discover's per-result distance bar. The duplicate 4 px `.k-rdbar` rule is deleted.

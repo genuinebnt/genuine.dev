@@ -9,6 +9,7 @@ import type { PublicNotice } from "./siteNotice";
 import { DEFAULT_ANALYTICS_RULES, type AnalyticsRules } from "./analyticsRules";
 import { DEFAULT_FEED_SETTINGS, type FeedSettings } from "./feedSettings";
 import { DEFAULT_TIME_SETTINGS, type TimeSettings } from "./dates";
+import { DEFAULT_SITE_FEATURES, DEFAULT_SITE_WORDS, type SiteFeatures, type SiteWords } from "./siteFeatures";
 
 /**
  * Fetches a public (unauthenticated) endpoint, falling back to `fallback` on any
@@ -88,4 +89,8 @@ export async function saveFeedSettings(settings: FeedSettings): Promise<void> {
 }
 
 /** Zone, date style, week start and clock. Server-read, so server and browser write every date the same way. */
+/** Which optional features are on, and the owner's names for the sections. Server-read, so a switched-off page is gone from the first byte. */
+export const fetchSiteFeatures = (): Promise<SiteFeatures> => publicGet("/api/site-features", DEFAULT_SITE_FEATURES);
+export const fetchSiteWords = (): Promise<SiteWords> => publicGet("/api/site-words", DEFAULT_SITE_WORDS);
+
 export const fetchTimeSettings = (): Promise<TimeSettings> => publicGet("/api/time-settings", DEFAULT_TIME_SETTINGS);

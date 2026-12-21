@@ -15,12 +15,14 @@ use time::OffsetDateTime;
 use crate::api::ApiError;
 use crate::api::analytics::IssueOut;
 use crate::api::auth::AuthUser;
+use crate::api::site_blob;
 use crate::app::ports::{
     AnalyticsRepository, ConfirmOutcome, Email, FollowOutcome, Mailer, SubscriberRepository,
 };
 use crate::domain::{DigestCadence, DigestSettings, post_path};
 use crate::infra::analytics_live::{LiveEvent, LiveHub};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
+use crate::infra::cache::SharedSiteSettingsRepo;
 use crate::infra::email_templates::{self, AlsoNew, RenderedEmail, Scheme};
 use crate::infra::mailer::{AppMailer, test_recipient};
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
@@ -76,11 +78,13 @@ fn screen_signup(
 }
 
 pub async fn subscribe(
+    State(settings): State<SharedSiteSettingsRepo>,
     State(pool): State<PgPool>,
     State(limiter): State<Arc<RateLimiter>>,
     headers: HeaderMap,
     Json(body): Json<SubscribeReq>,
 ) -> Result<Json<SubscribeOut>, ApiError> {
+    site_blob::require_feature(&settings, |features| features.newsletter).await?;
     let Some(email) = screen_signup(&limiter, &headers, &body.email, &body.website)? else {
         return Ok(Json(SubscribeOut::CheckEmail));
     };

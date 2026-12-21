@@ -4,13 +4,13 @@ import { GuestbookForm } from "./GuestbookForm";
 import EmptyState from "../ui/EmptyState";
 
 /** "Say hello" (Community board): a short form, then the notes the owner has read and approved. */
-export function GuestbookPage({ notes }: { notes: GuestbookNote[] }) {
+export function GuestbookPage({ notes, name }: { notes: GuestbookNote[]; name: string }) {
   return (
     <div className="ly-page">
       <div className="gb">
         <div className="k-eyebrow" style={{ "--c": "var(--acc)" } as CSSProperties}>
           <span className="dot" />
-          Guestbook
+          {name}
         </div>
         <h1>Say hello</h1>
         <p className="gb-lede">Leave a short note. I read each one before it appears here.</p>

@@ -78,6 +78,7 @@ use crate::domain::home_layout::HomeLayout;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::search_settings::SearchSettings;
+use crate::domain::site_features::{SiteFeatures, SiteWords};
 use crate::domain::site_health::SiteHealthSettings;
 use crate::domain::site_notice::SiteNotice;
 use crate::domain::time_settings::TimeSettings;
@@ -123,6 +124,8 @@ fn api_routes() -> Router<AppState> {
         .route("/site-notice", get(site_notice::current))
         .route("/feed-settings", get(site_blob::get::<FeedSettings>))
         .route("/time-settings", get(site_blob::get::<TimeSettings>))
+        .route("/site-features", get(site_blob::get::<SiteFeatures>))
+        .route("/site-words", get(site_blob::get::<SiteWords>))
         .route("/featured", get(featured::get))
         .route("/status", get(status::get))
         .route("/status/history", get(status::history))
@@ -387,6 +390,8 @@ fn api_routes() -> Router<AppState> {
             "/admin/media-settings",
             get(site_blob::get_for_owner::<MediaSettings>).put(site_blob::put::<MediaSettings>),
         )
+        .route("/admin/site-features", put(site_blob::put::<SiteFeatures>))
+        .route("/admin/site-words", put(site_blob::put::<SiteWords>))
         .route(
             "/admin/search-settings",
             get(site_blob::get_for_owner::<SearchSettings>).put(site_blob::put::<SearchSettings>),

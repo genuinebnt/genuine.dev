@@ -14,7 +14,9 @@ use serde::Deserialize;
 
 use crate::api::ApiError;
 use crate::api::content::readable_doc;
-use crate::infra::cache::SharedContentRepo;
+use crate::api::site_blob;
+use crate::domain::site_features::SiteFeatures;
+use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::runner::{RunnerClient, RunnerError};
 
@@ -34,12 +36,21 @@ pub struct RunIn {
 /// The reader names a block; the code that runs is the published source, never anything the
 /// client sends. A reader therefore can't use the sandbox for code the author didn't publish.
 pub async fn run_block(
+    State(settings): State<SharedSiteSettingsRepo>,
     State(runner): State<Option<RunnerClient>>,
     State(content_repo): State<SharedContentRepo>,
     State(limiter): State<Arc<RateLimiter>>,
     headers: HeaderMap,
     Json(body): Json<RunIn>,
 ) -> Result<Response, ApiError> {
+    if !site_blob::load::<SiteFeatures>(&settings)
+        .await?
+        .code_runner
+    {
+        return Err(ApiError::Unavailable(
+            "Running code is switched off on this site.".to_owned(),
+        ));
+    }
     let runner = runner.ok_or_else(|| {
         ApiError::Unavailable("Running code isn't set up on this site.".to_owned())
     })?;
