@@ -23,6 +23,8 @@ import { topicOf, upNext } from "../../../lib/library";
 import { listMissing, missingOfDoc } from "../../../lib/calendarChecks";
 import type { Move } from "../../../lib/calendarMoves";
 import { digestDays } from "../../../lib/calendarNewsletter";
+import { routineDays, type RoutineRun } from "../../../lib/calendarRoutines";
+import { adminWorkflowRuns } from "../../../lib/admin/workflows";
 import { planTheMonth, postsPerMonth } from "../../../lib/calendarPlan";
 import {
   dayKey,
@@ -105,6 +107,7 @@ export default function PublishingCalendar() {
   const [quick, setQuick] = useState<{ key: string; at: DOMRect } | null>(null);
   const [preview, setPreview] = useState<PreviewTarget | null>(null);
   const [digest, setDigest] = useState<DigestSettings | null>(null);
+  const [runs, setRuns] = useState<RoutineRun[]>([]);
   const [reach, setReach] = useState<Map<string, number> | null>(null);
   const previewTimer = useRef<number | undefined>(undefined);
   const { docOf, ensure } = useDocs(items);
@@ -133,7 +136,13 @@ export default function PublishingCalendar() {
   const drafts = useMemo(() => (items ?? []).filter((r) => r.status === "draft"), [items]);
   const suggestion = planTheMonth(drafts, weeks, slots, todayKey);
   const lastShown = dayKey(new Date(month.year, month.month + (view === "year" ? 12 : 2), 1));
+  const routines = useMemo(() => routineDays(runs), [runs]);
   const digestOn = digest?.enabled ? digestDays(digest.next_send, digest.cadence, lastShown) : new Map<string, string>();
+  const firstShown = dayKey(new Date(month.year, month.month, -7));
+  useEffect(() => {
+    // The ghost items are a bonus: a server without workflows, or with AI off, just shows none.
+    adminWorkflowRuns(parseDayKey(firstShown), parseDayKey(lastShown)).then(setRuns, () => setRuns([]));
+  }, [firstShown, lastShown]);
   const plan = suggestion && !dismissedPlans.includes(`${suggestion.slug}|${suggestion.dayKey}`) ? suggestion : null;
 
   /** Runs a change and tells the owner what happened; Undo puts the post back where it was. */
@@ -505,6 +514,7 @@ export default function PublishingCalendar() {
                 now={today}
                 externalDrag={(!!dragged && !dragged.scheduledAt) || draggedIdea !== null}
                 digest={digestOn}
+                routines={routines}
                 checks={missingFor}
                 onHover={showPreview}
                 onLeave={hidePreview}
@@ -521,6 +531,7 @@ export default function PublishingCalendar() {
                 weeks={shownWeeks}
                 dropHint={dropOn ? dropHint(dropOn) : null}
                 digest={digestOn}
+                routines={routines}
                 checks={missingFor}
                 onHover={showPreview}
                 onLeave={hidePreview}
@@ -574,6 +585,7 @@ export default function PublishingCalendar() {
                 slots={slots}
                 todayKey={todayKey}
                 digestAt={digestOn.get(selected) ?? null}
+                routines={routines.get(selected) ?? []}
                 busy={busy}
                 actions={dayActions}
                 onDragDraft={(slug) => setDragged({ slug, scheduledAt: null })}

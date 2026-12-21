@@ -1,0 +1,4 @@
+## Workflows runs calendar
+- The Calendar now shows when switched-on scheduled routines will run, as ghost items (a `⟳` chip in the month grid, a dashed block in the week view, a line in the agenda, a note on the selected day) so a quiet day is not mistaken for an empty one. Scheduled posts stay solid and untouched; the ghost items are read-only and link to Settings → Workflows.
+- New `GET /admin/agent/workflows/runs?from&to` lists the occurrences of every enabled schedule in a range (at most 62 per routine, at most 400 days per call) using the same cron + zone maths that fires the routine, so what the Calendar shows is what will run. Other triggers (events, idle, state, chained, inbound) have no clock time and never appear.
+- `frontend/lib/calendarRoutines.ts` groups occurrences by local day for the grid; unit-tested.

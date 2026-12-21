@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import type { CalendarDay, CalendarWeek, DayEvent } from "../../../../lib/publishingCalendar";
+import { routineLine, type RoutineRun } from "../../../../lib/calendarRoutines";
 import { topicColor } from "../../../../lib/topic";
 import { KIND_COLOR, KIND_LABEL, type Dragged } from "./constants";
 import { formatTime, weekOrder, weekdayName } from "../../../../lib/dates";
@@ -25,6 +26,7 @@ export default function MonthGrid({
   weeks,
   dropHint,
   digest,
+  routines,
   checks,
   onHover,
   onLeave,
@@ -46,6 +48,8 @@ export default function MonthGrid({
   dropHint: string | null;
   /** The days the newsletter digest goes out (M330), by day, with the send time. */
   digest: Map<string, string>;
+  /** What the assistant's routines will do, by day: ghost items, never posts. */
+  routines: Map<string, RoutineRun[]>;
   /** What a scheduled post still lacks before it goes out (M334). */
   checks: (slug: string) => unknown[];
   /** The pointer rests on a day's post (M333); `onLeave` when it goes. */
@@ -118,6 +122,7 @@ export default function MonthGrid({
               dropTarget={day.key === dropTarget}
               dropHint={day.key === dropTarget ? dropHint : null}
               digest={digest.get(day.key) ?? null}
+              routines={routines.get(day.key) ?? []}
               draggingSlug={draggingSlug}
               draggingIdea={draggingIdea}
               faded={topic !== null && !!day.events[0] && day.events[0].kind !== "slot" && day.events[0].topic !== topic}
@@ -143,6 +148,7 @@ function DayCell({
   dropTarget,
   dropHint,
   digest,
+  routines,
   draggingSlug,
   draggingIdea,
   faded,
@@ -160,6 +166,7 @@ function DayCell({
   dropTarget: boolean;
   dropHint: string | null;
   digest: string | null;
+  routines: RoutineRun[];
   draggingSlug: string | undefined;
   draggingIdea: string | null;
   faded: boolean;
@@ -237,6 +244,7 @@ function DayCell({
         </span>
       )}
       {digest && <span className="c-mail">✉ Digest {formatTime(digest, { local: true })}</span>}
+      {routines.length > 0 && <span className="c-run">⟳ {routineLine(routines, (at) => formatTime(at, { local: true }))}</span>}
       {missing > 0 && event?.kind === "scheduled" && <span className="c-chk">⚠ {missing} to fix</span>}
       <span className="c-dots" aria-hidden="true">
         {day.events
@@ -246,6 +254,7 @@ function DayCell({
             <i key={i} className={e.kind} />
           ))}
         {digest && <i className="mail" />}
+        {routines.length > 0 && <i className="routine" />}
       </span>
       {dropHint && <span className="c-drophint">{dropHint}</span>}
       {day.events.length > 1 && <span className="flag">+{day.events.length - 1} more</span>}

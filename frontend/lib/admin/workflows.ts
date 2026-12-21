@@ -176,6 +176,9 @@ export const adminSwitchWorkflow = async (name: string, on: boolean): Promise<Wo
   (await send(`/${encodeURIComponent(name)}/${on ? "enable" : "disable"}`, "POST")).json();
 export const adminRunWorkflow = async (name: string): Promise<WorkflowItem> =>
   (await send(`/${encodeURIComponent(name)}/run`, "POST")).json();
+/** When the switched-on schedules fire between two moments, for the Calendar's ghost items. */
+export const adminWorkflowRuns = async (from: Date, to: Date): Promise<{ name: string; at: string }[]> =>
+  (await authed(`${BASE}/runs?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`)).json();
 export const adminWorkflowSwitches = async (switches: WorkflowSwitches): Promise<WorkflowSwitches> =>
   (await send("/switches", "PUT", switches)).json();
 export const adminWorkflowVersions = async (name: string): Promise<WorkflowVersion[]> =>
