@@ -1871,3 +1871,338 @@ mod caching {
         assert!(s.domain.cache_stats("nobody", "notes.search").is_none());
     }
 }
+
+mod wasm_binding {
+    use super::*;
+    use std::sync::Mutex;
+
+    const MODULE: &str = "stand-in module bytes";
+
+    /// An engine that accepts any bytes unless told to refuse, and answers every run with `answer`.
+    struct FakeRuntime {
+        refuse: Option<String>,
+        answer: Vec<u8>,
+        prepared_with: Mutex<Vec<Vec<String>>>,
+    }
+
+    struct FakeProgram(Vec<u8>);
+
+    impl WasmProgram for FakeProgram {
+        fn run(
+            &self,
+            call: WasmCall,
+        ) -> agent_ports::BoxFuture<'_, Result<WasmAnswer, WasmFailure>> {
+            Box::pin(async move {
+                let truncated = self.0.len() > call.output_cap;
+                let bytes = self.0.iter().copied().take(call.output_cap).collect();
+                Ok(WasmAnswer { bytes, truncated })
+            })
+        }
+    }
+
+    impl WasmRuntime for FakeRuntime {
+        fn prepare(
+            &self,
+            _module: &[u8],
+            allowed_imports: &[String],
+            _limits: ResolvedLimits,
+        ) -> Result<Arc<dyn WasmProgram>, String> {
+            if let Ok(mut seen) = self.prepared_with.lock() {
+                seen.push(allowed_imports.to_vec());
+            }
+            match &self.refuse {
+                Some(why) => Err(why.clone()),
+                None => Ok(Arc::new(FakeProgram(self.answer.clone()))),
+            }
+        }
+    }
+
+    fn runtime(refuse: Option<&str>, answer: &str) -> Arc<FakeRuntime> {
+        Arc::new(FakeRuntime {
+            refuse: refuse.map(str::to_owned),
+            answer: answer.as_bytes().to_vec(),
+            prepared_with: Mutex::new(Vec::new()),
+        })
+    }
+
+    fn wasm_host(runtime: Arc<FakeRuntime>) -> HostBindings {
+        let mut host = host();
+        host.wasm = Some(WasmHost {
+            runtime,
+            audiences: ["admin".to_owned()].into(),
+        });
+        host
+    }
+
+    fn wasm_contract() -> Value {
+        json!({
+            "format": "agent-domain/1.3", "domain": "calc", "version": 1, "description": "A sandboxed tool",
+            "tools": [{
+                "name": "calc.count", "description": "Counts things", "tier": "T0", "effect": "read",
+                "audiences": ["admin"],
+                "input_schema": { "type": "object", "properties": { "text": { "type": "string" } } },
+                "output_cap_bytes": 64,
+                "bind": {
+                    "kind": "wasm", "module": "count.wasm", "sha256": module_sha256(MODULE.as_bytes()),
+                    "imports": [{ "name": "read_note", "verb": "read", "path": "/notes/{id}" }],
+                    "limits": { "fuel": 1000, "memory_pages": 2, "host_calls": 3 }
+                }
+            }]
+        })
+    }
+
+    fn files() -> InMemoryFiles {
+        InMemoryFiles([("count.wasm".to_owned(), MODULE.to_owned())].into())
+    }
+
+    fn assemble(value: &Value, host: &HostBindings) -> Result<Domain, Vec<String>> {
+        DomainContract::load(&value.to_string(), &files())
+            .and_then(|loaded| loaded.assemble(host))
+            .map_err(|error| error.problems)
+    }
+
+    fn refused(value: &Value, host: &HostBindings) -> Vec<String> {
+        assemble(value, host).err().expect("refused")
+    }
+
+    #[tokio::test]
+    async fn a_sandboxed_tool_runs_through_the_runtime_and_returns_the_modules_json() {
+        let runtime = runtime(None, r#"{"count":3}"#);
+        let domain = assemble(&wasm_contract(), &wasm_host(runtime.clone())).expect("assembles");
+        let tool = &domain.tools_for("admin")[0];
+        let context = agent_ports::ToolContext::detached(
+            agent_core::RunId(uuid::Uuid::nil()),
+            agent_core::CallId::new("c1").expect("id"),
+            String::new(),
+        );
+        let output = tool
+            .call(context, json!({ "text": "a b c" }))
+            .await
+            .expect("answers");
+        assert_eq!(output.content, json!({ "count": 3 }));
+        assert!(!output.new_artifact);
+        assert_eq!(
+            runtime.prepared_with.lock().expect("lock").clone(),
+            vec![vec!["read_note".to_owned()]],
+            "the runtime is told the only imports the contract declared"
+        );
+    }
+
+    #[tokio::test]
+    async fn an_answer_over_the_cap_is_cut_and_says_so() {
+        let long = "x".repeat(500);
+        let domain =
+            assemble(&wasm_contract(), &wasm_host(runtime(None, &long))).expect("assembles");
+        let context = agent_ports::ToolContext::detached(
+            agent_core::RunId(uuid::Uuid::nil()),
+            agent_core::CallId::new("c1").expect("id"),
+            String::new(),
+        );
+        let output = domain.tools_for("admin")[0]
+            .call(context, json!({}))
+            .await
+            .expect("answers");
+        assert_eq!(output.content["truncated"], json!(true));
+        let size = serde_json::to_vec(&output.content).expect("json").len();
+        assert!(size <= 64, "{size} bytes after the cut");
+        assert!(
+            output.content["text"]
+                .as_str()
+                .is_some_and(|text| text.starts_with("xxxx"))
+        );
+    }
+
+    #[test]
+    fn a_module_that_no_longer_hashes_to_its_pin_is_refused_with_both_hashes() {
+        let mut value = wasm_contract();
+        value["tools"][0]["bind"]["sha256"] = json!(module_sha256(b"the module that was reviewed"));
+        let problems = refused(&value, &wasm_host(runtime(None, "{}")));
+        assert!(
+            problems.iter().any(|p| p.contains("hashes to")
+                && p.contains(&module_sha256(MODULE.as_bytes()))
+                && p.contains(&module_sha256(b"the module that was reviewed"))),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn a_pin_that_is_not_a_hash_is_refused() {
+        let mut value = wasm_contract();
+        value["tools"][0]["bind"]["sha256"] = json!("ABC");
+        let problems = refused(&value, &wasm_host(runtime(None, "{}")));
+        assert!(
+            problems.iter().any(|p| p.contains("64 lower-case hex")),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn a_missing_module_file_is_reported_when_the_contract_is_read() {
+        let error = DomainContract::load(&wasm_contract().to_string(), &InMemoryFiles::default())
+            .expect_err("no module");
+        assert!(
+            error
+                .problems
+                .iter()
+                .any(|p| p.contains("count.wasm") && p.contains("no file")),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn a_module_path_that_climbs_out_of_the_folder_is_refused() {
+        let mut value = wasm_contract();
+        value["tools"][0]["bind"]["module"] = json!("../outside.wasm");
+        let error = DomainContract::load(&value.to_string(), &files()).expect_err("climbs");
+        assert!(
+            error.problems.iter().any(|p| p.contains("plain path")),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn a_host_with_no_runtime_refuses_the_tool_instead_of_ignoring_it() {
+        let problems = refused(&wasm_contract(), &host());
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains("runs no sandboxed tools")),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn an_audience_the_host_did_not_name_cannot_have_a_sandboxed_tool() {
+        let mut value = wasm_contract();
+        value["tools"][0]["audiences"] = json!(["admin", "guest"]);
+        let problems = refused(&value, &wasm_host(runtime(None, "{}")));
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains("`guest`") && p.contains("sandboxed")),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn a_sandboxed_tool_cannot_reach_outside() {
+        let mut value = wasm_contract();
+        value["tools"][0]["effect"] = json!("external");
+        let mut host = wasm_host(runtime(None, "{}"));
+        host.max_effect = EffectClass::External;
+        let problems = refused(&value, &host);
+        assert!(
+            problems.iter().any(|p| p.contains("only read or propose")),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn an_import_is_checked_like_an_endpoint_against_what_the_host_grants() {
+        let mut value = wasm_contract();
+        value["tools"][0]["bind"]["imports"] =
+            json!([{ "name": "read_settings", "verb": "read", "path": "/admin/settings" }]);
+        let problems = refused(&value, &wasm_host(runtime(None, "{}")));
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains("read_settings")
+                    && p.contains("not one the host lets tools read")),
+            "{problems:?}"
+        );
+
+        let mut value = wasm_contract();
+        value["tools"][0]["bind"]["imports"] =
+            json!([{ "name": "save", "verb": "write", "path": "/notes/proposals" }]);
+        let problems = refused(&value, &wasm_host(runtime(None, "{}")));
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains("a reading tool cannot write")),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn a_proposing_module_may_write_through_an_import_the_host_grants() {
+        let mut value = wasm_contract();
+        value["tools"][0]["effect"] = json!("propose");
+        value["tools"][0]["tier"] = json!("T1");
+        value["tools"][0]["bind"]["imports"] =
+            json!([{ "name": "save", "verb": "write", "path": "/notes/proposals" }]);
+        assemble(&value, &wasm_host(runtime(None, "{}"))).expect("assembles");
+    }
+
+    #[test]
+    fn limits_above_the_formats_ceilings_are_refused() {
+        let mut value = wasm_contract();
+        value["tools"][0]["bind"]["limits"] =
+            json!({ "fuel": 0, "memory_pages": 100000, "host_calls": 1000 });
+        let problems = refused(&value, &wasm_host(runtime(None, "{}")));
+        for word in ["limits.fuel", "limits.memory_pages", "limits.host_calls"] {
+            assert!(
+                problems.iter().any(|p| p.contains(word)),
+                "{word}: {problems:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn what_the_runtime_finds_wrong_with_the_module_is_reported_against_the_tool() {
+        let host = wasm_host(runtime(
+            Some("imports `env.fetch`, which the contract does not declare"),
+            "{}",
+        ));
+        let problems = refused(&wasm_contract(), &host);
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.starts_with("calc.count: module `count.wasm` imports `env.fetch`")),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn a_contract_without_files_cannot_hold_a_module() {
+        let problems = DomainContract::from_json(&wasm_contract().to_string())
+            .and_then(|contract| contract.assemble(&wasm_host(runtime(None, "{}"))))
+            .err()
+            .expect("refused")
+            .problems;
+        assert!(
+            problems.iter().any(|p| p.contains("was not read")),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn changing_the_pinned_module_shows_as_a_changed_tool_on_reload() {
+        let host = wasm_host(runtime(None, "{}"));
+        let live = assemble(&wasm_contract(), &host).expect("assembles");
+        let other_files =
+            InMemoryFiles([("count.wasm".to_owned(), "another module".to_owned())].into());
+        let mut value = wasm_contract();
+        value["tools"][0]["bind"]["sha256"] = json!(module_sha256(b"another module"));
+        value["version"] = json!(2);
+        let next = DomainContract::load(&value.to_string(), &other_files)
+            .and_then(|loaded| loaded.assemble(&host))
+            .expect("assembles");
+        assert_eq!(next.diff(&live).tools.changed, ["calc.count"]);
+    }
+
+    #[test]
+    fn contracts_written_for_older_formats_still_load_and_a_newer_minor_is_refused() {
+        for format in ["agent-domain/1", "agent-domain/1.2"] {
+            let mut value = contract();
+            value["format"] = json!(format);
+            assert!(load(&value).is_ok(), "{format}");
+        }
+        let mut value = contract();
+        value["format"] = json!("agent-domain/1.4");
+        assert!(
+            problems(&value)
+                .iter()
+                .any(|p| p.contains("newer than this reader"))
+        );
+    }
+}
