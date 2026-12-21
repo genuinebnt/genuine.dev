@@ -85,6 +85,10 @@
 }
 @media (pointer: coarse) { .ea-tagdesc .set-btn { min-height: 44px; padding-inline: 14px; } .ea-tagdesc textarea { font-size: 16px; } }
 
+// The note on the next digest, Settings → Newsletter (board 5c-3): the panel's fields stack, the buttons wrap.
+.ea-digest { display: grid; gap: 8px; min-width: 0; &-acts { display: flex; gap: 6px; flex-wrap: wrap; } }
+@media (pointer: coarse) { .ea-digest .set-btn { min-height: 44px; padding-inline: 14px; } .ea-digest input, .ea-digest textarea { font-size: 16px; } }
+
 // One idea edited in place on the Calendar's lane (board 5c-2): a card that holds its own form, so it never drags.
 .ct-idea-edit { cursor: default; grid-template-columns: minmax(0, 1fr); }
 .ea-idea { display: grid; gap: 10px; min-width: 0; &-acts { display: flex; gap: 6px; flex-wrap: wrap; } }

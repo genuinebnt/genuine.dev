@@ -418,6 +418,41 @@ pub fn upcoming(trigger: &Trigger, from: OffsetDateTime, count: usize) -> Vec<Of
         .collect()
 }
 
+/// The most times one schedule is listed for a calendar range.
+const MAX_OCCURRENCES: usize = 62;
+
+/// The times a schedule fires from `from` up to `to`, for the Calendar's ghost items: at most [`MAX_OCCURRENCES`], and none
+/// for a trigger that is not a clock.
+pub fn occurrences(
+    trigger: &Trigger,
+    from: OffsetDateTime,
+    to: OffsetDateTime,
+) -> Vec<OffsetDateTime> {
+    let Trigger::Schedule { rule, zone } = trigger else {
+        return Vec::new();
+    };
+    let (Ok(rule), Ok(zone), Some(mut at), Some(end)) = (
+        Rule::parse(rule),
+        agent_workflow::schedule::zone(zone),
+        instant(from),
+        instant(to),
+    ) else {
+        return Vec::new();
+    };
+    let mut found = Vec::new();
+    while found.len() < MAX_OCCURRENCES {
+        let Some(next) = rule.next_after(&zone, at) else {
+            break;
+        };
+        if next > end {
+            break;
+        }
+        found.extend(moment(next));
+        at = next;
+    }
+    found
+}
+
 /// Makes a slot for every time a schedule came due since its last one (or since it was switched on), at most
 /// [`MAX_SLOTS_PER_PASS`] a routine. Returns how many were made.
 pub async fn make_schedule_slots(pool: &PgPool, now: OffsetDateTime) -> Result<u64, AppError> {
@@ -1413,5 +1448,28 @@ mod tests {
                 .all(|pair| pair[1] - pair[0] == time::Duration::days(7))
         );
         assert!(upcoming(&Trigger::Manual, from, 5).is_empty());
+    }
+
+    #[test]
+    fn occurrences_stop_at_the_end_of_the_range_and_a_busy_rule_is_capped() {
+        let weekly = Trigger::Schedule {
+            rule: "0 8 * * mon".into(),
+            zone: "Asia/Kolkata".into(),
+        };
+        let every_minute = Trigger::Schedule {
+            rule: "* * * * *".into(),
+            zone: "UTC".into(),
+        };
+        let from = OffsetDateTime::from_unix_timestamp(1_766_188_800).expect("a time");
+
+        let month = occurrences(&weekly, from, from + time::Duration::days(28));
+
+        assert_eq!(month.len(), 4);
+        assert!(month.iter().all(|at| *at > from));
+        assert_eq!(
+            occurrences(&every_minute, from, from + time::Duration::days(30)).len(),
+            MAX_OCCURRENCES
+        );
+        assert!(occurrences(&Trigger::Manual, from, from + time::Duration::days(30)).is_empty());
     }
 }

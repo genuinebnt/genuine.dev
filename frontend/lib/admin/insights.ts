@@ -15,7 +15,7 @@ export type AgentInsight = {
   /** A question for the assistant, drafted from the facts; it opens in the panel and is sent only when the owner sends it. */
   ask: { label: string; prompt: string } | null;
   /** What the card is about: a post, a day, a page. Surfaces use it to place the card. */
-  subject: { kind: string; id: string };
+  subject: InsightSubject;
   /** True when a model reworded the sentence; the numbers were checked against `facts`. */
   phrased: boolean;
   facts: InsightFact[];
@@ -27,12 +27,24 @@ export type AgentInsights = {
   quiet: "not_enough_data" | "nothing" | null;
 };
 
-export const adminInsights = async (surface: string): Promise<AgentInsights> =>
-  (await authed(`/api/admin/insights?surface=${encodeURIComponent(surface)}`)).json();
+/** The query that lists one surface's insights, narrowed to what they are about when a subject is given. */
+export function insightsQuery(surface: string, subject?: InsightSubject): string {
+  const params = new URLSearchParams({ surface });
+  if (subject) {
+    params.set("subject_kind", subject.kind);
+    params.set("subject_id", subject.id);
+  }
+  return params.toString();
+}
+
+export type InsightSubject = { kind: string; id: string };
+
+export const adminInsights = async (surface: string, subject?: InsightSubject): Promise<AgentInsights> =>
+  (await authed(`/api/admin/insights?${insightsQuery(surface, subject)}`)).json();
 
 /** Runs the checks now and returns the fresh list. */
-export const refreshInsights = async (surface: string): Promise<AgentInsights> =>
-  (await authed(`/api/admin/insights/refresh?surface=${encodeURIComponent(surface)}`, { method: "POST" })).json();
+export const refreshInsights = async (surface: string, subject?: InsightSubject): Promise<AgentInsights> =>
+  (await authed(`/api/admin/insights/refresh?${insightsQuery(surface, subject)}`, { method: "POST" })).json();
 
 /** Tells the engine the card was shown, which is what the acted-on rate is measured against. */
 export const seenInsight = (key: string) =>
@@ -68,6 +80,30 @@ export const DETECTOR_LABELS: Record<string, string> = {
   scroll_dropoff: "Where readers leave",
   empty_searches: "Searches with no result",
   missing_pages: "Dead address",
+  isolated_pages: "Isolated pages",
+  dead_end_hub: "Dead-end page",
+  unbridged_clusters: "Unbridged topics",
+  overlapping_posts: "Overlapping posts",
+  dead_link: "Dead link",
+  outdated_version: "Outdated version",
+  long_paragraph: "Long paragraph",
+  heading_jump: "Heading jump",
+  nearly_done: "Nearly done",
+  restore_drill: "Restore drill",
+  disk_space: "Disk space",
+  failed_deploy: "Failed deploy",
+  error_spike: "Error spike",
+  pending_migration: "Pending migration",
+  unanswered_comments: "Unanswered comments",
+  held_comments: "Held comments",
+  reader_questions: "Reader questions",
+  subscriber_growth: "Subscribers",
+  ai_cost_focus: "AI cost",
+  memories_waiting: "Memories waiting",
+  run_failures: "Assistant failures",
+  calendar_gap: "Calendar gap",
+  email_clash: "Email clash",
+  contradicting_claims: "Different figures",
 };
 
 export function detectorLabel(detector: string): string {
@@ -95,6 +131,8 @@ export type DetectorPref = {
   enabled: boolean;
   shown: number;
   acted: number;
+  /** Cards the owner dismissed in the same 30 days; most of them dismissed also earns the switch-off offer. */
+  dismissed: number;
   /** The share acted on, once enough cards were shown to say. */
   acted_on_rate: number | null;
   /** True when the rate is low enough that switching the check off is worth offering. */
@@ -120,3 +158,34 @@ export function markedSteps(insights: AgentInsight[], days: string[]): number[] 
     .filter((step) => step >= 0);
 }
 
+
+/** Which checks a Settings page shows as its banner: the ones whose finding the page itself is the place to fix. */
+export const SETTINGS_BANNER_DETECTORS: Record<string, readonly string[]> = {
+  backup: ["backup_age", "restore_drill"],
+  deploy: ["failed_deploy", "pending_migration"],
+  site: ["disk_space", "error_spike"],
+};
+
+/** The findings a Settings section shows as its banner, worst first; the engine already ranks them, so the first is kept. */
+export function bannerFor(section: string, insights: AgentInsight[]): AgentInsight | null {
+  const detectors = SETTINGS_BANNER_DETECTORS[section] ?? [];
+  return insights.find((insight) => detectors.includes(insight.detector)) ?? null;
+}
+
+/** The colour variable a ring takes for each severity, matching the cards. */
+const RING_COLOUR: Record<AgentInsight["severity"], string> = { note: "var(--acc)", warn: "var(--warn)", act: "var(--bad)" };
+const SEVERITY_ORDER: AgentInsight["severity"][] = ["note", "warn", "act"];
+
+/** The pages the Graph rings (slug to colour variable): every slug named in a finding's `ring` fact, the worst severity winning. */
+export function ringsOf(insights: AgentInsight[]): Map<string, string> {
+  const worst = new Map<string, AgentInsight["severity"]>();
+  for (const insight of insights) {
+    const ring = insight.facts.find((fact) => fact.name === "ring")?.value;
+    if (!Array.isArray(ring)) continue;
+    for (const slug of ring.map(String)) {
+      const seen = worst.get(slug);
+      if (!seen || SEVERITY_ORDER.indexOf(insight.severity) > SEVERITY_ORDER.indexOf(seen)) worst.set(slug, insight.severity);
+    }
+  }
+  return new Map([...worst].map(([slug, severity]) => [slug, RING_COLOUR[severity]]));
+}

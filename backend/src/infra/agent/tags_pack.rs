@@ -12,29 +12,33 @@ use agent_core::{EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolNa
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use uuid::Uuid;
 
-use super::admin_pack::{AdminDispatch, WriteVerb, fit};
+use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::{failed, invalid};
 use super::journal;
+use super::records::Request;
 use super::undo::Reversal;
-use crate::domain::{TagRewrite, TagState, parse_tag};
+use super::writes::{made_note, send, take_back, with_note};
+use crate::domain::{TagState, parse_tag};
 
 pub const MERGE: &str = "tags.merge";
 pub const REMOVE: &str = "tags.remove";
 
 /// The journal side both tools keep their tag data under.
-const SIDE: &str = "tags";
+const SIDE: &str = crate::infra::topics::TAGS_SIDE;
 const PREVIEW: &str = "/api/admin/tags/preview";
 const APPLY: &str = "/api/admin/tags/apply";
 const RESTORE: &str = "/api/admin/tags/restore";
 const TIMEOUT_MS: u32 = 30_000;
 const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
 
-/// Takes a cleanup back: the tag data must still be exactly as the cleanup left it.
+/// Takes a cleanup back: the tag data must still be exactly as the cleanup left it. The route writes the inverse journal
+/// row in the same transaction as the tags it puts back.
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
     let state =
         |side: &Value| -> Option<TagState> { serde_json::from_value(side.get(SIDE)?.clone()).ok() };
@@ -43,30 +47,19 @@ pub async fn reverse(
             "this change was not written down in a way that can be taken back".to_owned(),
         ));
     };
-    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
-    let (status, answer) = dispatch
-        .write(
-            WriteVerb::Post,
-            RESTORE.to_owned(),
-            Some(json!({ "expect": now, "set": then })),
-            run,
-        )
-        .await
-        .map_err(failed)?;
-    Ok(match status {
-        200..=299 => Reversal::Reversed { target: None },
-        409 => Reversal::Refused(format!(
-            "{}. Nothing was changed",
-            answer
-                .get("error")
-                .or_else(|| answer.get("message"))
-                .and_then(Value::as_str)
-                .unwrap_or("the tags were changed since, so they were left as they are")
-        )),
-        _ => Reversal::Refused(format!(
-            "the tags could not be put back ({status}). Nothing was changed"
-        )),
-    })
+    take_back(
+        dispatch,
+        entry,
+        key,
+        None,
+        Request {
+            verb: WriteVerb::Post,
+            uri: RESTORE.to_owned(),
+            body: Some(json!({ "expect": now, "set": then })),
+        },
+        "the tags could not be put back",
+    )
+    .await
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -156,7 +149,6 @@ struct Change {
     descriptor: ToolDescriptor,
     mode: Mode,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 impl Tool for Change {
@@ -175,50 +167,33 @@ impl Tool for Change {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let plan = plan(self.mode, &*self.dispatch, &args).await?;
-            let (status, answer) = self
-                .dispatch
-                .write(
-                    WriteVerb::Post,
-                    APPLY.to_owned(),
-                    Some(plan.body),
-                    context.run.0.to_string(),
-                )
-                .await
-                .map_err(failed)?;
-            match status {
-                200..=299 => {}
-                400 | 409 | 422 => {
-                    return Err(invalid(format!(
-                        "the tag cleanup refused it: {}",
-                        fit(answer, 300)
-                    )));
-                }
-                _ => {
-                    return Err(failed(format!(
-                        "changing the tags failed with status {status}"
-                    )));
-                }
-            }
-            let rewrite: TagRewrite = serde_json::from_value(answer.clone())
-                .map_err(|error| failed(format!("the tag change came back unreadable: {error}")))?;
-            let entry = match journal::record(
-                &self.pool,
-                context.run.0,
+            // The route fills in the tag data the cleanup really changed (it re-spells other tags and moves aliases), so
+            // the row's before and after are exact and are written in the cleanup's own transaction.
+            let entry = Uuid::now_v7();
+            let note = made_note(
+                entry,
                 &self.descriptor.name.to_string(),
                 (SIDE, &plan.target),
-                &json!({ SIDE: rewrite.before }),
-                &json!({ SIDE: rewrite.after }),
+                &json!({ SIDE: {} }),
+                &json!({ SIDE: {} }),
+            );
+            let answer = send(
+                &*self.dispatch,
+                &context,
+                with_note(
+                    Request {
+                        verb: WriteVerb::Post,
+                        uri: APPLY.to_owned(),
+                        body: Some(plan.body),
+                    },
+                    note,
+                ),
+                "changing the tags",
+                "there is nothing to change",
             )
-            .await
-            {
-                Ok(id) => Some(id),
-                Err(error) => {
-                    tracing::error!(%error, "an assistant tag change could not be journaled");
-                    None
-                }
-            };
+            .await?;
             Ok(ToolOutput::content(json!({
-                "changed": rewrite.changed,
+                "changed": answer.get("changed").cloned().unwrap_or(Value::Null),
                 "expected": plan.documents,
                 "journal": entry,
             })))
@@ -227,10 +202,7 @@ impl Tool for Change {
 }
 
 /// The pack's tools, ready to register.
-pub fn tools(
-    dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
-) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     let descriptor = |name: &str, description: &str, input_schema: Value| -> Result<_, IdError> {
         Ok(ToolDescriptor {
             name: ToolName::new(name)?,
@@ -276,13 +248,11 @@ pub fn tools(
             descriptor: merge,
             mode: Mode::Merge,
             dispatch: dispatch.clone(),
-            pool: pool.clone(),
         }),
         Arc::new(Change {
             descriptor: remove,
             mode: Mode::Remove,
             dispatch,
-            pool,
         }),
     ])
 }

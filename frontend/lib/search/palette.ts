@@ -84,8 +84,10 @@ export function fuse(lists: RankedMatch[][]): RankedMatch[] {
 
 /** Where a command is listed, in display order. */
 export const COMMAND_SECTIONS = [
+  { section: "next", label: "What should I do next?" },
   { section: "ask", label: "Ask" },
   { section: "change", label: "Publishing" },
+  { section: "workflows", label: "Routines" },
   { section: "agent", label: "On this page" },
   { section: "page", label: "This page" },
   { section: "headings", label: "On this page" },

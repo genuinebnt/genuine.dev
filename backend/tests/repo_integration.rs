@@ -2184,7 +2184,7 @@ async fn merging_tags_rewrites_every_document_and_keeps_the_old_spelling_as_an_a
     let tags = PgTagRepository::new(pool.clone());
 
     let changed = tags
-        .rewrite(&["rustlang".to_owned()], Some("rust"))
+        .rewrite(&["rustlang".to_owned()], Some("rust"), None)
         .await
         .unwrap()
         .changed;

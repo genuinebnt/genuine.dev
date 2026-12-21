@@ -30,6 +30,8 @@ pub struct OwnerAlerts {
     pub new_subscriber: Channel,
     /// A new error group in the error log.
     pub errors: Channel,
+    /// Findings the insights engine raised that are worth acting on (warn or act), as one grouped notification a run.
+    pub insights: Channel,
     /// Where `Email` goes. Required once any event is set to `Email`.
     pub email: Option<String>,
 }
@@ -73,17 +75,19 @@ impl OwnerAlerts {
             "deploy_failed" => self.deploy_failed,
             "new_subscriber" => self.new_subscriber,
             "error_new" => self.errors,
+            "insights_new" => self.insights,
             _ => Channel::Tray,
         }
     }
 
-    fn channels(&self) -> [Channel; 5] {
+    fn channels(&self) -> [Channel; 6] {
         [
             self.comment,
             self.job,
             self.deploy_failed,
             self.new_subscriber,
             self.errors,
+            self.insights,
         ]
     }
 }
@@ -96,6 +100,7 @@ impl Default for OwnerAlerts {
             deploy_failed: Channel::Tray,
             new_subscriber: Channel::Tray,
             errors: Channel::Tray,
+            insights: Channel::Tray,
             email: None,
         }
     }
@@ -113,10 +118,21 @@ mod tests {
             deploy_failed: Channel::Off,
             new_subscriber: Channel::Off,
             errors: Channel::Off,
+            insights: Channel::Off,
             email: None,
         };
         assert_eq!(silent.channel_for("site_down"), Channel::Tray);
         assert_eq!(silent.channel_for("restore_drill_failed"), Channel::Tray);
+    }
+
+    #[test]
+    fn new_insights_follow_their_own_event() {
+        let alerts = OwnerAlerts {
+            insights: Channel::Digest,
+            ..OwnerAlerts::default()
+        };
+        assert_eq!(alerts.channel_for("insights_new"), Channel::Digest);
+        assert_eq!(alerts.channel_for("error_new"), Channel::Tray);
     }
 
     #[test]

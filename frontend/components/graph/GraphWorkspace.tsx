@@ -25,6 +25,9 @@ import {
   type GraphMode,
   type Similarity,
 } from "../../lib/graphView";
+import { ringsOf } from "../../lib/admin/insights";
+import { useAgentInsights } from "../../lib/admin/useAgentInsights";
+import { InsightLines } from "../admin/InsightLines";
 import { initialInteraction, interact, routeEnds } from "../../lib/graphInteraction";
 import { READ_HISTORY_EVENT, readSlugs } from "../../lib/readHistory";
 import { topicColor } from "../../lib/topic";
@@ -123,6 +126,9 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const [depth, setDepth] = useState(1);
   const [labelsAll, setLabelsAll] = useState(false);
   const [clusters, setClusters] = useState(false);
+  // The owner's findings about pages, drawn as rings on request; a visitor has none and is never shown the switch.
+  const insights = useAgentInsights("graph");
+  const [showInsights, setShowInsights] = useState(false);
   const [hideRead, setHideRead] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -245,10 +251,11 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
           : null,
       semantic: askingMeaning && selected ? semantic.map((r): [string, string] => [selected, r.slug]) : [],
       halos: mode === "start" ? new Set(starts.map((n) => n.slug)) : new Set(),
+      rings: showInsights ? ringsOf(insights.state.mode === "agent" ? insights.state.data.insights : []) : new Map(),
       labelsAll,
       clusters,
     }),
-    [colourBy, read, seriesMembers, visibleKinds, hiddenTopics, selected, lit, mode, pathNodes, route, semantic, askingMeaning, starts, hideRead, labelsAll, clusters],
+    [colourBy, read, seriesMembers, visibleKinds, hiddenTopics, selected, lit, mode, pathNodes, route, semantic, askingMeaning, starts, hideRead, labelsAll, clusters, showInsights, insights.state],
   );
 
   // A traced route is the answer, so frame it.
@@ -526,6 +533,15 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
             <span className="k-track" />
             Hide pages I&rsquo;ve read
           </button>
+          {insights.state.mode === "agent" && insights.state.data.insights.length > 0 && (
+            <>
+              <button type="button" className="k-switch" role="switch" aria-checked={showInsights} onClick={() => setShowInsights((v) => !v)}>
+                <span className="k-track" />
+                Show insights
+              </button>
+              {showInsights && <InsightLines insights={insights} />}
+            </>
+          )}
         </section>
         </aside>
         <div className="ly-scrim" onClick={() => setPanelOpen(false)} />

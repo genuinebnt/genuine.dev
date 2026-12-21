@@ -52,6 +52,7 @@ const DRY_RUN: &str = "/admin/agent/workflows/dry-run";
 const ENABLE: &str = "/admin/agent/workflows/{name}/enable";
 const DISABLE: &str = "/admin/agent/workflows/{name}/disable";
 const RUN: &str = "/admin/agent/workflows/{name}/run";
+const RUNS: &str = "/admin/agent/workflows/runs";
 const SWITCHES: &str = "/admin/agent/workflows/switches";
 const VERSIONS: &str = "/admin/agent/workflows/{name}/versions";
 const RESTORE: &str = "/admin/agent/workflows/{name}/versions/{version}/restore";
@@ -82,6 +83,7 @@ pub fn routes() -> Router<AppState> {
         .route(ENABLE, post(enable))
         .route(DISABLE, post(disable))
         .route(RUN, post(run_now))
+        .route(RUNS, get(upcoming_runs))
         .route(SWITCHES, get(read_switches).put(write_switches))
         .route(VERSIONS, get(version_list))
         .route(RESTORE, post(restore))
@@ -280,6 +282,53 @@ async fn known_for(pool: &PgPool, state: &AppState) -> Result<agent_workflow::Kn
 
 fn inbound_address(name: &str) -> String {
     format!("/api/agent/workflows/inbound/{name}")
+}
+
+#[derive(serde::Deserialize)]
+pub struct Range {
+    #[serde(with = "time::serde::rfc3339")]
+    from: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    to: OffsetDateTime,
+}
+
+#[derive(Serialize)]
+pub struct Occurrence {
+    name: String,
+    #[serde(with = "time::serde::rfc3339")]
+    at: OffsetDateTime,
+}
+
+/// The longest range the Calendar may ask about, so one request cannot walk a rule for years.
+const MAX_RANGE_DAYS: i64 = 400;
+
+/// When the switched-on schedules fire between two moments, for the Calendar's ghost items. Scheduled posts stay the
+/// Calendar's own; these only show what the assistant will do.
+pub async fn upcoming_runs(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    axum::extract::Query(Range { from, to }): axum::extract::Query<Range>,
+) -> Result<Json<Vec<Occurrence>>, ApiError> {
+    if to <= from || to - from > time::Duration::days(MAX_RANGE_DAYS) {
+        return Err(ApiError::BadRequest(format!(
+            "ask for a range of up to {MAX_RANGE_DAYS} days"
+        )));
+    }
+    let mut found: Vec<Occurrence> = workflows::list(&pool)
+        .await?
+        .into_iter()
+        .filter(|stored| stored.enabled)
+        .flat_map(|stored| {
+            workflows::occurrences(&stored.workflow.trigger, from, to)
+                .into_iter()
+                .map(move |at| Occurrence {
+                    name: stored.workflow.name.clone(),
+                    at,
+                })
+        })
+        .collect();
+    found.sort_by_key(|occurrence| occurrence.at);
+    Ok(Json(found))
 }
 
 /// The owner's pause, quiet hours and background share.

@@ -29,6 +29,8 @@ pub enum EditKind {
     SiteText,
     /// A tag: its name (a rename) and the sentence readers see for it.
     Tag,
+    /// The note on the next newsletter digest: its subject and intro.
+    DigestNote,
 }
 
 /// What a field's value looks like, which is also what a proposal is checked against.
@@ -174,8 +176,13 @@ const TAG: &[FieldSpec] = &[
     paragraph("description", "Description", 280),
 ];
 
+const DIGEST_NOTE: &[FieldSpec] = &[
+    line("subject", "Subject", 120),
+    paragraph("intro", "Intro", 600),
+];
+
 impl EditKind {
-    pub const ALL: [EditKind; 9] = [
+    pub const ALL: [EditKind; 10] = [
         EditKind::Document,
         EditKind::Series,
         EditKind::Topic,
@@ -185,6 +192,7 @@ impl EditKind {
         EditKind::Redirect,
         EditKind::SiteText,
         EditKind::Tag,
+        EditKind::DigestNote,
     ];
 
     /// The fields the model may be asked to reword on this form. Everything else on the form (addresses, switches,
@@ -200,6 +208,7 @@ impl EditKind {
             EditKind::Redirect => REDIRECT,
             EditKind::SiteText => SITE_TEXT,
             EditKind::Tag => TAG,
+            EditKind::DigestNote => DIGEST_NOTE,
         }
     }
 
@@ -219,6 +228,7 @@ impl EditKind {
             EditKind::Redirect => "redirect",
             EditKind::SiteText => "site text",
             EditKind::Tag => "tag",
+            EditKind::DigestNote => "note on the next newsletter digest",
         }
     }
 }
@@ -265,6 +275,9 @@ pub fn normalise_proposal(spec: &FieldSpec, raw: &str) -> Result<String, String>
             }
             if text.contains('\n') {
                 return Err("must be one line".to_owned());
+            }
+            if text.chars().any(char::is_control) {
+                return Err("has a control character".to_owned());
             }
             within(text, max_chars)?;
             Ok(text.to_owned())
@@ -554,6 +567,16 @@ mod tests {
             "Atomics\nOrdering"
         );
         assert!(normalise_proposal(parts, &"x".repeat(121)).is_err());
+    }
+
+    #[test]
+    fn a_digest_note_subject_is_one_clean_line_and_the_intro_is_text() {
+        let subject = spec(EditKind::DigestNote, "subject");
+        assert!(normalise_proposal(subject, "two\nlines").is_err());
+        assert!(normalise_proposal(subject, "tab\there").is_err());
+        assert!(normalise_proposal(subject, &"x".repeat(121)).is_err());
+        let intro = spec(EditKind::DigestNote, "intro");
+        assert!(normalise_proposal(intro, "Part 3 is out.\n\nStart there.").is_ok());
     }
 
     #[test]

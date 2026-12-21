@@ -344,6 +344,13 @@ erDiagram
         int post_count
         int recipients
     }
+    digest_note {
+        bool only_row PK "always true: one row, the note for the next digest"
+        text subject "replaces the usual subject; empty keeps it"
+        text intro "plain text above the posts"
+        timestamptz sent_at "set in the transaction that queued the mails; null while waiting"
+        timestamptz updated_at
+    }
     subscribers {
         uuid id PK
         text email UK

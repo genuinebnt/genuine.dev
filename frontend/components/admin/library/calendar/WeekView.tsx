@@ -1,5 +1,6 @@
 "use client";
 
+import { type RoutineRun } from "../../../../lib/calendarRoutines";
 import { useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
 import type { PublishingSlot } from "../../../../lib/admin/types";
 import { usePhone } from "../../../../lib/phone";
@@ -9,6 +10,7 @@ import {
   BLOCK_MINUTES,
   clock,
   columnHeight,
+  type GhostSlot,
   hours,
   laneLayout,
   liftAt,
@@ -43,7 +45,9 @@ export default function WeekView({
   now,
   externalDrag,
   digest,
+  routines,
   checks,
+  ghosts,
   onHover,
   onLeave,
   onPick,
@@ -59,7 +63,11 @@ export default function WeekView({
   externalDrag: boolean;
   /** The days the newsletter digest goes out, with the send time. */
   digest: Map<string, string>;
+  /** What the assistant's routines will do, by day. */
+  routines: Map<string, RoutineRun[]>;
   checks: (slug: string) => unknown[];
+  /** Times the engine suggests for a post (board 38 L): dashed, never a scheduled post; choosing one opens that day. */
+  ghosts: GhostSlot[];
   onHover: (slug: string, element: HTMLElement) => void;
   onLeave: () => void;
   onPick: (key: string, at: DOMRect) => void;
@@ -158,7 +166,7 @@ export default function WeekView({
   /** The preview of where a drop would land: the block being dragged here, or the pointer's time for a draft. */
   const preview = moving ?? (externalDrag && hover ? { ...hover, slug: "", title: "", fromKey: "", valid: !isPast(hover.key, hover.minutes) } : null);
 
-  if (phone) return <WeekAgenda days={days} slots={slots} selected={selected} digest={digest} checks={checks} onPick={onPick} />;
+  if (phone) return <WeekAgenda days={days} slots={slots} selected={selected} digest={digest} routines={routines} checks={checks} onPick={onPick} />;
 
   return (
     <div className="c-wkgrid" role="group" aria-label="Week with hours">
@@ -188,6 +196,11 @@ export default function WeekView({
                   {event.title}
                 </button>
               ))}
+            {(routines.get(day.key) ?? []).map((run) => (
+              <span key={`${run.name}-${run.at}`} className="c-allday-chip routine">
+                ⟳ {clock(minutesOf(run.at))} {run.name}
+              </span>
+            ))}
           </span>
         ))}
       </div>
@@ -288,6 +301,23 @@ export default function WeekView({
                 <span>✉ {clock(minutesOf(sendAt))}</span>
                 <b>Digest goes out</b>
               </div>
+            );
+          })}
+          {ghosts.map((ghost) => {
+            const column = days.findIndex((day) => day.key === ghost.key);
+            if (column < 0 || isPast(ghost.key, ghost.minutes)) return null;
+            return (
+              <button
+                key={`${ghost.key}-${ghost.minutes}`}
+                type="button"
+                className="c-blk suggested"
+                style={{ left: `calc(${column} * (100% / 7) + 3px)`, width: "calc(100% / 7 - 6px)", top: offsetOf(ghost.minutes), height: HOUR_PX }}
+                aria-label={`Suggested time ${clock(ghost.minutes)}: ${ghost.headline}`}
+                data-tip={ghost.headline}
+                onClick={(e) => onPick(ghost.key, e.currentTarget.getBoundingClientRect())}
+              >
+                <span>✦ {clock(ghost.minutes)}</span>
+              </button>
             );
           })}
           {preview && (

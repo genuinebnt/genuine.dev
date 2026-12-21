@@ -29,11 +29,15 @@ import {
   type PaletteItem,
   type Scope,
 } from "../../lib/search/palette";
+import { useAgentInsights } from "../../lib/admin/useAgentInsights";
 import { readRecentSearches, rememberSearch } from "../../lib/search/recent";
 import { readPins, withPinToggled, writePins } from "../../lib/search/pins";
 import { useSiteShape } from "../../lib/search/useSiteShape";
 import { useSettingsFacts } from "../../lib/search/useSettingsFacts";
 import { useLifecycleItems } from "../../lib/search/useLifecycleItems";
+import { useWorkflowItems } from "../../lib/search/useWorkflowItems";
+import { workflowCommands } from "../../lib/search/workflowCommands";
+import { startWorkflow } from "../../lib/admin/workflowRun";
 import { applyLifecycle, lifecycleCommands } from "../../lib/search/lifecycle";
 import { useSavedPosts } from "../../lib/savedPosts";
 import { frecency, readUsage, recordUse, topUsed, type UsageEntry } from "../../lib/search/usage";
@@ -364,6 +368,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   const tagIndex = useMemo(() => new TypeaheadIndex(tags.map((t) => ({ id: t.tag, title: t.tag, tags: [] }))), [tags]);
   const topics = useMemo(() => [...new Set(documents.map(topicOf).filter(Boolean))].sort(), [documents]);
   const assistantOn = useAssistantOn();
+  const nextUp = useAgentInsights("palette", undefined, signedIn && state.open);
   const { navigation, summary } = useSiteShape(state.open);
   const settingsFacts = useSettingsFacts(state.open, signedIn);
   const saved = useSavedPosts();
@@ -407,6 +412,26 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   }, [query, commands, commandIndex, usage, intent.commandFilter]);
   // What is typed can always be asked instead (board 16): the first row of All, for the owner, while the assistant can answer.
   // When it can't answer, the row is still there and says why, so a press is never silent: it opens Settings → AI.
+  // "What should I do next?": the engine's top findings, offered while nothing is typed (board 38 N).
+  const nextRows = useMemo<Command[]>(() => {
+    if (query || scope !== "all" || nextUp.state.mode !== "agent") return [];
+    return nextUp.state.data.insights.flatMap((insight): Command[] => {
+      const action = insight.action;
+      if (!action) return [];
+      return [
+        {
+          id: `insight-${insight.key}`,
+          section: "next",
+          label: insight.headline,
+          sub: action.label,
+          run: () => {
+            void nextUp.answer(insight, "acted");
+            router.push(action.href);
+          },
+        },
+      ];
+    });
+  }, [query, scope, nextUp, router]);
   const askRow: Command[] = useMemo(() => {
     if (!query || (scope !== "all" && !intent.ask) || !signedIn || askGate.state === "checking") return [];
     if (askGate.ready) return [{ id: "ask-query", section: "ask", label: `Ask: ${query}`, run: () => undefined }];
@@ -415,6 +440,8 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
 
   // "publish …", "unpublish …", "schedule … friday 9am": the documents the verb applies to, above the search results.
   const lifecycleItems = useLifecycleItems(state.open && !!intent.lifecycle);
+  const workflowItems = useWorkflowItems(state.open && !!intent.run);
+  const workflowRows = useMemo(() => (intent.run ? workflowCommands(intent.run.text, workflowItems, (name) => void startWorkflow(name)) : []), [intent.run, workflowItems]);
   const lifecycleRows = useMemo(
     () => (intent.lifecycle ? lifecycleCommands(intent.lifecycle, lifecycleItems, new Date(), applyLifecycle) : []),
     [intent.lifecycle, lifecycleItems],
@@ -438,11 +465,11 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
       typeahead: ahead.query === query ? ahead.hits : query ? typeahead.search(query) : [],
       tags: query ? tagIndex.search(query, 3).flatMap((hit) => tagById.get(hit.id) ?? []) : [],
       server: server?.query === query ? server.response : null,
-      commands: [...askRow, ...lifecycleRows, ...found.commands],
+      commands: [...askRow, ...nextRows, ...lifecycleRows, ...workflowRows, ...found.commands],
       tools: scope === "all" ? toolAnswer : null,
     });
     return result;
-  }, [query, scope, intent, usage, pins, commands, documents, typeahead, ahead, tags, tagIndex, server, found, askRow, lifecycleRows, toolAnswer]);
+  }, [query, scope, intent, usage, pins, commands, documents, typeahead, ahead, tags, tagIndex, server, found, askRow, nextRows, lifecycleRows, workflowRows, toolAnswer]);
 
   // The topic row (board 42, M451): under a typed query, the topics the results belong to; a chosen one narrows the list to its documents.
   const topicHitList = useMemo(() => (query ? topicHits(allGroups, topicOf) : []), [query, allGroups]);

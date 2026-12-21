@@ -20,6 +20,7 @@ export function notificationLook(kind: string): NotificationLook {
   if (kind === "new_subscriber") return { icon: "+", tone: "", outcome: "" };
   if (kind === "workflow_disabled") return { icon: "⟳", tone: "warn", outcome: "er" };
   if (kind === "workflow_notice") return { icon: "✦", tone: "", outcome: "" };
+  if (kind === "insights_new") return { icon: "✦", tone: "due", outcome: "" };
   if (kind === "agent_waiting") return { icon: "✦", tone: "due", outcome: "" };
   if (kind === "review_comment") return { icon: "✦", tone: "", outcome: "" };
   if (kind === "scheduled") return { icon: "◷", tone: "", outcome: "" };

@@ -181,6 +181,25 @@ pub fn acted_on_rate(shown: u32, acted: u32, minimum: u32) -> Option<f32> {
     (shown >= minimum).then(|| acted as f32 / shown as f32)
 }
 
+/// The most a detector's rank can be lowered by cards the owner dismissed.
+const DISMISSAL_PENALTY_MAX: f32 = 0.5;
+/// A detector whose cards were dismissed at least this often is offered for switching off.
+const MOSTLY_DISMISSED: f32 = 0.5;
+
+/// What to multiply a detector's rank by, learned from the owner's answers: 1 until `minimum` cards were shown, then
+/// lower the larger the share that was dismissed, never below half so a kind is quieter but not silenced.
+pub fn dismissal_weight(shown: u32, dismissed: u32, minimum: u32) -> f32 {
+    if shown < minimum {
+        return 1.0;
+    }
+    1.0 - DISMISSAL_PENALTY_MAX * dismissed.min(shown) as f32 / shown as f32
+}
+
+/// Whether most of a detector's cards were dismissed, which is when Settings suggests switching it off.
+pub fn mostly_dismissed(shown: u32, dismissed: u32, minimum: u32) -> bool {
+    shown >= minimum && dismissed as f32 / shown as f32 >= MOSTLY_DISMISSED
+}
+
 /// A snooze of `days` from `now`.
 pub fn snooze_until(now: OffsetDateTime, days: i64) -> OffsetDateTime {
     now + Duration::days(days.clamp(1, 90))
@@ -221,6 +240,21 @@ mod tests {
             facts_hash: String::new(),
             first_seen: NOW,
         }
+    }
+
+    #[test]
+    fn dismissals_lower_a_detectors_rank_only_after_enough_cards_and_never_below_half() {
+        assert_eq!(dismissal_weight(7, 7, 8), 1.0);
+        assert_eq!(dismissal_weight(10, 0, 8), 1.0);
+        assert!((dismissal_weight(10, 4, 8) - 0.8).abs() < 1e-6);
+        assert!((dismissal_weight(10, 10, 8) - 0.5).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_detector_is_offered_for_switching_off_when_half_its_cards_were_dismissed() {
+        assert!(mostly_dismissed(10, 5, 8));
+        assert!(!mostly_dismissed(10, 4, 8));
+        assert!(!mostly_dismissed(6, 6, 8));
     }
 
     #[test]

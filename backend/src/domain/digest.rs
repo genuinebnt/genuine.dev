@@ -3,6 +3,8 @@
 use serde::{Deserialize, Serialize};
 use time::{Date, Duration, OffsetDateTime};
 
+use super::DomainError;
+
 /// How often the digest is sent.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -111,6 +113,55 @@ impl DigestPreferences {
     }
 }
 
+const NOTE_SUBJECT_MAX: usize = 120;
+const NOTE_INTRO_MAX: usize = 600;
+
+/// The owner's note on the next digest: a subject that replaces the usual one and a few lines shown above the posts.
+/// Plain text. Either part may be empty; both empty is "no note".
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DigestNote {
+    pub subject: String,
+    pub intro: String,
+}
+
+impl DigestNote {
+    /// Trims both parts and refuses what an email header or a paragraph cannot carry: a subject is one line with no control
+    /// characters (they would break the header), an intro may have line breaks and nothing else unprintable.
+    pub fn parse(subject: &str, intro: &str) -> Result<Self, DomainError> {
+        let subject = subject.trim();
+        if subject.chars().count() > NOTE_SUBJECT_MAX {
+            return Err(DomainError::Validation(format!(
+                "a subject is at most {NOTE_SUBJECT_MAX} characters"
+            )));
+        }
+        if subject.chars().any(char::is_control) {
+            return Err(DomainError::Validation(
+                "a subject is one line with no control characters".into(),
+            ));
+        }
+        let intro = intro.replace("\r\n", "\n");
+        let intro = intro.trim();
+        if intro.chars().count() > NOTE_INTRO_MAX {
+            return Err(DomainError::Validation(format!(
+                "an intro is at most {NOTE_INTRO_MAX} characters"
+            )));
+        }
+        if intro.chars().any(|c| c.is_control() && c != '\n') {
+            return Err(DomainError::Validation(
+                "an intro has line breaks and no other control characters".into(),
+            ));
+        }
+        Ok(Self {
+            subject: subject.to_owned(),
+            intro: intro.to_owned(),
+        })
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.subject.is_empty() && self.intro.is_empty()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -191,5 +242,27 @@ mod tests {
         };
         assert!(follower.wants(&part));
         assert!(!follower.wants(&other));
+    }
+    #[test]
+    fn a_note_is_trimmed_and_may_have_only_one_part() {
+        let note = DigestNote::parse("  A new series  ", "").unwrap();
+        assert_eq!(
+            (note.subject.as_str(), note.intro.as_str()),
+            ("A new series", "")
+        );
+        assert!(DigestNote::parse(" ", "\n").unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_subject_is_one_clean_line_and_an_intro_keeps_only_its_line_breaks() {
+        assert!(DigestNote::parse("two\nlines", "").is_err());
+        assert!(DigestNote::parse("tab\there", "").is_err());
+        assert!(DigestNote::parse(&"x".repeat(121), "").is_err());
+        assert!(DigestNote::parse("ok", "bell\u{7}").is_err());
+        assert!(DigestNote::parse("ok", &"x".repeat(601)).is_err());
+        assert_eq!(
+            DigestNote::parse("", "one\r\ntwo").unwrap().intro,
+            "one\ntwo"
+        );
     }
 }

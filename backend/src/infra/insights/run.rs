@@ -2,18 +2,22 @@
 
 use std::time::Duration;
 
-use agent_insights::{Finding, reconcile};
+use agent_insights::{Finding, Severity, reconcile};
 use serde_json::Value as JsonValue;
 use sqlx::PgPool;
 use time::OffsetDateTime;
 
 use super::pack::{DocFact, InsightInput, detectors};
+use super::shape::shape;
 use super::store::PgInsightStore;
+use super::{assistant, calendar, community, contradictions, graph, operations};
 use crate::app::ports::ContentRepository;
 use crate::domain::{Document, Kind};
 use crate::error::AppError;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::health::{PgContentHealth, images_without_alt};
+use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
+use crate::infra::system_metrics::SystemMetrics;
 use crate::infra::{ai_usage, backups};
 
 /// How many backup runs to look back through for the newest good one.
@@ -56,11 +60,27 @@ fn fact_of(document: &Document) -> DocFact {
         } else {
             0
         },
+        scheduled_at: document.lifecycle.scheduled_at(),
+        notifies: document.emails_subscribers(),
+        shape: shape(&document.body_markdown),
     }
 }
 
+/// One group of facts, or its empty default when its queries fail: a check that cannot read its numbers must not take
+/// the others down with it.
+fn or_empty<T: Default>(group: &str, read: Result<T, AppError>) -> T {
+    read.unwrap_or_else(|error| {
+        tracing::warn!(%error, group, "insight facts could not be read");
+        T::default()
+    })
+}
+
 /// Reads everything the detectors ask about, once.
-pub async fn gather(pool: &PgPool, content: &SharedContentRepo) -> Result<InsightInput, AppError> {
+pub async fn gather(
+    pool: &PgPool,
+    content: &SharedContentRepo,
+    metrics: &SystemMetrics,
+) -> Result<InsightInput, AppError> {
     let documents = content.list_all().await?.iter().map(fact_of).collect();
     let orphans = PgContentHealth::new(pool.clone())
         .orphans()
@@ -77,19 +97,22 @@ pub async fn gather(pool: &PgPool, content: &SharedContentRepo) -> Result<Insigh
     let features = ai_usage::load_features(pool).await;
     let now = OffsetDateTime::now_utc();
     Ok(InsightInput {
-        // A reader-number query that fails must not take the site and backup checks down with it.
-        analytics: super::gather_analytics::analytics(pool, now)
-            .await
-            .unwrap_or_else(|error| {
-                tracing::warn!(%error, "insight analytics facts could not be read");
-                Default::default()
-            }),
         documents,
         orphans,
         last_good_backup,
         backup_runs: runs.len(),
         ai_spent_usd: ai_usage::month_spend(pool).await?,
         ai_cap_usd: f64::from(features.monthly_cap_cents) / 100.0,
+        analytics: or_empty(
+            "analytics",
+            super::gather_analytics::analytics(pool, now).await,
+        ),
+        links: or_empty("links", graph::gather(pool).await),
+        operations: or_empty("operations", operations::gather(pool, metrics, now).await),
+        community: or_empty("community", community::gather(pool, now).await),
+        assistant: or_empty("assistant", assistant::gather(pool, now).await),
+        calendar: or_empty("calendar", calendar::gather(pool, now).await),
+        claims: or_empty("claims", contradictions::gather(pool).await),
     })
 }
 
@@ -99,6 +122,8 @@ pub struct Outcome {
     pub found: usize,
     pub inserted: usize,
     pub resolved: usize,
+    /// Headlines of the findings this run raised that are worth a notification: warn or act, never a note.
+    pub worth_telling: Vec<String>,
 }
 
 /// Detects over `input` and writes the difference from what the store holds.
@@ -122,12 +147,22 @@ pub async fn detect_and_store(
         found: found.len(),
         inserted: plan.insert.len(),
         resolved: plan.resolve.len(),
+        worth_telling: plan
+            .insert
+            .iter()
+            .filter(|finding| finding.severity != Severity::Note)
+            .map(|finding| finding.headline.clone())
+            .collect(),
     })
 }
 
 /// A full run: gather, detect, store.
-pub async fn refresh(pool: &PgPool, content: &SharedContentRepo) -> Result<Outcome, AppError> {
-    let input = gather(pool, content).await?;
+pub async fn refresh(
+    pool: &PgPool,
+    content: &SharedContentRepo,
+    metrics: &SystemMetrics,
+) -> Result<Outcome, AppError> {
+    let input = gather(pool, content, metrics).await?;
     detect_and_store(
         &PgInsightStore::new(pool.clone()),
         &input,
@@ -136,18 +171,92 @@ pub async fn refresh(pool: &PgPool, content: &SharedContentRepo) -> Result<Outco
     .await
 }
 
+/// The notification title for `count` newly raised findings.
+fn announcement_title(count: usize) -> String {
+    match count {
+        1 => "1 new thing needs a look".to_owned(),
+        _ => format!("{count} new things need a look"),
+    }
+}
+
+/// How many headlines the notification body names before it says "and N more".
+const HEADLINES_NAMED: usize = 2;
+
+/// The body of the grouped notification: the first headlines, then how many more there are.
+fn announcement_body(headlines: &[String]) -> String {
+    let named: Vec<&str> = headlines
+        .iter()
+        .take(HEADLINES_NAMED)
+        .map(String::as_str)
+        .collect();
+    let mut body = named.join(" · ");
+    let more = headlines.len().saturating_sub(HEADLINES_NAMED);
+    if more > 0 {
+        body.push_str(&format!(" · and {more} more"));
+    }
+    body
+}
+
+/// Tells the owner once per run about what it raised, routed by Settings → Notifications (`insights`). A grouped
+/// notification, never one per finding: the owner opens the Library to see the cards.
+async fn announce(pool: &PgPool, hub: &NotificationHub, headlines: &[String]) {
+    if headlines.is_empty() {
+        return;
+    }
+    let told = insert_notification(
+        &PgNotificationRepository::new(pool.clone()),
+        hub,
+        "insights_new",
+        &announcement_title(headlines.len()),
+        &announcement_body(headlines),
+        Some("/admin"),
+        None,
+    )
+    .await;
+    if let Err(error) = told {
+        tracing::warn!(%error, "could not announce new insights");
+    }
+}
+
 /// Starts the hourly run, and after each one the lazy wording pass.
-pub fn spawn(pool: PgPool, content: SharedContentRepo) {
+pub fn spawn(
+    pool: PgPool,
+    content: SharedContentRepo,
+    metrics: SystemMetrics,
+    hub: NotificationHub,
+) {
     tokio::spawn(async move {
         tokio::time::sleep(FIRST_RUN_DELAY).await;
         let mut interval = tokio::time::interval(RUN_EVERY);
         loop {
             interval.tick().await;
-            match refresh(&pool, &content).await {
-                Ok(outcome) => tracing::debug!(?outcome, "insights refreshed"),
+            match refresh(&pool, &content, &metrics).await {
+                Ok(outcome) => {
+                    tracing::debug!(?outcome, "insights refreshed");
+                    announce(&pool, &hub, &outcome.worth_telling).await;
+                }
                 Err(error) => tracing::warn!(%error, "insights could not be refreshed"),
             }
             super::phrase::phrase_pending(&pool).await;
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_notification_names_two_headlines_and_counts_the_rest() {
+        let headlines: Vec<String> = ["Backup is old", "A post is nearly done", "Disk is 91% full"]
+            .map(String::from)
+            .to_vec();
+        assert_eq!(announcement_title(3), "3 new things need a look");
+        assert_eq!(
+            announcement_body(&headlines),
+            "Backup is old · A post is nearly done · and 1 more"
+        );
+        assert_eq!(announcement_title(1), "1 new thing needs a look");
+        assert_eq!(announcement_body(&headlines[..1]), "Backup is old");
+    }
 }

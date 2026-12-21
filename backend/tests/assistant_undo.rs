@@ -646,7 +646,7 @@ impl AdminDispatch for Cleanup {
         _verb: WriteVerb,
         uri: String,
         request: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
         Box::pin(async move {
             let repo = PgTagRepository::new(self.pool.clone());
@@ -675,8 +675,9 @@ impl AdminDispatch for Cleanup {
                     ))
                 }
                 "/api/admin/tags/apply" => {
+                    let note = support::change_note(&run, &body).map(|(note, _)| note);
                     let rewrite = repo
-                        .rewrite(&list(&body["from"]), body["into"].as_str())
+                        .rewrite(&list(&body["from"]), body["into"].as_str(), note.as_ref())
                         .await
                         .map_err(|e| e.to_string())?;
                     Ok((
@@ -689,8 +690,9 @@ impl AdminDispatch for Cleanup {
                         .map_err(|e| e.to_string())?;
                     let set =
                         serde_json::from_value(body["set"].clone()).map_err(|e| e.to_string())?;
+                    let note = support::change_note(&run, &body).map(|(note, _)| note);
                     match repo
-                        .restore(&expect, &set)
+                        .restore(&expect, &set, note.as_ref())
                         .await
                         .map_err(|e| e.to_string())?
                     {
@@ -747,7 +749,7 @@ async fn a_tag_merge_is_taken_back_exactly_with_its_aliases_and_redone_and_never
         .expect("alias");
     let cleanup = Arc::new(Cleanup { pool: pool.clone() });
     let run = Uuid::now_v7();
-    let tools = tags_pack::tools(cleanup.clone(), pool.clone()).expect("tools");
+    let tools = tags_pack::tools(cleanup.clone()).expect("tools");
 
     assert!(
         tools[0]
@@ -824,7 +826,7 @@ async fn removing_a_tag_is_taken_back_on_every_document_that_carried_it() {
     tagged(&pool, "b", json!(["old"])).await;
     let cleanup = Arc::new(Cleanup { pool: pool.clone() });
     let run = Uuid::now_v7();
-    let tools = tags_pack::tools(cleanup.clone(), pool.clone()).expect("tools");
+    let tools = tags_pack::tools(cleanup.clone()).expect("tools");
 
     tools[1]
         .call(ctx(run), json!({ "tags": ["old"] }))

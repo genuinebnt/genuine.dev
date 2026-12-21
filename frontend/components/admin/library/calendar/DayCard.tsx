@@ -1,5 +1,6 @@
 "use client";
 
+import { type RoutineRun } from "../../../../lib/calendarRoutines";
 import { fieldProps } from "@/lib/fieldKinds";
 import { DateTimeField } from "@/components/ui/DateTimeField";
 import Link from "next/link";
@@ -50,6 +51,7 @@ export default function DayCard({
   slots,
   todayKey,
   digestAt,
+  routines,
   busy,
   actions,
   onDragDraft,
@@ -67,6 +69,8 @@ export default function DayCard({
   todayKey: string;
   /** When the newsletter digest goes out on this day, if it does. */
   digestAt: string | null;
+  /** What the assistant's routines will do on this day. */
+  routines: RoutineRun[];
   busy: boolean;
   actions: DayCardActions;
   onDragDraft: (slug: string) => void;
@@ -236,6 +240,12 @@ export default function DayCard({
           Add idea
         </button>
       </form>
+
+      {routines.length > 0 && (
+        <span className="c-note">
+          ⟳ The assistant runs {routines.map((run) => `${run.name} at ${formatTime(run.at, { local: true })}`).join(", ")}. <Link href="/admin/settings/workflows">Workflows</Link>
+        </span>
+      )}
 
       {digestAt && (
         <span className="c-note">

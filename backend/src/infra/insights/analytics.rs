@@ -1281,6 +1281,9 @@ mod tests {
             has_cover: true,
             has_summary: true,
             images_without_alt: 0,
+            scheduled_at: None,
+            notifies: true,
+            shape: crate::infra::insights::shape::Shape::default(),
         }
     }
 

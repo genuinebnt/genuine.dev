@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOUR_PX, clock, laneLayout, liftAt, minutesAt, offsetOf, slotBands, timeOnDayAt } from "./calendarWeek";
+import { HOUR_PX, clock, ghostSlots, laneLayout, liftAt, minutesAt, offsetOf, slotBands, timeOnDayAt } from "./calendarWeek";
 
 // Local-time slot: UTC hours shift with the machine's zone, so the tests build slots from local time.
 const localSlotFor = (weekday: number, hour: number) => {
@@ -50,5 +50,23 @@ describe("week view maths", () => {
       { lane: 1, lanes: 2 },
       { lane: 0, lanes: 1 },
     ]);
+  });
+});
+
+describe("ghost slots from the engine", () => {
+  const finding = (kind: string, id: string) => ({ subject: { kind, id }, headline: "A post is due" });
+
+  it("places a UTC slot on the local day and hour it falls on, and ignores other subjects", () => {
+    const at = new Date(2026, 11, 29, 10);
+    const utcId = `${at.toISOString().slice(0, 13)}:00`;
+    const key = `${at.getFullYear()}-12-29`;
+    expect(ghostSlots([finding("slot", utcId), finding("post", "raft")], [key])).toEqual([{ key, minutes: 10 * 60, headline: "A post is due" }]);
+  });
+
+  it("leaves out a slot outside the shown week or the drawn hours", () => {
+    const night = new Date(2026, 11, 29, 3);
+    const utcId = `${night.toISOString().slice(0, 13)}:00`;
+    expect(ghostSlots([finding("slot", utcId)], ["2026-12-29"])).toEqual([]);
+    expect(ghostSlots([finding("slot", "2026-12-29T10:00")], ["2027-01-05"])).toEqual([]);
   });
 });

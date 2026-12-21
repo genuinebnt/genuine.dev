@@ -431,6 +431,10 @@ fn api_routes() -> Router<AppState> {
             "/admin/newsletter/digest",
             get(newsletter::get_digest).put(newsletter::put_digest),
         )
+        .route(
+            "/admin/newsletter/digest/note",
+            get(newsletter::get_digest_note).put(newsletter::put_digest_note),
+        )
         .route("/admin/navigation", put(navigation::put))
         .route("/admin/profile", put(profile::put))
         .route(

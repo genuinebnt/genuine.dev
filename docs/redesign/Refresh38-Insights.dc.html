@@ -17,6 +17,29 @@ a{color:#f0a070}a:hover{color:#ffc29a}
 
 
 /* ---- board 38 ---- */
+.mx13-li{display:grid;grid-template-columns:7px minmax(0,1fr) auto;gap:4px 10px;align-items:start;border:1px solid var(--line2);border-radius:11px;background:var(--bg);padding:9px 11px}
+.mx13-li i{width:7px;height:7px;border-radius:50%;background:var(--c,var(--acc));margin-top:6px}.mx13-li.warn{--c:#e8a23a}.mx13-li.act{--c:#e5604d}
+.mx13-li b{font:700 12.5px/1.35 var(--sans);color:var(--fg)}.mx13-li span.d{grid-column:2;font:400 12px/1.45 var(--sans);color:var(--mut)}
+.mx13-li .bt{display:flex;gap:4px;grid-row:1}
+.mx13-gr{position:relative;height:150px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);overflow:hidden}
+.mx13-gr .nd{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--dim);translate:-50% -50%}
+.mx13-gr .nd.r{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--c,var(--warn))}
+.mx13-gr svg{position:absolute;inset:0;width:100%;height:100%}
+.mx13-tg{display:inline-flex;align-items:center;gap:8px;font:600 12px var(--sans);color:var(--mut)}
+.mx13-cal{display:grid;grid-template-columns:44px repeat(5,minmax(0,1fr));border:1px solid var(--line2);border-radius:12px;background:var(--bg);overflow:hidden;font:500 11px var(--mono);color:var(--dim)}
+.mx13-cal>div{border-inline-start:1px solid var(--line2);border-block-end:1px solid var(--line2);min-height:34px;padding:4px 6px;position:relative}
+.mx13-cal .hd{font-weight:600;color:var(--mut);min-height:26px}
+.mx13-cal .gh{border:1.5px dashed var(--acc);border-radius:8px;margin:3px;color:var(--acc);display:flex;align-items:center;gap:6px;font:600 11px var(--sans);background:transparent}
+.mx13-cal .po{border-radius:8px;margin:3px;background:var(--raise);color:var(--fg);font:600 11px var(--sans)}
+.mx13-ban{display:flex;align-items:center;gap:10px;border:1px solid var(--line2);border-inline-start:3px solid var(--c,#e8a23a);border-radius:10px;background:var(--panel);padding:9px 12px;font:500 12.5px var(--sans);color:var(--mut)}
+.mx13-ban b{color:var(--fg);font-weight:700}.mx13-ban em{font:600 11.5px var(--mono);font-style:normal;color:var(--acc)}.mx13-ban .mx13-sp{flex:1}
+.mx13-pl{border:1px solid var(--line);border-radius:14px;background:var(--panel);display:grid;overflow:hidden}
+.mx13-pl .q{padding:12px 14px;border-block-end:1px solid var(--line2);font:500 14px var(--sans);color:var(--dim)}
+.mx13-pl .g{padding:8px 14px 2px;font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.mx13-pl .r{display:flex;align-items:center;gap:10px;padding:8px 14px;font:500 13px var(--sans);color:var(--fg)}
+.mx13-pl .r i{width:7px;height:7px;border-radius:50%;background:var(--c,var(--acc))}.mx13-pl .r em{margin-inline-start:auto;font:500 11.5px var(--mono);font-style:normal;color:var(--dim)}
+.mx13-pl .r.on{background:var(--raise)}
+
 .mx13-sg{border:1px solid var(--line2);border-radius:16px;background:var(--panel);padding:18px 20px;display:grid;gap:10px}
 .mx13-sg .mx13-hd{display:flex;align-items:center;gap:10px;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--vio)}
 .mx13-sg .mx13-hd .mx13-k2{color:var(--c,var(--warn))}.mx13-sg .mx13-hd .mx13-sp{flex:1}.mx13-sg .mx13-hd .mx13-n{letter-spacing:0;text-transform:none;font:500 11.5px var(--mono);color:var(--dim)}
@@ -173,6 +196,68 @@ a{color:#f0a070}a:hover{color:#ffc29a}
       <div class="mx13-h">I · The assistant button on a card<span>cards that end in a proposal carry ✦ beside Why, Snooze and Dismiss</span></div>
       <div class="mx13-pn"><div class="mx13-g">
         <div class="mx13-c note"><span class="mx13-k"><i></i>Series drop-off<em>new</em></span><b>Readers drop between part 2 and part 3 of Raft</b><span class="mx13-w">Part 2 had 100 views and part 3 only 31.</span><span class="mx13-a">Open the series →<span style="margin-left:auto">✦</span><span>Why</span><span>Snooze</span><span>Dismiss</span></span></div>
+      </div></div>
+    </div>
+    <div class="mx13-s" style="margin-top:22px">
+      <div class="mx13-h">J · Editor: Insights in the Checks tab<span>surface "editor", subject = the open post; at most three, under the readiness bar, never while typing</span></div>
+      <div class="mx13-pn">
+        <div class="mx13-w">Checks · Ready to publish · 1 to fix</div>
+        <div class="mx13-w" style="margin-top:6px">INSIGHTS FOR THIS POST</div>
+        <div class="mx13-li warn"><i></i><b>One paragraph runs 410 words</b><span class="bt"><span class="mx13-ib">✦</span><span class="mx13-ib">?</span><span class="mx13-ib">⏲</span><span class="mx13-ib">✕</span></span><span class="d">It sits under “Leader election”. Posts like this read better when no paragraph passes about 200 words.</span></li>
+        <div class="mx13-li note"><i></i><b>“Raft leader election” is close to done</b><span class="bt"><span class="mx13-ib">✦</span><span class="mx13-ib">?</span><span class="mx13-ib">⏲</span><span class="mx13-ib">✕</span></span><span class="d">1,820 words, a summary and a cover. Only the alt text is missing.</span></div>
+        <div class="mx13-li note"><i></i><b>Heading jumps from H2 to H4 under “Terms”</b><span class="bt"><span class="mx13-ib">✦</span><span class="mx13-ib">?</span><span class="mx13-ib">⏲</span><span class="mx13-ib">✕</span></span><span class="d">Screen readers announce a skipped level.</span></div>
+        <div class="mx13-w">With no findings the block is not drawn. Snooze and dismiss are as on every card.</div>
+      </div>
+    </div>
+    <div class="mx13-s" style="margin-top:22px">
+      <div class="mx13-h">K · Graph: "Insights" switch<span>surface "graph"; off by default; at most twelve; rings use the severity colours</span></div>
+      <div class="mx13-pn">
+        <div style="display:flex;align-items:center;gap:14px"><span class="mx13-tg"><span class="mx13-sw"></span>Show insights</span><span class="mx13-w">3 pages ringed · 2 findings</span></div>
+        <div class="mx13-gr"><svg viewBox="0 0 800 150" preserveAspectRatio="none"><path d="M120 40 L260 90 M260 90 L420 50 M420 50 L560 110 M560 110 L700 60" stroke="var(--line)" stroke-width="1.5" fill="none"/></svg>
+          <span class="nd r" style="left:15%;top:27%;--c:#e8a23a"></span><span class="nd" style="left:32.5%;top:60%"></span><span class="nd r" style="left:52.5%;top:33%;--c:var(--acc)"></span><span class="nd" style="left:70%;top:73%"></span><span class="nd r" style="left:87.5%;top:40%;--c:#e8a23a"></span></div>
+        <div class="mx13-li warn"><i></i><b>Two pages nothing links to: “Gossip protocols”, “CRDT notes”</b><span class="bt"><span class="mx13-ib">?</span><span class="mx13-ib">✕</span></span><span class="d">Clicking the card focuses and rings these nodes. Same finding as on the Library card; one source.</span></div>
+      </div>
+    </div>
+    <div class="mx13-s" style="margin-top:22px">
+      <div class="mx13-h">L · Calendar: ghost slots<span>surface "calendar"; dashed, never a scheduled post; at most four; hidden for slots already taken</span></div>
+      <div class="mx13-pn">
+        <div class="mx13-cal">
+          <div class="hd"></div><div class="hd">Mon</div><div class="hd">Tue</div><div class="hd">Wed</div><div class="hd">Thu</div><div class="hd">Fri</div>
+          <div>09:00</div><div></div><div><div class="gh">✦ 09:00 · best slot</div></div><div></div><div></div><div></div>
+          <div>13:00</div><div></div><div></div><div><div class="po">Raft leader election</div></div><div></div><div></div>
+          <div>17:00</div><div></div><div></div><div></div><div><div class="gh">✦ 17:00 · gap, 6 days</div></div><div></div>
+        </div>
+        <div class="mx13-w">A ghost slot says why on hover (readers: 1.9× the average at Tue 09:00, 8 weeks of views). Choosing it opens the schedule dialog for that time; nothing is scheduled until the owner confirms. Email clashes show as a warn outline on the slot already holding two newsletter posts in a day.</div>
+      </div>
+    </div>
+    <div class="mx13-s" style="margin-top:22px">
+      <div class="mx13-h">M · Settings, Backup and Deploy banners<span>surface "settings"; one line at the top of the page that the finding is about; at most one per page</span></div>
+      <div class="mx13-pn">
+        <div class="mx13-ban" style="--c:#e5604d"><b>The last good backup is 9 days old.</b> The restore drill has not passed this month.<span class="mx13-sp"></span><em>Open backups →</em><span class="mx13-ib">✕</span></div>
+        <div class="mx13-ban"><b>The last deploy (abc1234) rolled back.</b> The site is on the previous release.<span class="mx13-sp"></span><em>Open deploys →</em><span class="mx13-ib">✕</span></div>
+        <div class="mx13-ban"><b>The data disk is 91% full</b> of 80 GB.<span class="mx13-sp"></span><em>Open Settings →</em><span class="mx13-ib">✕</span></div>
+        <div class="mx13-w">Backup page: backup age and restore drill. Deploy page: failed deploy, pending migration, error spike. Settings home: disk space. Dismiss folds the line, as everywhere. Nothing is drawn when there is nothing to say.</div>
+      </div>
+    </div>
+    <div class="mx13-s" style="margin-top:22px">
+      <div class="mx13-h">N · ⌘K: "What should I do next?"<span>surface "palette"; shown above the results while the query is empty; at most eight, ranked</span></div>
+      <div class="mx13-pl">
+        <div class="q">Search or run a command…</div>
+        <div class="g">What should I do next?</div>
+        <div class="r on"><i style="--c:#e5604d"></i>The last good backup is 9 days old<em>Open backups ↵</em></div>
+        <div class="r"><i style="--c:#e8a23a"></i>“Raft leader election” has sat untouched for 41 days<em>Open ↵</em></div>
+        <div class="r"><i></i>Three comments wait for an answer<em>Open ↵</em></div>
+        <div class="g">Go to</div>
+        <div class="r">Writing<em>G W</em></div>
+      </div>
+      <div class="mx13-w">Typing hides the block and searches as today. Enter runs the row's action, the same link as the card's, and counts as acted on. With nothing to say the group is not drawn.</div>
+    </div>
+    <div class="mx13-s" style="margin-top:22px">
+      <div class="mx13-h">O · Notifications: grouping and the digest rule<span>kind "insights"; one grouped notification per run, never one per finding</span></div>
+      <div class="mx13-pn"><div class="mx13-g">
+        <div class="mx13-c warn"><span class="mx13-k"><i></i>Insights<em>just now</em></span><b>3 new things need a look</b><span class="mx13-w">Backup is 9 days old · A post is nearly done · 2 more</span><span class="mx13-a">Open the Library →</span></div>
+        <div class="mx13-c"><span class="mx13-k"><i></i>Settings → Notifications<em>row</em></span><b>Insights</b><span class="mx13-w">Where: Tray (default) · Email · Weekly digest · Off. Only new findings of warn or act severity notify; notes never do.</span></div>
+        <div class="mx13-c"><span class="mx13-k"><i></i>Weekly digest<em>rule</em></span><b>Insights joins the weekly digest only when routed there</b><span class="mx13-w">Same channel menu as every other owner alert; no separate weekly insights email exists.</span></div>
       </div></div>
     </div>
   </div>

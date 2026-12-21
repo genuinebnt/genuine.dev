@@ -10,7 +10,7 @@ use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::api::journal_note::JournalNote;
+use crate::api::journal_note::{JournalNote, Noted};
 use crate::domain::{
     TagNote, TagRewrite, TagState, TagUse, Topic, near_duplicate_groups, parse_tag,
     parse_tag_description, validate_topics,
@@ -202,11 +202,13 @@ pub async fn apply(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
-    Json(input): Json<TagChangeIn>,
+    headers: HeaderMap,
+    Json(input): Json<Noted<TagChangeIn>>,
 ) -> Result<Json<TagRewrite>, ApiError> {
-    let change = TagChange::try_from(input)?;
+    let (note, _) = JournalNote::resolve(input.journal, &headers)?;
+    let change = TagChange::try_from(input.body)?;
     let rewrite = PgTagRepository::new(pool)
-        .rewrite(&change.from, change.into.as_deref())
+        .rewrite(&change.from, change.into.as_deref(), note.as_ref())
         .await?;
     content_repo.invalidate_all().await;
     Ok(Json(rewrite))
@@ -228,16 +230,19 @@ pub async fn restore(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
-    Json(input): Json<TagRestoreIn>,
+    headers: HeaderMap,
+    Json(input): Json<Noted<TagRestoreIn>>,
 ) -> Result<Json<TagRestored>, ApiError> {
+    let (note, _) = JournalNote::resolve(input.journal, &headers)?;
+    let TagRestoreIn { expect, set } = input.body;
     match PgTagRepository::new(pool)
-        .restore(&input.expect, &input.set)
+        .restore(&expect, &set, note.as_ref())
         .await?
     {
         Restored::Done => {
             content_repo.invalidate_all().await;
             Ok(Json(TagRestored {
-                restored: input.set.documents.len(),
+                restored: set.documents.len(),
             }))
         }
         Restored::Changed(reason) => Err(ApiError::Conflict(reason)),

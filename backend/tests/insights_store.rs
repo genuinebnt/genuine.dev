@@ -6,8 +6,11 @@
 mod support;
 
 use agent_insights::{Action, Ask, Fact, Finding, Plan, Severity, Subject};
-use genuine_dev::infra::insights::gather_analytics;
 use genuine_dev::infra::insights::store::PgInsightStore;
+use genuine_dev::infra::insights::{
+    assistant, calendar, community, contradictions, gather_analytics, graph, operations,
+};
+use genuine_dev::infra::system_metrics::SystemMetrics;
 use time::{Duration, OffsetDateTime};
 
 use support::fresh_database;
@@ -130,4 +133,41 @@ async fn every_analytics_query_runs_and_reads_what_was_recorded() {
     );
     // lobste.rs first appeared 40 days ago, so it is not new this week.
     assert!(facts.new_sources.is_empty());
+}
+
+#[tokio::test]
+async fn every_other_gather_runs_against_the_real_schema() {
+    let pool = fresh_database().await;
+    let now = OffsetDateTime::now_utc();
+    sqlx::query(
+        "insert into deploys (id, sha, started_at, finished_at, ok, rolled_back) \
+         values (gen_random_uuid(), 'abc1234', $1, $1, false, true)",
+    )
+    .bind(now - Duration::hours(2))
+    .execute(&pool)
+    .await
+    .expect("deploy");
+
+    let links = graph::gather(&pool).await.expect("graph");
+    assert!(links.nodes.is_empty() && links.overlaps.is_empty());
+
+    let metrics = SystemMetrics::spawn();
+    let operations = operations::gather(&pool, &metrics, now)
+        .await
+        .expect("operations");
+    let deploy = operations.last_deploy.expect("the deploy just written");
+    assert_eq!(deploy.sha, "abc1234");
+    assert!(!deploy.ok && deploy.rolled_back);
+    assert!(
+        operations.pending_migrations.is_empty(),
+        "a migrated database has nothing pending"
+    );
+
+    let community = community::gather(&pool, now).await.expect("community");
+    assert_eq!(community.held, 0);
+    let assistant = assistant::gather(&pool, now).await.expect("assistant");
+    assert_eq!(assistant.memories_waiting, 0);
+    calendar::gather(&pool, now).await.expect("calendar");
+    let claims = contradictions::gather(&pool).await.expect("claims");
+    assert!(claims.claims.is_empty());
 }
