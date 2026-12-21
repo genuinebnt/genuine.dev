@@ -26,6 +26,7 @@ const NOT_A_CHANGE: &[&str] = &[
     "/api/admin/ai/compose",
     "/api/admin/ai/review",
     "/api/admin/ai/review/sections",
+    "/api/admin/ai/split",
     "/api/admin/ai/visual",
     "/api/admin/ai/visual/pass",
     "/api/admin/ai/test",

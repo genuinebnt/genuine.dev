@@ -5,6 +5,7 @@
 
 mod support;
 
+use agent_workflow::switches::{QuietHours, Switches};
 use agent_workflow::{Limits, Missed, Overlap, Step, Trigger, Workflow};
 use genuine_dev::infra::agent::workflows::{self, Ended, WorkflowEvents};
 use genuine_dev::infra::events::{self, Consumer, Event};
@@ -790,4 +791,254 @@ async fn the_checks_count_drafts_comments_and_insights_without_changing_anything
     assert_eq!(comments.facts["count"], 0);
     assert_eq!(insights.facts["count"], 0);
     assert!(unknown.is_err());
+}
+
+fn quiet_around_now() -> Switches {
+    let now = OffsetDateTime::now_utc();
+    let clock = |at: OffsetDateTime| format!("{:02}:{:02}", at.hour(), at.minute());
+    Switches {
+        quiet: Some(QuietHours {
+            from: clock(now - Duration::hours(1)),
+            to: clock(now + Duration::hours(1)),
+            zone: "UTC".into(),
+        }),
+        ..Switches::default()
+    }
+}
+
+#[tokio::test]
+async fn pausing_drops_what_came_due_by_itself_quiet_hours_hold_it_and_a_press_of_run_always_starts()
+ {
+    let pool = fresh_database().await;
+    let stored = turn_on(&pool, &routine("daily", Trigger::Manual)).await;
+    let now = OffsetDateTime::now_utc();
+    let by_event = slot(&pool, stored.id, "e1", "event", now).await;
+    let pressed = slot(&pool, stored.id, "m1", "manual", now).await;
+
+    workflows::save_switches(
+        &pool,
+        &Switches {
+            paused: true,
+            ..Switches::default()
+        },
+    )
+    .await
+    .expect("pause");
+    let paused = workflows::claim(&pool, now).await.expect("claim");
+
+    assert_eq!(state_of(&pool, by_event).await, "skipped");
+    assert_eq!(
+        paused
+            .start
+            .iter()
+            .map(|start| start.slot)
+            .collect::<Vec<_>>(),
+        [pressed]
+    );
+
+    let held = slot(&pool, stored.id, "e2", "event", now).await;
+    workflows::finish(&pool, &stored, pressed, Ended::Done(String::new()))
+        .await
+        .expect("finish");
+    workflows::save_switches(&pool, &quiet_around_now())
+        .await
+        .expect("quiet");
+    let quiet = workflows::claim(&pool, now).await.expect("claim");
+    assert!(quiet.start.is_empty());
+    assert_eq!(
+        state_of(&pool, held).await,
+        "due",
+        "quiet hours delay, they do not drop"
+    );
+
+    workflows::save_switches(&pool, &Switches::default())
+        .await
+        .expect("open");
+    let open = workflows::claim(&pool, now).await.expect("claim");
+    assert_eq!(
+        open.start
+            .iter()
+            .map(|start| start.slot)
+            .collect::<Vec<_>>(),
+        [held]
+    );
+}
+
+#[tokio::test]
+async fn runs_that_start_by_themselves_stop_when_their_share_of_the_monthly_cap_is_spent() {
+    let pool = fresh_database().await;
+    let stored = turn_on(&pool, &routine("spender", Trigger::Manual)).await;
+    let now = OffsetDateTime::now_utc();
+    let earlier = slot(&pool, stored.id, "e1", "event", now - Duration::minutes(5)).await;
+    sqlx::query("update agent_workflow_slots set state = 'done', started_at = now(), cost_micros = 50_000_000 where id = $1")
+        .bind(earlier)
+        .execute(&pool)
+        .await
+        .expect("spent");
+    let next = slot(&pool, stored.id, "e2", "event", now).await;
+
+    let claimed = workflows::claim(&pool, now).await.expect("claim");
+
+    assert!(claimed.start.is_empty());
+    assert_eq!(state_of(&pool, next).await, "skipped");
+    let note: Option<String> =
+        sqlx::query_scalar("select note from agent_workflow_slots where id = $1")
+            .bind(next)
+            .fetch_one(&pool)
+            .await
+            .expect("note");
+    assert!(note.is_some_and(|note| note.contains("share")));
+}
+
+#[tokio::test]
+async fn a_schedule_slot_is_nudged_by_a_steady_jitter_of_under_a_minute() {
+    let pool = fresh_database().await;
+    let stored = turn_on(
+        &pool,
+        &routine(
+            "jittery",
+            Trigger::Schedule {
+                rule: "* * * * *".into(),
+                zone: "UTC".into(),
+            },
+        ),
+    )
+    .await;
+    sqlx::query(
+        "update agent_workflows set schedule_from = now() - interval '10 minutes' where id = $1",
+    )
+    .bind(stored.id)
+    .execute(&pool)
+    .await
+    .expect("age");
+
+    workflows::make_schedule_slots(&pool, OffsetDateTime::now_utc())
+        .await
+        .expect("make");
+
+    let late: i64 = sqlx::query_scalar(
+        "select count(*) from agent_workflow_slots where workflow_id = $1 and due_at - date_trunc('minute', due_at) > interval '45 seconds'",
+    )
+    .bind(stored.id)
+    .fetch_one(&pool)
+    .await
+    .expect("late");
+    let moved: i64 = sqlx::query_scalar(
+        "select count(*) from agent_workflow_slots where workflow_id = $1 and due_at <> date_trunc('minute', due_at)",
+    )
+    .bind(stored.id)
+    .fetch_one(&pool)
+    .await
+    .expect("moved");
+    assert_eq!(late, 0);
+    assert!(moved > 0, "some of ten slots are moved off the minute");
+}
+
+#[tokio::test]
+async fn an_inbound_call_needs_the_right_token_makes_one_slot_per_key_and_stops_at_the_hourly_limit()
+ {
+    let pool = fresh_database().await;
+    let stored = turn_on(&pool, &routine("hook", Trigger::Inbound)).await;
+    let token = workflows::make_inbound_token(&pool, "hook")
+        .await
+        .expect("token")
+        .expect("an inbound routine");
+
+    let wrong = workflows::take_inbound(&pool, "hook", "wfk_nope", json!({}), None)
+        .await
+        .expect("wrong");
+    let first = workflows::take_inbound(&pool, "hook", &token, json!({ "n": 1 }), Some("k1"))
+        .await
+        .expect("first");
+    let repeated = workflows::take_inbound(&pool, "hook", &token, json!({ "n": 1 }), Some("k1"))
+        .await
+        .expect("repeated");
+
+    assert_eq!(wrong, workflows::InboundResult::Refused);
+    assert_eq!(first, workflows::InboundResult::Accepted);
+    assert_eq!(repeated, workflows::InboundResult::Accepted);
+    assert_eq!(slots_of(&pool, stored.id, "inbound").await, 1);
+    let kept: String =
+        sqlx::query_scalar("select token_hash from agent_workflow_tokens where workflow_id = $1")
+            .bind(stored.id)
+            .fetch_one(&pool)
+            .await
+            .expect("hash");
+    assert!(!kept.contains(&token), "only a hash of the token is stored");
+
+    for n in 0..workflows::INBOUND_PER_HOUR {
+        workflows::take_inbound(&pool, "hook", &token, json!({}), Some(&format!("more-{n}")))
+            .await
+            .expect("call");
+    }
+    let limited = workflows::take_inbound(&pool, "hook", &token, json!({}), Some("one-too-many"))
+        .await
+        .expect("limited");
+    assert_eq!(limited, workflows::InboundResult::Limited);
+
+    workflows::revoke_inbound_token(&pool, "hook")
+        .await
+        .expect("revoke");
+    let revoked = workflows::take_inbound(&pool, "hook", &token, json!({}), Some("late"))
+        .await
+        .expect("revoked");
+    assert_eq!(revoked, workflows::InboundResult::Refused);
+}
+
+#[tokio::test]
+async fn only_an_inbound_routine_gets_a_token_and_a_switched_off_one_answers_no_one() {
+    let pool = fresh_database().await;
+    workflows::save(&pool, &routine("plain", Trigger::Manual))
+        .await
+        .expect("save");
+    workflows::save(&pool, &routine("sleeping-hook", Trigger::Inbound))
+        .await
+        .expect("save");
+
+    let none = workflows::make_inbound_token(&pool, "plain")
+        .await
+        .expect("plain");
+    let token = workflows::make_inbound_token(&pool, "sleeping-hook")
+        .await
+        .expect("token")
+        .expect("inbound");
+    let off = workflows::take_inbound(&pool, "sleeping-hook", &token, json!({}), None)
+        .await
+        .expect("off");
+
+    assert!(none.is_none());
+    assert_eq!(off, workflows::InboundResult::Refused);
+}
+
+#[tokio::test]
+async fn an_earlier_version_is_restored_as_a_new_version_and_the_diff_names_what_changed() {
+    let pool = fresh_database().await;
+    let mut workflow = routine("edited", Trigger::Manual);
+    workflows::save(&pool, &workflow).await.expect("v1");
+    workflow.description = "A second wording".into();
+    workflows::save(&pool, &workflow).await.expect("v2");
+
+    let listed = workflows::versions(&pool, "edited")
+        .await
+        .expect("versions");
+    let first = listed.iter().find(|row| row.version == 1).expect("v1");
+    let restored = workflows::save(&pool, &first.workflow)
+        .await
+        .expect("restore");
+    let after = workflows::versions(&pool, "edited")
+        .await
+        .expect("versions");
+
+    assert_eq!(
+        listed.iter().map(|row| row.version).collect::<Vec<_>>(),
+        [2, 1]
+    );
+    assert_eq!(restored.version, 3);
+    assert_eq!(after.len(), 3);
+    assert_eq!(
+        after[0].hash, first.hash,
+        "the restored text is the old text exactly"
+    );
+    let changes = agent_workflow::diff(&listed[1].workflow, &listed[0].workflow);
+    assert_eq!(changes.len(), 1);
 }

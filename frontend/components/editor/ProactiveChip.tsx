@@ -36,9 +36,9 @@ export function ProactiveChip({ session, column, selection, ready }: { session: 
   };
   const style = { position: "absolute", zIndex: 6, top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" } as CSSProperties;
   return (
-    <div ref={chipRef} className="ed-pchip" style={style} role="group" aria-label="Suggested action" onMouseDown={(event) => event.preventDefault()}>
+    <div ref={chipRef} data-tile="editor-proactive-chip" className="ed-pchip" style={style} role="group" aria-label="Suggested action" onMouseDown={(event) => event.preventDefault()}>
       <button type="button" className="go" onClick={accept}>
-        ✦ {action}?
+        {`✦ ${action}?`}
       </button>
       <button type="button" className="x" onClick={never}>
         Never suggest this

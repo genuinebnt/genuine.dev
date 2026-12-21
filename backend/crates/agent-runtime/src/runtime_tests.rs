@@ -1813,6 +1813,47 @@ async fn the_scrubber_keeps_a_secret_out_of_what_the_model_and_the_log_receive()
     assert!(!logged.contains(&fake_key()), "the secret reached the log");
 }
 
+#[tokio::test]
+async fn a_card_number_in_a_tool_result_never_reaches_the_model_or_the_log() {
+    let tool: Arc<dyn Tool> = Arc::new(FnTool::new(
+        descriptor("read_post", EffectClass::Read, Site::Server),
+        |_| {
+            Ok(ToolOutput::content(
+                json!({"text": "pay with 4111 1111 1111 1111 please"}),
+            ))
+        },
+    ));
+    let hooks = crate::hooks::Hooks::new().with(Arc::new(crate::card_scrub::CardScrubber));
+    let tools = tools(vec![tool]).with_hooks(hooks);
+    let config = config(&tools, Limits::default());
+    let store = Arc::new(InMemoryRunStore::new());
+    let runtime = runtime(
+        tools,
+        ScriptedModel::new([
+            answer("", vec![call("c1", "read_post", json!({}))]),
+            answer("done", vec![]),
+        ]),
+        store.clone(),
+        ScriptedAdmission::default(),
+    );
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("runs");
+
+    let result = tool_result_parts(&finished.messages)[0].1.clone();
+    assert_eq!(result["text"], "pay with [card] please");
+    let logged = serde_json::to_string(&store.load(run_id()).await.expect("log")).expect("json");
+    assert!(!logged.contains("4111"), "the card number reached the log");
+}
+
 /// A tool that runs the given async body with the context it was called with.
 struct ContextTool<F>(agent_core::ToolDescriptor, F);
 

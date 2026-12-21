@@ -43,6 +43,7 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | [AGENT-USE-CASES.md](AGENT-USE-CASES.md) | What the owner can ask the writing agent, request by request: tools, tier, phase, gaps. |
 | [AGENT-CONTRACTS.md](AGENT-CONTRACTS.md) | Agent harness crates: layers, DDD mapping, wire contract and versioning, what a host registers (tools, roles, skills, prompts, specs). |
 | [AGENT-REFERENCES.md](AGENT-REFERENCES.md) | What was read in established agent libraries (Swiftide, ADK-Rust, Claude Agent SDK, Pydantic AI), what we adopted or rejected, and the review checklist. |
+| [AGENT-INVARIANTS.md](AGENT-INVARIANTS.md) | Numbered promises the agent harness keeps, each citing the test that proves it; `scripts/check-agent-invariants.py` checks them in CI. |
 | [AGENT-SPIKE.md](AGENT-SPIKE.md) | Agent P0 findings from reading dependency sources: rig-agent pause and cache points, migrator isolation, async traits, VM size. |
 | [AGENT-THREATS.md](AGENT-THREATS.md) | Agent threat model working copy with statuses and a review checklist. |
 | [AGENT-ROLLOUT.md](AGENT-ROLLOUT.md) | Agent rollout stages, exit checks, rollback and kill criteria. |

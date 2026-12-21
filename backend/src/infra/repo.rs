@@ -685,8 +685,10 @@ pub async fn set_series_parts(
     pool: &PgPool,
     series: &Slug,
     ordered_slugs: &[String],
+    note: Option<&ChangeNote>,
 ) -> Result<(), AppError> {
     let mut tx = pool.begin().await?;
+    let placed_before = crate::infra::series::placements_in(&mut tx).await?;
     let series_id: Uuid = sqlx::query_scalar("select id from series where slug = $1")
         .bind(series.as_str())
         .fetch_optional(&mut *tx)
@@ -726,8 +728,12 @@ pub async fn set_series_parts(
     for other in left_behind {
         renumber_series(&mut tx, other, None).await?;
     }
-    tx.commit().await?;
-    Ok(())
+    let placed_after = crate::infra::series::placements_in(&mut tx).await?;
+    let moved = note.map(|note| {
+        let (was, now) = crate::infra::series::changed_between(&placed_before, &placed_after);
+        crate::infra::series::noting_moved(note, was, now)
+    });
+    crate::infra::agent::journal::commit_noted(tx, moved.as_ref()).await
 }
 
 /// Labels series parts by slug (`(slug, label)` pairs). A post not in a series is
@@ -881,8 +887,9 @@ impl crate::app::ports::ContentOrderingRepository for PgContentOrderingRepositor
         &self,
         series: &Slug,
         ordered_slugs: &[String],
+        note: Option<&ChangeNote>,
     ) -> Result<(), AppError> {
-        set_series_parts(&self.pool, series, ordered_slugs).await
+        set_series_parts(&self.pool, series, ordered_slugs, note).await
     }
 
     async fn set_book_order(

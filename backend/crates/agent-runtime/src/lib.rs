@@ -9,6 +9,7 @@
 
 pub mod activity;
 pub mod capacity;
+pub mod card_scrub;
 pub mod catalogue;
 pub mod child;
 pub mod hooks;

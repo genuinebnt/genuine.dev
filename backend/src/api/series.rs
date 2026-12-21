@@ -3,22 +3,26 @@
 
 use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::{StatusCode, header};
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
+use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::{JournalNote, NoteOnly, Noted};
 use crate::app::content_ordering::{SetSeriesParts, SetSeriesPartsInput};
 use crate::app::document_use_cases::{
     SaveDocument, SaveDocumentInput, SeriesInput as PartPlacement,
 };
 use crate::app::ports::ContentRepository;
+use crate::domain::series_split::{self, SplitPart};
 use crate::domain::{
     Placement, SERIES_TEMPLATES, Series, SeriesOutcome, SeriesPlacement, SeriesStatus,
     SeriesTemplate, Slug, template_by_key,
 };
+use crate::infra::agent::{ASSISTANT_RUN_HEADER, drafts_pack};
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::epub::{Book, Chapter, build_epub};
@@ -225,11 +229,16 @@ impl TryFrom<SeriesIn> for Series {
 pub async fn create(
     _user: AuthUser,
     State(pool): State<PgPool>,
-    Json(input): Json<SeriesIn>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: input,
+        journal,
+    }): Json<Noted<SeriesIn>>,
 ) -> Result<(StatusCode, Json<SeriesOut>), ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     let series = Series::try_from(input)?;
     let repo = repo(&pool);
-    repo.create(&series).await?;
+    repo.create(&series, note.as_ref()).await?;
     let created = repo
         .get(&series.slug, PartVisibility::IncludingDrafts)
         .await?
@@ -242,12 +251,17 @@ pub async fn update(
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
-    Json(input): Json<SeriesIn>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: input,
+        journal,
+    }): Json<Noted<SeriesIn>>,
 ) -> Result<Json<SeriesOut>, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     let slug = crate::api::parse_slug_or_404(&slug)?;
     let series = Series::try_from(input)?;
     let repo = repo(&pool);
-    if !repo.update(&slug, &series).await? {
+    if !repo.update(&slug, &series, note.as_ref()).await? {
         return Err(ApiError::NotFound);
     }
     // Every part carries the series' name and slug.
@@ -264,9 +278,12 @@ pub async fn delete(
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
+    headers: HeaderMap,
+    body: Option<Json<NoteOnly>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
     let slug = crate::api::parse_slug_or_404(&slug)?;
-    if !repo(&pool).delete(&slug).await? {
+    if !repo(&pool).delete(&slug, note.as_ref()).await? {
         return Err(ApiError::NotFound);
     }
     content_repo.invalidate_all().await;
@@ -285,11 +302,17 @@ pub async fn set_parts(
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
-    Json(input): Json<PartsIn>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: input,
+        journal,
+    }): Json<Noted<PartsIn>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     let series = crate::api::parse_slug_or_404(&slug)?;
     let ordering = PgContentOrderingRepository::new(pool);
     SetSeriesParts::new(&ordering)
+        .noting(note)
         .execute(SetSeriesPartsInput {
             series,
             slugs: input.slugs,
@@ -329,7 +352,45 @@ pub async fn create_from_template(
         Vec::new(),
         Vec::new(),
     )?;
-    let repo = repo(&pool);
+    let plans = template
+        .parts
+        .iter()
+        .map(|part| {
+            let title = format!("{}: {}", series.name, part.title);
+            Ok(DraftPlan {
+                slug: slug_of(&title)?,
+                title,
+                label: part.label.to_owned(),
+                body: part.outline.to_owned(),
+            })
+        })
+        .collect::<Result<Vec<_>, ApiError>>()?;
+    let created = make_series_with_drafts(&pool, &content_repo, &series, &plans).await?;
+    Ok((StatusCode::CREATED, Json(created.into())))
+}
+
+fn slug_of(title: &str) -> Result<Slug, ApiError> {
+    Slug::from_title(title)
+        .map_err(|_| ApiError::BadRequest("a title needs a letter or digit".to_owned()))
+}
+
+/// One draft to make for a series part.
+struct DraftPlan {
+    slug: Slug,
+    title: String,
+    label: String,
+    body: String,
+}
+
+/// Makes the series and one draft per plan, in order, or nothing: when any piece fails the ones already made are removed,
+/// so no half-built series is left. Publishes nothing.
+async fn make_series_with_drafts(
+    pool: &PgPool,
+    content_repo: &SharedContentRepo,
+    series: &Series,
+    plans: &[DraftPlan],
+) -> Result<SeriesWithParts, ApiError> {
+    let repo = repo(pool);
     if repo
         .get(&series.slug, PartVisibility::IncludingDrafts)
         .await?
@@ -340,82 +401,160 @@ pub async fn create_from_template(
             series.name
         )));
     }
-
-    let drafts = template
-        .parts
-        .iter()
-        .map(|part| {
-            let title = format!("{}: {}", series.name, part.title);
-            let slug = Slug::from_title(&title).map_err(|_| {
-                ApiError::BadRequest("the series name needs a letter or digit".to_owned())
-            })?;
-            Ok((slug, title, part))
-        })
-        .collect::<Result<Vec<_>, ApiError>>()?;
-    for (slug, _, _) in &drafts {
-        if content_repo.get_by_slug(slug).await?.is_some() {
+    for (index, plan) in plans.iter().enumerate() {
+        let taken = plans[..index]
+            .iter()
+            .any(|earlier| earlier.slug == plan.slug)
+            || content_repo.get_by_slug(&plan.slug).await?.is_some();
+        if taken {
             return Err(ApiError::BadRequest(format!(
-                "`{}` already exists; pick another series name",
-                slug.as_str()
+                "`{}` already exists; pick a different title",
+                plan.slug.as_str()
             )));
         }
     }
 
-    repo.create(&series).await?;
+    repo.create(series, None).await?;
     let mut made: Vec<Slug> = Vec::new();
-    let built = build_template_drafts(&pool, &content_repo, &series, &drafts, &mut made).await;
-    if let Err(err) = built {
+    if let Err(err) = build_drafts(pool, content_repo, series, plans, &mut made).await {
         for slug in &made {
             let _ = content_repo.delete(slug).await;
         }
-        let _ = repo.delete(&series.slug).await;
+        let _ = repo.delete(&series.slug, None).await;
         content_repo.invalidate_all().await;
         return Err(err);
     }
     content_repo.invalidate_all().await;
-    let created = repo
-        .get(&series.slug, PartVisibility::IncludingDrafts)
+    repo.get(&series.slug, PartVisibility::IncludingDrafts)
         .await?
-        .ok_or(ApiError::NotFound)?;
-    Ok((StatusCode::CREATED, Json(created.into())))
+        .ok_or(ApiError::NotFound)
 }
 
-async fn build_template_drafts(
+async fn build_drafts(
     pool: &PgPool,
     content_repo: &SharedContentRepo,
     series: &Series,
-    drafts: &[(Slug, String, &crate::domain::TemplatePart)],
+    plans: &[DraftPlan],
     made: &mut Vec<Slug>,
 ) -> Result<(), ApiError> {
     let renderer = MarkdownRenderer::new();
     let revisions = PgRevisionRepository::new(pool.clone());
     let links = PgDocumentIndexRepository::new(pool.clone());
     let save = SaveDocument::new(content_repo.as_ref(), &renderer, &revisions, &links);
-    for (index, (slug, title, part)) in drafts.iter().enumerate() {
+    for (index, plan) in plans.iter().enumerate() {
         let targets = load_slug_index(pool).await?;
         save.execute(
             SaveDocumentInput {
-                slug: slug.as_str().to_owned(),
+                slug: plan.slug.as_str().to_owned(),
                 kind: "post".to_owned(),
-                title: title.clone(),
+                title: plan.title.clone(),
                 summary: String::new(),
                 status: "draft".to_owned(),
                 scheduled_at: None,
-                body_markdown: part.outline.to_owned(),
+                body_markdown: plan.body.clone(),
                 cover_image: None,
                 series: Some(PartPlacement {
                     name: series.name.clone(),
                     part: i32::try_from(index + 1).unwrap_or(i32::MAX),
-                    label: Some(part.label.to_owned()),
+                    label: Some(plan.label.clone()),
                 }),
                 metadata: serde_json::json!({}),
             },
             &targets,
         )
         .await?;
-        made.push(slug.clone());
+        made.push(plan.slug.clone());
     }
     Ok(())
+}
+
+#[derive(Deserialize)]
+pub struct SplitIn {
+    name: String,
+    #[serde(default)]
+    description: String,
+    parts: Vec<SplitPartIn>,
+}
+
+#[derive(Deserialize)]
+struct SplitPartIn {
+    title: String,
+    #[serde(default)]
+    recap: String,
+    body: String,
+}
+
+#[derive(Serialize)]
+pub struct SplitOut {
+    series: SeriesOut,
+    /// The action-journal row that Undo takes back; absent when the assistant, which journals its own changes, made the call.
+    pub journal: Option<Uuid>,
+}
+
+/// Splits a long post into a series: the proposed parts become drafts, in order, each opening with its recap and linking to
+/// its neighbours, in a new series. Nothing is published and the original post is not touched. All or nothing.
+pub async fn split_post(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
+    headers: HeaderMap,
+    Json(input): Json<SplitIn>,
+) -> Result<(StatusCode, Json<SplitOut>), ApiError> {
+    let parts: Vec<SplitPart> = input
+        .parts
+        .into_iter()
+        .map(|part| SplitPart {
+            title: part.title,
+            recap: part.recap,
+            body: part.body,
+        })
+        .collect();
+    series_split::validate_parts(&parts)?;
+    let series = Series::new(
+        &input.name,
+        &input.description,
+        SeriesStatus::InProgress,
+        Vec::new(),
+        Vec::new(),
+    )?;
+    let slugs = parts
+        .iter()
+        .map(|part| slug_of(&part.title))
+        .collect::<Result<Vec<_>, ApiError>>()?;
+    let plans: Vec<DraftPlan> = parts
+        .iter()
+        .enumerate()
+        .map(|(index, part)| DraftPlan {
+            slug: slugs[index].clone(),
+            title: part.title.trim().to_owned(),
+            label: format!("Part {}", index + 1),
+            body: series_split::part_markdown(&parts, &slugs, index),
+        })
+        .collect();
+    let created = make_series_with_drafts(&pool, &content_repo, &series, &plans).await?;
+    let journal = if headers.contains_key(ASSISTANT_RUN_HEADER) {
+        None
+    } else {
+        let mut made = Vec::new();
+        for plan in &plans {
+            if let Some(draft) = content_repo.get_by_slug(&plan.slug).await? {
+                made.push(drafts_pack::snapshot_of_document(&draft));
+            }
+        }
+        let again = serde_json::json!({
+            "name": series.name,
+            "description": series.description,
+            "parts": parts.iter().map(|part| serde_json::json!({ "title": part.title, "recap": part.recap, "body": part.body })).collect::<Vec<_>>(),
+        });
+        drafts_pack::journal_split(&pool, &series.slug, made, again).await
+    };
+    Ok((
+        StatusCode::CREATED,
+        Json(SplitOut {
+            series: created.into(),
+            journal,
+        }),
+    ))
 }
 
 /// A change to the parts of series taken back: every listed post must still sit exactly where `expect` says, and is
@@ -435,10 +574,15 @@ pub async fn restore_placements(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
-    Json(input): Json<PlacementsRestoreIn>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: input,
+        journal,
+    }): Json<Noted<PlacementsRestoreIn>>,
 ) -> Result<Json<PlacementsRestored>, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     match repo(&pool)
-        .restore_placements(&input.expect, &input.set)
+        .restore_placements(&input.expect, &input.set, note.as_ref())
         .await?
     {
         Restored::Done => {
