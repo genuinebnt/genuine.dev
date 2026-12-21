@@ -59,6 +59,12 @@ body{margin:0}.grid{display:grid;grid-template-columns:430px}.grid .k-pc{grid-te
 await browser.close();
 const ids = Object.keys(boxes).sort();
 const round = (n) => Math.round(n);
+// Rays, ripples and sweeps run off the canvas on purpose; the frame crops them, so they must not stretch the measured extent.
+const CANVAS = { wide: [0, 12, 360, 138], narrow: [0, 12, 240, 138] };
+for (const kinds of Object.values(boxes)) for (const [kind, box] of Object.entries(kinds)) {
+  const [l, t, r, b] = CANVAS[kind];
+  box[0] = Math.max(box[0], l); box[1] = Math.max(box[1], t); box[2] = Math.min(box[2], r); box[3] = Math.min(box[3], b);
+}
 const body = ids.map((id) => {
   const parts = Object.entries(boxes[id]).sort().map(([kind, [l, t, r, b]]) => `${kind}: [${round(l)}, ${round(t)}, ${round(r)}, ${round(b)}]`);
   return `  ${JSON.stringify(id)}: { ${parts.join(", ")} },`;

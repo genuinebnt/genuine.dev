@@ -4,10 +4,24 @@ import { AgentRefused } from "./client";
 import type { RunView } from "./reducer";
 
 /** A conversation as the history list shows it. */
-export type ThreadSummary = { id: string; title: string; pinned: boolean; archived: boolean; turns: number; updated_at: string };
+export type ThreadSummary = {
+  id: string;
+  title: string;
+  pinned: boolean;
+  archived: boolean;
+  turns: number;
+  updated_at: string;
+  /** The start of the last answer (or question), one line of plain markdown. */
+  preview: string;
+  /** The words around the search match, when something was searched and the match is not only in the title. */
+  hit: string | null;
+};
+
+/** Which conversations the list shows. */
+export type ThreadView = "chats" | "archived" | "deleted";
 
 /** One question and its answer, as the server stored them. */
-export type StoredTurn = { run_id: string; prompt: string; answer: string | null; status: "running" | "finished" | "failed" | "stopped"; created_at: string };
+export type StoredTurn = { run_id: string; prompt: string; answer: string | null; status: "running" | "finished" | "failed" | "stopped"; created_at: string; flagged?: boolean; flag_note?: string };
 
 export type ThreadDetail = ThreadSummary & { turns_list: StoredTurn[] };
 
@@ -18,10 +32,11 @@ async function check(res: Response): Promise<Response> {
   throw new AgentRefused(res.status, res.status === 401 ? "Sign in again to use the assistant." : "The conversations couldn't be loaded. Try again in a moment.");
 }
 
-export async function listThreads(query: string, archived: boolean, signal?: AbortSignal): Promise<ThreadSummary[]> {
+export async function listThreads(query: string, view: ThreadView, signal?: AbortSignal): Promise<ThreadSummary[]> {
   const params = new URLSearchParams();
   if (query.trim()) params.set("q", query.trim());
-  if (archived) params.set("archived", "true");
+  if (view === "archived") params.set("archived", "true");
+  if (view === "deleted") params.set("deleted", "true");
   const res = await check(await fetch(`${API}/api/admin/agent/threads?${params}`, { headers: headers(), cache: "no-store", signal }));
   return (await res.json()) as ThreadSummary[];
 }
@@ -31,15 +46,15 @@ export async function getThread(id: string): Promise<ThreadDetail> {
   return (await res.json()) as ThreadDetail;
 }
 
-export async function patchThread(id: string, patch: { title?: string; pinned?: boolean; archived?: boolean }): Promise<void> {
+export async function patchThread(id: string, patch: ThreadPatch): Promise<void> {
   await check(await fetch(`${API}/api/admin/agent/threads/${id}`, { method: "PATCH", headers: headers(), body: JSON.stringify(patch) }));
 }
 
-export type ThreadPatch = { title?: string; pinned?: boolean; archived?: boolean };
+export type ThreadPatch = { title?: string; pinned?: boolean; archived?: boolean; deleted?: boolean };
 
-/** The list as it reads once `patch` is applied: a thread that is archived or restored leaves the tab it is in. */
+/** The list as it reads once `patch` is applied: a thread that is archived, deleted or restored leaves the tab it is in. */
 export function afterPatch(rows: ThreadSummary[], id: string, patch: ThreadPatch): ThreadSummary[] {
-  if (patch.archived !== undefined) return rows.filter((row) => row.id !== id);
+  if (patch.archived !== undefined || patch.deleted !== undefined) return rows.filter((row) => row.id !== id);
   return rows.map((row) => (row.id === id ? { ...row, ...patch } : row));
 }
 
@@ -86,5 +101,6 @@ export function viewFromStored(turn: StoredTurn): RunView {
     denied: [],
     // A turn the server still lists as running, in a thread being reopened, was cut off with the page.
     error: turn.status === "failed" ? "That answer could not be finished." : undefined,
+    flag: turn.flagged ? (turn.flag_note ?? "") : undefined,
   };
 }

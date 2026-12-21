@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import DrawnCover from "../../components/cover/DrawnCover";
 import { MOTIF_DRAWS } from "../../components/cover/motifs";
 import { MEASURED_BOXES } from "../../components/cover/motifs/fit.generated";
-import { fittedViewBox } from "../../components/cover/fit";
+import { fittedViewBox, isCompact } from "../../components/cover/fit";
 import { COVER_INSTRUCTION, COVER_OPTIONS, coverBriefText, parseCoverAnswer } from "./ai";
 import { COVER_LIBRARY } from "./library";
 import { parseCover } from "./schema";
@@ -66,6 +66,31 @@ describe("cover framing", () => {
     expect(x + width).toBeLessThanOrEqual(240);
     expect(y).toBeGreaterThanOrEqual(12);
     expect(y + height).toBeLessThanOrEqual(138);
+  });
+});
+
+describe("compact covers", () => {
+  it("keeps a roughly square drawing on the narrow canvas, even in a wide card", () => {
+    expect(isCompact("ds-ring-buffer", [60, 30, 170, 130])).toBe(true);
+  });
+
+  it("spreads a flat drawing across the wide canvas", () => {
+    expect(isCompact("alg-bubble-sort", [14, 23, 222, 126])).toBe(false);
+  });
+
+  it("does not make a drawing compact that would run under the badge", () => {
+    expect(isCompact("sys-ray-trace", [19, 12, 229, 138])).toBe(false);
+  });
+
+  it("keeps drawings built on circles compact whatever their measure, since the wide canvas would stretch them", () => {
+    expect(isCompact("hash-consistent-ring", undefined)).toBe(false);
+    expect(isCompact("rust-trait", undefined)).toBe(true);
+  });
+
+  it("emits one drawing for a compact cover and two for a flat one", () => {
+    const svgs = (motif: string) => renderToStaticMarkup(createElement(DrawnCover, { spec: { motif, seed: 7 } })).match(/<svg /g)?.length;
+    expect(svgs("ds-ring-buffer")).toBe(1);
+    expect(svgs("alg-bubble-sort")).toBe(2);
   });
 });
 

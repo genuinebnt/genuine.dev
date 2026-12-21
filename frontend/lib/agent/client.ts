@@ -1,5 +1,6 @@
 import { API } from "../api";
 import { getToken } from "../auth/session";
+import type { ChatMode } from "./composer";
 import { takeFrames } from "./stream";
 import type { Frame } from "./wire";
 
@@ -48,7 +49,7 @@ const RECONNECT_DELAYS_MS = [500, 1_000, 2_000];
  * times, before giving up. Aborting `signal` only stops listening: Stop is `cancelRun`.
  */
 export async function startRun(
-  request: { prompt: string; thread: string | null; onThread: (thread: string) => void; context?: string },
+  request: { prompt: string; thread: string | null; onThread: (thread: string) => void; context?: string; mode?: ChatMode },
   onFrame: (frame: Frame) => void,
   signal: AbortSignal,
 ): Promise<void> {
@@ -57,7 +58,7 @@ export async function startRun(
     fetch(`${API}/api/admin/agent/runs`, {
       method: "POST",
       headers: { ...headers(), "idempotency-key": requestKey },
-      body: JSON.stringify({ prompt: request.prompt, thread: request.thread, context: request.context }),
+      body: JSON.stringify({ prompt: request.prompt, thread: request.thread, context: request.context, mode: request.mode }),
       signal,
       cache: "no-store",
     });
@@ -132,3 +133,13 @@ export const sendToolResult = (
   call: string,
   result: { ok: true; content: unknown } | { ok: false; message: string },
 ) => post(run, "tool_result", { call, ...result });
+
+/** "This was wrong" on the answer of `run`, with what the owner says was wrong; `note` null takes the mark back. */
+export async function flagAnswer(run: string, note: string | null): Promise<void> {
+  const res = await fetch(`${API}/api/admin/agent/runs/${run}/flag`, {
+    method: note === null ? "DELETE" : "PUT",
+    headers: headers(),
+    body: note === null ? undefined : JSON.stringify({ note }),
+  });
+  if (!res.ok) throw await refusal(res);
+}

@@ -30,3 +30,22 @@ export function fittedViewBox(canvas: Canvas, measured: CanvasBox | undefined): 
   const y = clamp(centreY - fitHeight / 2, TOP, TOP + CANVAS_HEIGHT - fitHeight);
   return `${+x.toFixed(1)} ${+y.toFixed(1)} ${+fitWidth.toFixed(1)} ${+fitHeight.toFixed(1)}`;
 }
+
+/** Drawn on circles, which the wide canvas's horizontal spread would squash into ellipses. */
+const ROUND_MOTIFS: ReadonlySet<string> = new Set(["conc-event-loop", "conc-spinlock", "rust-trait", "ds-list-cycle", "vec-lsh", "tip-focus"]);
+/** A drawing at most this much wider than tall counts as compact. */
+const COMPACT_ASPECT = 1.5;
+/** and no wider than this share of the canvas, so it stays clear of the badge in the card's top-left corner. */
+const COMPACT_SHARE_OF_WIDTH = 0.65;
+
+/**
+ * Whether a motif keeps its own proportions in every frame. A compact drawing (a ring, a stack, a graph of a few nodes)
+ * is shown on the narrow canvas even in a wide card, where it is centred in the whole frame; spreading it across the
+ * wide canvas would stretch it into a flat band and leave the rest of the card empty.
+ */
+export function isCompact(motif: string, narrow: CanvasBox | undefined): boolean {
+  if (ROUND_MOTIFS.has(motif)) return true;
+  if (!narrow) return false;
+  const [left, top, right, bottom] = narrow;
+  return (right - left) / Math.max(1, bottom - top) <= COMPACT_ASPECT && right - left <= W * COMPACT_SHARE_OF_WIDTH;
+}

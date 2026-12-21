@@ -18,6 +18,14 @@ const LOOKBACK_DAYS: i32 = 14;
 /// The most waiting runs one list reads, newest first.
 const MAX_RUNS: i64 = 50;
 
+/// A stored proposal that shows as a waiting change.
+#[derive(Debug, Clone, Serialize)]
+pub struct Proposed {
+    pub id: Uuid,
+    /// `chat`, `background` or `mcp`: where it was left from.
+    pub source: String,
+}
+
 /// One change waiting for the owner's answer.
 #[derive(Debug, Clone, Serialize)]
 pub struct Waiting {
@@ -33,6 +41,9 @@ pub struct Waiting {
     /// The change is an edit to a post that is live or scheduled: accepting it stages the edit in the editor instead of saving it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub stages: bool,
+    /// Set when this is a stored proposal (§21): answered through `/admin/agent/proposals/{id}`, not through a run's card.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub proposal: Option<Proposed>,
     /// Why the change can no longer be made (the passage was edited since the assistant read it, the post is gone),
     /// when the inbox page asked for the check. The owner can then only discard it.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -103,6 +114,7 @@ pub async fn waiting(
                 asked_at: last_step.unwrap_or_else(OffsetDateTime::now_utc),
                 routine: None,
                 stages: false,
+                proposal: None,
                 out_of_date: None,
             });
         }
@@ -110,6 +122,33 @@ pub async fn waiting(
     name_routines(pool, &mut found).await?;
     mark_staging(pool, &mut found).await?;
     Ok(found)
+}
+
+/// Adds the proposals nobody has answered, shown the way a change waiting on a card is: a proposal to replace a passage reads
+/// as the `docs.replace_text` it would run, so the same check and the same words apply. The row's `call` is `proposal:<id>`.
+pub async fn add_proposals(pool: &PgPool, found: &mut Vec<Waiting>) -> Result<(), AppError> {
+    for proposal in super::proposals::pending(pool).await? {
+        let text = |field: &str| proposal.payload.get(field).cloned().unwrap_or(Value::Null);
+        found.push(Waiting {
+            run: proposal.run_id.unwrap_or(proposal.id),
+            call: format!("proposal:{}", proposal.id),
+            tool: crate::infra::agent::docs_pack::TOOL_NAME.to_owned(),
+            args: serde_json::json!({
+                "slug": proposal.slug,
+                "quote": text("quote"),
+                "replacement": text("replacement"),
+            }),
+            asked_at: proposal.created_at,
+            routine: None,
+            stages: false,
+            proposal: Some(Proposed {
+                id: proposal.id,
+                source: proposal.source,
+            }),
+            out_of_date: None,
+        });
+    }
+    mark_staging(pool, found).await
 }
 
 /// Marks the edits to a post that is not a draft: the assistant never saves those, so accepting one stages it in the editor.
@@ -317,6 +356,7 @@ mod tests {
             asked_at: OffsetDateTime::now_utc(),
             routine: None,
             stages: false,
+            proposal: None,
             out_of_date: None,
         }
     }

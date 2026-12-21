@@ -599,6 +599,16 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
 /// Operations the assistant never gets, with the reason.
 pub const EXCLUDED: &[(&str, &str, &str)] = &[
     (
+        "PUT",
+        "/admin/agent/runs/{id}/flag",
+        "the owner's verdict on one of the assistant's own answers (\"This was wrong\"); the assistant does not grade itself",
+    ),
+    (
+        "DELETE",
+        "/admin/agent/runs/{id}/flag",
+        "takes the owner's \"This was wrong\" back; the assistant does not grade itself",
+    ),
+    (
         "GET",
         "/admin/docs/{slug}/staged",
         "what the assistant staged for a live post, read by the editor when it opens that post; the assistant's own staging is the answer of docs.replace_text",

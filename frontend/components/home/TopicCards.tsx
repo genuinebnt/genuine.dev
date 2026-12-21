@@ -6,12 +6,10 @@ import type { Topic } from "../../lib/topic";
 import { buildTopicRail, topicCards } from "../../lib/topicPage";
 import TopicCardView from "../topic/TopicCardView";
 
-const CARDS = 5;
-
-/** One card per topic (the five biggest), the same card as the Topics page (docs/redesign board 47). */
+/** One card per topic, the same card as the Topics page (docs/redesign board 47). */
 export function TopicCards({ posts, topics, series, tagCount }: { posts: PostItem[]; topics: Topic[]; series: SeriesRecord[]; tagCount: number }) {
   const rail = buildTopicRail(posts, topics);
-  const cards = topicCards(posts, series, rail.slice(0, CARDS), "posts");
+  const cards = topicCards(posts, series, rail, "posts");
   return (
     <section className="k-sec wide">
       <div className="k-sech">

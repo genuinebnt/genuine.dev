@@ -17,6 +17,17 @@
       }
     },
     {
+      "name": "docs.propose_replace_text",
+      "tier": "T1",
+      "effect": "propose",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
       "name": "docs.add_change_note",
       "tier": "T1",
       "effect": "propose",

@@ -19,6 +19,10 @@ pub struct ThreadRow {
     pub turns: i64,
     #[serde(with = "time::serde::rfc3339")]
     pub updated_at: OffsetDateTime,
+    /// Where the list is shown with it: the start of the last answer (or question, when it has none yet), one line.
+    pub preview: String,
+    /// The words around the search match in the newest turn that has one; none when nothing was searched or only the title matched.
+    pub hit: Option<String>,
 }
 
 /// One question and its answer.
@@ -30,6 +34,10 @@ pub struct TurnRow {
     pub status: String,
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
+    /// The owner marked the answer wrong.
+    pub flagged: bool,
+    /// What they said was wrong with it; empty when they said nothing.
+    pub flag_note: String,
 }
 
 /// How a turn ended.
@@ -56,7 +64,20 @@ pub struct Patch {
     pub title: Option<String>,
     pub pinned: Option<bool>,
     pub archived: Option<bool>,
+    pub deleted: Option<bool>,
 }
+
+/// Which conversations the history list shows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Listing {
+    #[default]
+    Chats,
+    Archived,
+    Deleted,
+}
+
+/// Deleted conversations stay this long before the daily trim removes them.
+pub const DELETED_KEEP_DAYS: i32 = 30;
 
 const MAX_TITLE_CHARS: usize = 80;
 /// The model is shown the latest turns of a thread, not all of them: a long thread would crowd out the question.
@@ -97,12 +118,12 @@ pub async fn create(pool: &PgPool, title: &str) -> Result<Uuid, AppError> {
 }
 
 pub async fn exists(pool: &PgPool, thread: Uuid) -> Result<bool, AppError> {
-    Ok(
-        sqlx::query_scalar("select exists (select 1 from agent_threads where id = $1)")
-            .bind(thread)
-            .fetch_one(pool)
-            .await?,
+    Ok(sqlx::query_scalar(
+        "select exists (select 1 from agent_threads where id = $1 and deleted_at is null)",
     )
+    .bind(thread)
+    .fetch_one(pool)
+    .await?)
 }
 
 /// What the model is shown of earlier turns, oldest first, as (question, answer) pairs within a total size. The newest turns
@@ -287,7 +308,7 @@ pub async fn search(pool: &PgPool, query: &str, limit: i64) -> Result<Vec<Found>
          from agent_thread_turns u
          join agent_threads t on t.id = u.thread_id,
          websearch_to_tsquery('english', $1) as q(query)
-         where u.status = 'finished' and u.search_tsv @@ q.query
+         where u.status = 'finished' and t.deleted_at is null and u.search_tsv @@ q.query
          order by ts_rank(u.search_tsv, q.query) desc, u.created_at desc
          limit $2",
     )
@@ -298,33 +319,61 @@ pub async fn search(pool: &PgPool, query: &str, limit: i64) -> Result<Vec<Found>
     .await?)
 }
 
-/// Threads, pinned first then latest first. `query` matches the title or any question or answer in the thread.
+/// Threads, pinned first then latest first. `query` matches the title or any question or answer in the thread. The preview is the
+/// first 200 characters of the last answer (or question) and the hit is 200 characters from 50 before the match, whitespace folded.
 pub async fn list(
     pool: &PgPool,
     query: Option<&str>,
-    archived: bool,
+    listing: Listing,
 ) -> Result<Vec<ThreadRow>, AppError> {
-    let pattern = query
-        .map(str::trim)
-        .filter(|q| !q.is_empty())
-        .map(like_pattern);
-    let rows = sqlx::query_as(
+    let needle = query.map(str::trim).filter(|q| !q.is_empty());
+    let pattern = needle.map(like_pattern);
+    let listing = match listing {
+        Listing::Chats => "chats",
+        Listing::Archived => "archived",
+        Listing::Deleted => "deleted",
+    };
+    Ok(sqlx::query_as(
         "select t.id, t.title, t.pinned, (t.archived_at is not null) as archived, t.updated_at,
-                (select count(*) from agent_thread_turns u where u.thread_id = t.id) as turns
+                (select count(*) from agent_thread_turns u where u.thread_id = t.id) as turns,
+                coalesce((select left(regexp_replace(coalesce(nullif(u.answer, ''), u.prompt), '\\s+', ' ', 'g'), 200)
+                          from agent_thread_turns u where u.thread_id = t.id order by u.created_at desc limit 1), '') as preview,
+                (select regexp_replace(substring(v.txt from greatest(position(lower($3::text) in lower(v.txt)) - 50, 1) for 200), '\\s+', ' ', 'g')
+                 from agent_thread_turns u, lateral (values (u.answer), (u.prompt)) v(txt)
+                 where u.thread_id = t.id and $3::text is not null and v.txt is not null
+                   and position(lower($3::text) in lower(v.txt)) > 0
+                 order by u.created_at desc limit 1) as hit
          from agent_threads t
-         where (t.archived_at is not null) = $1
+         where case $1::text
+                 when 'deleted' then t.deleted_at is not null
+                 when 'archived' then t.archived_at is not null and t.deleted_at is null
+                 else t.archived_at is null and t.deleted_at is null end
            and ($2::text is null or t.title ilike $2 or exists (
                  select 1 from agent_thread_turns u
                  where u.thread_id = t.id and (u.prompt ilike $2 or u.answer ilike $2)))
          order by t.pinned desc, t.updated_at desc
          limit 200",
     )
-    .bind(archived)
+    .bind(listing)
     .bind(pattern)
+    .bind(needle)
     .fetch_all(pool)
-    .await?;
-    Ok(rows)
+    .await?)
 }
+
+/// Deletes for good the conversations that were deleted more than `keep_days` ago, with their turns; returns how many went.
+pub async fn purge_deleted(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::Error> {
+    Ok(sqlx::query(
+        "delete from agent_threads where deleted_at < now() - make_interval(days => $1)",
+    )
+    .bind(keep_days)
+    .execute(pool)
+    .await?
+    .rows_affected())
+}
+
+/// The most a note on a wrong answer keeps.
+const MAX_FLAG_NOTE_CHARS: usize = 1_000;
 
 pub async fn get(
     pool: &PgPool,
@@ -332,20 +381,44 @@ pub async fn get(
 ) -> Result<Option<(ThreadRow, Vec<TurnRow>)>, AppError> {
     let head: Option<ThreadRow> = sqlx::query_as(
         "select t.id, t.title, t.pinned, (t.archived_at is not null) as archived, t.updated_at,
-                (select count(*) from agent_thread_turns u where u.thread_id = t.id) as turns
-         from agent_threads t where t.id = $1",
+                (select count(*) from agent_thread_turns u where u.thread_id = t.id) as turns,
+                '' as preview, null::text as hit
+         from agent_threads t where t.id = $1 and t.deleted_at is null",
     )
     .bind(thread)
     .fetch_optional(pool)
     .await?;
     let Some(head) = head else { return Ok(None) };
     let turns = sqlx::query_as(
-        "select run_id, prompt, answer, status, created_at from agent_thread_turns where thread_id = $1 order by created_at",
+        "select run_id, prompt, answer, status, created_at, (flagged_at is not null) as flagged, flag_note
+         from agent_thread_turns where thread_id = $1 order by created_at",
     )
     .bind(thread)
     .fetch_all(pool)
     .await?;
     Ok(Some((head, turns)))
+}
+
+/// Marks the answer of `run` wrong, with the owner's words about it (or none), or takes the mark back when `note` is `None`.
+/// False when no turn belongs to `run`.
+pub async fn flag_wrong(pool: &PgPool, run: Uuid, note: Option<&str>) -> Result<bool, AppError> {
+    let note = note.map(|text| {
+        text.trim()
+            .chars()
+            .take(MAX_FLAG_NOTE_CHARS)
+            .collect::<String>()
+    });
+    let done = sqlx::query(
+        "update agent_thread_turns
+         set flagged_at = case when $2::text is null then null else coalesce(flagged_at, now()) end,
+             flag_note = coalesce($2, '')
+         where run_id = $1",
+    )
+    .bind(run)
+    .bind(note)
+    .execute(pool)
+    .await?;
+    Ok(done.rows_affected() > 0)
 }
 
 /// Applies `patch`; false when there is no such thread.
@@ -358,13 +431,15 @@ pub async fn update(pool: &PgPool, thread: Uuid, patch: Patch) -> Result<bool, A
         "update agent_threads set
             title = coalesce($2, title),
             pinned = coalesce($3, pinned),
-            archived_at = case when $4::boolean is null then archived_at when $4 then coalesce(archived_at, now()) else null end
+            archived_at = case when $4::boolean is null then archived_at when $4 then coalesce(archived_at, now()) else null end,
+            deleted_at = case when $5::boolean is null then deleted_at when $5 then coalesce(deleted_at, now()) else null end
          where id = $1",
     )
     .bind(thread)
     .bind(title)
     .bind(patch.pinned)
     .bind(patch.archived)
+    .bind(patch.deleted)
     .execute(pool)
     .await?;
     Ok(done.rows_affected() > 0)

@@ -2,6 +2,7 @@
 
 mod admin;
 mod agent;
+mod agent_proposals;
 mod agent_workflows;
 pub mod journal_note;
 pub mod revision_origin;
@@ -610,6 +611,7 @@ fn api_routes() -> Router<AppState> {
             post(newsletter::set_topics),
         )
         .merge(agent::routes())
+        .merge(agent_proposals::routes())
         .merge(agent_workflows::routes())
         .merge(agent_briefs::routes())
         .merge(agent_capacity::routes())

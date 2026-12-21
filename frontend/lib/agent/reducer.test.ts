@@ -148,4 +148,11 @@ describe("the steps of a run", () => {
     expect(view.steps).toEqual([]);
     expect(view.pending).toHaveLength(1);
   });
+
+  it("keeps the owner's words on a run marked wrong and clears them when the mark is taken back", () => {
+    const done = fold([{ t: "started", run: "r1", contract: "0.3.0" }, { t: "finished", run: run({ state: "done" }) }]);
+    const marked = reduce(done, { t: "flagged", note: "It was last year." });
+    expect(marked.flag).toBe("It was last year.");
+    expect(reduce(marked, { t: "flagged", note: null }).flag).toBeUndefined();
+  });
 });

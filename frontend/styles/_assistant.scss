@@ -51,13 +51,6 @@
 .ag-cb .err{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid color-mix(in oklab,var(--bad) 40%,var(--line2));border-radius:10px;background:color-mix(in oklab,var(--bad) 6%,var(--bg));font-size:13px;color:var(--mut)}
 .ag-cb .jump{position:sticky;bottom:6px;justify-self:center;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font:600 11.5px var(--mono);color:var(--mut);box-shadow:0 10px 24px -12px var(--shadow)}
 .ag-cb .cmp{padding:6px 0 14px}
-.ag-cb .box{width:min(720px,100% - 40px);margin:0 auto;display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 18px 40px -26px var(--shadow)}
-.ag-cb .box textarea{width:100%;height:44px;min-height:0;padding:0;border:0;background:transparent;font:400 14px/1.6 var(--sans);color:var(--fg);resize:none;outline:0}
-.ag-cb .box .tb{display:flex;align-items:center;gap:8px;font:500 11px var(--mono);color:var(--dim)}
-.ag-cb .box .tb .sp{flex:1}
-.ag-cb .box .att{display:flex;gap:6px;flex-wrap:wrap}
-.ag-cb .send{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--vio);color:var(--on-acc)}
-.ag-cb .send.stop{background:var(--raise);color:var(--fg);border:1px solid var(--line)}
 .ag-cb .fine{text-align:center;font:500 11px var(--mono);color:var(--dim);padding-top:6px}
 .ag-cb .wel{width:min(720px,100% - 40px);margin:0 auto;display:grid;gap:8px;text-align:center;padding-top:56px}
 .ag-cb .wel h4{margin:0;font-size:28px;font-weight:800;letter-spacing:-.03em;color:var(--fg)}
@@ -94,9 +87,6 @@
 main.page:has(.ag-page) { padding-block: 0; }
 // `--dock-h` exists only on a phone, so the fallback keeps this a length on a desktop; without it the whole height is invalid and the card collapses to its content.
 .ag-page .ag-cb { height: calc(100dvh - var(--nav-h) - var(--dock-h, 0px) - 36px); min-height: 460px; }
-.ag-page .ag-cb .box textarea { font-family: var(--sans); }
-.ag-cb .send { border: 0; cursor: pointer; }
-.ag-cb .send:disabled { opacity: 0.45; cursor: not-allowed; }
 .ag-cb .sug button, .ag-cb .rec button { border-width: 1px; cursor: pointer; }
 .ag-cb .me { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ag-cb .bot .tx .answer { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -254,12 +244,6 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-sheet .ag-pd { font-size: 13.5px; }
 .ag-sheet .ag-pd .k-ai-acts button { height: 40px; padding: 0 16px; }
 .ag-sheet .ag-cp { padding: 0; border: 0; gap: 10px; }
-.ag-in { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 6px 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
-.ag-in:focus-within { border-color: var(--vio); }
-.ag-in input { flex: 1; min-width: 0; height: 46px; border: 0; background: none; outline: 0; font: 400 16px var(--sans); color: var(--fg); }
-.ag-in input::placeholder { color: var(--dim); }
-.ag-in .go { height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--vio); color: var(--on-acc); font: 600 13px var(--sans); cursor: pointer; flex: none; }
-.ag-in .go:disabled { opacity: 0.45; cursor: not-allowed; }
 @keyframes ag-fade { from { opacity: 0; } }
 @keyframes ag-rise { from { transform: translateY(24px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ag-scrim, .ag-sheet { animation: none; } }
@@ -303,25 +287,39 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-hl .tabs{display:flex;gap:4px;padding:0 10px 6px}
 .ag-hl .tabs button{height:24px;padding:0 10px;border:0;border-radius:6px;background:transparent;font:600 11.5px var(--mono);color:var(--dim);cursor:pointer}
 .ag-hl .tabs button.on{background:color-mix(in oklab,var(--vio) 12%,transparent);color:var(--vio)}
-.ag-hl .undo{display:flex;align-items:center;gap:8px;margin:0 10px 6px;padding:6px 10px;border-radius:8px;background:var(--raise);font-size:12px;color:var(--mut)}
+.ag-hl .undo{position:relative;overflow:hidden;display:flex;align-items:center;gap:8px;margin:0 10px 6px;padding:6px 10px;border-radius:8px;background:var(--raise);font-size:12px;color:var(--mut);animation:ag-msg-in var(--dur) var(--ease) both}
+.ag-hl .undo i{position:absolute;inset:auto 0 0 0;height:2px;background:var(--vio);transform-origin:left;animation:ag-drain linear forwards}
 .ag-hl .undo span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ag-hl .undo button{border:0;background:transparent;font:600 12px var(--sans);color:var(--vio);cursor:pointer}
 .ag-hl .rows{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:0 6px 10px}
 .ag-hl .rows::-webkit-scrollbar{display:none}
-.ag-hl h5{margin:10px 6px 4px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.ag-hl h5{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;margin:0;padding:10px 8px 4px;background:var(--panel);font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.ag-hl h5 span{font-weight:500;letter-spacing:0}
+.ag-hl .none.keep{margin:8px 8px 0;font-size:11.5px}
 .ag-hl .none{margin:18px 10px;font-size:12.5px;line-height:1.55;color:var(--dim)}
-.ag-hl .row{position:relative;display:flex;align-items:center;border-radius:8px}
+.ag-hl .row{position:relative;display:flex;align-items:flex-start;border-radius:8px;transition:background var(--dur-fast) var(--ease);animation:ag-msg-in var(--dur) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger))}
 .ag-hl .row:hover,.ag-hl .row.cur{background:var(--raise)}
 .ag-hl .row .open{flex:1;min-width:0;display:grid;gap:1px;padding:7px 8px;border:0;background:transparent;text-align:start;cursor:pointer;color:var(--mut)}
 .ag-hl .row .open:disabled{opacity:.6;cursor:not-allowed}
-.ag-hl .row .open b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;color:var(--fg)}
+.ag-hl .row .open b{display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;color:var(--fg)}
+.ag-hl .row .open:focus-visible{outline:2px solid var(--vio);outline-offset:-2px;border-radius:8px}
+.ag-hl .row .pv{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.45;color:var(--mut)}
+.ag-hl .row .pv mark{background:color-mix(in oklab,var(--vio) 22%,transparent);color:var(--fg);border-radius:3px;padding:0 1px}
+.ag-hl .row .live{flex:none;width:7px;height:7px;border-radius:50%;background:var(--vio);animation:ag-pulse 1.4s var(--ease) infinite}
 .ag-hl .row .open small{font:500 10.5px var(--mono);color:var(--dim)}
 .ag-hl .row .ren{flex:1;min-width:0;margin:3px 6px;height:30px;padding:0 8px;border:1px solid var(--vio);border-radius:6px;background:var(--bg);font:400 13px var(--sans);color:var(--fg);outline:0}
-.ag-hl .row .acts{display:none;gap:2px;padding-inline-end:6px}
+.ag-hl .row .acts{position:absolute;inset-block-start:4px;inset-inline-end:4px;display:none;gap:2px;padding:2px;border-radius:8px;background:var(--raise);box-shadow:0 0 0 1px var(--line2)}
 .ag-hl .row:hover .acts,.ag-hl .row:focus-within .acts{display:flex}
 .ag-hl .row .acts button{width:24px;height:24px;border:0;border-radius:6px;background:transparent;font:600 12px var(--mono);color:var(--dim);cursor:pointer}
 .ag-hl .row .acts button:hover{background:var(--panel);color:var(--fg)}
 .ag-hl .row .acts button.on{color:var(--vio)}
+.ag-hl .row .acts button.del:hover{color:var(--bad)}
+.ag-hl .sk{display:grid;gap:10px;padding:12px 8px}
+.ag-hl .sk div{display:grid;gap:6px;animation:ag-msg-in var(--dur) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+.ag-hl .sk b,.ag-hl .sk span{position:relative;overflow:hidden;height:11px;border-radius:4px;background:var(--raise)}
+.ag-hl .sk b{width:62%;height:13px}
+.ag-hl .sk span{width:90%}
+.ag-hl .sk b::after,.ag-hl .sk span::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in oklab,var(--fg) 8%,transparent),transparent);animation:ag-shimmer 1.4s linear infinite}
 @media (hover:none){.ag-hl .row .acts{display:flex}}
 // Beside the list, not under it, when the chat is wide enough for both.
 @media (min-width: 900px) { .ag-cb.hist:not(.bare) > .fd, .ag-cb.hist:not(.bare) > .cmp { margin-inline-start: 340px; } }
@@ -542,6 +540,8 @@ main.page:has(.ag-page) { padding-block: 0; }
 // Alive, never stuck (AGENT-PLAN §53, board 30): everything below moves with `transform` and `opacity` only, on the shared tokens.
 @keyframes ag-blink { 50% { opacity: 0; } }
 @keyframes ag-msg-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes ag-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes ag-pulse { 50% { opacity: 0.35; transform: scale(0.8); } }
 @keyframes ag-spin { to { transform: rotate(360deg); } }
 @keyframes ag-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes ag-wave { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-4px); opacity: 1; } }
@@ -572,31 +572,83 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-run .st i.bad { background: var(--bad); }
 .ag-run .bar { position: absolute; inset: auto 0 0 0; height: 2px; overflow: hidden; background: var(--line2); }
 .ag-run .bar::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--vio); animation: ag-slide calc(1400ms * var(--motion-scale)) var(--ease) infinite; } /* motion: shows the run is alive */
-.ag-cb .skel { display: grid; gap: 10px; padding-block: 4px; animation: ag-msg-in var(--dur) var(--ease) 300ms both; } /* the first 0.3 s show nothing (§53) */
-.ag-cb .skel span { position: relative; display: block; height: 12px; width: var(--w, 80%); border-radius: 6px; background: var(--raise); overflow: hidden; }
-.ag-cb .skel span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--fg) 8%, transparent), transparent); animation: ag-shimmer calc(1400ms * var(--motion-scale)) linear infinite; } /* motion: loading texture */
-.ag-cb .dots { display: inline-flex; gap: 4px; height: 22px; align-items: center; }
-.ag-cb .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--vio); animation: ag-wave calc(1200ms * var(--motion-scale)) var(--ease) infinite; } /* motion: waiting between chunks */
-.ag-cb .dots i:nth-child(2) { animation-delay: 0.15s; }
-.ag-cb .dots i:nth-child(3) { animation-delay: 0.3s; }
+.ag-cb .skel, .ag-tr .skel { display: grid; gap: 10px; padding-block: 4px; animation: ag-msg-in var(--dur) var(--ease) 300ms both; } /* the first 0.3 s show nothing (§53) */
+.ag-cb .skel span, .ag-tr .skel span { position: relative; display: block; height: 12px; width: var(--w, 80%); border-radius: 6px; background: var(--raise); overflow: hidden; }
+.ag-cb .skel span::after, .ag-tr .skel span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--fg) 8%, transparent), transparent); animation: ag-shimmer calc(1400ms * var(--motion-scale)) linear infinite; } /* motion: loading texture */
+.ag-cb .dots, .ag-tr .dots { display: inline-flex; gap: 4px; height: 22px; align-items: center; }
+.ag-cb .dots i, .ag-tr .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--vio); animation: ag-wave calc(1200ms * var(--motion-scale)) var(--ease) infinite; } /* motion: waiting between chunks */
+.ag-cb .dots i:nth-child(2), .ag-tr .dots i:nth-child(2) { animation-delay: 0.15s; }
+.ag-cb .dots i:nth-child(3), .ag-tr .dots i:nth-child(3) { animation-delay: 0.3s; }
 
 .ag-cb .acts .k-btn { border-color: transparent; }
 .ag-cb .acts .k-btn:hover:not(:disabled) { border-color: var(--line2); color: var(--fg); }
 .ag-cb .acts .k-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .ag-cb .day { padding-block: 2px; }
 .ag-cb .jump { animation: ag-msg-in var(--dur) var(--ease) both; cursor: pointer; }
-.ag-cb .box { transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
-.ag-cb .box:focus-within { border-color: color-mix(in oklab, var(--vio) 55%, var(--line)); }
-.ag-cb .box textarea { max-height: 200px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
-.ag-cb .box textarea::-webkit-scrollbar { display: none; }
-.ag-cb .send { transition: transform var(--dur) var(--spring), opacity var(--dur) var(--ease), background var(--dur) var(--ease); }
-.ag-cb .send:not(:disabled):hover { transform: scale(1.06); }
-.ag-cb .send:not(:disabled):active { transform: scale(0.94); }
-.ag-cb .box .att { align-items: center; animation: ag-msg-in var(--dur) var(--ease) both; }
-.ag-cb .box .att .q { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--mut); }
 .ag-cb .rec button { border: 0; background: none; cursor: pointer; }
 .ag-cb .rec button:disabled { opacity: 0.6; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
-    .ag-cb .wel .ai-spark svg, .ag-cb .bot.working .av .ai-spark svg, .ag-cb .bot.working .av::after, .ag-cb .skel span::after, .ag-cb .dots i, .ag-run .bar::after { animation: none; }
+    .ag-cb .wel .ai-spark svg, .ag-cb .bot.working .av .ai-spark svg, .ag-cb .bot.working .av::after, .ag-cb .skel span::after, .ag-tr .skel span::after, .ag-cb .dots i, .ag-tr .dots i, .ag-run .bar::after, .ag-hl .row .live, .ag-hl .sk b::after, .ag-hl .sk span::after, .ag-hl .undo i { animation: none; }
     .ag-run .bar::after { width: 100%; opacity: 0.4; }
 }
+
+
+// The composer, one for the Assistant page and the floating pane (components/admin/assistant/Composer.tsx). Board 30's `.box` and
+// `.send`, with the mode switch, chips and menus the board draws around them.
+.cz { position: relative; display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: 0 18px 40px -26px var(--shadow); transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+.cz:focus-within, .cz.over { border-color: color-mix(in oklab, var(--vio) 55%, var(--line)); }
+.cz.over { box-shadow: 0 0 0 3px color-mix(in oklab, var(--vio) 18%, transparent); }
+.ag-cb .cmp > .cz { width: min(720px, 100% - 40px); margin: 0 auto; }
+.cz.dock, .cz.phone { border-radius: 12px; box-shadow: none; background: var(--bg); }
+.cz textarea { width: 100%; height: 44px; min-height: 0; max-height: 200px; padding: 0; border: 0; background: transparent; font: 400 14px/1.6 var(--sans); color: var(--fg); resize: none; outline: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.cz.dock textarea, .cz.phone textarea { font-size: 13.5px; line-height: 1.5; }
+.cz.phone textarea { font-size: 16px; }
+.cz textarea::-webkit-scrollbar { display: none; }
+.cz .tb { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font: 500 11px var(--mono); color: var(--dim); }
+.cz .tb .sp { flex: 1; }
+.cz .tb .k-btn { color: var(--dim); border-color: transparent; padding-inline: 8px; }
+.cz .tb .k-btn:hover { color: var(--fg); border-color: var(--line2); }
+.cz.phone .tb .lb { display: none; }
+.cz .seg { display: inline-flex; padding: 2px; border: 1px solid var(--line2); border-radius: 8px; gap: 2px; }
+.cz .seg button { height: 22px; padding: 0 9px; border: 0; border-radius: 6px; background: none; font: 600 11px var(--mono); color: var(--dim); cursor: pointer; transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.cz .seg button:hover { color: var(--fg); }
+.cz .seg button.on { background: color-mix(in oklab, var(--vio) 16%, transparent); color: var(--vio); }
+.cz .meter { padding: 2px 7px; border: 1px solid var(--line2); border-radius: 6px; color: var(--mut); }
+.cz .meter.full { border-color: color-mix(in oklab, var(--warn) 55%, var(--line2)); color: var(--warn); }
+.cz .att, .cz .atch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cz .att { animation: ag-msg-in var(--dur) var(--ease) both; }
+.cz .att .q { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--mut); }
+.cz .atch .chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 4px 0 9px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); font: 500 11.5px var(--mono); color: var(--mut); animation: ag-msg-in var(--dur) var(--ease) both; }
+.cz .atch .chip.post { color: var(--vio); }
+.cz .atch .chip .nm { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cz .atch .chip button { width: 18px; height: 18px; border: 0; border-radius: 5px; background: none; color: var(--dim); cursor: pointer; }
+.cz .atch .chip button:hover { background: var(--line2); color: var(--fg); }
+.cz .atch .chip.working { padding-inline-end: 9px; color: var(--dim); }
+.cz-note { margin: 0; font-size: 12.5px; color: var(--bad); }
+.cz-menu { position: absolute; inset: auto 0 calc(100% + 6px) 0; z-index: 6; display: grid; gap: 1px; padding: 4px; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 18px 40px -20px var(--shadow); animation: ag-msg-in var(--dur-fast) var(--ease) both; }
+.cz-menu::-webkit-scrollbar { display: none; }
+.cz-menu.none { padding: 10px 12px; font-size: 12.5px; color: var(--dim); }
+.cz-menu button { display: flex; align-items: baseline; gap: 10px; padding: 7px 10px; border: 0; border-radius: 8px; background: none; text-align: start; cursor: pointer; color: var(--mut); }
+.cz-menu button.on { background: var(--raise); color: var(--fg); }
+.cz-menu b { font: 600 13px var(--sans); color: var(--fg); white-space: nowrap; }
+.cz-menu small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px var(--mono); color: var(--dim); }
+.cz .send { width: 32px; height: 32px; border: 0; border-radius: 10px; display: grid; place-items: center; background: var(--vio); color: var(--on-acc); cursor: pointer; transition: transform var(--dur) var(--spring), opacity var(--dur) var(--ease), background var(--dur) var(--ease); }
+.cz .send.stop { background: var(--raise); color: var(--fg); border: 1px solid var(--line); }
+.cz .send:disabled { opacity: 0.45; cursor: not-allowed; }
+.cz .send:not(:disabled):hover { transform: scale(1.06); }
+.cz .send:not(:disabled):active { transform: scale(0.94); }
+
+// Under a finished answer: "What was wrong?" and the pressed states of Pin and Marked wrong.
+.ag-cb .acts, .ag-tr .acts { flex-wrap: wrap; }
+.acts .k-btn.on, .acts .k-btn[aria-pressed="true"] { color: var(--vio); }
+.wrong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; animation: ag-msg-in var(--dur) var(--ease) both; }
+.wrong input { flex: 1 1 220px; min-width: 0; height: 30px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); font: 400 13px var(--sans); color: var(--fg); outline: 0; }
+.wrong input:focus { border-color: var(--vio); }
+
+// The conversation's name in the title bar turns into a field on double-click.
+.ag-cb .hd .ttl.ren { flex: 1; height: 28px; padding: 0 8px; border: 1px solid var(--vio); border-radius: 6px; background: var(--bg); font: 600 14px var(--sans); color: var(--fg); outline: 0; }
+
+// A run that has said nothing yet, in the panel and the editor tab: dots and a counting line, then lines where the answer will go.
+.ag-tr .msg.ai.waiting { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 10px; min-width: 60%; }
+.ag-tr .msg.ai.waiting .what { font: 500 11.5px var(--mono); color: var(--dim); }
+.ag-tr .msg.ai.waiting .skel { grid-column: 1 / -1; }
