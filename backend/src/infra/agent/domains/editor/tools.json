@@ -889,5 +889,24 @@
     "instruction": "Name up to three places in the post where a richer block (a matrix, cards, a timeline, a numbered list) would help and which block to use, and say whether a diagram or a cover is missing. Change nothing.",
     "scope": "start",
     "handler": "visual-pass"
+  },
+  {
+    "output": "panel",
+    "skill": {
+      "name": "split-series",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "model",
+    "id": "split-series",
+    "label": "Split into a series",
+    "hint": "parts cut at headings, made as drafts",
+    "group": "Structure",
+    "places": "document",
+    "instruction": "Propose how to split this long post into a series: the parts, cut at its headings, a title for each, and the recap that opens each part. Make nothing.",
+    "scope": "start",
+    "handler": "split"
   }
 ]

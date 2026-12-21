@@ -138,6 +138,10 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       }
       return true;
     }
+    case "split":
+      session.dispatchLayout({ type: "openRight", tab: "checks" });
+      void session.split.run();
+      return true;
     case "transition": {
       const plan = transitionPlan(editor.state.doc, from, to);
       if (!plan) {

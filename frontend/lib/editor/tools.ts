@@ -53,7 +53,7 @@ export type CheckId =
  * Tools that do more than send their instruction to the composer: they run rules in the browser first, or open a card. The
  * assistant ignores this and takes the instruction (the model path), so every tool stays runnable by it.
  */
-export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "visual" | "visual-pass" | "cite" | "test-blocks" | CodeHandler;
+export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "visual" | "visual-pass" | "split" | "cite" | "test-blocks" | CodeHandler;
 
 /** The code tools that open a card in the AI tab: each one runs rules in the browser and checks what the model says. */
 export type CodeHandler = "types-diagram" | "command" | "regex" | "complexity" | "version-stamp" | "error-decoder";
@@ -220,6 +220,18 @@ export const TOOLS: Tool[] = [
     output: "panel",
     cost: "model",
     handler: "visual-pass",
+  }),
+  tool({
+    id: "split-series",
+    label: "Split into a series",
+    hint: "parts cut at headings, made as drafts",
+    group: "Structure",
+    places: "document",
+    instruction: "Propose how to split this long post into a series: the parts, cut at its headings, a title for each, and the recap that opens each part. Make nothing.",
+    scope: "start",
+    output: "panel",
+    cost: "model",
+    handler: "split",
   }),
 ];
 

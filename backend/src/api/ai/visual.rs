@@ -218,7 +218,7 @@ fn directives_in(markdown: &str) -> Vec<String> {
 }
 
 /// The JSON array in a model's answer, however it was wrapped.
-fn json_array<T: for<'de> Deserialize<'de>>(answer: &str) -> Option<Vec<T>> {
+pub(super) fn json_array<T: for<'de> Deserialize<'de>>(answer: &str) -> Option<Vec<T>> {
     let start = answer.find('[')?;
     let end = answer.rfind(']')?;
     if end < start {
@@ -233,7 +233,7 @@ struct LayoutOutcome {
     usage: Vec<AiUsage>,
 }
 
-type Asked =
+pub(super) type Asked =
     std::pin::Pin<Box<dyn std::future::Future<Output = Result<Completed, ApiError>> + Send>>;
 
 /// Asks, judges each candidate, and asks once more when fewer than two layouts passed. Separate from the handler so the

@@ -52,7 +52,7 @@ mod sample_content;
 mod saved_views;
 mod search;
 mod security;
-pub(crate) mod series;
+pub mod series;
 pub mod sessions;
 mod settings_history;
 mod settings_reset;
@@ -271,6 +271,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/ai/edit-fields", post(ai::edit_fields))
         .route("/admin/ai/review/sections", post(ai::review_sections))
         .route("/admin/ai/review", post(ai::review))
+        .route("/admin/ai/split", post(ai::split_names))
         .route("/admin/ai/visual", post(ai::visual_layouts))
         .route("/admin/ai/visual/pass", post(ai::visual_pass))
         .route("/admin/ai/reindex", get(ai::index_status).post(ai::reindex))
@@ -376,6 +377,7 @@ fn api_routes() -> Router<AppState> {
             "/admin/series/from-template",
             post(series::create_from_template),
         )
+        .route("/admin/series/split", post(series::split_post))
         .route("/admin/fonts", put(theme::put_fonts))
         .route("/admin/layout", put(theme::put_layout))
         .route(
