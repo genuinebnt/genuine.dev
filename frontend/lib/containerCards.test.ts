@@ -22,7 +22,14 @@ describe("cards fit their container (M350)", () => {
     expect(restyling).toEqual([]);
   });
 
-  it("measures the post card against its own cell", () => {
+  it("lets no screen-width media query restyle a series or most-read card", () => {
+    const restyling = mediaBlocks(home).filter((block) => /@media[^{]*(max|min)-width/.test(block) && /\.(hm-ss|hm-mr-lead|hm-mr-row)\b/.test(block));
+    expect(restyling).toEqual([]);
+  });
+
+  it("measures the cards against their own cell", () => {
     expect(home).toMatch(/@container card \(max-width: 399px\)[^]*\.k-pc/);
+    expect(home).toMatch(/@container card \(max-width: 399px\)[^]*\.hm-ss/);
+    expect(home).toMatch(/@container mr \(max-width: 699px\)[^]*\.hm-mr-row/);
   });
 });

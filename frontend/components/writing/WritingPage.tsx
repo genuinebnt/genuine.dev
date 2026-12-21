@@ -822,7 +822,7 @@ function InsightsPanel({ posts, series, history, lookup }: { posts: PostItem[]; 
         )}
       </h5>
       {agent.state.mode === "agent" ? (
-        <AgentInsightCards data={agent.state.data} onAnswer={agent.answer} />
+        <AgentInsightCards data={agent.state.data} pending={agent.pending} onAct={(insight) => void agent.answer(insight, "acted")} onDefer={agent.defer} onUndo={agent.undo} />
       ) : insights.length === 0 ? (
         <p className="wri-ins-none">{ready && agent.state.mode === "reader" ? "Nothing to point out yet. Read a few posts and this fills in." : "\u00a0"}</p>
       ) : (

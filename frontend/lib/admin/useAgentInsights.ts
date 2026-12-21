@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getToken } from "../auth/session";
 import {
   actedOnInsight,
@@ -12,6 +12,12 @@ import {
   type AgentInsight,
   type AgentInsights,
 } from "./insights";
+
+/** How long a snooze or dismiss waits before it is sent, which is how long Undo works. */
+export const UNDO_MS = 6000;
+
+/** An answer the owner has given that has not been sent yet. */
+export type PendingAnswer = { what: "snooze" | "dismiss"; days?: number };
 
 /** `checking` while the owner's list loads, `agent` once it has, `reader` for anyone else or when it cannot load. */
 export type AgentInsightsState =
@@ -62,9 +68,9 @@ export function useAgentInsights(surface: string) {
 
   /** Snooze, dismiss or note an acted-on card, then pull the next-best one into its place. */
   const answer = useCallback(
-    async (insight: AgentInsight, what: "snooze" | "dismiss" | "acted", options: { reload?: boolean } = {}) => {
+    async (insight: AgentInsight, what: "snooze" | "dismiss" | "acted", options: { reload?: boolean; days?: number } = {}) => {
       try {
-        if (what === "snooze") await snoozeInsight(insight.key);
+        if (what === "snooze") await snoozeInsight(insight.key, options.days);
         else if (what === "dismiss") await dismissInsight(insight.key);
         else await actedOnInsight(insight.key);
       } catch {
@@ -75,5 +81,48 @@ export function useAgentInsights(surface: string) {
     [reload],
   );
 
-  return { state, reload, answer };
+  // A snooze or dismiss folds the card at once and is sent after `UNDO_MS`, so Undo is a cancel and the engine never
+  // has to take an answer back. Leaving the page sends whatever is still waiting.
+  const [pending, setPending] = useState<Record<string, PendingAnswer>>({});
+  const held = useRef(new Map<string, { timer: number; insight: AgentInsight; choice: PendingAnswer }>());
+
+  const settle = useCallback(
+    async (key: string) => {
+      const entry = held.current.get(key);
+      if (!entry) return;
+      held.current.delete(key);
+      await answer(entry.insight, entry.choice.what, { days: entry.choice.days });
+      setPending(({ [key]: _sent, ...rest }) => rest);
+    },
+    [answer],
+  );
+
+  const defer = useCallback(
+    (insight: AgentInsight, what: PendingAnswer["what"], days?: number) => {
+      const choice: PendingAnswer = { what, days };
+      setPending((now) => ({ ...now, [insight.key]: choice }));
+      held.current.set(insight.key, { timer: window.setTimeout(() => void settle(insight.key), UNDO_MS), insight, choice });
+    },
+    [settle],
+  );
+
+  const undo = useCallback((key: string) => {
+    const entry = held.current.get(key);
+    if (entry) window.clearTimeout(entry.timer);
+    held.current.delete(key);
+    setPending(({ [key]: _undone, ...rest }) => rest);
+  }, []);
+
+  useEffect(() => {
+    const waiting = held.current;
+    return () => {
+      for (const [key, entry] of waiting) {
+        window.clearTimeout(entry.timer);
+        void (entry.choice.what === "snooze" ? snoozeInsight(key, entry.choice.days) : dismissInsight(key)).catch(() => undefined);
+      }
+      waiting.clear();
+    };
+  }, []);
+
+  return { state, reload, answer, pending, defer, undo };
 }
