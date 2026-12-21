@@ -1,0 +1,6 @@
+## Message parts say where their words came from (AGENT-PLAN §63 H8; ADR 2026-12-21-message-provenance; wire contract 0.8.0)
+- `Part::Text` and `Part::ToolResult` carry an optional `provenance`: `system` (the host's instructions, nudges, and what its own tools returned), `owner`, `guest` (the person typing) or `outside` (a tool result that carries text people outside wrote). A part with none is the model's own words, or a record written before this existed; old logs read unchanged and are written back unchanged.
+- Set where the words are made: the opening messages (`Assistant::opening` takes who asked: owner, guest, or none for a helper whose task the model wrote), the owner's mid-run messages, loop nudges, and every tool result (`outside` when `ToolOutput.outside_text`). The scrub hooks keep it when they rewrite a part.
+- Contract 0.7.0 → 0.8.0 (an added optional field is a minor bump); the committed schema is regenerated, the browser's `CONTRACT_VERSION` follows.
+- Tests: a tool result is `outside` or `system` as the tool says and the model's text says nothing (runtime), old records read and are written back unchanged (core).
+- Not done: A6's taint rule still reads the run-level `outside_text` flag from the log, not the parts; the trace block (§10g) does not exist yet, so nothing shows provenance.

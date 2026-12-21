@@ -268,7 +268,7 @@ impl Hook for Scrubber {
 
     fn before_model(&self, messages: &[Message]) -> Prompt {
         let holds = |part: &Part| match part {
-            Part::Text { text } => self.text_holds_secret(text),
+            Part::Text { text, .. } => self.text_holds_secret(text),
             Part::ToolResult { content, .. } => self.holds_secret(content),
             Part::ToolCall { call } => self.holds_secret(&call.args),
         };
@@ -284,17 +284,20 @@ impl Hook for Scrubber {
                         .parts
                         .iter()
                         .map(|part| match part {
-                            Part::Text { text } => Part::Text {
+                            Part::Text { text, provenance } => Part::Text {
                                 text: self.masked_text(text),
+                                provenance: *provenance,
                             },
                             Part::ToolResult {
                                 call,
                                 content,
                                 is_error,
+                                provenance,
                             } => Part::ToolResult {
                                 call: call.clone(),
                                 content: self.masked(content),
                                 is_error: *is_error,
+                                provenance: *provenance,
                             },
                             Part::ToolCall { call } => Part::ToolCall {
                                 call: ToolCall {

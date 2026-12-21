@@ -3,7 +3,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use agent_core::{Config, DetectorConfig, Message, Policy, Role};
+use agent_core::{Config, DetectorConfig, Message, Policy, Provenance, Role};
 use agent_domain::Quota;
 use agent_ports::{
     Admission, Admit, BoxFuture, ChunkSink, Clock, ModelError, ModelPort, ModelRequest,
@@ -163,25 +163,35 @@ impl Assistant {
     /// The messages that open a run: the audience's system prompt, the `notes` the owner asked it to keep in mind, the
     /// `earlier` questions and answers of its thread, then the `prompt`, with the `open_work` the owner has in front of them
     /// (a draft in the editor) ahead of it in the same message: background for this turn, never stored in the thread.
+    /// `asker` marks who wrote the questions (`None` when the model wrote it, as a helper's task is).
     pub fn opening(
         &self,
+        asker: Option<Provenance>,
         notes: Option<&str>,
         open_work: Option<&str>,
         earlier: &[(String, String)],
         prompt: &str,
     ) -> Vec<Message> {
-        let mut messages = vec![Message::text(Role::System, self.system_prompt.as_str())];
+        let said_by = |text: &str| match asker {
+            Some(provenance) => Message::sourced(Role::User, provenance, text),
+            None => Message::text(Role::User, text),
+        };
+        let mut messages = vec![Message::sourced(
+            Role::System,
+            Provenance::System,
+            self.system_prompt.as_str(),
+        )];
         if let Some(notes) = notes {
-            messages.push(Message::text(Role::System, notes));
+            messages.push(Message::sourced(Role::System, Provenance::System, notes));
         }
         for (question, answer) in earlier {
-            messages.push(Message::text(Role::User, question.as_str()));
+            messages.push(said_by(question));
             messages.push(Message::text(Role::Assistant, answer.as_str()));
         }
         // In the question's own message: every system message becomes part of the preamble (agent-model-rig), where a long
         // thread's earlier answers would outweigh it, and "this draft" must mean the one that is open now.
         let question = question_with(open_work, prompt);
-        messages.push(Message::text(Role::User, question));
+        messages.push(said_by(&question));
         messages
     }
 }

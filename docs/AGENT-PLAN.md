@@ -2638,7 +2638,7 @@ Hooks around tools (built; model hooks §62 C3), prompt registry and typed promp
 - [ ] H5 typed block operations returning W1 proposals, with codec round-trip tests
 - [x] H6 three reader personas in the W7 reviewer (2026-12-20: AI tab chips Skimmer / Newcomer / AI reader reads; `reader` on `POST /admin/ai/review`, flow findings with a Show button and no fix; checked in a browser with the model mocked, not on a live model)
 - [ ] H7 run export to a scrubbed snapshot for the `:::trace` block
-- [ ] H8 provenance on message parts, contract bump, used by A6 and the trace block
+- [ ] (partial 2026-12-21, not ticked: `provenance` on text and tool-result parts, contract 0.8.0, set where parts are made and tested; A6 still reads the run-level flag and the trace block does not exist, so neither reads the parts yet) H8 provenance on message parts, contract bump, used by A6 and the trace block
 
 ## 64. Select anything in the editor and get suggestions or edits
 

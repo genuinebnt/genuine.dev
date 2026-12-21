@@ -122,6 +122,7 @@ async fn the_provider_sees_dash_names_a_system_preamble_and_paired_tool_results(
                 call: call.id.clone(),
                 content: json!({"notes": []}),
                 is_error: false,
+                provenance: None,
             }],
         },
     ];
@@ -178,6 +179,7 @@ async fn a_tool_result_without_its_call_is_refused_before_anything_is_sent() {
                 call: CallId::new("ghost").expect("an id"),
                 content: json!({}),
                 is_error: false,
+                provenance: None,
             }],
         },
     ];
