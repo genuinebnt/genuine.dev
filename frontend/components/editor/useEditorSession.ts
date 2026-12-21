@@ -26,7 +26,7 @@ import { useComposer } from "./useComposer";
 import { useVisual } from "./useVisual";
 import { useVisualPass } from "./useVisualPass";
 import { useSavedElsewhere } from "./useSavedElsewhere";
-import { useSessionGuard } from "./useSessionGuard";
+import { useSessionGuard } from "../admin/session/useSessionGuard";
 import { useSuggest } from "./useSuggest";
 import { useImageAssist } from "./useImageAssist";
 import { askAssistant } from "../../lib/agent/ask";

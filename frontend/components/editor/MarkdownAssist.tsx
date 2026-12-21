@@ -6,6 +6,7 @@ import { blockSpans, mapSelection, splice, type MappedSelection } from "../../li
 import { parseVersions, SUGGEST_INSTRUCTION } from "../../lib/editor/suggest";
 import { lineAndColumn } from "../../lib/editor/markdownLines";
 import { AI_ACTIONS } from "./FormatStrip";
+import { SelectionMenu, type SelectionMenuAction, type SelectionMenuExtra } from "../ui/SelectionMenu";
 import { editSpecFor } from "./aiTasks";
 import { TextProposalCard, type TextProposal } from "./TextProposalCard";
 import type { EditorSession } from "./useEditorSession";
@@ -172,10 +173,20 @@ export function MarkdownAssist({ session, text, area, selection, onEdit }: Props
     );
   }
 
+  // The shared selection menu (M346): Ask ✦ in the bar, what only the editor does behind "⋯".
+  const actions: SelectionMenuAction[] = [{ id: "ask", label: "Ask", glyph: "✦", onSelect: () => setMode("ask") }];
+  const extras: SelectionMenuExtra[] = [
+    ...AI_ACTIONS.flatMap((action) => {
+      const spec = editSpecFor(action);
+      return spec ? [{ id: action, label: action, onSelect: () => start(spec.kind, spec.instruction) }] : [];
+    }),
+    { id: "suggest", label: "Suggest", onSelect: () => start("Suggest", SUGGEST_INSTRUCTION, true) },
+  ];
+
   return (
     <>
       {!selection.dragging && !proposal && (
-        <div ref={barRef} className={`ag-tip md-tip${mode === "ask" ? " ask" : ""}`} role="toolbar" aria-label="Assistant actions for the selection" style={{ top: Math.max(box.top - 40, 0) } as CSSProperties} onMouseDown={(event) => mode === "bar" && event.preventDefault()}>
+        <div ref={barRef} className={mode === "ask" ? "ag-tip md-tip ask" : "ag-sel md-tip"} role={mode === "ask" ? "toolbar" : undefined} aria-label={mode === "ask" ? "Assistant actions for the selection" : undefined} style={{ top: Math.max(box.top - 40, 0) } as CSSProperties} onMouseDown={(event) => mode === "bar" && event.preventDefault()}>
           {mode === "ask" ? (
             <>
               <input
@@ -195,19 +206,7 @@ export function MarkdownAssist({ session, text, area, selection, onEdit }: Props
               <kbd>↵</kbd>
             </>
           ) : (
-            <>
-              <button type="button" className="ai" onClick={() => setMode("ask")}>Ask</button>
-              <i className="vr" />
-              {AI_ACTIONS.map((action) => {
-                const spec = editSpecFor(action);
-                return spec && (
-                  <button key={action} type="button" onClick={() => start(spec.kind, spec.instruction)}>
-                    {action}
-                  </button>
-                );
-              })}
-              <button type="button" onClick={() => start("Suggest", SUGGEST_INSTRUCTION, true)}>Suggest</button>
-            </>
+            <SelectionMenu actions={actions} extras={extras} ariaLabel="Assistant actions for the selection" side="above" />
           )}
         </div>
       )}

@@ -38,6 +38,11 @@ export function SelectionMenu({ actions, extras = [], ariaLabel, side = "above",
   const [more, setMore] = useState(false);
   const { bar, overflow } = arrangeActions(actions);
   const hasMore = overflow.length > 0 || extras.length > 0;
+  /** A choice from "⋯" closes the list, so what it opens (a card, a submenu) is not covered by it. */
+  const choose = (select: () => void) => {
+    setMore(false);
+    select();
+  };
 
   return (
     <div className="sel-menu" role="toolbar" aria-label={ariaLabel} data-side={side} data-tile="selection-menu">
@@ -61,12 +66,12 @@ export function SelectionMenu({ actions, extras = [], ariaLabel, side = "above",
           {more && (
             <div className="sel-more" role="menu">
               {overflow.map((action) => (
-                <button key={action.id} type="button" role="menuitem" onClick={action.onSelect}>
+                <button key={action.id} type="button" role="menuitem" onClick={() => choose(action.onSelect)}>
                   {action.glyph} {action.label}
                 </button>
               ))}
               {extras.map((extra) => (
-                <button key={extra.id} type="button" role="menuitem" aria-expanded={extra.expanded} onClick={extra.onSelect}>
+                <button key={extra.id} type="button" role="menuitem" aria-expanded={extra.expanded} onClick={() => choose(extra.onSelect)}>
                   {extra.swatch ? <i className="dot" style={{ background: extra.swatch }} aria-hidden /> : extra.glyph}
                   {extra.swatch ? extra.label : ` ${extra.label}`}
                 </button>

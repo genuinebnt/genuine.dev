@@ -5,6 +5,9 @@ const KEY = "folio_token";
 export const getToken = (): string | null =>
   typeof window !== "undefined" ? localStorage.getItem(KEY) : null;
 
+/** Sent when the server refused the stored token on an admin request, so whichever screen is open can ask for the passphrase. */
+export const AUTH_REFUSED_EVENT = "auth-refused";
+
 function notifyAuthChange() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event("auth-change"));
 }

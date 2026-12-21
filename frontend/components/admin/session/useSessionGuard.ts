@@ -1,16 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getToken, renewToken, type RenewResult } from "../../lib/auth/session";
-import { tokenExpiry } from "../../lib/auth/tokenExpiry";
-import { sessionPhase, type SessionPhase } from "../../lib/editor/sessionClock";
+import { AUTH_REFUSED_EVENT, getToken, renewToken, type RenewResult } from "../../../lib/auth/session";
+import { tokenExpiry } from "../../../lib/auth/tokenExpiry";
+import { sessionPhase, type SessionPhase } from "../../../lib/editor/sessionClock";
 
 const CHECK_EVERY_MS = 15_000;
 
 /**
- * Where the sign-in stands while the editor is open (M355): quiet until five minutes before it ends,
- * `ending` for the strip, `ended` for the sign-in sheet. A refused save also ends it, since the
- * server may know something the clock does not (a "Sign out everywhere", a skewed clock).
+ * Where the sign-in stands while the editor or any admin page is open (M355): quiet until five minutes
+ * before it ends, `ending` for the strip, `ended` for the sign-in sheet. A refused request also ends it
+ * (`authed` announces it with `auth-refused`), since the server may know something the clock does not
+ * (a "Sign out everywhere", a skewed clock).
  */
 export function useSessionGuard() {
   const [phase, setPhase] = useState<SessionPhase>({ kind: "open" });
@@ -35,7 +36,10 @@ export function useSessionGuard() {
     window.addEventListener("auth-change", check);
     window.addEventListener("storage", check);
     document.addEventListener("visibilitychange", check);
+    const onRefused = () => setRefused(true);
+    window.addEventListener(AUTH_REFUSED_EVENT, onRefused);
     return () => {
+      window.removeEventListener(AUTH_REFUSED_EVENT, onRefused);
       window.clearInterval(timer);
       window.removeEventListener("auth-change", check);
       window.removeEventListener("storage", check);

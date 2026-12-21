@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { AdminSessionGuard } from "../../components/admin/session/AdminSessionGuard";
 import { AssistantProvider } from "../../components/admin/assistant/AssistantProvider";
 import AssistantDock from "../../components/admin/assistant/AssistantDock";
 import { StatusFrame } from "../../components/status/StatusFrame";
@@ -10,6 +11,8 @@ import ConnectionBar from "../../components/ui/ConnectionBar";
 import { getToken } from "../../lib/auth";
 
 const PUBLIC_ADMIN_PATHS = ["/admin/login"];
+/** The editor keeps its own session guard, which also knows the draft it is protecting. */
+const EDITOR_PATHS = ["/admin/new", "/admin/edit"];
 
 type Gate = "checking" | "open" | "signed-out";
 
@@ -20,6 +23,7 @@ type Gate = "checking" | "open" | "signed-out";
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isPublic = PUBLIC_ADMIN_PATHS.includes(pathname);
+  const hasOwnSessionGuard = EDITOR_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
   const [gate, setGate] = useState<Gate>(isPublic ? "open" : "checking");
 
   useEffect(() => {
@@ -31,6 +35,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return (
       <AssistantProvider>
         <ConnectionBar />
+        {!isPublic && !hasOwnSessionGuard && <AdminSessionGuard />}
         {children}
         {!isPublic && <AssistantDock />}
       </AssistantProvider>
