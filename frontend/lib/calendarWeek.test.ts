@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { HOUR_PX, clock, laneLayout, liftAt, minutesAt, offsetOf, slotBands, timeOnDayAt } from "./calendarWeek";
+
+// Local-time slot: UTC hours shift with the machine's zone, so the tests build slots from local time.
+const localSlotFor = (weekday: number, hour: number) => {
+  const at = new Date(2024, 0, weekday, hour);
+  return { weekday: at.getUTCDay() || 7, hour: at.getUTCHours(), lift_percent: 18 };
+};
+
+describe("week view maths", () => {
+  it("places 09:00 two hours below the first hour", () => {
+    expect(offsetOf(9 * 60)).toBe(2 * HOUR_PX);
+  });
+
+  it("keeps a time before the first hour at the top edge", () => {
+    expect(offsetOf(5 * 60)).toBe(0);
+  });
+
+  it("snaps a pointer position to a quarter hour", () => {
+    expect(minutesAt(2 * HOUR_PX + 2)).toBe(9 * 60);
+    expect(minutesAt(2 * HOUR_PX + HOUR_PX * 0.3)).toBe(9 * 60 + 15);
+  });
+
+  it("never lets a drop land outside the drawn hours", () => {
+    expect(minutesAt(-80)).toBe(7 * 60);
+    expect(minutesAt(10_000)).toBe(20 * 60 + 45);
+  });
+
+  it("round-trips a time through a day", () => {
+    const iso = timeOnDayAt("2026-12-24", 10 * 60 + 15);
+    const at = new Date(iso);
+    expect([at.getFullYear(), at.getMonth(), at.getDate(), at.getHours(), at.getMinutes()]).toEqual([2026, 11, 24, 10, 15]);
+    expect(clock(10 * 60 + 15)).toBe("10:15");
+  });
+
+  it("finds the lift of the hour a post lands in", () => {
+    const slots = [localSlotFor(4, 10)];
+    expect(liftAt("2026-12-24", 10 * 60 + 30, slots)).toBe(18);
+    expect(liftAt("2026-12-24", 11 * 60, slots)).toBeNull();
+    expect(liftAt("2026-12-23", 10 * 60, slots)).toBeNull();
+  });
+
+  it("draws a band in the column of its weekday", () => {
+    expect(slotBands([localSlotFor(2, 9)])).toEqual([{ column: 1, hour: 9, lift: 18 }]);
+  });
+
+  it("puts two posts that overlap side by side and leaves a later one alone", () => {
+    expect(laneLayout([9 * 60, 9 * 60 + 30, 14 * 60])).toEqual([
+      { lane: 0, lanes: 2 },
+      { lane: 1, lanes: 2 },
+      { lane: 0, lanes: 1 },
+    ]);
+  });
+});
