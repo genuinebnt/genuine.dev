@@ -1,0 +1,330 @@
+{
+  "note": "Cases shared by agent-core (Rust, anchor.rs tests) and frontend/lib/textQuote.test.ts. Expectations were produced by the TypeScript reference; offsets are UTF-16 code units. Add a case here and both must agree.",
+  "anchor_for": [
+    {
+      "name": "folds whitespace runs and keeps a little text either side",
+      "text": "so a recycled   address\nlooks identical, they say",
+      "start": 5,
+      "end": 41,
+      "expect": {
+        "quote": "recycled address looks identical,",
+        "prefix": "so a",
+        "suffix": "they say"
+      }
+    },
+    {
+      "name": "is nothing for a blank range",
+      "text": "   word",
+      "start": 0,
+      "end": 3,
+      "expect": null
+    },
+    {
+      "name": "is nothing for an empty range",
+      "text": "word",
+      "start": 2,
+      "end": 2,
+      "expect": null
+    },
+    {
+      "name": "at the very start has no prefix",
+      "text": "Queues are fast. Locks are not.",
+      "start": 0,
+      "end": 16,
+      "expect": {
+        "quote": "Queues are fast.",
+        "suffix": "Locks are not."
+      }
+    },
+    {
+      "name": "at the very end has no suffix",
+      "text": "Queues are fast. Locks are not.",
+      "start": 17,
+      "end": 31,
+      "expect": {
+        "quote": "Locks are not.",
+        "prefix": "Queues are fast."
+      }
+    },
+    {
+      "name": "cuts a long passage to 300 characters and long context to 80 / 32",
+      "text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word",
+      "start": 10,
+      "end": 500,
+      "expect": {
+        "quote": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+        "prefix": "word word",
+        "suffix": "word word word word word word wo"
+      }
+    },
+    {
+      "name": "counts a character outside the basic plane as two units",
+      "text": "Rocket 🚀 launch: lift off 🚀 now",
+      "start": 7,
+      "end": 24,
+      "expect": {
+        "quote": "🚀 launch: lift o",
+        "prefix": "Rocket",
+        "suffix": "ff 🚀 now"
+      }
+    },
+    {
+      "name": "treats a no-break space and a byte order mark as spaces",
+      "text": "a b﻿c d",
+      "start": 0,
+      "end": 7,
+      "expect": {
+        "quote": "a b c d"
+      }
+    }
+  ],
+  "locate": [
+    {
+      "name": "finds exact words across a line break and gives offsets in the original text",
+      "blocks": [
+        "Intro paragraph about queues.",
+        "The counter lives in the spare bits, so a recycled address no longer\nlooks identical to the old one. Hazard pointers are the alternative.",
+        "A recycled address can still fool a naive compare. Tagging helps."
+      ],
+      "anchor": {
+        "quote": "a recycled address no longer looks identical to the old one"
+      },
+      "expect": {
+        "block": 1,
+        "start": 40,
+        "end": 99,
+        "exact": true
+      }
+    },
+    {
+      "name": "uses the text before to pick between repeats (second)",
+      "blocks": [
+        "First: use a lock here. Done.",
+        "Second: use a lock here. Done."
+      ],
+      "anchor": {
+        "quote": "use a lock here",
+        "prefix": "Second:"
+      },
+      "expect": {
+        "block": 1,
+        "start": 8,
+        "end": 23,
+        "exact": true
+      }
+    },
+    {
+      "name": "uses the text before to pick between repeats (first)",
+      "blocks": [
+        "First: use a lock here. Done.",
+        "Second: use a lock here. Done."
+      ],
+      "anchor": {
+        "quote": "use a lock here",
+        "prefix": "First:"
+      },
+      "expect": {
+        "block": 0,
+        "start": 7,
+        "end": 22,
+        "exact": true
+      }
+    },
+    {
+      "name": "uses the text after to pick between repeats",
+      "blocks": [
+        "Use a lock here, then wait.",
+        "Use a lock here, then retry."
+      ],
+      "anchor": {
+        "quote": "Use a lock here",
+        "suffix": ", then retry"
+      },
+      "expect": {
+        "block": 1,
+        "start": 0,
+        "end": 15,
+        "exact": true
+      }
+    },
+    {
+      "name": "takes the first of equally good repeats",
+      "blocks": [
+        "same words",
+        "same words"
+      ],
+      "anchor": {
+        "quote": "same words"
+      },
+      "expect": {
+        "block": 0,
+        "start": 0,
+        "end": 10,
+        "exact": true
+      }
+    },
+    {
+      "name": "follows a passage that moved to another block",
+      "blocks": [
+        "A recycled address can still fool a naive compare. Tagging helps.",
+        "Intro paragraph about queues.",
+        "The counter lives in the spare bits, so a recycled address no longer\nlooks identical to the old one. Hazard pointers are the alternative."
+      ],
+      "anchor": {
+        "quote": "a recycled address no longer looks identical to the old one",
+        "prefix": "so"
+      },
+      "expect": {
+        "block": 2,
+        "start": 40,
+        "end": 99,
+        "exact": true
+      }
+    },
+    {
+      "name": "follows a passage when a block was inserted before it",
+      "blocks": [
+        "A brand new opening.",
+        "Intro paragraph about queues.",
+        "The counter lives in the spare bits, so a recycled address no longer\nlooks identical to the old one. Hazard pointers are the alternative.",
+        "A recycled address can still fool a naive compare. Tagging helps."
+      ],
+      "anchor": {
+        "quote": "Hazard pointers are the alternative"
+      },
+      "expect": {
+        "block": 2,
+        "start": 101,
+        "end": 136,
+        "exact": true
+      }
+    },
+    {
+      "name": "accepts a fixed typo and says it was not exact",
+      "blocks": [
+        "A recyled address looks identical to the old one."
+      ],
+      "anchor": {
+        "quote": "a recycled address looks identical to the old one"
+      },
+      "expect": {
+        "block": 0,
+        "start": 0,
+        "end": 49,
+        "exact": false
+      }
+    },
+    {
+      "name": "accepts a swapped word",
+      "blocks": [
+        "The counter lives in the spare bits, so a reused address no longer looks identical to the old one."
+      ],
+      "anchor": {
+        "quote": "a recycled address no longer looks identical to the old one"
+      },
+      "expect": {
+        "block": 0,
+        "start": 40,
+        "end": 98,
+        "exact": false
+      }
+    },
+    {
+      "name": "matches case-insensitively when only near",
+      "blocks": [
+        "A RECYLED ADDRESS LOOKS IDENTICAL TO THE OLD ONE."
+      ],
+      "anchor": {
+        "quote": "a recycled address looks identical to the old one"
+      },
+      "expect": {
+        "block": 0,
+        "start": 0,
+        "end": 49,
+        "exact": false
+      }
+    },
+    {
+      "name": "gives up when the sentence was rewritten",
+      "blocks": [
+        "Tags in the pointer rule out most reuse, but not all of it.",
+        "Nothing else here."
+      ],
+      "anchor": {
+        "quote": "a recycled address looks identical to the old one"
+      },
+      "expect": null
+    },
+    {
+      "name": "gives up on a deleted passage",
+      "blocks": [
+        "Only this remains."
+      ],
+      "anchor": {
+        "quote": "the counter lives in the spare bits"
+      },
+      "expect": null
+    },
+    {
+      "name": "gives up with no blocks",
+      "blocks": [],
+      "anchor": {
+        "quote": "anything"
+      },
+      "expect": null
+    },
+    {
+      "name": "gives up on a blank quote",
+      "blocks": [
+        "Intro paragraph about queues.",
+        "The counter lives in the spare bits, so a recycled address no longer\nlooks identical to the old one. Hazard pointers are the alternative.",
+        "A recycled address can still fool a naive compare. Tagging helps."
+      ],
+      "anchor": {
+        "quote": "   "
+      },
+      "expect": null
+    },
+    {
+      "name": "does not cross blocks",
+      "blocks": [
+        "The counter lives in the",
+        "spare bits, so a recycled address"
+      ],
+      "anchor": {
+        "quote": "the counter lives in the spare bits so a recycled"
+      },
+      "expect": null
+    },
+    {
+      "name": "finds words after an emoji and counts it as two units",
+      "blocks": [
+        "Launch 🚀 now: lift off 🚀 and more."
+      ],
+      "anchor": {
+        "quote": "lift off 🚀 and more"
+      },
+      "expect": {
+        "block": 0,
+        "start": 15,
+        "end": 35,
+        "exact": true
+      }
+    },
+    {
+      "name": "reads the original offsets through a no-break space",
+      "blocks": [
+        "x  alpha beta  gamma"
+      ],
+      "anchor": {
+        "quote": "alpha beta gamma"
+      },
+      "expect": {
+        "block": 0,
+        "start": 3,
+        "end": 20,
+        "exact": true
+      }
+    }
+  ]
+}

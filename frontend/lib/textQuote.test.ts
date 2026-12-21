@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { anchorFor, foldSpaces, locateQuote, similarity } from "./textQuote";
+import { anchorFor, foldSpaces, locateQuote, similarity, type TextQuote } from "./textQuote";
 
 const blocks = [
   "Intro paragraph about queues.",
@@ -59,5 +61,24 @@ describe("helpers", () => {
   it("scores identical text 1 and unrelated text low", () => {
     expect(similarity("abcdef", "abcdef")).toBe(1);
     expect(similarity("hazard pointers", "queue tagging scheme")).toBeLessThan(0.3);
+  });
+});
+
+/**
+ * The cases `agent-core` (Rust, `anchor.rs`) runs too: the backend finds a reference's sentence with its own port of
+ * this algorithm, and the two must agree on every anchor and every offset.
+ */
+const shared: {
+  anchor_for: { name: string; text: string; start: number; end: number; expect: TextQuote | null }[];
+  locate: { name: string; blocks: string[]; anchor: TextQuote; expect: { block: number; start: number; end: number; exact: boolean } | null }[];
+} = JSON.parse(readFileSync(join(__dirname, "../../backend/crates/agent-core/contract/text-quote-cases.json"), "utf8"));
+
+describe("cases shared with agent-core", () => {
+  it.each(shared.anchor_for)("anchor_for $name", ({ text, start, end, expect: expected }) => {
+    expect(anchorFor(text, start, end)).toEqual(expected);
+  });
+
+  it.each(shared.locate)("locateQuote $name", ({ blocks, anchor, expect: expected }) => {
+    expect(locateQuote(blocks, anchor)).toEqual(expected);
   });
 });
