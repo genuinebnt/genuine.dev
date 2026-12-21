@@ -54,7 +54,7 @@ export function CapacityPanel() {
         <span>Capacity</span>
         {failed && <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties}>out of date</span>}
       </h5>
-      <p className="set-note">What the assistant is doing to the server right now: the part we control, not the model's seconds.</p>
+      <p className="set-note">What the assistant is doing to the server right now: the part we control, not the model&apos;s seconds.</p>
       {capacity && <Figures capacity={capacity} />}
     </section>
   );
