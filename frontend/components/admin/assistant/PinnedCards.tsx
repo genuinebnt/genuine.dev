@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
+import RefusedNote from "../../ui/RefusedNote";
 import { countAgain, getPins, noPins, pinCard, pinMeta, unpinCard, type Pin, type Pins } from "../../../lib/admin/pins";
 
 /** How often the numbers are asked for again while the home is open; a card counts on its own schedule behind this. */
@@ -23,6 +25,26 @@ export default function PinnedCards() {
     const timer = window.setInterval(load, REFRESH_MS);
     return () => window.clearInterval(timer);
   }, [load]);
+
+  // Unpinning answers at once; a refusal puts the card back where it was (M358).
+  const stateNow = useRef(state);
+  useEffect(() => {
+    stateNow.current = state;
+  });
+  const unpin = useOptimisticAction<Pin>({
+    keyOf: (card) => card.id,
+    apply: (card) => setState((current) => ({ ...current, pins: current.pins.filter((pin) => pin.id !== card.id) })),
+    send: (card) => unpinCard(card.id),
+    rollback: (card) =>
+      setState((current) => {
+        if (current.pins.some((pin) => pin.id === card.id)) return current;
+        const pins = [...current.pins];
+        pins.splice(Math.min(pinIndex.current.get(card.id) ?? pins.length, pins.length), 0, card);
+        return { ...current, pins };
+      }),
+    settle: load,
+  });
+  const pinIndex = useRef(new Map<string, number>());
 
   async function act(key: string, work: () => Promise<void>) {
     setBusy(key);
@@ -48,7 +70,18 @@ export default function PinnedCards() {
       </h5>
       <div className="ag-pins">
         {state.pins.map((card) => (
-          <PinCard key={card.id} card={card} busy={busy === card.id} onAgain={() => void act(card.id, async () => void (await countAgain(card.id)))} onUnpin={() => void act(card.id, () => unpinCard(card.id))} />
+          <Fragment key={card.id}>
+            <PinCard
+              card={card}
+              busy={busy === card.id}
+              onAgain={() => void act(card.id, async () => void (await countAgain(card.id)))}
+              onUnpin={() => {
+                pinIndex.current.set(card.id, stateNow.current.pins.findIndex((pin) => pin.id === card.id));
+                void unpin.run(card);
+              }}
+            />
+            {unpin.refusalOf(card.id) && <RefusedNote reason={unpin.refusalOf(card.id)?.reason} onRetry={() => void unpin.retry(card.id)} onDismiss={() => unpin.dismiss(card.id)} />}
+          </Fragment>
         ))}
         {state.available.length > 0 &&
           (choosing ? (

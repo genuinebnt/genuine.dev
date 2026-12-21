@@ -1,7 +1,8 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import Link from "next/link";
+import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
 import { adminReorderBook, failureReason } from "../../../lib/admin/client";
 import {
   UNASSIGNED,
@@ -15,6 +16,7 @@ import {
 } from "../../../lib/adminWiki";
 import { type LibraryRow } from "../../../lib/library";
 import EmptyState from "../../ui/EmptyState";
+import RefusedNote from "../../ui/RefusedNote";
 import StatusLabel from "../../ui/StatusLabel";
 import { docStatusKind } from "../../../lib/statusLabel";
 
@@ -52,20 +54,31 @@ export default function WikiChapters({
   );
   const titleOf = (slug: string) => rows.find((r) => r.slug === slug)?.title ?? slug;
 
-  async function apply(book: string, op: Op) {
-    const before = trees.get(book) ?? [];
-    const after = op(before);
-    if (after === before) return;
-    setTrees((current) => new Map(current).set(book, after));
-    try {
-      await adminReorderBook(book, flattenForSave(after));
+  // The chapters move at once; a refusal puts the book back as it was and the book says so (M358).
+  const treesNow = useRef(trees);
+  useEffect(() => {
+    treesNow.current = trees;
+  });
+  const moving = useRef(new Map<string, { before: WikiTreeNode[]; after: WikiTreeNode[] }>());
+  const reorder = useOptimisticAction<{ book: string; op: Op }>({
+    keyOf: ({ book }) => book,
+    apply: ({ book, op }) => {
+      const before = treesNow.current.get(book) ?? [];
+      const after = op(before);
+      moving.current.set(book, { before, after });
+      setTrees((current) => new Map(current).set(book, after));
+    },
+    send: ({ book }) => adminReorderBook(book, flattenForSave(moving.current.get(book)?.after ?? [])),
+    rollback: ({ book }) => setTrees((current) => new Map(current).set(book, moving.current.get(book)?.before ?? [])),
+    settle: () => {
       onError(null);
       onSaved();
-    } catch (e) {
-      setTrees((current) => new Map(current).set(book, before));
-      onError(failureReason(e, `Couldn't reorder "${titleOf(book)}". Nothing changed.`));
-    }
-  }
+    },
+    reasonOf: (error) => failureReason(error, "Nothing changed."),
+  });
+  const apply = (book: string, op: Op) => {
+    if (op(trees.get(book) ?? []) !== (trees.get(book) ?? [])) void reorder.run({ book, op });
+  };
 
   function onKey(book: string, slug: string, e: KeyboardEvent) {
     if (!e.altKey) return;
@@ -78,7 +91,7 @@ export default function WikiChapters({
     const op = ops[e.key];
     if (!op) return;
     e.preventDefault();
-    void apply(book, op);
+    apply(book, op);
   }
 
   const unassigned = trees.get(UNASSIGNED) ?? [];
@@ -101,6 +114,9 @@ export default function WikiChapters({
             <span>{titleOf(book)}</span>
             <span>{flatten(trees.get(book) ?? []).length} pages</span>
           </div>
+          {reorder.refusalOf(book) && (
+            <RefusedNote reason={reorder.refusalOf(book)?.reason} onRetry={() => void reorder.retry(book)} onDismiss={() => reorder.dismiss(book)} />
+          )}
           {flatten(trees.get(book) ?? []).map(({ node, depth }) => {
             return (
               <div
@@ -126,7 +142,7 @@ export default function WikiChapters({
                 }}
                 onDrop={(e) => {
                   e.preventDefault();
-                  if (dragging?.book === book) void apply(book, (t) => dropBefore(t, dragging.slug, node.slug));
+                  if (dragging?.book === book) apply(book, (t) => dropBefore(t, dragging.slug, node.slug));
                   setDragging(null);
                   setTarget(null);
                 }}

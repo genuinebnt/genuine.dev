@@ -771,3 +771,12 @@ html[data-motion="reduce"] { @include mark-still; }
   p { margin: 0; }
   code { font: 500 11.5px var(--mono); color: var(--fg); overflow-wrap: anywhere; }
 }
+
+// "Couldn't save. Try again" (components/ui/RefusedNote.tsx): the row the tile draws under an item the server turned down.
+.k-refused {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 10px; border: 1px solid var(--bad); border-radius: 8px; font: 600 12px var(--sans);
+  b { color: var(--bad); font-weight: 600; }
+  button { padding: 0; border: 0; background: none; color: var(--acc); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .why { margin-inline-start: auto; font: 500 11px var(--mono); color: var(--dim); }
+  .x { margin-inline-start: 4px; text-decoration: none; color: var(--dim); }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createOptimisticRunner, type OptimisticSpec, type Refusal, type Refusals } from "../lib/optimistic";
 
 export interface OptimisticAction<Input> {
@@ -8,6 +8,8 @@ export interface OptimisticAction<Input> {
   run: (input: Input) => Promise<boolean>;
   /** The refusal for an item (by key), if the server turned its last action down. */
   refusalOf: (key: string) => Refusal<Input> | undefined;
+  /** Every refusal still showing, as [item key, refusal]. */
+  refusals: [string, Refusal<Input>][];
   /** Applies the refused action again. */
   retry: (key: string) => Promise<boolean>;
   dismiss: (key: string) => void;
@@ -18,10 +20,12 @@ export interface OptimisticAction<Input> {
  * the item returns to its place with "Couldn't save. Try again" (`components/ui/RefusedNote`) when the server refuses.
  */
 export function useOptimisticAction<Input, Result = unknown>(spec: OptimisticSpec<Input, Result>): OptimisticAction<Input> {
-  const specRef = useRef(spec);
-  specRef.current = spec;
+  const [latest] = useState(() => ({ spec }));
+  useEffect(() => {
+    latest.spec = spec;
+  });
   const [refusals, setRefusals] = useState<Refusals<Input>>(new Map());
-  const runner = useMemo(() => createOptimisticRunner(() => specRef.current, setRefusals), []);
+  const [runner] = useState(() => createOptimisticRunner(() => latest.spec, setRefusals));
   useEffect(() => () => runner.dispose(), [runner]);
 
   return useMemo(
@@ -30,6 +34,7 @@ export function useOptimisticAction<Input, Result = unknown>(spec: OptimisticSpe
       retry: runner.retry,
       dismiss: runner.dismiss,
       refusalOf: (key: string) => refusals.get(key),
+      refusals: [...refusals],
     }),
     [runner, refusals],
   );

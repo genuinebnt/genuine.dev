@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
 import { decideCall } from "../../../lib/agent/client";
 import { listInbox, rowsOf, type InboxRow, type Waiting } from "../../../lib/agent/inbox";
 import { HeaderPlace } from "../../header/HeaderPlace";
@@ -10,6 +11,7 @@ import { openAssistant } from "../../../lib/agent/dock";
 import { useJobs } from "../../../lib/agent/jobsStore";
 import { deckCardOf } from "../../ai/deckCard";
 import ReviewDeck from "../../ai/ReviewDeck";
+import RefusedNote from "../../ui/RefusedNote";
 
 /**
  * Changes the assistant has asked you to allow, across every conversation (docs/AGENT-PLAN.md §21, board "Inbox"). Nothing
@@ -19,8 +21,6 @@ export default function Inbox() {
   const [items, setItems] = useState<Waiting[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [problem, setProblem] = useState<{ call: string; text: string } | null>(null);
   const [deckOn, setDeckOn] = useState(false);
   const { jobs } = useJobs();
   const rows = useMemo<InboxRow[]>(() => rowsOf(items ?? []), [items]);
@@ -40,22 +40,23 @@ export default function Inbox() {
     return () => controller.abort();
   }, [load]);
 
-  const answer = async (row: InboxRow, approve: boolean): Promise<boolean> => {
-    setBusy(row.call);
-    setProblem(null);
-    let sent = true;
-    try {
-      await decideCall(row.run, row.call, approve);
-      // The run carries on; give it a moment to record the answer before the list is read again.
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    } catch (error) {
-      sent = false;
-      setProblem({ call: row.call, text: error instanceof Error ? error.message : "That couldn’t be sent. Try again in a moment." });
-    }
-    await load();
-    setBusy(null);
-    return sent;
-  };
+  // Accept and Discard answer at once: the row leaves, and comes back in its place with "Couldn't save" if the server refuses (M358).
+  const decision = useOptimisticAction<{ row: Waiting; approve: boolean; index: number }>({
+    keyOf: ({ row }) => row.call,
+    apply: ({ row }) => setItems((current) => current && current.filter((item) => item.call !== row.call)),
+    send: ({ row, approve }) => decideCall(row.run, row.call, approve),
+    rollback: ({ row, index }) =>
+      setItems((current) => {
+        if (!current || current.some((item) => item.call === row.call)) return current;
+        const restored = [...current];
+        restored.splice(Math.min(index, restored.length), 0, row);
+        return restored;
+      }),
+    // The run carries on; give it a moment to record the answer before the list is read again.
+    settle: () => void window.setTimeout(() => void load(), 600),
+    reasonOf: (error) => (error instanceof Error ? error.message : null),
+  });
+  const answer = (row: InboxRow, approve: boolean) => decision.run({ row, approve, index: items?.findIndex((item) => item.call === row.call) ?? 0 });
 
   const threadOf = (call: string) => jobs.needs_you.find((job) => job.call === call)?.thread ?? null;
   const cards = useMemo(
@@ -91,18 +92,16 @@ export default function Inbox() {
       {deckOn && rows.length > 1 && (
         <ReviewDeck
           cards={cards}
-          busy={busy !== null}
           onVerdict={(call, verdict) => {
             const row = rows.find((candidate) => candidate.call === call);
             return row ? answer(row, verdict === "apply") : false;
           }}
         />
       )}
-      {problem && deckOn && (
-        <p className="err" role="alert">
-          {problem.text}
-        </p>
-      )}
+      {deckOn &&
+        decision.refusals.map(([call, refusal]) => (
+          <RefusedNote key={call} reason={refusal.reason ?? undefined} onRetry={() => void decision.retry(call)} onDismiss={() => decision.dismiss(call)} />
+        ))}
       <ul className="list" aria-label="Suggestions" hidden={deckOn && rows.length > 1}>
         {items === null && !failed && <li className="none">Loading…</li>}
         {items?.length === 0 && <li className="none">Nothing is waiting for you. When the assistant suggests a change, it shows here until you answer it.</li>}
@@ -114,16 +113,16 @@ export default function Inbox() {
               {row.subject && <small>{row.subject}</small>}
               <small>asked {ago(row.asked_at)}</small>
               {open === row.call && row.words.detail && <pre>{row.words.detail}</pre>}
-              {problem?.call === row.call && <small role="alert">{problem.text}</small>}
+              {decision.refusalOf(row.call) && <RefusedNote reason={decision.refusalOf(row.call)?.reason} onRetry={() => void decision.retry(row.call)} onDismiss={() => decision.dismiss(row.call)} />}
             </span>
             <span className="acts">
-              <button type="button" className="k-btn xs go" disabled={busy !== null} onClick={() => void answer(row, true)}>
+              <button type="button" className="k-btn xs go" onClick={() => void answer(row, true)}>
                 Accept
               </button>
               <button type="button" className="k-btn xs" aria-expanded={open === row.call} onClick={() => setOpen(open === row.call ? null : row.call)}>
                 Review
               </button>
-              <button type="button" className="k-btn xs" disabled={busy !== null} onClick={() => void answer(row, false)}>
+              <button type="button" className="k-btn xs" onClick={() => void answer(row, false)}>
                 Discard
               </button>
             </span>

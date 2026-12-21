@@ -1,8 +1,10 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useOptimisticAction } from "../../hooks/useOptimisticAction";
 import { LIKE_KIND, PICK_KINDS, getReactions, toggleReaction, type ReactionSummary } from "../../lib/api";
 import { isTyping } from "../../lib/shortcuts";
+import RefusedNote from "../ui/RefusedNote";
 
 /** Stable, non-identifying id so a visitor's like persists and can be taken back. */
 function reactorId(): string {
@@ -21,9 +23,14 @@ type LikeState = {
   counts: Record<string, number>;
   mine: string[];
   pick: (kind: string) => void;
+  /** Set when the server turned the last like or pick down; the count is already back. */
+  refused: { retry: () => void; dismiss: () => void } | null;
 };
 
-const LikeContext = createContext<LikeState>({ count: 0, liked: false, toggle: () => {}, counts: {}, mine: [], pick: () => {} });
+const LikeContext = createContext<LikeState>({ count: 0, liked: false, toggle: () => {}, counts: {}, mine: [], pick: () => {}, refused: null });
+
+/** Likes and picks are one item to the queue, so they apply and roll back in the order they were chosen. */
+const REACTIONS = "reactions";
 
 /** What a reader's choice does to the counts: a like toggles alone, the picks are one at a time. */
 function afterChoosing(summary: ReactionSummary, kind: string): ReactionSummary {
@@ -41,32 +48,33 @@ function afterChoosing(summary: ReactionSummary, kind: string): ReactionSummary 
 /** One like per reader per post, and one pick out of "useful / clear / made me think"; the article head, the end bar and the keys share them. */
 export function LikeProvider({ slug, children }: { slug: string; children: ReactNode }) {
   const [summary, setSummary] = useState<ReactionSummary>({ counts: {}, mine: [] });
-  const [busy, setBusy] = useState(false);
+  // What the screen shows now, and what it showed before the action in flight; actions run one at a time (lib/optimistic.ts), so one slot is enough.
+  const shown = useRef(summary);
+  useEffect(() => {
+    shown.current = summary;
+  });
+  const summaryBefore = useRef(summary);
 
   useEffect(() => {
     getReactions(slug, reactorId()).then(setSummary).catch(() => {});
   }, [slug]);
 
-  const choose = useCallback(
-    async (kind: string) => {
-      if (busy) return;
-      setBusy(true);
-      const before = summary;
-      // Optimistic, so the button answers the click at once.
-      setSummary(afterChoosing(before, kind));
-      try {
-        setSummary(await toggleReaction(slug, kind, reactorId()));
-      } catch {
-        setSummary(before);
-      } finally {
-        setBusy(false);
-      }
+  const choice = useOptimisticAction<string, ReactionSummary>({
+    keyOf: () => REACTIONS,
+    apply: (kind) => {
+      summaryBefore.current = shown.current;
+      setSummary(afterChoosing(shown.current, kind));
     },
-    [busy, summary, slug],
-  );
+    send: (kind) => toggleReaction(slug, kind, reactorId()),
+    rollback: () => setSummary(summaryBefore.current),
+    settle: setSummary,
+  });
+  const choose = choice.run;
 
   const toggle = useCallback(() => void choose(LIKE_KIND), [choose]);
   const pick = useCallback((kind: string) => void choose(kind), [choose]);
+  const refusal = choice.refusalOf(REACTIONS);
+  const refused = refusal ? { retry: () => void choice.retry(REACTIONS), dismiss: () => choice.dismiss(REACTIONS) } : null;
   const count = summary.counts[LIKE_KIND] ?? 0;
   const liked = summary.mine.includes(LIKE_KIND);
 
@@ -81,7 +89,7 @@ export function LikeProvider({ slug, children }: { slug: string; children: React
     return () => window.removeEventListener("keydown", onKey);
   }, [toggle]);
 
-  return <LikeContext.Provider value={{ count, liked, toggle, counts: summary.counts, mine: summary.mine, pick }}>{children}</LikeContext.Provider>;
+  return <LikeContext.Provider value={{ count, liked, toggle, counts: summary.counts, mine: summary.mine, pick, refused }}>{children}</LikeContext.Provider>;
 }
 
 export function LikeCount() {
@@ -104,18 +112,21 @@ export function LikeButton() {
 
 /** "Useful / Clear / Made me think": one pick per reader, counts only. */
 export function ReactionPicks() {
-  const { counts, mine, pick } = useContext(LikeContext);
+  const { counts, mine, pick, refused } = useContext(LikeContext);
   return (
-    <div className="rx" role="group" aria-label="What did you think of it?">
-      {PICK_KINDS.map(({ kind, label }) => {
-        const on = mine.includes(kind);
-        return (
-          <button key={kind} className={on ? "on" : undefined} type="button" aria-pressed={on} onClick={() => pick(kind)}>
-            {label}
-            <em>· {counts[kind] ?? 0}</em>
-          </button>
-        );
-      })}
-    </div>
+    <>
+      <div className="rx" role="group" aria-label="What did you think of it?">
+        {PICK_KINDS.map(({ kind, label }) => {
+          const on = mine.includes(kind);
+          return (
+            <button key={kind} className={on ? "on" : undefined} type="button" aria-pressed={on} onClick={() => pick(kind)}>
+              {label}
+              <em>· {counts[kind] ?? 0}</em>
+            </button>
+          );
+        })}
+      </div>
+      {refused && <RefusedNote onRetry={refused.retry} onDismiss={refused.dismiss} />}
+    </>
   );
 }
