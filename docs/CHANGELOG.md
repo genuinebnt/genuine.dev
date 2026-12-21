@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Board 42: small parts, options for the left cards, status filter, stats, topic marker, links, search topics and seen marks (owner ask, not built)
+- `docs/redesign/Refresh42-Small-parts.dc.html` draws Today (the real classes) next to up to three options, desktop and phone where the part appears: the left panel card without its 3 px bar (pips, ring or plain; Library status split; Settings values), the Library status filter with counts, a single stat strip, one tinted topic pill, ghost "Open" buttons plus a rule that "Open", "all" and "+N more" only show when there is something behind them, a topic row in the search palette that lists only topics with hits, and one glyph set for new, started, read and updated. Nothing is built until the owner picks one per section (M446–M453, R50).
+
 ## 2026-12-21 — Heatmap weeks filter the Articles list, tablet topic chips, code popup closes with a motion, Library filter bar aligned
 - Articles (desktop): each week of the Publishing activity heatmap (the bottom panel, under the Insights panel's old slot) is a button. Picking it sets `?week=<Monday>`, filters the list to that Monday–Sunday, scrolls the list into view and says so in the caption ("1 Dec – 7 Dec · showing 3 of 28 · clear") and in a "Week of …" filter chip. Cells take the colour of their day's topic. `week` is validated as a real day in `parseWritingQuery`; empty weeks are disabled.
 - Articles at 701–900px: the rail's tall topic and series cards are replaced by one row of topic chips with counts under the filter field (board 4, M40); above and below that range the rail is unchanged.
