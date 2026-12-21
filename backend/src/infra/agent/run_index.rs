@@ -35,6 +35,9 @@ fn ending_event(ending: &str) -> &'static str {
 pub enum Audience {
     Admin,
     Guest,
+    /// A run a tool of another run started (plan §62 C1). Nobody watches it and nobody resumes it: its parent asked, and
+    /// its parent gets the answer.
+    Child,
 }
 
 impl Audience {
@@ -42,6 +45,7 @@ impl Audience {
         match self {
             Self::Admin => "admin",
             Self::Guest => "guest",
+            Self::Child => "child",
         }
     }
 }
@@ -68,17 +72,34 @@ pub async fn register(
     owner: Option<Uuid>,
     agent: Option<&str>,
 ) -> Result<(), AppError> {
+    insert(pool, run, audience, owner, agent, None).await
+}
+
+/// Records a run a tool of `parent` is about to start.
+pub async fn register_child(pool: &PgPool, run: Uuid, parent: Uuid) -> Result<(), AppError> {
+    insert(pool, run, Audience::Child, None, None, Some(parent)).await
+}
+
+async fn insert(
+    pool: &PgPool,
+    run: Uuid,
+    audience: Audience,
+    owner: Option<Uuid>,
+    agent: Option<&str>,
+    parent: Option<Uuid>,
+) -> Result<(), AppError> {
     let mut tx = pool.begin().await?;
     // The run log may have written the row first; either way the row ends up with the run's audience, owner and agent.
     sqlx::query(
-        "insert into agent_runs (id, audience, owner_id, agent) values ($1, $2, $3, $4)
+        "insert into agent_runs (id, audience, owner_id, agent, parent_run_id) values ($1, $2, $3, $4, $5)
          on conflict (id) do update set audience = excluded.audience, owner_id = excluded.owner_id,
-                                        agent = excluded.agent",
+                                        agent = excluded.agent, parent_run_id = excluded.parent_run_id",
     )
     .bind(run)
     .bind(audience.as_str())
     .bind(owner)
     .bind(agent)
+    .bind(parent)
     .execute(&mut *tx)
     .await?;
     events::append(

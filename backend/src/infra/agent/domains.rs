@@ -17,6 +17,7 @@ use agent_domain::{
 };
 use agent_pack::{CompiledSpec, PackSet};
 use agent_ports::{BoxFuture, Tool};
+use agent_runtime::hub::Hub;
 use agent_spec::Tier;
 use agent_spec::prompt::SegmentKind;
 use sqlx::PgPool;
@@ -25,6 +26,7 @@ use super::admin_ops;
 use super::admin_pack;
 use super::assistant::Audience;
 use super::dir_files::DirFiles;
+use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
 use super::router_port::{LateRouter, RouterPort};
 use super::{
     calendar_pack, docs_pack, drafts_pack, editor_pack, glossary_pack, grammar_pack, ideas_pack,
@@ -36,7 +38,7 @@ use super::{memory_pack, site_pack};
 use crate::error::AppError;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 24] = [
+const BUILT_IN: [&str; 25] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -60,6 +62,7 @@ const BUILT_IN: [&str; 24] = [
     include_str!("domains/github/domain.json"),
     include_str!("domains/admin/domain.json"),
     include_str!("domains/editor/domain.json"),
+    include_str!("domains/research/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
 
@@ -106,6 +109,8 @@ struct Shared {
     outside: Arc<Connectors>,
     origins: Vec<String>,
     secret_names: BTreeSet<String>,
+    /// Starts the helper runs of `research.ask`; attached once the visitors' roster exists.
+    researcher: Arc<LateResearcher>,
 }
 
 /// Sends a request to the app's own router or to a connector client, by where it is for.
@@ -178,6 +183,7 @@ impl AgentDomains {
             ),
             origins: settings.allowed_origins.clone(),
             secret_names: secrets.names().map(str::to_owned).collect(),
+            researcher: Arc::new(LateResearcher::default()),
         };
         let guest_port = Arc::new(RouterPort::visitor(router.clone()));
         build(
@@ -235,6 +241,14 @@ impl AgentDomains {
         )
         .map_err(|error| config_error("contracts", error))?;
         shared
+            .researcher
+            .attach(Researcher::new(
+                pool.clone(),
+                Hub::with_limit(LIVE_HELPERS),
+                guest.clone(),
+            ))
+            .map_err(|why| AppError::Config(why.to_owned()))?;
+        shared
             .outside
             .register(contracts.iter().map(|loaded| {
                 (
@@ -257,6 +271,14 @@ impl AgentDomains {
         self.router
             .attach(router)
             .map_err(|why| AppError::Config(why.to_owned()))
+    }
+
+    /// The hub the helper runs of `research.ask` live in, for the shutdown to drain with the others.
+    pub fn helper_hub(&self) -> Option<Hub> {
+        self.shared
+            .researcher
+            .get()
+            .map(|researcher| researcher.hub().clone())
     }
 
     /// The port of one owner's run: the router with that owner's token.
@@ -556,12 +578,15 @@ fn host_bindings(
             .map_err(|error| config_error("tools", error))?,
     );
     let editor = editor_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
+    let research = research_pack::tools(shared.researcher.clone())
+        .map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),
         coded(memory, Tier::T1, &["admin"]),
         coded(admin, Tier::T0, &["admin"]),
         coded(editor, Tier::T1, &["admin"]),
+        coded(research, Tier::T0, &["admin"]),
         coded(docs, Tier::T1, &["admin"]),
         coded(ideas, Tier::T1, &["admin"]),
         coded(glossary, Tier::T1, &["admin"]),
@@ -697,6 +722,7 @@ mod tests {
                 "notifications.mark_read",
                 "redirects.delete",
                 "redirects.set",
+                "research.ask",
                 "reviews.create_link",
                 "reviews.reply",
                 "reviews.resolve_comment",
@@ -841,6 +867,7 @@ mod tests {
             ),
             origins: Vec::new(),
             secret_names: BTreeSet::new(),
+            researcher: Arc::new(LateResearcher::default()),
         };
         host_bindings(
             &lazy_pool(),

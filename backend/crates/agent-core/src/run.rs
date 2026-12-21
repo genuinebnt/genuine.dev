@@ -541,9 +541,13 @@ fn apply(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
                     new_artifact,
                     proposal_range,
                     outside_text,
+                    spent,
                 } => {
                     run.consecutive_tool_errors = 0;
                     run.outside_text |= *outside_text;
+                    // Counted before the next model call's limit check, so a tool that spends the rest of the budget
+                    // ends the run there.
+                    run.usage = run.usage.plus(*spent);
                     if let Some(pattern) = run.detector.observe_result(
                         &config.detectors,
                         *result_hash,

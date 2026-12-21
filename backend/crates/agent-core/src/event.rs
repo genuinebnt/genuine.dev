@@ -85,6 +85,9 @@ pub enum ToolOutcome {
         /// Whether the result carries text people outside wrote, which the run must not trust to steer a change.
         #[serde(default)]
         outside_text: bool,
+        /// What the call itself spent (a tool that runs a child run); counted in the run's budget like a model step.
+        #[serde(default)]
+        spent: Usage,
     },
     /// The tool failed.
     Err {

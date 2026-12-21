@@ -24,6 +24,7 @@ import KeyboardShortcuts from "../components/KeyboardShortcuts";
 import ToastHost from "../components/ui/ToastHost";
 import RouteFocus from "../components/ui/RouteFocus";
 import Analytics from "../components/Analytics";
+import BrowserColor from "../components/BrowserColor";
 import ErrorReporter from "../components/ErrorReporter";
 import { SITE_URL } from "../lib/site";
 import { titleTemplate } from "../lib/pageTitle";
@@ -68,16 +69,13 @@ export async function generateMetadata(): Promise<Metadata> {
           ],
       apple: profile.favicon_url ?? "/icons/apple-touch-icon.png",
     },
-    appleWebApp: { capable: true, title: brand, statusBarStyle: "black-translucent" },
+    // The status bar style is written by BrowserColor (it follows light/dark), not fixed here.
+    appleWebApp: { capable: true, title: brand },
   };
 }
 
 export const viewport: Viewport = {
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0d0f12" },
-    { media: "(prefers-color-scheme: light)", color: "#f6f7f9" },
-  ],
 };
 
 const SITE_LANGUAGE = "en";
@@ -131,6 +129,7 @@ export default async function RootLayout({
         <PaletteLauncher />
         <KeyboardShortcuts readerShortcuts={reading.reader_shortcuts} />
         <Analytics skipOwnerVisits={analyticsRules.skip_owner_visits} />
+        <BrowserColor />
         <ErrorReporter />
         <ServiceWorkerRegister />
       </body>

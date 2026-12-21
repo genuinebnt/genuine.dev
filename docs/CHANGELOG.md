@@ -4,12 +4,33 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
-## 2026-12-21 — Assistant: undo keys, remembered notes in the journal (plan §56; ADR-161)
-- Undo and Redo send an `Idempotency-Key` (new `action_journal.undo_key`, migration 0093): pressing again with the same key after a lost answer returns the first press's row instead of undoing twice or saying "already taken back"; a key is never accepted for another change. The page repeats the same key once on a network failure.
+## 2026-12-21 — Assistant: undo keys, remembered notes in the journal, due dates (plan §56; ADR-165)
+- Undo and Redo send an `Idempotency-Key` (new `action_journal.undo_key`, migration 0094): pressing again with the same key after a lost answer returns the first press's row instead of undoing twice or saying "already taken back"; a key is never accepted for another change. The page repeats the same key once on a network failure.
 - A crash between putting the words back and writing the journal is covered by a test: asking again finishes the undo.
-- `calendar.set_due` (T2): sets or clears a draft's due date through the Calendar's own route; Undo puts the old date back unless it changed since. (Another thread's due-date route had no decision in the assistant's catalogue and failed the router test; it is now planned and built.)
 - `memory.remember` now writes a journal row: Undo moves the note to the Memory page's Trash unless the owner edited or pinned it since; Redo brings it back. No assistant tool is left without a journal row.
+- `calendar.set_due` (T2): sets or clears a draft's due date through the Calendar's own route; Undo puts the old date back unless it changed since. (Another thread's due-date route had no decision in the assistant's catalogue and failed the router test; it is now planned and built.)
 - `journal::record` retries a failed write twice with the same row id. Not done: the row inside the save's own transaction; the document save spans several repositories, so it needs the save use case on a unit of work first.
+
+## 2026-12-21 — Home and Articles go back to their original layouts (owner), with Insights on Articles
+- Home: the third column at 1512 (`HomeRail`) is deleted. The featured row is two columns at every width, and Continue reading, Most read and Series show as the full-width sections they are on a narrower screen. Board 18 carries a note.
+- Home, Continue reading: up to three cards (two on a phone) with the post's title, "40% read · 15 min left" or "Part 2 of 5", a bar and Resume/Start, instead of two bare strips.
+- Home, Topics: each card shows the topic's description, and every post under it shows its own summary (two lines, one on a phone), as the Discover and Series cards do.
+- Articles on a desktop: the page of before #283 is back (head tiles, topics and series rail, filter bar, list/grid/timeline, right-hand panels; default view is the list again). The topics pane, chip row, two-column cards, Filters modal and their three tile specs are deleted. The phone page is unchanged.
+- Articles, new Insights panel in the slot the publishing heat map held; the heat map moved below the list. `lib/articleInsights.ts` works out at most three insights from the reader's own history in the browser (unfinished post, next series part, posts newer than the last visit, a topic part way through, a short unread post, or where to start). No model is involved; the owner-side agent insights of AGENT-PLAN §38 are not built yet.
+
+## 2026-12-20 — Child runs and `research.ask` (plan §62 C1; ADR-163)
+- A tool can start a helper run: `agent_runtime::child::{slice, follow}`, migration 0093 (`agent_runs.parent_run_id`), a hub of its own for helpers. The helper gets 40% of what the asking run has left; its spend is added to the asking run's usage (`ToolOutput.spent`, wire contract 0.7.0), and stopping the asking run stops the helper.
+- The owner's assistant has `research.ask`: it hands a question that needs reading across published posts to a helper with the visitors' read-only tools and gets back only the answer.
+
+## 2026-12-21 — Cover focal point (board 33 M357; ADR-160)
+## 2026-12-21 — Cover focal point (board 33 M357; ADR-161)
+- Tap the cover in the editor's Document panel to set the point that matters (arrow keys move it, "Centre the crop" clears it); the 16:9, 1:1, tall and share-image crops preview beside it. Stored as `metadata.coverFocus` (whole percentages), dropped when the cover is replaced or removed.
+- The share image's Diagram layout and the editor's cover crop around the point (`object-position`); the share image's `?v=` hash includes it.
+- Deviation from the tile: the preview shows the real cover at the panel's width (the board draws gradients), so the left image is the cover's own height and not 168 px; the hint is always "tap to set the point".
+## 2026-12-21 — Shell: the browser bar follows the page, and Back closes the top layer (board 33 M340, M341; lane C, ADR-162)
+- Browser colour (M340): `<meta name="theme-color">` takes the page background in light and dark, in every theme family and after a change in Settings > Appearance, and the topic accent only on a post's own topic page. The two fixed `viewport.themeColor` values are gone. The iOS status bar style follows light/dark (iOS applies it at launch).
+- Back closes the top layer (M341): one history entry per sheet, dialog, lightbox and ⌘K (`lib/layerHistory.ts`, `hooks/useLayer.ts`). On a phone Back closes the Contents sheet, the reading panels, the Filters sheet, the assistant sheet, the Graph drawer and bottom sheet, the confirm dialog, the `?` sheet, the image viewer, the editor's dialogs, floating panels and phone sheet; the ✕, Esc and the scrim pop the same entry. The palette waits for its entry to pop before it navigates, so Back from the page it opened returns to the page it was on.
+- Deviation: the two tiles are behaviour diagrams (nothing to measure on a page), so they have no `parity:tiles` spec; both are checked in a phone-sized browser run and in Vitest (`browserColor.test.ts`, `layerHistory.test.ts`).
 
 ## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-158)
 - The Calendar's first tile now measures the month against the writing goal: one segment per post (live, scheduled, still to plan), a tick for how far the month is, pace in words and a twelve-month strip (M320). Tiles read "Drafts due" like the board.
@@ -32,7 +53,7 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — Refresh plan: review notes for M340–M358
 - `REFRESH-PLAN.md` gains the corrections found when the owner asked for every new item to be checked: the browser colour follows the site's own light/dark switch, Back closes only modal layers on touch, pull to refresh needs a visible Refresh button, container queries go on the wrapper, the date picker never guesses, the health board has severities, "Stay signed in" needs a renew endpoint, and a stale save is a 409 on the server. No code changes.
 
-## 2026-12-21 — Reader lane, board 33 part 1: no one-word last lines and cards that fit their container (M349, M350; ADR-159)
+## 2026-12-21 — Reader lane, board 33 part 1: no one-word last lines and cards that fit their container (M349, M350; ADR-161)
 - M349: one global line-breaking rule in `_base.scss` (`:where` so it has no specificity): `text-wrap: balance` on headings and title classes, `pretty` on paragraphs, lists, captions and summaries. The page-by-page `balance` and `pretty` declarations (14 of them, in `_home`, `_writing`, `_kit`, `_reading-kit`, `_post`, `_graph`, `_note-stack`, `_components`) are deleted; `lib/textWrap.test.ts` fails if one comes back (only `_base.scss` and the editor's own title field may set it).
 - M350: the Home Latest post card, the Most read card, the series card and the Articles card sit in a `.k-cell` (the size container, on the wrapper and never on the card, as the plan's note says) and change with `@container card`: narrow under 400px (no cover, one compact block; the old phone layout), mid (cover on top), wide from 640px (cover beside the text, new, as the board's "wide" tile). Series cards stack their progress line under 340px; the Articles card drops its 64px cover under 320px.
 - The three grids that fed those cards (`.k-g3` in Latest, the Most read and Series lists, `.wri-cards`) now use `.feat-grid` (auto-fit columns by room), so the media queries that set their column counts are deleted along with the phone overrides of `.k-pc` and `.hm-mr`. `lib/containerCards.test.ts` fails if a width media query restyles those cards again.
@@ -69,13 +90,13 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — The working strip on an item's card: one bar, no ring (lane E)
 - The strip drew a progress ring with "2/5" inside and a line along the bottom, and said "2 of 5" a third time. It is now two rows: the assistant's mark, what it is doing (two lines) and Stop, then one rounded bar with the count on its right. A job that counts nothing shows its step count and no bar, so no progress is made up. Paused shows the still mark.
 
-## 2026-12-20 — Assistant tools: reply to a reviewer, mark notifications read, move a scheduled post (plan §60; ADR-160)
+## 2026-12-20 — Assistant tools: reply to a reviewer, mark notifications read, move a scheduled post (plan §60; ADR-164)
 - `reviews.reply` (T3): the assistant proposes a reply under a reviewer's comment; the Allow card shows the words, the reviewer reads it on their link. The link's secret and the reviewer's words never reach the model. Undo withdraws the reply (new owner-only `DELETE /admin/review-comments/{id}`, which refuses a reviewer's comment); Redo posts it again, and is refused with a reason once the link is closed.
 - `notifications.mark_read` (T2): marks the newest 50 unread notifications (or named ids) read and journals exactly which; Undo puts those back to unread (new owner-only `POST /admin/notifications/unread`), so a notification the owner had already read stays read.
 - `calendar.move_post` (T2): moves an already scheduled post to another slot; scheduling, publishing and unscheduling stay `docs.set_status` (T3). Undo puts the old time back unless the post was changed since.
 - The per-day limit in Settings → AI (now "Preference changes per day") counts every T2 tool, not only settings and dictionary words: saved views, comment resolving, calendar moves and notification changes too. A test fails when a T2 tool is not counted.
 
-## 2026-12-20 — Refresh lane F, part 14: Media settings (board 27, M212; ADR-160)
+## 2026-12-20 — Refresh lane F, part 14: Media settings (board 27, M212; ADR-154)
 - Settings → Media: widest original kept (1600 / 2400 / 3200 / as uploaded), quality of the WebP and AVIF copies, remove location data from JPEGs, and require alt text (the editor's missing-alt check becomes an error). Applies to new uploads. `GET/PUT /api/admin/media-settings`, tracked in Settings history, Reset panel. The media library records the stored size.
 
 ## 2026-12-20 — Refresh lane F, part 13: Search settings (board 27, M210; ADR-151)
