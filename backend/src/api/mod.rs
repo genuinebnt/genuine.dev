@@ -7,6 +7,7 @@ pub mod journal_note;
 pub use agent::resume_unfinished;
 pub use agent_workflows::spawn_worker as spawn_workflow_worker;
 pub use pins::spawn_refresh_worker as spawn_pinned_cards_worker;
+mod agent_briefs;
 mod agent_capacity;
 mod agent_guest;
 mod ai;
@@ -599,6 +600,7 @@ fn api_routes() -> Router<AppState> {
         )
         .merge(agent::routes())
         .merge(agent_workflows::routes())
+        .merge(agent_briefs::routes())
         .merge(agent_capacity::routes())
         .merge(agent_guest::routes())
 }

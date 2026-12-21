@@ -2169,6 +2169,7 @@ Every item is versioned by content hash, a run records the versions it used, and
 - [ ] P3 Skills and prompts: custom versions in the database, diff, Test, lint, rollback; "Make this a skill" from a chat; instruction-only enforcement test
 - [ ] P4 Toolsets: schema, validator, dry run with recorded responses, permission summary, turn on; test that a toolset cannot use a tool its agent may not use
 - [ ] P4 Agent specs UI: form and TOML, spec checks, eval status; test that a draft cannot raise its own ceiling
+  - Board A11 reviewed 2026-12-21, not built: the specs editor needs specs stored as versioned rows first (today they live in the built-in contracts, `agent-spec` has TOML parse and `agent-pack::compile` refuses a spec above the host's caps, but nothing stores a draft). The workflow canvas, runs calendar, versions and auto-disable parts of A11 were built by the workflow lane (§45), and the Tools coverage and left-out list is Settings → Packs and agents → "What the assistant can reach" (board 46).
 - [ ] P4 Autonomy settings ("turn on and tell me" for low-risk drafts, Undo 30 days); import and export
 - [ ] P5 Web and servers: search provider and budget, allow and deny list, mounting proposals with pinned tool lists
 - [ ] P5 Start a run from Agents; fork, save as workflow, mark as eval case
@@ -2200,6 +2201,7 @@ Asked on 2026-12-18: an agent that reviews screenshots and fixes coding and layo
 - [ ] P4 Content fixes as editor proposals; board fixes as a prepared pull request
 - [ ] P5 Bug brief generator and "Create fix PR" (prepare only); re-render and compare loop with a three-round limit
 - [ ] P5 Nightly workflow and inbox report; Screens page in the Library
+  - Board A10, 2026-12-21: only the spend-by-feature tile is built (Settings → AI usage panel, month, from `ai_calls`). Not built: the Screens page, the nightly screenshot reviewer, eval A/B and shadow runs, kill-criteria table (no per-feature accepted record exists to compute it from).
 - [ ] P6 Run against the preview service so live routes are covered, not only the board
 
 ## 56. Durable undo and redo, resume, retry, messages, and the assistant throughout the app
@@ -2405,8 +2407,8 @@ How it is held. The harness has agent roles, not people; **who a person is stays
 - [ ] P1 Registry entry and tool-descriptor validators callable without a build (feeds rung 7 and §43); table tests
 - [ ] P3 One lookup table "can the assistant build this?" in the owner guide (§50), generated from this section
 - [ ] P4 Rungs 1 to 5 with preview, dry run, versions and rollback (§43, §45, §54); test that no rung can raise its own ceiling or add a permission
-- [ ] P5 Change brief type and validator in `agent-pack`; tests: incomplete brief refused, reserved verb refused, screen without a board refused
-- [ ] P5 Prepare-a-pull-request dialog from a brief (copy, prefilled issue or branch; prepare only)
+- [x] P5 Change brief type and validator in `agent-pack`; tests: incomplete brief refused, reserved verb refused, screen without a board refused (2026-12-21, `agent-pack/src/brief.rs`, `POST /api/admin/agent/briefs/check`; CI does not yet run the validator on briefs found in pull requests)
+- [x] P5 Prepare-a-pull-request dialog from a brief (copy, prefilled issue or branch; prepare only) (2026-12-21, Library → Extend; the prefilled-issue path is unit-tested, the sandbox has no repository connected so only copy and branch were clicked)
 - [ ] P5 Rung 6: domain pack drafts (skills, specs, evals, golden traces, manifest) under the spec checks; "turn off the pack" test
 - [ ] P5 Web vetting pipeline (provenance, pin, static scan, capability summary, sandbox trial, rewrite as own skill); adversarial set of malicious skills and servers in CI; test that a changed hash disables the item
 - [ ] P6 Agent-opened pull request through a development agent from a brief; CI checks the brief's tests are present
