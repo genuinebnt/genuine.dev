@@ -427,6 +427,64 @@ pub const READS: &[ReadOp] = &[
     },
 ];
 
+/// How far the assistant's tools reach over the admin endpoints, for the owner's Packs screen: every readable operation, every
+/// planned write with its tier, and every route left out with the reason.
+#[derive(Debug, serde::Serialize)]
+pub struct Reach {
+    pub reads: Vec<ReachRead>,
+    pub planned: Vec<ReachWrite>,
+    pub excluded: Vec<ReachLeftOut>,
+}
+
+#[derive(Debug, serde::Serialize)]
+pub struct ReachRead {
+    pub name: &'static str,
+    pub summary: &'static str,
+    /// Its answer can hold words a stranger chose, so a run that read it asks again before a write.
+    pub outside_text: bool,
+}
+
+#[derive(Debug, serde::Serialize)]
+pub struct ReachWrite {
+    pub method: &'static str,
+    pub path: &'static str,
+    pub tier: &'static str,
+}
+
+#[derive(Debug, serde::Serialize)]
+pub struct ReachLeftOut {
+    pub method: &'static str,
+    pub path: &'static str,
+    pub reason: &'static str,
+}
+
+/// The three tables as the Packs screen shows them. Read straight from the constants the router test checks, so it cannot
+/// disagree with what the assistant can do.
+pub fn reach() -> Reach {
+    Reach {
+        reads: READS
+            .iter()
+            .map(|op| ReachRead {
+                name: op.name,
+                summary: op.summary,
+                outside_text: op.returns_outside_text(),
+            })
+            .collect(),
+        planned: PLANNED
+            .iter()
+            .map(|(method, path, tier)| ReachWrite { method, path, tier })
+            .collect(),
+        excluded: EXCLUDED
+            .iter()
+            .map(|(method, path, reason)| ReachLeftOut {
+                method,
+                path,
+                reason,
+            })
+            .collect(),
+    }
+}
+
 /// Writes that get tools in later batches of plan §60, with the tier each will have. Not callable yet.
 pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/docs", "T1"),
@@ -1176,5 +1234,20 @@ mod tests {
         );
         assert_eq!(find("", 5).len(), 5);
         assert!(find("zzzz qqqq", 5).is_empty());
+    }
+
+    #[test]
+    fn the_reach_lists_every_table_entry_once() {
+        let reach = reach();
+
+        assert_eq!(reach.reads.len(), READS.len());
+        assert_eq!(reach.planned.len(), PLANNED.len());
+        assert_eq!(reach.excluded.len(), EXCLUDED.len());
+        assert!(
+            reach
+                .excluded
+                .iter()
+                .all(|left_out| !left_out.reason.is_empty())
+        );
     }
 }

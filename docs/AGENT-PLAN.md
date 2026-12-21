@@ -2513,7 +2513,7 @@ Checklist (tick only after a live run, plan §0):
 - [ ] (partial 2026-12-21, not ticked: no live run yet; `lookup.package` and `lookup.advisories` built as T0 reads at fixed hosts over the references' hardened client with a day's and an hour's cache, tests with a stand-in registry; `grammar.check` built as a T0 read in the grammar contract, tested against Postgres; `lookup.paper` also built (the references route, an arXiv number or DOI); `lookup.browser_support` and `lookup.docs` (rustdoc pages, Rust only) also built; NOT built: eval cases for wrong or missing packages) P2 `package.info`, `vuln.check`, `paper.lookup`, `browser.support`: hardened fetch, per-host allowlist, cache, size cap, timeout; eval cases for wrong or missing packages
 - [ ] (partial 2026-12-21: `docs.lookup` built as `lookup.docs` for Rust items (doc.rust-lang.org, docs.rs), not npm type definitions; NOT built: `asm.view`) P3 `docs.lookup`, `asm.view` (owner switch, scrubber before send)
 - [ ] P4 `rust.check`, `bench.run` through the runner with quotas; `search.queries` after the owner decides on Search Console
-- [ ] Library Tools page lists each with its source, tier and whether it is on
+- [ ] (partial 2026-12-21: board Refresh46 and a "What the assistant can reach" section on Packs and agents with the readable, planned and left-out admin operations; the tool list per pack with tier and on/off was already there; not run in a browser; NOT done: marking which planned writes already have a tool, and the non-admin tools' sources) Library Tools page lists each with its source, tier and whether it is on
 
 ## 62. Code review of the core workflow, and the ideas of 2026-12-19
 

@@ -1,0 +1,4 @@
+## Packs and agents shows how far the assistant reaches (plan §60 "Library Tools page"; board Refresh46)
+- New board `docs/redesign/Refresh46-Assistant-reach.dc.html` (AR1–AR6): one section under the pack list with three counts, a coverage bar and three tabs (Readable, Planned writes, Left out) with a search box.
+- `GET /admin/agent/reach` returns the three tables the admin-operation test already checks (`admin_ops::reach`), so the numbers cannot drift from the code: each read with whether its answer can hold strangers' words, each planned write with its tier, each left-out route with its reason.
+- Settings → Packs and agents gains "What the assistant can reach" (`ReachPanel`, `lib/admin/reach.ts`). Reads and left-out lists are exact; a planned write says "No tool yet" (it does not yet say which already have one). Not run in a browser.
