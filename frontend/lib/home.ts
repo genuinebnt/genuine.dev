@@ -1,6 +1,6 @@
 import type { PostItem } from "./api";
 import { deriveTopic } from "./topic";
-import { formatDay, monthName as monthNameOf } from "./dates";
+import { formatDay } from "./dates";
 
 /**
  * The Home page's derived numbers (docs/redesign Main board), as pure functions of the

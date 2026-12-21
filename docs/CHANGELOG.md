@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Time and dates (lane F, board 27 M209)
+- One module writes every date and time (`frontend/lib/dates.ts`): `formatDay`, `formatTime`, `formatDateTime`, `formatWeekday`, `formatMonth`, `formatWallTime`, plus `weekOrder`/`weekColumn` for the first day of the week. About 75 places that each had their own `Intl.DateTimeFormat` or `toLocaleDateString` now ask it; days read "20 Dec 2026" or "2026-12-20", times on the 24-hour or 12-hour clock.
+- Settings → Time and dates: time zone, how a day is written, clock, first day of the week (Monday, Sunday or Saturday), with a preview that runs the real formatter on the unsaved choice, Reset, and an entry in Settings history. Blob `time_settings` (no migration), public `GET /time-settings`, owner `PUT /admin/time-settings`.
+- The root layout reads the blob and hands it to the server's and the browser's copy of the formatter before anything renders a date (`TimeSettingsBoot`), so server and browser write the same text.
+- First day of the week reaches the date picker, the publishing Calendar (month, week, year), the best-slot bands, the phone Library's "This week" card and the Calendar's day names. Statistics heatmaps stay Monday first.
+- Dates that used to read "Oct 29" now read "29 Oct" (the owner's board style); tests that pinned the old text are updated.
+- Known: the Calendar groups days by the browser's zone whatever the zone setting says; the header clock is the visitor's own time.
+
 ## 2026-12-21 — Newsletter card only when it fits (board 40, M427–M431)
 - New board `docs/redesign/Refresh40-Newsletter-card.dc.html` (desktop and phone, light and dark): who sees the card, when it appears, and the card with the grey "Each email: …" box folded into its paragraph.
 - The end-of-post "Get the next one" card (`PostSubscribe`) is no longer in the page until the post is finished (the same 90% line as the Finished moment), so a reader who skimmed to the foot never sees it. It rises in with the next step after the Finished moment.
