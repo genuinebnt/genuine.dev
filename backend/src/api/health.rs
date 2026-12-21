@@ -1,7 +1,7 @@
 //! The AuthorTools content-health card: broken links, outdated crate pins, orphans and
 //! old posts still read, built from the published corpus and the checker's cache.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use axum::Json;
 use axum::extract::State;
@@ -12,6 +12,7 @@ use time::{Duration, OffsetDateTime};
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{AnalyticsRepository, DocumentAdjacencyRepository};
+use crate::domain::site_health::PageRef as LinkSource;
 use crate::domain::{Kind, is_outdated, public_path};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::health::{
@@ -117,6 +118,48 @@ impl HealthReport {
     /// Links whose last check found the page gone.
     pub(crate) fn broken_link_count(&self) -> usize {
         self.broken_links.len()
+    }
+
+    /// How many distinct dead links each page holds, by slug.
+    pub(crate) fn broken_links_per_page(&self) -> HashMap<String, usize> {
+        let mut counts = HashMap::new();
+        for link in &self.broken_links {
+            let slugs: HashSet<&str> = link.docs.iter().map(|doc| doc.slug.as_str()).collect();
+            for slug in slugs {
+                *counts.entry(slug.to_owned()).or_insert(0) += 1;
+            }
+        }
+        counts
+    }
+
+    /// How many images lack alt text on each page, by slug.
+    pub(crate) fn images_without_alt_per_page(&self) -> HashMap<String, usize> {
+        self.images_without_alt
+            .iter()
+            .map(|page| (page.slug.clone(), page.images))
+            .collect()
+    }
+
+    /// The posts nothing links to, each with the posts it could be linked from.
+    pub(crate) fn orphans_with_suggestions(&self) -> HashMap<String, Vec<LinkSource>> {
+        self.orphans
+            .iter()
+            .map(|orphan| {
+                let link_from = orphan
+                    .link_from
+                    .iter()
+                    .map(|doc| LinkSource {
+                        slug: doc.slug.clone(),
+                        title: doc.title.clone(),
+                    })
+                    .collect();
+                (orphan.slug.clone(), link_from)
+            })
+            .collect()
+    }
+
+    pub(crate) fn links_checked_at(&self) -> Option<OffsetDateTime> {
+        self.links_checked_at
     }
 }
 

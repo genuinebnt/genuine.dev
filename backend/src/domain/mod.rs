@@ -44,6 +44,7 @@ pub mod search;
 pub mod search_settings;
 mod series;
 mod series_template;
+pub mod site_health;
 pub mod site_layout;
 pub mod site_notice;
 pub mod site_reading;
