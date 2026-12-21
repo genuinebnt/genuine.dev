@@ -56,7 +56,7 @@ impl RegistryClient {
     }
 
     /// `Ok(None)` is a clean 404; `Err` is anything that means "ask again later".
-    pub async fn get_text(&self, url: &str) -> Result<Option<String>, ()> {
+    pub async fn get_text(&self, url: &str) -> Result<Option<String>, SourceUnavailable> {
         self.get_text_with(url, &[]).await
     }
 
@@ -64,7 +64,7 @@ impl RegistryClient {
         &self,
         url: &str,
         headers: &[(&str, &str)],
-    ) -> Result<Option<String>, ()> {
+    ) -> Result<Option<String>, SourceUnavailable> {
         let mut request = self.http.get(url);
         for (name, value) in headers {
             request = request.header(*name, *value);
@@ -77,7 +77,7 @@ impl RegistryClient {
         url: &str,
         headers: &[(&str, &str)],
         body: &Value,
-    ) -> Result<Option<String>, ()> {
+    ) -> Result<Option<String>, SourceUnavailable> {
         let mut request = self.http.post(url).json(body);
         for (name, value) in headers {
             request = request.header(*name, *value);
@@ -87,25 +87,29 @@ impl RegistryClient {
 
     /// A documentation page, which is far larger than a registry's answer (rustdoc's page for `str` is over 600 KB);
     /// the start of the page is what the caller reads, so it is cut at `max_bytes`.
-    pub async fn get_page(&self, url: &str, max_bytes: usize) -> Result<Option<String>, ()> {
+    pub async fn get_page(
+        &self,
+        url: &str,
+        max_bytes: usize,
+    ) -> Result<Option<String>, SourceUnavailable> {
         Self::read_up_to(self.http.get(url), max_bytes).await
     }
 
-    async fn read(request: reqwest::RequestBuilder) -> Result<Option<String>, ()> {
+    async fn read(request: reqwest::RequestBuilder) -> Result<Option<String>, SourceUnavailable> {
         Self::read_up_to(request, REGISTRY_MAX_BYTES).await
     }
 
     async fn read_up_to(
         request: reqwest::RequestBuilder,
         max_bytes: usize,
-    ) -> Result<Option<String>, ()> {
-        let response = request.send().await.map_err(|_| ())?;
+    ) -> Result<Option<String>, SourceUnavailable> {
+        let response = request.send().await.map_err(|_| SourceUnavailable)?;
         let status = response.status();
         if status == reqwest::StatusCode::NOT_FOUND {
             return Ok(None);
         }
         if !status.is_success() {
-            return Err(());
+            return Err(SourceUnavailable);
         }
         Ok(Some(read_capped(response, max_bytes).await))
     }
@@ -113,12 +117,11 @@ impl RegistryClient {
     /// A JSON answer, or why there is none: `Err` when the index could not be asked or answered something that is
     /// not JSON, `Ok(None)` for a clean 404.
     async fn get_json(&self, url: &str) -> Result<Option<Value>, SourceUnavailable> {
-        match self.get_text(url).await {
-            Ok(Some(body)) => serde_json::from_str(&body)
+        match self.get_text(url).await? {
+            Some(body) => serde_json::from_str(&body)
                 .map(Some)
                 .map_err(|_| SourceUnavailable),
-            Ok(None) => Ok(None),
-            Err(()) => Err(SourceUnavailable),
+            None => Ok(None),
         }
     }
 }
