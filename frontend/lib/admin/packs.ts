@@ -11,6 +11,8 @@ export interface PackTool {
   effect: Effect;
   audiences: string[];
   requires_owner: boolean;
+  /** For a tool the browser runs: its action in the browser's registry. */
+  client_action: string | null;
 }
 
 export interface Quota {
