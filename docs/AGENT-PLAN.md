@@ -514,10 +514,12 @@ are not ledgered.
 - The monthly cap is the last backstop (§13).
 
 - [x] P1 Concurrency semaphore, bounded stream channel, per-run caps (2026-12-21: the hub caps live runs (4 owner, 6 guests, a 429 over it; `a_full_hub_refuses_a_launch_until_a_run_ends`), a run's inbox is bounded (`INBOX_DEPTH`) and watchers read one shared frame list, so a slow client cannot grow memory; per-run limits are `agent-core::stop`)
+  - *2026-12-21 partial, not ticked:* the hub admits by class with per-class caps and a slot kept for the owner, and refuses with a reason and `Retry-After` (429); B12 shows 20 of 20 interactive launches admitted while 32 background launches take one slot (before: 20 of 20 refused with four background runs holding the four slots). The stream is not a bounded channel (a run keeps its frames in a list that each watcher reads at its own place, so a slow client costs no extra memory) and there is no per-run frame cap yet.
 - [ ] P1 Pool reservation and a test that saturated agent work leaves page requests answering
 - [ ] P2 Public helper global cap and queue depth — partial, not ticked (2026-12-21: at most 6 visitor runs are live at once (the guest hub's cap, a 429 over it), plus a burst guard per address, the hourly allowance and the monthly cap; there is no queue, an over-cap request is refused (`a_full_hub_refuses_a_launch_until_a_run_ends`, `agent_guest.rs`))
 - [ ] P5 Outbound per-domain buckets
 - [ ] P1 Memory check: run a long session under the container limit and record the peak
+  - *2026-12-21 partial, not ticked:* B15 records resident memory for 8, 16 and 32 concurrent streaming runs (+4.7, +9.5, +18.8 MB, about 0.59 MB a run with 2,000 frames each) and the hub now holds the frames of live and just-ended runs under a byte budget; no run was held for a long session inside a 256 MB container ([perf/agent-capacity.md](perf/agent-capacity.md)).
 
 ## 24. Credential brokering and secret scrubbing
 
@@ -1265,20 +1267,25 @@ process: one author, one VM, one binary (§0).
 
 - [x] P0 VM is **2 vCPU, 4 GB shared** (DEPLOY.md); pool sizes lowered (tokio workers 2, CPU pool 1). CPU architecture still unverified: run `uname -m` on the VM once (AGENT-SPIKE.md)
 - [ ] P0 Spike: tokio multi-thread plus a bounded `rayon` pool; measure event-loop stall with a CPU-heavy job (B14 seed)
+  - *2026-12-21 partial, not ticked:* the stall measurement exists (`agent_runtime::stall::StallMonitor`, B14 in `benches/capacity.rs`: a test shows 60 ms of work on a worker reads as a stall and the same work on the blocking pool does not). There is no `rayon` pool: nothing in the agent path is CPU-heavy enough to need one (B1 puts the reducer at about 0.55 µs an event), so a pool would have no consumer.
 - [ ] P1 Run-as-actor model in `agent-runtime`: one task per run, bounded mailbox, registry of senders
 - [ ] P1 `CpuPool` with bounded queue and cancel-aware jobs; chunking, diff and lint run on it
 - [ ] P1 Cancellation token tree and per-effect deadlines; test: a dropped client cancels model stream, tools, children and queued CPU jobs
 - [ ] P1 Priority classes, weighted fair queue, per-class caps, cooperative preemption of background runs
+  - *2026-12-21 partial, not ticked:* classes (interactive, edit, check, background), per-class caps and the slot kept for interactive are built (`agent_runtime::capacity`, the hub's `launch(class, ...)`), and a background run holds still at its next model call while the owner types (`OwnerActivity`, the editor reports typing every 2 s while a run is going; waits at most 120 s, then goes on, which is the aging rule). Not built: a weighted fair queue (a full class refuses and the routine retries, which is the shed-load order of §37.2), and cancelling a running background run to make room (the reserved slot makes that unnecessary today).
 - [ ] P1 Memory governor: accounted budgets, admit or refuse with `retry-after`, bounded channels everywhere
+  - *2026-12-21 partial, not ticked:* the frames of every live and just-ended run are counted in bytes (counted 18.0 MB against 18.8 MB resident growth at 32 runs) and a launch is refused with `retry-after` when the live runs, each counted at no less than 512 KB, would pass the hub's budget (owner 64 MB, guests 32 MB). Caches and channels are not accounted yet.
 - [ ] P1 Partial tool-argument parser; start a read tool when its arguments are complete; parallel read tools per spec
 - [ ] P1 Group-commit log writer with per-run ordering; crash-between-batches test with the fault injector
 - [ ] P1 `loom` tests for the queue, permits and cancellation; `shuttle` runs of whole runs in the testkit
 - [ ] P1 B12, B14, B15, B16 with baselines; allocator comparison recorded
+  - *2026-12-21 partial, not ticked:* B12, B14 and B15 exist in `backend/crates/agent-runtime/benches/capacity.rs` and exit 1 past their gates; numbers in [perf/agent-capacity.md](perf/agent-capacity.md). Not done: committed baseline files and the compare script (§57.2), B16 (tracing and group-commit overhead: there is no group commit), the allocator comparison (needs `mimalloc` and `jemalloc` builds of the whole binary under load; the sandbox shares 4 cores with other work, so the resident figures would not separate).
 - [ ] P2 Single-flight for embeddings, retrieval and fetches; cache hierarchy with hit-rate metrics
 - [ ] P2 `blake3` for handles, cache keys and the hash chain; `aho-corasick` and `memchr` in the scrubber and fence scanner
 - [ ] P2 Exact re-rank and MMR vectorised, **B13 gates it** (scalar fallback kept only if it wins)
 - [ ] P2 Prompt segments with shared prefix hashes
 - [ ] P4 Adaptive concurrency limits per provider; load shedding order; hedged reads for embeddings and fetches only
+  - *2026-12-21 partial, not ticked:* an adaptive limit on model calls in flight (`agent_runtime::limit`: additive increase, halve on a provider slow-down, once per cooldown; owner classes use every slot, the rest leave one) wraps the model of every run, one limit shared by all runs because the app talks to one configured provider. Shed order today: background is refused first (it may not take the reserved slot), then edit and check, then interactive. Hedged reads are not built (no embedding or fetch call is slow enough to be worth a second request yet).
 - [ ] P4 Map-reduce for long documents; candidate race with cancel-losers
 - [ ] P4 `simd-json` only if a benchmark of large payloads justifies it
 - [ ] P4 Chaos in CI (slow Postgres, slow provider, full queue) and the recovery assertions
@@ -1559,7 +1566,7 @@ a new key in `site_settings`, recorded in `audit_events` by the existing middlew
 | 11 | **Chat** | Default mode and quality tier, history retention, send on Enter or ⌘Enter, store tool outputs, export all | new |
 | 12 | **Data and privacy** | Exactly what is sent to the provider (document text, selection, retrieved posts, never subscribers, emails or keys), the secret scrubber (always on, shown), retention for runs and traces, delete all runs, export | new |
 | 13 | **Quality** | Run the evals now, last results, golden traces, regressions after a prompt or spec change | new (P4) |
-| 14 | **Capacity** | Live load, queue depth, memory budget, pool sizes (the Capacity board) | new (§37) |
+| 14 | **Capacity** | Live load, queue depth, memory budget, pool sizes (the Capacity board) | built 2026-12-21 (§37): everything but pool sizes and cache hits, which have nothing to show yet |
 | 15 | **Audiences** | Who the assistant is on for: **Admin** (on) and **Guests** (the public reader helper; on or off, its own caps); one line per audience on what it can do | new (§42.1) |
 
 ### 42.1 Audiences: admin and guests (owner, 2026-12-18)
@@ -1607,7 +1614,7 @@ no other new tables for settings. Existing `ai_features` stays as is.
 - [ ] P1 Board approved for the sections above (Settings map and the new pages)
 - [ ] P2 Models and routing with the role table, fallbacks, price table and "test this model"; Memory section; Chat section
 - [ ] P3 Agents and skills (specs, versions, eval status, custom instructions); Presence and motion; Insights section
-- [ ] P4 Quality (evals); policy dry-run preview on loosening a tier; Capacity page
+- [ ] P4 Quality (evals); policy dry-run preview on loosening a tier; Capacity page (Capacity built 2026-12-21: `CapacityPanel` in Settings, AI; board 23 minus the CPU-pool row and the cache-hit line, which have no source yet)
 - [ ] P5 Tools and MCP with token creation, scopes and schema approvals; GitHub allowlist and token; fetch domain allowlist
 
 ## 43. Can the agent add new functionality, such as a new `:::` directive?
@@ -1869,7 +1876,7 @@ steps: an agent step can still be wrong, which is why its output is a proposal.
 - [ ] P1 Board: schedule picker with next five run times, runs calendar, dry-run result, run history, failure and auto-disabled states (light, dark, 390 px)
 - [x] P1 `agent-workflow` crate: definition types, validation (DAG, caps, tier ceilings, cycle check), predicate language, next-step reducer, table tests (done 2026-12-21: definition, validation (a bounded tree: arms of at most 4 leaf steps, a map capped at 20 items, a run capped at 40 actions, a chain of at most 2 hops with a cycle check), predicates over facts, the serialisable next-step reducer and a dry run, 59 table tests; a step names no tool, so there is no tier ceiling to raise)
 - [ ] P1 Schedule maths: cron plus IANA zone, DST spring and autumn cases, missed-slot, overlap and jitter policies, property tests against a fake clock (partial 2026-12-21: five-field cron in an IANA zone, spring-forward and fall-back tested, missed and overlap policies tested; jitter and property tests not built)
-- [x] P2 Migration: `workflows`, `workflow_versions`, `workflow_slots`, `workflow_timers`, `workflow_runs`; slot claim with `SKIP LOCKED` and a unique key; durable timers; restart and duplicate-claim tests (partial 2026-12-21: migration 0098 has `agent_workflows`, `agent_workflow_versions`, `agent_workflow_slots`, claimed with `for update skip locked` and a unique key, and 9 database tests; durable timers: migration 0108 `agent_workflow_timers`, restart and double-wake tested, 2026-12-21)
+- [x] P2 Migration: `workflows`, `workflow_versions`, `workflow_slots`, `workflow_timers`, `workflow_runs`; slot claim with `SKIP LOCKED` and a unique key; durable timers; restart and duplicate-claim tests (partial 2026-12-21: migration 0098 has `agent_workflows`, `agent_workflow_versions`, `agent_workflow_slots`, claimed with `for update skip locked` and a unique key, and 9 database tests; durable timers: migration 0109 `agent_workflow_timers`, restart and double-wake tested, 2026-12-21)
 - [ ] P2 Manual and schedule triggers, `agent`, `tool`, `check`, `notify` and `wait` steps, results to the inbox; pause all; background class with yield-on-typing (partial 2026-12-21: manual, schedule and event triggers, `agent` and `notify` steps, results in the conversation list and the tray; `check` (drafts.stale, drafts.recent, comments.new, insights.open: reads, no model) and `wait` (a durable timer up to 7 days) built 2026-12-21; `tool` step not built (every tool path already has policy and the owner's card through an agent step), pause all not built, background class not built: the runtime has no priority class to hook yield-on-typing on)
 - [ ] P2 Dry run on recorded responses with a cost estimate; version history, diff and rollback (partial 2026-12-21: dry run built: `POST /admin/agent/workflows/dry-run` follows the same reducer against each agent step's last recorded answer and average cost (`agent_workflow_step_runs`), runs the read-only checks for real, shows steps, inputs, the branch taken, expected and dearest-path cost, a guess flagged when a step never ran, and the estimate line under the schedule; version history, diff and rollback not built)
 - [x] P3 Event, state and idle triggers from `domain_events` and insights; `branch`, `map` and `retry`; failure policy with auto-disable; per-workflow caps (done 2026-12-21: event trigger for post published and comment created, idle (a draft quiet for N days: one run per quiet spell, a draft already quiet when switched on is left alone), state (a check's question turning false to true, e.g. `insights.open`; the first look is only a baseline), `branch` over facts, `map` with a mandatory cap, `retry` with doubling backoff, failure policy with auto-disable after three, per-run and per-month cost caps; the editor has fields for idle only, since the board shows no picker for state)
@@ -2327,6 +2334,7 @@ Ordered by how often they pay in a program that waits on a network model, and by
 - [ ] P1 Allocation-count tests for the reducer step, a tool dispatch and a streamed chunk, with exact numbers
 - [ ] P1 Per-stage timings as spans and histograms on the Prometheus endpoint; slow runs keep the full trace; sampling rules; B16 measures the cost
 - [ ] P1 Admin-only memory summary endpoint from the governor's counters (no on-demand profiler endpoint)
+  - *2026-12-21 partial, not ticked:* `GET /api/admin/agent/capacity` gives the totals (runs by class, run memory against its budget, model-call limit, stall, start delay); there is no per-run or per-cache breakdown yet.
 - [ ] P1 Query-plan test: no sequential scan above a size on the `agent_` tables
 - [ ] P2 Borrowed and raw-value deserialisation on the stream path, with a benchmark against `serde_json::Value`
 - [ ] P2 Release-profile experiments (`opt-level = 3` per agent crate, `codegen-units`, PGO) run once and the verdict recorded in `docs/perf/compiler-settings.md`
@@ -2498,8 +2506,8 @@ Asked on 2026-12-19 (owner, planning thread "Plan missing AI features"): add too
 
 Checklist (tick only after a live run, plan §0):
 
-- [ ] P1 `grammar.check` in the `site` pack (or a `writing` pack), with a test on the grammar corpus — partial, not ticked (2026-12-21: `POST /admin/grammar-check` is classified as a T0 read the assistant can reach through `admin.read` (`infra/agent/admin_ops.rs`) and the grammar pack has `add_word`, `remove_word` and `set_rule`; there is no `grammar.check` tool in a pack and no live run, which this section requires before ticking)
-- [ ] P2 `package.info`, `vuln.check`, `paper.lookup`, `browser.support`: hardened fetch, per-host allowlist, cache, size cap, timeout; eval cases for wrong or missing packages
+- [ ] P1 `grammar.check` in the `site` pack (or a `writing` pack), with a test on the grammar corpus — partial, not ticked (2026-12-21: `POST /admin/grammar-check` is classified as a T0 read the assistant can reach through `admin.read` (`infra/agent/admin_ops.rs`) and the grammar pack has `add_word`, `remove_word` and `set_rule`; `grammar.check` is now a T0 read tool in the grammar contract (2026-12-21, tested with a real database) but there is no live run, which this section requires before ticking)
+- [ ] (partial 2026-12-21, not ticked: no live run yet; `lookup.package` and `lookup.advisories` built as T0 reads at fixed hosts over the references' hardened client with a day's and an hour's cache, tests with a stand-in registry; `grammar.check` built as a T0 read in the grammar contract, tested against Postgres; NOT built: `paper.lookup`, `browser.support`, eval cases for wrong or missing packages) P2 `package.info`, `vuln.check`, `paper.lookup`, `browser.support`: hardened fetch, per-host allowlist, cache, size cap, timeout; eval cases for wrong or missing packages
 - [ ] P3 `docs.lookup`, `asm.view` (owner switch, scrubber before send)
 - [ ] P4 `rust.check`, `bench.run` through the runner with quotas; `search.queries` after the owner decides on Search Console
 - [ ] Library Tools page lists each with its source, tier and whether it is on
@@ -2913,3 +2921,18 @@ Nothing is built. Tick only after a live run (§0).
 - [ ] N13 reader questions per section, answer becomes an insert proposal with the quote, dismissal remembered
 - [ ] N14 `ai_actions` on each registry entry, shown on the block in the Block tab and `/ai`, built on H5 part operations and W2 items; a test that every registered directive has at least explain, convert and fix arguments
 - [ ] N15 image generation card with prompt, style rules, cost and cap; second provider behind a switch; stored prompt and generated label on the upload; ADR first
+
+## 69. Several models at once, a cross-checking panel, and a swarm size from 1 (2026-12-21, ADR-209)
+
+Asked by the owner on 2026-12-21: several workers, different models by task difficulty, models from different providers at the same time, models that evaluate each other, a swarm across providers with settings, no need to type model names, and "swarm count configurable from 1; the default single-model workflow stays fine".
+
+**Decisions.** (1) Default is today's workflow: one main model, swarm size 1; nothing in this section changes a run until the owner adds a model or raises the size. (2) A model is a *route* (§18); an extra model is one more route with its own provider, key and tier (`fast`, `balanced`, `deep`). A tier route falls back to the main model; a model used by its own name does not, so a panel never gets one model twice. (3) A name is optional where this host knows the provider's default for the tier (Anthropic); other providers ask for a name. (4) Cross-checking is a tool, `models.panel`: the same question goes to up to *swarm size* models in parallel, answers are shown to a judge anonymised (A, B, C) so it cannot favour its own, and the result is where they agree, where they differ, and which answer holds up. It reads and proposes nothing; its spend counts against the asking run and the monthly cap. (5) Deep is only used when the owner's press or a failed check asks for it (§18 routing rule).
+
+- [x] P1 Extra models: stored list with provider, key (masked on read), tier and optional name; routes `deep` and the extras beside `balanced` and `fast`; keys of extras scrubbed from tool results (ADR-209)
+- [x] P1 Anthropic tier defaults so a model name is not needed
+- [ ] P1 Swarm size setting (1 to 6, default 1) and `models.panel` tool with parallel members, anonymised judge, per-member failure kept, budget check before it starts
+- [ ] P1 Settings > AI: "More models" list (add, remove, tier, provider, key, optional name) and the swarm size, drawn on a board first
+- [ ] P2 Routing table in Settings: which kind of task uses which route; escalate one tier when a check fails twice (§18)
+- [ ] P2 Pick a model from the provider's own list instead of typing (list endpoints per provider, typeahead)
+- [ ] P2 Verifier uses a different model from the writer by default (§16)
+- [ ] P3 Panel evaluation set: disagreement detection against labelled cases; cost per verdict

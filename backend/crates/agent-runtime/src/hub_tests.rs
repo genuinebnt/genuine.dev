@@ -18,6 +18,7 @@ use agent_core::fold;
 
 use super::*;
 use crate::Tools;
+use crate::capacity::{Capacity, Class, DecisionKind, DecisionLog, Refusal};
 
 type TestRuntime = Runtime<ScriptedModel, Arc<InMemoryRunStore>, ScriptedAdmission, FakeClock>;
 
@@ -108,7 +109,14 @@ async fn a_run_streams_started_then_its_effects_then_finished() {
     let hub = Hub::new();
     let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
     let mut watch = hub
-        .launch(runtime, id(1), opening(), config, |_| {})
+        .launch(
+            Class::Interactive,
+            runtime,
+            id(1),
+            opening(),
+            config,
+            |_| {},
+        )
         .expect("launches");
 
     assert!(
@@ -145,7 +153,14 @@ async fn stop_from_another_request_cancels_the_run() {
     let hub = Hub::new();
     let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
     let mut watch = hub
-        .launch(runtime, id(2), opening(), config, |_| {})
+        .launch(
+            Class::Interactive,
+            runtime,
+            id(2),
+            opening(),
+            config,
+            |_| {},
+        )
         .expect("launches");
     while let Some(frame) = next_within(&mut watch).await {
         if matches!(frame, Frame::Effect { .. }) {
@@ -191,7 +206,14 @@ async fn a_run_keeps_going_when_its_watcher_goes_away_and_a_new_watcher_reads_it
     let (runtime, config) = waiting_setup(store.clone());
     let replay_config = config.clone();
     let mut watch = hub
-        .launch(runtime, id(3), opening(), config, |_| {})
+        .launch(
+            Class::Interactive,
+            runtime,
+            id(3),
+            opening(),
+            config,
+            |_| {},
+        )
         .expect("launches");
     until_effect(&mut watch).await;
     let seen = watch.position();
@@ -241,14 +263,31 @@ async fn a_full_hub_refuses_a_launch_until_a_run_ends() {
     let hub = Hub::with_limit(1);
     let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
     let mut first = hub
-        .launch(runtime.clone(), id(5), opening(), config.clone(), |_| {})
+        .launch(
+            Class::Interactive,
+            runtime.clone(),
+            id(5),
+            opening(),
+            config.clone(),
+            |_| {},
+        )
         .expect("launches");
     until_effect(&mut first).await;
 
     assert_eq!(
-        hub.launch(runtime.clone(), id(6), opening(), config.clone(), |_| {})
-            .err(),
-        Some(LaunchError::Busy)
+        hub.launch(
+            Class::Interactive,
+            runtime.clone(),
+            id(6),
+            opening(),
+            config.clone(),
+            |_| {}
+        )
+        .err(),
+        Some(LaunchError::Refused {
+            class: Class::Interactive,
+            reason: Refusal::Full
+        })
     );
 
     hub.deliver(id(5), Inbound::Cancel).expect("live");
@@ -260,8 +299,15 @@ async fn a_full_hub_refuses_a_launch_until_a_run_ends() {
         tokio::time::sleep(Duration::from_millis(5)).await;
     }
     assert!(
-        hub.launch(runtime, id(6), opening(), config, |_| {})
-            .is_ok()
+        hub.launch(
+            Class::Interactive,
+            runtime,
+            id(6),
+            opening(),
+            config,
+            |_| {}
+        )
+        .is_ok()
     );
 }
 
@@ -270,11 +316,26 @@ async fn a_run_id_cannot_be_live_twice_and_unknown_runs_are_refused() {
     let hub = Hub::new();
     let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
     let _watch = hub
-        .launch(runtime.clone(), id(4), opening(), config.clone(), |_| {})
+        .launch(
+            Class::Interactive,
+            runtime.clone(),
+            id(4),
+            opening(),
+            config.clone(),
+            |_| {},
+        )
         .expect("launches");
 
     assert_eq!(
-        hub.launch(runtime, id(4), opening(), config, |_| {}).err(),
+        hub.launch(
+            Class::Interactive,
+            runtime,
+            id(4),
+            opening(),
+            config,
+            |_| {}
+        )
+        .err(),
         Some(LaunchError::Duplicate)
     );
     assert_eq!(
@@ -288,7 +349,14 @@ async fn an_answer_is_taken_once_and_only_for_a_call_the_run_asked_about() {
     let hub = Hub::new();
     let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
     let mut watch = hub
-        .launch(runtime, id(7), opening(), config, |_| {})
+        .launch(
+            Class::Interactive,
+            runtime,
+            id(7),
+            opening(),
+            config,
+            |_| {},
+        )
         .expect("launches");
     until_effect(&mut watch).await;
 
@@ -310,7 +378,14 @@ async fn a_draining_hub_takes_no_new_runs_and_waits_for_the_live_ones() {
     let hub = Hub::new();
     let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
     let mut first = hub
-        .launch(runtime.clone(), id(8), opening(), config.clone(), |_| {})
+        .launch(
+            Class::Interactive,
+            runtime.clone(),
+            id(8),
+            opening(),
+            config.clone(),
+            |_| {},
+        )
         .expect("launches");
     until_effect(&mut first).await;
 
@@ -320,7 +395,14 @@ async fn a_draining_hub_takes_no_new_runs_and_waits_for_the_live_ones() {
     };
     for _ in 0..200 {
         if hub
-            .launch(runtime.clone(), id(9), opening(), config.clone(), |_| {})
+            .launch(
+                Class::Interactive,
+                runtime.clone(),
+                id(9),
+                opening(),
+                config.clone(),
+                |_| {},
+            )
             .err()
             == Some(LaunchError::Draining)
         {
@@ -329,7 +411,15 @@ async fn a_draining_hub_takes_no_new_runs_and_waits_for_the_live_ones() {
         tokio::time::sleep(Duration::from_millis(5)).await;
     }
     assert_eq!(
-        hub.launch(runtime, id(9), opening(), config, |_| {}).err(),
+        hub.launch(
+            Class::Interactive,
+            runtime,
+            id(9),
+            opening(),
+            config,
+            |_| {}
+        )
+        .err(),
         Some(LaunchError::Draining)
     );
 
@@ -343,7 +433,14 @@ async fn a_drain_gives_up_on_a_run_that_does_not_end_and_reports_it() {
     let hub = Hub::new();
     let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
     let mut run = hub
-        .launch(runtime, id(10), opening(), config, |_| {})
+        .launch(
+            Class::Interactive,
+            runtime,
+            id(10),
+            opening(),
+            config,
+            |_| {},
+        )
         .expect("launches");
     until_effect(&mut run).await;
     assert_eq!(hub.drain(Duration::from_millis(150)).await, 1);
@@ -356,7 +453,14 @@ async fn a_run_cut_off_while_waiting_for_the_client_carries_on_from_its_log() {
     let first_hub = Hub::new();
     let (first_runtime, config) = waiting_setup(store.clone());
     let mut lost = first_hub
-        .launch(first_runtime, id(11), opening(), config.clone(), |_| {})
+        .launch(
+            Class::Interactive,
+            first_runtime,
+            id(11),
+            opening(),
+            config.clone(),
+            |_| {},
+        )
         .expect("launches");
     until_effect(&mut lost).await;
 
@@ -371,7 +475,7 @@ async fn a_run_cut_off_while_waiting_for_the_client_carries_on_from_its_log() {
         })],
     );
     let mut again = second_hub
-        .resume(second_runtime, id(11), config, |_| {})
+        .resume(Class::Interactive, second_runtime, id(11), config, |_| {})
         .expect("resumes");
     until_effect(&mut again).await;
     answer_client(&second_hub, id(11));
@@ -389,7 +493,14 @@ async fn a_run_waiting_for_an_answer_is_listed_as_live_and_waiting_until_it_ends
     let hub = Hub::new();
     let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
     let mut watch = hub
-        .launch(runtime, id(30), opening(), config, |_| {})
+        .launch(
+            Class::Interactive,
+            runtime,
+            id(30),
+            opening(),
+            config,
+            |_| {},
+        )
         .expect("launches");
     until_effect(&mut watch).await;
 
@@ -421,7 +532,14 @@ async fn a_paused_run_is_listed_as_paused_until_it_is_resumed_and_a_stop_still_e
     let hub = Hub::new();
     let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
     let mut watch = hub
-        .launch(runtime, id(31), opening(), config, |_| {})
+        .launch(
+            Class::Interactive,
+            runtime,
+            id(31),
+            opening(),
+            config,
+            |_| {},
+        )
         .expect("launches");
     until_effect(&mut watch).await;
     assert!(!hub.live()[0].paused);
@@ -474,7 +592,14 @@ mod child_runs {
         let hub = Hub::new();
         let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
         let watch = hub
-            .launch(runtime, id(30), opening(), config, |_| {})
+            .launch(
+                Class::Interactive,
+                runtime,
+                id(30),
+                opening(),
+                config,
+                |_| {},
+            )
             .expect("launches");
         // The browser's side of the child's one client tool, answered from a second watch.
         let mut answering = hub.watch(id(30), 0).expect("live");
@@ -510,7 +635,14 @@ mod child_runs {
         let hub = Hub::new();
         let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
         let watch = hub
-            .launch(runtime, id(31), opening(), config, |_| {})
+            .launch(
+                Class::Interactive,
+                runtime,
+                id(31),
+                opening(),
+                config,
+                |_| {},
+            )
             .expect("launches");
         let mut observer = hub.watch(id(31), 0).expect("live");
         let parent = CancellationToken::new();
@@ -536,4 +668,128 @@ mod child_runs {
         }
         panic!("the child kept running after its parent was stopped");
     }
+}
+
+/// A hub with room for four runs, where one slot is kept for the owner's own questions.
+fn four_slots_one_reserved() -> (Hub, DecisionLog) {
+    let decisions = DecisionLog::new();
+    let capacity = Capacity {
+        total: 4,
+        per_class: [4, 3, 2, 2],
+        reserved_for_interactive: 1,
+        memory_bytes: usize::MAX,
+    };
+    (Hub::with_capacity(capacity, decisions.clone()), decisions)
+}
+
+async fn launch_waiting(hub: &Hub, class: Class, n: u128) -> Result<Watch, LaunchError> {
+    let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
+    let mut watch = hub.launch(class, runtime, id(n), opening(), config, |_| {})?;
+    until_effect(&mut watch).await;
+    Ok(watch)
+}
+
+#[tokio::test]
+async fn background_work_cannot_take_the_slot_kept_for_the_owner() {
+    let (hub, decisions) = four_slots_one_reserved();
+    let _first = launch_waiting(&hub, Class::Background, 1)
+        .await
+        .expect("one background run");
+    let _second = launch_waiting(&hub, Class::Background, 2)
+        .await
+        .expect("a second");
+    let _check = launch_waiting(&hub, Class::Check, 3)
+        .await
+        .expect("a check");
+
+    let refused = launch_waiting(&hub, Class::Background, 4).await.err();
+    assert_eq!(
+        refused,
+        Some(LaunchError::Refused {
+            class: Class::Background,
+            reason: Refusal::Full
+        })
+    );
+    launch_waiting(&hub, Class::Interactive, 5)
+        .await
+        .expect("the owner's question takes the reserved slot");
+    assert!(matches!(
+        decisions.recent(1)[0].kind,
+        DecisionKind::Refused {
+            class: Class::Background,
+            reason: Refusal::Full
+        }
+    ));
+}
+
+#[tokio::test]
+async fn a_class_stops_at_its_own_limit_while_others_still_start() {
+    let (hub, _) = four_slots_one_reserved();
+    for n in 1..=2 {
+        launch_waiting(&hub, Class::Check, n)
+            .await
+            .expect("within the check limit");
+    }
+    assert!(launch_waiting(&hub, Class::Check, 3).await.is_err());
+    launch_waiting(&hub, Class::Edit, 4)
+        .await
+        .expect("an edit still starts");
+    assert_eq!(hub.load().live, [0, 1, 2, 0]);
+}
+
+#[tokio::test]
+async fn a_hub_whose_runs_hold_all_the_memory_it_may_refuses_a_new_run() {
+    let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
+    let hub = Hub::with_capacity(Capacity::flat(8), DecisionLog::new());
+    let mut ended = hub
+        .launch(
+            Class::Interactive,
+            runtime.clone(),
+            id(1),
+            opening(),
+            config.clone(),
+            |_| {},
+        )
+        .expect("launches");
+    until_effect(&mut ended).await;
+    hub.deliver(id(1), Inbound::Cancel).expect("live");
+    while next_within(&mut ended).await.is_some() {}
+    assert!(
+        hub.load().memory_bytes > 0,
+        "an ended run keeps its frames for a while, and they count"
+    );
+
+    let no_room = Capacity {
+        memory_bytes: 1,
+        ..Capacity::flat(8)
+    };
+    let full = Hub::with_capacity(no_room, DecisionLog::new());
+    assert_eq!(
+        full.launch(
+            Class::Interactive,
+            runtime,
+            id(2),
+            opening(),
+            config,
+            |_| {}
+        )
+        .err(),
+        Some(LaunchError::Refused {
+            class: Class::Interactive,
+            reason: Refusal::Memory
+        })
+    );
+}
+
+#[tokio::test]
+async fn a_runs_start_delay_is_measured_from_launch_to_its_first_model_request() {
+    let hub = Hub::new();
+    let mut watch = launch_waiting(&hub, Class::Interactive, 1)
+        .await
+        .expect("launches");
+    let delay = hub.load().start_delay_p99[Class::Interactive.index()];
+    assert!(delay.is_some_and(|delay| delay < Duration::from_secs(1)));
+    assert_eq!(hub.load().start_delay_p99[Class::Background.index()], None);
+    hub.deliver(id(1), Inbound::Cancel).expect("live");
+    while next_within(&mut watch).await.is_some() {}
 }

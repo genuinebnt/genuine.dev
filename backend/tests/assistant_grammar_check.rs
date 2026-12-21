@@ -4,7 +4,7 @@
 mod support;
 
 use agent_core::{CallId, RunId};
-use agent_ports::{Tool, ToolContext};
+use agent_ports::ToolContext;
 use genuine_dev::infra::agent::grammar_pack;
 use genuine_dev::infra::grammar_settings::PgGrammarSettings;
 use serde_json::{Value, json};
@@ -17,7 +17,11 @@ async fn check(pool: &PgPool, text: &str) -> Result<Value, agent_ports::ToolErro
     let tool = grammar_pack::read_tools(pool).expect("tools").remove(0);
     assert!(!tool.descriptor().requires_owner);
     tool.call(
-        ToolContext::detached(RunId(Uuid::now_v7()), CallId::new("c1").expect("id"), "k".into()),
+        ToolContext::detached(
+            RunId(Uuid::now_v7()),
+            CallId::new("c1").expect("id"),
+            "k".into(),
+        ),
         json!({ "text": text }),
     )
     .await

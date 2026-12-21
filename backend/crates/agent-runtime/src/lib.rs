@@ -7,11 +7,15 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+pub mod activity;
+pub mod capacity;
 pub mod catalogue;
 pub mod child;
 pub mod hooks;
 pub mod hub;
+pub mod limit;
 pub mod router;
+pub mod stall;
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
@@ -498,6 +502,7 @@ where
                     activity: &activity,
                     spoke: &spoke,
                 };
+                watched.inner.model_requested(step_number);
                 let call = self.model.complete(request.clone(), &mut watched);
                 tokio::pin!(call);
                 let out_of_time = wall_clock_wait(config, &state.run, self.clock.now_ms());

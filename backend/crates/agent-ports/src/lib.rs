@@ -46,6 +46,10 @@ pub trait ChunkSink: Send {
     /// default ignores it.
     fn tool_done(&mut self, _call: &CallId, _ok: bool, _ms: u64) {}
 
+    /// The driver is about to send the model request for step `step`: everything of ours that precedes the provider
+    /// (gates, hooks, request assembly) is done. The default ignores it.
+    fn model_requested(&mut self, _step: u32) {}
+
     /// A server tool call is still running, and has been for a while; `note` is the last thing it said. The default
     /// ignores it.
     fn heartbeat(

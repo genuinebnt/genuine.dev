@@ -7,6 +7,7 @@ pub mod journal_note;
 pub use agent::resume_unfinished;
 pub use agent_workflows::spawn_worker as spawn_workflow_worker;
 pub use pins::spawn_refresh_worker as spawn_pinned_cards_worker;
+mod agent_capacity;
 mod agent_guest;
 mod ai;
 mod analytics;
@@ -257,6 +258,10 @@ fn api_routes() -> Router<AppState> {
         .route(
             "/admin/ai/settings",
             get(ai::get_settings).put(ai::put_settings),
+        )
+        .route(
+            "/admin/ai/models",
+            get(ai::get_extra_models).put(ai::put_extra_models),
         )
         .route(
             "/admin/ai/embedding-settings",
@@ -574,5 +579,6 @@ fn api_routes() -> Router<AppState> {
         )
         .merge(agent::routes())
         .merge(agent_workflows::routes())
+        .merge(agent_capacity::routes())
         .merge(agent_guest::routes())
 }

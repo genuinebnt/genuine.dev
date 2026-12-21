@@ -5,6 +5,7 @@ pub mod admin_ops;
 pub mod admin_pack;
 pub mod assistant;
 pub mod calendar_pack;
+pub mod capacity;
 pub mod catalogue;
 pub mod dir_files;
 pub mod docs_pack;
@@ -13,14 +14,15 @@ pub mod drafts_pack;
 pub mod editor_pack;
 pub mod findings;
 pub mod glossary_pack;
+pub mod governor;
 pub mod grammar_pack;
 pub mod ideas_pack;
 pub mod inbox;
 pub mod jobs;
 pub mod journal;
 pub mod lifecycle_pack;
-pub mod media_pack;
 pub mod lookup_pack;
+pub mod media_pack;
 pub mod memory;
 pub mod memory_cleanup;
 pub mod memory_pack;
@@ -66,7 +68,7 @@ use agent_runtime::router::{Chain, Models};
 use agent_store_postgres::{PgLedger, PgRunStore};
 use sqlx::PgPool;
 
-use crate::domain::AiSettings;
+use crate::domain::{AiSettings, ExtraModel, ModelTier};
 use crate::error::AppError;
 use crate::infra::ai::{completion_model, resolve_api_key};
 
@@ -76,24 +78,63 @@ const MAX_STEP_TOKENS: u64 = 4_096;
 
 /// The models an agent's route can name, built from the same provider settings every other AI feature uses, so one key,
 /// one base URL check and one monthly cap serve them all. `balanced` is the main model. `fast` is the smaller one the
-/// owner may set beside it, with the main model behind it for when it is unavailable; with none set, `fast` is the main
-/// model itself.
-pub async fn models_from_settings(settings: &AiSettings) -> Result<Models, AppError> {
+/// owner may set beside it (or an extra model of the fast tier), `deep` the largest (an extra model of the deep tier);
+/// each has the main model behind it for when it is unavailable, and each is the main model itself when none is set.
+/// Every extra model is also a route under its own name, with no fallback: a panel that asks two routes must not get
+/// the same model twice because one was down. An extra model that cannot be built (no key) is left out and logged, so
+/// it never stops the assistant.
+pub async fn models_from_settings(
+    settings: &AiSettings,
+    extras: &[ExtraModel],
+) -> Result<Models, AppError> {
     let api_key = resolve_api_key(settings)
         .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
     let main: Arc<dyn ModelPort> = Arc::new(rig_model(settings, api_key.clone()).await?);
+    let behind_main = |model: Arc<dyn ModelPort>| -> Arc<dyn ModelPort> {
+        Arc::new(Chain::of(vec![model, main.clone()]))
+    };
+
+    let mut built: Vec<(&ExtraModel, Arc<dyn ModelPort>)> = Vec::new();
+    for extra in extras {
+        let extra_settings = crate::infra::ai::extra_as_settings(extra);
+        let Some(key) = extra_settings.api_key.clone() else {
+            tracing::warn!(route = %extra.route, "an extra model has no API key and was left out");
+            continue;
+        };
+        match rig_model(&extra_settings, key).await {
+            Ok(model) => built.push((extra, Arc::new(model))),
+            Err(error) => {
+                tracing::warn!(route = %extra.route, %error, "an extra model could not be built and was left out");
+            }
+        }
+    }
+    let of_tier = |tier: ModelTier| {
+        built
+            .iter()
+            .find(|(extra, _)| extra.tier == tier)
+            .map(|(_, model)| model.clone())
+    };
+
     let fast = match settings.fast_model_name() {
         Some(name) => {
             let smaller = AiSettings {
                 model: name.to_owned(),
                 ..settings.clone()
             };
-            let small: Arc<dyn ModelPort> = Arc::new(rig_model(&smaller, api_key).await?);
-            Arc::new(Chain::of(vec![small, main.clone()])) as Arc<dyn ModelPort>
+            behind_main(Arc::new(rig_model(&smaller, api_key).await?))
         }
-        None => main.clone(),
+        None => of_tier(ModelTier::Fast).map_or_else(|| main.clone(), behind_main),
     };
-    Ok(Models::new().with("balanced", main).with("fast", fast))
+    let deep = of_tier(ModelTier::Deep).map_or_else(|| main.clone(), behind_main);
+
+    let mut models = Models::new()
+        .with("balanced", main.clone())
+        .with("fast", fast)
+        .with("deep", deep);
+    for (extra, model) in built {
+        models = models.with(extra.route.clone(), model);
+    }
+    Ok(models)
 }
 
 async fn rig_model(settings: &AiSettings, api_key: String) -> Result<RigModel, AppError> {
@@ -122,12 +163,49 @@ mod tests {
         settings.api_key = Some("sk-test".to_owned());
         for fast in [None, Some("claude-haiku-5".to_owned())] {
             settings.fast_model = fast;
-            let models = super::models_from_settings(&settings)
+            let models = super::models_from_settings(&settings, &[])
                 .await
                 .expect("models");
-            assert_eq!(models.names().collect::<Vec<_>>(), ["balanced", "fast"]);
+            assert_eq!(
+                models.names().collect::<Vec<_>>(),
+                ["balanced", "deep", "fast"]
+            );
             assert!(models.chain("fast", &[]).is_ok());
         }
+    }
+
+    #[tokio::test]
+    async fn extra_models_become_routes_and_one_without_a_key_is_left_out() {
+        use crate::domain::{AiProviderKind, ExtraModel, ModelTier};
+        let mut settings = AiSettings::default_unconfigured();
+        settings.api_key = Some("sk-test".to_owned());
+        let extra = |route: &str, tier, key: Option<&str>| ExtraModel {
+            route: route.to_owned(),
+            provider: AiProviderKind::Anthropic,
+            model: None,
+            tier,
+            api_key: key.map(str::to_owned),
+            base_url: None,
+        };
+        // The environment key of the provider would fill a missing one, so this checks the stored case only.
+        let with_env = std::env::var_os("ANTHROPIC_API_KEY").is_some();
+        let extras = [
+            extra("opus", ModelTier::Deep, Some("sk-extra")),
+            extra("quick", ModelTier::Fast, Some("sk-extra")),
+            extra("nokey", ModelTier::Balanced, None),
+        ];
+        let models = super::models_from_settings(&settings, &extras)
+            .await
+            .expect("models");
+        let mut names: Vec<_> = models.names().collect();
+        names.sort_unstable();
+        let expected: &[&str] = if with_env {
+            &["balanced", "deep", "fast", "nokey", "opus", "quick"]
+        } else {
+            &["balanced", "deep", "fast", "opus", "quick"]
+        };
+        assert_eq!(names, expected);
+        assert!(models.chain("opus", &[]).is_ok());
     }
 
     /// The crate ships its tables as `MIGRATION_SQL`; the app applies a numbered copy. They must not drift, or a crate

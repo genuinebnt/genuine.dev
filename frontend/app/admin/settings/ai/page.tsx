@@ -13,6 +13,7 @@ import { ProactivePanel } from "../../../../components/admin/settings/ProactiveP
 import { StylePanel } from "../../../../components/admin/settings/StylePanel";
 import { VoicePanel } from "../../../../components/admin/settings/VoicePanel";
 import { ChangesPanel } from "../../../../components/admin/settings/ChangesPanel";
+import { CapacityPanel } from "../../../../components/admin/settings/CapacityPanel";
 import { Segmented, SecretField, Switch } from "../../../../components/admin/settings/controls";
 import {
   adminGetAiFeatures,
@@ -121,6 +122,7 @@ export default function AiSettingsPage() {
       <ProactivePanel />
       {features && <ChangesPanel features={features} onChange={setFeatures} />}
       {features && <BudgetPanel features={features} onChange={setFeatures} />}
+      <CapacityPanel />
     </SettingsFrame>
   );
 }

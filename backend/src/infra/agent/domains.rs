@@ -26,6 +26,7 @@ use super::admin_ops;
 use super::admin_pack;
 use super::assistant::Audience;
 use super::dir_files::DirFiles;
+use super::governor::Governor;
 use super::lookup_pack::{self, Lookups};
 use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
 use super::router_port::{LateRouter, RouterPort};
@@ -149,6 +150,8 @@ pub struct AgentDomains {
     /// The packs the owner switched off for their own assistant: their tools are not given to its runs. Visitors' runs are
     /// not affected, and a pack that holds an agent cannot be switched off.
     off: RwLock<BTreeSet<String>>,
+    /// What every run shares to keep the host responsive: the model-call limit and the owner's typing.
+    governor: Arc<Governor>,
 }
 
 /// The `site_settings` key the switched-off packs are kept under.
@@ -265,12 +268,14 @@ impl AgentDomains {
             Whose::new(Audience::Guest),
         )
         .map_err(|error| config_error("contracts", error))?;
+        let governor = Arc::new(Governor::new());
         shared
             .researcher
             .attach(Researcher::new(
                 pool.clone(),
                 Hub::with_limit(LIVE_HELPERS),
                 guest.clone(),
+                governor.clone(),
             ))
             .map_err(|why| AppError::Config(why.to_owned()))?;
         shared
@@ -290,6 +295,7 @@ impl AgentDomains {
             refused,
             built_in: BUILT_IN.len(),
             off: RwLock::new(BTreeSet::new()),
+            governor,
         })
     }
 
@@ -298,6 +304,11 @@ impl AgentDomains {
         self.router
             .attach(router)
             .map_err(|why| AppError::Config(why.to_owned()))
+    }
+
+    /// What every run shares to keep the host responsive.
+    pub fn governor(&self) -> &Arc<Governor> {
+        &self.governor
     }
 
     /// The hub the helper runs of `research.ask` live in, for the shutdown to drain with the others.
@@ -764,8 +775,8 @@ fn host_bindings(
     let editor = editor_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let research = research_pack::tools(shared.researcher.clone())
         .map_err(|error| config_error("tools", error))?;
-    let lookup = lookup_pack::tools(shared.lookups.clone())
-        .map_err(|error| config_error("tools", error))?;
+    let lookup =
+        lookup_pack::tools(shared.lookups.clone()).map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),

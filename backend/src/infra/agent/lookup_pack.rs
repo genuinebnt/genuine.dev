@@ -147,9 +147,13 @@ struct Args {
 
 impl Args {
     fn read(args: Value) -> Result<Self, ToolError> {
-        let parsed: Self = serde_json::from_value(args).map_err(|error| invalid(error.to_string()))?;
+        let parsed: Self =
+            serde_json::from_value(args).map_err(|error| invalid(error.to_string()))?;
         if !parsed.ecosystem.name_ok(&parsed.name) {
-            return Err(invalid(format!("`{}` is not a valid package name", parsed.name)));
+            return Err(invalid(format!(
+                "`{}` is not a valid package name",
+                parsed.name
+            )));
         }
         if let Some(version) = &parsed.version
             && !valid_version(version)
@@ -285,7 +289,9 @@ impl<F: Fetch> Lookups<F> {
 
     async fn advisories(&self, args: Args) -> Result<Value, ToolError> {
         let Some(version) = args.version.clone() else {
-            return Err(invalid("`version` is required: advisories are about one release"));
+            return Err(invalid(
+                "`version` is required: advisories are about one release",
+            ));
         };
         let key = format!("advisories:{:?}:{}:{version}", args.ecosystem, args.name);
         if let Some(answer) = self.remembered(&key, ADVISORIES_KEPT) {
@@ -295,7 +301,11 @@ impl<F: Fetch> Lookups<F> {
             "version": version,
             "package": { "name": args.name, "ecosystem": args.ecosystem.osv() },
         });
-        let text = match self.fetch.post_json("https://api.osv.dev/v1/query", &body).await {
+        let text = match self
+            .fetch
+            .post_json("https://api.osv.dev/v1/query", &body)
+            .await
+        {
             Ok(Some(text)) => text,
             Ok(None) => String::from("{}"),
             Err(()) => return Err(unavailable()),
@@ -351,8 +361,16 @@ fn advisories_of(name: &str, version: &str, document: &Value) -> Value {
 fn fixed_versions(vuln: &Value) -> Vec<String> {
     let mut fixed: Vec<String> = Vec::new();
     let affected = vuln.get("affected").and_then(Value::as_array);
-    for range in affected.into_iter().flatten().filter_map(|a| a.get("ranges")?.as_array()) {
-        for event in range.iter().filter_map(|r| r.get("events")?.as_array()).flatten() {
+    for range in affected
+        .into_iter()
+        .flatten()
+        .filter_map(|a| a.get("ranges")?.as_array())
+    {
+        for event in range
+            .iter()
+            .filter_map(|r| r.get("events")?.as_array())
+            .flatten()
+        {
             if let Some(version) = event.get("fixed").and_then(Value::as_str)
                 && !fixed.iter().any(|seen| seen == version)
             {
@@ -495,7 +513,10 @@ mod tests {
             url: &'a str,
             body: &'a Value,
         ) -> BoxFuture<'a, Result<Option<String>, ()>> {
-            self.asked.lock().expect("lock").push(format!("{url} {body}"));
+            self.asked
+                .lock()
+                .expect("lock")
+                .push(format!("{url} {body}"));
             let answer = self.answers.get(url).cloned();
             Box::pin(async move { Ok(answer) })
         }
@@ -512,14 +533,18 @@ mod tests {
     }
 
     fn args(ecosystem: &str, name: &str, version: Option<&str>) -> Args {
-        Args::read(json!({ "ecosystem": ecosystem, "name": name, "version": version })).expect("args")
+        Args::read(json!({ "ecosystem": ecosystem, "name": name, "version": version }))
+            .expect("args")
     }
 
     #[test]
     fn a_crate_answers_with_its_newest_stable_release_and_asks_the_registry_once_a_day() {
         let canned = Arc::new(Canned::new(&[
             ("https://crates.io/api/v1/crates/serde", SERDE),
-            ("https://crates.io/api/v1/crates/serde/1.0.200", SERDE_RELEASE),
+            (
+                "https://crates.io/api/v1/crates/serde/1.0.200",
+                SERDE_RELEASE,
+            ),
         ]));
         let lookups = Lookups::new(canned.clone());
 
@@ -536,16 +561,23 @@ mod tests {
 
     #[test]
     fn a_missing_package_and_a_missing_version_are_told_apart() {
-        let canned = Arc::new(Canned::new(&[("https://crates.io/api/v1/crates/serde", SERDE)]));
+        let canned = Arc::new(Canned::new(&[(
+            "https://crates.io/api/v1/crates/serde",
+            SERDE,
+        )]));
         let lookups = Lookups::new(canned);
 
         let nothing = run(lookups.package(args("crates", "no-such-crate", None))).expect("answer");
-        let no_release = run(lookups.package(args("crates", "serde", Some("9.9.9")))).expect("answer");
+        let no_release =
+            run(lookups.package(args("crates", "serde", Some("9.9.9")))).expect("answer");
 
         assert_eq!(nothing["found"], false);
         assert_eq!(nothing["note"], "no such package in that registry");
         assert_eq!(no_release["found"], false);
-        assert_eq!(no_release["note"], "the package exists but has no such version");
+        assert_eq!(
+            no_release["note"],
+            "the package exists but has no such version"
+        );
     }
 
     #[test]
@@ -572,7 +604,8 @@ mod tests {
         )]));
         let lookups = Lookups::new(canned.clone());
 
-        let found = run(lookups.advisories(args("crates", "time", Some("0.1.43")))).expect("answer");
+        let found =
+            run(lookups.advisories(args("crates", "time", Some("0.1.43")))).expect("answer");
 
         assert_eq!(found["count"], 1);
         assert_eq!(found["advisories"][0]["id"], "RUSTSEC-2020-0071");
@@ -584,10 +617,18 @@ mod tests {
         let asked = canned.asked.lock().expect("lock").clone();
         assert!(asked[0].contains(r#""ecosystem":"crates.io""#), "{asked:?}");
 
-        let empty = Lookups::new(Arc::new(Canned::new(&[("https://api.osv.dev/v1/query", "{}")])));
+        let empty = Lookups::new(Arc::new(Canned::new(&[(
+            "https://api.osv.dev/v1/query",
+            "{}",
+        )])));
         let none = run(empty.advisories(args("npm", "left-pad", Some("1.3.0")))).expect("answer");
         assert_eq!(none["count"], 0);
-        assert!(none["note"].as_str().expect("note").contains("not a promise"));
+        assert!(
+            none["note"]
+                .as_str()
+                .expect("note")
+                .contains("not a promise")
+        );
     }
 
     #[test]

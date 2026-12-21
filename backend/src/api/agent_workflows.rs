@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 
 use agent_core::{Effect, Frame, RunId, RunState};
 use agent_ports::Inbound;
+use agent_runtime::capacity::Class;
 use agent_runtime::hub::LaunchError;
 use agent_workflow::{
     Advance, CheckResult, Context, Dialog, DocumentFrom, DryRun, Next, Outcome, Progress, Recorded,
@@ -848,9 +849,16 @@ async fn run_agent(
     quota::admit_start(pool, Audience::Admin, &roster.quota)
         .await
         .map_err(|error| error.to_string())?;
-    let mut assistant = assistant::assemble(pool, &settings, Audience::Admin, roster)
-        .await
-        .map_err(|_| "the assistant could not be set up".to_owned())?;
+    let mut assistant = assistant::assemble(
+        pool,
+        &settings,
+        Audience::Admin,
+        roster,
+        Class::Background,
+        domains.governor(),
+    )
+    .await
+    .map_err(|_| "the assistant could not be set up".to_owned())?;
     if let Some(cap) = cost_cap {
         let limits = &mut assistant.config.limits;
         limits.max_cost_micros = limits.max_cost_micros.min(cap);
@@ -868,6 +876,7 @@ async fn run_agent(
     let mut tries = 0;
     let mut watch = loop {
         let launched = state.agent_hub.launch(
+            assistant.class,
             assistant.runtime.clone(),
             run,
             assistant.opening(None, None, &[], prompt),
@@ -876,12 +885,12 @@ async fn run_agent(
         );
         match launched {
             Ok(watch) => break watch,
-            // The owner's own questions come first: wait for room a few times, then give up and say so.
-            Err(LaunchError::Busy) if tries < ROOM_TRIES => {
+            // The owner's own questions come first (a routine is background work and may not take the last slot): wait for room a few times, then give up and say so.
+            Err(LaunchError::Refused { .. }) if tries < ROOM_TRIES => {
                 tries += 1;
                 tokio::time::sleep(ROOM_WAIT).await;
             }
-            Err(LaunchError::Busy) => {
+            Err(LaunchError::Refused { .. }) => {
                 return Err(Failure::transient("the assistant was busy with other runs"));
             }
             Err(LaunchError::Draining) => {

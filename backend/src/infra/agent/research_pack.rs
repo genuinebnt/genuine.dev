@@ -13,6 +13,7 @@ use agent_core::{
     ToolName,
 };
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
+use agent_runtime::capacity::Class;
 use agent_runtime::child::{self, Lost};
 use agent_runtime::hub::{Hub, LaunchError};
 use serde::Deserialize;
@@ -22,6 +23,7 @@ use uuid::Uuid;
 
 use super::assistant::{self, Audience};
 use super::domains::Roster;
+use super::governor::Governor;
 use super::run_index;
 use crate::infra::ai;
 
@@ -42,11 +44,17 @@ pub struct Researcher {
     hub: Hub,
     /// The visitors' roster: published posts, read-only. A helper never has more than a visitor does.
     helper: Roster,
+    governor: Arc<Governor>,
 }
 
 impl Researcher {
-    pub fn new(pool: PgPool, hub: Hub, helper: Roster) -> Self {
-        Self { pool, hub, helper }
+    pub fn new(pool: PgPool, hub: Hub, helper: Roster, governor: Arc<Governor>) -> Self {
+        Self {
+            pool,
+            hub,
+            helper,
+            governor,
+        }
     }
 
     /// The helpers' hub, so a shutdown can wait for them like any other run.
@@ -56,10 +64,17 @@ impl Researcher {
 
     async fn ask(&self, parent: &ToolContext, question: &str) -> Result<ToolOutput, ToolError> {
         let settings = ai::load_settings(&self.pool).await.map_err(failed)?;
-        let mut helper =
-            assistant::assemble(&self.pool, &settings, Audience::Admin, self.helper.clone())
-                .await
-                .map_err(failed)?;
+        let mut helper = assistant::assemble(
+            &self.pool,
+            &settings,
+            Audience::Admin,
+            self.helper.clone(),
+            // The asking run is waiting for the answer, so the helper is as urgent as that run's own step.
+            Class::Interactive,
+            &self.governor,
+        )
+        .await
+        .map_err(failed)?;
         helper.config.limits = child::slice(
             helper.config.limits,
             parent.budget,
@@ -78,6 +93,7 @@ impl Researcher {
         let watch = self
             .hub
             .launch(
+                helper.class,
                 helper.runtime.clone(),
                 id,
                 helper.opening(None, None, &[], question),
@@ -85,7 +101,7 @@ impl Researcher {
                 |fault| tracing::error!(error = %fault, "a helper run could not be driven"),
             )
             .map_err(|error| match error {
-                LaunchError::Busy => failed(
+                LaunchError::Refused { .. } => failed(
                     "Two helpers are already working. Try again when one has finished, or answer from what you have.",
                 ),
                 LaunchError::Draining => failed("The server is restarting."),

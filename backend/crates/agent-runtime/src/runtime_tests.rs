@@ -1348,11 +1348,21 @@ async fn a_message_typed_while_a_tool_runs_waits_for_the_step_boundary() {
     let roles: Vec<Role> = finished.messages.iter().map(|m| m.role).collect();
     assert_eq!(
         roles,
-        [Role::User, Role::Assistant, Role::Tool, Role::User, Role::Assistant],
+        [
+            Role::User,
+            Role::Assistant,
+            Role::Tool,
+            Role::User,
+            Role::Assistant
+        ],
         "the new user turn comes after the tool's result, never between the call and it"
     );
     let second_request = &runtime.model.requests()[1];
-    assert_eq!(second_request.messages.len(), 4, "the model hears it on its next step");
+    assert_eq!(
+        second_request.messages.len(),
+        4,
+        "the model hears it on its next step"
+    );
 }
 
 #[tokio::test]

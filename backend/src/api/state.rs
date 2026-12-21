@@ -5,7 +5,9 @@ use std::sync::Arc;
 use axum::extract::FromRef;
 use sqlx::PgPool;
 
+use agent_runtime::capacity::Capacity;
 use agent_runtime::hub::Hub as AgentHub;
+use agent_runtime::stall::StallMonitor;
 
 use crate::infra::agent::domains::AgentDomains;
 use crate::infra::ai::reindex::Reindexer;
@@ -54,6 +56,8 @@ pub struct AppState {
     pub guest_hub: GuestHub,
     /// What the assistants may use, read from the JSON contracts once at boot.
     pub agent_domains: Arc<AgentDomains>,
+    /// How long the async workers have gone without running a task, for the Capacity page.
+    pub stall_monitor: StallMonitor,
 }
 
 /// How many of the owner's runs may be live at once. Runs mostly wait on the provider, but each holds a conversation in
@@ -61,6 +65,21 @@ pub struct AppState {
 const OWNER_LIVE_RUNS: usize = 4;
 /// How many guest runs may be live at once, across all visitors.
 const GUEST_LIVE_RUNS: usize = 6;
+/// What the owner's runs' frames may weigh together (plan §37.4: 96 MB for runs in an API held to 256 MB, split by audience).
+const OWNER_RUN_MEMORY_BYTES: usize = 64 * 1024 * 1024;
+/// What the guests' runs' frames may weigh together.
+const GUEST_RUN_MEMORY_BYTES: usize = 32 * 1024 * 1024;
+
+/// The owner's classes: the owner's own questions may use every slot, work they review fewer, and background work one, so
+/// one slot is always free for the next question.
+fn owner_capacity() -> Capacity {
+    Capacity {
+        total: OWNER_LIVE_RUNS,
+        per_class: [OWNER_LIVE_RUNS, 3, 2, 1],
+        reserved_for_interactive: 1,
+        memory_bytes: OWNER_RUN_MEMORY_BYTES,
+    }
+}
 
 /// The hub for guest runs; a type of its own so a handler cannot take the owner's hub by mistake.
 #[derive(Clone)]
@@ -81,6 +100,7 @@ impl AppState {
             AgentDomains::load(&pool, &crate::config::agent_domain_settings())
                 .expect("the built-in agent contracts are accepted"),
         );
+        let decisions = agent_domains.governor().decisions().clone();
         Self {
             pool,
             notifications: NotificationHub::new(),
@@ -98,9 +118,16 @@ impl AppState {
             github_publisher,
             deploy_agent: DeployAgentClient::from_env(),
             deploy_dispatch: GithubDeployTrigger::from_env(),
-            agent_hub: AgentHub::with_limit(OWNER_LIVE_RUNS),
-            guest_hub: GuestHub(AgentHub::with_limit(GUEST_LIVE_RUNS)),
+            agent_hub: AgentHub::with_capacity(owner_capacity(), decisions.clone()),
+            guest_hub: GuestHub(AgentHub::with_capacity(
+                Capacity {
+                    memory_bytes: GUEST_RUN_MEMORY_BYTES,
+                    ..Capacity::flat(GUEST_LIVE_RUNS)
+                },
+                decisions,
+            )),
             agent_domains,
+            stall_monitor: StallMonitor::spawn(),
         }
     }
 }
@@ -108,6 +135,12 @@ impl AppState {
 impl FromRef<AppState> for AgentHub {
     fn from_ref(state: &AppState) -> AgentHub {
         state.agent_hub.clone()
+    }
+}
+
+impl FromRef<AppState> for StallMonitor {
+    fn from_ref(state: &AppState) -> StallMonitor {
+        state.stall_monitor.clone()
     }
 }
 
