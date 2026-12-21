@@ -1,25 +1,43 @@
-//! Which model each of the owner's agents uses, when the owner chose one (docs/AGENT-PLAN.md §69).
+//! Which model each of the owner's agents uses, and what it falls back on, when the owner chose them (docs/AGENT-PLAN.md §10, §69).
 //!
 //! An agent's contract names its own route. The owner may pick another for it in Settings > AI: the pick becomes the first
 //! choice and the contract's own route stays behind it, so an agent that was working keeps working if the picked model is
-//! down. Visitors' agents are never changed by this.
+//! down. The owner may also name the model to try first when that one fails. Visitors' agents are never changed by this.
 
 use std::collections::BTreeMap;
 
 use sqlx::PgPool;
 
-/// Where the choices are kept in `site_settings`: a map from agent name to route name.
+/// Where the model choices are kept in `site_settings`: a map from agent name to route name.
 pub const KEY: &str = "ai_agent_routes";
 
-/// The saved choices; none when nothing was chosen or the stored value cannot be read.
-pub async fn load(pool: &PgPool) -> BTreeMap<String, String> {
+/// Where the fallback choices are kept, in the same shape. A separate key so a build that predates fallbacks still reads
+/// `KEY` unchanged.
+pub const FALLBACK_KEY: &str = "ai_agent_fallbacks";
+
+/// What the owner chose: per agent name, a route to run with and a route to try first if that one fails.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct Choices {
+    pub models: BTreeMap<String, String>,
+    pub fallbacks: BTreeMap<String, String>,
+}
+
+/// The saved choices; empty when nothing was chosen or a stored value cannot be read.
+pub async fn load(pool: &PgPool) -> Choices {
+    Choices {
+        models: load_map(pool, KEY).await,
+        fallbacks: load_map(pool, FALLBACK_KEY).await,
+    }
+}
+
+async fn load_map(pool: &PgPool, key: &str) -> BTreeMap<String, String> {
     let saved: Option<serde_json::Value> =
         sqlx::query_scalar("select value from site_settings where key = $1")
-            .bind(KEY)
+            .bind(key)
             .fetch_optional(pool)
             .await
             .unwrap_or_else(|error| {
-                tracing::warn!(%error, "the saved agent routes could not be read");
+                tracing::warn!(%error, key, "the saved agent routes could not be read");
                 None
             });
     saved
@@ -28,52 +46,72 @@ pub async fn load(pool: &PgPool) -> BTreeMap<String, String> {
 }
 
 /// Keeps the choices.
-pub async fn save(pool: &PgPool, choices: &BTreeMap<String, String>) -> Result<(), sqlx::Error> {
+pub async fn save(pool: &PgPool, choices: &Choices) -> Result<(), sqlx::Error> {
+    save_map(pool, KEY, &choices.models).await?;
+    save_map(pool, FALLBACK_KEY, &choices.fallbacks).await
+}
+
+async fn save_map(
+    pool: &PgPool,
+    key: &str,
+    map: &BTreeMap<String, String>,
+) -> Result<(), sqlx::Error> {
     sqlx::query(
         "insert into site_settings (key, value) values ($1, $2) \
          on conflict (key) do update set value = excluded.value, updated_at = now()",
     )
-    .bind(KEY)
-    .bind(serde_json::json!(choices))
+    .bind(key)
+    .bind(serde_json::json!(map))
     .execute(pool)
     .await?;
     Ok(())
 }
 
-/// The route an agent runs with: the first choice and then what to fall back on.
+/// The route an agent runs with: the first choice and then what to fall back on, in order.
 ///
-/// With a choice that this host still offers, the chosen route goes first and the agent's own route, primary then fallbacks,
-/// follows it. A choice for a route that no longer exists (its model was removed) is ignored.
+/// A chosen model that this host still offers goes first. The chosen fallback, if offered, comes next, then the agent's own
+/// route (primary, then its fallbacks). A choice for a route that no longer exists (its model was removed) is ignored, and
+/// no route appears twice.
 pub fn effective(
     agent: &str,
     own_primary: &str,
     own_fallback: &[String],
-    choices: &BTreeMap<String, String>,
+    choices: &Choices,
     offered: &[&str],
 ) -> (String, Vec<String>) {
-    let Some(chosen) = choices
-        .get(agent)
-        .filter(|route| offered.contains(&route.as_str()) && route.as_str() != own_primary)
-    else {
-        return (own_primary.to_owned(), own_fallback.to_vec());
+    let pick = |map: &BTreeMap<String, String>| {
+        map.get(agent)
+            .filter(|route| offered.contains(&route.as_str()))
+            .cloned()
     };
-    let fallback = std::iter::once(own_primary.to_owned())
-        .chain(
-            own_fallback
-                .iter()
-                .filter(|route| *route != chosen)
-                .cloned(),
-        )
-        .collect();
-    (chosen.clone(), fallback)
+    let primary = pick(&choices.models).unwrap_or_else(|| own_primary.to_owned());
+    let mut fallback: Vec<String> = Vec::new();
+    let candidates = pick(&choices.fallbacks)
+        .into_iter()
+        .chain(std::iter::once(own_primary.to_owned()))
+        .chain(own_fallback.iter().cloned());
+    for route in candidates {
+        if route != primary && !fallback.contains(&route) {
+            fallback.push(route);
+        }
+    }
+    (primary, fallback)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn choices(agent: &str, route: &str) -> BTreeMap<String, String> {
-        BTreeMap::from([(agent.to_owned(), route.to_owned())])
+    fn chose(model: Option<&str>, fallback: Option<&str>) -> Choices {
+        let one = |route: Option<&str>| {
+            route
+                .map(|route| BTreeMap::from([("assistant".to_owned(), route.to_owned())]))
+                .unwrap_or_default()
+        };
+        Choices {
+            models: one(model),
+            fallbacks: one(fallback),
+        }
     }
 
     #[test]
@@ -82,11 +120,37 @@ mod tests {
             "assistant",
             "balanced",
             &["fast".to_owned()],
-            &choices("assistant", "opus"),
+            &chose(Some("opus"), None),
             &["balanced", "fast", "deep", "opus"],
         );
         assert_eq!(primary, "opus");
         assert_eq!(fallback, ["balanced", "fast"]);
+    }
+
+    #[test]
+    fn a_chosen_fallback_is_tried_before_the_agents_own_routes() {
+        let (primary, fallback) = effective(
+            "assistant",
+            "balanced",
+            &["fast".to_owned()],
+            &chose(Some("opus"), Some("deep")),
+            &["balanced", "fast", "deep", "opus"],
+        );
+        assert_eq!(primary, "opus");
+        assert_eq!(fallback, ["deep", "balanced", "fast"]);
+    }
+
+    #[test]
+    fn a_fallback_alone_keeps_the_agents_own_primary_and_never_repeats_a_route() {
+        let (primary, fallback) = effective(
+            "assistant",
+            "balanced",
+            &["fast".to_owned(), "deep".to_owned()],
+            &chose(None, Some("deep")),
+            &["balanced", "fast", "deep"],
+        );
+        assert_eq!(primary, "balanced");
+        assert_eq!(fallback, ["deep", "fast"]);
     }
 
     #[test]
@@ -96,7 +160,7 @@ mod tests {
             "assistant",
             "balanced",
             &own,
-            &choices("assistant", "opus"),
+            &chose(Some("opus"), Some("ghost")),
             &["balanced", "fast", "deep"],
         );
         assert_eq!(gone, ("balanced".to_owned(), own.to_vec()));
@@ -104,7 +168,7 @@ mod tests {
             "other",
             "balanced",
             &own,
-            &choices("assistant", "deep"),
+            &chose(Some("deep"), Some("deep")),
             &["deep"],
         );
         assert_eq!(none, ("balanced".to_owned(), own.to_vec()));
@@ -116,7 +180,7 @@ mod tests {
             "assistant",
             "balanced",
             &[],
-            &choices("assistant", "balanced"),
+            &chose(Some("balanced"), None),
             &["balanced"],
         );
         assert_eq!((primary.as_str(), fallback.len()), ("balanced", 0));

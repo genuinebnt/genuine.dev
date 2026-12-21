@@ -1368,6 +1368,8 @@ pub async fn put_swarm(
 pub struct RoutesView {
     /// The owner's choices: agent name to route name.
     choices: std::collections::BTreeMap<String, String>,
+    /// The model each agent tries first when its own fails: agent name to route name.
+    fallbacks: std::collections::BTreeMap<String, String>,
     /// The owner's agents, by name.
     agents: Vec<String>,
     /// The routes that can be chosen: the built-in ones and each extra model.
@@ -1381,8 +1383,10 @@ async fn routes_view(state: &AppState) -> Result<RoutesView, ApiError> {
         .map(|route| (*route).to_owned())
         .chain(extras.into_iter().map(|extra| extra.route))
         .collect();
+    let saved = crate::infra::agent::route_choice::load(&state.pool).await;
     Ok(RoutesView {
-        choices: crate::infra::agent::route_choice::load(&state.pool).await,
+        choices: saved.models,
+        fallbacks: saved.fallbacks,
         agents: state.agent_domains.agent_names(Audience::Admin),
         routes,
     })
@@ -1399,16 +1403,19 @@ pub async fn get_routes(
 #[derive(Deserialize)]
 pub struct RoutesReq {
     choices: std::collections::BTreeMap<String, String>,
+    /// Absent from a client that predates fallbacks; read as none chosen.
+    #[serde(default)]
+    fallbacks: std::collections::BTreeMap<String, String>,
 }
 
-/// Replaces the owner's choices. An agent or route that does not exist is refused. Applies from the next run.
+/// Replaces the owner's choices and fallbacks. An agent or route that does not exist is refused. Applies from the next run.
 pub async fn put_routes(
     _user: AuthUser,
     State(state): State<AppState>,
     Json(req): Json<RoutesReq>,
 ) -> Result<Json<RoutesView>, ApiError> {
     let view = routes_view(&state).await?;
-    for (agent, route) in &req.choices {
+    for (agent, route) in req.choices.iter().chain(&req.fallbacks) {
         if !view.agents.contains(agent) {
             return Err(ApiError::BadRequest(format!(
                 "there is no agent called `{agent}`"
@@ -1420,7 +1427,11 @@ pub async fn put_routes(
             )));
         }
     }
-    crate::infra::agent::route_choice::save(&state.pool, &req.choices)
+    let chosen = crate::infra::agent::route_choice::Choices {
+        models: req.choices,
+        fallbacks: req.fallbacks,
+    };
+    crate::infra::agent::route_choice::save(&state.pool, &chosen)
         .await
         .map_err(crate::error::AppError::from)?;
     Ok(Json(routes_view(&state).await?))
