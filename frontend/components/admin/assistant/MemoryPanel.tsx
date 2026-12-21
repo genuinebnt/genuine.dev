@@ -22,6 +22,7 @@ import { checkConflicts, downloadMemories, conflictCount, conflictSentence, forg
 import { Checkbox } from "../../ui/Checkbox";
 import { Typeahead } from "../../ui/Typeahead";
 import { HeaderPlace } from "../../header/HeaderPlace";
+import StyleSheetPanel from "./StyleSheetPanel";
 
 /**
  * What the assistant has been asked to keep in mind (docs/AGENT-PLAN.md §5, §54): add a note by hand, edit, pin as "always",
@@ -159,6 +160,8 @@ export default function MemoryPanel() {
           ← Assistant
         </Link>
       </div>
+
+      <StyleSheetPanel />
 
       <div className="add">
         <textarea {...areaProps("text")}
