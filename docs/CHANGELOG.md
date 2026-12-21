@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Select anything, part 6: the phone sheet for every kind (AGENT-PLAN §64.1 S10)
+- The phone's "Ask about this" sheet lists the actions for what is selected (words, code, an image, a table, a directive block) as 48 px rows, with ›-rows for the ones that need a choice (Convert, Sort, Add a column, Fix this error, Change variant, Turn into).
+- Words on a phone now also get Suggest and Ask about this (in the panel), and the sheet's Ask makes the same block diff as the desktop bar instead of the older composer card.
+- `askAboutSelection` (`components/editor/askAbout.ts`) and `runnerErrorAt` (`blockAssist.ts`) are shared by the desktop bar and the sheet.
 ## 2026-12-21 — References: health, dead links get a Wayback copy, duplicates merge (R4; lane B; ADR-188)
 - References are now link-checked: `infra::health::page_links` adds a page's `metadata.references` addresses to its body links, for the background run and the Tools health report (a dead reference shows under Broken links and raises the existing notification).
 - `infra::wayback`: the Availability API asked through the hardened fetch (`LinkChecker::fetch_json`, new), only a 200 snapshot on `web.archive.org` accepted; answers kept in `reference_archives` (migration 0101, additive), asked again weekly, 25 per run. Parser table-tested with a fake response; DB test for the stored-copy path.
