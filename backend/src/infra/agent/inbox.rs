@@ -3,10 +3,11 @@
 //! inbox is read from there; nothing is stored twice. Answering goes through the same decision route the chat uses.
 
 use agent_core::{Event, ToolCall};
-use agent_ports::StepRecord;
+use agent_ports::{StepRecord, Tool};
 use serde::Serialize;
 use serde_json::Value;
 use sqlx::PgPool;
+use std::sync::Arc;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -26,6 +27,10 @@ pub struct Waiting {
     pub args: Value,
     #[serde(with = "time::serde::rfc3339")]
     pub asked_at: OffsetDateTime,
+    /// Why the change can no longer be made (the passage was edited since the assistant read it, the post is gone),
+    /// when the inbox page asked for the check. The owner can then only discard it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub out_of_date: Option<String>,
 }
 
 /// The calls of the run's latest model step that nothing has answered, in the order the model made them, and that need the
@@ -90,10 +95,30 @@ pub async fn waiting(
                 tool: call.tool.to_string(),
                 args: call.args,
                 asked_at: last_step.unwrap_or_else(OffsetDateTime::now_utc),
+                out_of_date: None,
             });
         }
     }
     Ok(found)
+}
+
+/// Asks each waiting change's tool whether it can still be made and notes the reason on those that cannot, so the owner is
+/// not offered an Accept that would only fail. Only a refusal as invalid input counts: any other failure surfaces when the
+/// change is run.
+pub async fn mark_out_of_date(waiting: &mut [Waiting], tools: &[Arc<dyn Tool>]) {
+    for item in waiting {
+        let Some(tool) = tools
+            .iter()
+            .find(|tool| tool.descriptor().name.as_str() == item.tool)
+        else {
+            continue;
+        };
+        if let Err(error) = tool.preflight(&item.args).await
+            && error.class == agent_core::ToolErrorClass::InvalidInput
+        {
+            item.out_of_date = Some(error.message);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -164,5 +189,95 @@ mod tests {
         let open = unanswered(&later, |_| true);
         assert_eq!(open.len(), 1);
         assert_eq!(open[0].id.as_str(), "b");
+    }
+
+    struct Checked {
+        descriptor: agent_core::ToolDescriptor,
+        refuse: Option<agent_core::ToolErrorClass>,
+    }
+
+    impl Tool for Checked {
+        fn descriptor(&self) -> &agent_core::ToolDescriptor {
+            &self.descriptor
+        }
+
+        fn call<'a>(
+            &'a self,
+            _context: agent_ports::ToolContext,
+            _args: Value,
+        ) -> agent_ports::BoxFuture<'a, Result<agent_ports::ToolOutput, agent_ports::ToolError>>
+        {
+            Box::pin(async { unreachable!("the inbox never runs a tool") })
+        }
+
+        fn preflight<'a>(
+            &'a self,
+            _args: &'a Value,
+        ) -> agent_ports::BoxFuture<'a, Result<(), agent_ports::ToolError>> {
+            Box::pin(async move {
+                match self.refuse {
+                    Some(class) => Err(agent_ports::ToolError {
+                        class,
+                        message: "the passage is no longer in the draft".to_owned(),
+                    }),
+                    None => Ok(()),
+                }
+            })
+        }
+    }
+
+    fn checked(name: &str, refuse: Option<agent_core::ToolErrorClass>) -> Arc<dyn Tool> {
+        Arc::new(Checked {
+            descriptor: agent_core::ToolDescriptor {
+                name: ToolName::new(name).expect("name"),
+                description: String::new(),
+                input_schema: json!({}),
+                effect: agent_core::EffectClass::Propose,
+                site: agent_core::Site::Server,
+                timeout_ms: 1000,
+                output_cap_bytes: 1000,
+                idempotency: agent_core::Idempotency::Keyed,
+                requires_owner: true,
+                owner_when_tainted: false,
+            },
+            refuse,
+        })
+    }
+
+    fn waiting_on(tool: &str) -> Waiting {
+        Waiting {
+            run: Uuid::nil(),
+            call: tool.to_owned(),
+            tool: tool.to_owned(),
+            args: json!({}),
+            asked_at: OffsetDateTime::now_utc(),
+            out_of_date: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn a_change_that_can_no_longer_be_made_is_marked_out_of_date() {
+        let tools = vec![
+            checked(
+                "docs.replace_text",
+                Some(agent_core::ToolErrorClass::InvalidInput),
+            ),
+            checked("ideas.add", None),
+            checked("series.update", Some(agent_core::ToolErrorClass::Failed)),
+        ];
+        let mut items = vec![
+            waiting_on("docs.replace_text"),
+            waiting_on("ideas.add"),
+            waiting_on("series.update"),
+            waiting_on("unknown.tool"),
+        ];
+        mark_out_of_date(&mut items, &tools).await;
+        assert!(items[0].out_of_date.is_some());
+        assert!(items[1].out_of_date.is_none());
+        assert!(
+            items[2].out_of_date.is_none(),
+            "a failure that is not a refusal surfaces when the change runs"
+        );
+        assert!(items[3].out_of_date.is_none());
     }
 }

@@ -22,6 +22,10 @@ pub enum ApiError {
     Forbidden,
     /// The request is fine but clashes with what is happening now, e.g. a deploy is already running.
     Conflict(String),
+    /// A save was made on top of a version of the document that has since been replaced from elsewhere.
+    EditedElsewhere {
+        current: crate::domain::DocumentVersion,
+    },
     /// The page was retired on purpose; says when, and where to go instead.
     Gone(GoneNotice),
     /// A wrong passphrase; the form shows how many tries remain.
@@ -61,6 +65,16 @@ impl IntoResponse for ApiError {
             ApiError::TooManyRequests { retry_after } => {
                 too_many_requests("too many requests — slow down", retry_after)
             }
+            ApiError::EditedElsewhere { current } => (
+                StatusCode::PRECONDITION_FAILED,
+                Json(json!({
+                    "error": "this document was saved from somewhere else since you opened it",
+                    "code": "edited_elsewhere",
+                    "version": current.to_string(),
+                    "saved_at": current.saved_at().unix_timestamp(),
+                })),
+            )
+                .into_response(),
             ApiError::Gone(notice) => (StatusCode::GONE, Json(notice)).into_response(),
             ApiError::NotFound => message(StatusCode::NOT_FOUND, "not found"),
             ApiError::Unauthorized => message(StatusCode::UNAUTHORIZED, "unauthorized"),
@@ -136,10 +150,31 @@ impl From<AppError> for ApiError {
                 ApiError::AiRateLimited(message)
             }
             AppError::AiPaused(message) => ApiError::AiPaused(message),
+            AppError::EditedElsewhere { current } => ApiError::EditedElsewhere { current },
             _ => {
                 tracing::error!(error = %err, "internal error");
                 ApiError::Internal
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::DocumentVersion;
+
+    #[tokio::test]
+    async fn a_save_on_a_replaced_version_is_a_typed_precondition_failure() {
+        let current = DocumentVersion::parse("1766000000123456").unwrap();
+        let response = ApiError::EditedElsewhere { current }.into_response();
+        assert_eq!(response.status(), StatusCode::PRECONDITION_FAILED);
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let body: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(body["code"], "edited_elsewhere");
+        assert_eq!(body["version"], "1766000000123456");
+        assert_eq!(body["saved_at"], 1_766_000_000);
     }
 }

@@ -68,6 +68,8 @@ export type EditDoc = {
   metadata: DocMetadata;
   /** Whether Home's featured list holds the document. */
   featured: boolean;
+  /** The saved state this copy is; the save sends it back as `If-Match`. Absent on a new document. */
+  version?: string;
 };
 
 export type SaveReq = {

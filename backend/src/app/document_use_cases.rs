@@ -15,9 +15,9 @@ use crate::app::ports::{
     RevisionSnapshot, StorageBackend,
 };
 use crate::domain::{
-    Document, DueDate, ImportCounts, ImportedDraft, Kind, Lifecycle, NotebookFigure,
-    RevisionAuthor, SeriesPlacement, Slug, SocialCard, Status, count_blocks, normalize_references,
-    public_path,
+    Document, DocumentVersion, DueDate, ImportCounts, ImportedDraft, Kind, Lifecycle,
+    NotebookFigure, RevisionAuthor, SeriesPlacement, Slug, SocialCard, Status, count_blocks,
+    normalize_references, public_path,
 };
 use crate::error::AppError;
 
@@ -66,6 +66,7 @@ pub struct SaveDocument<'a, C, R, V, L> {
     revision_repo: &'a V,
     link_repo: &'a L,
     author: RevisionAuthor,
+    expected_version: Option<DocumentVersion>,
 }
 
 impl<'a, C, R, V, L> SaveDocument<'a, C, R, V, L>
@@ -87,7 +88,16 @@ where
             revision_repo,
             link_repo,
             author: RevisionAuthor::You,
+            expected_version: None,
         }
+    }
+
+    /// Refuses the save with `AppError::EditedElsewhere` when the stored document is no longer at
+    /// `version`, the state the editor loaded. `None` saves without the check (new documents,
+    /// the assistant, imports).
+    pub fn expecting_version(mut self, version: Option<DocumentVersion>) -> Self {
+        self.expected_version = version;
+        self
     }
 
     /// Marks the revision this save writes as made by someone other than the author.
@@ -110,6 +120,14 @@ where
             Slug::parse(input.slug.trim())
         }
         .map_err(|_| AppError::Validation("invalid slug/title".to_owned()))?;
+
+        let existing = self.content_repo.get_by_slug(&slug).await?;
+        if let (Some(expected), Some(stored)) = (self.expected_version, existing.as_ref()) {
+            let current = DocumentVersion::of(stored.updated_at);
+            if current != expected {
+                return Err(AppError::EditedElsewhere { current });
+            }
+        }
 
         let requested = Status::parse(&input.status).unwrap_or(Status::Draft);
         let kind = Kind::parse(&input.kind).unwrap_or(Kind::Post);
@@ -159,7 +177,6 @@ where
         // from the row Postgres actually kept, and every downstream use of that id
         // (re-embedding's `document_id` foreign key, chiefly) would then fail on
         // every save of an already-existing document, not just the first one.
-        let existing = self.content_repo.get_by_slug(&slug).await?;
         let now = time::OffsetDateTime::now_utc();
         let lifecycle = Lifecycle::transition(
             existing.as_ref().map(|doc| doc.lifecycle),
@@ -187,6 +204,15 @@ where
         };
 
         self.content_repo.upsert(&doc).await?;
+        // The row's own save time (the database stamps it), so the version handed back is the one
+        // the next save is compared against.
+        let doc = match self.content_repo.get_by_slug(&slug).await? {
+            Some(stored) => Document {
+                updated_at: stored.updated_at,
+                ..doc
+            },
+            None => doc,
+        };
         self.link_repo
             .replace_outgoing(doc.id, &rendered.links)
             .await?;
@@ -833,6 +859,127 @@ mod tests {
         .unwrap()
         .doc;
         assert_eq!(doc.slug, "hello-world");
+    }
+
+    /// A stored draft whose last save was `minutes` ago, as another device left it.
+    fn stored_draft_saved_minutes_ago(minutes: i64) -> Document {
+        Document {
+            updated_at: time::OffsetDateTime::now_utc() - time::Duration::minutes(minutes),
+            ..sample_doc("hello-world", Status::Draft)
+        }
+    }
+
+    #[tokio::test]
+    async fn save_refuses_a_version_the_document_has_moved_past() {
+        let stored = stored_draft_saved_minutes_ago(2);
+        let current = DocumentVersion::of(stored.updated_at);
+        let stale = DocumentVersion::of(stored.updated_at - time::Duration::minutes(10));
+        let repo = FakeContentRepo::new(vec![stored]);
+        let err = SaveDocument::new(
+            &repo,
+            &FakeRenderer,
+            &FakeRevisionRepo,
+            &FakeLinkRepo::default(),
+        )
+        .expecting_version(Some(stale))
+        .execute(
+            SaveDocumentInput {
+                slug: "hello-world".to_owned(),
+                ..base_input()
+            },
+            &NoLinkTargets,
+        )
+        .await
+        .unwrap_err();
+        assert!(matches!(err, AppError::EditedElsewhere { current: seen } if seen == current));
+    }
+
+    #[tokio::test]
+    async fn a_refused_save_leaves_the_stored_document_alone() {
+        let stored = stored_draft_saved_minutes_ago(2);
+        let stale = DocumentVersion::of(stored.updated_at - time::Duration::minutes(10));
+        let repo = FakeContentRepo::new(vec![stored.clone()]);
+        let _ = SaveDocument::new(
+            &repo,
+            &FakeRenderer,
+            &FakeRevisionRepo,
+            &FakeLinkRepo::default(),
+        )
+        .expecting_version(Some(stale))
+        .execute(
+            SaveDocumentInput {
+                slug: "hello-world".to_owned(),
+                title: "Mine".to_owned(),
+                ..base_input()
+            },
+            &NoLinkTargets,
+        )
+        .await;
+        let after = repo
+            .get_by_slug(&Slug::parse("hello-world").unwrap())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(after.title, stored.title);
+    }
+
+    #[tokio::test]
+    async fn save_on_the_current_version_goes_through_and_returns_the_next_one() {
+        let stored = stored_draft_saved_minutes_ago(2);
+        let loaded = DocumentVersion::of(stored.updated_at);
+        let repo = FakeContentRepo::new(vec![stored]);
+        let saved = SaveDocument::new(
+            &repo,
+            &FakeRenderer,
+            &FakeRevisionRepo,
+            &FakeLinkRepo::default(),
+        )
+        .expecting_version(Some(loaded))
+        .execute(
+            SaveDocumentInput {
+                slug: "hello-world".to_owned(),
+                ..base_input()
+            },
+            &NoLinkTargets,
+        )
+        .await
+        .unwrap();
+        assert_ne!(DocumentVersion::of(saved.doc.updated_at), loaded);
+    }
+
+    #[tokio::test]
+    async fn save_without_a_version_replaces_the_document_as_before() {
+        let repo = FakeContentRepo::new(vec![stored_draft_saved_minutes_ago(2)]);
+        let saved = SaveDocument::new(
+            &repo,
+            &FakeRenderer,
+            &FakeRevisionRepo,
+            &FakeLinkRepo::default(),
+        )
+        .execute(
+            SaveDocumentInput {
+                slug: "hello-world".to_owned(),
+                ..base_input()
+            },
+            &NoLinkTargets,
+        )
+        .await;
+        assert!(saved.is_ok());
+    }
+
+    #[tokio::test]
+    async fn a_version_for_a_document_that_no_longer_exists_does_not_block_the_save() {
+        let repo = FakeContentRepo::new(vec![]);
+        let saved = SaveDocument::new(
+            &repo,
+            &FakeRenderer,
+            &FakeRevisionRepo,
+            &FakeLinkRepo::default(),
+        )
+        .expecting_version(DocumentVersion::parse("1"))
+        .execute(base_input(), &NoLinkTargets)
+        .await;
+        assert!(saved.is_ok());
     }
 
     #[tokio::test]

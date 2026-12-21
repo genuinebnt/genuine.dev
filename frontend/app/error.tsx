@@ -58,7 +58,8 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
       actions={
         <>
           <button type="button" className="k-btn go" onClick={reset}>Try again</button>
-          <Link href="/" className="k-btn">Home</Link>
+          <Link href="/status" className="k-btn">Site status →</Link>
+          <Link href="/" className="k-btn ghost">Home</Link>
         </>
       }
     >

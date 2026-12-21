@@ -567,6 +567,27 @@ pub async fn get_backlinks(pool: &PgPool, slug: &str) -> Result<Vec<Backlink>, A
         .collect())
 }
 
+/// For each of `slugs`, the earliest published post that links to it with `[[slug]]`: a note that
+/// grew into a post. A slug no post links to is absent from the map.
+pub async fn first_post_linking_to(
+    pool: &PgPool,
+    slugs: &[String],
+) -> Result<std::collections::HashMap<String, (String, String)>, AppError> {
+    let rows: Vec<(String, String, String)> = sqlx::query_as(
+        "select distinct on (l.to_slug) l.to_slug, d.slug, d.title from document_links l \
+         join documents d on d.id = l.from_document_id \
+         where l.to_slug = any($1) and d.kind = 'post' and d.status = 'published' \
+         order by l.to_slug, d.published_at asc nulls last, d.slug",
+    )
+    .bind(slugs)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(note, slug, title)| (note, (slug, title)))
+        .collect())
+}
+
 /// Published documents named by `slugs`, in the order given. A document with no public path
 /// (an unfiled wiki chapter) is dropped, like a backlink without one.
 pub async fn get_published_by_slugs(

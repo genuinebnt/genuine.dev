@@ -484,7 +484,7 @@ drafts can move onto this later.
 
 - [ ] P1 Persisted waiting states and resume on tool result and owner decision
 - [ ] P5 `agent_events` table and worker; timer and content-event triggers
-- [ ] (partial 2026-12-20: the inbox page `/admin/assistant/inbox` lists every change a run has asked you to allow and nobody answered, read from the run log, with Accept, Review and Discard that answer the chat's own card; checked live and at 390 px; NOT yet items from background runs or Claude Desktop, because background triggers and the MCP server are not built, the "out of date" marker, or "Stage in editor") P5 Proposal inbox UI (board first); per-trigger switches and background cap in Settings → AI
+- [ ] (partial 2026-12-20: the inbox page `/admin/assistant/inbox` lists every change a run has asked you to allow and nobody answered, read from the run log, with Accept, Review and Discard that answer the chat's own card; checked live and at 390 px; 2026-12-21: the "out of date" marker is built (a change whose tool's own check now refuses it is greyed, tagged with the reason and offers only Discard; `inbox::mark_out_of_date`); NOT yet items from background runs or Claude Desktop, because background triggers and the MCP server are not built, or "Stage in editor") P5 Proposal inbox UI (board first); per-trigger switches and background cap in Settings → AI
 - [ ] P5 Test: a crash between claim and finish redelivers once, and the ledger prevents a duplicate effect
 
 ## 22. Idempotency keys and side-effect ledger
