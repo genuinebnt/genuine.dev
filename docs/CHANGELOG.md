@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Refresh lane F, part 18: welcome email and live health on the status page (board 31: M253, M257; ADR-176)
+
+- Newsletter: a subscriber who confirms gets one welcome email (the site's three best posts, how often mail comes, one-click unsubscribe), queued in the same transaction as the confirmation so it cannot be lost or sent twice. The Settings preview and the assistant's test send know the new "Welcome" template.
+- Status page: a Live health panel shows Site, API and Database answer times, the dot beating once for each fresh reading like Analytics' live dot; it pauses while the tab is hidden and greys out when the API does not answer.
+
 ## 2026-12-21 — ⌘K answers under the Ask row; the Library tells the assistant what is selected (plan §67, board 20)
 - ↵ on "Ask: …" in All no longer moves to the ✦ Ask tab: the answer appears under the row with the pages it used as chips and "Open in panel →"; ordinary results stay below. ⇥ opens that conversation in the docked panel while an answer shows (otherwise it still cycles scopes; the footer says which). Sources come from the answer itself, matched to the site's search index (`lib/agent/sources.ts`): pages it links to, then pages whose full title it quotes; a name that is not a page is never shown.
 - The Library puts its selection in the assistant's "Looking at" chip ("2 selected: “A”, “B”"), and clears it with the selection or when the page closes.
