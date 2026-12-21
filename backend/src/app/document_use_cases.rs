@@ -1608,6 +1608,10 @@ mod tests {
             Ok(())
         }
 
+        async fn mark_generated(&self, _url: &str, _prompt: &str) -> Result<(), AppError> {
+            Ok(())
+        }
+
         async fn list(&self) -> Result<Vec<crate::app::ports::MediaAsset>, AppError> {
             Ok(Vec::new())
         }

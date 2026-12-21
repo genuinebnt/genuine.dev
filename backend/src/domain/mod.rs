@@ -26,6 +26,7 @@ mod guestbook;
 mod health;
 mod history;
 pub mod home_layout;
+pub mod image_generation;
 mod import;
 mod login_policy;
 pub mod media_settings;

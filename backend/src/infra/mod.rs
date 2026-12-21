@@ -40,6 +40,7 @@ pub mod guestbook;
 pub mod health;
 mod host_proc;
 pub mod ideas;
+pub mod image_gen;
 pub mod images;
 pub mod insights;
 pub mod linkcheck;

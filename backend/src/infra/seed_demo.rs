@@ -54,8 +54,8 @@ const CODE_PROJECT_POSTS: [CodeProjectPost; 3] = [
         title: "A token bucket rate limiter in Python",
         summary: "A burst, then a steady rate: the bucket, a clock you can move by hand, and a simulation to run.",
         markdown: include_str!("seed_posts/token_bucket.md"),
-        topic: "systems",
-        tags: &["python", "systems"],
+        topic: "networking",
+        tags: &["python", "networking"],
         glyph: "tokens = min(cap,\n  tokens + earned)",
         days_ago: 5,
     },
@@ -189,7 +189,7 @@ async fn seed_agentic_flow_post(pool: &PgPool) -> Result<(), AppError> {
         "How the assistant works, as built today",
         "The layers, one request followed through them, and the states of a run, checked against the code.",
         include_str!("seed_posts/agentic_flow.md"),
-        json!({ "glyph": "ask → plan\ntool → answer", "topic": "rust", "tags": ["ai", "architecture"] }),
+        json!({ "glyph": "ask → plan\ntool → answer", "topic": "ai", "tags": ["ai", "architecture"] }),
         Lifecycle::Draft,
     )
     .await
