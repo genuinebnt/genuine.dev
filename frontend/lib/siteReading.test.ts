@@ -25,11 +25,11 @@ describe("motionAttributes", () => {
 
 describe("the owner's reading defaults", () => {
   it("fill every field a reader never chose, and a stored choice still wins", () => {
-    const defaults = readingDefaults({ ...DEFAULT_SITE_READING, text_size: "large", code_wrap: "on" });
+    const defaults = readingDefaults({ ...DEFAULT_SITE_READING, text_size: "large", code_lines: "on" });
     vi.stubGlobal("window", { __siteReading: defaults });
     const untouched = parseReadingPrefs(null);
     expect(untouched.fontScale).toBe("large");
-    expect(untouched.codeWrap).toBe("on");
+    expect(untouched.codeLines).toBe("on");
     expect(untouched.proseWidth).toBe(DEFAULT_READING_PREFS.proseWidth);
     expect(parseReadingPrefs(JSON.stringify({ fontScale: "small" })).fontScale).toBe("small");
   });

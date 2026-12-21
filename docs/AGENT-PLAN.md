@@ -2647,13 +2647,14 @@ Rules kept: nothing is applied without Accept; published posts edit a working co
 ### 64.2 Checklist
 
 - [x] Board: extend section 36 with code, image, table, directive, Markdown view and phone states, and the Suggest and Ask views (approved before building) (drawn 2026-12-20 in `redesign/EditorAssist.dc.html`; section "select anything"; approved by the owner 2026-12-20)
-- [ ] S1 tooltip actions produce W1 diffs; `suggest.rs` path removed — partial, not ticked: `suggest.rs` is removed and a paragraph rewrite shows only the changed words with Accept, Reject, Tweak (2026-12-19, live on Gemini); several blocks, side by side and the out-of-date marker are not built
+- [x] S1 tooltip actions produce W1 diffs; `suggest.rs` path removed (2026-12-21: Ask, Rewrite, Shorten, Expand and Fix tone give one word-level diff per block for one or many blocks, with Accept, Reject and Tweak, Inline or Side by side and the "you edited this block" marker; an answer that is more than text for a block goes to the composer card; a result with a broken `:::` block is not shown; the four rewrites now come from `REWRITES` in `lib/editor/tools.ts` and the AI tab's chat chips from `CHAT_PROMPTS`; checked in a browser against a mock model)
 - [ ] S2 three versions with pick, mix and Tweak
 - [ ] S3 Ask about this, answer only, in the panel
 - [ ] S4 code actions in fences and code projects
 - [ ] S5 image actions; S6 table actions; S7 directive actions
 - [ ] S8 tooltip in the Markdown view
-- [ ] S9 ⌘I and keyboard path; S10 phone placement and sheet
+- [x] S9 ⌘I and keyboard path (2026-12-21: ⌘I over a selection takes the focus into the bar, Tab and Shift+Tab go round it, Esc closes it and keeps the selection, listed in ⌘/; italic stays on the strip and `*text*`; checked in a browser)
+- [ ] S10 phone placement and sheet for the new kinds
 - [ ] S11 proactive chip behind a setting, off by default
 
 ### 64.3 Built-in tools for specific purposes

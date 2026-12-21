@@ -113,9 +113,6 @@ export default function ReadingSettingsPage() {
         <SettingField id="footnotes" label="Footnotes" help="Where a footnote shows: beside its reference, on hover, or listed at the end." {...field("footnotes")}>
           <Segmented label="Footnotes" value={reading.footnotes} options={FOOTNOTES} onChange={(value) => set("footnotes", value)} />
         </SettingField>
-        <SettingField id="code-wrap" label="Wrap code lines" help="By device wraps on phones and scrolls sideways elsewhere." {...field("code_wrap")}>
-          <Segmented label="Wrap code lines" value={reading.code_wrap} options={CODE_CHOICES} onChange={(value) => set("code_wrap", value)} />
-        </SettingField>
         <SettingField id="code-lines" label="Code line numbers" help="By device hides them on phones and shows them elsewhere." {...field("code_lines")}>
           <Segmented label="Code line numbers" value={reading.code_lines} options={CODE_CHOICES} onChange={(value) => set("code_lines", value)} />
         </SettingField>

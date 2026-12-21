@@ -29,8 +29,6 @@ export type ReadingPrefs = {
   ambient: boolean;
   /** Line numbers in code blocks. `auto` follows the device: off on a phone, on elsewhere. */
   codeLines: CodeChoice;
-  /** Wrapped code lines. `auto` follows the device: wrapped on a phone, scrolling elsewhere. */
-  codeWrap: CodeChoice;
   /** Colour theme of code blocks; `site` follows the page. */
   codeTheme: (typeof CODE_THEMES)[number];
 };
@@ -42,11 +40,6 @@ export const CODE_CHOICES = ["auto", "on", "off"] as const;
 /** Whether code line numbers show, given the reader's choice and whether the screen is a phone. */
 export function codeLinesShown(choice: CodeChoice, phone: boolean): boolean {
   return choice === "auto" ? !phone : choice === "on";
-}
-
-/** Whether code lines wrap, given the reader's choice and whether the screen is a phone. */
-export function codeWrapShown(choice: CodeChoice, phone: boolean): boolean {
-  return choice === "auto" ? phone : choice === "on";
 }
 
 export const PROSE_WIDTHS = ["narrow", "standard", "wide"] as const;
@@ -76,7 +69,6 @@ export const DEFAULT_READING_PREFS: ReadingPrefs = {
   hideImages: false,
   ambient: false,
   codeLines: "auto",
-  codeWrap: "auto",
   codeTheme: "site",
 };
 
@@ -114,7 +106,6 @@ export function parseReadingPrefs(raw: string | null): ReadingPrefs {
     hideImages: typeof stored.hideImages === "boolean" ? stored.hideImages : d.hideImages,
     ambient: typeof stored.ambient === "boolean" ? stored.ambient : d.ambient,
     codeLines: oneOf(CODE_CHOICES, stored.codeLines, d.codeLines),
-    codeWrap: oneOf(CODE_CHOICES, stored.codeWrap, d.codeWrap),
     codeTheme: oneOf(CODE_THEMES, stored.codeTheme, d.codeTheme),
   };
 }
@@ -167,7 +158,6 @@ export function applyReadingPrefs(prefs = readReadingPrefs()) {
   root.dataset.paragraphSpacing = prefs.paragraphSpacing;
   root.dataset.notes = prefs.notes;
   root.dataset.codeLines = prefs.codeLines;
-  root.dataset.codeWrap = prefs.codeWrap;
   root.dataset.codeTheme = prefs.codeTheme;
   root.classList.toggle("nolig", !prefs.ligatures);
   root.classList.toggle("focus-mode", prefs.focusMode);
