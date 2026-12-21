@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — List density and the admin home per device: Settings → On this device (board 29 M291, M295)
+- Comfortable or Compact rows, one choice for readers (in Aa, and on the Articles page, which no longer keeps its own copy in the address) and one for the admin pages. Both are kept in this browser (`comfortPrefs`) and written as `data-density` and `data-admin-density` on `<html>` before first paint; `styles/_density.scss` names the lists each audience sees.
+- The admin home (Library) keeps which cards it shows per device class, so a phone can hide the Insights strip or This week while a desktop keeps them (`adminHomeCards`, `lib/adminHome.ts`). What a device hides is stored, so a card added later shows until it is hidden.
+- Removed: the `density` Articles query parameter and the `.wri-table.dense` rule; the control writes the reader's preference instead.
+
 ## 2026-12-21 — Settings → Features and words: switches for guestbook, short notes, glossary, newsletter and code runner, and names for three sections (board 29 M297, M298; ADR-195)
 - New blobs `site_features` and `site_words` with public reads and owner writes, history, and a `features` reset section. A part that is off answers 404 on its write route and its page shows the 404 screen; the newsletter and run controls are hidden by `data-features-off` on `<html>`.
 - Words (Articles, TIL, Guestbook) are written once in Settings and read through `lib/words.ts` by the navigation labels, the page titles and headings, the Library collection label and the admin Guestbook tab.

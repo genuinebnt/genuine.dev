@@ -29,8 +29,6 @@ export const KINDS = ["all", "series", "standalone"] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** Row height in the list: comfortable shows summaries, compact fits more posts on screen. */
-export const DENSITIES = ["comfortable", "compact"] as const;
-export type Density = (typeof DENSITIES)[number];
 
 export const PER_PAGE = 10;
 
@@ -44,7 +42,6 @@ export type WritingQuery = {
   sort: Sort;
   view: View;
   kind: Kind;
-  density: Density;
   /** The Monday (`YYYY-MM-DD`) of one publishing-activity week picked in the heatmap; only that week's posts show. */
   week: string | null;
   /** 1-based. */
@@ -60,7 +57,6 @@ export const DEFAULT_QUERY: WritingQuery = {
   sort: "newest",
   view: "list",
   kind: "all",
-  density: "comfortable",
   week: null,
   page: 1,
 };
@@ -96,7 +92,6 @@ export function parseWritingQuery(params: URLSearchParams): WritingQuery {
     sort: oneOf(SORTS, params.get("sort"), DEFAULT_QUERY.sort),
     view: oneOf(VIEWS, params.get("view"), DEFAULT_QUERY.view),
     kind: oneOf(KINDS, params.get("kind"), DEFAULT_QUERY.kind),
-    density: oneOf(DENSITIES, params.get("density"), DEFAULT_QUERY.density),
     week: weekStart(params.get("week")),
     page: Number.isInteger(page) && page > 1 ? page : 1,
   };
@@ -108,7 +103,7 @@ export function parseWritingQuery(params: URLSearchParams): WritingQuery {
  * Defaults are left out, so the plain page stays `/writing`.
  */
 export function writingHref(query: WritingQuery, patch: Partial<WritingQuery>): string {
-  const keepsPage = Object.keys(patch).every((key) => key === "page" || key === "view" || key === "density");
+  const keepsPage = Object.keys(patch).every((key) => key === "page" || key === "view");
   const next: WritingQuery = { ...query, ...(keepsPage ? {} : { page: 1 }), ...patch };
   const params = new URLSearchParams();
   for (const key of Object.keys(DEFAULT_QUERY) as (keyof WritingQuery)[]) {

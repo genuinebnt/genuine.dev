@@ -1,5 +1,6 @@
 /**
- * The reader's comfort settings in the Appearance popover: page size, high contrast, the readable font and slow motion. Kept in
+ * The reader's comfort settings in the Appearance popover: page size, high contrast, the readable font, slow motion and how
+ * tight lists are (one choice for readers, one for the admin pages; board 29 M291). Kept in
  * this browser and applied as attributes on <html> (the stylesheet in `_comfort.scss` reads
  * them). Ported from anneal's `uiprefs`; the boot script mirrors `applyComfort` before first paint.
  */
@@ -8,9 +9,28 @@ export const COMFORT_PREFS_KEY = "comfortPrefs";
 export const ZOOM_STEPS = ["100", "110", "125"] as const;
 export type Zoom = (typeof ZOOM_STEPS)[number];
 
-export type ComfortPrefs = { zoom: Zoom; highContrast: boolean; readableFont: boolean; slowMotion: boolean };
+export const DENSITIES = ["comfortable", "compact"] as const;
+export type Density = (typeof DENSITIES)[number];
 
-export const DEFAULT_COMFORT: ComfortPrefs = { zoom: "100", highContrast: false, readableFont: false, slowMotion: false };
+export type ComfortPrefs = {
+  zoom: Zoom;
+  highContrast: boolean;
+  readableFont: boolean;
+  slowMotion: boolean;
+  /** Row height of the lists readers see. */
+  density: Density;
+  /** Row height of the lists in the admin pages. */
+  adminDensity: Density;
+};
+
+export const DEFAULT_COMFORT: ComfortPrefs = {
+  zoom: "100",
+  highContrast: false,
+  readableFont: false,
+  slowMotion: false,
+  density: "comfortable",
+  adminDensity: "comfortable",
+};
 
 export function parseComfortPrefs(raw: string | null): ComfortPrefs {
   let stored: Record<string, unknown> = {};
@@ -25,6 +45,8 @@ export function parseComfortPrefs(raw: string | null): ComfortPrefs {
     highContrast: stored.highContrast === true,
     readableFont: stored.readableFont === true,
     slowMotion: stored.slowMotion === true,
+    density: DENSITIES.find((value) => value === stored.density) ?? DEFAULT_COMFORT.density,
+    adminDensity: DENSITIES.find((value) => value === stored.adminDensity) ?? DEFAULT_COMFORT.adminDensity,
   };
 }
 
@@ -47,6 +69,10 @@ export function applyComfort(prefs: ComfortPrefs) {
   else delete root.dataset.readable;
   if (prefs.slowMotion) root.dataset.slowMotion = "x5";
   else delete root.dataset.slowMotion;
+  if (prefs.density === "compact") root.dataset.density = "compact";
+  else delete root.dataset.density;
+  if (prefs.adminDensity === "compact") root.dataset.adminDensity = "compact";
+  else delete root.dataset.adminDensity;
 }
 
 export function writeComfortPrefs(change: Partial<ComfortPrefs>) {
@@ -57,4 +83,8 @@ export function writeComfortPrefs(change: Partial<ComfortPrefs>) {
     // Storage refused: the change still applies to this page.
   }
   applyComfort(next);
+  window.dispatchEvent(new Event(COMFORT_CHANGED));
 }
+
+/** Fired on `window` after `writeComfortPrefs`, so a page showing a choice can follow it. */
+export const COMFORT_CHANGED = "comfortchange";
