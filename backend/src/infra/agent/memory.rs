@@ -55,7 +55,7 @@ const SCOPED: &str = "state = 'approved' and trashed_at is null
         select 1 from unnest($1::text[], $2::text[]) as s(kind, reference)
         where s.kind = agent_memories.scope and s.reference = agent_memories.scope_ref))";
 
-const COLUMNS: &str =
+pub(super) const COLUMNS: &str =
     "id, body, scope, scope_ref, state, always, uses, last_used_at, trashed_at, created_at, origin";
 
 /// Why a memory could not be kept.

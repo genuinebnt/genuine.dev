@@ -4,3 +4,4 @@
 - Both ask a model only when you press the button, answer "off or no model" without one, and change nothing by themselves.
 - "Learn from my posts" (`POST /admin/agent/memories/seed`): proposes habits of your writing from your latest published posts (sample content skipped), each with a quote from a post.
 - A proposed note now shows where it came from (`agent_memories.origin`): the words of yours it rests on.
+- Export your notes before clearing them: `GET /admin/agent/memories/export` (Markdown or JSON) and "Export Markdown" / "Export JSON" beside Forget on the Memory page.
