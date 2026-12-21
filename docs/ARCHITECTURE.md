@@ -144,6 +144,7 @@ Rendering happens **on save**, not on read — the public path just serves store
 erDiagram
     documents ||--o{ document_tags : "tagged"
     documents ||--o{ document_code_blocks : "holds"
+    documents ||--o{ document_claims : "makes"
     series |o--o{ documents : "orders parts (ADR-050)"
     subscribers ||--o{ subscriber_series : "follows (ADR-053)"
     series ||--o{ subscriber_series : "followed by"
@@ -230,6 +231,16 @@ erDiagram
         text language
         text filename
         text code "pg_trgm index; searched by substring"
+    }
+    document_claims {
+        uuid document_id FK
+        text claim_id "hash of kind and wording"
+        text kind "number | date | version | study | quote | absolute"
+        text claim_text
+        text_array figures
+        text_array cited
+        int paragraph
+        int line
     }
     tags {
         uuid id PK

@@ -1,6 +1,6 @@
 //! Brings stored documents up to the current renderer.
 //!
-//! A document's HTML, search text, links and code blocks are rendered once, at
+//! A document's HTML, search text, links, code blocks and claims are rendered once, at
 //! save. A renderer change would leave every stored page as the old renderer
 //! made it until its next edit, so startup re-renders the corpus whenever
 //! [`RENDERER_VERSION`] differs from the version it was last rendered with.
@@ -59,6 +59,9 @@ async fn refresh_if_renderer_changed(pool: &PgPool) -> Result<(), AppError> {
         index.replace_outgoing(*id, &rendered.links).await?;
         index
             .replace_code_blocks(*id, &rendered.code_blocks)
+            .await?;
+        index
+            .replace_claims(*id, &render::claims::extract(markdown))
             .await?;
     }
 

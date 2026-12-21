@@ -231,6 +231,9 @@ where
         self.link_repo
             .replace_code_blocks(doc.id, &rendered.code_blocks)
             .await?;
+        self.link_repo
+            .replace_claims(doc.id, &render::claims::extract(&doc.body_markdown))
+            .await?;
 
         // A revision failing to write must not fail the save itself.
         let snapshot = RevisionSnapshot {
@@ -664,7 +667,7 @@ mod tests {
     use super::*;
     use render::{CodeBlock, NoLinkTargets, Rendered, WikiLinkRef};
 
-    use crate::app::ports::{DueScheduledPost, Revision};
+    use crate::app::ports::{DueScheduledPost, IndexedClaim, Revision};
 
     struct FakeContentRepo {
         docs: Mutex<Vec<Document>>,
@@ -799,6 +802,7 @@ mod tests {
     struct FakeLinkRepo {
         outgoing: Mutex<Vec<(Uuid, Vec<WikiLinkRef>)>>,
         referrers: Mutex<Vec<(String, String)>>,
+        claims: Mutex<Vec<(Uuid, Vec<render::claims::Claim>)>>,
     }
 
     impl DocumentIndexRepository for FakeLinkRepo {
@@ -824,6 +828,24 @@ mod tests {
             _blocks: &[CodeBlock],
         ) -> Result<(), AppError> {
             Ok(())
+        }
+
+        async fn replace_claims(
+            &self,
+            document_id: Uuid,
+            claims: &[render::claims::Claim],
+        ) -> Result<(), AppError> {
+            let mut stored = self.claims.lock().unwrap();
+            stored.retain(|(id, _)| *id != document_id);
+            stored.push((document_id, claims.to_vec()));
+            Ok(())
+        }
+
+        async fn published_claims_except(
+            &self,
+            _own_slug: &str,
+        ) -> Result<Vec<IndexedClaim>, AppError> {
+            Ok(Vec::new())
         }
 
         async fn slugs_linking_to(&self, to_slug: &str) -> Result<Vec<String>, AppError> {
@@ -1262,6 +1284,30 @@ mod tests {
         assert_eq!(*id, saved.doc.id);
         let targets: Vec<&str> = recorded.iter().map(|l| l.target_slug.as_str()).collect();
         assert_eq!(targets, ["somewhere", "elsewhere"]);
+    }
+
+    #[tokio::test]
+    async fn save_replaces_the_claims_of_the_document_with_those_of_its_new_body() {
+        let repo = FakeContentRepo::new(vec![]);
+        let links = FakeLinkRepo::default();
+        let mut input = base_input();
+        input.body_markdown = "The queue handled 40% more writes.".to_owned();
+        let saved = SaveDocument::new(&repo, &FakeRenderer, &FakeRevisionRepo, &links)
+            .execute(input, &NoLinkTargets)
+            .await
+            .unwrap();
+
+        let mut edited = base_input();
+        edited.body_markdown = "Nothing measurable here.".to_owned();
+        SaveDocument::new(&repo, &FakeRenderer, &FakeRevisionRepo, &links)
+            .execute(edited, &NoLinkTargets)
+            .await
+            .unwrap();
+
+        let stored = links.claims.lock().unwrap();
+        assert_eq!(stored.len(), 1, "one document, one set of claims");
+        assert_eq!(stored[0].0, saved.doc.id);
+        assert!(stored[0].1.is_empty(), "the removed claim left the index");
     }
 
     #[tokio::test]
