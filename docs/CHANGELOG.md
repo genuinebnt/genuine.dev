@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — ⌘K catches up with the app
+- Settings: the palette now lists all 31 sections (it had 7). The rail's list moved to `lib/admin/settingsSections.ts` and feeds both, and a test fails when a `settings/*` page is missing from it. Only the header's six tabs show before typing.
+- Go to: Library tabs (Posts, Series, Wiki, Pages, short notes), Server analytics, Comments queue, Site health, Changelog, Feeds, Status, short notes, Glossary, Guestbook and Newsletter archive. The ones the owner can switch off (Settings → Features and words) disappear with their switch (`featureIsOn`, now also used by the glossary), and renamed sections use the owner's word (Articles, TIL, Guestbook).
+- Assistant (when switched on): Open the assistant, Show background jobs, Assistant inbox and Assistant memory.
+
 ## 2026-12-21 — Code tools: Types to diagram, Command and Regex explainers, Complexity note, Version stamp, Error decoder (lane F, AGENT-PLAN §64.3)
 - Six registry tools now open a card in the AI tab over the code block under the caret (`CodeToolCard`; handlers `types-diagram`, `command`, `regex`, `complexity`, `version-stamp`, `error-decoder`). Board: EditorAssist "Editor · tool results".
 - Types to diagram: `lib/editor/rustTypes.ts` parses Rust structs and enums by hand (no model) and draws a Mermaid class diagram; Mermaid's own `parse` lints it and gates Insert.
