@@ -310,6 +310,7 @@ erDiagram
   documents ||--o{ agent_runs : "context"
   agent_runs ||--o{ agent_steps : "append-only log"
   agent_runs ||--o{ agent_artifacts : "offloaded values"
+  agent_runs ||--o{ agent_run_skills : "skill versions loaded"
   agent_runs ||--o{ agent_proposals : "creates"
   agent_runs ||--o{ agent_ledger : "effects"
   agent_runs ||--o| agent_runs : "parent or branched from"
@@ -346,6 +347,12 @@ erDiagram
     text kind
     bytea content
     text content_hash
+  }
+  agent_run_skills {
+    uuid run_id
+    text skill
+    text version
+    timestamptz first_loaded_at
   }
   agent_proposals {
     uuid id
