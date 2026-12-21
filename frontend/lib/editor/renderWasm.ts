@@ -159,6 +159,8 @@ export type Renderer = {
   compileDiagram(spec: unknown, caption?: string): { ok: DiagramCompiled } | { error: string[] };
   /** Steps (show, hide, dim, move, on ids the drawing has) compiled to stepped frames, a timeline and CSS. Lists every problem when it can't. */
   compileChoreography(svg: string, spec: unknown): { ok: ChoreoCompiled } | { error: string[] };
+  /** A proposed block (`directive`, `args`, `body`) as directive Markdown, or why the registry refuses it (an argument the directive lacks, a value outside a choice, a required one missing). */
+  blockMarkdown(proposal: { directive: string; args: Record<string, unknown>; body: string }): { ok: string } | { error: string };
   /** The text with every `:::` block written as plain Markdown (a callout as a labelled quote, tabs as headings), for feeds, print and cross-posts. */
   plainMarkdown(markdown: string): string;
   /** The pages `[[wikilinks]]` resolve to, until set again. */
@@ -187,9 +189,10 @@ type Exports = {
   clean_svg(ptr: number, len: number, capacity: number): void;
   compile_diagram(ptr: number, len: number, capacity: number): void;
   compile_choreography(ptr: number, len: number, capacity: number): void;
+  block_markdown(ptr: number, len: number, capacity: number): void;
 };
 
-type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "plain_markdown" | "clean_svg" | "compile_diagram" | "compile_choreography";
+type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "plain_markdown" | "clean_svg" | "compile_diagram" | "compile_choreography" | "block_markdown";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -245,6 +248,11 @@ export function rendererFromInstance(instance: WebAssembly.Instance): Renderer {
       const reply = call("compile_choreography", JSON.stringify({ svg, spec }));
       if (reply === "") throw new Error("The renderer couldn't read the steps.");
       return JSON.parse(reply) as { ok: ChoreoCompiled } | { error: string[] };
+    },
+    blockMarkdown: (proposal) => {
+      const reply = call("block_markdown", JSON.stringify(proposal));
+      if (reply === "") throw new Error("The renderer couldn't read the block.");
+      return JSON.parse(reply) as { ok: string } | { error: string };
     },
     plainMarkdown: (markdown) => call("plain_markdown", markdown),
     setLinkTargets: (targets) => void call("set_link_targets", JSON.stringify(targets)),

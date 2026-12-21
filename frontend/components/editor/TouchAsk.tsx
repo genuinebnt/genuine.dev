@@ -229,7 +229,7 @@ export function TouchAsk({
           style={{ "--c": option.item.tone ?? "var(--vio)" } as CSSProperties}
           onClick={() => {
             close();
-            void composer.run(makeBlockInstruction(option), target, { keepsWords: true });
+            void composer.run(makeBlockInstruction(option), target, { keepsWords: true, block: option.directive });
           }}
         >
           <b className="ic">{option.item.icon}</b>

@@ -347,6 +347,38 @@ pub unsafe extern "C" fn compile_choreography(pointer: *mut u8, len: usize, capa
     }
 }
 
+/// A block proposed as `{"directive", "args", "body"}` written as directive Markdown (`render::catalogue::block_markdown`). The answer
+/// is `{"ok": "<markdown>"}` or `{"error": "why the registry refuses it"}`, so a model's arguments either become a valid opening line
+/// or come back with the reason.
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn block_markdown(pointer: *mut u8, len: usize, capacity: usize) {
+    #[derive(Deserialize)]
+    struct Request {
+        directive: String,
+        #[serde(default)]
+        args: serde_json::Map<String, serde_json::Value>,
+        #[serde(default)]
+        body: String,
+    }
+    let json = unsafe { take_input(pointer, len, capacity) };
+    match serde_json::from_str::<Request>(&json) {
+        Ok(request) => match render::catalogue::block_markdown(
+            &request.directive,
+            &request.args,
+            &request.body,
+        ) {
+            Ok(markdown) => write_json(&serde_json::json!({ "ok": markdown })),
+            Err(why) => write_json(&serde_json::json!({ "error": why })),
+        },
+        Err(error) => write_json(
+            &serde_json::json!({ "error": format!("the block is not the expected JSON: {error}") }),
+        ),
+    }
+}
+
 /// Markdown with every `:::` block turned into the plain Markdown a feed, a print or a cross-post can show
 /// (`render::fallback`).
 ///

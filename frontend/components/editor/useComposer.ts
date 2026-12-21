@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
 import { adminAiCompose, type AiComposeOut } from "../../lib/admin/client";
+import { proposeBlock } from "../../lib/editor/blockProposal";
 import { describeAttempt, verdictOf, type Verdict } from "../../lib/editor/compose";
 import { keepSentence, meaningDelta, type MeaningDelta } from "../../lib/editor/convert";
 import type { EditorFields } from "../../lib/editor/formState";
@@ -16,10 +17,13 @@ export type ComposeTarget = { mode: "insert" | "replace"; from: number; to: numb
 /** Looks at an answer before it is shown and returns what is wrong with it, in words; none means nothing to say. */
 export type Verify = (answer: string) => string[];
 
-/** What a run asks beyond the instruction: whether the answer must keep the words, and any extra check of it. */
-export type RunOptions = { keepsWords?: boolean; verify?: Verify };
+/**
+ * What a run asks beyond the instruction: whether the answer must keep the words, any extra check of it, and, for "turn this into a
+ * block", the directive, whose arguments the model then fills in as data (W9) instead of writing the opening line.
+ */
+export type RunOptions = { keepsWords?: boolean; verify?: Verify; block?: string };
 
-type Asked = { target: ComposeTarget; instruction: string; selection: string; before: string; after: string; keepsWords: boolean; verify?: Verify };
+type Asked = { target: ComposeTarget; instruction: string; selection: string; before: string; after: string; keepsWords: boolean; verify?: Verify; block?: string };
 
 /** What the card checks about an answer before it can be taken (AGENT-PLAN §65.4 C4). */
 export type Checked = {
@@ -109,12 +113,12 @@ export function useComposer(deps: {
       const doc = editor.state.doc;
       const { before, after } = blocksAround(doc, renderer, target.from, target.to);
       const selection = target.mode === "replace" ? markdownBetween(doc, renderer, ...blockSpan(doc, target)) || doc.textBetween(target.from, target.to, "\n") : "";
-      const asked: Asked = { target, instruction: instruction.trim(), selection, before, after, keepsWords: options.keepsWords ?? false, verify: options.verify };
+      const asked: Asked = { target, instruction: instruction.trim(), selection, before, after, keepsWords: options.keepsWords ?? false, verify: options.verify, block: options.block };
       const ticket = ++latest.current;
       setState({ phase: "working", asked });
       const current = fields();
       try {
-        const result = await adminAiCompose({
+        const request = {
           instruction: asked.instruction,
           selection,
           before,
@@ -127,7 +131,14 @@ export function useComposer(deps: {
             kind: current.kind,
             series: current.seriesName,
           },
-        });
+        };
+        // Arguments as data first; when the renderer never accepts them, the free-form route (with its own linter loop) still answers.
+        const structured = options.block
+          ? await proposeBlock(async (task, text) => (await adminAiCompose({ ...request, instruction: task, selection: text, text_only: true })).markdown.trim(), renderer, options.block, asked.instruction, selection || doc.textBetween(target.from, target.to, "\n"))
+          : null;
+        const result: AiComposeOut = structured?.ok
+          ? { markdown: structured.markdown, diagnostics: [], attempts: structured.tries, directives: [options.block ?? ""] }
+          : await adminAiCompose(request);
         if (ticket !== latest.current) return;
         setState({
           phase: "ready",
@@ -157,7 +168,7 @@ export function useComposer(deps: {
     (extra?: string) => {
       if (state.phase === "idle") return;
       const { asked } = state;
-      void run(extra?.trim() ? `${asked.instruction}. Also: ${extra.trim()}` : asked.instruction, asked.target, { keepsWords: asked.keepsWords, verify: asked.verify });
+      void run(extra?.trim() ? `${asked.instruction}. Also: ${extra.trim()}` : asked.instruction, asked.target, { keepsWords: asked.keepsWords, verify: asked.verify, block: asked.block });
     },
     [state, run],
   );

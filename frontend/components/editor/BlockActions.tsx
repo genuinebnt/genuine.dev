@@ -144,7 +144,7 @@ function MakeBlockMenu({ session, range, close, label }: { session: EditorSessio
             className="mi"
             onClick={() => {
               close();
-              void session.composer.run(makeBlockInstruction(option), target, { keepsWords: true });
+              void session.composer.run(makeBlockInstruction(option), target, { keepsWords: true, block: option.directive });
             }}
           >
             <i style={{ "--c": option.item.tone ?? "var(--vio)" } as CSSProperties}>{option.item.icon}</i>
