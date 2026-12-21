@@ -41,6 +41,7 @@
 }
 // A topic's description: a field that grows by hand.
 .set-area, .set-f .k-inp.set-area { height: auto; min-block-size: 0; padding: 9px 12px; line-height: 1.5; resize: vertical; }
+.set-inline { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 // A topic's theme-slot choices and its optional custom colour.
 .set-tones {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px;

@@ -4,11 +4,19 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
-## 2026-12-21 — Reader lane, board 33 part 2: reading fonts in Aa (M345; ADR-164)
+## 2026-12-21 — Reader lane, board 33 part 2: reading fonts in Aa (M345; ADR-165)
 - Aa > Font is four cards (Sans, Serif, Mono, Clear) as the board draws them, with Letters and Words as two small 0 / + / ++ switches under them. Clear is Atkinson Hyperlegible (already self-hosted for Comfort > readable font); Serif is now Source Serif 4 instead of Georgia (self-hosted woff2, `public/fonts`, OFL licence beside it).
 - Letter spacing steps are 0, 0.02em, 0.05em; word spacing 0, 0.08em, 0.16em (under WCAG 1.4.12's 0.12em and 0.16em). They apply to prose (`.px`) and the editor's writing surface; code keeps its own spacing. The choice joins the reading presets; a preset saved before this gets the defaults for the two new settings, so it still matches.
 - Nothing loads for readers who do not pick a face: the `@font-face` rules cost nothing until text uses them, `font-display: swap` never holds the text back, and the Aa cards are drawn in stand-in faces (Georgia, Verdana as the board does), so opening Aa fetches nothing either. Mono stays the site's mono (JetBrains Mono), so no new file.
 - Tile spec M345 (`frontend/parity/refresh/specs.mjs`) with a wide tolerance: the board's stage lets a long caption widen a card, the app's panel column wraps it.
+
+## 2026-12-21 — Fix: the due-date route is classified for the assistant
+- `PUT /admin/docs/{slug}/due` (added with the Calendar's due dates) is now listed in `admin_ops::PLANNED` as a T1 write, like the social card, so `every_admin_operation_is_a_read_planned_or_excluded_exactly_once` passes again.
+
+## 2026-12-21 — Refresh lane F, part 16: Site notice (board 27, M214; ADR-164)
+- Board 27 gains the M214 tile; Settings → Site notice builds it: a slim bar under the header of every public page with a message (200 characters), a tone (info or warning) and an end date after which it leaves by itself. A reader can close it and it returns only when the wording changes. `GET /api/site-notice` (public, only what is showing), `GET/PUT /api/admin/site-notice`, tracked in Settings history, Reset panel.
+- "Read-only while a deploy runs": with the switch on and the deploy agent reporting a running deploy, admin changes answer 503 with a plain message; readers, the deploy routes and the notice switch stay open, and an unreachable agent holds nothing.
+- Settings history now names writing defaults, search, media and the notice.
 
 ## 2026-12-21 — Home and Articles go back to their original layouts (owner), with Insights on Articles
 - Home: the third column at 1512 (`HomeRail`) is deleted. The featured row is two columns at every width, and Continue reading, Most read and Series show as the full-width sections they are on a narrower screen. Board 18 carries a note.
@@ -39,6 +47,12 @@ code changes both go here so the history is complete.
 - Topic chips and a mix bar fade other topics (M324); a year strip by the title and a Year view of twelve mini months (M323).
 - The grid is a roving-focus grid: arrows, PgUp/PgDn, `.` today, M W Y L views, I new idea; the keys are in the site's `?` sheet (M332). Every move or schedule offers Undo (M328, first part).
 - The Calendar is full width, as the owner asked, in `folio.css` and the app. Fixed: the ideas lane was drawn on top of the day card (both absolutely positioned), so the day card was never visible.
+## 2026-12-21 — Select anything, part 2: Suggest (three versions) and Ask about this (lane A, AGENT-PLAN §64 S2, S3)
+- Tooltip: **Suggest** shows three versions of the selection side by side (A, B, C with their length change) from one model call; Use writes the chosen one as one undo step, Mix… builds a text from sentences of any version, Tweak asks again for all three. A version with a broken `:::` block is dropped; the card says so when fewer than two are left.
+- Tooltip: **Ask about this** takes a question about the selection to the docked assistant without changing anything: the quote shows in the panel with a "¶ 4 · 1 sentence" chip, goes with every question until dropped, and under the answer "Suggest a fix as a diff" (W1 block diffs for the text, found again by its words even if it moved) and "Find a source" appear.
+- The composer's accept logic moved to `applyAnswer` so Suggest and the composer write the same way.
+- `lib/editor/suggest.ts` (parse, mix), `lib/agent/attached.ts` (the attached selection), `locateQuote` in `rewriteTargets.ts`.
+
 ## 2026-12-21 — Select anything, part 1: every tooltip edit is a block diff, ⌘I opens the bar (lane A, AGENT-PLAN §64 S1, S9)
 - The tooltip's Ask (free-form change) now shows a word-level diff per block with Accept, Reject and Tweak instead of the composer card, like Rewrite, Shorten, Expand and Fix tone; every one of them can be tweaked. An answer that is a list or a block (not text for the paragraph) falls back to the composer card; before, only its first paragraph was kept, so Accept dropped words.
 - A suggestion whose answer carries a broken `:::` block (the renderer's linter) is no longer shown.

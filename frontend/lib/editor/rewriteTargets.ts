@@ -30,3 +30,21 @@ export function rewriteTargets(doc: ProseNode, from: number, to: number): Rewrit
   });
   return { targets: targets.slice(0, MAX_REWRITE_BLOCKS), tooMany: targets.length > MAX_REWRITE_BLOCKS };
 }
+
+/**
+ * Where `quote` is now. The range it was taken from is used while it still reads the same; otherwise the one text block that
+ * holds it (in one piece) is searched for, and a quote that is gone or found twice is not located, so a fix is never aimed at
+ * the wrong words.
+ */
+export function locateQuote(doc: ProseNode, quote: string, at: RewriteTarget): RewriteTarget | null {
+  if (at.to <= doc.content.size && doc.textBetween(at.from, at.to, "\n") === quote) return at;
+  if (!quote || quote.includes("\n")) return null;
+  const found: RewriteTarget[] = [];
+  doc.descendants((node, pos) => {
+    if (!node.isTextblock) return true;
+    const offset = node.textContent.indexOf(quote);
+    if (offset >= 0 && node.textContent.indexOf(quote, offset + 1) < 0) found.push({ from: pos + 1 + offset, to: pos + 1 + offset + quote.length });
+    return false;
+  });
+  return found.length === 1 ? found[0] : null;
+}
