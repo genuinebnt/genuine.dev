@@ -3,10 +3,12 @@
 #![allow(clippy::expect_used)]
 
 use agent_core::{CallId, RunId, ToolErrorClass};
+use agent_ports::BoxFuture;
 use agent_ports::{Tool, ToolContext};
-use agent_runtime::shelf::{LoadSkill, SkillShelf};
+use agent_runtime::shelf::{LoadSkill, SkillLog, SkillShelf};
 use agent_spec::skill::Skill;
 use serde_json::json;
+use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 
 fn skill(name: &str, description: &str) -> Skill {
@@ -78,4 +80,70 @@ async fn an_unknown_skill_is_refused_with_the_names_that_exist() {
 
     assert_eq!(error.class, ToolErrorClass::InvalidInput);
     assert!(error.message.contains("voice"));
+}
+
+#[derive(Default)]
+struct Noted(Mutex<Vec<(RunId, String, String)>>);
+
+impl SkillLog for Noted {
+    fn saw<'a>(
+        &'a self,
+        run: RunId,
+        name: &'a str,
+        version: &'a str,
+    ) -> BoxFuture<'a, Result<(), String>> {
+        Box::pin(async move {
+            self.0.lock().map_err(|_| "poisoned".to_owned())?.push((
+                run,
+                name.to_owned(),
+                version.to_owned(),
+            ));
+            Ok(())
+        })
+    }
+}
+
+struct Broken;
+
+impl SkillLog for Broken {
+    fn saw<'a>(&'a self, _: RunId, _: &'a str, _: &'a str) -> BoxFuture<'a, Result<(), String>> {
+        Box::pin(async { Err("the database is away".to_owned()) })
+    }
+}
+
+#[tokio::test]
+async fn a_load_is_noted_against_the_run_with_the_version_it_returned() {
+    let shelf = SkillShelf::default();
+    let voice = skill("voice", "How the interface talks");
+    shelf.stock(vec![voice.clone()]);
+    let noted = Arc::new(Noted::default());
+    let loader = LoadSkill::new(shelf)
+        .expect("loader")
+        .noting_in(noted.clone());
+
+    loader
+        .call(context(), json!({ "name": "voice" }))
+        .await
+        .expect("loaded");
+
+    let seen = noted.0.lock().expect("log").clone();
+    assert_eq!(
+        seen,
+        [(RunId(Uuid::from_u128(1)), "voice".to_owned(), voice.version)]
+    );
+}
+
+#[tokio::test]
+async fn a_load_that_cannot_be_noted_gives_the_model_nothing() {
+    let shelf = SkillShelf::default();
+    shelf.stock(vec![skill("voice", "How the interface talks")]);
+    let loader = LoadSkill::new(shelf)
+        .expect("loader")
+        .noting_in(Arc::new(Broken));
+
+    let Err(error) = loader.call(context(), json!({ "name": "voice" })).await else {
+        panic!("a load the record cannot show must fail");
+    };
+
+    assert_eq!(error.class, ToolErrorClass::Unavailable);
 }

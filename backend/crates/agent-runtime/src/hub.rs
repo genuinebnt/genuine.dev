@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use agent_core::{CONTRACT_VERSION, CallId, Config, Effect, Frame, Message, RunId, Site, ToolCall};
 use agent_ports::{Admission, ChunkSink, Clock, Inbound, Inbox, ModelPort, RunStore};
-use tokio::sync::{Notify, mpsc};
+use tokio::sync::{Notify, Semaphore, mpsc};
 
 use crate::capacity::{Capacity, Class, DecisionKind, DecisionLog, Recent, Refusal};
 use crate::{DriverError, Runtime};
@@ -218,6 +218,30 @@ pub struct Hub {
     memory: Arc<AtomicUsize>,
     /// How long each class waited from launch to its first model request, newest samples only.
     start_delays: Arc<[Recent; 4]>,
+    /// Where a refused launch may wait for room, when the host set one up.
+    room: Option<Arc<WaitingRoom>>,
+}
+
+/// Where a launch that was refused for lack of room may wait, so a short burst of visitors queues instead of being turned away.
+struct WaitingRoom {
+    /// The most launches that may be waiting at once, the one at the front included.
+    depth: usize,
+    /// The longest a launch waits for room before it is refused after all, counted from when it joined the line.
+    patience: Duration,
+    /// How often the front of the line looks again.
+    poll: Duration,
+    /// One permit: whoever holds it is at the front, and the semaphore hands it on in the order launches arrived.
+    front: Semaphore,
+    waiting: AtomicUsize,
+}
+
+/// Leaves the line when dropped, however the wait ended.
+struct Place<'a>(&'a AtomicUsize);
+
+impl Drop for Place<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
 }
 
 /// What a hub is carrying now, for the Capacity page.
@@ -266,6 +290,58 @@ impl Hub {
             decisions,
             memory: Arc::default(),
             start_delays: Arc::new(std::array::from_fn(|_| Recent::new())),
+            room: None,
+        }
+    }
+
+    /// The same hub, with a line where a launch refused for lack of room waits its turn: at most `depth` launches wait, each
+    /// for up to `patience`, and the one at the front looks again every `poll`. Without it a refused launch is refused at
+    /// once. Waiting is first come, first served, and only for [`LaunchError::Refused`].
+    #[must_use]
+    pub fn with_waiting_room(mut self, depth: usize, patience: Duration, poll: Duration) -> Self {
+        self.room = Some(Arc::new(WaitingRoom {
+            depth,
+            patience,
+            poll,
+            front: Semaphore::new(1),
+            waiting: AtomicUsize::new(0),
+        }));
+        self
+    }
+
+    /// Runs `attempt` (a call to [`Hub::launch`] or [`Hub::resume`]) and, when it is refused for lack of room and the hub has
+    /// a waiting room, tries again at the front of the line until it is admitted or the patience runs out. The last refusal
+    /// is returned when the line is full, the patience is spent or the hub is draining.
+    pub async fn when_room<T>(
+        &self,
+        mut attempt: impl FnMut() -> Result<T, LaunchError>,
+    ) -> Result<T, LaunchError> {
+        let refused = match attempt() {
+            Err(error @ LaunchError::Refused { .. }) => error,
+            other => return other,
+        };
+        let Some(room) = &self.room else {
+            return Err(refused);
+        };
+        if room.waiting.fetch_add(1, Ordering::SeqCst) >= room.depth {
+            room.waiting.fetch_sub(1, Ordering::SeqCst);
+            return Err(refused);
+        }
+        let _place = Place(&room.waiting);
+        let deadline = tokio::time::Instant::now() + room.patience;
+        let Ok(Ok(_front)) = tokio::time::timeout_at(deadline, room.front.acquire()).await else {
+            return Err(refused);
+        };
+        let mut last = refused;
+        loop {
+            if tokio::time::Instant::now() >= deadline {
+                return Err(last);
+            }
+            tokio::time::sleep(room.poll.min(deadline - tokio::time::Instant::now())).await;
+            match attempt() {
+                Err(error @ LaunchError::Refused { .. }) => last = error,
+                other => return other,
+            }
         }
     }
 

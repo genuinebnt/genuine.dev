@@ -1,6 +1,7 @@
 //! Shared router state: DB pool plus cross-cutting services.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::extract::FromRef;
 use sqlx::PgPool;
@@ -65,6 +66,12 @@ pub struct AppState {
 const OWNER_LIVE_RUNS: usize = 4;
 /// How many guest runs may be live at once, across all visitors.
 const GUEST_LIVE_RUNS: usize = 6;
+/// How many visitors may wait for a guest slot at once; the next one is told to try again.
+const GUEST_QUEUE_DEPTH: usize = 8;
+/// How long a visitor waits for a slot before the helper says it is busy. Short, because they are watching a spinner.
+const GUEST_QUEUE_PATIENCE: Duration = Duration::from_secs(15);
+/// How often the visitor at the front of the line looks for a free slot.
+const GUEST_QUEUE_POLL: Duration = Duration::from_millis(250);
 /// What the owner's runs' frames may weigh together (plan §37.4: 96 MB for runs in an API held to 256 MB, split by audience).
 const OWNER_RUN_MEMORY_BYTES: usize = 64 * 1024 * 1024;
 /// What the guests' runs' frames may weigh together.
@@ -119,13 +126,20 @@ impl AppState {
             deploy_agent: DeployAgentClient::from_env(),
             deploy_dispatch: GithubDeployTrigger::from_env(),
             agent_hub: AgentHub::with_capacity(owner_capacity(), decisions.clone()),
-            guest_hub: GuestHub(AgentHub::with_capacity(
-                Capacity {
-                    memory_bytes: GUEST_RUN_MEMORY_BYTES,
-                    ..Capacity::flat(GUEST_LIVE_RUNS)
-                },
-                decisions,
-            )),
+            guest_hub: GuestHub(
+                AgentHub::with_capacity(
+                    Capacity {
+                        memory_bytes: GUEST_RUN_MEMORY_BYTES,
+                        ..Capacity::flat(GUEST_LIVE_RUNS)
+                    },
+                    decisions,
+                )
+                .with_waiting_room(
+                    GUEST_QUEUE_DEPTH,
+                    GUEST_QUEUE_PATIENCE,
+                    GUEST_QUEUE_POLL,
+                ),
+            ),
             agent_domains,
             stall_monitor: StallMonitor::spawn(),
         }

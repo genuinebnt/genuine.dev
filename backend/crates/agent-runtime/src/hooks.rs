@@ -7,7 +7,7 @@
 
 use std::sync::Arc;
 
-use agent_core::{Message, Part, ToolCall};
+use agent_core::{Message, Part, Run, RunId, RunState, ToolCall};
 use agent_ports::ToolOutput;
 use serde_json::Value;
 
@@ -81,6 +81,16 @@ pub trait Hook: Send + Sync {
     fn after_tool(&self, _call: &ToolCall, _result: &Value) -> Delivery {
         Delivery::Deliver
     }
+
+    /// After a tool made a proposal (its result named the text range it targeted), before the call is recorded as having
+    /// made one. A block turns the call into a failure, so the log holds no proposal and the model is told why; the tool has
+    /// already stored what it proposed, so the host that blocks here must also be able to discard it.
+    fn on_proposal(&self, _call: &ToolCall, _range: u64) -> Gate {
+        Gate::Allow
+    }
+
+    /// Once, when the run has ended. It can only observe: the run is over.
+    fn on_stop(&self, _run: &Run) {}
 }
 
 /// The registered hooks, in the order they run.
@@ -166,6 +176,30 @@ impl Hooks {
         Gate::Block(reasons.join("; "))
     }
 
+    /// Asks every hook whether a proposal may stand, on the same terms as [`Hooks::before_tool`].
+    pub fn on_proposal(&self, call: &ToolCall, range: u64) -> Gate {
+        let mut reasons: Vec<String> = self
+            .hooks
+            .iter()
+            .filter_map(|hook| match hook.on_proposal(call, range) {
+                Gate::Allow => None,
+                Gate::Block(reason) => Some(format!("{}: {reason}", hook.name())),
+            })
+            .collect();
+        if reasons.is_empty() {
+            return Gate::Allow;
+        }
+        reasons.sort();
+        Gate::Block(reasons.join("; "))
+    }
+
+    /// Tells every hook the run has ended.
+    pub fn on_stop(&self, run: &Run) {
+        for hook in &self.hooks {
+            hook.on_stop(run);
+        }
+    }
+
     /// Asks every hook about a result. A withhold beats a revision and a revision beats delivery; revisions apply in
     /// registration order, each to what the one before left, and a withhold ends it.
     pub fn after_tool(&self, call: &ToolCall, output: ToolOutput) -> Result<ToolOutput, String> {
@@ -187,6 +221,144 @@ impl Hooks {
             withheld.sort();
             Err(withheld.join("; "))
         }
+    }
+}
+
+/// One thing the audit hook saw. It names what happened and to what, never the arguments or the result: those can hold
+/// secrets and what visitors wrote.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AuditEntry {
+    /// A tool was about to run.
+    ToolStarted {
+        /// The tool.
+        tool: String,
+        /// The call.
+        call: String,
+    },
+    /// A tool returned a result.
+    ToolFinished {
+        /// The tool.
+        tool: String,
+        /// The call.
+        call: String,
+        /// How big the result was, in bytes of JSON.
+        result_bytes: usize,
+    },
+    /// A tool made a proposal.
+    ProposalMade {
+        /// The tool.
+        tool: String,
+        /// The call.
+        call: String,
+        /// The key of the text range it targeted.
+        range: u64,
+    },
+    /// The run ended.
+    RunStopped {
+        /// The run.
+        run: RunId,
+        /// Where it ended, as the state's name.
+        state: String,
+        /// Model steps taken.
+        steps: u32,
+    },
+}
+
+/// Where audit entries go.
+pub trait AuditSink: Send + Sync {
+    /// Records one entry.
+    fn record(&self, entry: AuditEntry);
+}
+
+/// An audit sink that writes each entry to the server log under the target `audit`, so it can be filtered and shipped on its own.
+pub struct TracingAudit;
+
+impl AuditSink for TracingAudit {
+    fn record(&self, entry: AuditEntry) {
+        match entry {
+            AuditEntry::ToolStarted { tool, call } => {
+                tracing::info!(target: "audit", %tool, %call, "tool started");
+            }
+            AuditEntry::ToolFinished {
+                tool,
+                call,
+                result_bytes,
+            } => tracing::info!(target: "audit", %tool, %call, result_bytes, "tool finished"),
+            AuditEntry::ProposalMade { tool, call, range } => {
+                tracing::info!(target: "audit", %tool, %call, range, "proposal made");
+            }
+            AuditEntry::RunStopped { run, state, steps } => {
+                tracing::info!(target: "audit", %run, %state, steps, "run stopped");
+            }
+        }
+    }
+}
+
+/// Writes an entry for every tool call, proposal and run end to a sink, and changes nothing.
+pub struct Audit {
+    sink: Arc<dyn AuditSink>,
+}
+
+impl Audit {
+    /// An audit hook that records to `sink`.
+    pub fn new(sink: Arc<dyn AuditSink>) -> Self {
+        Self { sink }
+    }
+}
+
+/// The name of a run state without what it carries, so the log can be counted by it.
+fn state_name(state: &RunState) -> String {
+    match state {
+        RunState::Failed(_) => "failed".to_owned(),
+        other => serde_json::to_value(other)
+            .ok()
+            .and_then(|value| {
+                value
+                    .get("state")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned)
+            })
+            .unwrap_or_else(|| "unknown".to_owned()),
+    }
+}
+
+impl Hook for Audit {
+    fn name(&self) -> &str {
+        "audit"
+    }
+
+    fn before_tool(&self, call: &ToolCall) -> Gate {
+        self.sink.record(AuditEntry::ToolStarted {
+            tool: call.tool.to_string(),
+            call: call.id.as_str().to_owned(),
+        });
+        Gate::Allow
+    }
+
+    fn after_tool(&self, call: &ToolCall, result: &Value) -> Delivery {
+        self.sink.record(AuditEntry::ToolFinished {
+            tool: call.tool.to_string(),
+            call: call.id.as_str().to_owned(),
+            result_bytes: serde_json::to_vec(result).map_or(0, |bytes| bytes.len()),
+        });
+        Delivery::Deliver
+    }
+
+    fn on_proposal(&self, call: &ToolCall, range: u64) -> Gate {
+        self.sink.record(AuditEntry::ProposalMade {
+            tool: call.tool.to_string(),
+            call: call.id.as_str().to_owned(),
+            range,
+        });
+        Gate::Allow
+    }
+
+    fn on_stop(&self, run: &Run) {
+        self.sink.record(AuditEntry::RunStopped {
+            run: run.id,
+            state: state_name(&run.state),
+            steps: run.steps,
+        });
     }
 }
 

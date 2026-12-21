@@ -12,7 +12,7 @@ use agent_ports::{
 use agent_runtime::activity::OwnerActivity;
 use agent_runtime::capacity::Class;
 use agent_runtime::card_scrub::CardScrubber;
-use agent_runtime::hooks::{Hooks, Scrubber};
+use agent_runtime::hooks::{Audit, Hooks, Scrubber, TracingAudit};
 use agent_runtime::limit::Limited;
 use agent_runtime::router::Chain;
 use agent_runtime::{Runtime, Tools};
@@ -254,7 +254,9 @@ pub async fn assemble(
                     ),
                 )))
                 // A card number in a note, a comment or the owner's own message has no business reaching a provider.
-                .with(Arc::new(CardScrubber)),
+                .with(Arc::new(CardScrubber))
+                // Last, so it records what was delivered: names and sizes only, under the log target `audit`.
+                .with(Arc::new(Audit::new(Arc::new(TracingAudit)))),
         );
     roster
         .packs

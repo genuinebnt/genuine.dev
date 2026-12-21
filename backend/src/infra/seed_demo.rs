@@ -44,7 +44,7 @@ const CODE_PROJECT_POSTS: [CodeProjectPost; 3] = [
         title: "A ring buffer in Rust, file by file",
         summary: "A queue that forgets its oldest entry, as a three-file project you can step through and run.",
         markdown: include_str!("seed_posts/ring_buffer.md"),
-        topic: "rust",
+        topic: "systems",
         tags: &["rust", "data-structures"],
         glyph: "[1][2][3][4]\npush → drop 1",
         days_ago: 3,
@@ -845,7 +845,7 @@ async fn insert_til(
         },
         cover_image: None,
         series: None,
-        metadata: json!({ "topic": "rust", "tags": ["rust"] }),
+        metadata: json!({ "topic": "systems", "tags": ["rust"] }),
         updated_at: OffsetDateTime::now_utc(),
     })
     .await?;

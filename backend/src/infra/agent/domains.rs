@@ -39,6 +39,7 @@ use super::lookup_pack::{self, Lookups};
 use super::panel_pack::{self, DEFAULT_SWARM_SIZE};
 use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
 use super::router_port::{LateRouter, RouterPort};
+use super::skill_log::PgSkillLog;
 use super::{
     calendar_pack, docs_pack, drafts_pack, editor_pack, glossary_pack, grammar_pack, ideas_pack,
     lifecycle_pack, media_pack, metadata_pack, moderation_pack, notes_pack, notifications_pack,
@@ -59,6 +60,26 @@ fn built_in_files() -> InMemoryFiles {
         (
             "editor-review.md".to_owned(),
             include_str!("domains/skills/editor-review.md").to_owned(),
+        ),
+        (
+            "article-blocks.md".to_owned(),
+            include_str!("domains/skills/article-blocks.md").to_owned(),
+        ),
+        (
+            "svg-for-articles.md".to_owned(),
+            include_str!("domains/skills/svg-for-articles.md").to_owned(),
+        ),
+        (
+            "cover-animations.md".to_owned(),
+            include_str!("domains/skills/cover-animations.md").to_owned(),
+        ),
+        (
+            "design-critic.md".to_owned(),
+            include_str!("domains/skills/design-critic.md").to_owned(),
+        ),
+        (
+            "genuine-design-language.md".to_owned(),
+            include_str!("domains/skills/genuine-design-language.md").to_owned(),
         ),
     ]))
 }
@@ -934,11 +955,11 @@ fn host_bindings(
     let artifacts = vec![Arc::new(
         ReadArtifact::new(artifact_store(pool)).map_err(|error| config_error("tools", error))?,
     ) as Arc<dyn Tool>];
-    let skills =
-        vec![
-            Arc::new(LoadSkill::new(shelf.clone()).map_err(|error| config_error("tools", error))?)
-                as Arc<dyn Tool>,
-        ];
+    let skills = vec![Arc::new(
+        LoadSkill::new(shelf.clone())
+            .map_err(|error| config_error("tools", error))?
+            .noting_in(Arc::new(PgSkillLog::new(pool.clone()))),
+    ) as Arc<dyn Tool>];
     host.host_tools = [
         coded(artifacts, Tier::T0, &["admin", "guest"]),
         coded(skills, Tier::T0, &["admin"]),
@@ -1207,7 +1228,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 78);
+        assert_eq!(registered(&admin).len(), 79);
         assert_eq!(
             registered(&guest),
             ["artifacts.read", "site.list_recent", "site.search"]
