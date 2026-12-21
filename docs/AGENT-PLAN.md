@@ -2169,6 +2169,7 @@ Every item is versioned by content hash, a run records the versions it used, and
 - [ ] P3 Skills and prompts: custom versions in the database, diff, Test, lint, rollback; "Make this a skill" from a chat; instruction-only enforcement test
 - [ ] P4 Toolsets: schema, validator, dry run with recorded responses, permission summary, turn on; test that a toolset cannot use a tool its agent may not use
 - [ ] P4 Agent specs UI: form and TOML, spec checks, eval status; test that a draft cannot raise its own ceiling
+  - Board A11 reviewed 2026-12-21, not built: the specs editor needs specs stored as versioned rows first (today they live in the built-in contracts, `agent-spec` has TOML parse and `agent-pack::compile` refuses a spec above the host's caps, but nothing stores a draft). The workflow canvas, runs calendar, versions and auto-disable parts of A11 were built by the workflow lane (§45), and the Tools coverage and left-out list is Settings → Packs and agents → "What the assistant can reach" (board 46).
 - [ ] P4 Autonomy settings ("turn on and tell me" for low-risk drafts, Undo 30 days); import and export
 - [ ] P5 Web and servers: search provider and budget, allow and deny list, mounting proposals with pinned tool lists
 - [ ] P5 Start a run from Agents; fork, save as workflow, mark as eval case
