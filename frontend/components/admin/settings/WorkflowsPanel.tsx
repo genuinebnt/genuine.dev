@@ -39,6 +39,7 @@ import SettingField from "./SettingField";
 import WorkflowSwitchesPanel from "./WorkflowSwitches";
 import WorkflowTrigger from "./WorkflowTrigger";
 import WorkflowVersions from "./WorkflowVersions";
+import WorkflowCanvas from "./WorkflowCanvas";
 import { StepList } from "./WorkflowSteps";
 
 /** Settings → Workflows (docs/redesign Agent board, "Workflows · scheduling"): saved routines and when they run. */
@@ -415,6 +416,7 @@ function WorkflowEditor({
   const [dry, setDry] = useState<DryRun | null>(null);
   const [dryError, setDryError] = useState<string | null>(null);
   const [rehearsing, setRehearsing] = useState(false);
+  const [view, setView] = useState<"list" | "canvas">("list");
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -522,19 +524,37 @@ function WorkflowEditor({
 
       <h5 className="ly-pnh wf-steps-h">
         <span>Steps</span>
+        <Segmented
+          value={view}
+          label="Show the steps as"
+          options={[
+            { value: "list", label: "List" },
+            { value: "canvas", label: "Canvas" },
+          ]}
+          onChange={setView}
+        />
       </h5>
       <p className="wf-why">
         Write <code>{"{{previous}}"}</code> for what the step before said, <code>{"{{event}}"}</code> for what started it, and <code>{"{{trigger}}"}</code>, <code>{"{{when}}"}</code> or <code>{"{{workflow}}"}</code>. Nothing here can publish, send or delete: Prepare only gets a dialog ready.
       </p>
-      <StepList
-        steps={draft.steps}
-        onChange={(steps) => set({ steps })}
-        ctx={{ checks: list.checks, agents: list.agents, hasEvent: hasEvent(trigger), root: draft.steps }}
-        place="top"
-        earlier={{ facts: [], lists: [] }}
-        limit={8}
-        label="Steps"
-      />
+      {view === "canvas" ? (
+        <WorkflowCanvas
+          steps={draft.steps}
+          onChange={(steps) => set({ steps })}
+          ctx={{ checks: list.checks, agents: list.agents, hasEvent: hasEvent(trigger), root: draft.steps }}
+          when={triggerWords(trigger)}
+        />
+      ) : (
+        <StepList
+          steps={draft.steps}
+          onChange={(steps) => set({ steps })}
+          ctx={{ checks: list.checks, agents: list.agents, hasEvent: hasEvent(trigger), root: draft.steps }}
+          place="top"
+          earlier={{ facts: [], lists: [] }}
+          limit={8}
+          label="Steps"
+        />
+      )}
 
       <SettingField id="wf-cap-run" label="Most one run may spend" labelFor="wf-cap-run-input" help="In dollars. Empty means only your monthly cap in Settings → AI applies.">
         <input

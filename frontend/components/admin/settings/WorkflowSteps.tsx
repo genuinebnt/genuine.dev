@@ -120,8 +120,8 @@ export function StepList({
   );
 }
 
-/** The fields of one step, whatever its kind. */
-function StepFields({
+/** The fields of one step, whatever its kind; the list editor and the canvas's inspector both show them. */
+export function StepFields({
   step,
   onChange,
   ctx,
