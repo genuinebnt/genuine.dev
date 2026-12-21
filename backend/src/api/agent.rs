@@ -57,6 +57,7 @@ const EDITED: &str = "/admin/agent/edited";
 const JOURNAL_UNDO: &str = "/admin/agent/journal/{id}/undo";
 const INBOX: &str = "/admin/agent/inbox";
 const JOBS: &str = "/admin/agent/jobs";
+const PACKS: &str = "/admin/agent/packs";
 
 /// The assistant's routes.
 pub fn routes() -> Router<AppState> {
@@ -77,6 +78,7 @@ pub fn routes() -> Router<AppState> {
         .route(JOURNAL_UNDO, post(undo_change))
         .route(INBOX, get(inbox))
         .route(JOBS, get(jobs))
+        .route(PACKS, get(packs))
 }
 
 #[derive(Deserialize)]
@@ -775,6 +777,14 @@ pub async fn tool_result(
         })
     };
     delivered(hub.deliver(RunId(run), Inbound::ClientToolResult { call, result }))
+}
+
+/// What the assistant is made of: the contracts, their agents and connectors, and any contract that was refused.
+pub async fn packs(
+    _user: AuthUser,
+    State(state): State<AppState>,
+) -> Json<crate::infra::agent::catalogue::Catalogue> {
+    Json(state.agent_domains.catalogue())
 }
 
 #[cfg(test)]

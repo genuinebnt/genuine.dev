@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Packs and agents screen (agent runtime, board 22)
+- **Settings → Packs and agents** (`/admin/settings/packs`, `PacksPanel`, `lib/admin/packs.ts`), read only: every accepted contract as a card (tools with tier and effect, what it needs, memory scopes, the limits it sets), the outside servers with how each stands (ready, not used yet, can't be used, schema changed with the tools that stay off), the agents table (for you or visitors, packs, ceiling, steps), and any extra contract that was refused with why.
+- `GET /api/admin/agent/packs` returns it (`infra/agent/catalogue.rs`, `AgentDomains::catalogue`); connector addresses are cut to scheme and host because the rest can carry a key. `agent_connect::Connectors::conditions` reports the state of each connector without waiting on a connection.
+- Not built: the per-pack on/off switches on the board. Agents list packs across contracts, so switching one off would break the agents that name it; it needs its own design (what an agent does when a pack is off) before it is built.
+
 ## 2026-12-21 — Select anything, part 5: the tooltip in the Markdown view (AGENT-PLAN §64.1 S8)
 - Selecting text in the Markdown view shows the same bar (Ask, Rewrite, Shorten, Expand, Fix tone, Suggest) above the lines. The selection is mapped through the codec: exact words inside one paragraph or heading, whole blocks for anything that would cut a fence, a `:::` directive or a list in half; no bar when the codec rewrites a block so it cannot be found in the text.
 - The answer is a word-diff card under the lines (Suggest shows A, B and C), passes the directive linter first, and nothing is written until Accept. Accept inserts into the textarea through the browser, so ⌘Z undoes the whole answer; a range edited since the question marks the card stale.

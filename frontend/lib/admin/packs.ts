@@ -1,0 +1,117 @@
+import { authed } from "./client";
+
+/** Wire shapes of `GET /api/admin/agent/packs` (backend `infra/agent/catalogue.rs`). */
+export type Tier = "T0" | "T1" | "T2" | "T3";
+export type Effect = "read" | "propose" | "external";
+
+export interface PackTool {
+  name: string;
+  title: string | null;
+  tier: Tier;
+  effect: Effect;
+  audiences: string[];
+  requires_owner: boolean;
+}
+
+export interface Quota {
+  runs_per_day?: number | null;
+  tokens_per_day?: number | null;
+  cost_micros_per_day?: number | null;
+  tool_calls_per_minute?: number | null;
+}
+
+export interface Pack {
+  name: string;
+  version: number;
+  description: string;
+  built_in: boolean;
+  needs: string[];
+  tools: PackTool[];
+  memory_scopes: string[];
+  quota: Record<string, Quota>;
+}
+
+export interface PackAgent {
+  name: string;
+  domain: string;
+  audience: string;
+  version: number;
+  packs: string[];
+  tier_ceiling: Tier;
+  steps: number | null;
+}
+
+export type ConnectorState = "ready" | "not_tried" | "unavailable" | "changed";
+
+export interface PackConnector {
+  domain: string;
+  name: string;
+  kind: "http" | "mcp";
+  origin: string;
+  audiences: string[];
+  state: ConnectorState;
+  detail: string[];
+  pinned: number;
+}
+
+export interface Catalogue {
+  packs: Pack[];
+  agents: PackAgent[];
+  connectors: PackConnector[];
+  refused: { name: string; why: string }[];
+}
+
+export const adminPacks = async (): Promise<Catalogue> => (await authed("/api/admin/agent/packs")).json();
+
+/** The ranks a pack's tools reach: "T1", or "T0 to T2". */
+export function tierRange(tools: PackTool[]): string {
+  if (tools.length === 0) return "no tools";
+  const ranks = tools.map((tool) => Number(tool.tier.slice(1)));
+  const low = Math.min(...ranks);
+  const high = Math.max(...ranks);
+  return low === high ? `T${low}` : `T${low} to T${high}`;
+}
+
+/** What a pack's tools can do to the world, in one phrase. */
+export function effectWords(tools: PackTool[]): string {
+  if (tools.length === 0) return "";
+  if (tools.every((tool) => tool.effect === "read")) return "read only";
+  if (tools.some((tool) => tool.effect === "external")) return "reaches outside";
+  return "reads and proposes";
+}
+
+export function toolCount(pack: Pack): string {
+  return pack.tools.length === 1 ? "1 tool" : `${pack.tools.length} tools`;
+}
+
+/** The limits a contract sets, one phrase per audience. */
+export function quotaWords(quota: Record<string, Quota>): string[] {
+  const out: string[] = [];
+  for (const [audience, q] of Object.entries(quota)) {
+    const parts: string[] = [];
+    if (q.runs_per_day != null) parts.push(`${q.runs_per_day} runs a day`);
+    if (q.tokens_per_day != null) parts.push(`${q.tokens_per_day.toLocaleString("en-US")} tokens a day`);
+    if (q.cost_micros_per_day != null) parts.push(`$${(q.cost_micros_per_day / 1_000_000).toFixed(2)} a day`);
+    if (q.tool_calls_per_minute != null) parts.push(`${q.tool_calls_per_minute} tool calls a minute`);
+    if (parts.length > 0) out.push(`${audience}: ${parts.join(", ")}`);
+  }
+  return out;
+}
+
+export function connectorWords(connector: PackConnector): string {
+  switch (connector.state) {
+    case "ready":
+      return "ready";
+    case "not_tried":
+      return connector.kind === "mcp" ? "not used yet" : "ready";
+    case "unavailable":
+      return "can't be used";
+    case "changed":
+      return "schema changed";
+  }
+}
+
+/** The agents sorted with the owner's first, then by name. */
+export function agentsFor(agents: PackAgent[]): PackAgent[] {
+  return [...agents].sort((a, b) => (a.audience === b.audience ? a.name.localeCompare(b.name) : a.audience === "admin" ? -1 : 1));
+}

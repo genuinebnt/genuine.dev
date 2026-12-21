@@ -700,7 +700,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Explorer, code-project, references, reader and preset actions; action lint (§31)
 - [ ] Ghost cursor, FLIP moves, dwell queue, Fast setting, B7 agent-sequence case (§32)
 - [ ] B6 and B7 gates; streamed-argument proposal cards (§8)
-- [ ] Domain packs `design`, `directives`, `seo`, `repurpose`, `ui`; Packs and Agents screen (§36)
+- [ ] Domain packs `design`, `directives`, `seo`, `repurpose`, `ui`; Packs and Agents screen (§36) (partial 2026-12-21: read-only screen at Settings → Packs and agents; per-pack switches open)
 - [ ] Slash menu from the registry; owner decisions on `steps`, `diff`, fallback applied (§34.0)
 - [ ] Diagram spec compiler and SVG emitter; choreography compiler; SVG cleaner; fallbacks and audit; smart block upgrades; repurposing outputs; code-project to draft; a11y and motion rules (§34: W8, W10, W12, W13, W14, W15, W16, W19, W21)
 
@@ -1140,7 +1140,7 @@ screen is on the Agent board.
 - [ ] P1 CI job: load every spec, resolve packs and tools, ceiling check, golden traces; startup refuses on a missing capability (2026-12-18: `PackSet::compose` refuses a missing capability or a clash and `compile` enforces the ceiling and caps, both tested; the CI job that loads the host's real specs and the golden traces are open)
 - [ ] P1 `arc-swap` for specs, policy table and kill switches
 - [ ] P2 Pack `memory`; spec `curator` (proposes memories, never writes)
-- [ ] P3 Domain packs `design`, `directives`, `seo`, `repurpose`, `ui`; spec `designer`; the Packs and Agents screen (settings) on the board
+- [ ] P3 Domain packs `design`, `directives`, `seo`, `repurpose`, `ui`; spec `designer`; the Packs and Agents screen (settings) on the board (partial 2026-12-21: read-only screen at Settings → Packs and agents; per-pack switches open)
 - [ ] P4 Specs for `verifier`, `researcher`, `coder` (code packs), per-spec eval gates, spec version recorded on every run, A/B between two versions on the eval set
 - [ ] P5 Pack `web`; `agent-mcp`: **mount** an MCP server as a pack (allowlist, pinned schemas, caps, concurrency limit) and **expose** chosen packs as a server (token model §24)
 - [ ] P5 Owner screen: approve or reject changed MCP schemas; per-pack and per-tool switches
@@ -2814,7 +2814,7 @@ Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract th
 - [ ] Host wiring, still to do: the write verb storing a proposal (§60 T1), the `agent-domain` check in CI (`scripts/check-agent-crates.py` knows the crate)
 - [x] Built-in `site`, `memory` and `admin` packs described by contracts (ADR-118); their code stays behind `host` bindings, since they read the database and the admin table directly
 - [x] Connector clients (ADR-121): the `agent-connect` crate (web API and MCP over streamable HTTP; https only, no redirects, allow_paths, secret in one header, size and time caps, calls at once and a minute, pinned MCP schemas) wired in genuine.dev through `AGENT_ALLOWED_ORIGINS` and `AGENT_SECRET_<NAME>`
-- [ ] Hot reload of a contract with `arc-swap` (§36 rule 6); Packs and Agents screen (board first)
+- [ ] Hot reload of a contract with `arc-swap` (§36 rule 6); Packs and Agents screen (board first) (partial 2026-12-21: read-only screen at Settings → Packs and agents; per-pack switches open)
 - [ ] `wasm` binding for sandboxed functions (§58 rung 9); `trigger` and `workflow` parts of the contract (§45)
 - [ ] CI gate for B17 against a committed baseline
 - [x] Opus review of the schema for gaps, expandability and pluggability (2026-12-19, "Review" above; holes fixed, ADR-114)
