@@ -16,6 +16,7 @@ import {
   type TopicRailEntry,
   type TopicSeries,
 } from "../../lib/topicPage";
+import TopicChip from "../ui/TopicChip";
 import TopicNeighbourhood from "./TopicNeighbourhood";
 
 type ReadState = "read" | "started" | "unread";
@@ -98,9 +99,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
           <span className="lab">Topics</span>
           <div className="k-chips">
             {others.map((entry) => (
-              <Link key={entry.key} className="k-chip sm" href={`/topics/${entry.key}`} style={{ "--c": entry.color } as CSSProperties}>
-                <i className="dot" /> {entry.label} <em>{entry.count}</em>
-              </Link>
+              <TopicChip key={entry.key} label={entry.label} color={entry.color} count={entry.count} href={`/topics/${entry.key}`} />
             ))}
           </div>
         </nav>

@@ -63,9 +63,6 @@
 
 .wri-follow { display: flex; gap: 8px; .k-btn { height: 32px; } }
 
-// The ReaderPlus board's "● updated" badge: after the title in the archive, in a card's footer.
-.wri-table .pt .badge-upd { height: 20px; margin-left: 8px; vertical-align: 2px; }
-
 // Compact density: one line per post, summaries dropped, so a long archive scans quickly.
 .wri-table.dense {
   .k-tr:not(.yr):not(.th) { padding-block: 5px; }
@@ -99,7 +96,6 @@
   .k-frow { min-width: 0; }
   .k-frow > span:first-child { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
   .k-frow > span:last-child { white-space: nowrap; }
-  .badge-upd { flex: none; height: 20px; }
 }
 @media (max-width: 700px) {
   .wri-heat-months { display: none; }
@@ -132,12 +128,6 @@
   display: flex; align-items: center; gap: 8px;
   .wri-chips { display: flex; flex: 1; min-width: 0; gap: 8px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
 }
-.wri-chip {
-  position: relative; flex: none; height: 34px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line2); border-radius: 17px;
-  font: 500 12px var(--mono); color: var(--mut); white-space: nowrap; text-decoration: none;
-  i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
-  &.on { border-color: var(--fg); color: var(--fg); font-weight: 800; }
-}
 .wri-fbtn {
   position: relative; flex: none; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line2); border-radius: 12px;
   background: none; color: var(--mut); cursor: pointer;
@@ -157,7 +147,6 @@
   &:first-child { border-top: 0; }
   b { font: 800 16.5px/1.3 var(--sans); letter-spacing: -0.015em; color: var(--fg); }
   .m { display: flex; gap: 9px; align-items: center; font: 600 11.5px/15px var(--mono); color: var(--dim); .k { margin-inline-start: auto; } }
-  .m .k-tp { font: 500 11.5px/15px var(--mono); }
   .pb { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--vio) var(--w), var(--line2) 0); }
 }
 .wri-showing { margin: 0; font: 500 11.5px/15px var(--mono); color: var(--dim); }

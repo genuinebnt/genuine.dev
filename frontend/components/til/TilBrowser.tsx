@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Typeahead } from "../ui/Typeahead";
 import EmptyState from "../ui/EmptyState";
+import TopicChip from "../ui/TopicChip";
 import { deriveTopic } from "../../lib/topic";
 import { filterTils, tilDay, tilDetail, tilTopics, type TilNote } from "../../lib/til";
 import { labelFor, type TopicLabel } from "../series/topicLabel";
@@ -22,13 +23,15 @@ export function TilBrowser({ notes, topics }: { notes: TilNote[]; topics: Record
         <Typeahead className="k-inp" placeholder="Search notes" aria-label="Search notes" value={query} onChange={setQuery} items={suggestions} recentScope="til" />
         {chips.length > 1 && (
           <div className="k-chips" role="group" aria-label="Topic">
-            <button type="button" className={`k-chip sm${topic === null ? " on" : ""}`} aria-pressed={topic === null} onClick={() => setTopic(null)}>
-              all
-            </button>
+            <TopicChip label="All" color="var(--fg)" selected={topic === null} onClick={() => setTopic(null)} />
             {chips.map((chip) => (
-              <button key={chip.key} type="button" className={`k-chip sm${topic === chip.key ? " on" : ""}`} aria-pressed={topic === chip.key} onClick={() => setTopic(topic === chip.key ? null : chip.key)}>
-                {labelFor(topics, chip.key).label}
-              </button>
+              <TopicChip
+                key={chip.key}
+                label={labelFor(topics, chip.key).label}
+                color={labelFor(topics, chip.key).color}
+                selected={topic === chip.key}
+                onClick={() => setTopic(topic === chip.key ? null : chip.key)}
+              />
             ))}
           </div>
         )}
