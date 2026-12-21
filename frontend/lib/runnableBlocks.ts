@@ -1,6 +1,7 @@
 import { deepLinkHash } from "./codeProject/reader";
 import { splitOutputLinks } from "./codeProject/outputLinks";
 import { describeFinish, RunRefused, streamRun } from "./runCode";
+import { rememberRun } from "./runnerReport";
 
 /** Cleanup returned to the caller, which re-runs this each time the HTML is replaced. */
 type Cleanup = () => void;
@@ -32,6 +33,8 @@ export function activateRunnableBlocks(root: HTMLElement, slug: string | undefin
     panel.replaceChildren(status, output);
     const projectFiles = frame.matches(".cp") ? new Set(Array.from(frame.querySelectorAll<HTMLElement>(".cp-file[data-path]"), (file) => file.dataset.path ?? "")) : null;
     const stop = new AbortController();
+    // What the sandbox wrote to stderr, kept so the editor can offer "Fix this error" for this block.
+    let stderr = "";
     running.set(button, stop);
     button.textContent = "■ Stop";
     try {
@@ -41,8 +44,10 @@ export function activateRunnableBlocks(root: HTMLElement, slug: string | undefin
         (event) => {
           if (event.event === "stdout" || event.event === "stderr") {
             output.append(outputSpan(event.event === "stderr" ? "err" : "", event.text, frame, projectFiles));
+            if (event.event === "stderr") stderr += event.text;
           } else if (event.event === "finished") {
             const { ok, text } = describeFinish(event);
+            rememberRun({ slug, block, code: codeOf(frame), ok, stderr });
             status.className = `st ${ok ? "ok" : "err"}`;
             status.textContent = text;
           } else {
@@ -73,6 +78,17 @@ export function activateRunnableBlocks(root: HTMLElement, slug: string | undefin
     buttons.forEach((button) => button.removeEventListener("click", onClick));
     running.forEach((controller) => controller.abort());
   };
+}
+
+/** The block's code as written: its lines without the gutter numbers, one per line. */
+function codeOf(frame: HTMLElement): string {
+  const lines = frame.querySelectorAll("pre .ln");
+  if (lines.length === 0) return frame.querySelector("pre")?.textContent ?? "";
+  return Array.from(lines, (line) => {
+    const copy = line.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll(".g").forEach((gutter) => gutter.remove());
+    return copy.textContent ?? "";
+  }).join("\n");
 }
 
 function outputPanel(frame: HTMLElement): HTMLElement {
