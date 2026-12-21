@@ -11,6 +11,7 @@ import type { SeriesRecord } from "../../lib/series";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { CtfBanner } from "../CtfBanner";
 import { PostTopicAccent } from "../PostTopicAccent";
+import TopicPill from "../ui/TopicPill";
 import { HeaderPlace } from "../header/HeaderPlace";
 import { Comments, PostCommentsProvider } from "../PostComments";
 import { ReadingTools } from "../ReadingTools";
@@ -272,9 +273,7 @@ export function PostPage({
           <h1 className="h-hero">{doc.title}</h1>
           <div className="post-meta lt-meta">
             {topic && (
-              <span className="k-tp" style={{ "--c": topicClr } as React.CSSProperties}>
-                {topic}
-              </span>
+              <TopicPill label={topic} color={topicClr} />
             )}
             {published && <span>{published}</span>}
             <span>{doc.reading_min} min read</span>

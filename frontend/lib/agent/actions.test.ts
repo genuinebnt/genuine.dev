@@ -13,6 +13,10 @@ describe("actionsFor", () => {
     expect(actionsFor("/admin/edit/my-post").map((action) => action.id)).toContain("summarise");
   });
 
+  it("offers a post the owner is reading questions about that post", () => {
+    expect(actionsFor("/writing/wal").map((action) => action.id)).toEqual(["summarise-read", "check-claims", "analytics-week"]);
+  });
+
   it("lists an action once even when a page and the shared list both have it", () => {
     const ids = actionsFor("/admin/analytics").map((action) => action.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -23,6 +27,13 @@ describe("lookingAt", () => {
   it("says the area, then the page's own title, then what the page adds", () => {
     expect(lookingAt("/admin", undefined, "").label).toBe("Library");
     expect(lookingAt("/admin", "Posts", "1 selected").label).toBe("Library · Posts · 1 selected");
+  });
+
+  it("names the public page and gives its address, outside the admin", () => {
+    const looking = lookingAt("/writing/wal", "Writing a log", "");
+    expect(looking.label).toBe("Articles · Writing a log");
+    expect(looking.sentence).toContain("/writing/wal");
+    expect(lookingAt("/", undefined, "").label).toBe("Home");
   });
 
   it("names the draft being edited from the address", () => {

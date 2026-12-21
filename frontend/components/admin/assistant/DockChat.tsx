@@ -183,7 +183,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
         <div className="ctx">
           Looking at
           <button type="button" className={`k-chip sm${contextOff ? " off" : ""}`} aria-pressed={!contextOff} data-tip={contextOff ? "Look at this page again" : "Stop telling it where you are"} onClick={() => setContextOff(!contextOff)}>
-            {contextOff ? "Nothing" : looking.label} {!contextOff && <span aria-hidden="true">×</span>}
+            <span className="lk">{contextOff ? "Nothing" : looking.label}</span> {!contextOff && <span aria-hidden="true">×</span>}
           </button>
           {attached && (
             <button type="button" className="k-chip sm" data-tip="Stop telling it about the selection" onClick={detachSelection}>

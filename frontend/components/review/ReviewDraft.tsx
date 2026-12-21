@@ -7,6 +7,7 @@ import { timeAgo } from "../../lib/admin/notifications";
 import { avatarColor, initials } from "../../lib/avatar";
 import { fetchReview, leaveReviewComment, selectedPassage, type ReviewPage } from "../../lib/review";
 import { topicColor } from "../../lib/topic";
+import TopicPill from "../ui/TopicPill";
 import { PostBody } from "../post/PostBody";
 import { StatusCentre, StatusIcon } from "../status/StatusCentre";
 import { formatDay } from "../../lib/dates";
@@ -83,9 +84,7 @@ function OpenDraft({ token, page }: { token: string; page: ReviewPage }) {
         <h1 className="h-hero">{page.title}</h1>
         <div className="post-meta">
           {page.topic && (
-            <span className="k-tp" style={{ "--c": topicColor(page.topic) } as CSSProperties}>
-              {page.topic}
-            </span>
+            <TopicPill label={page.topic} color={topicColor(page.topic)} />
           )}
           <span>{page.reading_min} min read</span>
         </div>

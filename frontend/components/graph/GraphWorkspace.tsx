@@ -145,7 +145,6 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const adjacency = useMemo(() => adjacencyOf(graph), [graph]);
   const seriesMembers = useMemo(() => seriesMembersOf(graph.edges), [graph.edges]);
   const nodeSuggestions = useMemo(() => graphNodeSuggestions(graph.nodes), [graph.nodes]);
-  const peakRank = useMemo(() => Math.max(...graph.nodes.map((n) => n.rank), Number.MIN_VALUE), [graph.nodes]);
 
   useEffect(() => {
     const sync = () => setRead(readSlugs());
@@ -415,7 +414,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
             )}
             <div className="gr-picks">
               {starts.map((n, index) => (
-                <PageRow key={n.slug} node={n} index={index} weight={n.rank / peakRank} on={selected === n.slug} onClick={() => select(n.slug)} tail={nodeStatus(n)} />
+                <PageRow key={n.slug} node={n} index={index} on={selected === n.slug} onClick={() => select(n.slug)} tail={nodeStatus(n)} />
               ))}
               {starts.length === 0 && <p className="gr-intro">There is nothing to start from yet.</p>}
             </div>
@@ -439,7 +438,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
               {alike.length > 0 && (
                 <div className="gr-picks">
                   {alike.map((a, index) => (
-                    <PageRow key={a.node.slug} node={a.node} index={index} weight={a.score} note={`${a.score.toFixed(2)} · ${a.note}`} onClick={() => select(a.node.slug)} tail={nodeStatus(a.node)} />
+                    <PageRow key={a.node.slug} node={a.node} index={index} note={`${a.score.toFixed(2)} · ${a.note}`} onClick={() => select(a.node.slug)} tail={nodeStatus(a.node)} />
                   ))}
                 </div>
               )}

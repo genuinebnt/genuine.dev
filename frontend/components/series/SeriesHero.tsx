@@ -7,6 +7,7 @@ import type { SeriesRecord } from "../../lib/series";
 import { heroTitle, plannedLabel, seriesReading, type SeriesReading } from "../../lib/seriesView";
 import { FollowSeries } from "./FollowSeries";
 import type { TopicLabel } from "./topicLabel";
+import TopicPill from "../ui/TopicPill";
 
 /** The open series: what it is, how far this reader is, and the way back in. */
 export function SeriesHero({ series, topic }: { series: SeriesRecord; topic: TopicLabel | null }) {
@@ -21,9 +22,7 @@ export function SeriesHero({ series, topic }: { series: SeriesRecord; topic: Top
       <div className="sr-hero-badges">
         <span className="k-pill solid">SERIES</span>
         {topic && (
-          <span className="k-tp" style={{ "--c": topic.color } as React.CSSProperties}>
-            {topic.label}
-          </span>
+          <TopicPill label={topic.label} color={topic.color} />
         )}
         {planned && <span className="k-pill c k-st-draft">{planned}</span>}
       </div>

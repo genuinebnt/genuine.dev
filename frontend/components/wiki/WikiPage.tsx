@@ -12,6 +12,7 @@ import { HeaderPlace } from "../header/HeaderPlace";
 import WikiHistory from "./WikiHistory";
 import WikiRail from "./WikiRail";
 import OneRailLayout from "@/components/ui/OneRailLayout";
+import TopicPill from "../ui/TopicPill";
 
 type Step = { href: string; label: string; title: string };
 
@@ -72,9 +73,7 @@ export default function WikiPage({
           <h1 className="h-hero">{doc.title}</h1>
           <div className="wiki-meta">
             {topic && (
-              <span className="k-tp" style={{ "--c": topicColor(topic) } as CSSProperties}>
-                {topic}
-              </span>
+              <TopicPill label={topic} color={topicColor(topic)} />
             )}
             <span>{doc.reading_min} min</span>
             <span>

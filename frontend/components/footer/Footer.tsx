@@ -67,9 +67,6 @@ export default async function Footer({
                 <span className="rail-t">{latest.title}</span>
                 <span className="rail-m">{latest.reading_min} min</span>
               </span>
-              <span className="rail-bar">
-                <u />
-              </span>
               {latest.summary && <span className="rail-why">{latest.summary}</span>}
               <span className="rail-tags">
                 {topic && <span className="rail-tp">{topic}</span>}

@@ -23,6 +23,7 @@ import {
   type ShelvedPage,
 } from "../../lib/wiki";
 import { KeyHint } from "../KeyHint";
+import SeenGlyph from "../ui/SeenGlyph";
 
 /** Each view's label on the page's segmented control and on its header tab. */
 const VIEWS: { view: ShelfView; label: string; tab: string }[] = [
@@ -203,7 +204,7 @@ function PageTable({
           href={wikiPagePath(book.slug, page.slug)}
           style={{ "--i": Math.min(i, 12) } as CSSProperties}
         >
-          <span className={read.has(page.slug) ? "st y" : "st"} role="img" aria-label={read.has(page.slug) ? "Read" : "Not read"} />
+          <SeenGlyph state={read.has(page.slug) ? "read" : "none"} />
           <span className="pt">
             {page.title}
             {page.summary && <small>{page.summary}</small>}

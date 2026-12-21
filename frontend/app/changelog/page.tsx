@@ -3,8 +3,9 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ChangelogList } from "../../components/changelog/Changelog";
 import { fetchChangelog } from "../../lib/changelog";
-import { fetchTopics } from "../../lib/topic";
+import { fetchTopics, topicInk } from "../../lib/topic";
 import EmptyState from "../../components/ui/EmptyState";
+import TopicChip from "../../components/ui/TopicChip";
 
 export const metadata: Metadata = { title: "Changelog", alternates: { types: { "application/rss+xml": "/changelog.xml" } } };
 export const dynamic = "force-dynamic";
@@ -23,13 +24,9 @@ export default async function Changelog({ searchParams }: { searchParams: Promis
         </div>
         <h1>Everything that moved, newest first.</h1>
         <div className="k-chips">
-          <Link className={`k-chip sm${topic ? "" : " on"}`} href="/changelog">
-            All topics
-          </Link>
+          <TopicChip label="All topics" color="var(--fg)" selected={!topic} href="/changelog" />
           {topics.map((entry) => (
-            <Link key={entry.key} className={`k-chip sm${topic === entry.key ? " on" : ""}`} href={`/changelog?topic=${entry.key}`}>
-              {entry.label}
-            </Link>
+            <TopicChip key={entry.key} label={entry.label} color={topicInk(entry)} selected={topic === entry.key} href={`/changelog?topic=${entry.key}`} />
           ))}
           <a className="k-chip sm" href="/changelog.xml">
             RSS

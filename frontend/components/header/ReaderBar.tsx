@@ -7,6 +7,8 @@ import type { Heading } from "../../lib/api";
 import { minutesLeft } from "../../lib/postOutline";
 import { READ_PERCENT } from "../../lib/readHistory";
 import { useCurrentSection } from "../../lib/useReadingPosition";
+import { useSignedIn } from "../../lib/auth/useSignedIn";
+import AssistantButtons from "../admin/assistant/AssistantButtons";
 import IconButton from "../ui/IconButton";
 
 /** True when the reader came here from another page of this site, so Back can return there. */
@@ -36,6 +38,7 @@ export function ReaderBar({
   backHref: string;
 }) {
   const router = useRouter();
+  const signedIn = useSignedIn();
   const [copied, setCopied] = useState(false);
   const percent = Math.round(progress);
   const left = minutes ? `${minutesLeft(minutes, progress)} min left` : null;
@@ -78,6 +81,7 @@ export function ReaderBar({
           <span className="cap">{percent >= READ_PERCENT ? "Finished" : `${percent}%${left ? ` · ${left}` : ""}`}</span>
         )}
       </button>
+      {signedIn && <AssistantButtons tray={false} />}
       <IconButton label="Share" onClick={share}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
           <path d="M8 2.5v8M5 5.5l3-3 3 3M3 9.5v3a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3" />

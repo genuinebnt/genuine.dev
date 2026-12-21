@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useMemo, useState, type CSSProperties } from "react";
 import type { WikiBook } from "../../lib/api";
+import type { PipState } from "../../lib/readPips";
 import { useReadSlugs } from "../../lib/readHistory";
 import { wikiSuggestions } from "../../lib/search/suggestSources";
+import ReadPips from "../ui/ReadPips";
 import { Typeahead } from "../ui/Typeahead";
 import { deriveTopic, topicColor } from "../../lib/topic";
-import { filterShelf, readCount, wikiPagePath } from "../../lib/wiki";
+import { filterShelf, wikiPagePath } from "../../lib/wiki";
 
 /** The Wiki board's left rail: every book, the open one showing its pages in reading order. */
 export default function WikiRail({
@@ -49,13 +51,8 @@ export default function WikiRail({
           </div>
           {shown.map((book) => {
             const total = book.pages.length;
-            const done = readCount(book, read);
-            const style = {
-              "--c": topicColor(deriveTopic(book.metadata)),
-              "--w": `${total ? Math.round((done / total) * 100) : 0}%`,
-            } as CSSProperties;
-            const topic = deriveTopic(book.metadata);
-            const progress = done === 0 ? "book" : done === total ? "book · read" : `book · ${done} of ${total} read`;
+            const style = { "--c": topicColor(deriveTopic(book.metadata)) } as CSSProperties;
+            const states = book.pages.map((page): PipState => (read.has(page.slug) ? "read" : "new"));
             const head = (
               <span className="rail-top">
                 <span className="rail-t">{book.title}</span>
@@ -64,22 +61,13 @@ export default function WikiRail({
                 </span>
               </span>
             );
-            const tags = (marginTop?: number) => (
-              <span className="rail-tags" style={marginTop === undefined ? undefined : { marginTop }}>
-                {topic && <span className="rail-tp">{topic}</span>}
-                <span className="rail-k">{progress}</span>
-              </span>
-            );
 
             // A filter keeps whichever book is open expanded, so a match inside it is visible.
             if (book.slug === openBook || query.trim()) {
               return (
                 <div key={book.slug} className={book.slug === openBook ? "rail-row on" : "rail-row"} style={style}>
                   {head}
-                  <span className="rail-bar">
-                    <u />
-                  </span>
-                  {tags(0)}
+                  <ReadPips states={states} />
                   <ol className="rail-ch">
                     {book.pages.map((page) => {
                       const current = page.slug === currentPage;
@@ -104,11 +92,8 @@ export default function WikiRail({
             return (
               <button key={book.slug} type="button" className="rail-row" style={style} onClick={() => setOpenBook(book.slug)}>
                 {head}
-                <span className="rail-bar">
-                  <u />
-                </span>
                 {book.summary && <span className="rail-why">{book.summary}</span>}
-                {tags()}
+                <ReadPips states={states} />
               </button>
             );
           })}

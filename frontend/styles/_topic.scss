@@ -11,8 +11,6 @@
 .topic-cap { font: 500 var(--fs-cap) var(--mono); color: var(--dim); }
 
 .topic-switch { padding: 8px 10px; margin-bottom: 14px; }
-.topic-switch .k-chip { --c: var(--dim); }
-.topic-switch .k-chip .dot { background: var(--c); }
 
 .topic-lay {
   display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 24vw, 360px); gap: 20px; align-items: start;

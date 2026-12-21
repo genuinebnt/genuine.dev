@@ -3,20 +3,19 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useReadHistory } from "../../lib/readHistory";
-import { seriesTopic, type SeriesRecord } from "../../lib/series";
-import { matchesFilter, railGroups, seriesReading, seriesTags } from "../../lib/seriesView";
+import { pipState } from "../../lib/readPips";
+import type { SeriesRecord } from "../../lib/series";
+import { matchesFilter, railGroups, seriesTags } from "../../lib/seriesView";
+import ReadPips from "../ui/ReadPips";
 import { Typeahead } from "../ui/Typeahead";
-import { labelFor, type TopicLabel } from "./topicLabel";
 
 /** The left rail: every series, grouped by whether it is still being written, with this reader's progress through each. */
 export function SeriesRail({
   list,
   currentSlug,
-  topics,
 }: {
   list: SeriesRecord[];
   currentSlug: string | undefined;
-  topics: Record<string, TopicLabel>;
 }) {
   const [query, setQuery] = useState("");
   const history = useReadHistory();
@@ -46,16 +45,8 @@ export function SeriesRail({
               <span>{group.series.length}</span>
             </div>
             {group.series.map((series) => {
-              const reading = seriesReading(series, (slug) => history[slug]?.percent ?? 0);
-              const total = series.parts.length;
-              const topicKey = seriesTopic(series);
-              const topic = labelFor(topics, topicKey);
-              const kind = series.status === "in_progress" ? " · in progress" : reading.stage === "finished" ? " · read" : "";
-              const style = {
-                "--c": "var(--vio)",
-                "--w": `${total ? Math.round((reading.readCount / total) * 100) : 0}%`,
-                "--i": index++,
-              } as React.CSSProperties;
+              const states = series.parts.map((part) => pipState(history[part.slug]?.percent ?? 0));
+              const style = { "--c": "var(--vio)", "--i": index++ } as React.CSSProperties;
               return (
                 <Link
                   key={series.slug}
@@ -66,24 +57,10 @@ export function SeriesRail({
                 >
                   <span className="rail-top">
                     <span className="rail-t">{series.name}</span>
-                    <span className="rail-m">
-                      {reading.readCount}/{total}
-                    </span>
+                    <span className="rail-m">{series.parts.length}</span>
                   </span>
-                  <span className="rail-bar">
-                    <u />
-                  </span>
-                  <span className="rail-why">{series.description}</span>
-                  <span className="rail-tags">
-                    {topicKey && (
-                      <span className="rail-tp" style={{ "--c": topic.color } as React.CSSProperties}>
-                        {topic.label}
-                      </span>
-                    )}
-                    <span className="rail-k">
-                      {reading.totalMinutes} min{kind}
-                    </span>
-                  </span>
+                  {series.description && <span className="rail-why">{series.description}</span>}
+                  <ReadPips states={states} />
                 </Link>
               );
             })}

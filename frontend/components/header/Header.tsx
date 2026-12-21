@@ -434,6 +434,7 @@ export default function Header() {
                         </svg>
                       </IconButton>
                     )}
+                    <AssistantButtons tray={false} />
                   </>
                 ) : (
                   <a className="hd-cta" href="#subscribe">

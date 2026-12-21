@@ -275,15 +275,6 @@ export function writingTiles(posts: PostItem[], reader: ReaderState, today: Date
   };
 }
 
-/** The tag most posts in `posts` carry, for a rail row's hint. */
-export function commonestTag(posts: PostItem[]): string | null {
-  const counts = new Map<string, number>();
-  for (const post of posts) for (const tag of postTags(post.metadata)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-  let best: string | null = null;
-  for (const [tag, count] of counts) if (best === null || count > (counts.get(best) ?? 0)) best = tag;
-  return best;
-}
-
 /** Runs of consecutive posts from the same month (`2026-11`), in the order given. */
 export function groupByMonth(posts: PostItem[]): { month: string; posts: PostItem[] }[] {
   const groups: { month: string; posts: PostItem[] }[] = [];

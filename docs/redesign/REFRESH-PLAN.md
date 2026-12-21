@@ -780,18 +780,26 @@ Approved by the owner ("Ya", 2026-12-20): keep all. Drawn on board 33 (`Refresh3
 
 ## Small parts (owner R50, 2026-12-21; board 42)
 Owner's list: "All drafts schedules live", "Topic items in lists", "remove the bar in content panel in settings ... replace that space with something else", "Stats", "Open ->", "remove more if nothing present", "all compilers rust systems etc in search component", "bar in left panel in topics subcomponents ... replace space with something else", "Seen etc". Read as one change per shared component; wrong readings are listed on the board (section 10).
-- **M446** `.rail-row` loses its 3 px bar on every page (Writing, Discover, Library, Settings, Topic). Progress moves to pips (A), a ring (B) or nothing (C); Library shows the live, draft and scheduled split; Settings shows current values or a state line. The description no longer reserves two lines and empty footer rows are not rendered.
+- **M446** (built 2026-12-21) `.rail-row` loses its 3 px bar on every page (Writing, Discover, Library, Settings, Topic). Progress moves to pips (A), a ring (B) or nothing (C); Library shows the live, draft and scheduled split; Settings shows current values or a state line. The description no longer reserves two lines and empty footer rows are not rendered.
 - **M447** Library status filter shows a count per status (segmented, tabs on the table edge, or the stat tiles as the filter); the row it sits in is being aligned by another thread.
 - **M448** Topic, Series and Wiki stat row becomes one strip with a line of context per number; page-header tiles share one shape.
-- **M449** One topic marker for lists, cards and results: tinted pill (A), edge stripe (B) or monogram (C).
+- **M449** (built 2026-12-21) One topic marker for lists, cards and results: tinted pill (A), edge stripe (B) or monogram (C).
 - **M450** Card-header links become a ghost "Open" button (A), arrow disc (B) or a whole title bar (C); "Open", "all" and "+N more" show only when there is more behind them, nothing at 0.
 - **M451** Search palette and phone sheet get a topic row; C shows only topics with hits under a typed query.
-- **M452** New, started, read and updated become one 14 px glyph; "✓ read" and "updated" pills and the half-filled square are deleted.
+- **M452** (built 2026-12-21) New, started, read and updated become one 14 px glyph; "✓ read" and "updated" pills and the half-filled square are deleted.
 - **M453** Motion and touch sizes for the above.
-- **M454** One topic chip bar with counts (Topic page, Home, Articles): 34 px tinted chip, count badge, solid selected state; compact dot-and-count on a phone.
+- **M454** (built 2026-12-21) One topic chip bar with counts (Topic page, Home, Articles): 34 px tinted chip, count badge, solid selected state; compact dot-and-count on a phone.
 - **M455** One small action button (Open, Why, Snooze, Dismiss, Test, Replace): 34 px, icon, filled primary and borderless rest. Where the insight card places them is board 41's pick.
 - **M456** One status label (Live, Draft, Scheduled, In progress, Stale): tinted pill with a dot, same recipe as the topic pill.
 - **M457** One progress bar: 8 px track with end knob and a value that names its unit; series parts as segments. The 3 px lines are deleted.
+
+## The assistant in the public navbar (owner, 2026-12-21; board 43)
+- **M458** Owner only, and only when the assistant is on: the ✦ button shows in the public header for the signed-in owner when Settings → AI has the assistant on; nothing for anyone else.
+- **M459** One button, one meaning: the admin header's ✦ (violet, waiting-count badge, pressed while open, ⌘⇧A); no jobs tray on public pages.
+- **M460** Docked beside the page on a desktop, bottom sheet on a phone, same panel and same remembered open state as admin; moving page puts a phone sheet away.
+- **M461** Opened from a post it starts with "Looking at: this post"; one conversation shared with the Assistant page.
+- **M462** Not shown on the sign-in page or the Assistant page; on a phone reading page ✦ sits in the reader bar before Share.
+- **M463** Phone: A ✦ in the header (recommended) or B ✦ in the bottom dock.
 
 ## P2: one system for "phone"
 
