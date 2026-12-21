@@ -416,3 +416,14 @@
 }
 .ed-ws .ag-cardx.ed-health .ag-ln > span:first-of-type > b { display: block; overflow-wrap: anywhere; }
 .ed-ws .ag-cardx.ed-health .ph .tp { white-space: nowrap; }
+
+// The proactive chip (§64.1 S11): one quiet pill under a paused selection, off unless Settings > AI turns it on.
+.ed-ws .ed-pchip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 100px;
+  background: var(--panel); box-shadow: 0 12px 30px -18px var(--shadow);
+  button {
+    height: 26px; padding: 0 12px; border: 0; border-radius: 100px; background: none; font: 600 12px var(--sans); color: var(--vio); cursor: pointer; white-space: nowrap;
+    &:hover { background: var(--inset); }
+    &.x { color: var(--dim); font-weight: 500; padding-block: 0; padding-inline: 8px; &:hover { color: var(--fg); } }
+  }
+}

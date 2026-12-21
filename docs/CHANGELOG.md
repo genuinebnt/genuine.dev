@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Select anything S11: the proactive chip (AGENT-PLAN §64.2)
+- `ProactiveChip` (class `ed-pchip`, board `ea-pchip`) under a text selection that has paused for 2 s: the likeliest action (Shorten? or Expand?) as a button, "Never suggest this", and a close. At most one chip per selection, desktop only, waits while a bar menu is open; clicking runs the strip's own rewrite as a W1 diff, so nothing is applied without Accept.
+- `useProactiveChip` reads the setting and the never list when the pause ends, so Settings changes need no reload. The pure policy (`lib/editor/proactiveChip.ts`) was already on master.
+- Settings > AI > "While you select" (`ProactivePanel`): the switch (off by default) and a Reset for the never list, kept in this browser like the style rules.
 ## 2026-12-21 — The inbox says which saved routine asked (plan §21, board Agent "Inbox")
 - A change that a saved routine's run left waiting for your yes already showed in the inbox (a routine's run is an ordinary admin run); each row now says "from the routine “name”" beside when it was asked (`Waiting.routine`, read from the routine's slot, `inbox::name_routines`). Conversations show nothing extra.
 - Still not built: items from Claude Desktop (no MCP server yet) and "Stage in editor" for a published post.
