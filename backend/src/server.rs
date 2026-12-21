@@ -76,6 +76,8 @@ pub async fn run() -> Result<(), BoxError> {
     let upload_dir = crate::config::upload_dir();
     tokio::fs::create_dir_all(&upload_dir).await?;
 
+    // The packs the owner switched off, before any run is built.
+    state.agent_domains.restore_switches(&state.pool).await;
     // Runs a stop cut off carry on from their logs (plan §62 B3); the hub refuses nothing yet, so this can start at once.
     tokio::spawn(crate::api::resume_unfinished(state.clone()));
     crate::api::spawn_workflow_worker(state.clone());
