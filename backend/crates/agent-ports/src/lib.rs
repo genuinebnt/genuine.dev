@@ -284,6 +284,10 @@ pub struct ToolOutput {
     /// Whether the result carries text people outside wrote (a reader's comment). Once a run has one, a tool that asks only
     /// when tainted asks.
     pub outside_text: bool,
+    /// What the call itself used, when it did work of the kind a model step does (a tool that runs a child run). The run
+    /// counts it against its own budget, so a parent cannot be made to spend more by delegating.
+    #[serde(default)]
+    pub spent: Usage,
 }
 
 impl ToolOutput {
@@ -294,7 +298,14 @@ impl ToolOutput {
             new_artifact: false,
             proposal_range: None,
             outside_text: false,
+            spent: Usage::default(),
         }
+    }
+
+    /// The same result, noting what producing it used.
+    #[must_use]
+    pub fn spending(self, spent: Usage) -> Self {
+        Self { spent, ..self }
     }
 
     /// A result that carries text people outside wrote.

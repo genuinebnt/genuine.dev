@@ -1,0 +1,19 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "research",
+  "version": 1,
+  "description": "Hand a question that needs reading across the published site to a helper run",
+  "tools": [
+    {
+      "name": "research.ask",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}
