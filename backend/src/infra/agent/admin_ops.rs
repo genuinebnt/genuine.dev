@@ -425,7 +425,6 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/ai/reindex", "T2"),
     ("POST", "/admin/ai/reindex/pause", "T2"),
     ("POST", "/admin/ai/reply-draft", "T1"),
-    ("POST", "/admin/library/brief", "T1"),
     ("POST", "/admin/insights/refresh", "T0"),
     ("POST", "/admin/insights/{key}/state", "T1"),
     ("PUT", "/admin/insights/prefs/{detector}", "T2"),

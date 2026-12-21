@@ -115,6 +115,10 @@ pub trait ContentRepository {
     /// Insert or update by slug (admin save). Stores the lifecycle as given:
     /// `Lifecycle::transition` has already decided its dates.
     async fn upsert(&self, doc: &Document) -> Result<(), AppError>;
+    /// `upsert` that also writes `note` in the same transaction, so the change to the document and the assistant's
+    /// record of it either both stand or neither does (a save that crashes between them cannot leave a change no one
+    /// can undo, nor an Undo recorded for words that were never put back). A note that cannot be written fails the save.
+    async fn upsert_noted(&self, doc: &Document, note: &ChangeNote) -> Result<(), AppError>;
     async fn delete(&self, slug: &Slug) -> Result<(), AppError>;
     /// All documents incl. drafts (admin dashboard).
     async fn list_all(&self) -> Result<Vec<Document>, AppError>;
@@ -134,6 +138,31 @@ pub trait ContentRepository {
     /// worker's due list. One query on `documents`, so it lives on this port
     /// rather than a dedicated one (see the ADR note on over-fragmentation).
     async fn list_due_scheduled_posts(&self) -> Result<Vec<DueScheduledPost>, AppError>;
+}
+
+/// What the assistant's action journal says about a document save, written with it (see `ContentRepository::upsert_noted`).
+#[derive(Debug, Clone, PartialEq)]
+pub enum ChangeNote {
+    /// The save is a change the assistant made: a new journal row, which the caller gave its id.
+    Made(MadeChange),
+    /// The save puts back an earlier change: that row becomes undone and its inverse is added (Redo is the same again).
+    TakenBack {
+        entry: uuid::Uuid,
+        /// The caller's idempotency key for this press, kept on the inverse row.
+        key: Option<String>,
+    },
+}
+
+/// A journal row for a change the assistant made.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MadeChange {
+    pub id: uuid::Uuid,
+    pub run: uuid::Uuid,
+    pub tool: String,
+    pub target_kind: String,
+    pub target_id: String,
+    pub before: serde_json::Value,
+    pub after: serde_json::Value,
 }
 
 /// A scheduled document due to be auto-published by the scheduled-publish worker.

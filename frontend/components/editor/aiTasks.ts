@@ -7,6 +7,7 @@ import { placePhraseLinks, type PhraseLink } from "../../lib/editor/linkSuggesti
 import { slugFrom } from "../../lib/editor/metadata";
 import { CARD_TITLE_MAX } from "../../lib/socialCard";
 import { blockAtLine } from "../../lib/editor/blockLines";
+import { ALT_INSTRUCTION } from "../../lib/editor/blockActions";
 import { codeFromAnswer, commentsOnlyWarning } from "../../lib/editor/codeActions";
 import { MAX_REWRITE_BLOCKS, rewriteTargets, type RewriteTarget } from "../../lib/editor/rewriteTargets";
 import { createRewrite, type Rewrite } from "./extensions/aiSuggestion";
@@ -17,7 +18,7 @@ import type { EditorSession } from "./useEditorSession";
 /** Field ids the Document tab gives its inputs, so a check or a meta chip can focus one. */
 export const fieldId = (field: EditableField) => `ed-f-${field}`;
 
-const unquote = (answer: string) => answer.replace(/^["'“”]+|["'“”]+$/g, "").trim();
+export const unquote = (answer: string) => answer.replace(/^["'“”]+|["'“”]+$/g, "").trim();
 
 /** A one-sentence summary for lists, feeds and search, from the whole draft. */
 export async function draftSummary(session: EditorSession): Promise<string> {
@@ -75,23 +76,23 @@ export async function draftShareTitle(session: EditorSession): Promise<string> {
   return unquote(answer).slice(0, CARD_TITLE_MAX).trim();
 }
 
-/** Alt text for the image at `pos`, from its file name and the paragraphs around it. */
-export async function draftAlt(session: EditorSession, pos: number): Promise<string> {
-  const { editor } = session;
-  const image = editor?.state.doc.nodeAt(pos);
-  if (!editor || !image) return "";
-  const $pos = editor.state.doc.resolve(pos);
-  const index = $pos.index(0);
-  const doc = editor.state.doc;
+/** What the model is told about the image at `pos`: its file and the text of the blocks around it (it cannot see the picture). */
+export function imageContext(doc: ProseNode, pos: number): string {
+  const image = doc.nodeAt(pos);
+  if (!image) return "";
+  const index = doc.resolve(pos).index(0);
   const nearby = [index - 1, index + 1]
     .filter((i) => i >= 0 && i < doc.childCount)
     .map((i) => doc.child(i).textContent)
     .join("\n");
-  const answer = await session.ask(
-    "Write alt text for this image: one sentence saying what it shows, for someone using a screen reader. Answer with the alt text only.",
-    `Image file: ${String(image.attrs.src ?? "")}\nText around it:\n${nearby}`,
-  );
-  return unquote(answer);
+  return `Image file: ${String(image.attrs.src ?? "")}\nText around it:\n${nearby}`;
+}
+
+/** Alt text for the image at `pos`, from its file name and the paragraphs around it. */
+export async function draftAlt(session: EditorSession, pos: number): Promise<string> {
+  const { editor } = session;
+  if (!editor?.state.doc.nodeAt(pos)) return "";
+  return unquote(await session.ask(ALT_INSTRUCTION, imageContext(editor.state.doc, pos)));
 }
 
 /** Tags for the draft, as bare words, that aren't already on it. */

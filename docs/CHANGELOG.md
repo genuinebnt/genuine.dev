@@ -4,6 +4,32 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Select anything, part 4: image, table and directive actions (AGENT-PLAN §64.1 S5 to S7)
+- Selecting an image shows Alt text, Caption and Describe for a screen reader. Alt text and the description open a card under the image with what is there now, what is proposed, Tweak and Use as alt text (⌘↵); it says plainly that the model reads the file name and the text around the image, not the picture. Caption writes an italic line after the image through the composer card.
+- A selected table shows Summarise, Add a column, Sort ▾ and Turn into ▾. Sort is exact: any column, either way, numbers compared as numbers, empty cells last, the header row kept, one undo step, no model (`sortOrder` in `lib/editor/blockActions.ts`). Add a column asks what it should hold and shows the whole table back as a card that lists any cell it dropped.
+- A selected directive block shows Change variant ▾ (a callout's tone), Turn into ▾ and Fix its arguments. Turn into reuses the conversion catalogue's exact conversions with their preview and falls back to the Make-block list for blocks the catalogue does not convert. Fix its arguments applies the renderer linter's rule fixes first (one undo step) and asks the assistant only for what is left (`planDirectiveFix` in `lib/editor/directiveFix.ts`); its answer is linted again before the card.
+- `components/editor/BlockActions.tsx` holds these bars and menus; the tooltip passes the modes through. `session.imageAssist` is the alt-text state machine, `draftAlt` now shares `imageContext` with it.
+## 2026-12-21 — Agent insights, part 2: Library card, admin home strip, Settings switches (AGENT-PLAN §38)
+- The Library's suggestion card (board 23) now reads the engine's `library` surface: stale draft, ready to schedule, missing summary or cover, orphan post, publishing gap. It works with the assistant off. "Not now" dismisses a card for as long as it stays true. `api/ai/brief.rs`, `POST /admin/library/brief` and its client are deleted; `AiFeature::Brief` stays (its key was stored first) and now only governs the model's wording, retitled "Insight wording" in Settings → AI.
+- New detector `ready_draft`: a draft edited in the last 14 days, 600+ words, with a summary.
+- Surfaces are per detector: Articles shows all, the Library shows the writing worklist, the admin home strip (new, `InsightStrip`) shows operations and site health (backup age, AI spend, alt text) and is not drawn when there is nothing to point out.
+- Settings → Insights: one switch per check saved at once, the 30-day acted-on count, and an offer to switch a check off when under a tenth of its cards were acted on. The assistant reads the cards and the checks (`insights.list`, `insights.checks`).
+- Fixed: the route had no `seen` state, so the screen's "shown" call failed with 400 and the acted-on rate never had a denominator; the three cards were also not "one per check first" because `top` re-sorted the choice. Action links point at routes that exist (`/admin`, `/admin/tools`, `/admin/new`).
+- Fixed: a clippy error in a test helper in `api/auth.rs` that was red on master.
+- Board 38 now draws the Library card, the strip and the Settings screen (E, F, G).
+## 2026-12-21 — The assistant's journal row is written in the document save's own transaction (plan §56; ADR-185)
+- `docs.replace_text` sends its journal row with the save (`note` on `POST /admin/docs`, only with `x-assistant-run`); `ContentRepository::upsert_noted` writes the document and the row in one transaction, so a change never exists without its row, and a row that cannot be written means the draft is left as it was (the tool answers "failed" and nothing changed).
+- Undo and Redo of such a change claim the journal row and add the inverse in the same transaction as the words they put back (`ChangeNote::TakenBack`); a press that finds the row already claimed fails the save, so the words are never put back twice.
+- Still two steps (change, then row, with the retry from ADR-168): the assistant's tools for records, series, settings, drafts made and status changes. Each saves through its own repository, so each needs its own noted save to follow.
+
+
+## 2026-12-21 — Edit with AI on admin lists, part 3: many at once (lane C, AGENT-PLAN §65.3 E2)
+- Select rows and give one instruction: `BulkEditWithAi` + `useBulkEdit` make one call per item to `POST /admin/ai/edit-fields` (three at a time, at most 20, on the fast model; the card says "3 calls · fast-model"), show a diff per row, and each row is Accepted or Skipped; "Accept N, save" writes only the ticked rows. A failed row offers Try again; a row the model left alone says "unchanged"; a refused field says why and stays as it is.
+- Wired into Tags (a rename: one preview and one confirm, then each change goes through the existing tag change), Glossary, Redirects, the Ideas lane on the calendar, Settings → Topics (accepted rows go into the draft, kept with the Save bar) and the References fold of the editor (accepted rows go into the draft; "Edit all with AI").
+- The row state machine is a pure reducer (`lib/admin/bulkEditState.ts`, 9 tests: partial acceptance, skipped rows never saved, stale rows counted, retry).
+- Checked in a real browser (model route mocked): Tags, Glossary (desktop and phone), Topics, Redirects, Ideas, References.
+- New board section for this lane: "5b. Admin · Edit with AI · every state" in `docs/redesign/EditorAssist.dc.html` (waiting, applied with Undo, nothing to change, refused field, no key, failed, rows arriving, phone), added with part 1.
+
 ## 2026-12-21 — Refresh lane F, part 20: signed-in devices (board 31: M207; ADR-185)
 
 - Settings → Your account lists the devices signed in as you (browser and system, how it signed in, its network, when it was last seen), marks this one, and ends any other with one click; the ended device stops working at its next request.

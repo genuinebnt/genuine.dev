@@ -4,6 +4,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Select } from "@/components/ui/Select";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useCallback, useEffect, useState } from "react";
+import BulkEditWithAi from "../../../../components/admin/editAi/BulkEditWithAi";
 import InlineEdit from "../../../../components/admin/settings/InlineEdit";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingsList, { SettingsRow, type ListSort } from "../../../../components/admin/settings/SettingsList";
@@ -31,6 +32,7 @@ export default function TagSettingsPage() {
   const [keepByGroup, setKeepByGroup] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
 
   const load = useCallback(() => {
     adminTags().then(setOverview, () => setError("Couldn't load tags."));
@@ -62,6 +64,24 @@ export default function TagSettingsPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Renames what the owner accepted from "Edit with AI": one preview and one question for all of them, then each rename. */
+  async function renameAccepted(saves: { id: string; changes: Record<string, string> }[]) {
+    const changes: TagChange[] = saves.map((save) => ({ from: [save.id], into: save.changes.name }));
+    const previews = await Promise.all(changes.map((change) => adminPreviewTagChange(change)));
+    const affected = new Set(previews.flat().map((doc) => doc.slug)).size;
+    const ok = await confirm({
+      title: `Rename ${changes.length} ${changes.length === 1 ? "tag" : "tags"}?`,
+      body: `${changes.map((change) => `${change.from[0]} → ${change.into}`).join(", ")}. Changes ${affected} ${affected === 1 ? "document" : "documents"}. Old tag links keep working.`,
+      confirmLabel: "Rename tags",
+      cancelLabel: "Keep as is",
+    });
+    if (!ok) throw new Error("Nothing was renamed.");
+    for (const change of changes) await adminApplyTagChange(change);
+    showToast({ text: `Renamed ${changes.length} ${changes.length === 1 ? "tag" : "tags"}` });
+    setSelected([]);
+    load();
   }
 
   const toggle = (tag: string, on: boolean) => setSelected((all) => (on ? [...all, tag] : all.filter((t) => t !== tag)));
@@ -113,6 +133,14 @@ export default function TagSettingsPage() {
         })}
 
         <div className="k-lab">All tags</div>
+        {aiOpen && selected.length > 0 && (
+          <BulkEditWithAi
+            kind="tag"
+            items={selected.map((tag) => ({ id: tag, label: tag, values: { name: tag } }))}
+            onSave={renameAccepted}
+            onClose={() => setAiOpen(false)}
+          />
+        )}
         <SettingsList
           items={overview?.tags ?? null}
           rowKey={(use) => use.tag}
@@ -122,6 +150,11 @@ export default function TagSettingsPage() {
           empty={{ title: "No tags yet", text: "A tag appears here once a post carries it." }}
           actions={
             <>
+              {selected.length > 0 && (
+                <button type="button" className="set-btn" aria-expanded={aiOpen} onClick={() => setAiOpen(!aiOpen)}>
+                  ✦ Edit with AI
+                </button>
+              )}
               {selected.length > 1 && (
                 <button type="button" className="set-btn" disabled={busy} onClick={() => void review({ from: selected.slice(1), into: selected[0] }, `Merging into ${selected[0]}`, `Merge into ${selected[0]}`)}>
                   Merge {selected.length}
