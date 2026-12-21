@@ -19,8 +19,17 @@ function when(iso: string, now: Date): string {
  * The conversations, searchable, with pin, rename and archive (docs/AGENT-PLAN.md §41 "History"). Archiving can be undone for
  * a few seconds and later from the Archived tab; nothing here deletes a conversation.
  */
-export default function ThreadList() {
-  const { thread, openThread, newChat, changed, listVersion, busy } = useAssistantThread();
+export default function ThreadList({ beside = false }: { beside?: boolean }) {
+  const { thread, openThread: openThreadNow, newChat: newChatNow, changed, listVersion, busy, setHistoryOpen } = useAssistantThread();
+  // Over the chat the list steps aside once a conversation is chosen; beside it, it stays so the next one is a click away.
+  const stepAside = () => {
+    if (!beside) setHistoryOpen(false);
+  };
+  const openThread = (id: string) => openThreadNow(id).then(stepAside);
+  const newChat = () => {
+    newChatNow();
+    stepAside();
+  };
   const [query, setQuery] = useState("");
   const [archived, setArchived] = useState(false);
   const [rows, setRows] = useState<ThreadSummary[] | null>(null);
@@ -33,7 +42,10 @@ export default function ThreadList() {
   const [known, setKnown] = useState<string[]>([]);
   const titles = useMemo(() => known.map((value) => ({ value })), [known]);
 
-  useEffect(() => searchBox.current?.focus(), []);
+  // Beside the chat the composer keeps the focus; over it the list is what was asked for.
+  useEffect(() => {
+    if (!beside) searchBox.current?.focus();
+  }, [beside]);
 
   useEffect(() => {
     const controller = new AbortController();

@@ -10,10 +10,11 @@ const handlers = { onStop: vi.fn(), onRetry: vi.fn(), onDecide: vi.fn(), onTryAg
 describe("Transcript", () => {
   it("shows what the owner asked, the answer, and an Allow card for a change the run proposes", () => {
     const turns: Turn[] = [
-      { id: 1, role: "me", text: "Add alt text to the diagram" },
+      { id: 1, role: "me", text: "Add alt text to the diagram", at: 0 },
       {
         id: 2,
         role: "bot",
+        at: 0,
         prompt: "Add alt text to the diagram",
         view: {
           ...emptyView,
@@ -31,7 +32,7 @@ describe("Transcript", () => {
   });
 
   it("offers the selection's follow-ups under the last answer only", () => {
-    const done = (id: number): Turn => ({ id, role: "bot", prompt: "q", view: { ...emptyView, status: "done", text: `answer ${id}` } });
+    const done = (id: number): Turn => ({ id, role: "bot", at: 0, prompt: "q", view: { ...emptyView, status: "done", text: `answer ${id}` } });
     const html = renderToStaticMarkup(<Transcript turns={[done(1), done(2)]} {...handlers} aboutSelection={{ fix: vi.fn(), source: vi.fn() }} />);
     expect(html.match(/Find a source/g)).toHaveLength(1);
   });

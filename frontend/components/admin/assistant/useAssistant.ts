@@ -9,7 +9,8 @@ import { emptyView, reduce, type Action, type RunView } from "../../../lib/agent
 import { getThread, viewFromStored } from "../../../lib/agent/threads";
 import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
 
-export type Turn = { id: number; role: "me"; text: string } | { id: number; role: "bot"; prompt: string; view: RunView };
+/** `at` is when the turn was asked (ms since the epoch); the day separators and the export read it. */
+export type Turn = { id: number; role: "me"; text: string; at: number } | { id: number; role: "bot"; prompt: string; view: RunView; at: number };
 
 /** The chat's state: the turns so far, and the one run that may be going. */
 export function useAssistant() {
@@ -47,8 +48,8 @@ export function useAssistant() {
       active.current = { turn: bot };
       setTurns((all) => [
         ...all,
-        { id: me, role: "me", text: shown?.trim() || text },
-        { id: bot, role: "bot", prompt: text, view: { ...emptyView, status: "streaming" } },
+        { id: me, role: "me", text: shown?.trim() || text, at: Date.now() },
+        { id: bot, role: "bot", prompt: text, view: { ...emptyView, status: "streaming" }, at: Date.now() },
       ]);
       const controller = new AbortController();
       abort.current = controller;
@@ -117,13 +118,12 @@ export function useAssistant() {
   // Leaving the admin closes the stream. The run finishes on the server and its answer is kept in the conversation.
   useEffect(() => () => abort.current?.abort(), []);
 
-  /** Starts a new conversation. Not while a run is going: that run belongs to this one. */
+  /** Starts a new conversation. Not while a run is going: that run belongs to this one. Whether the history stays open is the caller's: beside the chat it does, over it it closes. */
   const newChat = useCallback(() => {
     if (active.current) return;
     threadId.current = null;
     setThread(null);
     setTurns([]);
-    setHistoryOpen(false);
   }, []);
 
   /** Shows a stored conversation; the next message continues it. Rejects, with words for the owner, when it cannot be shown. */
@@ -138,12 +138,11 @@ export function useAssistant() {
       const me = nextId.current++;
       const bot = nextId.current++;
       return [
-        { id: me, role: "me", text: stored.prompt },
-        { id: bot, role: "bot", prompt: stored.prompt, view: viewFromStored(stored) },
+        { id: me, role: "me", text: stored.prompt, at: Date.parse(stored.created_at) },
+        { id: bot, role: "bot", prompt: stored.prompt, view: viewFromStored(stored), at: Date.parse(stored.created_at) },
       ];
     });
     setTurns(loaded);
-    setHistoryOpen(false);
   }, []);
 
   /** The open conversation was renamed, archived or removed elsewhere (the list). */

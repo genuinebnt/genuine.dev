@@ -42,6 +42,7 @@
         },
         "packs": [
           "site",
+          "artifacts",
           "memory",
           "admin",
           "editor",
@@ -98,7 +99,8 @@
           "primary": "fast"
         },
         "packs": [
-          "site"
+          "site",
+          "artifacts"
         ],
         "tier_ceiling": "T0",
         "limits": {

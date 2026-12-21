@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
+import { EditorSkeleton } from "./EditorSkeleton";
 import { useLayer } from "../../hooks/useLayer";
 import { useViewport } from "../../hooks/useViewport";
 import { registerPageContent } from "../../lib/agent/pageContent";
@@ -117,11 +118,7 @@ export function EditorScreen({ initial }: { initial: EditDoc }) {
     );
   }
   if (state === "loading") {
-    return (
-      <div className="ed-ws ed-state" aria-busy="true">
-        <span className="cap">Opening the editor…</span>
-      </div>
-    );
+    return <EditorSkeleton waitingFor="renderer" />;
   }
   return <EditorWorkspace initial={initial} />;
 }

@@ -51,7 +51,7 @@ export function ConvertField({ session, pos, node }: { session: EditorSession; p
     editor.chain().focus().insertContentAt({ from: pos, to: pos + node.nodeSize }, renderer.parse(markdown).content ?? []).run();
     setProposal(null);
   };
-  const ask = (conversion: Conversion) => void composer.run(conversionInstruction(from, conversion.to), { mode: "replace", from: pos, to: pos + node.nodeSize }, { keepsWords: true });
+  const ask = (conversion: Conversion) => void composer.run(conversionInstruction(from, conversion.to), { mode: "replace", from: pos, to: pos + node.nodeSize }, { keepsWords: true, block: conversion.to });
 
   if (proposal) {
     const clean = proposal.delta.dropped.length === 0;
