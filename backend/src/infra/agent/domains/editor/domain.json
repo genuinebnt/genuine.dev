@@ -16,6 +16,17 @@
       }
     },
     {
+      "name": "editor.audit_access",
+      "tier": "T1",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
       "name": "editor.run_tool",
       "tier": "T1",
       "effect": "read",

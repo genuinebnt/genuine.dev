@@ -1,0 +1,65 @@
+import { extractSvg, withCleanedSvg } from "../../lib/editor/svgClean";
+import { blockAtLine } from "../../lib/editor/blockLines";
+import { captionedOpening, figureWords } from "../../lib/editor/figureText";
+import type { EditorSession } from "./useEditorSession";
+
+/** The block an audit finding names by line, as Markdown, with where it sits; `null` when the draft has changed since. */
+function blockAt(session: EditorSession, line: number): { range: { from: number; to: number }; markdown: string } | null {
+  const { editor, renderer } = session;
+  if (!editor) return null;
+  const serialize = (block: Parameters<typeof editor.schema.topNodeType.create>[1]) => renderer.serialize(editor.schema.topNodeType.create(null, block));
+  const range = blockAtLine(editor.state.doc, session.markdown(), line, (node) => serialize(node));
+  return range ? { range, markdown: serialize(editor.state.doc.slice(range.from, range.to).content) } : null;
+}
+
+function replaceBlock(session: EditorSession, range: { from: number; to: number }, markdown: string) {
+  session.editor?.chain().focus().insertContentAt(range, session.renderer.parse(markdown).content ?? []).run();
+}
+
+/**
+ * "It uses a colour literal": the drawing goes through the cleaner, which puts colours close to a theme token on that token and
+ * reports the rest. No model; one edit, so ⌘Z undoes it. False when the block cannot be found, so the caller shows the line.
+ */
+export function putColoursOnTokens(session: EditorSession, line: number): boolean {
+  const block = blockAt(session, line);
+  const found = block && extractSvg(block.markdown);
+  if (!block || !found) return false;
+  try {
+    const cleaned = session.renderer.cleanSvg(found.svg);
+    const mapped = cleaned.colours.reduce((total, change) => total + change.count, 0);
+    replaceBlock(session, block.range, withCleanedSvg(block.markdown, found, cleaned.svg));
+    session.notify({
+      icon: "✓",
+      tone: mapped > 0 ? "var(--grn)" : "var(--dim)",
+      text: mapped > 0 ? `Put ${mapped} ${mapped === 1 ? "colour" : "colours"} on theme tokens` : "No colour was close to a theme token",
+      detail: cleaned.kept_colours.length > 0 ? `${cleaned.kept_colours.slice(0, 3).join(", ")} stay as drawn · ⌘Z undoes it` : "⌘Z undoes it",
+    });
+  } catch (error) {
+    session.notify({ icon: "!", tone: "var(--warn)", text: "That drawing could not be read", detail: error instanceof Error ? error.message : undefined });
+    return false;
+  }
+  return true;
+}
+
+/**
+ * "A figure has no text alternative": the assistant writes one short caption from the words in the drawing and the paragraph above it,
+ * and it goes on the block's opening line as the quoted caption the renderer numbers as a figure. False when the block is not found.
+ */
+export async function captionFigure(session: EditorSession, line: number): Promise<boolean> {
+  const block = blockAt(session, line);
+  const found = block && extractSvg(block.markdown);
+  if (!block || !found) return false;
+  const material = figureWords(found.svg);
+  const answer = await session.ask(
+    "Write a caption of at most 14 words saying what this figure shows, for a reader who cannot see it. Use only the words in the figure. Answer with the caption only.",
+    material || "a diagram",
+  );
+  const next = captionedOpening(block.markdown, answer);
+  if (!next) {
+    session.notify({ icon: "?", tone: "var(--warn)", text: "The AI did not write a caption", detail: "nothing was changed" });
+    return true;
+  }
+  replaceBlock(session, block.range, next);
+  session.notify({ icon: "✓", tone: "var(--grn)", text: "Added a caption", detail: "⌘Z undoes it" });
+  return true;
+}

@@ -21,6 +21,7 @@ use super::admin_pack::{AdminDispatch, fit};
 
 pub const TOOL_NAME: &str = "editor.run_tool";
 pub const DESCRIBE_TOOL_NAME: &str = "editor.describe_directive";
+pub const AUDIT_TOOL_NAME: &str = "editor.audit_access";
 
 /// The editor's tools, as the frontend wrote them out.
 const REGISTRY: &str = include_str!("domains/editor/tools.json");
@@ -387,6 +388,61 @@ impl Tool for DescribeDirective {
     }
 }
 
+/// `editor.audit_access`: the accessibility and motion problems in a draft, found by the same rules the editor's Checks tab runs
+/// (`render::access`, docs/AGENT-PLAN.md W21): text alternatives for figures and images, motion with no reduced-motion path or no
+/// way to stop it, flashing, colour literals and labels too faint in some theme. It reads; the owner's fixes are proposals.
+struct AuditAccess {
+    descriptor: ToolDescriptor,
+    dispatch: Arc<dyn AdminDispatch>,
+}
+
+impl Tool for AuditAccess {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn call<'a>(
+        &'a self,
+        _context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let slug = args
+                .get("slug")
+                .and_then(Value::as_str)
+                .filter(|slug| safe_segment(slug))
+                .ok_or_else(|| invalid("`slug` is the document's address"))?;
+            let (status, doc) = self
+                .dispatch
+                .get(format!("/api/admin/docs/{slug}"))
+                .await
+                .map_err(failed)?;
+            match status {
+                200..=299 => {}
+                404 => return Err(invalid(format!("there is no document `{slug}`"))),
+                _ => {
+                    return Err(failed(format!(
+                        "reading the draft failed with status {status}"
+                    )));
+                }
+            }
+            let body = doc
+                .get("body_markdown")
+                .and_then(Value::as_str)
+                .ok_or_else(|| failed("the draft came back without its text"))?;
+            let issues = render::access::audit(body);
+            let next = if issues.is_empty() {
+                "Nothing to report: say so plainly."
+            } else {
+                "Each issue names the 1-based `line` of the block it is in. Tell the owner what is wrong and, for a figure with no text, propose a caption or title with docs.replace_text; do not change colours or motion without asking."
+            };
+            Ok(ToolOutput::content(
+                json!({ "slug": slug, "issues": issues, "next": next }),
+            ))
+        })
+    }
+}
+
 /// Why the pack's tool cannot be built.
 #[derive(Debug, thiserror::Error)]
 pub enum PackError {
@@ -435,6 +491,28 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, Pac
             owner_when_tainted: false,
         },
     });
+    let audit = Arc::new(AuditAccess {
+        descriptor: ToolDescriptor {
+            name: ToolName::new(AUDIT_TOOL_NAME)?,
+            description: "Lists the accessibility and motion problems in a draft by the editor's own rules: a figure or image with no text alternative, \
+                          motion with no reduced-motion path or no way to stop it, anything that can flash, colour literals, and labels too faint \
+                          to read in some theme. Read-only; use it before telling the owner a draft is ready, and propose fixes with docs.replace_text."
+                .to_owned(),
+            input_schema: json!({
+                "type": "object",
+                "properties": { "slug": { "type": "string", "description": "The document's slug" } },
+                "required": ["slug"]
+            }),
+            effect: EffectClass::Read,
+            site: Site::Server,
+            timeout_ms: 10_000,
+            output_cap_bytes: 8 * 1024,
+            idempotency: Idempotency::Natural,
+            requires_owner: false,
+            owner_when_tainted: false,
+        },
+        dispatch: dispatch.clone(),
+    });
     let run: Arc<dyn Tool> = Arc::new(RunTool {
         descriptor: ToolDescriptor {
             name: ToolName::new(TOOL_NAME)?,
@@ -455,7 +533,7 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, Pac
         tools,
         dispatch,
     });
-    Ok(vec![run, describe])
+    Ok(vec![run, describe, audit])
 }
 
 #[cfg(test)]
@@ -660,6 +738,44 @@ mod tests {
         assert_eq!(posted[0].1["selection"], "A cache is fast.");
         assert_eq!(posted[0].1["text_only"], false);
         assert_eq!(posted[0].1["meta"]["tags"], json!(["db"]));
+    }
+
+    #[tokio::test]
+    async fn the_access_audit_reads_the_draft_and_names_the_line_of_each_problem() {
+        let draft = "Intro.\n\n:::diagram\n<svg viewBox=\"0 0 10 10\"><rect fill=\"#ff0000\"/></svg>\n:::\n";
+        let fake = Arc::new(Fake {
+            doc: (200, json!({ "body_markdown": draft })),
+            compose: (200, json!({})),
+            posted: Mutex::new(Vec::new()),
+        });
+        let pack = tools(fake.clone()).expect("tools");
+        let audit = pack
+            .iter()
+            .find(|tool| tool.descriptor().name.as_str() == AUDIT_TOOL_NAME)
+            .expect("audit tool");
+        let out = audit
+            .call(context(), json!({ "slug": "caches" }))
+            .await
+            .expect("ok");
+        let rules: Vec<(&str, u64)> = out.content["issues"]
+            .as_array()
+            .expect("issues")
+            .iter()
+            .map(|issue| {
+                (
+                    issue["rule"].as_str().expect("rule"),
+                    issue["line"].as_u64().expect("line"),
+                )
+            })
+            .collect();
+        assert!(rules.contains(&("figure-text", 3)), "{rules:?}");
+        assert!(rules.contains(&("colour", 3)), "{rules:?}");
+        assert!(
+            fake.posted.lock().expect("lock").is_empty(),
+            "the audit asks no model"
+        );
+        let missing = audit.call(context(), json!({ "slug": "../x" })).await;
+        assert!(missing.is_err());
     }
 
     #[tokio::test]
