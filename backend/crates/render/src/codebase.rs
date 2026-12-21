@@ -135,6 +135,7 @@ impl MarkdownRenderer {
         let tabs = render_tabs(&files, &uid, &open, current);
         let panels = render_panels(self, &files, &title, &uid, current, first_step.is_some());
         let narration = render_narration(&files, &steps);
+        let pane_bar = pane_bar(files.len() > 1, !steps.is_empty());
 
         let language_label = language_label(&files);
         let solo = if files.len() == 1 { " solo" } else { "" };
@@ -171,7 +172,7 @@ impl MarkdownRenderer {
                 r#"<figure class="cp{solo}" id="{id}" data-cp="idle" data-title="{title_attr}" aria-label="{aria}">"#,
                 r#"<div class="cp-h"><b>{title_html}</b><span class="lab">code project · {count} file{plural}{language_label}</span><span class="sp"></span>"#,
                 r#"{run_button}{expand}{find}{view}{split}{copy_all}{zip}<button class="cp-leave" type="button" aria-label="Collapse project"><kbd>Esc</kbd> collapse</button></div>"#,
-                r#"<div class="cp-body"><nav class="cp-tree tree" role="tree" aria-label="Files"><div class="dir">{title_html}</div>{tree}</nav>"#,
+                r#"{pane_bar}<div class="cp-body"><nav class="cp-tree tree" role="tree" aria-label="Files"><div class="dir">{title_html}</div>{tree}</nav>"#,
                 r#"<div class="cp-main"><div class="cp-tabs" role="tablist" aria-label="Open files">{files_button}{tabs}</div>{panels}"#,
                 r#"<div class="cp-empty" hidden><b>No file open</b><span>Pick one from the file list.</span></div></div></div>"#,
                 r#"{narration}"#,
@@ -200,6 +201,7 @@ impl MarkdownRenderer {
             tabs = tabs,
             panels = panels,
             narration = narration,
+            pane_bar = pane_bar,
             current_name = current_name,
             current_lines = current_lines,
             entry_label = entry_label,
@@ -722,6 +724,28 @@ fn step_where(files: &[ProjectFile<'_>], step: &ProjectStep) -> String {
 }
 
 /// The walkthrough strip, plus the steps as a list that stays when there is no script.
+/// The expanded popup's one-pane-at-a-time switch for narrow screens; absent when the project has only one thing to show.
+fn pane_bar(has_files: bool, has_steps: bool) -> String {
+    let mut panes = vec![("code", "Code")];
+    if has_files {
+        panes.push(("files", "Files"));
+    }
+    if has_steps {
+        panes.push(("steps", "Steps"));
+    }
+    if panes.len() == 1 {
+        return String::new();
+    }
+    let tabs: String = panes
+        .iter()
+        .map(|(pane, label)| {
+            let selected = *pane == "code";
+            format!(r#"<button type="button" role="tab" data-pane="{pane}" aria-selected="{selected}">{label}</button>"#)
+        })
+        .collect();
+    format!(r#"<div class="cp-pseg" role="tablist" aria-label="Project view">{tabs}</div>"#)
+}
+
 fn render_narration(files: &[ProjectFile<'_>], steps: &[ProjectStep]) -> String {
     let Some(first) = steps.first() else {
         return String::new();
@@ -870,6 +894,21 @@ mod tests {
             html.contains(r#"<li data-step="0""#) && html.contains(r#"<li data-step="1""#),
             "{html}"
         );
+    }
+
+    #[test]
+    fn pane_bar_lists_only_what_the_project_has() {
+        let html = render(PROJECT).html;
+        assert!(
+            html.contains(r#"data-pane="code""#)
+                && html.contains(r#"data-pane="files""#)
+                && html.contains(r#"data-pane="steps""#),
+            "{html}"
+        );
+        let solo =
+            render(":::codebase \"one\"\n```rust filename=\"main.rs\"\nfn main() {}\n```\n:::\n")
+                .html;
+        assert!(!solo.contains("cp-pseg"), "{solo}");
     }
 
     #[test]

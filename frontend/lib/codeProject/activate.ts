@@ -448,6 +448,8 @@ function activateOne(figure: HTMLElement): () => void {
       figure.removeAttribute("role");
       figure.removeAttribute("aria-modal");
     }
+    figure.dataset.pane = next.pane;
+    figure.querySelectorAll<HTMLElement>(".cp-pseg [data-pane]").forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.pane === next.pane)));
     figure.querySelector<HTMLElement>(".cp-split")?.setAttribute("aria-pressed", String(next.split !== null));
     figure.querySelector<HTMLElement>(".cp-expand")?.setAttribute("aria-pressed", String(next.expanded));
     figure.querySelector<HTMLElement>(".cp-find")?.setAttribute("aria-pressed", String(next.overlay === "find"));
@@ -747,8 +749,15 @@ function activateOne(figure: HTMLElement): () => void {
     if (target.closest(".scrim")) return send({ type: "closeSheet" });
     if (target.closest(".cp-copyall")) return copyAll();
     if (target.closest(".cp-zip")) return download();
+    const pane = target.closest<HTMLElement>(".cp-pseg [data-pane]")?.dataset.pane;
+    if (pane === "code" || pane === "files" || pane === "steps") return send({ type: "setPane", pane });
     const tick = target.closest<HTMLElement>(".pl-tick[data-step], .cp-steps > li[data-step]");
-    if (tick) return send({ type: "goToStep", step: Number(tick.dataset.step) });
+    if (tick) {
+      send({ type: "goToStep", step: Number(tick.dataset.step) });
+      // Picking a step from the list is asking to see its lines.
+      if (tick.matches("li")) send({ type: "setPane", pane: "code" });
+      return;
+    }
     const away = target.closest<HTMLElement>("[data-cp-where][data-away]");
     if (away) return returnToStep();
     const act = target.closest<HTMLElement>("[data-act]")?.dataset.act;
