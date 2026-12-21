@@ -182,7 +182,49 @@ async fn a_tool_call_then_a_final_answer_ends_done_with_the_whole_conversation()
         3,
         "the model sees the tool result"
     );
-    assert_eq!(second_request.tools.len(), 1);
+    let offered: Vec<&str> = second_request
+        .tools
+        .iter()
+        .map(|tool| tool.name.as_str())
+        .collect();
+    assert_eq!(
+        offered,
+        ["read_post", "give_up"],
+        "give_up is offered to every role"
+    );
+}
+
+#[tokio::test]
+async fn a_model_that_gives_up_ends_the_run_with_its_reason_and_runs_no_tool() {
+    let store = Arc::new(InMemoryRunStore::new());
+    let tools = tools(vec![read_tool("read_post", json!({"title": "Intro"}))]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([answer(
+        "I cannot do this",
+        vec![call(
+            "c1",
+            "give_up",
+            json!({"reason": "There is no tool for that."}),
+        )],
+    )]);
+    let runtime = runtime(tools, model, store.clone(), ScriptedAdmission::default());
+    let mut sink = RecordingSink::default();
+    let mut inbox = ScriptedInbox::then_silent([]);
+
+    let finished = runtime
+        .start(run_id(), opening(), &config, &mut inbox, &mut sink)
+        .await
+        .expect("drives");
+
+    assert_eq!(
+        finished.run.state,
+        RunState::Failed(Failure::Stopped {
+            reason: StopReason::GaveUp {
+                reason: "There is no tool for that.".to_owned()
+            }
+        })
+    );
+    assert_eq!(runtime.model.requests().len(), 1, "no second model call");
 }
 
 #[tokio::test]
@@ -251,8 +293,8 @@ async fn a_tool_the_role_may_not_call_is_refused_as_data_and_the_run_goes_on() {
         .collect();
     assert_eq!(
         offered,
-        ["read_post"],
-        "the model is only offered what it may call"
+        ["read_post", "give_up"],
+        "the model is only offered what it may call, and every role may give up"
     );
 }
 

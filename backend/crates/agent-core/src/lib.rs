@@ -30,5 +30,5 @@ pub use message::{Message, Part, Role};
 pub use policy::{Decision, DenyReason, Policy, PolicyInput, RolePolicy};
 pub use run::{Config, Failure, Pending, Reject, Run, RunState, Step, Waiting, fold, step};
 pub use stagnation::{Detector, DetectorConfig, Pattern};
-pub use stop::{Limits, StopReason, Usage, check_limits};
+pub use stop::{GIVE_UP_TOOL, Limits, StopReason, Usage, check_limits, give_up_reason};
 pub use tool::{EffectClass, Idempotency, Registry, RegistryError, Site, ToolDescriptor};

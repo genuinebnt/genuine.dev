@@ -440,12 +440,15 @@ where
         let Some(role) = config.policy.role(&config.role) else {
             return Vec::new();
         };
-        config
+        let mut offered: Vec<ToolDescriptor> = config
             .registry
             .iter()
             .filter(|tool| role.allowed_tools.contains(&tool.name))
             .cloned()
-            .collect()
+            .collect();
+        // Every role may end its own run; the core handles the call, so it is never in the registry or a policy.
+        offered.extend(ToolDescriptor::give_up());
+        offered
     }
 
     /// One model call: asks the budget gate, streams the answer, and listens for Stop while it runs.

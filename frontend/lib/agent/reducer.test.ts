@@ -66,6 +66,9 @@ describe("reduce", () => {
     const ownStop = end({ state: "failed", kind: "stopped", reason: { rule: "cancelled" } });
     expect(ownStop.status).toBe("stopped");
     expect(ownStop.error).toBeUndefined();
+    const gaveUp = end({ state: "failed", kind: "stopped", reason: { rule: "gave_up", reason: "No tool can read that file." } });
+    expect(gaveUp.status).toBe("failed");
+    expect(gaveUp.error).toBe("It could not finish this: No tool can read that file.");
   });
 
   it("clears pending calls when the run ends", () => {
