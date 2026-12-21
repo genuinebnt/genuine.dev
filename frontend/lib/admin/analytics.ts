@@ -308,7 +308,8 @@ export function heatLevel(views: number, busiest: number): number {
 }
 
 /** The answer, and the assistant conversation it was written into, so the dock can open it with follow-ups. */
-export type AnalyticsAnswer = { answer: string; thread: string };
+/** `thread` is missing from a server that has not been updated yet; the card then opens the answer panel instead. */
+export type AnalyticsAnswer = { answer: string; thread?: string };
 
 /** Asks the AI about the Readers view's current range and topic. */
 export async function askAnalytics(question: string, query: ReadersQuery): Promise<AnalyticsAnswer> {

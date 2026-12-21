@@ -26,6 +26,10 @@ code changes both go here so the history is complete.
 - The admin home (Library) keeps which cards it shows per device class, so a phone can hide the Insights strip or This week while a desktop keeps them (`adminHomeCards`, `lib/adminHome.ts`). What a device hides is stored, so a card added later shows until it is hidden.
 - Removed: the `density` Articles query parameter and the `.wri-table.dense` rule; the control writes the reader's preference instead.
 
+## 2026-12-21 — Opening an answer in the assistant panel never fails silently
+- The panel now says why a conversation could not be shown (the assistant is still answering in it, or the conversation could not be loaded) instead of opening empty (`DockChat`, `useAssistant.openThread` rejects with words for the owner).
+- Ask your analytics opens the answer panel when the server's reply carries no conversation (a backend not yet updated), instead of opening an empty assistant panel.
+
 ## 2026-12-21 — Series "What you'll be able to do" cards: tinted stage, large diagram, bold title, a button to the part (board 42, M464; owner "improve")
 - Drawn as section 15 of board 42, then built: the diagram sits on a stage in the card's colour at 1.5 times its old size, the title is 20 px bold, and "Part 1" is a 34 px button that opens the published part (a plain label in the Library preview of an unsaved series). `SeriesOutcomes` takes the series' `parts` for the link. The old `.k-card`/`.dia`/`.bx` block in `_reading-kit.scss` had no other user and is deleted.
 

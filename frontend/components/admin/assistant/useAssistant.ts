@@ -108,11 +108,12 @@ export function useAssistant() {
     setHistoryOpen(false);
   }, []);
 
-  /** Shows a stored conversation; the next message continues it. */
+  /** Shows a stored conversation; the next message continues it. Rejects, with words for the owner, when it cannot be shown. */
   const openThread = useCallback(async (id: string) => {
-    if (active.current) return;
+    // Showing another conversation over one that is still answering would cut the answer off the screen.
+    if (active.current) throw new Error("The assistant is still answering here. Open that conversation when it finishes.");
     const detail = await getThread(id);
-    if (active.current) return;
+    if (active.current) throw new Error("The assistant is still answering here. Open that conversation when it finishes.");
     threadId.current = detail.id;
     setThread({ id: detail.id, title: detail.title });
     const loaded: Turn[] = detail.turns_list.flatMap((stored): Turn[] => {
