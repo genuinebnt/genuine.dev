@@ -11,7 +11,7 @@ Owner (2026-12-21): "if the runner is faster in wasm without duplication then ye
 HTTP. Both were measured and counted on 2026-12-21.
 
 ## Decision
-The sandbox stays in the API (#498 as merged). The alt branch is deleted. Both questions the owner set came out against the runner.
+The sandbox stays in the API (#498 as merged). The alt branch is dropped and never merged (the session could not delete the remote branch; `git push origin --delete claude/lane-p-wasm-runner-alt` removes it). Both questions the owner set came out against the runner.
 
 **Speed** (release build, 4 cores, 3000 calls of the echo module with a 40-byte argument; the engine and the module are the same in both, so the whole difference is the hop; `docker` networking would add to the runner's side):
 
