@@ -159,6 +159,17 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     if (publishedAt !== null) setOverlay({ kind: "publish", mode: "now", resumeAt: publishedAt });
   }, [initial.slug]);
 
+  // A workflow can fill in the publish or schedule dialog and leave a link here (`?prepare=schedule`); the dialog opens, the
+  // address is cleaned so a reload does not open it again, and the press stays the owner's.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const wanted = url.searchParams.get("prepare");
+    if (wanted !== "schedule" && wanted !== "publish") return;
+    setOverlay({ kind: "publish", mode: wanted === "schedule" ? "schedule" : "now" });
+    url.searchParams.delete("prepare");
+    window.history.replaceState(window.history.state, "", url);
+  }, [initial.slug]);
+
   // Code blocks' "✦ explain" asks in the AI tab.
   useEffect(() => {
     if (!editor) return;
