@@ -40,10 +40,10 @@ use super::panel_pack::{self, DEFAULT_SWARM_SIZE};
 use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
 use super::router_port::{LateRouter, RouterPort};
 use super::{
-    calendar_pack, docs_pack, drafts_pack, editor_pack, glossary_pack, grammar_pack, ideas_pack,
-    lifecycle_pack, media_pack, metadata_pack, moderation_pack, notes_pack, notifications_pack,
-    operations_pack, redirects_pack, removals_pack, reply_pack, resolve_pack, reviews_pack,
-    sample_pack, series_pack, settings_pack, social_pack, tags_pack, views_pack,
+    blocks_pack, calendar_pack, docs_pack, drafts_pack, editor_pack, glossary_pack, grammar_pack,
+    ideas_pack, lifecycle_pack, media_pack, metadata_pack, moderation_pack, notes_pack,
+    notifications_pack, operations_pack, redirects_pack, removals_pack, reply_pack, resolve_pack,
+    reviews_pack, sample_pack, series_pack, settings_pack, social_pack, tags_pack, views_pack,
 };
 use super::{memory_pack, run_notes, site_pack};
 use crate::error::AppError;
@@ -866,6 +866,7 @@ fn host_bindings(
     let memory = memory_pack::tools(pool).map_err(|error| config_error("tools", error))?;
     let recall = memory_pack::read_tools(pool).map_err(|error| config_error("tools", error))?;
     let mut docs = docs_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
+    docs.extend(blocks_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     docs.extend(notes_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     docs.extend(social_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     docs.extend(metadata_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
@@ -1122,12 +1123,17 @@ mod tests {
                 "docs.add_change_note",
                 "docs.delete",
                 "docs.duplicate",
+                "docs.move_block",
+                "docs.outline",
                 "docs.propose_replace_text",
                 "docs.remove_change_note",
                 "docs.replace_text",
+                "docs.set_directive_args",
                 "docs.set_metadata",
                 "docs.set_social",
                 "docs.set_status",
+                "docs.split_section",
+                "docs.wrap_in_directive",
                 "editor.audit_access",
                 "editor.describe_directive",
                 "editor.run_tool",
@@ -1207,7 +1213,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 79);
+        assert_eq!(registered(&admin).len(), 84);
         assert_eq!(
             registered(&guest),
             ["artifacts.read", "site.list_recent", "site.search"]
