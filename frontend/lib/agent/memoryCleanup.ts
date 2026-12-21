@@ -32,3 +32,40 @@ export function suggestionCount(review: MemoryReview): number {
   const ids = new Set([...redundantNotes(review), ...review.unused].map((note) => note.id));
   return ids.size;
 }
+
+/** How many notes one scope holds: everything the assistant was told globally, or about one series or document. */
+export type ScopeCount = { scope: "global" | "series" | "document"; reference: string | null; count: number };
+
+export async function memoryScopes(signal?: AbortSignal): Promise<ScopeCount[]> {
+  const res = await fetch(`${API}/api/admin/agent/memories/scopes`, {
+    headers: { authorization: `Bearer ${getToken() ?? ""}` },
+    cache: "no-store",
+    signal,
+  });
+  if (!res.ok) throw new AgentRefused(res.status, "The notes couldn’t be counted. Try again in a moment.");
+  return (await res.json()) as ScopeCount[];
+}
+
+/** Moves a scope's notes (or all of them, with `scope` "all") to the Trash; the server drops their vectors at once. */
+export async function forgetMemories(scope: ScopeCount["scope"] | "all", reference: string | null): Promise<number> {
+  const res = await fetch(`${API}/api/admin/agent/memories/forget`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${getToken() ?? ""}` },
+    body: JSON.stringify({ scope, reference }),
+  });
+  if (!res.ok) throw new AgentRefused(res.status, "That didn’t clear. Try again in a moment.");
+  return ((await res.json()) as { forgotten: number }).forgotten;
+}
+
+/** The button for one scope, with its count. */
+export function forgetLabel(item: ScopeCount): string {
+  const where = item.scope === "global" ? "Everyday notes" : item.scope === "series" ? `Series “${item.reference}”` : `Post “${item.reference}”`;
+  return `${where} · ${item.count}`;
+}
+
+/** What the confirmation says goes, and what stays, before anything is cleared. */
+export function forgetSentence(count: number, total: number, what: string): string {
+  const notes = (n: number) => `${n} ${n === 1 ? "note" : "notes"}`;
+  const stays = total > count ? ` The other ${notes(total - count)} stay.` : "";
+  return `Move ${notes(count)} (${what}) to the Trash for 30 days, then delete them.${stays} They stop being recalled now.`;
+}

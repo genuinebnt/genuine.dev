@@ -56,6 +56,8 @@ const THREAD: &str = "/admin/agent/threads/{id}";
 const MEMORIES: &str = "/admin/agent/memories";
 const MEMORY: &str = "/admin/agent/memories/{id}";
 const MEMORY_REVIEW: &str = "/admin/agent/memories/review";
+const MEMORY_SCOPES: &str = "/admin/agent/memories/scopes";
+const MEMORY_FORGET: &str = "/admin/agent/memories/forget";
 const JOURNAL: &str = "/admin/agent/journal";
 const EDITED: &str = "/admin/agent/edited";
 const JOURNAL_UNDO: &str = "/admin/agent/journal/{id}/undo";
@@ -80,6 +82,8 @@ pub fn routes() -> Router<AppState> {
         .route(THREAD, get(show_thread).patch(update_thread))
         .route(MEMORIES, get(list_memories).post(add_memory))
         .route(MEMORY_REVIEW, get(review_memories))
+        .route(MEMORY_SCOPES, get(memory_scopes))
+        .route(MEMORY_FORGET, post(forget_memories))
         .route(MEMORY, axum::routing::patch(update_memory))
         .route(JOURNAL, get(list_journal))
         .route(EDITED, get(edited))
@@ -537,6 +541,49 @@ pub async fn review_memories(
     Ok(Json(memory_cleanup::review(&pool).await?))
 }
 
+/// How many memories each scope holds, for the Forget buttons' counts.
+pub async fn memory_scopes(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<memory_cleanup::ScopeCount>>, ApiError> {
+    Ok(Json(memory_cleanup::scopes(&pool).await?))
+}
+
+#[derive(Deserialize)]
+pub struct ForgetReq {
+    /// `all`, `global`, `series` or `document`.
+    scope: String,
+    /// The series name or document slug, for those two scopes.
+    #[serde(default)]
+    reference: Option<String>,
+}
+
+/// Moves a scope's memories (or all of them) to the Trash and drops their vectors; they are deleted for good after 30 days.
+pub async fn forget_memories(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(req): Json<ForgetReq>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let what = match (req.scope.as_str(), req.reference.filter(|r| !r.is_empty())) {
+        ("all", None) => memory_cleanup::Forgetting::Everything,
+        ("global", None) => memory_cleanup::Forgetting::Scope {
+            scope: "global".to_owned(),
+            reference: None,
+        },
+        (scope @ ("series" | "document"), Some(reference)) => memory_cleanup::Forgetting::Scope {
+            scope: scope.to_owned(),
+            reference: Some(reference),
+        },
+        _ => {
+            return Err(ApiError::BadRequest(
+                "name `all`, `global`, or a `series` or `document` with its reference".to_owned(),
+            ));
+        }
+    };
+    let forgotten = memory_cleanup::forget(&pool, &what).await?;
+    Ok(Json(serde_json::json!({ "forgotten": forgotten })))
+}
+
 #[derive(Deserialize)]
 pub struct JournalQuery {
     run: Uuid,
@@ -986,6 +1033,8 @@ mod tests {
             (Method::GET, JOBS),
             (Method::GET, EDITED),
             (Method::GET, MEMORY_REVIEW),
+            (Method::GET, MEMORY_SCOPES),
+            (Method::POST, MEMORY_FORGET),
         ];
         posts
             .into_iter()

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MemoryItem } from "./memory";
-import { redundantNotes, suggestionCount, type MemoryReview } from "./memoryCleanup";
+import { forgetLabel, forgetSentence, redundantNotes, suggestionCount, type MemoryReview } from "./memoryCleanup";
 
 const note = (id: string): MemoryItem => ({
   id,
@@ -31,5 +31,15 @@ describe("memory clean-up", () => {
 
   it("is empty when nothing was found", () => {
     expect(suggestionCount({ duplicates: [], unused: [] })).toBe(0);
+  });
+
+  it("names the scope and its count on the Forget button", () => {
+    expect(forgetLabel({ scope: "document", reference: "wal", count: 2 })).toBe("Post “wal” · 2");
+    expect(forgetLabel({ scope: "global", reference: null, count: 1 })).toBe("Everyday notes · 1");
+  });
+
+  it("says what goes and what stays before clearing", () => {
+    expect(forgetSentence(2, 5, "post “wal”")).toContain("The other 3 notes stay.");
+    expect(forgetSentence(1, 1, "everything")).not.toContain("stay");
   });
 });

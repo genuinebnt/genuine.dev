@@ -579,3 +579,83 @@ async fn the_review_tool_reads_and_changes_nothing() {
         1
     );
 }
+
+#[tokio::test]
+async fn a_forgotten_scope_is_counted_trashed_without_its_vector_and_never_recalled() {
+    let pool = fresh_database().await;
+    keep(&pool, "Global habit about newsletters on Mondays").await;
+    for (body, slug) in [
+        ("Note about this post", "wal"),
+        ("Another about this post", "wal"),
+        ("About a different post", "other"),
+    ] {
+        sqlx::query(
+            "insert into agent_memories (id, body, scope, scope_ref) values ($1, $2, 'document', $3)",
+        )
+        .bind(Uuid::now_v7())
+        .bind(body)
+        .bind(slug)
+        .execute(&pool)
+        .await
+        .expect("scoped memory");
+    }
+    memory::embed_pending(&pool, &Topics, MODEL)
+        .await
+        .expect("embedded");
+    let counts = memory_cleanup::scopes(&pool).await.expect("scopes");
+    assert_eq!(
+        counts
+            .iter()
+            .map(|c| (c.scope.as_str(), c.reference.as_deref(), c.count))
+            .collect::<Vec<_>>(),
+        vec![
+            ("document", Some("wal"), 2),
+            ("document", Some("other"), 1),
+            ("global", None, 1)
+        ]
+    );
+
+    let forgotten = memory_cleanup::forget(
+        &pool,
+        &memory_cleanup::Forgetting::Scope {
+            scope: "document".to_owned(),
+            reference: Some("wal".to_owned()),
+        },
+    )
+    .await
+    .expect("forget");
+
+    assert_eq!(forgotten, 2);
+    let shown = memory::recall(&pool, "post", &[("document", "wal"), ("document", "other")])
+        .await
+        .expect("recall");
+    assert_eq!(
+        bodies(&shown).len(),
+        2,
+        "the global note and the other post's note remain: {:?}",
+        bodies(&shown)
+    );
+    assert!(!bodies(&shown).iter().any(|b| b.contains("this post")));
+    let vectors: i64 = sqlx::query_scalar(
+        "select count(*) from agent_memories where scope_ref = 'wal' and (embedding is not null or embedding_model is not null)",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("count");
+    assert_eq!(vectors, 0);
+    assert_eq!(
+        memory::list(&pool, None, true).await.expect("trash").len(),
+        2
+    );
+
+    let everything = memory_cleanup::forget(&pool, &memory_cleanup::Forgetting::Everything)
+        .await
+        .expect("forget all");
+    assert_eq!(everything, 2);
+    assert!(
+        memory::recall(&pool, "post", &[("document", "other")])
+            .await
+            .expect("recall")
+            .is_empty()
+    );
+}
