@@ -50,7 +50,7 @@ import { INITIAL_SAVE_STATE, hasUnsavedChanges, saveReducer, type SaveState } fr
 import { lifecycleRequest, type DocStatus } from "../../lib/lifecycle";
 import { publicDocPath } from "../../lib/cmsPages";
 import { fetchMediaSettings } from "../../lib/mediaSettings";
-import { autosaveMs, fetchWritingDefaults } from "../../lib/writingDefaults";
+import { autosaveMs, fetchWritingDefaults, spellcheckAttributes } from "../../lib/writingDefaults";
 import { clearEditorAutosave, readEditorAutosave, writeEditorAutosave, type EditorAutosavePayload } from "../../lib/siteExtras";
 import { fetchTopics, type Topic } from "../../lib/topic";
 import type { SeriesRecord } from "../../lib/series";
@@ -451,10 +451,16 @@ export function useEditorSession(initial: EditDoc) {
   }, []);
   useEffect(() => {
     void fetchWritingDefaults().then(
-      (defaults) => setAutosaveDelay(autosaveMs(defaults.autosave)),
+      (defaults) => {
+        setAutosaveDelay(autosaveMs(defaults.autosave));
+        editor.storage.smartQuotes.enabled = defaults.smart_quotes;
+        editor.setOptions({
+          editorProps: { ...editor.options.editorProps, attributes: { class: "px-body", ...spellcheckAttributes(defaults.spellcheck_language) } },
+        });
+      },
       () => undefined,
     );
-  }, []);
+  }, [editor]);
   useEffect(() => {
     // A save on top of another device's would be refused; the banner's choice comes first.
     // Nor while signed out: the request would only be refused.

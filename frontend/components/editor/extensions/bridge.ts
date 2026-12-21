@@ -18,6 +18,7 @@ declare module "@tiptap/core" {
   interface Storage {
     bridge: EditorBridge;
     typewriter: { enabled: boolean };
+    smartQuotes: { enabled: boolean };
   }
 }
 
