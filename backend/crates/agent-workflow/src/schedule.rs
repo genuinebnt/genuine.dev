@@ -75,10 +75,10 @@ impl Rule {
     pub fn next_after(&self, zone: &TimeZone, after: Timestamp) -> Option<Timestamp> {
         let mut date = after.to_zoned(zone.clone()).date();
         for _ in 0..LOOK_AHEAD_DAYS {
-            if self.matches_day(date) {
-                if let Some(found) = self.moments_on(zone, date, after).into_iter().min() {
-                    return Some(found);
-                }
+            if self.matches_day(date)
+                && let Some(found) = self.moments_on(zone, date, after).into_iter().min()
+            {
+                return Some(found);
             }
             date = date.tomorrow().ok()?;
         }

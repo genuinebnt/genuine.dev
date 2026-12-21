@@ -1435,7 +1435,6 @@ impl ReactionRepository for PgReactionRepository {
     }
 }
 
-
 /// Records, in the same commit as the change, that a document became public, so what reacts to it (the routines the owner
 /// saved) hears of it once however it was published.
 pub(crate) async fn announce_published(

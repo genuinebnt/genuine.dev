@@ -88,7 +88,10 @@ pub struct Listed {
 fn rfc3339(times: Vec<OffsetDateTime>) -> Vec<String> {
     times
         .into_iter()
-        .filter_map(|at| at.format(&time::format_description::well_known::Rfc3339).ok())
+        .filter_map(|at| {
+            at.format(&time::format_description::well_known::Rfc3339)
+                .ok()
+        })
         .collect()
 }
 
@@ -144,7 +147,11 @@ pub async fn preview(
     let known = workflows::known(state.agent_domains.agent_names(Audience::Admin));
     Json(Previewed {
         problems: workflow.problems(&known),
-        next: rfc3339(workflows::upcoming(&workflow.trigger, OffsetDateTime::now_utc(), 5)),
+        next: rfc3339(workflows::upcoming(
+            &workflow.trigger,
+            OffsetDateTime::now_utc(),
+            5,
+        )),
     })
 }
 
@@ -157,7 +164,9 @@ pub async fn save(
     Json(workflow): Json<Workflow>,
 ) -> Result<Json<Item>, ApiError> {
     if workflow.name != name {
-        return Err(ApiError::BadRequest("the name in the address and in the workflow differ".into()));
+        return Err(ApiError::BadRequest(
+            "the name in the address and in the workflow differ".into(),
+        ));
     }
     let known = workflows::known(state.agent_domains.agent_names(Audience::Admin));
     let problems = workflow.problems(&known);
@@ -200,7 +209,9 @@ async fn switch(pool: &PgPool, name: &str, on: bool) -> Result<Json<Item>, ApiEr
     if !workflows::set_enabled(pool, name, on).await? {
         return Err(ApiError::NotFound);
     }
-    let stored = workflows::get(pool, name).await?.ok_or(ApiError::NotFound)?;
+    let stored = workflows::get(pool, name)
+        .await?
+        .ok_or(ApiError::NotFound)?;
     Ok(Json(item(pool, stored).await?))
 }
 
@@ -211,7 +222,9 @@ pub async fn run_now(
     State(state): State<AppState>,
     Path(name): Path<String>,
 ) -> Result<Json<Item>, ApiError> {
-    let stored = workflows::get(&pool, &name).await?.ok_or(ApiError::NotFound)?;
+    let stored = workflows::get(&pool, &name)
+        .await?
+        .ok_or(ApiError::NotFound)?;
     workflows::make_manual_slot(&pool, &stored).await?;
     tick(&state).await;
     Ok(Json(item(&pool, stored).await?))
@@ -223,7 +236,9 @@ pub fn spawn_worker(state: AppState) {
         match workflows::close_interrupted(&state.pool).await {
             Ok(0) => {}
             Ok(closed) => tracing::info!(closed, "closed workflow runs a restart cut off"),
-            Err(error) => tracing::warn!(%error, "workflow runs a restart cut off could not be closed"),
+            Err(error) => {
+                tracing::warn!(%error, "workflow runs a restart cut off could not be closed")
+            }
         }
         loop {
             tokio::time::sleep(TICK).await;
@@ -301,7 +316,9 @@ async fn run_steps(state: &AppState, start: &Start) -> Result<String, String> {
     let pool = &state.pool;
     let workflow = &start.stored.workflow;
     if let Some(limit) = workflow.limits.cost_micros_per_month {
-        let spent = workflows::month_cost(pool, start.stored.id).await.map_err(|e| e.to_string())?;
+        let spent = workflows::month_cost(pool, start.stored.id)
+            .await
+            .map_err(|e| e.to_string())?;
         if spent >= limit {
             return Err("this month's spending limit for the workflow is used up".to_owned());
         }
@@ -318,24 +335,45 @@ async fn run_steps(state: &AppState, start: &Start) -> Result<String, String> {
         let value = |name: &str| match name {
             "workflow" => Some(workflow.name.clone()),
             "trigger" => Some(describe.clone()),
-            "when" => start.due_at.format(&time::format_description::well_known::Rfc3339).ok(),
+            "when" => start
+                .due_at
+                .format(&time::format_description::well_known::Rfc3339)
+                .ok(),
             "event" => start.event.as_ref().map(Value::to_string),
             "previous" => Some(previous.clone()),
             _ => None,
         };
         match step {
             Step::Agent { agent, prompt, .. } => {
-                let cap = workflow.limits.cost_micros_per_run.map(|limit| limit.saturating_sub(spent));
+                let cap = workflow
+                    .limits
+                    .cost_micros_per_run
+                    .map(|limit| limit.saturating_sub(spent));
                 if cap == Some(0) {
-                    return Err("this run's spending limit was used up before the next step".to_owned());
+                    return Err(
+                        "this run's spending limit was used up before the next step".to_owned()
+                    );
                 }
-                let ran = run_agent(state, start, thread, owner, agent.as_deref(), &fill(prompt, value), cap).await?;
+                let ran = run_agent(
+                    state,
+                    start,
+                    thread,
+                    owner,
+                    agent.as_deref(),
+                    &fill(prompt, value),
+                    cap,
+                )
+                .await?;
                 spent += ran.cost_micros;
-                workflows::add_cost(pool, start.slot, ran.cost_micros).await.map_err(|e| e.to_string())?;
+                workflows::add_cost(pool, start.slot, ran.cost_micros)
+                    .await
+                    .map_err(|e| e.to_string())?;
                 waiting |= ran.answer.is_empty();
                 previous = ran.answer;
             }
-            Step::Notify { title, body, href, .. } => {
+            Step::Notify {
+                title, body, href, ..
+            } => {
                 insert_notification(
                     &PgNotificationRepository::new(pool.clone()),
                     &state.notifications,
@@ -350,7 +388,11 @@ async fn run_steps(state: &AppState, start: &Start) -> Result<String, String> {
             }
         }
     }
-    Ok(if waiting { "left a change waiting for your yes".to_owned() } else { String::new() })
+    Ok(if waiting {
+        "left a change waiting for your yes".to_owned()
+    } else {
+        String::new()
+    })
 }
 
 fn describe_trigger(start: &Start) -> String {
@@ -376,15 +418,22 @@ async fn run_agent(
     cost_cap: Option<u64>,
 ) -> Result<Ran, String> {
     let pool = &state.pool;
-    ai_usage::admit(pool, AiFeature::Agent).await.map_err(|error| error.to_string())?;
-    let settings = load(pool).await.map_err(|_| "the AI settings could not be read".to_owned())?;
-    let token = super::auth::encode_jwt(owner).map_err(|_| "the owner's session could not be made".to_owned())?;
+    ai_usage::admit(pool, AiFeature::Agent)
+        .await
+        .map_err(|error| error.to_string())?;
+    let settings = load(pool)
+        .await
+        .map_err(|_| "the AI settings could not be read".to_owned())?;
+    let token = super::auth::encode_jwt(owner)
+        .map_err(|_| "the owner's session could not be made".to_owned())?;
     let domains = &state.agent_domains;
     let cardless = ai_usage::load_features(pool).await.settings_without_card;
     let roster = domains
         .owner_roster(pool, domains.owner_port(token), agent, cardless)
         .map_err(|error| error.to_string())?;
-    quota::admit_start(pool, Audience::Admin, &roster.quota).await.map_err(|error| error.to_string())?;
+    quota::admit_start(pool, Audience::Admin, &roster.quota)
+        .await
+        .map_err(|error| error.to_string())?;
     let mut assistant = assistant::assemble(pool, &settings, Audience::Admin, roster)
         .await
         .map_err(|_| "the assistant could not be set up".to_owned())?;
@@ -396,8 +445,12 @@ async fn run_agent(
     run_index::register(pool, run.0, run_index::Audience::Admin, Some(owner), agent)
         .await
         .map_err(|error| error.to_string())?;
-    threads::begin_turn(pool, thread, run.0, prompt).await.map_err(|error| error.to_string())?;
-    workflows::attach(pool, start.slot, thread, run.0).await.map_err(|error| error.to_string())?;
+    threads::begin_turn(pool, thread, run.0, prompt)
+        .await
+        .map_err(|error| error.to_string())?;
+    workflows::attach(pool, start.slot, thread, run.0)
+        .await
+        .map_err(|error| error.to_string())?;
     let mut tries = 0;
     let mut watch = loop {
         let launched = state.agent_hub.launch(
@@ -414,7 +467,9 @@ async fn run_agent(
                 tries += 1;
                 tokio::time::sleep(ROOM_WAIT).await;
             }
-            Err(LaunchError::Busy) => return Err("the assistant was busy with other runs".to_owned()),
+            Err(LaunchError::Busy) => {
+                return Err("the assistant was busy with other runs".to_owned());
+            }
             Err(LaunchError::Draining) => return Err("the server was restarting".to_owned()),
             Err(LaunchError::Duplicate) => return Err("the run could not be started".to_owned()),
         }
@@ -425,15 +480,27 @@ async fn run_agent(
     while let Some(frame) = watch.next().await {
         match frame {
             Frame::Text { text } => answer.push_str(&text),
-            Frame::Effect { effect: Effect::RequestOwner { .. } } => asked_owner = true,
+            Frame::Effect {
+                effect: Effect::RequestOwner { .. },
+            } => asked_owner = true,
             Frame::Failed { message } => return Err(message),
             Frame::Finished { run: finished } => {
                 let cost_micros = finished.usage.cost_micros;
                 return match finished.state {
-                    RunState::Done => Ok(Ran { answer, cost_micros }),
+                    RunState::Done => Ok(Ran {
+                        answer,
+                        cost_micros,
+                    }),
                     // A card is waiting for the owner: the routine did its part and the rest is the owner's to allow.
                     RunState::AwaitingOwner | RunState::AwaitingClientTool | RunState::Paused => {
-                        Ok(Ran { answer: if asked_owner || answer.is_empty() { String::new() } else { answer }, cost_micros })
+                        Ok(Ran {
+                            answer: if asked_owner || answer.is_empty() {
+                                String::new()
+                            } else {
+                                answer
+                            },
+                            cost_micros,
+                        })
                     }
                     RunState::Cancelled => Err("the run was stopped".to_owned()),
                     RunState::BudgetStopped => Err("the monthly AI cap stopped the run".to_owned()),
