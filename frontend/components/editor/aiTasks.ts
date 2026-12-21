@@ -8,6 +8,7 @@ import { CARD_TITLE_MAX } from "../../lib/socialCard";
 import { blockAtLine } from "../../lib/editor/blockLines";
 import { MAX_REWRITE_BLOCKS, rewriteTargets, type RewriteTarget } from "../../lib/editor/rewriteTargets";
 import { createRewrite, type Rewrite } from "./extensions/aiSuggestion";
+import { STRIP_TOOLS } from "../../lib/editor/tools";
 import { AI_ACTIONS, type AiAction } from "./FormatStrip";
 import type { EditorSession } from "./useEditorSession";
 
@@ -217,14 +218,6 @@ function repairDirective(session: EditorSession, line: number, problem: string):
   return true;
 }
 
-/** What each of the strip's AI actions asks for. */
-const REWRITE_INSTRUCTIONS: Record<AiAction, string> = {
-  Rewrite: "Rewrite this text so it reads better, keeping its meaning, its voice and any Markdown in it. Answer with the new text only.",
-  Shorten: "Shorten this text, keeping every fact and any Markdown in it. Answer with the new text only.",
-  Expand: "Expand this text with a sentence or two more detail, in the same voice, keeping any Markdown in it. Answer with the new text only.",
-  "Fix tone": "Fix the tone of this text: plain, direct and friendly, no hype, no filler. Keep any Markdown in it. Answer with the new text only.",
-};
-
 /** The text of the blocks just above and below `pos`, so a one-block ask stays in the draft's voice without sending the draft. */
 function neighbours(doc: ProseNode, pos: number): { before: string; after: string } {
   const index = doc.resolve(pos).index(0);
@@ -245,7 +238,9 @@ async function proposeRewrite(session: EditorSession, kind: AiAction, target: Re
   if (!editor) return null;
   const { doc } = editor.state;
   const original = doc.textBetween(target.from, target.to);
-  const instruction = tweaks.length ? `${REWRITE_INSTRUCTIONS[kind]} Also: ${tweaks.join("; ")}.` : REWRITE_INSTRUCTIONS[kind];
+  const base = STRIP_TOOLS.find((tool) => tool.label === kind)?.instruction;
+  if (!base) return null;
+  const instruction = tweaks.length ? `${base} Also: ${tweaks.join("; ")}.` : base;
   const answer = await session.ask(instruction, original, neighbours(doc, target.from));
   if (!answer) return null;
   const place = relocated(editor.state.doc, target, original);

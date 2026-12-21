@@ -3,11 +3,13 @@
 import { useState, type CSSProperties, type MouseEvent } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
 import { INSERT_ITEMS } from "../../lib/editor/blocks";
+import { STRIP_TOOLS } from "../../lib/editor/tools";
 import { Popover } from "./Popover";
 import type { EditorSession } from "./useEditorSession";
 
-export type AiAction = "Rewrite" | "Shorten" | "Expand" | "Fix tone";
-export const AI_ACTIONS: AiAction[] = ["Rewrite", "Shorten", "Expand", "Fix tone"];
+/** A strip tool's label, which the rewrite card shows as what produced the change. */
+export type AiAction = string;
+export const AI_ACTIONS: AiAction[] = STRIP_TOOLS.map((tool) => tool.label);
 
 const STYLES = [
   { id: "paragraph", label: "Paragraph", keys: "⌘⌥0" },

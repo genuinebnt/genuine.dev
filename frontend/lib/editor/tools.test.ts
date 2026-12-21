@@ -1,6 +1,8 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MAKE_BLOCK_OPTIONS, composeActionsFor } from "./compose";
-import { TOOLS, toolStates, toolsFor, type CaretKind } from "./tools";
+import { STRIP_TOOLS, TOOLS, toolById, toolStates, toolsFor, type CaretKind } from "./tools";
 
 const KINDS: CaretKind[] = ["empty", "paragraph", "heading", "code", "list", "table", "directive", "other"];
 
@@ -19,6 +21,45 @@ describe("TOOLS", () => {
 
   it("gives every kind of place at least one tool", () => {
     for (const kind of KINDS) expect(toolsFor(kind, false).length, kind).toBeGreaterThan(0);
+  });
+});
+
+describe("the registry contract", () => {
+  it("gives every tool a skill, an output kind, its checks and a cost hint", () => {
+    for (const tool of TOOLS) {
+      expect(tool.skill.name, tool.id).toBeTruthy();
+      expect(tool.skill.version, tool.id).toBeGreaterThanOrEqual(1);
+      expect(["diff", "insert", "note", "panel"], tool.id).toContain(tool.output);
+      expect(tool.checks.length, tool.id).toBeGreaterThan(0);
+      expect(["local", "cheap", "model"], tool.id).toContain(tool.cost);
+      expect(tool.instruction.trim(), `${tool.id} needs an instruction, which is also what the assistant is given`).not.toBe("");
+    }
+  });
+
+  it("names each skill once, so a skill's version belongs to one tool", () => {
+    const names = TOOLS.map((tool) => tool.skill.name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it("makes the strip's buttons registry tools that rewrite the selection as a diff", () => {
+    expect(STRIP_TOOLS.map((tool) => tool.label)).toEqual(["Rewrite", "Shorten", "Expand", "Fix tone"]);
+    for (const tool of STRIP_TOOLS) expect([tool.scope, tool.output, tool.needsSelection]).toEqual(["selection", "diff", true]);
+  });
+
+  it("finds a tool by the id the assistant sends and nothing for a made-up one", () => {
+    expect(toolById("shorten")?.label).toBe("Shorten");
+    expect(toolById("rm-rf")).toBeUndefined();
+  });
+});
+
+describe("the assistant's copy of the registry", () => {
+  // The backend's `editor.run_tool` reads this file, so the assistant can run exactly the tools the editor lists.
+  const file = resolve(__dirname, "../../../backend/src/infra/agent/domains/editor/tools.json");
+  const current = `${JSON.stringify(TOOLS, null, 2)}\n`;
+
+  it("is the registry as data (regenerate it with UPDATE_TOOLS_JSON=1 npx vitest run lib/editor/tools.test.ts)", () => {
+    if (process.env.UPDATE_TOOLS_JSON) writeFileSync(file, current);
+    expect(readFileSync(file, "utf8")).toBe(current);
   });
 });
 
