@@ -913,7 +913,6 @@
   &:hover { color: var(--fg); border-color: var(--mut); }
 }
 .ed-ws .nv-codebase .cpe-add-row { display: flex; gap: 6px; .cpe-add { flex: 1; inline-size: auto; min-inline-size: 0; } }
-.ed-ws .cpe-import { margin-block-start: 8px; }
 .ed-ws .nv-codebase .cpe-hint { margin: 10px 2px 0; font: 400 11.5px/1.5 var(--sans); color: var(--dim); code { font: 500 11px var(--mono); color: var(--mut); } }
 // The label and "+ Step" stay put; only the chips scroll, fading at the edges so a cut-off chip reads as "more this way".
 .ed-ws .nv-codebase .cpe-steps {
@@ -1037,7 +1036,7 @@
     }
     .cpe-pal .r { block-size: 44px; }
   }
-  .ed-ws :is(.cpe-steplist li button, .cpe-files button) { min-block-size: 44px; }
+  .ed-ws .cpe-steplist li button { min-block-size: 44px; }
   .ed-dialog {
     .cpe-imp-files .f { min-block-size: 44px; .k-check { flex: 1; align-self: stretch; } }
     .cpe-imp-clash button { min-block-size: 44px; padding-inline: 14px; }
@@ -1052,16 +1051,6 @@
 .ed-ws .k-inp.bad { border-color: var(--bad); }
 .ed-ws .cpe-meter { block-size: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; block-size: 100%; background: var(--vio); transition: inline-size 0.3s linear; &.over { background: var(--bad); } } }
 @media (prefers-reduced-motion: reduce) { .ed-ws .cpe-meter u { transition: none; } }
-.ed-ws .cpe-files {
-  list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px;
-  button {
-    inline-size: 100%; display: flex; align-items: center; gap: 8px; padding: 5px 6px; border: 0; border-radius: 6px; background: none; color: var(--mut); cursor: pointer; text-align: start;
-    font: 500 11.5px var(--mono); &:hover { background: var(--hover); } &.on { color: var(--fg); background: color-mix(in oklab, var(--acc) 10%, var(--raise)); }
-    .fi { inline-size: 16px; block-size: 16px; flex: none; background: var(--fc, var(--dim)); mask: var(--ico, var(--ico-file)) center / contain no-repeat; }
-    .t { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .n { flex: none; color: var(--dim); }
-  }
-}
 .ed-ws .cpe-checks {
   list-style: none; margin: 0; padding: 0; display: grid; gap: 8px;
   li { display: flex; align-items: center; gap: 10px; font: 400 12.5px/1.5 var(--sans); color: var(--mut); span, .cpe-checklink { flex: 1; min-inline-size: 0; } .cpe-checklink { padding: 0; text-align: start; color: inherit; text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 40%, transparent); text-underline-offset: 3px; &:hover { text-decoration-color: currentColor; } &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); border-radius: 3px; } } &.error { color: var(--bad); } &.warning { color: var(--warn); } }
