@@ -1378,7 +1378,7 @@ async fn deleting_a_series_keeps_its_parts_as_standalone_posts() {
 
     assert!(
         PgSeriesRepository::new(pool.clone())
-            .delete(&slug("db"))
+            .delete(&slug("db"), None)
             .await
             .unwrap()
     );
@@ -1894,7 +1894,7 @@ async fn reseeding_keeps_owner_edits_and_deletions() {
         .await
         .unwrap();
     PgSeriesRepository::new(pool.clone())
-        .delete(&slug("lock-free-data-structures-in-rust"))
+        .delete(&slug("lock-free-data-structures-in-rust"), None)
         .await
         .unwrap();
 
