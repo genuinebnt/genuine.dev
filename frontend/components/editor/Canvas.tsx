@@ -10,6 +10,7 @@ import { adminMetadata, postTags } from "../../lib/metadata";
 import { topicColor } from "../../lib/topic";
 import { aiSuggestion } from "./extensions/aiSuggestion";
 import { ComposeCard } from "./ComposeCard";
+import { VisualCard } from "./VisualCard";
 import { RewriteCards } from "./RewriteCards";
 import { SelectionTooltip } from "./SelectionTooltip";
 import { SuggestCard } from "./SuggestCard";
@@ -315,6 +316,7 @@ export function Canvas({ session }: { session: EditorSession }) {
           <EditorContent editor={editor} />
           <SelectionTooltip session={session} column={column} />
           <ComposeCard session={session} column={column} />
+          <VisualCard session={session} column={column} />
           <SuggestCard session={session} column={column} />
           <ImageAssistCard session={session} column={column} />
           <RewriteCards session={session} />

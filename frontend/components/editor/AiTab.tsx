@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Node } from "@tiptap/pm/model";
 import type { Check } from "../../lib/editor/checks";
 import { tabHref } from "../../lib/editor/openTabs";
+import { sectionAround } from "../../lib/editor/composeTargets";
 import { CHAT_PROMPTS, TOOLS } from "../../lib/editor/tools";
 import { continueWriting } from "./aiTasks";
 import { DefineCard } from "./DefineCard";
@@ -32,33 +33,7 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 /** The section the cursor is in: from its heading to the next heading at the same level or above. */
 function sectionAt(session: EditorSession): { from: number; to: number; heading: string } | null {
   const { editor } = session;
-  if (!editor) return null;
-  const { doc, selection } = editor.state;
-  const index = doc.resolve(selection.from).index(0);
-  let start = -1;
-  let level = 0;
-  for (let i = index; i >= 0; i -= 1) {
-    const node = doc.child(i);
-    if (node.type.name === "heading") {
-      start = i;
-      level = Number(node.attrs.level);
-      break;
-    }
-  }
-  let end = doc.childCount;
-  for (let i = Math.max(start, index) + 1; i < doc.childCount; i += 1) {
-    const node = doc.child(i);
-    if (node.type.name === "heading" && Number(node.attrs.level) <= (level || 6)) {
-      end = i;
-      break;
-    }
-  }
-  const first = Math.max(start, 0);
-  let from = 0;
-  for (let i = 0; i < first; i += 1) from += doc.child(i).nodeSize;
-  let to = from;
-  for (let i = first; i < end; i += 1) to += doc.child(i).nodeSize;
-  return { from, to, heading: start >= 0 ? doc.child(start).textContent : "the opening" };
+  return editor ? sectionAround(editor.state.doc, editor.state.selection.from) : null;
 }
 
 /**

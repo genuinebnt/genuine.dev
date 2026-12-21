@@ -15,6 +15,7 @@ const GROUP_LOOK: Record<ToolGroup, { icon: string; tone: string }> = {
   Structure: { icon: "▦", tone: "var(--acc)" },
   Code: { icon: "</>", tone: "var(--grn)" },
   Evidence: { icon: "“", tone: "var(--fnc)" },
+  Visual: { icon: "▣", tone: "var(--vio)" },
 };
 
 const PLACE_LABEL: Record<CaretKind, string> = {
