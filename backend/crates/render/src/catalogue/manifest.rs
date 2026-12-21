@@ -6,7 +6,7 @@
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use super::{ArgKind, ArgSpec, DIRECTIVES, DirectiveSpec, Fallback, Scope, find};
+use super::{ArgKind, ArgSpec, DIRECTIVES, DirectiveSpec, Fallback, Scope, ai_actions, find};
 use crate::directive;
 
 #[derive(Serialize)]
@@ -25,6 +25,8 @@ struct Entry<'a> {
     args: &'a [ArgSpec],
     a11y: &'a str,
     animates: bool,
+    /// What the block's own AI menu offers, derived from the entry (`ai_actions`).
+    ai_actions: Vec<String>,
 }
 
 /// Every directive as data, in catalogue order: what `frontend/lib/editor/directives.generated.json` holds.
@@ -45,6 +47,10 @@ pub fn manifest() -> Value {
             args: spec.args,
             a11y: spec.a11y,
             animates: spec.animates,
+            ai_actions: ai_actions(spec)
+                .iter()
+                .map(|action| action.name())
+                .collect(),
         })
         .collect();
     json!({ "directives": entries })

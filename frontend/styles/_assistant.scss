@@ -89,7 +89,8 @@
 .ag-page { padding: 18px 20px; }
 // The chat sizes itself to the window, so the page's own block padding would only push it under the dock.
 main.page:has(.ag-page) { padding-block: 0; }
-.ag-page .ag-cb { height: calc(100dvh - var(--nav-h) - var(--dock-h) - 36px); min-height: 460px; }
+// `--dock-h` exists only on a phone, so the fallback keeps this a length on a desktop; without it the whole height is invalid and the card collapses to its content.
+.ag-page .ag-cb { height: calc(100dvh - var(--nav-h) - var(--dock-h, 0px) - 36px); min-height: 460px; }
 .ag-page .ag-cb .box textarea { font-family: var(--sans); }
 .ag-cb .send { border: 0; cursor: pointer; }
 .ag-cb .send:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -125,8 +126,8 @@ main.page:has(.ag-page) { padding-block: 0; }
 // On a phone the chat fills what the header (with its tab strip) and the dock leave, and drops the hint.
 @media (max-width: $phone-max) {
   .ag-page { padding: 0; }
-  .ag-page .ag-cb { border-radius: 0; border-inline: 0; height: calc(100dvh - var(--nav-h) - var(--dock-h)); min-height: 380px; }
-  .ag-page .ag-cb .hd .ag-cnt { display: none; }
+  .ag-page .ag-cb { border-radius: 0; border-inline: 0; height: calc(100dvh - var(--nav-h) - var(--dock-h, 0px)); min-height: 380px; }
+  .ag-page .ag-cb .hd .ag-cnt, .ag-page .ag-cb .hd .export { display: none; }
   // Four buttons fill the width, so the title goes on a row of its own instead of shrinking to one letter.
   .ag-page .ag-cb .hd { height: auto; min-height: 52px; flex-wrap: wrap; gap: 8px 6px; padding: 10px 12px; }
   .ag-page .ag-cb .hd .hbtn { padding-inline: 8px; }
@@ -533,3 +534,66 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-pins-pick button:hover:not(:disabled){color:var(--acc)}
 .ag-path{inline-size:auto;max-inline-size:640px;margin-block:12px 0;padding-block:6px}
 .ag-path b{font-size:12px}
+
+
+// Alive, never stuck (AGENT-PLAN §53, board 30): everything below moves with `transform` and `opacity` only, on the shared tokens.
+@keyframes ag-blink { 50% { opacity: 0; } }
+@keyframes ag-msg-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes ag-spin { to { transform: rotate(360deg); } }
+@keyframes ag-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes ag-wave { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-4px); opacity: 1; } }
+@keyframes ag-ring { from { opacity: 0.55; transform: scale(1); } to { opacity: 0; transform: scale(1.6); } }
+
+.ag-cb .fd { overflow-anchor: none; }
+.ag-cb .col > :is(.me, .bot, .day) { animation: ag-msg-in var(--dur) var(--ease) both; }
+.ag-cb .wel > *, .ag-cb .sug button, .ag-cb .rec { animation: ag-msg-in var(--dur-slow) var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * var(--stagger)); }
+.ag-cb .wel > :nth-child(2) { --i: 1; }
+.ag-cb .wel > :nth-child(3) { --i: 2; }
+.ag-cb .wel .ai-spark svg { transform-origin: center; animation: ag-spin calc(9000ms * var(--motion-scale)) linear infinite; } /* motion: a slow idle turn, one per empty screen */
+.ag-cb .sug button { transition: transform var(--dur) var(--ease), background var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.ag-cb .sug button:hover { transform: translateY(-2px); border-color: var(--line); }
+.ag-cb .sug button:active { transform: scale(0.98); }
+
+// The one running answer: a turning spark with a ring, a line that says what it is doing and a bar that says it is alive.
+.ag-cb .bot .av { position: relative; }
+.ag-cb .bot.working .av::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1.5px solid var(--vio); pointer-events: none; animation: ag-ring calc(1400ms * var(--motion-scale)) var(--ease) infinite; } /* motion: shows the run is alive */
+.ag-cb .bot.working .av .ai-spark svg { animation: ag-spin calc(2400ms * var(--motion-scale)) linear infinite; } /* motion: shows the run is alive */
+.ag-run { position: relative; }
+.ag-run .rh { appearance: none; width: 100%; border: 0; background: none; text-align: start; cursor: pointer; transition: background var(--dur-fast) var(--ease); }
+.ag-run .rh:disabled { cursor: default; }
+.ag-run .rh:not(:disabled):hover { background: var(--raise); }
+.ag-run .rh .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-run .rh .chev { flex: none; transition: transform var(--dur) var(--ease); }
+.ag-run.open .rh .chev { transform: rotate(180deg); }
+.ag-run .steps { display: grid; animation: ag-msg-in var(--dur) var(--ease) both; }
+.ag-run .st i.bad { background: var(--bad); }
+.ag-run .bar { position: absolute; inset: auto 0 0 0; height: 2px; overflow: hidden; background: var(--line2); }
+.ag-run .bar::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--vio); animation: ag-slide calc(1400ms * var(--motion-scale)) var(--ease) infinite; } /* motion: shows the run is alive */
+.ag-cb .skel { display: grid; gap: 10px; padding-block: 4px; animation: ag-msg-in var(--dur) var(--ease) 300ms both; } /* the first 0.3 s show nothing (§53) */
+.ag-cb .skel span { position: relative; display: block; height: 12px; width: var(--w, 80%); border-radius: 6px; background: var(--raise); overflow: hidden; }
+.ag-cb .skel span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--fg) 8%, transparent), transparent); animation: ag-shimmer calc(1400ms * var(--motion-scale)) linear infinite; } /* motion: loading texture */
+.ag-cb .dots { display: inline-flex; gap: 4px; height: 22px; align-items: center; }
+.ag-cb .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--vio); animation: ag-wave calc(1200ms * var(--motion-scale)) var(--ease) infinite; } /* motion: waiting between chunks */
+.ag-cb .dots i:nth-child(2) { animation-delay: 0.15s; }
+.ag-cb .dots i:nth-child(3) { animation-delay: 0.3s; }
+
+.ag-cb .acts .k-btn { border-color: transparent; }
+.ag-cb .acts .k-btn:hover:not(:disabled) { border-color: var(--line2); color: var(--fg); }
+.ag-cb .acts .k-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.ag-cb .day { padding-block: 2px; }
+.ag-cb .jump { animation: ag-msg-in var(--dur) var(--ease) both; cursor: pointer; }
+.ag-cb .box { transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+.ag-cb .box:focus-within { border-color: color-mix(in oklab, var(--vio) 55%, var(--line)); }
+.ag-cb .box textarea { max-height: 200px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.ag-cb .box textarea::-webkit-scrollbar { display: none; }
+.ag-cb .send { transition: transform var(--dur) var(--spring), opacity var(--dur) var(--ease), background var(--dur) var(--ease); }
+.ag-cb .send:not(:disabled):hover { transform: scale(1.06); }
+.ag-cb .send:not(:disabled):active { transform: scale(0.94); }
+.ag-cb .box .att { align-items: center; animation: ag-msg-in var(--dur) var(--ease) both; }
+.ag-cb .box .att .q { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--mut); }
+.ag-cb .rec button { border: 0; background: none; cursor: pointer; }
+.ag-cb .rec button:disabled { opacity: 0.6; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+    .ag-cb .wel .ai-spark svg, .ag-cb .bot.working .av .ai-spark svg, .ag-cb .bot.working .av::after, .ag-cb .skel span::after, .ag-cb .dots i, .ag-run .bar::after { animation: none; }
+    .ag-run .bar::after { width: 100%; opacity: 0.4; }
+}

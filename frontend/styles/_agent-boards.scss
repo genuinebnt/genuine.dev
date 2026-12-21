@@ -28,3 +28,31 @@ button.ab-btn { cursor: pointer; font-family: var(--mono); }
 button.ab-btn:disabled { opacity: .5; cursor: default; }
 .ab-pickup { margin: 0 0 12px; }
 @media (prefers-reduced-motion: reduce) { .ab-card * { animation: none !important; transition: none !important; } }
+
+/* edit in passes (N12): the board's flow, with each step a button */
+.ab-flow { display: flex; align-items: stretch; gap: 0; }
+.ab-flow > button { flex: 1; min-width: 0; display: grid; gap: 6px; align-content: start; justify-items: start; text-align: left; padding: 12px 14px; border: 1px solid var(--line2); border-right: 0; background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
+.ab-flow > button:first-child { border-radius: 12px 0 0 12px; }
+.ab-flow > button:last-child { border-right: 1px solid var(--line2); border-radius: 0 12px 12px 0; }
+.ab-flow > button.on { background: var(--acc-bg); border-color: color-mix(in oklab, var(--acc) 40%, var(--line2)); }
+.ab-flow > button.done { background: var(--grn-bg); }
+.ab-flow > button.skipped { opacity: .6; }
+.ab-flow b { font: 700 13px var(--sans); }
+.ab-flow span { font-size: 12px; color: var(--mut); line-height: 1.45; }
+.ab-passes { display: grid; gap: 8px; margin: 0 0 12px; }
+.ab-passes.phone { margin: 0 12px 12px; }
+.ab-passes .ab-flow { container-type: inline-size; }
+/* a narrow column or the phone sheet keeps every step as its number, and spells out only the pass you are in */
+@container (max-width: 520px) {
+  .ab-flow > button:not(.on) { flex: 0 0 auto; padding: 12px 10px; align-content: center; }
+  .ab-flow > button:not(.on) b, .ab-flow > button:not(.on) span:last-child { display: none; }
+}
+.ab-flow.phone > button:not(.on) { flex: 0 0 auto; padding: 12px 10px; align-content: center; }
+.ab-flow.phone > button:not(.on) b, .ab-flow.phone > button:not(.on) span:last-child { display: none; }
+
+/* a list of rows, the board's "ab-list" (cut budget, term notes) */
+.ab-list { display: grid; gap: 0; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); overflow: hidden; }
+.ab-list > div { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--line2); font-size: 13px; min-width: 0; }
+.ab-list > div:first-child { border-top: 0; }
+.ab-list > div .r { margin-left: auto; }
+.ab-list > p { padding: 8px 12px; border-top: 1px solid var(--line2); }

@@ -55,6 +55,14 @@ export function replaceRange(session: EditorSession, range: { from: number; to: 
   return true;
 }
 
+/** Puts parsed Markdown between two top-level blocks. */
+export function insertBlocks(session: EditorSession, at: number, markdown: string): boolean {
+  const { editor, renderer } = session;
+  if (!editor || at > editor.state.doc.content.size) return false;
+  editor.chain().focus().insertContentAt(at, renderer.parse(markdown).content ?? []).run();
+  return true;
+}
+
 /**
  * Asks which of your published posts a phrase of this draft could link to. The model sees titles and tags only and
  * answers with phrases copied from the draft; `placePhraseLinks` keeps the ones that really are there.
@@ -156,6 +164,9 @@ export function runCheckAction(
       return;
     case "replaceText":
       replaceRange(session, action);
+      return;
+    case "insertMarkdown":
+      insertBlocks(session, action.at, action.markdown);
       return;
     case "goToBlock":
       session.editor?.chain().focus().setTextSelection(Math.min(action.pos + 1, session.editor.state.doc.content.size)).scrollIntoView().run();

@@ -9,6 +9,7 @@ import { AiTab } from "./AiTab";
 import { openFold } from "./Fold";
 import { CodeBlocksGroup } from "./CodeBlocksGroup";
 import { DocumentTab } from "./DocumentTab";
+import { PassesStrip } from "./PassesStrip";
 import type { EditorSession } from "./useEditorSession";
 
 /** The three things the phone's bar opens, in the order the board draws them (Refresh21). */
@@ -119,6 +120,7 @@ function PhoneChecks({ session, onAction }: { session: EditorSession; onAction: 
   const clear = checks.length === 0 && styleRows.length === 0;
   return (
     <>
+      <PassesStrip session={session} onAction={onAction} phone />
       {clear && (
         <CheckCard tone="var(--grn)" title="All clear" detail="Nothing to fix before this goes out." />
       )}

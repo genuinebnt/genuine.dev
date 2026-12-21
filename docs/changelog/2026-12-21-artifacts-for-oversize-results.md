@@ -1,0 +1,4 @@
+## A result too long to show becomes an artifact the assistant reads in pieces (AGENT-PLAN §7, §11, §12)
+- New table `agent_artifacts` (additive migration). A tool result over its cap is kept for its run and the model gets a handle, the size and the start and end of it instead of an error; `artifacts.read` (offset and length, or a query for matching lines) fetches the rest. A handle from another run finds nothing. Applies to the owner's and the visitors' assistants alike.
+- `agent_runtime::offload` (`offloading`, `ReadArtifact`), port `ArtifactStore` in `agent-ports`, `InMemoryArtifacts` in the testkit, `PgArtifacts` in the host; 30-day retention beside the step logs.
+- Tests: preview fits the cap, in-order reads rebuild the text, a query lists numbered lines, another run's handle is refused, multi-byte text is cut on characters (7 in `agent-runtime/tests/offload.rs`); real-Postgres tests for scoping and retention.
