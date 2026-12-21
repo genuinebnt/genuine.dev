@@ -9,6 +9,7 @@ import { dockAvailable, openAssistant, restoreDock, setDockOpen, toggleDock, use
 import { shouldClose } from "../../../lib/agent/sheetDrag";
 import { PHONE_QUERY } from "../../../lib/phone";
 import AgentMark from "../../ui/AgentMark";
+import { useLayer } from "../../../hooks/useLayer";
 import { useFocusTrap } from "../../ui/useFocusTrap";
 import DockChat from "./DockChat";
 import { useAssistantThread } from "./AssistantProvider";
@@ -93,6 +94,8 @@ export default function AssistantDock() {
   }, [showing, phone, rendered]);
 
   useFocusTrap(sheet);
+  // The phone's sheet is a layer: Back closes it. The desktop dock is a docked panel, not an overlay.
+  useLayer(Boolean(showing && rendered && phone), () => setDockOpen(false));
 
   if (!showing || !rendered) return null;
 

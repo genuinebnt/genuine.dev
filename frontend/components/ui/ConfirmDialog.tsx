@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { failureReason } from "../../lib/admin/client";
+import { useLayer } from "../../hooks/useLayer";
 import { useFocusTrap } from "./useFocusTrap";
 
 interface ConfirmBase {
@@ -69,6 +70,7 @@ function ConfirmDialog({ request, onAnswer }: { request: ConfirmRequest; onAnswe
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   useFocusTrap(dialogRef);
+  useLayer(true, () => onAnswer(false));
 
   const strength = request.strength ?? "plain";
   const ready = request.strength === "name" ? proof === request.typeName : request.strength === "passphrase" ? proof.length > 0 : true;
