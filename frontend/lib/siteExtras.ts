@@ -7,8 +7,11 @@ export const GRAMMAR_CHECK_ENABLED_KEY = "grammarCheckEnabled";
 export type ReadingPrefs = {
   proseWidth: "narrow" | "standard" | "wide";
   fontScale: "small" | "default" | "large" | "xlarge";
-  fontFamily: "sans" | "serif" | "mono";
+  fontFamily: (typeof FONT_FAMILIES)[number];
   lineSpacing: "compact" | "default" | "relaxed";
+  /** Extra space between letters and between words in prose (M345); code keeps its own. */
+  letterSpacing: (typeof SPACING_STEPS)[number];
+  wordSpacing: (typeof SPACING_STEPS)[number];
   /** The gap between paragraphs (M182). */
   paragraphSpacing: (typeof PARAGRAPH_SPACINGS)[number];
   /** Where footnotes show: in the margin beside their reference, on hover, or listed at the end. */
@@ -44,7 +47,10 @@ export function codeLinesShown(choice: CodeChoice, phone: boolean): boolean {
 
 export const PROSE_WIDTHS = ["narrow", "standard", "wide"] as const;
 export const FONT_SCALES = ["small", "default", "large", "xlarge"] as const;
-export const FONT_FAMILIES = ["sans", "serif", "mono"] as const;
+/** Body faces: the site's sans, a serif, the mono, and Clear, which is Atkinson Hyperlegible (M345). */
+export const FONT_FAMILIES = ["sans", "serif", "mono", "clear"] as const;
+/** Two steps of extra spacing, drawn as 0, + and ++ in the Aa panel. */
+export const SPACING_STEPS = ["normal", "wide", "wider"] as const;
 export const LINE_SPACINGS = ["compact", "default", "relaxed"] as const;
 export const PARAGRAPH_SPACINGS = ["tight", "normal", "airy"] as const;
 /** Code colours (M275): the site's own, or a fixed light, dark or warm palette whatever the page is. */
@@ -58,6 +64,8 @@ export const DEFAULT_READING_PREFS: ReadingPrefs = {
   proseWidth: "standard",
   fontScale: "default",
   fontFamily: "sans",
+  letterSpacing: "normal",
+  wordSpacing: "normal",
   lineSpacing: "default",
   paragraphSpacing: "normal",
   notes: "side",
@@ -95,6 +103,8 @@ export function parseReadingPrefs(raw: string | null): ReadingPrefs {
     proseWidth: oneOf(PROSE_WIDTHS, stored.proseWidth, d.proseWidth),
     fontScale: oneOf(FONT_SCALES, stored.fontScale, d.fontScale),
     fontFamily: oneOf(FONT_FAMILIES, stored.fontFamily, d.fontFamily),
+    letterSpacing: oneOf(SPACING_STEPS, stored.letterSpacing, d.letterSpacing),
+    wordSpacing: oneOf(SPACING_STEPS, stored.wordSpacing, d.wordSpacing),
     lineSpacing: oneOf(LINE_SPACINGS, stored.lineSpacing, d.lineSpacing),
     paragraphSpacing: oneOf(PARAGRAPH_SPACINGS, stored.paragraphSpacing, d.paragraphSpacing),
     notes: oneOf(NOTE_PLACEMENTS, stored.notes, d.notes),
@@ -154,6 +164,8 @@ export function applyReadingPrefs(prefs = readReadingPrefs()) {
   root.dataset.proseWidth = prefs.proseWidth;
   root.dataset.fontScale = prefs.fontScale;
   root.dataset.fontFamily = prefs.fontFamily;
+  root.dataset.letterSpacing = prefs.letterSpacing;
+  root.dataset.wordSpacing = prefs.wordSpacing;
   root.dataset.lineSpacing = prefs.lineSpacing;
   root.dataset.paragraphSpacing = prefs.paragraphSpacing;
   root.dataset.notes = prefs.notes;

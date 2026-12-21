@@ -483,6 +483,11 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "the editor's own freshness check, a few bytes asked while a document is open; docs.get already returns the version with the words",
     ),
     (
+        "POST",
+        "/admin/ai/edit-fields",
+        "proposes new words for the fields of the admin form the owner has open and writes nothing; the owner reads the field diffs and saves through the form. The assistant's own T1 tools (series.update, ideas.update, glossary.update, redirects.set) are the way it edits an item itself",
+    ),
+    (
         "PUT",
         "/admin/docs/{slug}/revisions/{id}/name",
         "names a saved revision, the owner's own bookmark in the history; it changes no words, so there is nothing to prepare",

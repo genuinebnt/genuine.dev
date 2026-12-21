@@ -613,6 +613,11 @@ export function useEditorSession(initial: EditDoc) {
             linkable: docs.filter((doc) => doc.status === "published").map((doc) => ({ slug: doc.slug, title: doc.title })),
             ownSlug: initial.slug,
             altRequired,
+            ownPages: docs.flatMap((doc) => {
+              const path = publicDocPath(doc);
+              return path ? [{ path, published: doc.status === "published" }] : [];
+            }),
+            origin: window.location.origin,
           })
         : [],
     [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired],

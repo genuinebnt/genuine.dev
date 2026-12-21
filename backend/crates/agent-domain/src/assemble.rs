@@ -783,6 +783,13 @@ fn check_agent(
             },
         }
     }
+    // A proposal goes to the scopes the agent reads: with none, there is nowhere for it to go and the owner would never see it.
+    if agent.memory.propose && agent.memory.read.is_empty() {
+        problems.push(format!(
+            "agent {}: may propose memories but reads no memory scope, so a proposal has nowhere to go",
+            agent.name
+        ));
+    }
     // A tool or skill named outright is a request; one the audience may not have is a mistake in the contract, so it stops
     // the load. A tool that only comes with a pack is left out for that audience instead.
     for extra in &agent.tools_extra {

@@ -37,6 +37,7 @@ import { useAssistantOn } from "../../lib/agent/available";
 import { openAssistant } from "../../lib/agent/dock";
 import { KeyHint } from "../KeyHint";
 import { useVisualViewport } from "../../lib/useVisualViewport";
+import { usePaletteResize } from "../../hooks/usePaletteResize";
 import EmptyState from "../ui/EmptyState";
 
 /** Long enough to skip the keystrokes of a word being typed, short enough to feel live. */
@@ -300,6 +301,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
 
   // The palette is sized by the visible height, so its results scroll above a phone's keyboard instead of hiding under it.
   useVisualViewport(state.open);
+  const { palette: paletteRef, chip: sizeChipRef, style: paletteStyle, startDrag, reset: resetSize, onKey: onResizeKey } = usePaletteResize();
 
   // Pages read are the palette's "Recent" before anything is typed, however the reader got there.
   useEffect(() => {
@@ -450,6 +452,10 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (onResizeKey(e)) {
+      e.preventDefault();
+      return;
+    }
     switch (e.key) {
       case "ArrowDown":
       case "ArrowUp":
@@ -502,7 +508,15 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
 
   return (
     <div className="sp-veil" onMouseDown={close}>
-      <div className="sp-pal" role="dialog" aria-modal="true" aria-label="Search" onMouseDown={(e) => e.stopPropagation()}>
+      <div
+        ref={paletteRef}
+        className="sp-pal"
+        style={paletteStyle}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
         <div className="sp-in">
           <SearchIcon />
           <input
@@ -675,6 +689,10 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
             {query && !asking ? (ahead.ms < 1 ? "typed ahead in under 1 ms" : `typed ahead in ${Math.round(ahead.ms)} ms`) : ""}
           </span>
         </div>
+        {(["w", "e", "s", "sw", "se"] as const).map((edge) => (
+          <span key={edge} className={`sp-rz ${edge}`} data-edge={edge} aria-hidden="true" onPointerDown={startDrag} onDoubleClick={resetSize} />
+        ))}
+        <span ref={sizeChipRef} className="sp-size" aria-hidden="true" />
       </div>
     </div>
   );

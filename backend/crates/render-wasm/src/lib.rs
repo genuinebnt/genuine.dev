@@ -52,6 +52,8 @@ struct RenderOut<'a> {
     diagnostics: &'a [Diagnostic],
     /// The diagnostics sorted by what can be done about them, so the Checks tab can offer an honest button.
     directives: Vec<render::lint::DirectiveIssue>,
+    /// Sentences that state a figure, a date, a version, a quotation or "studies show", with what they cite.
+    claims: Vec<render::claims::Claim>,
     links: Vec<LinkOut<'a>>,
 }
 
@@ -133,6 +135,7 @@ pub unsafe extern "C" fn render(pointer: *mut u8, len: usize, capacity: usize) {
         reading_min: rendered.reading_min,
         diagnostics: &rendered.diagnostics,
         directives: render::lint::issues_from(&markdown, &rendered.diagnostics),
+        claims: render::claims::extract(&markdown),
         links: rendered.links.iter().map(LinkOut::from).collect(),
     });
 }
