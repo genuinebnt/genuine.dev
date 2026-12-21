@@ -12,8 +12,8 @@ const wire = {
       { path: "src/queue.rs", language: "", code: "x", highlight: [], ins: [[1, 1]] as [number, number][], del: [], extra: 'wrap="true"' },
     ],
     steps: [
-      { file: "src/main.rs", ranges: [[1, 1]] as [number, number][], text: "Start." },
-      { file: "src/queue.rs", ranges: [], text: "Then." },
+      { file: "src/main.rs", ranges: [[1, 1]] as [number, number][], text: "Start.", color: null },
+      { file: "src/queue.rs", ranges: [], text: "Then.", color: 3 as number | null },
     ],
   },
   problems: ["a problem"],

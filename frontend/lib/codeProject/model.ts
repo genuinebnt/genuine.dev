@@ -28,7 +28,12 @@ export interface CodeStep {
   readonly ranges: readonly LineRange[];
   /** Inline Markdown. */
   readonly text: string;
+  /** 1 to `STEP_COLORS`; absent takes the colour the reader's cycle gives the step's place. */
+  readonly color?: number;
 }
+
+/** How many colours a step can take (the renderer's `STEP_COLORS`). */
+export const STEP_COLORS = 10;
 
 /** Plain data that maps one to one to the `:::codebase` Markdown and the editor node. */
 export interface CodeProject {

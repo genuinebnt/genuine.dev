@@ -1,11 +1,11 @@
 "use client";
 
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Select } from "@/components/ui/Select";
 import { setCodebaseUi, useCodebaseUi } from "../../../lib/codeProject/editorUi";
 import type { ProjectCommand } from "../../../lib/codeProject/commands";
-import { baseName, findFile, MAX_BYTES, MAX_FILES, projectBytes, type CodeProject, type CodeStep } from "../../../lib/codeProject/model";
+import { baseName, findFile, MAX_BYTES, MAX_FILES, projectBytes, STEP_COLORS, type CodeProject, type CodeStep } from "../../../lib/codeProject/model";
 import { checkProject } from "../../../lib/codeProject/problems";
 import { canRunFile, runBlocker } from "../../../lib/codeProject/runnable";
 import { repoPathProblem, repoProblem } from "../../../lib/codeProject/github";
@@ -83,6 +83,11 @@ export function StepsEditor({ project, dispatch }: { project: CodeProject; dispa
               onBlur={(event) => {
                 if (event.target.value.trim() !== step.text) setRefusedNarration(dispatch({ type: "editStep", id: step.id, patch: { text: event.target.value } }) ? null : step.id);
               }}
+            />
+            <StepColour
+              value={step.color ?? null}
+              cycle={(stepIndex % STEP_COLORS) + 1}
+              onPick={(color) => dispatch({ type: "editStep", id: step.id, patch: { color } })}
             />
             <div className="cpe-step-row">
               <button
@@ -285,6 +290,29 @@ function RepoFields({ repo, path, onCommit }: { repo: string; path: string; onCo
         <input {...fieldProps("code")} className={`k-inp mono${pathBad || refused ? " bad" : ""}`} aria-label="Folder in the repository" aria-invalid={pathBad} placeholder="folder in the repo, e.g. src/demo" value={pathText} onChange={(event) => { setPathText(event.target.value); setRefused(false); }} onBlur={apply} onKeyDown={keys} />
       )}
       <span className="k-help">{repoBad ? "The repository must look like owner/name." : pathBad ? "The folder must be a relative path such as src/demo." : "Adds an Open in GitHub button and links each file. Leave empty for none."}</span>
+    </div>
+  );
+}
+
+/** The colour the reader draws this step in: ten swatches, or "Auto" for the next one of the cycle. */
+function StepColour({ value, cycle, onPick }: { value: number | null; cycle: number; onPick: (color: number | null) => boolean }) {
+  return (
+    <div className="cpe-step-row cpe-sw" role="radiogroup" aria-label="Step colour">
+      {Array.from({ length: STEP_COLORS }, (_, i) => i + 1).map((n) => (
+        <button
+          key={n}
+          type="button"
+          role="radio"
+          aria-checked={(value ?? cycle) === n}
+          aria-label={`Colour ${n}${value === null && cycle === n ? ", the automatic one" : ""}`}
+          className={`cpe-dot${value === null && cycle === n ? " auto" : ""}`}
+          style={{ "--dot": `var(--step-${n})` } as CSSProperties}
+          onClick={() => onPick(n)}
+        />
+      ))}
+      <button type="button" className="k-btn xs ghost" disabled={value === null} onClick={() => onPick(null)}>
+        Auto
+      </button>
     </div>
   );
 }

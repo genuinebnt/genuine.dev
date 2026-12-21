@@ -16,8 +16,8 @@ use std::collections::HashSet;
 use serde::{Deserialize, Serialize};
 
 use crate::codebase::{
-    MAX_BYTES, MAX_FILES, parse_ranges, path_problem, read_block_args, repo_path_problem,
-    repo_problem,
+    MAX_BYTES, MAX_FILES, STEP_COLORS, parse_ranges, path_problem, read_block_args, read_step_args,
+    repo_path_problem, repo_problem,
 };
 use crate::directive::{self, Args, Block, Node};
 
@@ -46,6 +46,9 @@ pub struct ProjectStepData {
     pub ranges: Vec<(usize, usize)>,
     /// Inline Markdown, as the author wrote it.
     pub text: String,
+    /// `color=1`..`color=10`; `None` takes the cycle's colour for the step's place.
+    #[serde(default)]
+    pub color: Option<u8>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -222,15 +225,24 @@ pub fn parse_project(source: &str) -> Option<ParsedProject> {
             continue;
         }
         let mut ignored = Vec::new();
-        let args = Args::parse(&child.arg, child.line, &mut ignored);
-        let Some(file) = args.get(0).filter(|f| files.iter().any(|x| x.path == *f)) else {
+        let parsed = Args::parse(&child.arg, child.line, &mut ignored);
+        let args = read_step_args(&parsed);
+        for why in &args.refused {
+            problems.push(format!("{why} on the step at line {}", child.line));
+        }
+        let Some(file) = args
+            .positional
+            .first()
+            .map(String::as_str)
+            .filter(|f| files.iter().any(|x| x.path == *f))
+        else {
             problems.push(format!(
                 "the step on line {} names a file that is not in the project",
                 child.line
             ));
             continue;
         };
-        let ranges = match args.get(1) {
+        let ranges = match args.positional.get(1).map(String::as_str) {
             None => Vec::new(),
             Some(spec) => match parse_ranges(spec) {
                 Some(ranges) => ranges,
@@ -243,7 +255,7 @@ pub fn parse_project(source: &str) -> Option<ParsedProject> {
                 }
             },
         };
-        if args.len() > 2 || !child.children.is_empty() {
+        if args.positional.len() > 2 || !child.children.is_empty() {
             problems.push(format!(
                 "the step on line {} has parts the form cannot read",
                 child.line
@@ -253,6 +265,7 @@ pub fn parse_project(source: &str) -> Option<ParsedProject> {
             file: file.to_owned(),
             ranges,
             text: child.body.trim().to_owned(),
+            color: args.color,
         });
     }
     if !block.loose_text.is_empty() {
@@ -369,6 +382,9 @@ pub fn write_project(project: &ProjectData) -> String {
             out.push(' ');
             out.push_str(&ranges_spec(&step.ranges));
         }
+        if let Some(color) = step.color.filter(|c| (1..=STEP_COLORS).contains(c)) {
+            out.push_str(&format!(" color={color}"));
+        }
         out.push('\n');
         if !step.text.is_empty() {
             out.push_str(&escape_step_text(&step.text));
@@ -434,7 +450,8 @@ mod tests {
             ProjectStepData {
                 file: "src/queue.rs".into(),
                 ranges: vec![(1, 2)],
-                text: "A node is a **value**.".into()
+                text: "A node is a **value**.".into(),
+                color: None,
             }
         );
         assert!(project.steps[1].ranges.is_empty());
@@ -509,6 +526,32 @@ mod tests {
             bad.problems
         );
         assert_eq!(bad.project.repo, None);
+    }
+
+    #[test]
+    fn a_step_colour_round_trips_and_a_bad_one_is_reported() {
+        let source = ":::codebase \"t\"\n```rust filename=\"a.rs\"\nfn a() {}\n```\n:::step a.rs 1 color=4\nOne.\n:::\n:::step a.rs color=7\nTwo.\n:::\n:::";
+        let read = parsed(source);
+        assert_eq!(
+            read.project
+                .steps
+                .iter()
+                .map(|s| s.color)
+                .collect::<Vec<_>>(),
+            vec![Some(4), Some(7)]
+        );
+        assert!(read.problems.is_empty(), "{:?}", read.problems);
+        assert_eq!(write_project(&read.project), source);
+
+        let bad = parsed(
+            ":::codebase \"t\"\n```rust filename=\"a.rs\"\nfn a() {}\n```\n:::step a.rs 1 color=11\nOne.\n:::\n:::",
+        );
+        assert!(
+            bad.problems.iter().any(|p| p.contains("color=11")),
+            "{:?}",
+            bad.problems
+        );
+        assert_eq!(bad.project.steps[0].color, None);
     }
 
     #[test]
@@ -616,6 +659,7 @@ mod tests {
                         file: files[file % files.len()].path.clone(),
                         ranges,
                         text: text.trim().to_owned(),
+                        color: None,
                     })
                     .filter(|s| !s.text.is_empty())
                     // Step text is Markdown: a line opening a code fence legitimately needs its closing fence, and the

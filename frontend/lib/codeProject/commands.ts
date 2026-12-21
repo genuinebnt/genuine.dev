@@ -9,6 +9,7 @@ import {
   normalizeCode,
   pathProblem,
   projectBytes,
+  STEP_COLORS,
   rangesFit,
   findFile,
   type CodeFile,
@@ -38,7 +39,7 @@ export type ProjectCommand =
   | { type: "setRepo"; repo: string | null; path: string | null }
   | { type: "importFiles"; files: readonly { path: string; text: string; language?: string }[]; conflicts: "skip" | "replace" | "rename" }
   | { type: "addStep"; id?: string; file: string; ranges?: readonly LineRange[]; text: string; index?: number }
-  | { type: "editStep"; id: string; patch: Partial<{ file: string; ranges: readonly LineRange[]; text: string }> }
+  | { type: "editStep"; id: string; patch: Partial<{ file: string; ranges: readonly LineRange[]; text: string; color: number | null }> }
   | { type: "moveStep"; id: string; index: number }
   | { type: "removeStep"; id: string };
 
@@ -313,7 +314,9 @@ function run(project: CodeProject, command: ProjectCommand): Outcome {
       if (!rangesFit(ranges, file)) refuse("StepLinesOutOfRange", `The step's lines reach past the end of ${file.path}`, file.path);
       const text = command.patch.text === undefined ? step.text : command.patch.text.trim();
       if (text === "") refuse("InvalidValue", "A step needs a sentence for the reader");
-      const edited = { ...step, file: file.path, ranges, text };
+      const color = command.patch.color === undefined ? step.color : (command.patch.color ?? undefined);
+      if (color !== undefined && (!Number.isInteger(color) || color < 1 || color > STEP_COLORS)) refuse("InvalidValue", `A step colour is a number from 1 to ${STEP_COLORS}`);
+      const edited: CodeStep = { id: step.id, file: file.path, ranges, text, ...(color === undefined ? {} : { color }) };
       return { project: { ...project, steps: project.steps.map((s) => (s === step ? edited : s)) }, changes: [{ entity: "step", op: "changed", ref: step.id }], notes };
     }
     case "moveStep": {

@@ -3,6 +3,8 @@ export interface PopupMemory {
   readonly file?: string;
   readonly step?: number | null;
   readonly treeWidth?: number;
+  /** The file beside the main one in the popup's split view; `null` once it was closed. */
+  readonly split?: string | null;
 }
 
 /** Narrowest and widest the explorer may be dragged, in pixels. */
@@ -22,10 +24,11 @@ export function loadMemory(storage: Pick<Storage, "getItem"> | null, page: strin
     if (!raw) return {};
     const value: unknown = JSON.parse(raw);
     if (typeof value !== "object" || value === null) return {};
-    const { file, step, treeWidth } = value as Record<string, unknown>;
+    const { file, step, treeWidth, split } = value as Record<string, unknown>;
     return {
       ...(typeof file === "string" ? { file } : {}),
       ...(typeof step === "number" && Number.isInteger(step) && step >= 0 ? { step } : step === null ? { step: null } : {}),
+      ...(typeof split === "string" ? { split } : split === null ? { split: null } : {}),
       ...(typeof treeWidth === "number" && Number.isFinite(treeWidth) ? { treeWidth: clampTreeWidth(treeWidth, Infinity) } : {}),
     };
   } catch {

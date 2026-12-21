@@ -139,7 +139,8 @@ cards and timelines. The form reads and writes it through `render::project` (`pa
 WASM `codebase_parse`, `codebase_write`), with these rules: a file is a fence with a `filename=` (relative path,
 unique, at most 120 characters, `A-Za-z0-9._/-`), `run="true"` marks the one entry, `highlight=`, `ins=` and `del=`
 are line ranges, any other `key="value"` on the fence is kept as written; steps are ordered and point at a file and
-optional ranges. Anything else in the block (text between the files, a fence with no name, an attribute without
+optional ranges, then an optional `color=1`..`color=10` that colours the step's lit lines, margin badge, scrubber tick and flag (without it the
+reader cycles the ten colours by position, so older posts look the same). Anything else in the block (text between the files, a fence with no name, an attribute without
 quotes) is reported and the form is not offered. See `docs/redesign/CODEBASE.md`.
 
 The case-study-only directives (`:::hero`, `:::rainbow`, `:::comm-table`,

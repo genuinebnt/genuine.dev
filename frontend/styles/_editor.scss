@@ -1075,6 +1075,15 @@
 .ed-ws .cpe-step-lab { margin-block-end: -2px; font: 600 var(--fs-lab, 10.5px) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 .ed-ws .cpe-step { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--inset); }
 .ed-ws .cpe-step-row { display: flex; align-items: center; gap: 8px; .sp { flex: 1; } > :first-child:not(button) { flex: 1; min-inline-size: 0; } input { inline-size: 104px; flex: none; } }
+// The step's colour: ten round swatches in the reader's own palette; the ring marks the chosen one, a dashed ring the automatic one.
+.ed-ws .cpe-sw { gap: 6px; .k-btn { margin-inline-start: auto; } }
+.ed-ws .cpe-dot {
+  inline-size: 18px; block-size: 18px; flex: none; border-radius: 50%; background: var(--dot); border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--line);
+  transition: box-shadow var(--dur) var(--ease);
+  &[aria-checked="true"] { box-shadow: 0 0 0 2px var(--fg); }
+  &.auto[aria-checked="true"] { box-shadow: 0 0 0 2px var(--dim); }
+  &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: 2px; }
+}
 .ed-ws .cpe-step .k-btn.danger { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 45%, var(--line)); }
 .ed-ws .k-inp.bad { border-color: var(--bad); }
 .ed-ws .cpe-meter { block-size: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; block-size: 100%; background: var(--vio); transition: inline-size 0.3s linear; &.over { background: var(--bad); } } }
