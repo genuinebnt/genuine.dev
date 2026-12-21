@@ -11,9 +11,9 @@ use super::admin_pack::AdminDispatch;
 use super::journal::{self, Entry};
 use super::{
     calendar_pack, docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack,
-    media_pack, moderation_pack, notes_pack, notifications_pack, operations_pack, redirects_pack,
-    removals_pack, reply_pack, resolve_pack, reviews_pack, sample_pack, series_pack, settings_pack,
-    social_pack, tags_pack, views_pack,
+    media_pack, memory_pack, moderation_pack, notes_pack, notifications_pack, operations_pack,
+    redirects_pack, removals_pack, reply_pack, resolve_pack, reviews_pack, sample_pack,
+    series_pack, settings_pack, social_pack, tags_pack, views_pack,
 };
 
 /// How taking a change back ended.
@@ -37,11 +37,39 @@ pub enum Reversal {
     Refused(String),
 }
 
+/// The row an earlier press with this key produced, as the answer to this one; `None` when the key is new.
+async fn replay(pool: &PgPool, entry: &Entry, key: &str) -> Result<Option<Undo>, ToolError> {
+    let earlier = journal::by_undo_key(pool, key)
+        .await
+        .map_err(|error| ToolError {
+            class: ToolErrorClass::Failed,
+            message: format!("the earlier undo could not be looked up: {error}"),
+        })?;
+    Ok(earlier.map(|made| {
+        if made.parent_id == Some(entry.id) {
+            Undo::Done(Box::new(made))
+        } else {
+            Undo::Refused(
+                "that idempotency key was used for another change. Nothing was changed".to_owned(),
+            )
+        }
+    }))
+}
+
+/// Takes `entry` back. `key` is the caller's idempotency key for this press: asked again with the same key the answer is the
+/// row the first press produced, whether the first answer was lost or the second request raced it, and the tool's reversal is
+/// not run a second time. A key that belongs to another change is refused.
 pub async fn undo(
     dispatch: &dyn AdminDispatch,
     pool: &PgPool,
     entry: &Entry,
+    key: Option<&str>,
 ) -> Result<Undo, ToolError> {
+    if let Some(key) = key
+        && let Some(made) = replay(pool, entry, key).await?
+    {
+        return Ok(made);
+    }
     if entry.state != "applied" {
         return Ok(Undo::AlreadyUndone);
     }
@@ -73,6 +101,8 @@ pub async fn undo(
         lifecycle_pack::SET_STATUS | calendar_pack::MOVE => {
             lifecycle_pack::reverse_status(dispatch, entry).await?
         }
+        memory_pack::REMEMBER => memory_pack::reverse(pool, entry).await?,
+        calendar_pack::SET_DUE => calendar_pack::reverse_due(dispatch, entry).await?,
         reply_pack::REPLY => reply_pack::reverse(dispatch, entry).await?,
         notifications_pack::MARK_READ => notifications_pack::reverse(dispatch, entry).await?,
         lifecycle_pack::DELETE => lifecycle_pack::reverse_delete(dispatch, entry).await?,
@@ -94,9 +124,15 @@ pub async fn undo(
         Reversal::Reversed { target } => target,
         Reversal::Refused(reason) => return Ok(Undo::Refused(reason)),
     };
-    match journal::mark_undone(pool, entry, target.as_deref()).await {
+    match journal::mark_undone(pool, entry, target.as_deref(), key).await {
         Ok(Some(inverse)) => Ok(Undo::Done(Box::new(inverse))),
-        Ok(None) => Ok(Undo::AlreadyUndone),
+        // Another request took the change back first; with the same key that request was this press.
+        Ok(None) => match key {
+            Some(key) => Ok(replay(pool, entry, key)
+                .await?
+                .unwrap_or(Undo::AlreadyUndone)),
+            None => Ok(Undo::AlreadyUndone),
+        },
         Err(error) => Err(ToolError {
             class: ToolErrorClass::Failed,
             message: format!("the change was taken back but could not be written down: {error}"),

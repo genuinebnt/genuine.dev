@@ -34,6 +34,10 @@ export type JournalSide = {
   view?: { name: string; status: string; query: string; sort: string } | null;
   /** A reviewer's comment and whether it is resolved. */
   review_comment?: { slug: string; resolved: boolean } | null;
+  /** A draft's due date on the Calendar (`null` when it has none). */
+  due?: string | null;
+  /** A note the assistant was allowed to remember (`null` before it was kept). */
+  memory?: { body: string; always: boolean } | null;
   /** The owner's reply under a reviewer's comment (`null` before it was posted or once withdrawn). */
   reply?: { slug: string; parent: string; anchor: string; body: string } | null;
   /** Notifications the owner's inbox changed: which ones, and whether they are read now. */
@@ -240,6 +244,8 @@ const OPERATIONS = ["newsletter.send_test", "backup.run", "github.sync"];
 
 function labelFor(root: JournalEntry): string {
   if (root.tool === "reviews.resolve_comment") return `${root.after.review_comment?.resolved ? "Resolved" : "Reopened"} a review comment on ${root.after.review_comment?.slug ?? "a draft"}`;
+  if (root.tool === "calendar.set_due") return root.after.due ? `Set the due date of ${root.target_id} to ${root.after.due}` : `Cleared the due date of ${root.target_id}`;
+  if (root.tool === "memory.remember") return `Remembered “${shorten(root.after.memory?.body ?? root.before.memory?.body ?? "")}”`;
   if (root.tool === "reviews.reply") return `Replied to a reviewer on ${root.after.reply?.slug ?? "a draft"}: “${shorten(root.after.reply?.body ?? "")}”`;
   if (root.tool === "notifications.mark_read") {
     const count = root.after.notifications?.ids.length ?? 0;
@@ -315,7 +321,13 @@ export async function listJournal(run: string, signal?: AbortSignal): Promise<Jo
 
 /** Takes the change back, or puts it in again when it was already taken back. The server refuses a passage edited since. */
 export async function undoChange(id: string): Promise<void> {
-  await check(await fetch(`${API}/api/admin/agent/journal/${id}/undo`, { method: "POST", headers: headers() }), "That couldn't be undone. Try again in a moment.");
+  // One key per press: if the answer is lost and the press is sent again, the server hands back the first press's result instead of
+  // taking the change back a second time.
+  const sent = () =>
+    fetch(`${API}/api/admin/agent/journal/${id}/undo`, { method: "POST", headers: { ...headers(), "idempotency-key": key } });
+  const key = crypto.randomUUID();
+  const res = await sent().catch(() => sent());
+  await check(res, "That couldn't be undone. Try again in a moment.");
 }
 
 /** A change that was left alone, and why. */
