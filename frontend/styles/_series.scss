@@ -20,7 +20,6 @@
   p { margin: 0; font: 400 14.5px/1.5 var(--sans); color: var(--mut); }
   .top { display: grid; gap: 6px; }
   .t { margin: 0; font: 800 18px/1.25 var(--mono); letter-spacing: -0.01em; color: var(--fg); overflow-wrap: anywhere; }
-  .top .k-status { font-weight: 700; letter-spacing: 0.14em; }
   // The title link covers the whole card; the bar sits above it and opens the next part.
   .sr-go { color: inherit; text-decoration: none; &::after { content: ""; position: absolute; inset: 0; border-radius: inherit; } }
   @media (hover: hover) { &:hover { border-color: color-mix(in oklab, var(--c) 45%, var(--line)); } }

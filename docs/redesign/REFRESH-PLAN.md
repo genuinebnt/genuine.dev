@@ -790,7 +790,7 @@ Owner's list: "All drafts schedules live", "Topic items in lists", "remove the b
 - **M453** (built 2026-12-21) Motion and touch sizes for the above.
 - **M454** (built 2026-12-21) One topic chip bar with counts (Topic page, Home, Articles): 34 px tinted chip, count badge, solid selected state; compact dot-and-count on a phone.
 - **M455** One small action button (Open, Why, Snooze, Dismiss, Test, Replace): 34 px, icon, filled primary and borderless rest. Where the insight card places them is board 41's pick.
-- **M456** One status label (Live, Draft, Scheduled, In progress, Stale): tinted pill with a dot, same recipe as the topic pill.
+- **M456** (built 2026-12-21) One status label (Live, Draft, Scheduled, In progress, Stale): tinted pill with a dot, same recipe as the topic pill.
 - **M457** (built 2026-12-21) One progress bar: 8 px track with end knob and a value that names its unit; series parts as segments. The 3 px lines are deleted.
 - **M464** (built 2026-12-21) Series outcome cards ("What you'll be able to do"): tinted stage with the diagram drawn 1.5 times larger, a 20 px bold title and a 34 px "Part N" button that opens the part.
 

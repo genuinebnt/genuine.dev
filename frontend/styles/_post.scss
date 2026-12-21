@@ -440,7 +440,7 @@ html[data-notes="hover"] .px {
 // and 300 ms after that the next step slides up. Hidden until the post is read; the space stays reserved so nothing jumps when it appears.
 .fm {
   display: flex; align-items: center; gap: 10px; min-height: 34px;
-  .fm-t { display: inline-flex; align-items: baseline; gap: 8px; font: 600 15px var(--sans); color: var(--fg); .k-status { font-size: 10px; letter-spacing: 0.1em; } }
+  .fm-t { display: inline-flex; align-items: center; gap: 8px; font: 600 15px var(--sans); color: var(--fg); }
   &[data-phase="hidden"] { visibility: hidden; }
   &[data-phase="playing"] {
     .fmed { animation: fm-medal calc(560ms * var(--motion-scale)) var(--ease) both; } // motion: the moment's timeline (MOMENT_MS in FinishMoment.tsx)
@@ -831,7 +831,6 @@ html[data-code-theme="warm"] .px .cb {
   b { font: 600 12.5px var(--sans); color: var(--fg); }
   .hc-img { display: block; height: 28px; border-radius: 7px; background: linear-gradient(135deg, var(--c, var(--acc)), color-mix(in oklab, var(--c, var(--acc)) 40%, var(--raise))); }
   .hc-meta { font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.02em; text-transform: uppercase; }
-  .k-status { font: 600 10px var(--mono); letter-spacing: 0.1em; }
   .hc-k { font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--vio); }
   .hc-def { font: 400 12px/1.45 var(--sans); color: var(--mut); }
   .hc-open { font: 600 11.5px var(--sans); color: var(--acc); text-decoration: underline; text-underline-offset: 3px; }
