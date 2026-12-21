@@ -12,6 +12,7 @@ mod analytics;
 mod brief;
 mod budget;
 mod compose;
+mod edit_fields;
 mod reply;
 mod review;
 mod settings;
@@ -20,6 +21,7 @@ pub use analytics::ask as ask_analytics;
 pub use brief::brief;
 pub use budget::{availability, get_features, put_features, test_connection, usage};
 pub use compose::compose;
+pub use edit_fields::edit_fields;
 pub use reply::draft as draft_reply;
 pub use review::{review, sections as review_sections};
 pub use settings::{
@@ -34,11 +36,9 @@ use serde::Serialize;
 use sqlx::PgPool;
 
 use crate::api::ApiError;
-use crate::app::ports::SiteSettingsRepository;
 use crate::domain::AiSettings;
 use crate::infra::ai;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
-use crate::infra::repo::PgSiteSettingsRepository;
 
 /// Every AI call site is admin-only already, but "authenticated" isn't "free
 /// to hammer" — each request costs real money against a real provider, and
@@ -78,16 +78,10 @@ pub(in crate::api) fn check_max_len(field: &str, value: &str, max: usize) -> Res
     }
 }
 
-const KEY: &str = "ai_settings";
+const KEY: &str = crate::infra::ai::SETTINGS_KEY;
 
 pub(in crate::api) async fn load(pool: &PgPool) -> Result<AiSettings, ApiError> {
-    let Some(value) = PgSiteSettingsRepository::new(pool.clone()).get(KEY).await? else {
-        return Ok(AiSettings::default_unconfigured());
-    };
-    Ok(serde_json::from_value(value).unwrap_or_else(|err| {
-        tracing::warn!("stored {KEY} did not match AiSettings shape, using default: {err}");
-        AiSettings::default_unconfigured()
-    }))
+    Ok(crate::infra::ai::load_settings(pool).await?)
 }
 
 /// How many chunks a retrieval call pulls in — enough for the model to ground

@@ -16,6 +16,8 @@ import {
 import type { BoxTone, DiagramToken, SeriesOutcome, SeriesRecord } from "../../../lib/series";
 import { SeriesOutcomes } from "../../series/SeriesOutcomes";
 import { Select } from "@/components/ui/Select";
+import type { FormValues } from "../../../lib/admin/editWithAi";
+import EditWithAi from "../editAi/EditWithAi";
 
 const TONES: BoxTone[] = ["plain", "outline", "filled", "violet", "green", "bad", "dashed"];
 
@@ -57,6 +59,13 @@ export default function SeriesForm({
   const editStep = (i: number, k: number, step: DiagramToken) =>
     editOutcome(i, { diagram: outcomes[i].diagram.map((t, j) => (j === k ? step : t)) });
 
+  const applyAi = (changes: FormValues) => {
+    if (changes.name !== undefined) setName(changes.name);
+    if (changes.description !== undefined) setDescription(changes.description);
+    if (changes.completion !== undefined) setCompletion(changes.completion);
+    if (changes.planned_parts !== undefined) setPlanned(changes.planned_parts);
+  };
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!ready) return;
@@ -67,6 +76,7 @@ export default function SeriesForm({
 
   return (
     <form className="lb-sform" onSubmit={submit} aria-label={initial ? `Edit ${initial.name}` : "New series"}>
+      <EditWithAi kind="series" values={{ name, description, completion, planned_parts: planned }} onChange={applyAi} />
       <div className="lb-sform-row">
         <div className="k-fld">
           <label htmlFor="sf-name">Name</label>

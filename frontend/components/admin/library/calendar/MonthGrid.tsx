@@ -22,7 +22,11 @@ const KIND_CLASS: Record<DayEvent["kind"], string> = {
 export default function MonthGrid({
   label,
   weeks,
-  tall,
+  dropHint,
+  digest,
+  checks,
+  onHover,
+  onLeave,
   selected,
   dropTarget,
   draggingSlug,
@@ -37,14 +41,22 @@ export default function MonthGrid({
 }: {
   label: string;
   weeks: CalendarWeek[];
-  tall: boolean;
+  /** What dropping on the highlighted day would do (its time and lift), shown on that day. */
+  dropHint: string | null;
+  /** The days the newsletter digest goes out (M330), by day, with the send time. */
+  digest: Map<string, string>;
+  /** What a scheduled post still lacks before it goes out (M334). */
+  checks: (slug: string) => unknown[];
+  /** The pointer rests on a day's post (M333); `onLeave` when it goes. */
+  onHover: (slug: string, element: HTMLElement) => void;
+  onLeave: () => void;
   selected: string;
   dropTarget: string | null;
   draggingSlug: string | undefined;
   draggingIdea: string | null;
   /** Posts of other topics fade while one topic is picked. */
   topic: string | null;
-  onPick: (key: string) => void;
+  onPick: (key: string, at: DOMRect) => void;
   /** A key moved the pick by days or months; the page decides where that lands. */
   onMove: (move: { days?: number; months?: number }) => void;
   onDragStart: (event: DayEvent) => void;
@@ -101,13 +113,17 @@ export default function MonthGrid({
             <DayCell
               key={day.key}
               day={day}
-              tall={tall}
               selected={day.key === selected}
               dropTarget={day.key === dropTarget}
+              dropHint={day.key === dropTarget ? dropHint : null}
+              digest={digest.get(day.key) ?? null}
               draggingSlug={draggingSlug}
               draggingIdea={draggingIdea}
               faded={topic !== null && !!day.events[0] && day.events[0].kind !== "slot" && day.events[0].topic !== topic}
-              onPick={() => onPick(day.key)}
+              missing={day.events[0]?.slug ? checks(day.events[0].slug).length : 0}
+              onHover={onHover}
+              onLeave={onLeave}
+              onPick={(at) => onPick(day.key, at)}
               onDragStart={onDragStart}
               onDragEnd={onDragEnd}
               onDragOver={() => onDragOver(day)}
@@ -122,12 +138,16 @@ export default function MonthGrid({
 
 function DayCell({
   day,
-  tall,
   selected,
   dropTarget,
+  dropHint,
+  digest,
   draggingSlug,
   draggingIdea,
   faded,
+  missing,
+  onHover,
+  onLeave,
   onPick,
   onDragStart,
   onDragEnd,
@@ -135,13 +155,17 @@ function DayCell({
   onDrop,
 }: {
   day: CalendarDay;
-  tall: boolean;
   selected: boolean;
   dropTarget: boolean;
+  dropHint: string | null;
+  digest: string | null;
   draggingSlug: string | undefined;
   draggingIdea: string | null;
   faded: boolean;
-  onPick: () => void;
+  missing: number;
+  onHover: (slug: string, element: HTMLElement) => void;
+  onLeave: () => void;
+  onPick: (at: DOMRect) => void;
   onDragStart: (event: DayEvent) => void;
   onDragEnd: () => void;
   onDragOver: () => void;
@@ -159,7 +183,6 @@ function DayCell({
     (day.isToday ? " today" : "") +
     (selected ? " sel" : "") +
     (dropTarget ? " drop" : "") +
-    (tall ? " week" : "") +
     (faded ? " c-fade" : "") +
     (movable && beingDragged ? " drag" : "");
   const time = event?.at && event.kind === "scheduled" ? new Date(event.at) : null;
@@ -173,7 +196,9 @@ function DayCell({
       style={{ "--th": event?.topic ? topicColor(event.topic) : "var(--dim)" } as CSSProperties}
       aria-label={label}
       aria-pressed={selected}
-      onClick={onPick}
+      onClick={(e) => onPick(e.currentTarget.getBoundingClientRect())}
+      onPointerEnter={(e) => event?.slug && event.kind !== "due" && e.pointerType === "mouse" && onHover(event.slug, e.currentTarget)}
+      onPointerLeave={onLeave}
       draggable={movable}
       onDragStart={(e) => {
         if (!movable || !event) return;
@@ -194,7 +219,7 @@ function DayCell({
         <span>{day.date.getDate()}</span>
         {time && (
           <em className="pin">
-            ◷ {pad(time.getHours())}:{pad(time.getMinutes())}
+            ◷ {pad(time.getHours())}:{pad(time.getMinutes())}{event?.notify ? " ✉" : ""}
           </em>
         )}
       </span>
@@ -210,6 +235,18 @@ function DayCell({
           {event.topic}
         </span>
       )}
+      {digest && <span className="c-mail">✉ Digest {pad(new Date(digest).getHours())}:{pad(new Date(digest).getMinutes())}</span>}
+      {missing > 0 && event?.kind === "scheduled" && <span className="c-chk">⚠ {missing} to fix</span>}
+      <span className="c-dots" aria-hidden="true">
+        {day.events
+          .filter((e) => e.kind !== "slot")
+          .slice(0, 3)
+          .map((e, i) => (
+            <i key={i} className={e.kind} />
+          ))}
+        {digest && <i className="mail" />}
+      </span>
+      {dropHint && <span className="c-drophint">{dropHint}</span>}
       {day.events.length > 1 && <span className="flag">+{day.events.length - 1} more</span>}
       {showQuiet && (
         <>

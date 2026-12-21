@@ -5,6 +5,7 @@ import { DEFAULT_SITE_LAYOUT, type SiteLayout } from "./siteLayout";
 import { DEFAULT_FONT_SETTINGS, type FontSettings } from "./fonts";
 import { DEFAULT_SITE_READING, type SiteReading } from "./siteReading";
 import { DEFAULT_HOME_LAYOUT, type HomeLayout } from "./homeLayout";
+import type { PublicNotice } from "./siteNotice";
 import { DEFAULT_ANALYTICS_RULES, type AnalyticsRules } from "./analyticsRules";
 import { DEFAULT_FEED_SETTINGS, type FeedSettings } from "./feedSettings";
 
@@ -67,6 +68,9 @@ export async function saveHomeLayout(layout: HomeLayout): Promise<void> {
 }
 
 /** What the tracker leaves out. Server-read, so the beacon knows before the first view opens. */
+/** The notice readers see now, or `null`. */
+export const fetchPublicNotice = (): Promise<PublicNotice | null> => publicGet("/api/site-notice", null);
+
 export const fetchAnalyticsRules = (): Promise<AnalyticsRules> => publicGet("/api/analytics-rules", DEFAULT_ANALYTICS_RULES);
 
 /** Admin save. */

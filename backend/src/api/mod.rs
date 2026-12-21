@@ -47,6 +47,7 @@ pub(crate) mod series;
 mod settings_history;
 mod settings_reset;
 mod site_blob;
+pub(crate) mod site_notice;
 mod state;
 mod status;
 mod suggestions;
@@ -68,6 +69,7 @@ use crate::domain::home_layout::HomeLayout;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::search_settings::SearchSettings;
+use crate::domain::site_notice::SiteNotice;
 use crate::domain::writing_defaults::WritingDefaults;
 
 /// All routes. `/api/*` is JSON; the top-level routes serve machine/email targets.
@@ -106,6 +108,7 @@ fn api_routes() -> Router<AppState> {
         .route("/reading-defaults", get(site_blob::get::<SiteReading>))
         .route("/home-layout", get(site_blob::get::<HomeLayout>))
         .route("/analytics-rules", get(site_blob::get::<AnalyticsRules>))
+        .route("/site-notice", get(site_notice::current))
         .route("/feed-settings", get(site_blob::get::<FeedSettings>))
         .route("/featured", get(featured::get))
         .route("/status", get(status::get))
@@ -218,6 +221,7 @@ fn api_routes() -> Router<AppState> {
             get(ai::get_embedding_settings).put(ai::put_embedding_settings),
         )
         .route("/admin/ai/compose", post(ai::compose))
+        .route("/admin/ai/edit-fields", post(ai::edit_fields))
         .route("/admin/ai/review/sections", post(ai::review_sections))
         .route("/admin/ai/review", post(ai::review))
         .route("/admin/ai/reindex", get(ai::index_status).post(ai::reindex))
@@ -337,6 +341,10 @@ fn api_routes() -> Router<AppState> {
         .route(
             "/admin/search-settings",
             get(site_blob::get_for_owner::<SearchSettings>).put(site_blob::put::<SearchSettings>),
+        )
+        .route(
+            "/admin/site-notice",
+            get(site_blob::get_for_owner::<SiteNotice>).put(site_blob::put::<SiteNotice>),
         )
         .route("/admin/settings/reset", post(settings_reset::reset))
         .route("/admin/settings/history", get(settings_history::list))

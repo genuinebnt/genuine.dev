@@ -2,6 +2,7 @@
 
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { POST_LEVELS } from "../../lib/metadata";
+import { DateTimeField } from "@/components/ui/DateTimeField";
 import { NumberField } from "@/components/ui/NumberField";
 import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
 import { failureReason, uploadImage } from "../../lib/admin/client";
@@ -21,9 +22,13 @@ import { Popover } from "./Popover";
 import { TagInput } from "./TagInput";
 import { draftSummary, fieldId } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
+import EditWithAi from "../admin/editAi/EditWithAi";
+import type { FormValues } from "../../lib/admin/editWithAi";
 import { Select } from "@/components/ui/Select";
 
 const SUMMARY_LIMIT = 160;
+/** How much of the draft a "Edit with AI" question carries as background: enough for a summary or tags, not the whole post. */
+const CONTEXT_CHARS = 12_000;
 const KINDS = [
   { id: "post", label: "Post" },
   { id: "til", label: "TIL" },
@@ -118,6 +123,23 @@ export function DocumentTab({ session }: { session: EditorSession }) {
     window.setTimeout(() => document.getElementById(item.field === "coverAlt" ? "ed-f-cover-alt" : fieldId(item.field))?.focus(), 0);
   };
 
+  const documentValues: FormValues = {
+    title: fields.title,
+    summary: fields.summary,
+    tags: fields.tags,
+    meta_description: fields.metaDescription,
+    share_title: fields.ogTitle,
+    ...(fields.coverImage ? { cover_alt: fields.coverAlt } : {}),
+  };
+  const applyAi = (changes: FormValues) => {
+    if (changes.title !== undefined) setField("title", changes.title);
+    if (changes.summary !== undefined) setField("summary", changes.summary);
+    if (changes.tags !== undefined) setField("tags", changes.tags);
+    if (changes.meta_description !== undefined) setField("metaDescription", changes.meta_description);
+    if (changes.share_title !== undefined) setField("ogTitle", changes.share_title);
+    if (changes.cover_alt !== undefined) setField("coverAlt", changes.cover_alt);
+  };
+
   const writeSummary = () => {
     setSummaryBusy(true);
     draftSummary(session)
@@ -154,6 +176,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
           </div>
         )}
       </div>
+      <EditWithAi kind="document" values={documentValues} onChange={applyAi} context={() => session.markdown().slice(0, CONTEXT_CHARS)} />
       <div className="ed-fsw" data-tile="editor-fold-search">
         <i aria-hidden="true">⌕</i>
         <Typeahead className="k-inp ed-fsearch" placeholder={sections.length ? `Search the ${sections.length} sections` : "Search the sections"} aria-label="Search the sections" value={query} onChange={setQuery} items={sectionNames} />
@@ -361,6 +384,13 @@ export function DocumentTab({ session }: { session: EditorSession }) {
               options={[{ value: "", label: "Not set" }, ...POST_LEVELS.map((level) => ({ value: level, label: level[0].toUpperCase() + level.slice(1) }))]}
             />
           </div>
+          {fields.status === "draft" && (
+            <div className="k-fld">
+              <label htmlFor="ed-f-due">Due date</label>
+              <DateTimeField dateOnly ariaLabel="Due date" value={fields.due} onChange={(due) => setField("due", due)} />
+              <span className="k-help">Your own deadline, shown on the Calendar. Nothing is published on it.</span>
+            </div>
+          )}
         </>
       )}
 

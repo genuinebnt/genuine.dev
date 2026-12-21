@@ -78,6 +78,7 @@ fn ok(result_hash: u64) -> ToolOutcome {
         new_artifact: false,
         proposal_range: None,
         outside_text: false,
+        spent: Default::default(),
     }
 }
 
@@ -87,6 +88,7 @@ fn ok_with_outside_text(result_hash: u64) -> ToolOutcome {
         new_artifact: false,
         proposal_range: None,
         outside_text: true,
+        spent: Default::default(),
     }
 }
 
@@ -381,6 +383,51 @@ fn the_cost_limit_stops_the_run_and_cannot_be_overshot_by_a_long_run() {
         Some(2),
         "1 000 µ$ per step, so the third step reaches 2 500"
     );
+}
+
+#[test]
+fn what_a_tool_spent_counts_against_the_run_and_can_end_it_before_the_next_model_step() {
+    let cfg = config_with(Limits {
+        max_cost_micros: 5_000,
+        ..Limits::default()
+    });
+    let c = call("c1", "read_post", json!({"slug": "a"}));
+    let stepped = apply(started(&cfg), model(vec![c]), &cfg);
+    let delegated = ToolOutcome::Ok {
+        result_hash: 1,
+        new_artifact: false,
+        proposal_range: None,
+        outside_text: false,
+        spent: Usage {
+            input_tokens: 500,
+            output_tokens: 100,
+            cost_micros: 4_500,
+        },
+    };
+
+    let after = apply(stepped.run, result("c1", delegated), &cfg);
+
+    assert_eq!(
+        after.run.usage.cost_micros, 5_500,
+        "1 000 for the step and 4 500 spent by the tool"
+    );
+    assert_eq!(
+        after.effects.first(),
+        Some(&Effect::Stop {
+            reason: StopReason::Cost
+        })
+    );
+}
+
+#[test]
+fn a_tool_that_spent_nothing_leaves_the_budget_as_the_model_steps_made_it() {
+    let cfg = config();
+    let c = call("c1", "read_post", json!({"slug": "a"}));
+    let stepped = apply(started(&cfg), model(vec![c]), &cfg);
+
+    let after = apply(stepped.run, result("c1", ok(1)), &cfg);
+
+    assert_eq!(after.run.usage.cost_micros, 1_000);
 }
 
 #[test]
@@ -749,6 +796,7 @@ fn replaying_the_log_reproduces_the_live_run_and_its_effects() {
                 new_artifact: true,
                 proposal_range: Some(11),
                 outside_text: false,
+                spent: Default::default(),
             },
         ),
         model(vec![]),

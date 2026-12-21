@@ -154,6 +154,12 @@ export function describeCall(call: ToolCall): CallDescription {
     const count = Array.isArray(ids) ? ids.length : 0;
     return { title: "Mark notifications read", detail: count ? `${count} ${count === 1 ? "notification" : "notifications"}` : "Every unread one among the newest 50", allow: "Mark them read", refuse: "Leave them" };
   }
+  if (call.tool === "calendar.set_due") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const slug = typeof args.slug === "string" ? args.slug : "";
+    const due = typeof args.due === "string" ? args.due : "";
+    return { title: due ? "Set a due date" : "Clear a due date", detail: [slug && `Draft: ${slug}`, due && `Due: ${due}`].filter(Boolean).join("\n") || undefined, allow: due ? "Set the date" : "Clear the date", refuse: "Leave it" };
+  }
   if (call.tool === "calendar.move_post") {
     const args = (call.args ?? {}) as Record<string, unknown>;
     const slug = typeof args.slug === "string" ? args.slug : "";

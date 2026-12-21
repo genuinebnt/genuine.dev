@@ -159,6 +159,8 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-dk-main .bd::-webkit-scrollbar { display: none; }
 .ag-dk-main .ctx { display: flex; gap: 8px; align-items: center; font: 500 12px var(--mono); color: var(--dim); }
 .ag-dk-main .ctx .k-chip { color: var(--fg); background: none; cursor: pointer; }
+// The words the owner selected in the editor and asked about (AGENT-PLAN §64.1 S3).
+.ag-dk-main .ag-quote { padding: 8px 10px; border-inline-start: 2px solid var(--vio); background: var(--raise); border-radius: 0 8px 8px 0; font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
 .ag-dk-main .ctx .k-chip.off { color: var(--dim); }
 .ag-dk-main .msg { padding: 10px 12px; border-radius: 12px; line-height: 1.55; font-size: 13.5px; overflow-wrap: anywhere; }
 .ag-dk-main .msg.me { justify-self: end; max-width: 86%; background: var(--raise); color: var(--fg); border-end-end-radius: 4px; white-space: pre-wrap; }

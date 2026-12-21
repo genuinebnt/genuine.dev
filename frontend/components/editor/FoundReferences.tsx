@@ -86,8 +86,8 @@ export function FoundReferences({
                 <span>
                   <b>{entry.answer && entry.answer !== "asking" && entry.answer.status === "found" && entry.answer.title ? entry.answer.title : foundName(entry.reference)}</b>
                   <small>
+                    {entry.paragraph !== null && `¶ ${entry.paragraph} · `}
                     {entry.reference.quote}
-                    {entry.paragraph !== null && ` · ¶ ${entry.paragraph}`}
                   </small>
                 </span>
                 <em className={`st ${status.tone}`}>{status.text}</em>

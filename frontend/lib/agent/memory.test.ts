@@ -190,3 +190,11 @@ describe("describeCall for replies, notifications and the Calendar", () => {
     expect(card.detail).toBe("Post: wal\nNew time: 2026-12-24T09:00:00Z");
   });
 });
+
+describe("describeCall for a due date", () => {
+  it("says whether the date is set or cleared", () => {
+    const call = (args: Record<string, unknown>) => describeCall({ id: "c1", tool: "calendar.set_due", args } as Parameters<typeof describeCall>[0]);
+    expect(call({ slug: "wal", due: "2027-01-02" })).toMatchObject({ title: "Set a due date", allow: "Set the date", detail: "Draft: wal\nDue: 2027-01-02" });
+    expect(call({ slug: "wal", due: null })).toMatchObject({ title: "Clear a due date", allow: "Clear the date" });
+  });
+});

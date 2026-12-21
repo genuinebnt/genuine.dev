@@ -11,7 +11,10 @@ import { topicOf } from "../../../../lib/library";
 import { topicColor } from "../../../../lib/topic";
 import type { MonthPlan } from "../../../../lib/calendarPlan";
 import { KIND_COLOR, KIND_LABEL, LONG_DATE, SHORT_DATE, ZONE_NAME } from "./constants";
+import BulkMoves from "./BulkMoves";
 import PlanCard from "./PlanCard";
+import type { Move } from "../../../../lib/calendarMoves";
+import type { PublishingSlot } from "../../../../lib/admin/types";
 
 /** Events the day card spells out with their actions; the rest of a busy day is a list of links. */
 const DETAILED_EVENTS = 3;
@@ -22,7 +25,12 @@ export type DayCardActions = {
   addIdea: (title: string, targetDate: string) => Promise<void>;
   startDraft: (ideaId: string) => Promise<void>;
   clearIdeaDate: (ideaId: string) => Promise<void>;
+  /** What a scheduled post still lacks before it goes out; empty when it is ready or still being read. */
+  checks: (slug: string) => { id: string; label: string }[];
   applyPlan: () => Promise<void>;
+  moveMany: (moves: Move[], text: string) => Promise<void>;
+  /** Schedules a draft on the picked day at its best slot: what a drag does, for a phone. */
+  scheduleHere: (slug: string) => Promise<void>;
   dismissPlan: () => void;
 };
 
@@ -37,6 +45,10 @@ export default function DayCard({
   quietDays,
   plan,
   drafts,
+  rows,
+  slots,
+  todayKey,
+  digestAt,
   busy,
   actions,
   onDragDraft,
@@ -48,6 +60,12 @@ export default function DayCard({
   quietDays: number | null;
   plan: MonthPlan | null;
   drafts: AdminItem[];
+  /** Every Library row, for the moves that touch several posts. */
+  rows: AdminItem[];
+  slots: PublishingSlot[];
+  todayKey: string;
+  /** When the newsletter digest goes out on this day, if it does. */
+  digestAt: string | null;
   busy: boolean;
   actions: DayCardActions;
   onDragDraft: (slug: string) => void;
@@ -58,6 +76,7 @@ export default function DayCard({
   const [dueEditing, setDueEditing] = useState<string | null>(null);
   const [ideaTitle, setIdeaTitle] = useState("");
   const date = LONG_DATE.format(parseDayKey(dayKeyValue));
+  const isPast = dayKeyValue < todayKey;
   const kind: DayEvent["kind"] | null = events[0]?.kind ?? (isSlot ? "slot" : null);
 
   function submitIdea(event: FormEvent) {
@@ -94,6 +113,14 @@ export default function DayCard({
           <span style={{ fontSize: 15, fontWeight: 600 }}>{event.title}</span>
           {event.kind === "published" && <span className="c-note">Live. Stats are in Analytics.</span>}
           {event.kind === "scheduled" && <span className="c-note">Goes out automatically, then emails subscribers.</span>}
+          {event.kind === "scheduled" && event.slug && actions.checks(event.slug).length > 0 && (
+            <div className="c-checks" role="status">
+              <span>Before it goes out: {actions.checks(event.slug).map((item) => item.label.toLowerCase()).join(", ")}.</span>
+              <Link className="k-btn xs go" href={`/admin/edit/${event.slug}`}>
+                Fix in the editor
+              </Link>
+            </div>
+          )}
           {event.kind === "due" && <span className="c-note">Your own due date for this draft.</span>}
           {event.kind === "idea" && <span className="c-note">An idea for this day. Nothing is planned until it becomes a draft.</span>}
 
@@ -209,6 +236,14 @@ export default function DayCard({
         </button>
       </form>
 
+      {digestAt && (
+        <span className="c-note">
+          ✉ The newsletter digest goes out at {new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(digestAt))}. <Link href="/admin/settings/newsletter">Settings</Link>
+        </span>
+      )}
+
+      <BulkMoves rows={rows} slots={slots} dayKeyValue={dayKeyValue} todayKey={todayKey} busy={busy} onMove={actions.moveMany} />
+
       {plan && <PlanCard plan={plan} busy={busy} onSchedule={() => void actions.applyPlan()} onDismiss={actions.dismissPlan} />}
 
       <div className="k-lab">Drag a card onto a day to schedule it; drafts in flight</div>
@@ -249,6 +284,11 @@ export default function DayCard({
                 ) : (
                   <button type="button" className="k-btn xs ghost" onClick={() => setDueEditing(draft.slug)}>
                     {due ? "Change due date" : "Set due date"}
+                  </button>
+                )}
+                {!isPast && (
+                  <button type="button" className="k-btn xs" disabled={busy} onClick={() => void actions.scheduleHere(draft.slug)}>
+                    Schedule here
                   </button>
                 )}
                 {due && dueEditing !== draft.slug && (
