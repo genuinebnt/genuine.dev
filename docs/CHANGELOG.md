@@ -4,6 +4,16 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Site health board (admin lane, ADR-182, M354)
+- **M354.** `/admin/health` (Library › Site health): one list of what needs care, each row with its fix button: broken links (Fix), missing alt text (✦ Suggest), series gap (Open), untouched for N months (Review), no cover (Add cover) and no backlinks (Link). A row with one page behind it goes straight to that page; otherwise it opens the pages, each with Ignore. Linked from the Library aside's Site health panel and the Author tools content-health card.
+- Rules are `domain/site_health.rs` (pure, 10 unit tests); `GET /api/admin/site-health` gathers the facts and applies the owner's settings. Severities: error (broken links), warning (alt, series gap, untouched, no cover), info (no backlinks, hidden behind "Show suggestions"). The threshold (3 to 36 months, 12 by default) and the per-page ignores are one `site_health` settings blob: no migration; ignores stay until restored ("Ignored (n)" › Restore). Registered for the assistant: `health.site` read, `PUT /admin/site-health/settings` planned T2.
+- Ignoring answers at once on `useOptimisticAction` (M358) and comes back with "Couldn't save. Try again" if the server refuses.
+- ✦ Suggest (per row for alt text, and "Suggest fixes" for everything showing) opens the assistant with the batch as its prompt; the assistant's proposals land in the Inbox deck (M279). The deck can only answer what the assistant proposes, and the assistant has no write tool for body text or alt text yet (T1 writes are planned), so today it proposes in words and for fields it can edit; nothing on the board writes a page itself.
+- Deviations: rows are in severity order (errors first), not the tile's sample order; a series gap is "a part not published while a later one is", since series part numbers are always gap-free in the database; no-cover/untouched/no-backlinks judge posts only.
+- Fixed M351's field-keyboard test on master: the calendar feed address and the editor's sign-in passphrase now use `fieldProps`.
+- Fixed a merge slip in `parity/refresh/specs.mjs` that had folded the M353 tile spec into M347's.
+- Tile spec M354 passes (dark, light).
+
 ## 2026-12-21 — One selection menu in the reader (reader lane, ADR-181, M346)
 - **M346.** Selecting text opens one menu, `components/ui/SelectionMenu.tsx`: Highlight · Note · Ask ✦ · Quote, and "⋯" for Copy link, the Violet and Green highlights and Define (when the selection is a glossary term). It replaces the separate bubble (three swatches, Note, Define, Copy link, Share quote; `.ed-bub` deleted). Highlight is yellow and `H` still does it; Note highlights and opens the note; Quote opens the quote card as before.
 - Ask ✦ opens the reading companion with the passage already picked (`OPEN_COMPANION_EVENT`, `ReadingTools`); it is hidden while AI is off and disabled with its reason while answers are paused.

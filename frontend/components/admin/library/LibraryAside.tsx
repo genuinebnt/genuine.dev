@@ -130,6 +130,7 @@ function SiteHealthPanel({ report }: { report: HealthReport }) {
     <section className="ly-pn">
       <h5 className="ly-pnh">
         <span>Site health</span>
+        <Link href="/admin/health">Open →</Link>
       </h5>
       <ul className="gr-nb">
         <li>
