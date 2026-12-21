@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Explore folded into Wiki and Articles on every screen; the nav pill lands without a stutter
+- No Explore area on the header or the dock: Graph is a tab of Wiki and Discover a tab of Articles on desktop and phone; /graph lights Wiki and /discover lights Articles; the crumbs read Wiki / Graph and Articles / Discover. Settings > Navigation keeps one row that switches the two tabs.
+- Dropping the pressed-and-dragged nav pill: it settles on `transform` alone (no width animation), the page changes after it has landed, and the tabs' thumb stays put instead of sliding again.
+
 ## 2026-12-21 — One topic chip, one topic pill and one seen glyph (board 42, M449, M452, M454; owner "use suggested except the Library table")
 - `TopicChip` (34 px tinted chip, count badge, solid selected state; under 700 px a counted chip is a dot and its count and only the selected one shows its name) replaces the outlined `k-chip` on the Topic page switcher, Home Latest, the phone Writing chips, TIL and the changelog, with the topic colour on the dot (the Topic page used grey). `wri-chip` and the `topic-switch` overrides are deleted.
 - `TopicPill` (tinted pill with dot, same recipe) replaces the dot-and-word `k-tp` topic marker in the Writing list and phone rows, Home Latest rows and cards, the post, series and wiki headers, the review page and Discover passages (`dsc-topic` deleted). The Library table, kanban and calendar are untouched.

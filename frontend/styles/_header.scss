@@ -254,7 +254,6 @@ html.focus-mode .hd-prog { opacity: 0; }
     position: relative; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 9px;
     font: 500 12px var(--mono); color: var(--dim); white-space: nowrap;
     transition: color 0.2s, background 0.25s var(--ease), box-shadow 0.25s var(--ease);
-    &.ph-only { display: none; }
     &:hover { color: var(--fg); background: var(--raise); }
     &.on {
       color: var(--fg); background: color-mix(in oklab, var(--c, var(--acc)) 14%, transparent);
@@ -327,6 +326,7 @@ html.focus-mode .hd-prog { opacity: 0; }
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c, var(--acc)) 45%, transparent), 0 10px 22px -10px var(--shadow);
 }
 .pd-active .pd-hot { color: var(--fg); }
+.pd-host[data-landed] { .hd-thumb, a { transition: none; } }
 html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c, var(--acc)) 45%, transparent); }
 
 @keyframes hd-pop-in { from { opacity: 0; transform: translateY(-8px) scale(0.96); } to { opacity: 1; transform: none; } }
@@ -395,7 +395,6 @@ html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in 
 
   .hd-t2 { height: 40px; padding: 0 14px; overflow-x: auto; overscroll-behavior-x: contain; }
   .hd-tabs.pd-host, .hd-lib-row.pd-host { touch-action: auto; }
-  .hd-tabs a.ph-only { display: inline-flex; }
   .hd-lib-more { display: none; }
   // The Library's bar is one chip row that scrolls sideways, its right edge fading out (M300).
   .hd-lib-row {

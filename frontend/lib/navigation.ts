@@ -35,10 +35,12 @@ export type NavSummary = {
 type AreaDefinition = { label: string; href: string; color: string; routes: readonly string[] };
 
 export const PUBLIC_AREAS: Record<PublicArea, AreaDefinition> = {
-  writing: { label: "Articles", href: "/writing", color: "var(--acc)", routes: ["/writing", "/topics"] },
+  writing: { label: "Articles", href: "/writing", color: "var(--acc)", routes: ["/writing", "/topics", "/discover"] },
   series: { label: "Series", href: "/series", color: "var(--vio)", routes: ["/series"] },
-  wiki: { label: "Wiki", href: "/wiki", color: "var(--grn)", routes: ["/wiki"] },
-  explore: { label: "Explore", href: "/graph", color: "var(--fnc)", routes: ["/graph", "/discover"] },
+  wiki: { label: "Wiki", href: "/wiki", color: "var(--grn)", routes: ["/wiki", "/graph"] },
+  // Not an area of its own any more (board 37): Graph is a tab of Wiki and Discover a tab of Articles. The setting stays
+  // so stored settings still load; it now switches those two tabs on or off.
+  explore: { label: "Explore", href: "/graph", color: "var(--fnc)", routes: [] },
 };
 
 export const ADMIN_AREAS: Record<AdminArea, AreaDefinition> = {
@@ -155,7 +157,7 @@ export function areaProgress(summary: NavSummary, read: Set<string>): Record<Pub
 export type ToolIcon = "calendar" | "glossary" | "guestbook" | "authoring";
 
 /** `tool` marks a Library tool; `waiting` is a number that only shows when something needs the owner (M301). */
-export type HeaderTab = { label: string; href: string; count?: number; tool?: ToolIcon; waiting?: number; phoneOnly?: boolean };
+export type HeaderTab = { label: string; href: string; count?: number; tool?: ToolIcon; waiting?: number };
 
 /**
  * Tier-two tabs per area, from the `Header` board, limited to routes that exist.
@@ -164,10 +166,16 @@ export type HeaderTab = { label: string; href: string; count?: number; tool?: To
  */
 /** Per-reader counts some tabs show: the Library's collections, and the posts this reader has
  *  opened and not finished (Home's Continue reading). */
-export type TabCounts = { library?: Record<Collection, number> | null; started?: number; guestbookWaiting?: number };
+export type TabCounts = {
+  library?: Record<Collection, number> | null;
+  started?: number;
+  guestbookWaiting?: number;
+  /** Whether Graph (under Wiki) and Discover (under Articles) are offered; the Explore setting. */
+  explore?: boolean;
+};
 
 export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: TabCounts = {}): HeaderTab[] {
-  const { library = null, started = 0, guestbookWaiting = 0 } = counts;
+  const { library = null, started = 0, guestbookWaiting = 0, explore = true } = counts;
   const count = (n: number | undefined) => (summary ? n : undefined);
   switch (area) {
     case "home":
@@ -181,6 +189,7 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
       return [
         { label: "All articles", href: "/writing", count: count(summary?.writing.length) },
         { label: "Topics", href: "/topics", count: count(summary?.topics) },
+        ...(explore ? [{ label: "Discover", href: "/discover" }] : []),
       ];
     case "series":
       return [{ label: "All series", href: "/series", count: count(summary?.series.length) }];
@@ -189,12 +198,10 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
         { label: "Books", href: shelfViewHref("books"), count: count(summary?.wiki.length) },
         { label: "Recently changed", href: shelfViewHref("recent") },
         { label: "Index A–Z", href: shelfViewHref("a-z") },
+        ...(explore ? [{ label: "Graph", href: "/graph" }] : []),
       ];
     case "explore":
-      return [
-        { label: "Graph", href: "/graph" },
-        { label: "Discover", href: "/discover" },
-      ];
+      return [];
     case "library":
       return [
         ...COLLECTION_ORDER.map((id) => ({ label: COLLECTIONS[id].label, href: COLLECTIONS[id].href, count: library?.[id] })),
@@ -219,22 +226,6 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
         { label: "Newsletter", href: "/admin/settings/newsletter" },
       ];
   }
-}
-
-/**
- * On a phone Explore is not a dock item of its own (board 37, M414): Graph sits beside the wiki it maps and Discover beside the
- * articles it searches, as tabs only the phone shows. The tab to add to `area`'s row, if any.
- */
-export function phoneExploreTab(area: HeaderArea): HeaderTab | undefined {
-  if (area === "wiki") return { label: "Graph", href: "/graph", phoneOnly: true };
-  if (area === "writing") return { label: "Discover", href: "/discover", phoneOnly: true };
-  return undefined;
-}
-
-/** The dock item a route lights on a phone: Graph under Wiki, Discover under Articles, every other area its own. */
-export function dockArea(area: HeaderArea, pathname: string): HeaderArea {
-  if (area !== "explore") return area;
-  return matches(pathname, "/discover") ? "writing" : "wiki";
 }
 
 /**
