@@ -119,7 +119,9 @@ export default function Inbox() {
               <span className="what">
                 <b>{row.words.title}</b>
                 {row.subject && <small>{row.subject}</small>}
-                <small>asked {ago(row.asked_at)}</small>
+                <small>
+                  {row.routine ? `from the routine “${row.routine}” · ` : ""}asked {ago(row.asked_at)}
+                </small>
                 {row.out_of_date && <small className="old">Out of date · {row.out_of_date}</small>}
                 {open === row.call && row.words.detail && <pre>{row.words.detail}</pre>}
                 {decision.refusalOf(row.call) && <RefusedNote reason={decision.refusalOf(row.call)?.reason} onRetry={() => void decision.retry(row.call)} />}

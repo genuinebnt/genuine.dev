@@ -90,3 +90,39 @@ async fn a_change_waits_in_the_inbox_until_it_is_answered_and_only_while_its_run
         "a call that needs no yes is never in the inbox"
     );
 }
+
+#[tokio::test]
+async fn a_change_a_saved_routine_asked_for_says_which_routine_it_came_from() {
+    let pool = fresh_database().await;
+    let (routine_run, chat_run) = (Uuid::now_v7(), Uuid::now_v7());
+    for run in [routine_run, chat_run] {
+        log(
+            &pool,
+            run,
+            "running",
+            &[Event::Start { now_ms: 0 }, asks("a", "docs.replace_text")],
+        )
+        .await;
+    }
+    let workflow: Uuid = sqlx::query_scalar(
+        "insert into agent_workflows (name, definition, hash) values ('Monday check', '{}', 'h') returning id",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("routine");
+    sqlx::query(
+        "insert into agent_workflow_slots (workflow_id, key, trigger, due_at, version, run_ids)
+         values ($1, 'k', 'manual', now(), 1, array[$2]::uuid[])",
+    )
+    .bind(workflow)
+    .bind(routine_run)
+    .execute(&pool)
+    .await
+    .expect("slot");
+
+    let found = waiting(&pool, |_| true).await.expect("inbox");
+
+    let of = |run: Uuid| found.iter().find(|item| item.run == run).expect("item");
+    assert_eq!(of(routine_run).routine.as_deref(), Some("Monday check"));
+    assert_eq!(of(chat_run).routine, None);
+}
