@@ -7,25 +7,30 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, RwLock};
 
 use agent_connect::{Connectors, Options, Secrets};
 use agent_core::{EffectClass, Limits};
 use agent_domain::{
     AudienceCaps, Dispatch, Domain, DomainContract, HostBindings, HostScope, HostTool, Loaded,
-    PathGrant, Quota, Request, Response, Target,
+    PathGrant, Quota, Request, Response, Target, WasmHost,
 };
 use agent_pack::{CompiledSpec, PackSet};
 use agent_ports::{BoxFuture, Tool};
 use agent_runtime::hub::Hub;
 use agent_spec::Tier;
 use agent_spec::prompt::SegmentKind;
+use agent_wasm::WasmiRuntime;
 use sqlx::PgPool;
 
 use super::admin_ops;
 use super::admin_pack;
 use super::assistant::Audience;
 use super::dir_files::DirFiles;
+use super::governor::Governor;
+use super::lookup_pack::{self, Lookups};
+use super::panel_pack::{self, DEFAULT_SWARM_SIZE};
 use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
 use super::router_port::{LateRouter, RouterPort};
 use super::{
@@ -36,9 +41,10 @@ use super::{
 };
 use super::{memory_pack, site_pack};
 use crate::error::AppError;
+use crate::infra::reference_sources::RegistryClient;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 26] = [
+const BUILT_IN: [&str; 28] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -63,6 +69,8 @@ const BUILT_IN: [&str; 26] = [
     include_str!("domains/admin/domain.json"),
     include_str!("domains/editor/domain.json"),
     include_str!("domains/research/domain.json"),
+    include_str!("domains/lookup/domain.json"),
+    include_str!("domains/models/domain.json"),
     include_str!("domains/ui/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
@@ -112,6 +120,12 @@ struct Shared {
     secret_names: BTreeSet<String>,
     /// Starts the helper runs of `research.ask`; attached once the visitors' roster exists.
     researcher: Arc<LateResearcher>,
+    /// The registry lookups, with their answers remembered between runs.
+    lookups: Arc<Lookups<RegistryClient>>,
+    /// How many models the owner lets sit on a panel (1 means no panel); read by `models.panel` at each call.
+    swarm: Arc<AtomicUsize>,
+    /// Runs the sandboxed `wasm` tools of the owner's contracts (ADR 2026-12-21-wasm-tools). One engine for all of them.
+    sandbox: Arc<WasmiRuntime>,
 }
 
 /// Sends a request to the app's own router or to a connector client, by where it is for.
@@ -144,10 +158,15 @@ pub struct AgentDomains {
     /// The packs the owner switched off for their own assistant: their tools are not given to its runs. Visitors' runs are
     /// not affected, and a pack that holds an agent cannot be switched off.
     off: RwLock<BTreeSet<String>>,
+    /// What every run shares to keep the host responsive: the model-call limit and the owner's typing.
+    governor: Arc<Governor>,
 }
 
 /// The `site_settings` key the switched-off packs are kept under.
 const SWITCHES_KEY: &str = "agent_packs_off";
+
+/// The pack `models.panel` lives in.
+const PANEL_PACK: &str = "models";
 
 /// Why a pack could not be switched.
 #[derive(Debug, thiserror::Error)]
@@ -187,6 +206,7 @@ impl AgentDomains {
                     contract,
                     skill_files: Vec::new(),
                     prompt_files: Vec::new(),
+                    wasm_modules: BTreeMap::new(),
                 })
             })
             .collect::<Result<_, _>>()
@@ -206,6 +226,12 @@ impl AgentDomains {
             origins: settings.allowed_origins.clone(),
             secret_names: secrets.names().map(str::to_owned).collect(),
             researcher: Arc::new(LateResearcher::default()),
+            lookups: Arc::new(Lookups::new(
+                RegistryClient::new(&crate::config::site_url())
+                    .map_err(|error| config_error("lookups", error))?,
+            )),
+            swarm: Arc::new(AtomicUsize::new(DEFAULT_SWARM_SIZE)),
+            sandbox: Arc::new(WasmiRuntime::new()),
         };
         let guest_port = Arc::new(RouterPort::visitor(router.clone()));
         build(
@@ -256,12 +282,14 @@ impl AgentDomains {
             Whose::new(Audience::Guest),
         )
         .map_err(|error| config_error("contracts", error))?;
+        let governor = Arc::new(Governor::new());
         shared
             .researcher
             .attach(Researcher::new(
                 pool.clone(),
                 Hub::with_limit(LIVE_HELPERS),
                 guest.clone(),
+                governor.clone(),
             ))
             .map_err(|why| AppError::Config(why.to_owned()))?;
         shared
@@ -281,6 +309,7 @@ impl AgentDomains {
             refused,
             built_in: BUILT_IN.len(),
             off: RwLock::new(BTreeSet::new()),
+            governor,
         })
     }
 
@@ -289,6 +318,11 @@ impl AgentDomains {
         self.router
             .attach(router)
             .map_err(|why| AppError::Config(why.to_owned()))
+    }
+
+    /// What every run shares to keep the host responsive.
+    pub fn governor(&self) -> &Arc<Governor> {
+        &self.governor
     }
 
     /// The hub the helper runs of `research.ask` live in, for the shutdown to drain with the others.
@@ -404,6 +438,35 @@ impl AgentDomains {
         Ok(())
     }
 
+    /// The packs not given to the owner's runs: the ones they switched off, and the panel while the swarm size is 1.
+    fn off_for_owner(&self) -> BTreeSet<String> {
+        let mut off = self.switched_off();
+        if self.swarm_size() < 2 {
+            off.insert(PANEL_PACK.to_owned());
+        }
+        off
+    }
+
+    /// How many models may sit on a panel; 1 means none.
+    pub fn swarm_size(&self) -> usize {
+        self.shared.swarm.load(Ordering::Relaxed)
+    }
+
+    /// Reads the saved swarm size, at boot.
+    pub async fn restore_swarm(&self, pool: &PgPool) {
+        self.shared
+            .swarm
+            .store(panel_pack::load_size(pool).await, Ordering::Relaxed);
+    }
+
+    /// Sets and keeps the swarm size (held between 1 and the most a panel may have). It applies from the next run.
+    pub async fn set_swarm_size(&self, pool: &PgPool, size: usize) -> Result<usize, sqlx::Error> {
+        let size = panel_pack::clamp_size(size);
+        panel_pack::save_size(pool, size).await?;
+        self.shared.swarm.store(size, Ordering::Relaxed);
+        Ok(size)
+    }
+
     /// The contracts that were found but not accepted, with why.
     pub fn refused(&self) -> &[(String, String)] {
         &self.refused
@@ -431,7 +494,7 @@ impl AgentDomains {
             Whose {
                 agent,
                 settings_without_card,
-                off: self.switched_off(),
+                off: self.off_for_owner(),
                 ..Whose::new(Audience::Admin)
             },
         )
@@ -659,6 +722,12 @@ fn host_bindings(
     // The owner's tools may reach outside through a declared connector; the runtime still refuses an outside call once
     // untrusted text is in the run, and a visitor's audience below cannot.
     host.max_effect = EffectClass::External;
+    // A module is code the owner (or the assistant, with the owner's yes) wrote: only the owner's tools may be one, and the
+    // module's imports are granted by the same route tables as any tool's (plan §58.5).
+    host.wasm = Some(WasmHost {
+        runtime: shared.sandbox.clone(),
+        audiences: audiences(&["admin"]),
+    });
     host.provided = site_pack::provided_capabilities();
     host.routes = [
         ("balanced".to_owned(), audiences(&["admin"])),
@@ -696,12 +765,11 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let reviews = reviews_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
-    let ideas = ideas_pack::tools(port.clone(), pool.clone())
-        .map_err(|error| config_error("tools", error))?;
-    let glossary = glossary_pack::tools(port.clone(), pool.clone())
-        .map_err(|error| config_error("tools", error))?;
-    let redirects = redirects_pack::tools(port.clone(), pool.clone())
-        .map_err(|error| config_error("tools", error))?;
+    let ideas = ideas_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
+    let glossary =
+        glossary_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
+    let redirects =
+        redirects_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let tags = tags_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
     let series = series_pack::tools(port.clone(), pool.clone())
@@ -710,6 +778,8 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let grammar = grammar_pack::tools(port.clone(), pool.clone(), settings_without_card)
         .map_err(|error| config_error("tools", error))?;
+    let grammar_check =
+        grammar_pack::read_tools(pool).map_err(|error| config_error("tools", error))?;
     let mut views = views_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
     views.extend(
@@ -753,6 +823,10 @@ fn host_bindings(
     let editor = editor_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let research = research_pack::tools(shared.researcher.clone())
         .map_err(|error| config_error("tools", error))?;
+    let lookup = lookup_pack::tools(shared.lookups.clone(), port.clone())
+        .map_err(|error| config_error("tools", error))?;
+    let panel = panel_pack::tools(pool.clone(), shared.swarm.clone())
+        .map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),
@@ -761,6 +835,8 @@ fn host_bindings(
         coded(admin, Tier::T0, &["admin"]),
         coded(editor, Tier::T1, &["admin"]),
         coded(research, Tier::T0, &["admin"]),
+        coded(lookup, Tier::T0, &["admin"]),
+        coded(panel, Tier::T0, &["admin"]),
         coded(docs, Tier::T1, &["admin"]),
         coded(ideas, Tier::T1, &["admin"]),
         coded(glossary, Tier::T1, &["admin"]),
@@ -771,6 +847,7 @@ fn host_bindings(
         coded(drafts, Tier::T1, &["admin"]),
         coded(settings, Tier::T2, &["admin"]),
         coded(grammar, Tier::T2, &["admin"]),
+        coded(grammar_check, Tier::T0, &["admin"]),
         coded(views, Tier::T2, &["admin"]),
         coded(hard, Tier::T3, &["admin"]),
     ]
@@ -907,12 +984,14 @@ mod tests {
                 "docs.replace_text",
                 "docs.set_social",
                 "docs.set_status",
+                "editor.describe_directive",
                 "editor.run_tool",
                 "github.sync",
                 "glossary.add",
                 "glossary.delete",
                 "glossary.update",
                 "grammar.add_word",
+                "grammar.check",
                 "grammar.remove_word",
                 "grammar.set_rule",
                 "guestbook.approve",
@@ -922,8 +1001,14 @@ mod tests {
                 "ideas.make_draft",
                 "ideas.update",
                 "library.save_view",
+                "lookup.advisories",
+                "lookup.browser_support",
+                "lookup.docs",
+                "lookup.package",
+                "lookup.paper",
                 "media.delete",
                 "memory.remember",
+                "memory.review",
                 "memory.search_conversations",
                 "newsletter.send_test",
                 "notifications.mark_read",
@@ -970,7 +1055,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 61);
+        assert_eq!(registered(&admin).len(), 69);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 
@@ -1098,6 +1183,11 @@ mod tests {
             origins: Vec::new(),
             secret_names: BTreeSet::new(),
             researcher: Arc::new(LateResearcher::default()),
+            lookups: Arc::new(Lookups::new(
+                RegistryClient::new("https://example.org").expect("client"),
+            )),
+            swarm: Arc::new(AtomicUsize::new(DEFAULT_SWARM_SIZE)),
+            sandbox: Arc::new(WasmiRuntime::new()),
         };
         host_bindings(
             &lazy_pool(),
@@ -1377,6 +1467,122 @@ mod tests {
             unheld.refused().len(),
             1,
             "a secret the host does not hold stops the load"
+        );
+    }
+    fn example_dir() -> std::path::PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("src/infra/agent/example_domains")
+    }
+
+    /// The example folder copied to a scratch place, so a test can change a file of it.
+    fn copied_example(name: &str) -> std::path::PathBuf {
+        let target = std::env::temp_dir().join(format!("agent-wasm-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&target);
+        std::fs::create_dir_all(target.join("text_stats")).expect("folder");
+        for file in ["domain.json", "text_stats.wasm"] {
+            std::fs::copy(
+                example_dir().join("text_stats").join(file),
+                target.join("text_stats").join(file),
+            )
+            .expect("copies");
+        }
+        target
+    }
+
+    /// Regenerate the binary after editing the source with `UPDATE_EXAMPLE_WASM=1 cargo test text_stats_binary`, then put
+    /// the printed hash in `domain.json`: the pin is what the owner reviews.
+    #[test]
+    fn the_text_stats_binary_is_what_its_source_compiles_to() {
+        let folder = example_dir().join("text_stats");
+        let compiled =
+            wat::parse_file(folder.join("text_stats.wat")).expect("the source is valid text");
+        if std::env::var_os("UPDATE_EXAMPLE_WASM").is_some() {
+            std::fs::write(folder.join("text_stats.wasm"), &compiled).expect("writes");
+            println!("sha256 {}", agent_domain::module_sha256(&compiled));
+        }
+        let committed = std::fs::read(folder.join("text_stats.wasm")).expect("the binary exists");
+        assert_eq!(
+            committed, compiled,
+            "text_stats.wasm is out of date; regenerate with UPDATE_EXAMPLE_WASM=1"
+        );
+    }
+
+    #[tokio::test]
+    async fn the_text_stats_example_loads_from_the_owners_folder_and_measures_a_passage() {
+        let settings = DomainSettings {
+            extra_dir: Some(example_dir()),
+            ..DomainSettings::default()
+        };
+        let domains = AgentDomains::load(&lazy_pool(), &settings).expect("loads");
+        assert!(domains.refused().is_empty(), "{:?}", domains.refused());
+        let owner = domains
+            .owner_roster(
+                &lazy_pool(),
+                domains.owner_port("token".to_owned()),
+                Some("text_stats_helper"),
+                false,
+            )
+            .expect("roster");
+        assert_eq!(allowed(&owner), ["text_stats.measure"]);
+        let measure = owner
+            .tools
+            .iter()
+            .find(|tool| tool.descriptor().name.as_str() == "text_stats.measure")
+            .expect("registered for the owner");
+        let context = agent_ports::ToolContext::detached(
+            agent_core::RunId(uuid::Uuid::nil()),
+            agent_core::CallId::new("c1").expect("id"),
+            String::new(),
+        );
+        let text = "It's a short note. Is it read in a minute? Yes!\nA second line, with \"quotes\" and caf\u{e9}.";
+        let output = measure
+            .call(context, json!({ "text": text }))
+            .await
+            .expect("measures");
+        assert_eq!(
+            output.content,
+            json!({ "words": 18, "sentences": 4, "reading_minutes": 1 })
+        );
+        assert!(
+            !domains.guest_roster().tools.iter().any(|tool| tool
+                .descriptor()
+                .name
+                .as_str()
+                .starts_with("text_stats")),
+            "visitors never get a sandboxed tool"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_module_changed_after_the_owner_pinned_it_is_left_out() {
+        let dir = copied_example("edited");
+        let module = dir.join("text_stats/text_stats.wasm");
+        let mut bytes = std::fs::read(&module).expect("reads");
+        bytes.extend_from_slice(&[0, 1, 0]); // a custom section nobody reviewed
+        std::fs::write(&module, bytes).expect("writes");
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+        assert_eq!(domains.refused().len(), 1);
+        assert!(
+            domains.refused()[0].1.contains("hashes to"),
+            "{:?}",
+            domains.refused()
+        );
+        assert!(!domains.has_agent(Audience::Admin, "text_stats_helper"));
+    }
+
+    #[tokio::test]
+    async fn a_sandboxed_tool_opened_to_visitors_is_left_out() {
+        let dir = copied_example("guest");
+        let file = dir.join("text_stats/domain.json");
+        let mut contract: Value =
+            serde_json::from_str(&std::fs::read_to_string(&file).expect("reads")).expect("json");
+        contract["tools"][0]["audiences"] = json!(["admin", "guest"]);
+        std::fs::write(&file, contract.to_string()).expect("writes");
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+        assert_eq!(domains.refused().len(), 1);
+        assert!(
+            domains.refused()[0].1.contains("sandboxed"),
+            "{:?}",
+            domains.refused()
         );
     }
 }

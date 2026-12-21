@@ -112,7 +112,7 @@ pub struct SaveReq {
     /// What the assistant's journal says about this save, written in the same transaction as the document. Only the
     /// assistant sends it (with the `x-assistant-run` header naming its run); the save is refused when it cannot be written.
     #[serde(default)]
-    note: Option<JournalNote>,
+    journal: Option<JournalNote>,
 }
 
 pub async fn list(
@@ -225,7 +225,7 @@ pub async fn save(
 ) -> Result<Json<SaveOut>, ApiError> {
     let expected_version = expected_version(&headers)?;
     let featured = req.featured;
-    let (note, journal) = JournalNote::resolve(req.note, &headers)?;
+    let (note, journal) = JournalNote::resolve(req.journal, &headers)?;
     rename_if_slug_changed(
         &pool,
         &content_repo,

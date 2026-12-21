@@ -24,17 +24,19 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | [ARCHITECTURE.md](ARCHITECTURE.md) | **Living architecture.** System / layer / flow / ER diagrams (Mermaid) + the decision log (ADRs). Kept in sync with the code. |
 | [REACT-MIGRATION.md](REACT-MIGRATION.md) | **Migration record (ADR-013).** Leptos → Rust JSON API + React/Next. M1–M7 ✅ complete. |
 | [PHASE4-UI-PARITY.md](PHASE4-UI-PARITY.md) | UI/UX target (the mockup's features) — now built on React per the migration plan. |
-| [CHANGELOG.md](CHANGELOG.md) | Dated timeline of everything added to the project. |
+| [CHANGELOG.md](CHANGELOG.md) | Dated timeline of everything added to the project up to 2026-12-21 (frozen). Newer entries: [changelog/](changelog/README.md), one file each. |
+| [adr/](adr/README.md) | Decisions after ADR 209, one file each (older ones: ARCHITECTURE.md §5). |
 | [COVER-CONTACT-SHEET.md](COVER-CONTACT-SHEET.md) | **Cover animation contact sheet** — render, check and time every cover (`frontend/cover-sheet/`). |
 | [WIKILINKS-AND-DISCOVERY.md](WIKILINKS-AND-DISCOVERY.md) | **`[[wikilinks]]`, backlinks, `/graph`, `/discover`** — the syntax, the four graph edge kinds, and how Discover measures its own recall (ADR-032/033). |
 | [DOCUMENT-GRAMMAR.md](DOCUMENT-GRAMMAR.md) | **Logical document grammar (v3, EBNF)** for the CRDT WYSIWYG editor — every block directive folded into a Notion-style block model, plus the CRDT-primitive mapping and semantic invariants. |
 | [CONTENT-BACKUP.md](CONTENT-BACKUP.md) | Sample-content switch and the GitHub content backup: layout, token scopes, restore steps. |
 | [DISASTER-RECOVERY.md](DISASTER-RECOVERY.md) | **One-page runbook** to rebuild the site on a new VM, and what the monthly restore drill proves. |
+| [SANDBOX.md](SANDBOX.md) | One-command dev sandbox for cloud and agent sessions (`scripts/sandbox.sh`): Postgres + pgvector, WASM, dev servers by pid, gotchas. |
 | [RUNNABLE-CODE.md](RUNNABLE-CODE.md) | Runnable code blocks: how Run works, the sandbox runner, threat model, what is not built. |
 | [AI-PROD-CHECKLIST.md](AI-PROD-CHECKLIST.md) | Manual AI checks to run on production after a deploy. |
 | [COMPANION.md](COMPANION.md) | The movable reading pill and its Companion panel: AI helpers, reader tools, privacy, the public AI endpoint. |
 | [AGENT-COMPANION.md](AGENT-COMPANION.md) | Proposed agentic writing and reading companion: architecture, safety, memory, project verdicts, phases, open questions (ADR-110). |
-| [AGENT-PLAN.md](AGENT-PLAN.md) | Agent build plan: every capability as a section with approach, place in the stack and phased checklist; performance budgets and benchmark gates; what is scoped out; reusable crates, 21 more writing features, AgentSpec and packs, concurrency engineering (§33 to §37), the docked panel, sheet and jobs tray (§67). The screens are on the `Agent` board and refresh boards 10 and 16 in `docs/redesign`. |
+| [AGENT-PLAN.md](AGENT-PLAN.md) | Agent build plan: every capability as a section with approach, place in the stack and phased checklist; performance budgets and benchmark gates; what is scoped out; reusable crates, 21 more writing features, AgentSpec and packs, concurrency engineering (§33 to §37), the docked panel, sheet and jobs tray (§67), the Start a post flow and article checks (§68). The screens are on the `Agent` board and refresh boards 10 and 16 in `docs/redesign`. |
 | [AI-LIVE-FLOWS.md](AI-LIVE-FLOWS.md) | Standing checklist: every AI entry point run through the real UI against a real provider on a long draft, what earlier runs missed, and `frontend/parity/live/ai-flows.mjs`. |
 | [.claude/skills/agent-build](../.claude/skills/agent-build/SKILL.md) | Build protocol for the assistant: read the plan, board and code first, never build from memory, tick the checklist in the same change |
 | [AGENT-ARCHITECTURE.md](AGENT-ARCHITECTURE.md) | Agent design in diagrams: components, one run end to end, state machine, retrieval and corpus graph, workers, web MCP, data model, trust boundaries, UI action layer and motion. |
@@ -57,7 +59,7 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 ## How to pick this up later (onboarding)
 1. **Read** [ROADMAP.md](ROADMAP.md) §1–§2 (decisions + shipped inventory) and
    [`../CLAUDE.md`](../CLAUDE.md) (how the code is organized and written).
-2. **Skim** [CHANGELOG.md](CHANGELOG.md) to see what's been built and when.
+2. **Skim** [changelog/](changelog/README.md) and [CHANGELOG.md](CHANGELOG.md) to see what's been built and when.
 3. **Open** [mockups/ui-ux-mockup.html](mockups/ui-ux-mockup.html) for design-system context (historical, not a current spec).
 4. **Build / run** — see below.
 

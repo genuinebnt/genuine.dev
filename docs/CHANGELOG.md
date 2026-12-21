@@ -1,8 +1,53 @@
 # Changelog — genuine.dev
 
+<!-- frozen-note -->
+**Frozen archive: everything up to 2026-12-21.** Newer entries are one file each in
+[`changelog/`](changelog/README.md) (`python3 scripts/entries.py build-changelog` assembles the whole log, newest
+first). Do not add entries here.
+<!-- /frozen-note -->
+
 Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
+
+## 2026-12-21 — Ideas, glossary terms and redirects are journaled in their own transaction (AGENT-PLAN §56, §60; ADR-211)
+- `ideas.add/update/delete`, `glossary.add/update/delete` and `redirects.set/delete` (and their Undo and Redo) now write the assistant's journal row in the same transaction as the change: the routes take the shared `JournalNote` (`Noted<T>`), the repositories (`PgIdeaRepository`, `PgGlossary`, `PgRedirectRepository`) end their transaction with `journal::commit_noted`. A change whose row cannot be written is not made, and a second Undo press finds the row claimed and writes nothing.
+- The note travels under `journal`, not `note` (an idea has a `note` of its own); a `DELETE` carries it in a body. A new idea or term takes the id the tool chose (`id` on the create body) so the row can name it; a removed one is put back under the id it had, so Redo no longer moves a chain to a new id. `ChangeNote::TakenBack` also carries the thing's new address (`target`) for the series rename coming next.
+- `records::reverse_noted` and `records::made_note_for` are the shared pieces; `records::reverse` and `journaled` stay for the records whose routes do not take a note yet (series, saved views, media, moderation).
+- Tests: real-repository tests that a change and its row stand or fall together, a missing target leaves no row, a second Undo is refused (`tests/assistant_save_note.rs`); the tool tests' fakes call `support::save_note`.
+## 2026-12-21 — Directive registry: fallbacks, typed arguments, manifest, block schema, describe_directive (AGENT-PLAN §34.0, W19, W9 part, lane H)
+- Each `render::catalogue` entry now carries `since`, `fallback`, typed `args` (word, number, quoted, choice, flag; required or not), an `a11y` note and `animates`. New `catalogue::manifest` writes them all to `frontend/lib/editor/directives.generated.json`; a test fails when it is stale (`UPDATE_GENERATED=1 cargo test -p genuine-render catalogue`).
+- `render::fallback::plain_markdown` writes every directive as plain Markdown with no `:::` left: a callout as a labelled quote, tabs as sequential headings, a figure as one italic line from its caption, `<title>` and `<desc>`, mermaid and math as fences, line lists as bullets, a matrix as its table. Exposed to the editor as the WASM `plain_markdown`. Feeds and the `.md` export now use it (the owner's rule: sane defaults, so no site markup or raw `:::` reaches a reader): RSS, Atom and JSON Feed carry the plain fallback rendered to HTML for a post that uses blocks (a post with none keeps its stored HTML), and `/writing/<slug>.md` and "Copy post as Markdown" give the plain text. Before, feeds embedded the site's block markup without its CSS and the `.md` kept the `:::` source.
+- `catalogue::block_schema` is a JSON Schema `oneOf` with one case per content directive and exactly its arguments; `block_markdown` turns a schema-valid `{directive, args, body}` into the block and refuses an invented argument, a value outside a choice or a block that does not close. Not yet wired to a model route.
+- Assistant tool `editor.describe_directive` (read): the registry's entry for one block, or the list of names for an unknown one.
+- The Insert and slash menus take their text from the registry's examples (the hand-copied sources are gone; the cards example had drifted) and list any content directive with no drawn entry (Icon cards was missing).
+## 2026-12-21 — Workflows: steps, triggers, dry run and starters (plan §45; ADR-206, migration 0108)
+## 2026-12-21 — Extra models: other providers and tiers beside the main one (plan §69, ADR-209)
+- `GET`/`PUT /admin/ai/models` keep a list of extra models (provider, tier, key, optional name; Anthropic needs no name). They become routes next to `balanced` and `fast`, plus a `deep` route; each tier route has the main model behind it, a model named directly has none. Their keys are scrubbed from tool results. With none set nothing changes. New plan section §69 for the panel and swarm size.
+
+## 2026-12-21 — Assistant capacity: run classes, memory budget, model-call limit, typing pause, stall monitor, Capacity page (plan §37, §57, §23; board 23; ADR-207b)
+- **Run classes.** The hub admits a run by class (`interactive`, `edit`, `check`, `background`): a cap per class and one slot only interactive may take, so a routine can never use the last slot. A refusal says why (`Full` or `Memory`) and the API answers 429 with `Retry-After` (`ApiError::AssistantBusy`). Consumers: the owner's chat and guests are interactive, routines (workflows) background (a resumed routine goes on as background: `run_index::unfinished` now says whether a workflow slot owns the run), a research helper interactive because its parent waits for it. Measured (B12): with one cap of four, 4 background runs refused **20 of 20** interactive launches; now 32 background launches take 1 slot and **0 of 20** interactive launches are refused.
+- **Background holds still while the owner types.** `OwnerActivity` pauses a background run at its next model call (a step boundary, nothing is cancelled) until the owner has been quiet for 4 s, at most 120 s (aging). The draft editor reports typing at most every 2 s and only while a run is going (`POST /api/admin/agent/typing`, `lib/agent/typing.ts`).
+- **Memory budget.** The hub counts the bytes of every live and just-ended run's frames (owner 64 MB, guests 32 MB, a live run counted at no less than 512 KB) and refuses a launch that would pass it. B15: 32 runs of 0.59 MB each grew resident memory by 18.8 MB, the hub counted 18.0 MB; under an 8 MB budget 16 of 32 are admitted and resident growth is 9.3 MB (was 18.8 MB, all admitted).
+- **Model-call limit.** `Limited` wraps every run's model: calls in flight share an adaptive limit (start 4, max 8, +1 after as many good calls as the limit, halved on a provider slow-down, once per 5 s); the classes the owner does not wait on leave one slot free and never go ahead of a waiting owner call; a call that waits 30 s is refused as rate limited, which the run already waits out.
+- **Event-loop stall** (B14): `StallMonitor` records how late a 10 ms sleep wakes; worst 0.19 to 0.59 ms under 32 streaming runs on 2 workers (limit 1 ms), 0.26 to 0.37 ms idle on this shared box.
+- **Start delay**: `ChunkSink::model_requested` marks the moment the first model request leaves; the hub keeps the last 256 per class and shows the p99.
+- **Capacity page.** Settings, AI, Capacity (`CapacityPanel`, `GET /api/admin/agent/capacity`, read from memory, polled every 5 s while visible): runs by class, start delay against 50 ms, run memory, stall, class bars, model-call limit, recent decisions (refusals, typing pauses, limit changes). Not on the page: the CPU-pool row and the cache-hit line of the board, which have no source (no CPU pool, no answer cache yet). Whole-host stats stay where they were (Analytics, system metrics).
+- `benches/capacity.rs` (B12, B14, B15) exits 1 past its gates; figures in `docs/perf/agent-capacity.md`.
+- Not built, with reasons: `CpuPool` (nothing in the agent path is CPU-heavy: reducer 0.55 µs an event), weighted fair queue and cancelling running background runs (refusing plus the reserved slot covers today's load), B13/B16 and the allocator comparison, per-provider limits (one provider is configured at a time), group commit.
+## 2026-12-21 — Workflows: steps, triggers, dry run and starters (plan §45; ADR-208, migration 0109)
+- `agent-workflow`: new steps `check` (a read-only question put to the site's data, no model), `wait` (durable timer up to 7 days), `branch` (over numbers a check found, both arms written out), `map` (over a check's list, with a required cap of 20), `retry` (2 to 3 tries, doubling pause) and `prepare` (fills the schedule or publish dialog; the press is the owner's). New triggers: idle (a draft quiet for N days, once per quiet spell), state (a check's question turning from false to true) and chained (after another workflow, 2 hops, cycle check on save). A pure next-step reducer (`Progress`, `next`, `advance`) drives real runs, runs woken from a timer and dry runs. 59 unit tests, including that no step kind names a tool or an action.
+- Dry run: `POST /admin/agent/workflows/dry-run` follows a definition against what earlier runs recorded (`agent_workflow_step_runs`), runs the read-only checks for real, and shows the steps, their inputs, the branch taken, the cost on this path and on the dearest path (a guess is flagged when a step never ran). The schedule editor shows "Cost estimate per run" from it; Settings → Workflows has a Dry run button on each routine and in the editor.
+- Host: `wait` stores the run (`agent_workflow_timers`, slot state `sleeping`) and the worker wakes it on the version it began with; a sleeping run counts as running for the overlap rule and switching a routine off stops it. Idle, state and chained slots are made by the same worker. Each step of a run is recorded with its answer and cost. A `prepare` step leaves a notice that opens the document in the editor with the dialog open (`?prepare=schedule` or `publish`, removed from the address once used).
+- Starter library (`infra/agent/workflow_starters.rs`): weekly review, after you publish, stale draft nudge, pre-publish gate, comments triage, ops digest; a "Start from a template" menu on Settings → Workflows fills the editor with a copy under a free name and the owner's time zone. Each passes `problems()` and dry-runs to its end; none is on until the owner saves and turns it on.
+- Editor: Idle added to the trigger choice (as the board shows); steps without fields (check, wait, branch, map, retry, prepare) show as one line and are kept as they are; a new workflow whose name is taken is refused instead of overwriting.
+- Migration 0109 (additive): two CHECK lists on `agent_workflow_slots` widened; tables `agent_workflow_timers`, `agent_workflow_step_runs`, `agent_workflow_state`.
+- Not built: background class that yields to typing (the runtime exposes no priority class), pause all, `tool` step, versions/diff/rollback, canvas, runs calendar, `/run` and ⌘K, inbound trigger; no picker for state and chained triggers because the board shows none.
+
+## 2026-12-21 — Checklist sync, batch 4: a tick taken back, public helper cap noted
+- Taken back: "`arc-swap` for specs, policy table and kill switches" (§36), ticked in batch 2 on the strength of `DomainHandle` in `agent-domain`. Checking again, genuine.dev never calls it (the contracts are embedded and read at boot), so the line is open with a partial note. The §66 hot-reload line stays ticked but now says it is the crate's capability and the host does not call the reload yet.
+- Partial note on the public helper's global cap (§23): six live visitor runs, no queue.
+- Docs only; no code changed.
 
 ## 2026-12-21 — Style layer: voice drift, shared ignore list, seeded dictionary, whole-post summary (lane F, AGENT-PLAN §65.2 G1–G5)
 - Settings → AI → Your voice: choose published posts, the browser measures sentence length, grade (with their spread across paragraphs), first-person and hedge rates and keeps only those numbers and the post addresses (`lib/editor/voice.ts`). The "Drift from my voice" switch (off by default) needs three posts and twenty measured paragraphs.
@@ -16,6 +61,15 @@ code changes both go here so the history is complete.
 - Partial notes on the §2 read and propose tools, the skill checks (§3), past-run search (§5) and the reference reading for ADR-110 (§4), which is still marked "proposed" in the decision log.
 - Docs only; no code changed.
 
+## 2026-12-21 — Agent plan §68 gains N15: generate images (P6, off by default)
+- AGENT-PLAN §68 N15 (not built) and the §28 scoped-out row updated: the owner asked for generated images beside code, SVG, animation and text. Planned with a second provider behind a switch, a daily cap, stored prompt and a generated label; vector and the cover catalogue stay first.
+
+## 2026-12-21 — Agent plan §68 gains N14: every directive carries its own AI menu from the registry
+- AGENT-PLAN §68 N14 (not built): each registry entry declares its AI actions (improve inside, add or reorder parts, convert, fix arguments, explain), shown on the block itself. Why: the owner asked whether AI can help with any `:::` directive in edit mode; selection actions cover it generically, but part-level edits (H5) and the W2 SVG, list and table items are still open and had no common home.
+
+## 2026-12-21 — Agent plan §68: start a post, and the checks a careful technical reader makes
+- AGENT-PLAN gains §68 (thirteen features N1 to N13 with a checklist, nothing built): interview mode, raw material to first draft, reading a source into research notes, post-kind recipes with a done meter, a promise check, prose-versus-code consistency, cut to N words, series continuity, a pick-up brief, an assumed-knowledge list, two outline shapes, a guided edit in passes and reader questions that become answers. Why: the owner asked what is missing for writing high-quality articles faster; the plan covered rewrite, review and publish well but not the blank-page start. N1, N2, N4 and N5 are the "Start a post" flow, to build first (board first). §29 gets matching lines under P2, P3 and P5.
+
 ## 2026-12-21 — ⌘K: typed modes, settings by value, publishing by typing, pins, phone sheet (board 45)
 - `@` lists series, `/` lists Settings (owner), `!` sends the rest as a question to the assistant (owner); each shows what it read under the box. `parseIntent` takes `owner` so readers type `/` and `!` as plain text.
 - Settings rows show what the section holds now (`lib/admin/settingsFacts.ts`, moved out of the Settings rail and shared) and match it: "comments off" finds Analytics and comments. Asked when the owner opens the palette, again once a minute old.
@@ -24,7 +78,7 @@ code changes both go here so the history is complete.
 - Phone: the palette is the bottom sheet (78% of the visible height, on the keyboard, grip pulled down closes, same `shouldClose` as the assistant sheet). Drawn in `docs/redesign/Refresh45-Search-more.dc.html` first.
 
 ## 2026-12-21 — Checklist sync, batch 2: §31 to §66 of the agent plan ticked against the code
-- Lane S pass over the later sections of `docs/AGENT-PLAN.md`. Ticked (7): `arc-swap` for the live domain, `documents.version` (built as the `updated_at` version, no migration; ADR-172), the conversation migration and old-chat removal, ⌘K Ask as a thread, the worker lease with drain and auto-resume, and hot reload of a contract (§66).
+- Lane S pass over the later sections of `docs/AGENT-PLAN.md`. Ticked (7): `arc-swap` for the live domain, `documents.version` (built as the `updated_at` version, no migration; ADR-172c), the conversation migration and old-chat removal, ⌘K Ask as a thread, the worker lease with drain and auto-resume, and hot reload of a contract (§66).
 - Eight lines that are only partly built got a dated "partial, not ticked" note naming what exists and what is missing (kill switches, revision provenance, text-quote anchors, the panel shell, stream events, the tool-result seam, skill format, `grammar.check`, the CI half of the host wiring).
 - Docs only; no code changed.
 
@@ -50,6 +104,11 @@ code changes both go here so the history is complete.
 - Settings: the palette now lists all 31 sections (it had 7). The rail's list moved to `lib/admin/settingsSections.ts` and feeds both, and a test fails when a `settings/*` page is missing from it. Only the header's six tabs show before typing.
 - Go to: Library tabs (Posts, Series, Wiki, Pages, short notes), Server analytics, Comments queue, Site health, Changelog, Feeds, Status, short notes, Glossary, Guestbook and Newsletter archive. The ones the owner can switch off (Settings → Features and words) disappear with their switch (`featureIsOn`, now also used by the glossary), and renamed sections use the owner's word (Articles, TIL, Guestbook).
 - Assistant (when switched on): Open the assistant, Show background jobs, Assistant inbox and Assistant memory.
+## 2026-12-21 — The assistant's memory is emptied and reviewed (plan §54; ADR-207)
+- The daily job in `retention.rs` now also deletes memories that have been in the Trash for 30 days (`memory_cleanup::purge_trashed`); the migration 0083 note "a purge job is not built yet" is no longer true. The embedding is a column of the row, so it goes with it.
+- `memory_cleanup::review` (deterministic, nothing removed): groups memories of one scope and one embedding model that are alike (cosine at least 0.92, the pinned one or else the newest is the one to keep) and lists approved, unpinned memories not recalled for 90 days. Read through `GET /admin/agent/memories/review` and the new T0 read tool `memory.review`, so the assistant can report what it found when asked to tidy; accepting a suggestion is still the owner trashing the note. The admin roster has 62 tools.
+- Not done: the Clean up wizard screen (needs a board), contradictions with a newer memory and "superseded by the style sheet" (need a model to judge), Forget by scope.
+
 ## 2026-12-21 — The assistant can search its past conversations (plan §5; ADR-206)
 - New read tool `memory.search_conversations` (T0, admin only, no Allow card): plain words, "quoted phrases" and `-word`, over the questions and answers of finished turns (Postgres full-text search: a generated `search_tsv` column and a GIN index on `agent_thread_turns`, migration 0108). It returns the thread, the turn and the words around the match marked `[like this]`, and says the result is a record of what was said, not a fact about now. Stopped and failed turns are never searched.
 - The memory pack now registers a read tool at T0 beside the note it proposes at T1 (`memory_pack::read_tools`); the admin roster has 61 tools.
@@ -110,6 +169,11 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — Pack switches on the Packs and agents screen (agent runtime, ADR-198)
 - Each pack that holds no agent has a switch (Settings → Packs and agents). Off takes its tools away from the owner's assistant from the next run and tells the model which packs are off; visitors' assistant is not affected. `POST /api/admin/agent/packs/{name}/switch`, kept in `site_settings.agent_packs_off` and read back at boot. The assistant and reader packs (they hold the agents) cannot be switched.
 - Tests: `tests/agent_pack_switches.rs` (off removes the tools, the choice survives a restart, an agent-holding or unknown pack is refused).
+
+## 2026-12-21 — Floating pane on touch: drag by the title, double-tap to expand, finger-sized handles
+- The title of a floating pane (the grip button) could not be dragged because the header ignored every press that began on a button; only the empty part of the header moved it. It now moves from the title too.
+- Touch: a double tap on the header expands and shrinks the pane (the mouse's double-click already did, and a `dblclick` that follows a double tap no longer undoes it); on a coarse pointer the resize edges are 20px, the corners 34px and the header buttons 36px.
+- If the pane cannot be expanded on a deployed site, the build is older than PR 466 (the first floating version, #430, could only be moved); production deploys are manual while CI cannot start.
 
 ## 2026-12-21 — Floating assistant pane, editor AI pop-out and wide inspector, page text for the assistant (ADR-204)
 - The assistant floats over the page by default instead of sitting in a side column. One `FloatingFrame` (`components/ui/`) moves by its header, resizes from every edge and corner, expands and shrinks (double-click the header, ⤢), and offers Corner, Column, Left column, Wide and Focus layouts from a Layouts menu with small drawings; arrow keys move it, Alt with arrows resizes, Home resets. It remembers its place for each kind of page (editor, Library, Settings …) and starts a new kind where it was last left. "Dock beside the page", or dropping it on the right edge, still gives the old column.

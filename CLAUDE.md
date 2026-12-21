@@ -29,6 +29,14 @@ production). Rust **edition 2024**.
   fixed-hex accents).
 - Ships auth + browser editor and newsletter (double opt-in, notify-on-publish).
 
+## Sandbox (cloud/agent sessions): start here
+Run `scripts/sandbox.sh setup` once in a fresh container (about a minute, idempotent), then `scripts/sandbox.sh up` for
+Postgres 16 + pgvector, the API on :3001 and Next on :3107, and `scripts/sandbox.sh down` to stop what `up` started, by pid.
+`eval "$(scripts/sandbox.sh env)"` gives your shell the same env (`TEST_DATABASE_SERVER_URL`, `CARGO_INCREMENTAL=0`,
+`CHROMIUM_PATH`, `localhost` site URLs); `scripts/sandbox.sh test` runs the backend tests, `scripts/sandbox.sh wasm` rebuilds the
+editor's renderer WASM after any change under `backend/crates/render*`. Docker is not available, so container-backed tests
+run only in CI. Full table and gotchas: [docs/SANDBOX.md](docs/SANDBOX.md). Do not hand-roll Postgres or WASM setup.
+
 ## Architecture — hexagonal-leaning (ports & adapters), backend only
 Dependencies point **inward**. Keep business logic free of framework/IO types.
 The frontend is a separate app and isn't part of this layering — see
@@ -178,15 +186,27 @@ State briefly what was reviewed and any trade-offs taken.
 
 ## Documentation discipline (keep `docs/` a complete handoff package)
 The owner must be able to pick this repo up cold and run/understand it from `docs/`.
-- **Log every addition** in `docs/CHANGELOG.md` — dated entry (newest first),
-  one line per meaningful change (what + why). Use the real date.
+- **Log every addition** as its own file: `python3 scripts/entries.py new changelog <slug>`
+  creates `docs/changelog/YYYY-MM-DD-<slug>.md` (a `## title` line, then one line per meaningful
+  change: what + why). Never edit `docs/CHANGELOG.md`: it is the frozen archive up to 2026-12-21 and
+  CI fails a new entry in it. `scripts/entries.py build-changelog` assembles the whole log.
 - **Keep `docs/INDEX.md` current** — the entry point: doc map, project status,
   and the "when you pick this up" setup/run/deploy guide. Update it as the build
   progresses (fill the Setup/Run/Deploy sections during Phases 0 and 3).
 - **Keep `docs/ARCHITECTURE.md` in sync** — any change to structure, boundaries,
   ports, or the **database schema** updates its diagrams (system / layer / flow /
   ER, in Mermaid) and **decision log** in the *same* change. Diagrams must never
-  drift from the code. New architectural decisions = a new dated ADR row (mark the
-  superseded one ⛔, don't rewrite history).
+  drift from the code. New architectural decisions = a new file, never a numbered row:
+  `python3 scripts/entries.py new adr <slug>` creates `docs/adr/YYYY-MM-DD-<slug>.md`, and its id
+  (what code and docs cite) is the file name, e.g. `ADR 2026-12-21-collision-free-entries`. The
+  numbered table in ARCHITECTURE.md §5 ends at 209 and is history: CI fails a new row. To supersede
+  an old decision mark its row ⛔ (a one-cell edit) and say which ADR replaces it; don't rewrite history.
+- **Migrations are timestamped, never numbered.** `python3 scripts/entries.py new migration <slug>`
+  creates `backend/migrations/YYYYMMDDHHMMSS_<slug>.sql`. Numbered files stop at 0109 (history; never
+  rename or edit a merged one). Two threads can no longer pick the same number, and sqlx applies a
+  migration it has not seen whatever its position. Additive only; `scripts/check-migrations.py` still
+  fails edits to merged ones and data loss without `-- allow-data-loss: <why>`.
+- Run `python3 scripts/entries.py check` (or `just check-docs`) before pushing: it validates these names
+  and shapes and fails a duplicate id.
 - New subsystems get a short doc in `docs/` when they're non-obvious; link it
   from `docs/INDEX.md`.

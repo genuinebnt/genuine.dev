@@ -9,6 +9,7 @@ use agent_core::{EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolNa
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use uuid::Uuid;
 
 use super::admin_ops::safe_segment;
 use super::admin_pack::AdminDispatch;
@@ -18,7 +19,7 @@ use super::ideas_pack::Ideas;
 use super::records::{self, Record};
 use super::redirects_pack::{self, Redirects};
 use super::series_pack::SeriesRecord;
-use super::writes::send;
+use super::writes::{send, with_note};
 
 pub const IDEAS: &str = "ideas.delete";
 pub const GLOSSARY: &str = "glossary.delete";
@@ -53,6 +54,11 @@ impl Kind {
             Kind::Redirect => &Redirects,
             Kind::Series => &SeriesRecord,
         }
+    }
+
+    /// Whether the record's delete route writes the journal row itself (in its own transaction); the rest are journaled after.
+    fn journaled_by_route(self) -> bool {
+        !matches!(self, Kind::Series)
     }
 
     /// The argument that names the record, and what to say it is.
@@ -157,24 +163,40 @@ impl Tool for Remove {
         Box::pin(async move {
             let (key, fields) = locate(self.kind, &*self.dispatch, &args).await?;
             let record = self.kind.record();
-            send(
-                &*self.dispatch,
-                &context,
-                record.delete(&key),
-                "removing it",
-                "it is already gone",
-            )
-            .await?;
-            let entry = records::journaled(
-                &self.pool,
-                &context,
-                self.kind.tool(),
-                record,
-                &key,
-                fields,
-                Value::Null,
-            )
-            .await;
+            let tool = self.kind.tool();
+            let request = record.delete(&key);
+            let entry = if self.kind.journaled_by_route() {
+                let entry = Uuid::now_v7();
+                let note = records::made_note_for(record, entry, tool, &key, &fields, &Value::Null);
+                send(
+                    &*self.dispatch,
+                    &context,
+                    with_note(request, note),
+                    "removing it",
+                    "it is already gone",
+                )
+                .await?;
+                Some(entry)
+            } else {
+                send(
+                    &*self.dispatch,
+                    &context,
+                    request,
+                    "removing it",
+                    "it is already gone",
+                )
+                .await?;
+                records::journaled(
+                    &self.pool,
+                    &context,
+                    tool,
+                    record,
+                    &key,
+                    fields,
+                    Value::Null,
+                )
+                .await
+            };
             Ok(ToolOutput::content(
                 json!({ "deleted": true, "key": key, "journal": entry }),
             ))

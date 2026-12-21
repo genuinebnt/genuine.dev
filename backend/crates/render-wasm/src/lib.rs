@@ -56,7 +56,31 @@ struct RenderOut<'a> {
     access: Vec<render::access::AccessIssue>,
     /// Sentences that state a figure, a date, a version, a quotation or "studies show", with what they cite.
     claims: Vec<render::claims::Claim>,
+    /// The runnable blocks and projects in the order the server numbers them, so the editor can tell which of its code
+    /// blocks is which number (a project counts once, however many files it has).
+    runnable: Vec<RunnableOut>,
     links: Vec<LinkOut<'a>>,
+}
+
+#[derive(Serialize)]
+struct RunnableOut {
+    project: bool,
+    language: String,
+}
+
+impl From<render::RunnableSource> for RunnableOut {
+    fn from(source: render::RunnableSource) -> Self {
+        match source {
+            render::RunnableSource::Block(block) => Self {
+                project: false,
+                language: block.language,
+            },
+            render::RunnableSource::Project(project) => Self {
+                project: true,
+                language: project.language,
+            },
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -139,6 +163,10 @@ pub unsafe extern "C" fn render(pointer: *mut u8, len: usize, capacity: usize) {
         directives: render::lint::issues_from(&markdown, &rendered.diagnostics),
         access: render::access::audit(&markdown),
         claims: render::claims::extract(&markdown),
+        runnable: render::runnable_sources(&markdown)
+            .into_iter()
+            .map(RunnableOut::from)
+            .collect(),
         links: rendered.links.iter().map(LinkOut::from).collect(),
     });
 }
@@ -240,6 +268,17 @@ pub unsafe extern "C" fn access_issues(pointer: *mut u8, len: usize, capacity: u
         }),
         Err(_) => write_bytes(Vec::new()),
     }
+}
+
+/// Markdown with every `:::` block turned into the plain Markdown a feed, a print or a cross-post can show
+/// (`render::fallback`).
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn plain_markdown(pointer: *mut u8, len: usize, capacity: usize) {
+    let markdown = unsafe { take_input(pointer, len, capacity) };
+    write_bytes(render::fallback::plain_markdown(&markdown).into_bytes());
 }
 
 fn write_json<T: Serialize + ?Sized>(value: &T) {

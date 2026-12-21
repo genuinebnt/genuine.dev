@@ -331,7 +331,7 @@ fn same_title(found: &str, wanted: &str) -> bool {
     found.contains(':') && wanted_words.len() >= 2 && main_title == wanted_words
 }
 
-fn valid_arxiv_id(id: &str) -> bool {
+pub(crate) fn valid_arxiv_id(id: &str) -> bool {
     let Some((year_month, number)) = id.split_once('.') else {
         return false;
     };
@@ -343,7 +343,7 @@ fn valid_arxiv_id(id: &str) -> bool {
             .all(|c| c.is_ascii_digit())
 }
 
-fn valid_doi(doi: &str) -> bool {
+pub(crate) fn valid_doi(doi: &str) -> bool {
     let Some((prefix, suffix)) = doi.split_once('/') else {
         return false;
     };
@@ -364,7 +364,7 @@ pub(crate) fn valid_crate_name(name: &str) -> bool {
 }
 
 /// npm's rule: lowercase, optionally scoped, only URL-safe characters.
-fn valid_npm_name(name: &str) -> bool {
+pub(crate) fn valid_npm_name(name: &str) -> bool {
     let (scope, package) = match name.strip_prefix('@') {
         Some(rest) => match rest.split_once('/') {
             Some((scope, package)) => (Some(scope), package),

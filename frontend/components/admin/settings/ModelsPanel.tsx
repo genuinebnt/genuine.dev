@@ -1,0 +1,237 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { fieldProps } from "@/lib/fieldKinds";
+import SettingField from "./SettingField";
+import { Segmented } from "./controls";
+import {
+  adminAgentRoutes,
+  adminExtraModels,
+  adminPutAgentRoutes,
+  adminPutExtraModels,
+  adminPutSwarm,
+  adminSwarm,
+  defaultModel,
+  keepAll,
+  routeProblem,
+  sizeNeedsMoreModels,
+  withChoice,
+  type AgentRoutes,
+  type ExtraModelView,
+  type ModelTier,
+  type Swarm,
+} from "../../../lib/admin/models";
+import type { AiProviderKind } from "../../../lib/admin/client";
+
+const PROVIDERS: { value: AiProviderKind; label: string }[] = [
+  { value: "anthropic", label: "Anthropic" },
+  { value: "openai", label: "OpenAI" },
+  { value: "gemini", label: "Gemini" },
+  { value: "openai-compatible", label: "Compatible" },
+];
+
+const TIERS: { value: ModelTier; label: string }[] = [
+  { value: "fast", label: "Fast" },
+  { value: "balanced", label: "Balanced" },
+  { value: "deep", label: "Deep" },
+];
+
+const SIZES = [1, 2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: String(n) }));
+
+/**
+ * More models beside the main one, and how many may sit on a panel (AGENT-PLAN §69). Everything here saves on its own: a model
+ * is added or removed with one press, and the swarm size applies from the next run. At 1 the assistant works with the one main
+ * model exactly as before.
+ */
+export function ModelsPanel() {
+  const [models, setModels] = useState<ExtraModelView[] | null>(null);
+  const [swarm, setSwarm] = useState<Swarm | null>(null);
+  const [agentRoutes, setAgentRoutes] = useState<AgentRoutes | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const [list, size, routes] = await Promise.all([adminExtraModels(), adminSwarm(), adminAgentRoutes()]);
+      setModels(list);
+      setSwarm(size);
+      setAgentRoutes(routes);
+    } catch {
+      setError("The models couldn't be loaded.");
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function run(work: () => Promise<void>, failure: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await work();
+      await load();
+    } catch {
+      setError(failure);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const remove = (route: string) =>
+    run(() => adminPutExtraModels(keepAll((models ?? []).filter((m) => m.route !== route))), "That model couldn't be removed.");
+
+  const chooseRoute = (agent: string, route: string | null) =>
+    run(async () => void (await adminPutAgentRoutes(withChoice(agentRoutes?.choices ?? {}, agent, route))), "That choice couldn't be saved.");
+
+  const chooseSize = (size: number) => run(async () => void (await adminPutSwarm(size)), "The panel size couldn't be saved.");
+
+  return (
+    <section className="ly-pn set-pn" aria-label="More models">
+      <h5 className="ly-pnh">
+        <span>More models</span>
+      </h5>
+      <p className="set-note">
+        Other models the assistant can use beside the main one, from any provider. With none added, everything runs on the main model.
+      </p>
+      {error && (
+        <p className="pk-error" role="alert">
+          {error}
+        </p>
+      )}
+      {models && models.length > 0 && (
+        <ul className="pk-list">
+          {models.map((model) => (
+            <li key={model.route} className="pk-row">
+              <span className="pk-name">{model.route}</span>
+              <span className="pk-meta">
+                {model.provider} · {model.tier} · {model.model_in_use ?? "no model name"}
+                {model.api_key_masked ? ` · ${model.api_key_masked}` : " · no key"}
+              </span>
+              <button type="button" className="set-btn" disabled={busy} onClick={() => void remove(model.route)}>
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {models && <AddModel taken={models.map((m) => m.route)} existing={models} busy={busy} onAdd={(save) => run(save, "That model couldn't be saved. Check its name and key.")} />}
+      {agentRoutes && models && models.length > 0 && (
+        <>
+          <h6 className="set-sub-h">Model for each agent</h6>
+          {agentRoutes.agents.map((agent) => (
+            <SettingField key={agent} id={`agent-model-${agent}`} label={agent} help="Default uses the model its contract names; a choice here goes first and the default stays behind it if that model is down.">
+              <Segmented
+                label={`Model for ${agent}`}
+                value={agentRoutes.choices[agent] ?? ""}
+                options={[{ value: "", label: "Default" }, ...agentRoutes.routes.map((route) => ({ value: route, label: route }))]}
+                onChange={(route) => void chooseRoute(agent, route === "" ? null : route)}
+                color="var(--vio)"
+              />
+            </SettingField>
+          ))}
+        </>
+      )}
+      {swarm && (
+        <SettingField
+          id="swarm-size"
+          label="Models on a panel"
+          help={
+            sizeNeedsMoreModels(swarm.size, swarm.models)
+              ? `You have ${swarm.models} model${swarm.models === 1 ? "" : "s"} set up, so a panel of ${swarm.size} will ask only those.`
+              : "1 keeps one model answering. Above 1 the assistant can ask several different models the same question and compare their answers."
+          }
+        >
+          <Segmented label="Models on a panel" value={String(swarm.size)} options={SIZES.filter((s) => Number(s.value) <= swarm.max)} onChange={(v) => void chooseSize(Number(v))} color="var(--vio)" />
+        </SettingField>
+      )}
+    </section>
+  );
+}
+
+function AddModel({
+  taken,
+  existing,
+  busy,
+  onAdd,
+}: {
+  taken: string[];
+  existing: ExtraModelView[];
+  busy: boolean;
+  onAdd: (save: () => Promise<void>) => Promise<void>;
+}) {
+  const [route, setRoute] = useState("");
+  const [provider, setProvider] = useState<AiProviderKind>("anthropic");
+  const [tier, setTier] = useState<ModelTier>("deep");
+  const [model, setModel] = useState("");
+  const [baseUrl, setBaseUrl] = useState("");
+  const [key, setKey] = useState("");
+  const [open, setOpen] = useState(false);
+
+  const fallback = defaultModel(provider, tier);
+  const problem = route === "" ? null : routeProblem(route, taken);
+  const needsName = fallback === null && model.trim() === "";
+  const needsUrl = provider === "openai-compatible" && baseUrl.trim() === "";
+  const ready = route !== "" && problem === null && !needsName && !needsUrl && key.trim() !== "";
+
+  if (!open) {
+    return (
+      <button type="button" className="k-btn" onClick={() => setOpen(true)}>
+        Add a model
+      </button>
+    );
+  }
+
+  function save() {
+    return onAdd(async () => {
+      await adminPutExtraModels([
+        ...keepAll(existing),
+        { route, provider, model: model.trim() || null, tier, api_key: key.trim(), base_url: provider === "openai-compatible" ? baseUrl.trim() : null },
+      ]);
+      setRoute("");
+      setModel("");
+      setBaseUrl("");
+      setKey("");
+      setOpen(false);
+    });
+  }
+
+  return (
+    <div className="pk-add">
+      <SettingField id="model-route" label="Name" labelFor="model-route-input" error={problem} help="What agents and the panel call it, for example opus or gpt.">
+        <input {...fieldProps("code")} id="model-route-input" className="k-inp mono" value={route} onChange={(e) => setRoute(e.target.value.trim())} />
+      </SettingField>
+      <SettingField id="model-provider" label="Provider">
+        <Segmented label="Provider" value={provider} options={PROVIDERS} onChange={setProvider} color="var(--vio)" />
+      </SettingField>
+      <SettingField id="model-tier" label="Size" help="Fast for quick small jobs, Deep for hard problems and for judging a panel.">
+        <Segmented label="Size" value={tier} options={TIERS} onChange={setTier} color="var(--vio)" />
+      </SettingField>
+      <SettingField
+        id="model-name"
+        label="Model name"
+        labelFor="model-name-input"
+        wide
+        help={fallback ? "Optional: left empty, this provider's own choice for the size is used." : "This provider has no default, so name the model."}
+      >
+        <input {...fieldProps("code")} id="model-name-input" className="k-inp mono" value={model} placeholder={fallback ?? "Required"} onChange={(e) => setModel(e.target.value)} />
+      </SettingField>
+      {provider === "openai-compatible" && (
+        <SettingField id="model-base" label="Base URL" labelFor="model-base-input" wide>
+          <input {...fieldProps("url")} id="model-base-input" className="k-inp mono" value={baseUrl} placeholder="https://your-server/v1" onChange={(e) => setBaseUrl(e.target.value)} />
+        </SettingField>
+      )}
+      <SettingField id="model-key" label="API key" labelFor="model-key-input" wide>
+        <input {...fieldProps("secret")} id="model-key-input" type="password" className="k-inp mono" value={key} placeholder="sk-…" onChange={(e) => setKey(e.target.value)} />
+      </SettingField>
+      <div className="pk-add-actions">
+        <button type="button" className="k-btn" disabled={!ready || busy} onClick={() => void save()}>
+          Add model
+        </button>
+        <button type="button" className="set-btn" onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}

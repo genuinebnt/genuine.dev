@@ -1,6 +1,6 @@
 //! The `memory` pack (docs/AGENT-PLAN.md §5): `memory.remember` proposes keeping a note; it requires the owner's yes on every
 //! call, so nothing is remembered that the owner did not see and allow. `memory.search_conversations` reads the owner's past
-//! conversations with the assistant and changes nothing. Only the admin's assistant is given the pack: a guest's helper has no
+//! conversations with the assistant and changes nothing; `memory.review` points at memories worth tidying, also read-only. Only the admin's assistant is given the pack: a guest's helper has no
 //! memory.
 
 use std::sync::Arc;
@@ -15,12 +15,14 @@ use sqlx::PgPool;
 
 use super::journal;
 use super::memory::{self, Kept, Patch};
+use super::memory_cleanup;
 use super::threads;
 use super::undo::Reversal;
 use super::writes::journal_change;
 
 pub const REMEMBER: &str = "memory.remember";
 pub const SEARCH_CONVERSATIONS: &str = "memory.search_conversations";
+pub const REVIEW: &str = "memory.review";
 
 const SIDE: &str = "memory";
 const TIMEOUT_MS: u32 = 10_000;
@@ -69,6 +71,37 @@ impl Tool for SearchConversations {
             Ok(ToolOutput::content(json!({
                 "matches": found,
                 "note": if found.is_empty() { "no past conversation matches" } else { "words said before, not facts about now" },
+            })))
+        })
+    }
+}
+
+struct Review {
+    descriptor: ToolDescriptor,
+    pool: PgPool,
+}
+
+impl Tool for Review {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn call<'a>(
+        &'a self,
+        _context: ToolContext,
+        _args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let review = memory_cleanup::review(&self.pool)
+                .await
+                .map_err(|error| ToolError {
+                    class: ToolErrorClass::Failed,
+                    message: error.to_string(),
+                })?;
+            Ok(ToolOutput::content(json!({
+                "duplicates": review.duplicates,
+                "unused": review.unused,
+                "note": "suggestions only: nothing was changed; the owner trashes what they agree with on the Memory page",
             })))
         })
     }
@@ -231,6 +264,25 @@ pub fn read_tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
                     },
                     "required": ["query"]
                 }),
+                effect: EffectClass::Read,
+                site: Site::Server,
+                timeout_ms: TIMEOUT_MS,
+                output_cap_bytes: SEARCH_OUTPUT_CAP_BYTES,
+                idempotency: Idempotency::Natural,
+                requires_owner: false,
+                owner_when_tainted: false,
+            },
+            pool: pool.clone(),
+        }),
+        Arc::new(Review {
+            descriptor: ToolDescriptor {
+                name: ToolName::new(REVIEW)?,
+                description: "Looks through the owner's saved memories for ones worth tidying and changes nothing: notes that say \
+                              the same thing (the one to keep is named) and notes not recalled for 90 days. Use it when the owner \
+                              asks to clean up or review what you remember; tell them what you found and let them decide on the \
+                              Memory page. Never describe a suggestion as done."
+                    .to_owned(),
+                input_schema: json!({ "type": "object", "properties": {} }),
                 effect: EffectClass::Read,
                 site: Site::Server,
                 timeout_ms: TIMEOUT_MS,

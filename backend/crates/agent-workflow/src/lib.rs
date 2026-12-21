@@ -5,11 +5,18 @@
 //! the questions that must be answered the same way everywhere.
 
 pub mod definition;
+pub mod dry;
 pub mod policy;
+pub mod run;
 pub mod schedule;
+pub mod step;
+pub mod trigger;
 
-pub use definition::{Known, Limits, Step, Trigger, Workflow, fill, placeholders};
+pub use definition::{CheckInfo, Known, Limits, Trigger, Workflow, fill, placeholders};
+pub use dry::{DryRun, DryStep, Recorded, Rehearsal};
 /// A moment in time, as the schedule maths and the host exchange them.
 pub use jiff::Timestamp;
 pub use policy::{Decision, Missed, Overlap, OverlapDecision};
+pub use run::{Advance, Atom, CheckResult, Context, Fault, Next, Outcome, Progress};
 pub use schedule::{Rule, RuleError};
+pub use step::{Compare, Dialog, DocumentFrom, Predicate, Step};

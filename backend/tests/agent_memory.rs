@@ -7,6 +7,7 @@ mod support;
 use agent_core::{CallId, RunId};
 use agent_ports::ToolContext;
 use genuine_dev::infra::agent::memory::{self, Kept, Patch, Refused};
+use genuine_dev::infra::agent::memory_cleanup;
 use genuine_dev::infra::agent::memory_pack;
 use serde_json::json;
 use sqlx::PgPool;
@@ -459,4 +460,202 @@ async fn the_search_tool_reads_past_conversations_and_needs_no_yes() {
     assert!(!tool.descriptor().requires_owner);
     assert_eq!(answer.content["matches"].as_array().map(Vec::len), Some(1));
     assert_eq!(answer.content["matches"][0]["title"], "Digest");
+}
+
+#[tokio::test]
+async fn the_trash_is_emptied_only_after_thirty_days() {
+    let pool = fresh_database().await;
+    let long_ago = keep(&pool, "Old note in the Trash").await;
+    let just_now = keep(&pool, "Recent note in the Trash").await;
+    let kept = keep(&pool, "A note that stays").await;
+    for id in [long_ago, just_now] {
+        memory::update(
+            &pool,
+            id,
+            Patch {
+                trashed: Some(true),
+                ..Patch::default()
+            },
+        )
+        .await
+        .expect("db")
+        .expect("accepted");
+    }
+    sqlx::query("update agent_memories set trashed_at = now() - interval '31 days' where id = $1")
+        .bind(long_ago)
+        .execute(&pool)
+        .await
+        .expect("backdate");
+
+    let purged = memory_cleanup::purge_trashed(&pool, memory_cleanup::TRASH_DAYS)
+        .await
+        .expect("purge");
+
+    assert_eq!(purged, 1);
+    assert!(memory::get(&pool, long_ago).await.expect("db").is_none());
+    assert!(memory::get(&pool, just_now).await.expect("db").is_some());
+    assert!(memory::get(&pool, kept).await.expect("db").is_some());
+}
+
+#[tokio::test]
+async fn the_review_names_alike_memories_of_one_scope_and_the_ones_nobody_recalls() {
+    let pool = fresh_database().await;
+    let older = keep(&pool, "Prefers memoization to a second pass").await;
+    let newer = keep(&pool, "Cache lookups for speed").await;
+    let alone = keep(&pool, "Newsletter goes out on Mondays").await;
+    let stale = keep(&pool, "Cover images use the teal palette").await;
+    let pinned_old = keep(&pool, "Avoid the word leverage").await;
+    sqlx::query(
+        "insert into agent_memories (id, body, scope, scope_ref) values ($1, 'Speed up lookups with a cache', 'document', 'some-post')",
+    )
+    .bind(Uuid::now_v7())
+    .execute(&pool)
+    .await
+    .expect("scoped memory");
+    sqlx::query("update agent_memories set created_at = now() - interval '2 days' where id = $1")
+        .bind(older)
+        .execute(&pool)
+        .await
+        .expect("backdate");
+    sqlx::query(
+        "update agent_memories set created_at = now() - interval '100 days' where id = any($1)",
+    )
+    .bind(vec![stale, pinned_old])
+    .execute(&pool)
+    .await
+    .expect("backdate");
+    sqlx::query("update agent_memories set always = true where id = $1")
+        .bind(pinned_old)
+        .execute(&pool)
+        .await
+        .expect("pin");
+    memory::embed_pending(&pool, &Topics, MODEL)
+        .await
+        .expect("embedded");
+
+    let review = memory_cleanup::review(&pool).await.expect("review");
+
+    assert_eq!(review.duplicates.len(), 1);
+    assert_eq!(review.duplicates[0].keep.id, newer);
+    assert_eq!(
+        review.duplicates[0]
+            .redundant
+            .iter()
+            .map(|m| m.id)
+            .collect::<Vec<_>>(),
+        vec![older]
+    );
+    let unused: Vec<Uuid> = review.unused.iter().map(|m| m.id).collect();
+    assert_eq!(unused, vec![stale]);
+    assert!(!unused.contains(&alone));
+}
+
+#[tokio::test]
+async fn the_review_tool_reads_and_changes_nothing() {
+    let pool = fresh_database().await;
+    keep(&pool, "Newsletter goes out on Mondays").await;
+    let tool = memory_pack::read_tools(&pool)
+        .expect("tools")
+        .into_iter()
+        .find(|tool| tool.descriptor().name.as_str() == memory_pack::REVIEW)
+        .expect("memory.review");
+
+    let answer = tool
+        .call(
+            ToolContext::detached(
+                RunId(Uuid::now_v7()),
+                CallId::new("c1").expect("id"),
+                "k".into(),
+            ),
+            json!({}),
+        )
+        .await
+        .expect("review");
+
+    assert!(!tool.descriptor().requires_owner);
+    assert_eq!(answer.content["duplicates"], json!([]));
+    assert_eq!(
+        memory::list(&pool, None, false).await.expect("list").len(),
+        1
+    );
+}
+
+#[tokio::test]
+async fn a_forgotten_scope_is_counted_trashed_without_its_vector_and_never_recalled() {
+    let pool = fresh_database().await;
+    keep(&pool, "Global habit about newsletters on Mondays").await;
+    for (body, slug) in [
+        ("Note about this post", "wal"),
+        ("Another about this post", "wal"),
+        ("About a different post", "other"),
+    ] {
+        sqlx::query(
+            "insert into agent_memories (id, body, scope, scope_ref) values ($1, $2, 'document', $3)",
+        )
+        .bind(Uuid::now_v7())
+        .bind(body)
+        .bind(slug)
+        .execute(&pool)
+        .await
+        .expect("scoped memory");
+    }
+    memory::embed_pending(&pool, &Topics, MODEL)
+        .await
+        .expect("embedded");
+    let counts = memory_cleanup::scopes(&pool).await.expect("scopes");
+    assert_eq!(
+        counts
+            .iter()
+            .map(|c| (c.scope.as_str(), c.reference.as_deref(), c.count))
+            .collect::<Vec<_>>(),
+        vec![
+            ("document", Some("wal"), 2),
+            ("document", Some("other"), 1),
+            ("global", None, 1)
+        ]
+    );
+
+    let forgotten = memory_cleanup::forget(
+        &pool,
+        &memory_cleanup::Forgetting::Scope {
+            scope: "document".to_owned(),
+            reference: Some("wal".to_owned()),
+        },
+    )
+    .await
+    .expect("forget");
+
+    assert_eq!(forgotten, 2);
+    let shown = memory::recall(&pool, "post", &[("document", "wal"), ("document", "other")])
+        .await
+        .expect("recall");
+    assert_eq!(
+        bodies(&shown).len(),
+        2,
+        "the global note and the other post's note remain: {:?}",
+        bodies(&shown)
+    );
+    assert!(!bodies(&shown).iter().any(|b| b.contains("this post")));
+    let vectors: i64 = sqlx::query_scalar(
+        "select count(*) from agent_memories where scope_ref = 'wal' and (embedding is not null or embedding_model is not null)",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("count");
+    assert_eq!(vectors, 0);
+    assert_eq!(
+        memory::list(&pool, None, true).await.expect("trash").len(),
+        2
+    );
+
+    let everything = memory_cleanup::forget(&pool, &memory_cleanup::Forgetting::Everything)
+        .await
+        .expect("forget all");
+    assert_eq!(everything, 2);
+    assert!(
+        memory::recall(&pool, "post", &[("document", "other")])
+            .await
+            .expect("recall")
+            .is_empty()
+    );
 }

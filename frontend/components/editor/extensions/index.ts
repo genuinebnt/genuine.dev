@@ -8,6 +8,7 @@ import { AiSuggestion } from "./aiSuggestion";
 import { BlockCommands } from "./blockCommands";
 import { BlockFocus } from "./blockFocus";
 import { Bridge } from "./bridge";
+import { CodeResults } from "./codeResults";
 import { Grammar, type GrammarOptions } from "./grammar";
 import { ImageUpload, type ImageUploadOptions } from "./imageUpload";
 import { MarkdownPaste, type MarkdownPasteOptions } from "./markdownPaste";
@@ -54,6 +55,7 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
     BlockCommands,
     AiSuggestion,
     Bridge,
+    CodeResults,
     Grammar.configure(options.grammar),
     SlashTrigger.configure(options.slash),
     WikilinkTrigger.configure(options.wikilink),

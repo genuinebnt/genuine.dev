@@ -14,6 +14,7 @@ const AREA_LABEL: Record<CheckArea, string> = {
   prose: "prose",
   claims: "claims",
   directives: "directives",
+  code: "code",
 };
 
 const DOT: Record<Check["severity"], string> = { error: "b", warning: "w", note: "i" };

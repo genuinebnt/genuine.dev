@@ -8,3 +8,9 @@ node_modules
 /backups/
 .next/
 __pycache__/
+
+# Assembled by scripts/entries.py build-changelog --write
+/docs/changelog/_combined.md
+
+# Dev sandbox state (scripts/sandbox.sh): pids, logs, uploads
+/.sandbox/

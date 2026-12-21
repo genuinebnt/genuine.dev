@@ -76,6 +76,27 @@ frontend:
 frontend-clean:
     cd frontend && npm run clean
 
+# ── sandbox (cloud/agent sessions; see docs/SANDBOX.md) ──────────────────────
+
+# Install and prepare a fresh container: Postgres + pgvector, databases, wasm target, npm packages, renderer WASM.
+sandbox-setup *flags:
+    scripts/sandbox.sh setup {{flags}}
+
+# Start Postgres, the API (:3001) and Next (:3107); `just sandbox-up --prod` serves a production build.
+sandbox-up *flags:
+    scripts/sandbox.sh up {{flags}}
+
+# Stop the API and Next that sandbox-up started, by pid.
+sandbox-down:
+    scripts/sandbox.sh down
+
+sandbox-status:
+    scripts/sandbox.sh status
+
+# Backend tests against the sandbox Postgres.
+sandbox-test *args:
+    scripts/sandbox.sh test {{args}}
+
 # ── quality ───────────────────────────────────────────────────────────────────
 
 # Everything CI checks before a push, minus the parity browser run and the Docker-backed sandbox tests.
@@ -89,8 +110,13 @@ ci-local:
     wait "$frontend"; frontend_status=$?
     exit $(( backend_status || frontend_status ))
 
+# Names and shapes of changelog entries, ADRs and migrations (scripts/entries.py)
+check-docs:
+    python3 scripts/entries.py check --base origin/master
+
 ci-local-backend: db-up
     python3 scripts/check-migrations.py origin/master
+    python3 scripts/entries.py check --base origin/master
     cargo fmt --manifest-path backend/Cargo.toml --all -- --check
     cargo clippy --manifest-path backend/Cargo.toml --workspace --all-targets --locked -- -D warnings
     cargo clippy --manifest-path backend/Cargo.toml --locked -p genuine-render-wasm --target wasm32-unknown-unknown -- -D warnings

@@ -9,13 +9,17 @@ use agent_ports::{
     Admission, Admit, BoxFuture, ChunkSink, Clock, ModelError, ModelPort, ModelRequest,
     ModelResponse,
 };
+use agent_runtime::activity::OwnerActivity;
+use agent_runtime::capacity::Class;
 use agent_runtime::hooks::{Hooks, Scrubber};
+use agent_runtime::limit::Limited;
 use agent_runtime::router::Chain;
 use agent_runtime::{Runtime, Tools};
 use agent_store_postgres::PgRunStore;
 use sqlx::PgPool;
 
 use super::domains::Roster;
+use super::governor::Governor;
 use super::quota;
 use crate::app::ports::AiUsage;
 use crate::domain::{AiFeature, AiSettings};
@@ -84,10 +88,16 @@ pub struct HostAdmission {
     feature: AiFeature,
     audience: Audience,
     quota: Quota,
+    class: Class,
+    activity: Arc<OwnerActivity>,
 }
 
 impl Admission for HostAdmission {
     async fn admit(&self, _run: agent_core::RunId, _step: u32) -> Admit {
+        // Work nobody is waiting for holds still while the owner types, here at a step boundary where it is safe to stop.
+        if self.class == Class::Background {
+            self.activity.wait_until_quiet().await;
+        }
         if ai_usage::admit(&self.pool, self.feature).await.is_err() {
             return Admit::Denied;
         }
@@ -135,7 +145,7 @@ impl<M: ModelPort> ModelPort for MeteredModel<M> {
 
 /// The runtime type the app drives.
 pub type AssistantRuntime =
-    Runtime<MeteredModel<Chain>, Arc<PgRunStore>, HostAdmission, MonotonicClock>;
+    Runtime<MeteredModel<Limited<Chain>>, Arc<PgRunStore>, HostAdmission, MonotonicClock>;
 
 /// Everything one run needs.
 pub struct Assistant {
@@ -143,6 +153,8 @@ pub struct Assistant {
     pub runtime: Arc<AssistantRuntime>,
     /// The role, limits, policy and registry the run is held to.
     pub config: Config,
+    /// What the run is for, which decides how much of the host it may take.
+    pub class: Class,
     system_prompt: String,
 }
 
@@ -189,22 +201,47 @@ fn config_error(what: &str, error: impl std::fmt::Display) -> AppError {
 }
 
 /// Builds the assistant for `audience` from its roster (what the contracts give that audience) and the provider settings.
+/// Its runs are of `class`, and share `governor`'s limit on model calls and its view of whether the owner is typing.
 pub async fn assemble(
     pool: &PgPool,
     settings: &AiSettings,
     audience: Audience,
     roster: Roster,
+    class: Class,
+    governor: &Governor,
 ) -> Result<Assistant, AppError> {
     let route = &roster.agent.route;
-    let model = super::models_from_settings(settings)
-        .await?
-        .chain(&route.primary, &route.fallback)
+    let extras = crate::infra::ai::load_extra_models(pool).await?;
+    let models = super::models_from_settings(settings, &extras).await?;
+    // The owner may have chosen another model for their own agents; visitors' agents keep what their contract says.
+    let chosen = match audience {
+        Audience::Admin => super::route_choice::load(pool).await,
+        Audience::Guest => Default::default(),
+    };
+    let offered: Vec<&str> = models.names().collect();
+    let (primary, fallback) = super::route_choice::effective(
+        &roster.agent.name,
+        &route.primary,
+        &route.fallback,
+        &chosen,
+        &offered,
+    );
+    let model = models
+        .chain(&primary, &fallback)
         .map_err(|error| config_error("model route", error))?;
     let tools = Tools::new(roster.tools, RESERVED_VERBS)
         .map_err(|error| config_error("tools", error))?
         .with_ledger(Arc::new(super::ledger(pool.clone())))
         // The provider key is the secret this host holds; no tool result may carry it to the model or the log (plan §24).
-        .with_hooks(Hooks::new().with(Arc::new(Scrubber::new(resolve_api_key(settings)))));
+        .with_hooks(
+            Hooks::new().with(Arc::new(Scrubber::new(
+                resolve_api_key(settings).into_iter().chain(
+                    extras
+                        .iter()
+                        .filter_map(crate::infra::ai::resolve_extra_key),
+                ),
+            ))),
+        );
     roster
         .packs
         .check_against(tools.registry())
@@ -222,7 +259,7 @@ pub async fn assemble(
     };
     let runtime = Runtime {
         model: MeteredModel {
-            inner: model,
+            inner: Limited::new(model, governor.model_limit().clone(), class),
             pool: pool.clone(),
             feature: audience.feature(),
         },
@@ -232,6 +269,8 @@ pub async fn assemble(
             feature: audience.feature(),
             audience,
             quota,
+            class,
+            activity: governor.activity().clone(),
         },
         clock: MonotonicClock::new(),
         tools,
@@ -239,6 +278,7 @@ pub async fn assemble(
     Ok(Assistant {
         runtime: Arc::new(runtime),
         config,
+        class,
         system_prompt: roster.system_prompt,
     })
 }

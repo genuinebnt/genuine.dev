@@ -421,10 +421,14 @@ pub async fn get_doc(
     Ok(Json(assemble_detail(pool, doc).await?))
 }
 
-/// The text of a post as one Markdown file: its title as the heading, then the body as written.
-/// "Copy post as Markdown" copies this same text, so the file and the button never differ.
+/// The text of a post as one Markdown file: its title as the heading, then the body with every `:::` block written as
+/// plain Markdown (a callout as a labelled quote, tabs as headings), so the file reads anywhere. "Copy post as Markdown"
+/// copies this same text, so the file and the button never differ.
 fn markdown_document(title: &str, body_markdown: &str) -> String {
-    format!("# {title}\n\n{}\n", body_markdown.trim())
+    format!(
+        "# {title}\n\n{}",
+        render::fallback::plain_markdown(body_markdown)
+    )
 }
 
 /// A published post's own Markdown (`/writing/<slug>.md`). Only public posts: a draft, a page or an

@@ -8,6 +8,8 @@ mod support;
 use agent_workflow::{Limits, Missed, Overlap, Step, Trigger, Workflow};
 use genuine_dev::infra::agent::workflows::{self, Ended, WorkflowEvents};
 use genuine_dev::infra::events::{self, Consumer, Event};
+use std::collections::BTreeMap;
+
 use serde_json::json;
 use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
@@ -405,4 +407,387 @@ async fn a_slot_still_running_when_the_server_stopped_is_closed_as_failed_and_no
 
     assert_eq!(closed, 1);
     assert_eq!(state_of(&pool, id).await, "failed");
+}
+
+// --- steps and triggers added by migration 0109 -----------------------------------------------------------------
+
+use agent_workflow::Progress;
+use agent_workflow::step::{Compare, Predicate};
+use genuine_dev::infra::agent::workflow_checks;
+use genuine_dev::infra::agent::workflows::{Resume, StepRecord};
+
+async fn draft(pool: &PgPool, slug: &str, quiet_days: i32) -> Uuid {
+    sqlx::query_scalar(
+        "insert into documents (id, slug, kind, title, body_markdown, body_html, status, updated_at) \
+         values (gen_random_uuid(), $1, 'post', $2, 'x', '<p>x</p>', 'draft', now() - make_interval(days => $3)) returning id",
+    )
+    .bind(slug)
+    .bind(format!("Title of {slug}"))
+    .bind(quiet_days)
+    .fetch_one(pool)
+    .await
+    .expect("draft")
+}
+
+async fn turn_on(pool: &PgPool, workflow: &Workflow) -> workflows::Stored {
+    workflows::save(pool, workflow).await.expect("save");
+    workflows::set_enabled(pool, &workflow.name, true)
+        .await
+        .expect("on");
+    workflows::get(pool, &workflow.name)
+        .await
+        .expect("get")
+        .expect("saved")
+}
+
+async fn slots_of(pool: &PgPool, workflow: Uuid, trigger: &str) -> i64 {
+    sqlx::query_scalar(
+        "select count(*) from agent_workflow_slots where workflow_id = $1 and trigger = $2",
+    )
+    .bind(workflow)
+    .bind(trigger)
+    .fetch_one(pool)
+    .await
+    .expect("count")
+}
+
+#[tokio::test]
+async fn a_run_asleep_in_a_wait_survives_a_restart_and_wakes_where_it_stopped_on_the_version_it_began_with()
+ {
+    let pool = fresh_database().await;
+    let mut workflow = routine("sleeper", Trigger::Manual);
+    let stored = workflows::save(&pool, &workflow).await.expect("save");
+    let id = slot(&pool, stored.id, "s", "manual", OffsetDateTime::now_utc()).await;
+    workflows::claim(&pool, OffsetDateTime::now_utc())
+        .await
+        .expect("claim");
+    let wake_at = OffsetDateTime::now_utc() + Duration::minutes(30);
+    let resume = Resume {
+        progress: Progress {
+            at: 1,
+            previous: "what it said".into(),
+            ..Progress::default()
+        },
+        thread: Uuid::now_v7(),
+        spent: 1_234,
+        waiting: false,
+    };
+
+    assert!(
+        workflows::sleep(&pool, id, wake_at, &resume)
+            .await
+            .expect("sleep")
+    );
+    workflow.description = "Edited while it slept".into();
+    workflows::save(&pool, &workflow).await.expect("edit");
+    let closed = workflows::close_interrupted(&pool).await.expect("restart");
+    let early = workflows::wake_due(&pool, OffsetDateTime::now_utc())
+        .await
+        .expect("early");
+    let woken = workflows::wake_due(&pool, wake_at + Duration::seconds(1))
+        .await
+        .expect("wake");
+    let again = workflows::wake_due(&pool, wake_at + Duration::seconds(2))
+        .await
+        .expect("again");
+
+    assert_eq!(closed, 0, "a sleeping slot is not a cut-off run");
+    assert!(early.is_empty() && again.is_empty());
+    assert_eq!(woken.len(), 1);
+    let start = &woken[0];
+    assert_eq!(start.slot, id);
+    assert_eq!(start.stored.workflow.description, "A test routine");
+    let kept = start.resume.as_ref().expect("resume");
+    assert_eq!(
+        (
+            kept.progress.at,
+            kept.progress.previous.as_str(),
+            kept.spent
+        ),
+        (1, "what it said", 1_234)
+    );
+    assert_eq!(state_of(&pool, id).await, "running");
+}
+
+#[tokio::test]
+async fn a_sleeping_run_counts_as_still_running_for_the_overlap_rule_and_switching_off_stops_it() {
+    let pool = fresh_database().await;
+    let stored = workflows::save(&pool, &routine("napper", Trigger::Manual))
+        .await
+        .expect("save");
+    let first = slot(&pool, stored.id, "a", "manual", OffsetDateTime::now_utc()).await;
+    workflows::claim(&pool, OffsetDateTime::now_utc())
+        .await
+        .expect("claim");
+    let resume = Resume {
+        progress: Progress::default(),
+        thread: Uuid::now_v7(),
+        spent: 0,
+        waiting: false,
+    };
+    workflows::sleep(
+        &pool,
+        first,
+        OffsetDateTime::now_utc() + Duration::hours(1),
+        &resume,
+    )
+    .await
+    .expect("sleep");
+    let second = slot(&pool, stored.id, "b", "manual", OffsetDateTime::now_utc()).await;
+
+    let claimed = workflows::claim(&pool, OffsetDateTime::now_utc())
+        .await
+        .expect("claim");
+
+    assert!(
+        claimed.start.is_empty(),
+        "the default overlap rule skips while the last run sleeps"
+    );
+    assert_eq!(state_of(&pool, second).await, "skipped");
+    workflows::set_enabled(&pool, "napper", true)
+        .await
+        .expect("on");
+    workflows::set_enabled(&pool, "napper", false)
+        .await
+        .expect("off");
+    assert_eq!(state_of(&pool, first).await, "stopped");
+    let woken = workflows::wake_due(&pool, OffsetDateTime::now_utc() + Duration::hours(2))
+        .await
+        .expect("wake");
+    assert!(woken.is_empty());
+}
+
+#[tokio::test]
+async fn an_idle_trigger_starts_one_run_per_quiet_spell_and_leaves_a_draft_that_was_already_quiet()
+{
+    let pool = fresh_database().await;
+    let stored = turn_on(&pool, &routine("nudge", Trigger::Idle { days: 14 })).await;
+    // Quiet for 20 days before the routine was switched on: not nudged by surprise.
+    draft(&pool, "old-news", 20).await;
+    assert_eq!(
+        workflows::make_idle_slots(&pool, OffsetDateTime::now_utc())
+            .await
+            .expect("none"),
+        0
+    );
+    // Went quiet for 14 days a moment after it was switched on (simulated by moving the switch-on time back).
+    sqlx::query(
+        "update agent_workflows set schedule_from = now() - interval '3 days' where id = $1",
+    )
+    .bind(stored.id)
+    .execute(&pool)
+    .await
+    .expect("back-date");
+    let fresh = draft(&pool, "just-quiet", 15).await;
+
+    let first = workflows::make_idle_slots(&pool, OffsetDateTime::now_utc())
+        .await
+        .expect("first");
+    let second = workflows::make_idle_slots(&pool, OffsetDateTime::now_utc())
+        .await
+        .expect("second");
+
+    assert_eq!((first, second), (1, 0));
+    let event: serde_json::Value = sqlx::query_scalar(
+        "select event from agent_workflow_slots where workflow_id = $1 and trigger = 'idle'",
+    )
+    .bind(stored.id)
+    .fetch_one(&pool)
+    .await
+    .expect("event");
+    assert_eq!(event["slug"], "just-quiet");
+    // Edited, then quiet again: a new spell, a new run.
+    sqlx::query(
+        "update documents set updated_at = now() - interval '14 days 1 minute' where id = $1",
+    )
+    .bind(fresh)
+    .execute(&pool)
+    .await
+    .expect("touch");
+    assert_eq!(
+        workflows::make_idle_slots(&pool, OffsetDateTime::now_utc())
+            .await
+            .expect("again"),
+        1
+    );
+}
+
+#[tokio::test]
+async fn a_state_trigger_fires_when_its_question_turns_true_and_not_while_it_stays_true() {
+    let pool = fresh_database().await;
+    let trigger = Trigger::State {
+        check: workflow_checks::DRAFTS_STALE.into(),
+        args: [("days".to_owned(), 14)].into(),
+        when: Predicate::Compare {
+            fact: "count".into(),
+            op: Compare::Gte,
+            value: 1,
+        },
+    };
+    let stored = turn_on(&pool, &routine("watcher", trigger)).await;
+    let look = |minutes: i64| OffsetDateTime::now_utc() + Duration::minutes(minutes);
+
+    let baseline = workflows::make_state_slots(&pool, look(0))
+        .await
+        .expect("baseline");
+    draft(&pool, "gone-quiet", 30).await;
+    let too_soon = workflows::make_state_slots(&pool, look(0))
+        .await
+        .expect("too soon");
+    let crossed = workflows::make_state_slots(&pool, look(2))
+        .await
+        .expect("crossed");
+    let still = workflows::make_state_slots(&pool, look(4))
+        .await
+        .expect("still");
+
+    assert_eq!((baseline, too_soon, crossed, still), (0, 0, 1, 0));
+    assert_eq!(slots_of(&pool, stored.id, "state").await, 1);
+}
+
+#[tokio::test]
+async fn a_state_trigger_that_already_holds_when_switched_on_waits_for_the_next_crossing() {
+    let pool = fresh_database().await;
+    draft(&pool, "already-quiet", 30).await;
+    let trigger = Trigger::State {
+        check: workflow_checks::DRAFTS_STALE.into(),
+        args: BTreeMap::new(),
+        when: Predicate::Compare {
+            fact: "count".into(),
+            op: Compare::Gt,
+            value: 0,
+        },
+    };
+    let stored = turn_on(&pool, &routine("already", trigger)).await;
+
+    let first = workflows::make_state_slots(&pool, OffsetDateTime::now_utc())
+        .await
+        .expect("first");
+    let later =
+        workflows::make_state_slots(&pool, OffsetDateTime::now_utc() + Duration::minutes(5))
+            .await
+            .expect("later");
+
+    assert_eq!((first, later), (0, 0));
+    assert_eq!(slots_of(&pool, stored.id, "state").await, 0);
+}
+
+#[tokio::test]
+async fn a_finished_routine_starts_the_one_that_follows_it_once_and_the_chain_stops_at_two_hops() {
+    let pool = fresh_database().await;
+    let first = turn_on(&pool, &routine("first", Trigger::Manual)).await;
+    let second = turn_on(
+        &pool,
+        &routine(
+            "second",
+            Trigger::Chained {
+                after: "first".into(),
+            },
+        ),
+    )
+    .await;
+    let slot_id = Uuid::now_v7();
+
+    let made = workflows::make_chained_slots(&pool, &first, slot_id, 0, "what first said")
+        .await
+        .expect("chain");
+    let repeated = workflows::make_chained_slots(&pool, &first, slot_id, 0, "what first said")
+        .await
+        .expect("again");
+    let too_deep = workflows::make_chained_slots(&pool, &first, Uuid::now_v7(), 2, "x")
+        .await
+        .expect("deep");
+
+    assert_eq!((made, repeated, too_deep), (1, 0, 0));
+    let event: serde_json::Value =
+        sqlx::query_scalar("select event from agent_workflow_slots where workflow_id = $1")
+            .bind(second.id)
+            .fetch_one(&pool)
+            .await
+            .expect("event");
+    assert_eq!(event["result"], "what first said");
+    assert_eq!(event["depth"], 1);
+}
+
+#[tokio::test]
+async fn recordings_give_a_dry_run_the_last_answer_and_the_average_cost_of_each_agent_step() {
+    let pool = fresh_database().await;
+    let stored = workflows::save(&pool, &routine("recorded", Trigger::Manual))
+        .await
+        .expect("save");
+    let id = slot(&pool, stored.id, "r", "manual", OffsetDateTime::now_utc()).await;
+    for (answer, cost) in [("old", 10_000), ("newer", 30_000)] {
+        workflows::record_step(
+            &pool,
+            StepRecord {
+                slot: id,
+                step_id: "look",
+                kind: "agent",
+                outcome: "ok",
+                detail: "",
+                answer: Some(answer),
+                cost_micros: cost,
+            },
+        )
+        .await
+        .expect("record");
+    }
+    workflows::record_step(
+        &pool,
+        StepRecord {
+            slot: id,
+            step_id: "look",
+            kind: "agent",
+            outcome: "failed",
+            detail: "busy",
+            answer: None,
+            cost_micros: 0,
+        },
+    )
+    .await
+    .expect("failed");
+
+    let recorded = workflows::recordings(&pool, stored.id)
+        .await
+        .expect("recordings");
+
+    assert_eq!(
+        recorded.answers.get("look").map(String::as_str),
+        Some("newer")
+    );
+    assert_eq!(recorded.micros.get("look"), Some(&20_000));
+}
+
+#[tokio::test]
+async fn the_checks_count_drafts_comments_and_insights_without_changing_anything() {
+    let pool = fresh_database().await;
+    draft(&pool, "quiet", 30).await;
+    draft(&pool, "busy", 1).await;
+
+    let stale = workflow_checks::run(
+        &pool,
+        workflow_checks::DRAFTS_STALE,
+        &[("days".to_owned(), 14)].into(),
+    )
+    .await
+    .expect("stale");
+    let recent = workflow_checks::run(&pool, workflow_checks::DRAFTS_RECENT, &BTreeMap::new())
+        .await
+        .expect("recent");
+    let comments = workflow_checks::run(&pool, workflow_checks::COMMENTS_NEW, &BTreeMap::new())
+        .await
+        .expect("comments");
+    let insights = workflow_checks::run(&pool, workflow_checks::INSIGHTS_OPEN, &BTreeMap::new())
+        .await
+        .expect("insights");
+    let unknown = workflow_checks::run(&pool, "no.such", &BTreeMap::new()).await;
+
+    assert_eq!(
+        (stale.facts["count"], stale.items.as_slice()),
+        (1, ["quiet".to_owned()].as_slice())
+    );
+    assert_eq!(recent.items, ["busy"]);
+    assert_eq!(comments.facts["count"], 0);
+    assert_eq!(insights.facts["count"], 0);
+    assert!(unknown.is_err());
 }

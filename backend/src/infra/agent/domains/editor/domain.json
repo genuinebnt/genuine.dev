@@ -5,6 +5,17 @@
   "description": "Run the editor's own built-in writing tools on a passage of a draft",
   "tools": [
     {
+      "name": "editor.describe_directive",
+      "tier": "T1",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
       "name": "editor.run_tool",
       "tier": "T1",
       "effect": "read",

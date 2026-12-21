@@ -65,6 +65,21 @@ pub enum Binding {
         /// The action in the client's registry.
         action: String,
     },
+    /// A sandboxed WebAssembly module (format 1.3, plan §58 rung 9). The module file sits beside the contract and is pinned
+    /// by hash; it may import only the host functions listed here, each a request to a host route.
+    Wasm {
+        /// The module's path inside the contract's folder.
+        module: String,
+        /// The SHA-256 of the module file, in lower-case hex. A module that no longer hashes to it is refused, so what the
+        /// owner reviewed is what runs.
+        sha256: String,
+        /// The only functions the module may import.
+        #[serde(default)]
+        imports: Vec<crate::wasm::WasmImport>,
+        /// What the module may use up.
+        #[serde(default)]
+        limits: crate::wasm::WasmLimits,
+    },
 }
 
 /// Who a request is for.

@@ -3,12 +3,13 @@
 
 use axum::Json;
 use axum::extract::{Query, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::{JournalNote, NoteOnly, Noted};
 use crate::domain::{RedirectKind, RedirectRule};
 use crate::infra::redirects::{PgRedirectRepository, StoredRedirect};
 
@@ -73,10 +74,17 @@ pub struct RedirectIn {
 pub async fn put(
     _user: AuthUser,
     State(pool): State<PgPool>,
-    Json(input): Json<RedirectIn>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: input,
+        journal,
+    }): Json<Noted<RedirectIn>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     let rule = RedirectRule::new(&input.from, &input.to, RedirectKind::Manual)?;
-    PgRedirectRepository::new(pool).save(&rule).await?;
+    PgRedirectRepository::new(pool)
+        .save(&rule, note.as_ref())
+        .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -89,8 +97,14 @@ pub async fn delete(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Query(key): Query<RedirectKey>,
+    headers: HeaderMap,
+    body: Option<Json<NoteOnly>>,
 ) -> Result<StatusCode, ApiError> {
-    if !PgRedirectRepository::new(pool).delete(&key.from).await? {
+    let (note, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
+    if !PgRedirectRepository::new(pool)
+        .delete(&key.from, note.as_ref())
+        .await?
+    {
         return Err(ApiError::NotFound);
     }
     Ok(StatusCode::NO_CONTENT)

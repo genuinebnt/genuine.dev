@@ -741,6 +741,31 @@
     "scope": "after"
   },
   {
+    "output": "note",
+    "skill": {
+      "name": "cite-this",
+      "version": 1
+    },
+    "checks": [
+      "parse",
+      "renderer"
+    ],
+    "cost": "local",
+    "id": "cite-this",
+    "label": "Cite this",
+    "hint": "a link, DOI or arXiv id becomes a reference, tied to the passage",
+    "group": "Evidence",
+    "places": [
+      "paragraph",
+      "heading",
+      "list"
+    ],
+    "needsSelection": true,
+    "instruction": "Cite the source named in the selected text (a link, a DOI or an arXiv id): write one short sentence after this paragraph that links to it, using only the address in the selection.",
+    "scope": "after",
+    "handler": "cite"
+  },
+  {
     "output": "panel",
     "skill": {
       "name": "title-lab",
@@ -825,6 +850,26 @@
     "instruction": "Suggest two or three ways to lay the whole post out with blocks the site already has, say which fits best and why, and do not rewrite the text. The editor draws the layouts live.",
     "scope": "start",
     "handler": "visual"
+  },
+  {
+    "output": "panel",
+    "skill": {
+      "name": "test-blocks",
+      "version": 1
+    },
+    "checks": [
+      "runner"
+    ],
+    "cost": "local",
+    "id": "test-blocks",
+    "label": "Test all blocks",
+    "hint": "runs each runnable code block twice in the sandbox",
+    "group": "Code",
+    "places": "document",
+    "instruction": "Run every code block marked runnable in the sandbox, twice each, and report which pass, fail or give different output on the second run. Change nothing.",
+    "scope": "start",
+    "handler": "test-blocks",
+    "modelFree": true
   },
   {
     "output": "panel",

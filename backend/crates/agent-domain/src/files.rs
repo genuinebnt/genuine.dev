@@ -2,16 +2,21 @@
 //! `include` section. The host supplies the one port that reads them, confined to the contract's own folder.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{AgentDecl, DomainContract, DomainError, ToolDecl};
+use crate::{AgentDecl, Binding, DomainContract, DomainError, ToolDecl};
 
 /// Where a contract's files are read from. Paths are relative to the contract's folder; the host's implementation must
 /// refuse anything that leaves it (including through links).
 pub trait Files {
     /// The text of one file.
     fn read(&self, path: &str) -> Result<String, String>;
+    /// The bytes of one file, for what is not text, such as a WebAssembly module. Text-only sources need not override it.
+    fn read_bytes(&self, path: &str) -> Result<Vec<u8>, String> {
+        self.read(path).map(String::into_bytes)
+    }
     /// The files directly inside a folder, sorted by name.
     fn list(&self, folder: &str) -> Result<Vec<String>, String>;
 }
@@ -147,6 +152,29 @@ fn grant_files(grants: &[Grant], files: &dyn Files, problems: &mut Vec<String>) 
     out
 }
 
+fn read_modules(
+    contract: &DomainContract,
+    files: &dyn Files,
+    problems: &mut Vec<String>,
+) -> BTreeMap<String, Arc<[u8]>> {
+    let mut modules = BTreeMap::new();
+    for decl in &contract.tools {
+        let Binding::Wasm { module, .. } = &decl.bind else {
+            continue;
+        };
+        if modules.contains_key(module) {
+            continue;
+        }
+        match safe(module).and_then(|()| files.read_bytes(module)) {
+            Ok(bytes) => {
+                modules.insert(module.clone(), Arc::from(bytes));
+            }
+            Err(error) => problems.push(format!("{}: {module}: {error}", decl.name)),
+        }
+    }
+    modules
+}
+
 /// A contract with its files read: ready to assemble.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Loaded {
@@ -156,6 +184,9 @@ pub struct Loaded {
     pub skill_files: Vec<FileText>,
     /// Included prompt segments.
     pub prompt_files: Vec<FileText>,
+    /// The module file of every `wasm` tool, by the path the tool names. Read here, once, so the bytes that are hashed and
+    /// checked are the bytes that run.
+    pub wasm_modules: BTreeMap<String, Arc<[u8]>>,
 }
 
 impl DomainContract {
@@ -185,6 +216,7 @@ impl DomainContract {
                 Err(error) => problems.push(format!("{path}: not an agent: {error}")),
             }
         }
+        let wasm_modules = read_modules(&contract, files, &mut problems);
         let skill_files = grant_files(&include.skills, files, &mut problems);
         let prompt_files = grant_files(&include.prompts, files, &mut problems);
 
@@ -193,6 +225,7 @@ impl DomainContract {
                 contract,
                 skill_files,
                 prompt_files,
+                wasm_modules,
             })
         } else {
             Err(DomainError {

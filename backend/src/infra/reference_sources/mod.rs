@@ -85,7 +85,20 @@ impl RegistryClient {
         Self::read(request).await
     }
 
+    /// A documentation page, which is far larger than a registry's answer (rustdoc's page for `str` is over 600 KB);
+    /// the start of the page is what the caller reads, so it is cut at `max_bytes`.
+    pub async fn get_page(&self, url: &str, max_bytes: usize) -> Result<Option<String>, ()> {
+        Self::read_up_to(self.http.get(url), max_bytes).await
+    }
+
     async fn read(request: reqwest::RequestBuilder) -> Result<Option<String>, ()> {
+        Self::read_up_to(request, REGISTRY_MAX_BYTES).await
+    }
+
+    async fn read_up_to(
+        request: reqwest::RequestBuilder,
+        max_bytes: usize,
+    ) -> Result<Option<String>, ()> {
         let response = request.send().await.map_err(|_| ())?;
         let status = response.status();
         if status == reqwest::StatusCode::NOT_FOUND {
@@ -94,7 +107,7 @@ impl RegistryClient {
         if !status.is_success() {
             return Err(());
         }
-        Ok(Some(read_capped(response, REGISTRY_MAX_BYTES).await))
+        Ok(Some(read_capped(response, max_bytes).await))
     }
 
     /// A JSON answer, or why there is none: `Err` when the index could not be asked or answered something that is

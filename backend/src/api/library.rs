@@ -34,7 +34,10 @@ pub async fn change_lifecycle(
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
     headers: HeaderMap,
-    Json(Noted { body: req, note }): Json<Noted<LifecycleReq>>,
+    Json(Noted {
+        body: req,
+        journal: note,
+    }): Json<Noted<LifecycleReq>>,
 ) -> Result<StatusCode, ApiError> {
     let slug = parse_slug_or_404(&slug)?;
     let (note, _) = JournalNote::resolve(note, &headers)?;
@@ -173,7 +176,10 @@ pub async fn set_social_card(
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
     headers: HeaderMap,
-    Json(Noted { body: card, note }): Json<Noted<SocialCard>>,
+    Json(Noted {
+        body: card,
+        journal: note,
+    }): Json<Noted<SocialCard>>,
 ) -> Result<Json<SocialCard>, ApiError> {
     let slug = parse_slug_or_404(&slug)?;
     let (note, _) = JournalNote::resolve(note, &headers)?;
@@ -198,7 +204,10 @@ pub async fn set_due_date(
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
     headers: HeaderMap,
-    Json(Noted { body, note }): Json<Noted<DueDateBody>>,
+    Json(Noted {
+        body,
+        journal: note,
+    }): Json<Noted<DueDateBody>>,
 ) -> Result<StatusCode, ApiError> {
     let slug = parse_slug_or_404(&slug)?;
     let (note, _) = JournalNote::resolve(note, &headers)?;

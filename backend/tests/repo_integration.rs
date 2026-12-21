@@ -728,15 +728,27 @@ async fn glossary_counts_published_posts_using_a_term_and_refuses_a_duplicate() 
 
     let glossary = PgGlossary::new(pool);
     glossary
-        .add(&GlossaryEntry::parse("lock-free", "Someone always progresses.").unwrap())
+        .add(
+            &GlossaryEntry::parse("lock-free", "Someone always progresses.").unwrap(),
+            None,
+            None,
+        )
         .await
         .unwrap();
     glossary
-        .add(&GlossaryEntry::parse("C++", "A language.").unwrap())
+        .add(
+            &GlossaryEntry::parse("C++", "A language.").unwrap(),
+            None,
+            None,
+        )
         .await
         .unwrap();
     let duplicate = glossary
-        .add(&GlossaryEntry::parse("LOCK-FREE", "Again.").unwrap())
+        .add(
+            &GlossaryEntry::parse("LOCK-FREE", "Again.").unwrap(),
+            None,
+            None,
+        )
         .await;
 
     assert!(duplicate.is_err(), "terms are unique whatever their case");

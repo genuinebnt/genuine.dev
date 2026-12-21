@@ -13,6 +13,8 @@ import { ProactivePanel } from "../../../../components/admin/settings/ProactiveP
 import { StylePanel } from "../../../../components/admin/settings/StylePanel";
 import { VoicePanel } from "../../../../components/admin/settings/VoicePanel";
 import { ChangesPanel } from "../../../../components/admin/settings/ChangesPanel";
+import { CapacityPanel } from "../../../../components/admin/settings/CapacityPanel";
+import { ModelsPanel } from "../../../../components/admin/settings/ModelsPanel";
 import { Segmented, SecretField, Switch } from "../../../../components/admin/settings/controls";
 import {
   adminGetAiFeatures,
@@ -112,6 +114,7 @@ export default function AiSettingsPage() {
       aside={<UsageAside usage={usage} cap={cap} />}
     >
       <ModelPanel onConnected={setConnected} onCall={refreshUsage} />
+      <ModelsPanel />
       <EmbeddingsPanel onCall={refreshUsage} />
       <ReferenceSearchPanel />
       {features && <FeaturesPanel features={features} onChange={setFeatures} />}
@@ -121,6 +124,7 @@ export default function AiSettingsPage() {
       <ProactivePanel />
       {features && <ChangesPanel features={features} onChange={setFeatures} />}
       {features && <BudgetPanel features={features} onChange={setFeatures} />}
+      <CapacityPanel />
     </SettingsFrame>
   );
 }

@@ -3,9 +3,11 @@
 //! the whole route list to keep it that way.
 
 use std::convert::Infallible;
+use std::time::Duration;
 
 use agent_core::{CallId, Frame, RunId, ToolErrorClass};
 use agent_ports::{Inbound, RunStore, ToolError, ToolOutput};
+use agent_runtime::capacity::{Class, Refusal};
 use agent_runtime::hub::{DeliverError, Hub, LaunchError, Watch};
 use axum::Json;
 use axum::Router;
@@ -28,11 +30,11 @@ use crate::infra::agent::findings;
 use crate::infra::agent::inbox::{self, Waiting};
 use crate::infra::agent::jobs;
 use crate::infra::agent::journal;
-use crate::infra::agent::memory;
 use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
 use crate::infra::agent::threads::{self, Ending, Patch};
 use crate::infra::agent::undo::{self, Undo};
+use crate::infra::agent::{memory, memory_cleanup};
 use crate::infra::ai_usage;
 
 /// Long enough for a pasted section or brief (the editor's own instruction limit is the same);
@@ -53,6 +55,9 @@ const THREADS: &str = "/admin/agent/threads";
 const THREAD: &str = "/admin/agent/threads/{id}";
 const MEMORIES: &str = "/admin/agent/memories";
 const MEMORY: &str = "/admin/agent/memories/{id}";
+const MEMORY_REVIEW: &str = "/admin/agent/memories/review";
+const MEMORY_SCOPES: &str = "/admin/agent/memories/scopes";
+const MEMORY_FORGET: &str = "/admin/agent/memories/forget";
 const JOURNAL: &str = "/admin/agent/journal";
 const EDITED: &str = "/admin/agent/edited";
 const JOURNAL_UNDO: &str = "/admin/agent/journal/{id}/undo";
@@ -60,6 +65,8 @@ const INBOX: &str = "/admin/agent/inbox";
 const JOBS: &str = "/admin/agent/jobs";
 const PACKS: &str = "/admin/agent/packs";
 const PACK_SWITCH: &str = "/admin/agent/packs/{name}/switch";
+const SWARM: &str = "/admin/agent/swarm";
+const AGENT_ROUTES: &str = "/admin/agent/routes";
 
 /// The assistant's routes.
 pub fn routes() -> Router<AppState> {
@@ -75,6 +82,9 @@ pub fn routes() -> Router<AppState> {
         .route(THREADS, get(list_threads))
         .route(THREAD, get(show_thread).patch(update_thread))
         .route(MEMORIES, get(list_memories).post(add_memory))
+        .route(MEMORY_REVIEW, get(review_memories))
+        .route(MEMORY_SCOPES, get(memory_scopes))
+        .route(MEMORY_FORGET, post(forget_memories))
         .route(MEMORY, axum::routing::patch(update_memory))
         .route(JOURNAL, get(list_journal))
         .route(EDITED, get(edited))
@@ -83,6 +93,8 @@ pub fn routes() -> Router<AppState> {
         .route(JOBS, get(jobs))
         .route(PACKS, get(packs))
         .route(PACK_SWITCH, post(switch_pack))
+        .route(SWARM, get(get_swarm).put(put_swarm))
+        .route(AGENT_ROUTES, get(get_routes).put(put_routes))
 }
 
 #[derive(Deserialize)]
@@ -197,7 +209,15 @@ pub async fn start(
         cardless,
     )?;
     quota::admit_start(&pool, Audience::Admin, &roster.quota).await?;
-    let assistant = assistant::assemble(&pool, &settings, Audience::Admin, roster).await?;
+    let assistant = assistant::assemble(
+        &pool,
+        &settings,
+        Audience::Admin,
+        roster,
+        Class::Interactive,
+        domains.governor(),
+    )
+    .await?;
 
     let (thread, earlier) = match req.thread {
         Some(thread) => {
@@ -229,6 +249,7 @@ pub async fn start(
     threads::begin_turn(&pool, thread, run.0, prompt).await?;
     let watch = hub
         .launch(
+            assistant.class,
             assistant.runtime.clone(),
             run,
             assistant.opening(
@@ -246,10 +267,13 @@ pub async fn start(
             },
         )
         .map_err(|error| match error {
-            LaunchError::Busy => ApiError::AiRateLimited(format!(
-                "The assistant is already working on {} requests. Try again when one finishes.",
-                hub.live_runs()
-            )),
+            LaunchError::Refused { reason, .. } => assistant_busy(
+                reason,
+                format!(
+                    "The assistant is already working on {} requests. Try again when one finishes.",
+                    hub.live_runs()
+                ),
+            ),
             LaunchError::Draining => {
                 ApiError::Unavailable("The server is restarting. Try again in a minute.".into())
             }
@@ -263,6 +287,21 @@ pub async fn start(
         response.headers_mut().insert(THREAD_HEADER, value);
     }
     Ok(response)
+}
+
+/// The refusal of a run the hub would not take: what to tell the person and when to try again.
+pub(super) fn assistant_busy(reason: Refusal, when_full: String) -> ApiError {
+    let message = match reason {
+        Refusal::Full => when_full,
+        Refusal::Memory => {
+            "The assistant is holding a lot of conversation in memory right now. Try again in half a minute."
+                .to_owned()
+        }
+    };
+    ApiError::AssistantBusy {
+        message,
+        retry_after: Duration::from_secs(reason.retry_after_secs()),
+    }
 }
 
 /// Keeps the turn's answer and the run index's ending, each from its own watch so neither depends on a browser.
@@ -322,10 +361,23 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
                 run.agent.as_deref(),
                 cardless,
             )?;
-            let assistant = assistant::assemble(pool, &settings, Audience::Admin, roster).await?;
+            let class = if run.background {
+                Class::Background
+            } else {
+                Class::Interactive
+            };
+            let assistant = assistant::assemble(
+                pool,
+                &settings,
+                Audience::Admin,
+                roster,
+                class,
+                domains.governor(),
+            )
+            .await?;
             state
                 .agent_hub
-                .resume(assistant.runtime, RunId(id), assistant.config, |fault| {
+                .resume(class, assistant.runtime, RunId(id), assistant.config, |fault| {
                     tracing::error!(error = %fault, "a resumed assistant run could not be driven");
                 })
                 .map_err(|_| ApiError::Internal)?;
@@ -481,6 +533,57 @@ pub async fn list_memories(
     Ok(Json(
         memory::list(&pool, query.q.as_deref(), query.trashed).await?,
     ))
+}
+
+/// What looks worth tidying among the memories (duplicates, unused for 90 days); nothing is changed.
+pub async fn review_memories(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<memory_cleanup::Review>, ApiError> {
+    Ok(Json(memory_cleanup::review(&pool).await?))
+}
+
+/// How many memories each scope holds, for the Forget buttons' counts.
+pub async fn memory_scopes(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<memory_cleanup::ScopeCount>>, ApiError> {
+    Ok(Json(memory_cleanup::scopes(&pool).await?))
+}
+
+#[derive(Deserialize)]
+pub struct ForgetReq {
+    /// `all`, `global`, `series` or `document`.
+    scope: String,
+    /// The series name or document slug, for those two scopes.
+    #[serde(default)]
+    reference: Option<String>,
+}
+
+/// Moves a scope's memories (or all of them) to the Trash and drops their vectors; they are deleted for good after 30 days.
+pub async fn forget_memories(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(req): Json<ForgetReq>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let what = match (req.scope.as_str(), req.reference.filter(|r| !r.is_empty())) {
+        ("all", None) => memory_cleanup::Forgetting::Everything,
+        ("global", None) => memory_cleanup::Forgetting::Scope {
+            scope: "global".to_owned(),
+            reference: None,
+        },
+        (scope @ ("series" | "document"), Some(reference)) => memory_cleanup::Forgetting::Scope {
+            scope: scope.to_owned(),
+            reference: Some(reference),
+        },
+        _ => {
+            return Err(ApiError::BadRequest(
+                "name `all`, `global`, or a `series` or `document` with its reference".to_owned(),
+            ));
+        }
+    };
+    let forgotten = memory_cleanup::forget(&pool, &what).await?;
+    Ok(Json(serde_json::json!({ "forgotten": forgotten })))
 }
 
 #[derive(Deserialize)]
@@ -843,6 +946,114 @@ pub async fn switch_pack(
     }
 }
 
+#[derive(serde::Serialize)]
+pub struct SwarmView {
+    /// How many models may sit on a panel; 1 means none.
+    size: usize,
+    /// The most the owner may set.
+    max: usize,
+    /// How many models are set up: the main one and the extras.
+    models: usize,
+}
+
+async fn swarm_view(state: &AppState) -> Result<SwarmView, ApiError> {
+    let extras = crate::infra::ai::load_extra_models(&state.pool).await?;
+    Ok(SwarmView {
+        size: state.agent_domains.swarm_size(),
+        max: crate::infra::agent::panel_pack::MAX_SWARM_SIZE,
+        models: 1 + extras.len(),
+    })
+}
+
+/// The swarm size and what it can draw on.
+pub async fn get_swarm(
+    _user: AuthUser,
+    State(state): State<AppState>,
+) -> Result<Json<SwarmView>, ApiError> {
+    Ok(Json(swarm_view(&state).await?))
+}
+
+#[derive(Deserialize)]
+pub struct SwarmReq {
+    size: usize,
+}
+
+/// Sets how many models may sit on a panel, from 1 (no panel) up. Applies from the next run.
+pub async fn put_swarm(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Json(req): Json<SwarmReq>,
+) -> Result<Json<SwarmView>, ApiError> {
+    state
+        .agent_domains
+        .set_swarm_size(&state.pool, req.size)
+        .await
+        .map_err(crate::error::AppError::from)?;
+    Ok(Json(swarm_view(&state).await?))
+}
+
+#[derive(serde::Serialize)]
+pub struct RoutesView {
+    /// The owner's choices: agent name to route name.
+    choices: std::collections::BTreeMap<String, String>,
+    /// The owner's agents, by name.
+    agents: Vec<String>,
+    /// The routes that can be chosen: the built-in ones and each extra model.
+    routes: Vec<String>,
+}
+
+async fn routes_view(state: &AppState) -> Result<RoutesView, ApiError> {
+    let extras = crate::infra::ai::load_extra_models(&state.pool).await?;
+    let routes = crate::domain::RESERVED_ROUTES
+        .iter()
+        .map(|route| (*route).to_owned())
+        .chain(extras.into_iter().map(|extra| extra.route))
+        .collect();
+    Ok(RoutesView {
+        choices: crate::infra::agent::route_choice::load(&state.pool).await,
+        agents: state.agent_domains.agent_names(Audience::Admin),
+        routes,
+    })
+}
+
+/// Which model each of the owner's agents uses, and what can be chosen.
+pub async fn get_routes(
+    _user: AuthUser,
+    State(state): State<AppState>,
+) -> Result<Json<RoutesView>, ApiError> {
+    Ok(Json(routes_view(&state).await?))
+}
+
+#[derive(Deserialize)]
+pub struct RoutesReq {
+    choices: std::collections::BTreeMap<String, String>,
+}
+
+/// Replaces the owner's choices. An agent or route that does not exist is refused. Applies from the next run.
+pub async fn put_routes(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Json(req): Json<RoutesReq>,
+) -> Result<Json<RoutesView>, ApiError> {
+    let view = routes_view(&state).await?;
+    for (agent, route) in &req.choices {
+        if !view.agents.contains(agent) {
+            return Err(ApiError::BadRequest(format!(
+                "there is no agent called `{agent}`"
+            )));
+        }
+        if !view.routes.contains(route) {
+            return Err(ApiError::BadRequest(format!(
+                "there is no model called `{route}`"
+            )));
+        }
+    }
+    crate::infra::agent::route_choice::save(&state.pool, &req.choices)
+        .await
+        .map_err(crate::error::AppError::from)?;
+    Ok(Json(routes_view(&state).await?))
+}
+
 #[cfg(test)]
 mod tests {
     use super::{MAX_PROMPT_CHARS, checked_prompt};
@@ -876,6 +1087,10 @@ mod tests {
         .map(|p| (Method::POST, p));
         let others = [
             (Method::GET, EVENTS),
+            (Method::GET, SWARM),
+            (Method::PUT, SWARM),
+            (Method::GET, AGENT_ROUTES),
+            (Method::PUT, AGENT_ROUTES),
             (Method::GET, THREADS),
             (Method::GET, THREAD),
             (Method::PATCH, THREAD),
@@ -883,6 +1098,9 @@ mod tests {
             (Method::GET, INBOX),
             (Method::GET, JOBS),
             (Method::GET, EDITED),
+            (Method::GET, MEMORY_REVIEW),
+            (Method::GET, MEMORY_SCOPES),
+            (Method::POST, MEMORY_FORGET),
         ];
         posts
             .into_iter()

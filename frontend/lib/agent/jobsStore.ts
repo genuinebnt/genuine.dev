@@ -73,6 +73,11 @@ export function useJobs(): Snapshot {
   return useSyncExternalStore(subscribe, () => snapshot, () => empty);
 }
 
+/** Whether the assistant has a run going, as of the latest list. Not a hook: a keystroke handler may ask it. */
+export function anythingRunning(): boolean {
+  return snapshot.jobs.running.length > 0;
+}
+
 /** Opens or closes the tray; while it is open the list is asked for every few seconds. */
 export function setTrayOpen(value: boolean) {
   if (trayOpen === value) return;

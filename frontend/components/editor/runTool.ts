@@ -3,6 +3,7 @@ import { blockRangeAt, blockTargetAt, insertTargetAt } from "../../lib/editor/co
 import { transitionInstruction, transitionPlan } from "../../lib/editor/sections";
 import type { Tool } from "../../lib/editor/tools";
 import { requestRewrite } from "./aiTasks";
+import { runCite } from "./citeTool";
 import { runClarityPass, runConsistency, runStylePass } from "./passTools";
 import type { CodeContext, EditorSession } from "./useEditorSession";
 import type { ComposeTarget, Verify } from "./useComposer";
@@ -96,6 +97,9 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       session.showToolCard({ kind: "define", term, after: insertTargetAt(editor.state.doc, to).from });
       return true;
     }
+    case "cite":
+      void runCite(session, { from, to });
+      return true;
     case "title-lab":
     case "tldr":
       session.showToolCard({ kind: tool.handler });
@@ -122,6 +126,18 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       session.dispatchLayout({ type: "openRight", tab: "checks" });
       void session.visualPass.run();
       return true;
+    case "test-blocks": {
+      const { status, targets } = session.codeBlocks;
+      session.dispatchLayout({ type: "openRight", tab: "checks" });
+      if (status && !status.available) {
+        session.notify({ icon: "▶", tone: "var(--warn)", text: "Running code isn’t set up on this site", detail: status.reason ?? "it needs the sandbox runner" });
+      } else if (targets.length === 0) {
+        session.notify({ icon: "▶", tone: "var(--dim)", text: "No block is marked “Readers can run it”", detail: "mark one in the Block tab" });
+      } else {
+        void session.codeBlocks.testAll();
+      }
+      return true;
+    }
     case "transition": {
       const plan = transitionPlan(editor.state.doc, from, to);
       if (!plan) {

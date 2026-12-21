@@ -240,7 +240,7 @@ pub async fn note_in(
             .execute(&mut *tx)
             .await?;
         }
-        ChangeNote::TakenBack { entry, key } => {
+        ChangeNote::TakenBack { entry, key, target } => {
             let found: Option<Entry> = sqlx::query_as(concat!(
                 "select ",
                 columns!(),
@@ -254,7 +254,7 @@ pub async fn note_in(
                     "that change is no longer in the journal".to_owned(),
                 ));
             };
-            if take_back_in(tx, &found, None, key.as_deref())
+            if take_back_in(tx, &found, target.as_deref(), key.as_deref())
                 .await?
                 .is_none()
             {
@@ -264,6 +264,20 @@ pub async fn note_in(
             }
         }
     }
+    Ok(())
+}
+
+/// Commits `tx`, with the assistant's journal row written in it first when the request carried one. A repository whose
+/// write has no `ContentRepository::upsert_noted` of its own ends its transaction here, so the change and its row stand
+/// together or not at all.
+pub async fn commit_noted(
+    mut tx: sqlx::Transaction<'_, sqlx::Postgres>,
+    note: Option<&crate::app::ports::ChangeNote>,
+) -> Result<(), crate::error::AppError> {
+    if let Some(note) = note {
+        note_in(&mut tx, note).await?;
+    }
+    tx.commit().await?;
     Ok(())
 }
 

@@ -479,6 +479,47 @@
             "kind",
             "action"
           ]
+        },
+        {
+          "description": "A sandboxed WebAssembly module (format 1.3, plan §58 rung 9). The module file sits beside the contract and is pinned\nby hash; it may import only the host functions listed here, each a request to a host route.",
+          "type": "object",
+          "properties": {
+            "imports": {
+              "description": "The only functions the module may import.",
+              "type": "array",
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/WasmImport"
+              }
+            },
+            "kind": {
+              "type": "string",
+              "const": "wasm"
+            },
+            "limits": {
+              "description": "What the module may use up.",
+              "$ref": "#/$defs/WasmLimits",
+              "default": {
+                "fuel": null,
+                "host_calls": null,
+                "memory_pages": null
+              }
+            },
+            "module": {
+              "description": "The module's path inside the contract's folder.",
+              "type": "string"
+            },
+            "sha256": {
+              "description": "The SHA-256 of the module file, in lower-case hex. A module that no longer hashes to it is refused, so what the\nowner reviewed is what runs.",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "module",
+            "sha256"
+          ]
         }
       ]
     },
@@ -1252,6 +1293,75 @@
           "const": "write"
         }
       ]
+    },
+    "WasmImport": {
+      "description": "One host function a module may import: a request to a host route, made with the rights of the audience whose run called\nthe tool.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The function's name in module `host`.",
+          "type": "string"
+        },
+        "path": {
+          "description": "The path template; `{name}` segments and `query` fill from the arguments the module passes.",
+          "type": "string"
+        },
+        "query": {
+          "description": "Arguments sent as query values.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "verb": {
+          "description": "What the request does. A write is allowed only to a tool that proposes, and is stored as a proposal.",
+          "$ref": "#/$defs/Verb"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "verb",
+        "path"
+      ]
+    },
+    "WasmLimits": {
+      "description": "What a module may use up. Each is a ceiling the run is stopped at; the time limit is the tool's `timeout_ms`.",
+      "type": "object",
+      "properties": {
+        "fuel": {
+          "description": "Work, in the engine's fuel units (about one per simple instruction). [`DEFAULT_FUEL`] when left out.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "default": null,
+          "minimum": 0
+        },
+        "host_calls": {
+          "description": "Calls to its imports in one run. [`DEFAULT_HOST_CALLS`] when left out.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        },
+        "memory_pages": {
+          "description": "Memory, in 64 KiB pages, counting what the module starts with. [`DEFAULT_MEMORY_PAGES`] when left out.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

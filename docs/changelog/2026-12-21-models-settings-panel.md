@@ -1,0 +1,3 @@
+## Settings > AI: More models and the panel size (plan §69)
+- A "More models" panel under Model: the extra models as rows (name, provider, size, model name, masked key, Remove), an "Add a model" form (name, provider, size Fast/Balanced/Deep, optional model name with the provider's default shown as the hint, base URL for compatible servers, key) and a "Models on a panel" choice from 1 to 6. Each action saves on its own; at 1 nothing about the assistant changes.
+- Built from the existing Settings parts (`SettingField`, `Segmented`, the Packs list rows); there is no board for it, so it is the one place to check against a drawing if the owner wants the layout changed.

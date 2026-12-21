@@ -100,26 +100,34 @@ pub(super) fn made_note(
     } })
 }
 
-/// `request` with `note` in its body, for a route that takes a journal note (`api::journal_note`).
+/// `request` with `note` in its body under `journal`, for a route that takes a journal note (`api::journal_note`). The key is
+/// not `note` because records have a `note` of their own (an idea's, a change note's).
 pub(super) fn with_note(mut request: Request, note: Value) -> Request {
-    if let Some(fields) = request.body.as_mut().and_then(Value::as_object_mut) {
-        fields.insert("note".to_owned(), note);
+    match &mut request.body {
+        Some(Value::Object(fields)) => {
+            fields.insert("journal".to_owned(), note);
+        }
+        // A `DELETE` has no body of its own; the note is all it carries.
+        None => request.body = Some(serde_json::json!({ "journal": note })),
+        Some(_) => {}
     }
     request
 }
 
 /// Puts a journaled change back by sending the route the request that undoes it, with a note that makes the route take the
-/// change back and write its inverse row in the same transaction. `failure` finishes "… could not be put back (N)".
+/// change back and write its inverse row in the same transaction (about `target` when putting it back gave the thing a new
+/// address). `failure` finishes "… could not be put back (N)".
 pub(super) async fn take_back(
     dispatch: &dyn AdminDispatch,
     entry: &super::journal::Entry,
     key: Option<&str>,
+    target: Option<&str>,
     request: Request,
     failure: &str,
 ) -> Result<Reversal, ToolError> {
     let request = with_note(
         request,
-        serde_json::json!({ "undo": { "entry": entry.id, "key": key } }),
+        serde_json::json!({ "undo": { "entry": entry.id, "key": key, "target": target } }),
     );
     // The audit actor column is short: the run id alone fits, and the journal route's own audit row says it was an undo.
     let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();

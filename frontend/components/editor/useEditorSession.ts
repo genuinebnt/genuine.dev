@@ -25,6 +25,7 @@ import { useAiGate } from "../../lib/ai/useAiGate";
 import { useComposer } from "./useComposer";
 import { useVisual } from "./useVisual";
 import { useVisualPass } from "./useVisualPass";
+import { codeFindings, useCodeBlocks } from "./useCodeBlocks";
 import { useSavedElsewhere } from "./useSavedElsewhere";
 import { useSessionGuard } from "../admin/session/useSessionGuard";
 import { useSuggest } from "./useSuggest";
@@ -56,6 +57,7 @@ import { fetchTopics, type Topic } from "../../lib/topic";
 import type { SeriesRecord } from "../../lib/series";
 import { isNetworkError, markConnectionDown } from "../../lib/connection";
 import type { StyleKind } from "../../lib/editor/styleChecks";
+import { reportTyping } from "../../lib/agent/typing";
 import { editorExtensions } from "./extensions";
 import type { CodeHandler } from "../../lib/editor/tools";
 import { activeVoiceSample } from "../../lib/editor/voice";
@@ -214,6 +216,7 @@ export function useEditorSession(initial: EditDoc) {
     },
     onUpdate: ({ editor: changed, transaction }) => {
       if (!transaction.docChanged) return;
+      reportTyping();
       dispatchSave({ type: "edited" });
       scheduleRender(() => renderer.serialize(changed.state.doc));
     },
@@ -658,6 +661,8 @@ export function useEditorSession(initial: EditDoc) {
     // The document changes on every keystroke; the render settling is the debounce, as for the checks below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, rendered]);
+  const codeBlocks = useCodeBlocks({ editor, rendered, markdown, aiReady: aiModel !== null });
+  const codeResults = useMemo(() => codeFindings(codeBlocks.targets, codeBlocks.results), [codeBlocks.targets, codeBlocks.results]);
   // The document changes on every keystroke; checks follow the debounced render instead.
   const checks: Check[] = useMemo(
     () =>
@@ -684,10 +689,11 @@ export function useEditorSession(initial: EditDoc) {
             }),
             origin: window.location.origin,
             claimVerdicts,
+            codeResults,
             style: { counts: styleCounts, drift },
           })
         : [],
-    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts],
+    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts, codeResults],
   );
 
   // Ask the server about outbound links a moment after the render settles, only the ones not
@@ -737,6 +743,7 @@ export function useEditorSession(initial: EditDoc) {
     refreshDocs,
     claimVerdicts,
     setClaimVerdicts,
+    codeBlocks,
     series,
     topics,
     aiModel,

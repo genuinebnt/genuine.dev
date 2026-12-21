@@ -62,7 +62,7 @@ export function ToolsTab({ session }: { session: EditorSession }) {
   const row = ({ tool, enabled, why }: (typeof states)[number]) => {
     const look = GROUP_LOOK[tool.group];
     return (
-      <button key={tool.id} type="button" className={`ed-tool${enabled ? "" : " off"}`} disabled={!enabled || !aiModel} onClick={() => runTool(session, tool)}>
+      <button key={tool.id} type="button" className={`ed-tool${enabled ? "" : " off"}`} disabled={!enabled || (!aiModel && !tool.modelFree)} onClick={() => runTool(session, tool)}>
         <i style={{ "--c": look.tone } as CSSProperties}>{look.icon}</i>
         <span>
           <b>{tool.label}</b>

@@ -3,7 +3,7 @@
 
 use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use time::{Date, OffsetDateTime, format_description::well_known::Iso8601};
@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::{JournalNote, NoteOnly, Noted};
 use crate::app::document_use_cases::{SaveDocument, SaveDocumentInput};
 use crate::app::ports::ContentRepository;
 use crate::domain::{Cadence, IdeaDraft, Slug, cadence};
@@ -78,6 +79,9 @@ pub struct IdeaIn {
     target_date: Option<String>,
     #[serde(default)]
     note: String,
+    /// The new idea's id, for a caller that must name it before the answer (the assistant's journal row). Create only.
+    #[serde(default)]
+    id: Option<Uuid>,
 }
 
 impl TryFrom<IdeaIn> for IdeaDraft {
@@ -105,10 +109,18 @@ impl TryFrom<IdeaIn> for IdeaDraft {
 pub async fn create(
     _user: AuthUser,
     State(pool): State<PgPool>,
-    Json(input): Json<IdeaIn>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: input,
+        journal,
+    }): Json<Noted<IdeaIn>>,
 ) -> Result<(StatusCode, Json<IdeaOut>), ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
+    let id = input.id;
     let idea = IdeaDraft::try_from(input)?;
-    let stored = PgIdeaRepository::new(pool).create(&idea).await?;
+    let stored = PgIdeaRepository::new(pool)
+        .create(&idea, id, note.as_ref())
+        .await?;
     Ok((StatusCode::CREATED, Json(stored.into())))
 }
 
@@ -116,22 +128,34 @@ pub async fn update(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Path(id): Path<Uuid>,
-    Json(input): Json<IdeaIn>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: input,
+        journal,
+    }): Json<Noted<IdeaIn>>,
 ) -> Result<Json<IdeaOut>, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     let idea = IdeaDraft::try_from(input)?;
     let stored = PgIdeaRepository::new(pool)
-        .update(id, &idea)
+        .update(id, &idea, note.as_ref())
         .await?
         .ok_or(ApiError::NotFound)?;
     Ok(Json(stored.into()))
 }
 
+/// `DELETE` carries its journal note in the body, which a plain delete leaves empty.
 pub async fn delete(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Path(id): Path<Uuid>,
+    headers: HeaderMap,
+    body: Option<Json<NoteOnly>>,
 ) -> Result<StatusCode, ApiError> {
-    if !PgIdeaRepository::new(pool).delete(id).await? {
+    let (note, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
+    if !PgIdeaRepository::new(pool)
+        .delete(id, note.as_ref())
+        .await?
+    {
         return Err(ApiError::NotFound);
     }
     Ok(StatusCode::NO_CONTENT)
