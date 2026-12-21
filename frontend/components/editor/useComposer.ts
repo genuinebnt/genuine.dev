@@ -7,6 +7,7 @@ import { adminAiCompose, type AiComposeOut } from "../../lib/admin/client";
 import { describeAttempt, verdictOf, type Verdict } from "../../lib/editor/compose";
 import type { EditorFields } from "../../lib/editor/formState";
 import type { Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
+import { applyAnswer, blockSpan } from "./applyAnswer";
 
 /** Where an answer goes. A range with `from === to` inserts; a wider one replaces what it covers. */
 export type ComposeTarget = { mode: "insert" | "replace"; from: number; to: number };
@@ -135,39 +136,12 @@ export function useComposer(deps: {
       return;
     }
     const { target } = state.asked;
-    const markdownAnswer = state.result.markdown;
-    const content = renderer.parse(markdownAnswer).content ?? [];
-    const doc = editor.state.doc;
-    const range = { from: target.from, to: target.to };
-    if (target.mode === "replace" && where === "below") {
-      // Keep the selected text and put the answer after its block instead.
-      const end = blockSpan(doc, target)[1];
-      range.from = end;
-      range.to = end;
-    } else if (target.mode === "replace") {
-      const inOneBlock = doc.resolve(target.from).depth >= 1 && doc.resolve(target.from).sameParent(doc.resolve(target.to));
-      const onlyAParagraph = content.length === 1 && content[0].type === "paragraph";
-      if (inOneBlock && onlyAParagraph) {
-        editor.chain().focus().insertContentAt(range, content[0].content ?? []).run();
-        setState({ phase: "idle" });
-        return;
-      }
-      [range.from, range.to] = blockSpan(doc, target);
-    }
-    editor.chain().focus().insertContentAt(range, content).run();
+    applyAnswer(editor, renderer, target, state.result.markdown, where);
     setState({ phase: "idle" });
     notify({ icon: "✦", tone: "var(--vio)", text: target.mode === "replace" && where === "here" ? "Selection replaced" : "Block inserted", detail: "⌘Z undoes it" });
   }, [editor, renderer, state, notify]);
 
   return { state, run, retry, accept, discard };
-}
-
-/** The top-level blocks a replacement covers, when the answer is more than inline text. */
-function blockSpan(doc: Node, target: ComposeTarget): [number, number] {
-  const $from = doc.resolve(target.from);
-  const $to = doc.resolve(target.to);
-  if ($from.depth < 1 || $to.depth < 1) return [target.from, target.to];
-  return [$from.before(1), $to.after(1)];
 }
 
 /** What must still be true for the target to mean the same thing: the text up to it, and what it covers. */
