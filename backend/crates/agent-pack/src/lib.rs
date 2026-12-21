@@ -8,6 +8,7 @@
 #![deny(missing_docs)]
 
 pub mod brief;
+pub mod screens;
 pub mod spec_check;
 pub mod vet;
 

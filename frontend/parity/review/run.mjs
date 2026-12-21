@@ -4,10 +4,11 @@
  * with an annotated crop for every finding.
  *
  *   node parity/review/run.mjs [--target app|boards] [--only Main,Post] [--sizes 1440,768,390] [--themes dark,light]
- *                              [--base URL] [--out DIR] [--no-source] [--report-only]
+ *                              [--base URL] [--api URL] [--out DIR] [--no-source] [--report-only] [--upload]
  *
  * `--target app` visits the routes in parity/screens.mjs (sign-in screens need PARITY_PASSPHRASE).
  * `--target boards` opens the board files in docs/redesign directly, which needs no server.
+ * `--upload` sends the report to Library → Screens (needs PARITY_PASSPHRASE and `--target app`), which keeps findings across runs.
  * Exit status is 1 when any finding is an error, unless `--report-only`.
  * Open work, tracked in the plan's checklist: the empty, loaded and error states a board draws, the vision step.
  */
@@ -104,6 +105,7 @@ const token = target === "app" ? await login() : null;
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const findings = [];
 const skipped = [];
+const cells = [];
 let pages = 0;
 
 for (const entry of targets()) {
@@ -131,6 +133,7 @@ for (const entry of targets()) {
         runtime.push({ detector: "failed-request", severity: "error", message: `Could not load ${entry.url}: ${String(error.message).split("\n")[0]}`, cause: "load" });
       }
       pages += 1;
+      cells.push(`${entry.name} · ${theme} · ${width}`);
       const raw = [
         ...runtime,
         ...(await page.evaluate(detectInPage, { tapTargetPx: TAP_TARGET_PX, touchMaxWidth: TOUCH_MAX_WIDTH }).catch(() => [])),
@@ -163,9 +166,20 @@ if (!args.includes("--no-source")) {
   for (const item of sourceFindings(resolve(here, "../../styles"))) findings.push(makeFinding({ ...item, screen: "styles" }));
 }
 
-const report = buildReport(findings, { target, base: target === "app" ? base : null, widths, themes, pages, skipped, at: new Date().toISOString() });
+const report = buildReport(findings, { target, base: target === "app" ? base : null, widths, themes, pages, skipped, cells, at: new Date().toISOString() });
 writeFileSync(join(outDir, "findings.json"), JSON.stringify(report, null, 2));
 console.log(`\n${pages} page(s), ${report.summary.error} error, ${report.summary.warn} warn, ${report.summary.info} info; ${report.groups.length} cause(s) → ${join(outDir, "findings.json")}`);
 for (const group of report.groups.slice(0, 15)) console.log(`${group.severity.padEnd(5)} ×${String(group.count).padEnd(3)} ${group.detector}: ${group.message}`);
 for (const note of skipped) console.log(`skipped ${note}`);
+if (args.includes("--upload")) {
+  if (!token) {
+    console.error("--upload needs --target app and PARITY_PASSPHRASE");
+    process.exit(2);
+  }
+  // The page keeps the groups and the cells that were looked at; the full findings stay in findings.json.
+  const body = { run: report.run, groups: report.groups };
+  const response = await fetch(`${api}/api/admin/screens/report`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+  console.log(response.ok ? `uploaded: ${JSON.stringify(await response.json())}` : `upload failed: ${response.status} ${await response.text()}`);
+  if (!response.ok) process.exit(2);
+}
 process.exit(report.summary.error > 0 && !args.includes("--report-only") ? 1 : 0);
