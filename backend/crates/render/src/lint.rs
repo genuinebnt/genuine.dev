@@ -9,7 +9,8 @@
 //!   malformed entry), which the assistant repairs and the renderer re-checks;
 //! - [`Remedy::Yours`]: a choice only the author can make (a stray closer, nesting that is too deep).
 //!
-//! A mend only ever changes the opening line's name or adds a closing `:::`; it never touches the text between.
+//! A mend only ever changes the opening line (its name, or an argument filled in with the directive's documented default,
+//! see [`catalogue::ARGUMENT_RULES`]) or adds a closing `:::`; it never touches the text between.
 
 use serde::Serialize;
 
@@ -99,8 +100,63 @@ pub fn issues_from(markdown: &str, diagnostics: &[Diagnostic]) -> Vec<DirectiveI
             });
         }
     }
+    for (block, _) in &blocks {
+        issues.extend(
+            catalogue::broken_arguments(block).map(|rule| argument_issue(markdown, block, rule)),
+        );
+    }
     issues.sort_by_key(|issue| issue.line);
     issues
+}
+
+/// A missing argument: filled in by rule when the renderer has a default for it, otherwise reported and left for the author.
+/// Never an error, because the page already renders (with the default); the fix only makes the choice visible in the text.
+fn argument_issue(markdown: &str, block: &Block, rule: &catalogue::ArgumentRule) -> DirectiveIssue {
+    let line = block.line;
+    let title = format!("`:::{}` {}", block.name, rule.problem);
+    let edit = rule
+        .filled(&block.arg)
+        .and_then(|arguments| opening_line_with(markdown, line, &arguments))
+        .map(|text| Edit::ReplaceLine(line, text));
+    let (detail, remedy) = match (rule.default, &edit) {
+        (Some(default), Some(_)) => (
+            format!(
+                "line {line} · will use “{}”, the default",
+                default.trim_matches('"')
+            ),
+            Remedy::Mend,
+        ),
+        _ => (
+            format!("line {line} · needs a {}; left for you", rule.argument),
+            Remedy::Yours,
+        ),
+    };
+    DirectiveIssue {
+        line,
+        severity: Severity::Note,
+        title,
+        detail,
+        remedy,
+        edit,
+    }
+}
+
+/// The opening line of the block at `line` with its arguments replaced, keeping its indent, the name as it was written
+/// (an alias stays an alias) and any carriage return.
+fn opening_line_with(markdown: &str, line: usize, arguments: &str) -> Option<String> {
+    let original = markdown.split('\n').nth(line - 1)?;
+    let carriage_return = if original.ends_with('\r') { "\r" } else { "" };
+    let trimmed = original.trim_start();
+    let indent = &original[..original.len() - trimmed.len()];
+    let after_colons = trimmed.strip_prefix(":::")?;
+    let name_end = after_colons
+        .find(char::is_whitespace)
+        .unwrap_or(after_colons.len());
+    let name = &after_colons[..name_end];
+    let separator = if arguments.is_empty() { "" } else { " " };
+    Some(format!(
+        "{indent}:::{name}{separator}{arguments}{carriage_return}"
+    ))
 }
 
 /// Applies every mend (or only the one at `only_line`), re-reading the text after each so a fix never rests on a stale line number.
@@ -340,7 +396,14 @@ mod tests {
             mended.markdown,
             ":::tabs\n:::tab One\nText\n:::\n:::\n\n# Heading\n"
         );
-        assert!(mended.left.is_empty());
+        // Both blocks are closed; what stays is the one-tab note, which no rule can repair.
+        assert!(mended.left.iter().all(|issue| issue.edit.is_none()));
+        assert!(
+            mended
+                .left
+                .iter()
+                .all(|issue| issue.title.contains("has one tab"))
+        );
     }
 
     #[test]
@@ -404,5 +467,50 @@ mod tests {
     #[test]
     fn a_wikilink_to_a_missing_page_is_not_a_directive_issue() {
         assert!(lint_directives(":::callout info \"x\"\nSee [[nowhere-yet]].\n:::\n").is_empty());
+    }
+
+    #[test]
+    fn a_callout_with_no_tone_gets_the_renderers_default_by_rule() {
+        let text = ":::callout \"Heads up\"\nBody.\n:::\n";
+        let found = lint_directives(text);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].remedy, Remedy::Mend);
+        assert_eq!(found[0].severity, Severity::Note);
+        assert_eq!(found[0].title, "`:::callout` has no tone");
+        assert_eq!(found[0].detail, "line 1 · will use “warn”, the default");
+        let mended = mend_directives(text, None);
+        assert_eq!(
+            mended.markdown,
+            ":::callout warn \"Heads up\"\nBody.\n:::\n"
+        );
+        assert!(mended.left.is_empty());
+    }
+
+    #[test]
+    fn an_aside_with_nothing_on_its_line_is_filled_in_two_steps_and_then_clean() {
+        let mended = mend_directives(":::aside\nA note.\n:::\n", None);
+        assert_eq!(mended.mended, 2);
+        assert_eq!(
+            mended.markdown,
+            ":::aside 🦀 \"Ferris' hot tip\"\nA note.\n:::\n"
+        );
+        assert!(mended.left.is_empty());
+    }
+
+    #[test]
+    fn a_missing_argument_with_no_default_is_left_for_the_author_and_changes_nothing() {
+        let text = ":::tabs\n:::tab One\nText\n:::\n:::\n";
+        let found = lint_directives(text);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].remedy, Remedy::Yours);
+        assert_eq!(found[0].detail, "line 1 · needs a second tab; left for you");
+        assert_eq!(mend_directives(text, None).markdown, text);
+    }
+
+    #[test]
+    fn filling_an_argument_keeps_indent_alias_and_line_endings() {
+        let text = "  :::details\r\nBody.\r\n  :::\r\n";
+        let mended = mend_directives(text, None);
+        assert!(mended.markdown.starts_with("  :::details \"Details\"\r\n"));
     }
 }

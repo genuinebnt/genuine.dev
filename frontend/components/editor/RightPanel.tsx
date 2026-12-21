@@ -65,6 +65,7 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
   const voiceSample = activeVoiceSample();
   const blocking = toFix(checks);
   const mendable = checks.filter((check) => check.action?.run.kind === "mendDirective").length;
+  const leftForYou = checks.filter((check) => check.area === "directives" && check.action?.run.kind !== "mendDirective").length;
   const notes = checks.length - blocking;
   // Each problem takes a share off a full bar; a clean document is the whole bar, in green.
   const ready = Math.max(8, 100 - blocking * 14 - notes * 4);
@@ -93,7 +94,7 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
           <button type="button" className="go" onClick={() => mendDirectives(session)}>
             Fix {mendable} directive{mendable === 1 ? "" : "s"}
           </button>
-          <span className="ag-cnt">by rule first; what is left goes to the assistant or to you</span>
+          <span className="ag-cnt">{mendable} by rule{leftForYou > 0 ? `, ${leftForYou} left for you` : ""}</span>
         </div>
       )}
       {checks.map((check) => (

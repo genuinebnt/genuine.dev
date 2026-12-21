@@ -14,8 +14,14 @@ describe("planDirectiveFix", () => {
     expect(planDirectiveFix(":::callout\n:::", linter([], { markdown: "", mended: 0, left: [] }))).toEqual({ kind: "clean" });
   });
 
-  it("ignores notes, which are advice and not problems", () => {
-    expect(planDirectiveFix("x", linter([issue({ severity: "note" })], { markdown: "x", mended: 0, left: [] })).kind).toBe("clean");
+  it("ignores notes the rules cannot fix, which are advice and not problems", () => {
+    expect(planDirectiveFix("x", linter([issue({ severity: "note", remedy: "yours" })], { markdown: "x", mended: 0, left: [] })).kind).toBe("clean");
+  });
+
+  it("treats a missing argument the rules can fill in as a problem even though it is a note", () => {
+    const missing = issue({ severity: "note", title: "`:::callout` has no tone" });
+    const plan = planDirectiveFix(":::callout\n:::", linter([missing], { markdown: ":::callout warn\n:::", mended: 1, left: [] }));
+    expect(plan).toEqual({ kind: "mend", markdown: ":::callout warn\n:::", mended: 1 });
   });
 
   it("mends by rule when that settles every problem", () => {
