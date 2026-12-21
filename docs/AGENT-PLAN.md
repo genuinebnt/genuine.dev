@@ -2397,7 +2397,7 @@ Asked on 2026-12-18. Findings, sources and verdicts are in [AGENT-REFERENCES.md]
 - [x] Clippy denies `unwrap`, `expect`, `panic`, `todo`, `dbg!` in non-test agent code, with `clippy.toml` allowing them in tests (2026-12-18)
 - [ ] P1 Queue a message that arrives mid-step and deliver it only at a step boundary; test: no user turn between a tool call and its result (R2)
 - [ ] P1 Refuse tool-call arguments with duplicate keys in the provider adapter; one parsed value is hashed, authorised, logged and run (R4)
-- [ ] P1 Log-consistency check on resume: refuse a log with a result for a call that was never made (R3)
+- [x] P1 Log-consistency check on resume: refuse a log with a result for a call that was never made (R3)
 - [ ] P1 Test that no event or hook result can change role, policy or limits (R6)
 - [ ] P1 Hook results combine by "most restrictive wins" in a fixed order; property test over every ordering; a once-per-batch hook point; every hook mutation is written to the log (D1, R15)
   - *2026-12-18 partial, not ticked:* a block beats allow and a withhold beats a revision, with reasons sorted so the message cannot depend on registration order; an exhaustive test over all 120 orderings of five hooks (not a random property test) checks the verdicts agree. No once-per-batch point, and hook decisions are shown to the model as data but have no log record of their own.

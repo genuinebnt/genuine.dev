@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — A log with a result for a call never made is refused on resume (§59 R3)
+- Test: resuming a run whose log holds a tool result for a call the run never made ends in `DriverError::Replay` at that record instead of carrying on; the reducer already rejected it, nothing covered the driver's side. AGENT-PLAN §59 R3 ticked.
+
 ## 2026-12-21 — Accessibility and motion audit in the renderer (AGENT-PLAN §34 W21, lane H)
 - New `render::access` (`audit`, `new_issues`): flags an image with no alt text, a figure (`:::diagram`, `:::svg`, `:::diagram-sequence`) with no caption or `<title>`, motion with no `prefers-reduced-motion` path, a loop that never ends or an animation over 5 s with no pause control (a stepper has its own), an animation that repeats faster than three a second (an error), a colour literal, and a `<text>` fill in a theme token that reads under 4.5:1 on the page in some theme (warning in the default family, a note elsewhere). The theme table is copied from `_tokens.scss` and a test reads the stylesheet and fails on drift.
 - It runs with every render (`RenderOut.access`) and through a new WASM export `access_issues`, so the Checks tab (media group, "go to" opens the line in the Markdown view), the composer card and Make it visual are held to one rule set. The TypeScript `lib/editor/audit.ts` and its tests are deleted; the Rust tests replace them. Heading order and vague link text stay with the Checks, which read the document.
