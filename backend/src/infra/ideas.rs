@@ -5,8 +5,10 @@ use sqlx::PgPool;
 use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
+use crate::app::ports::ChangeNote;
 use crate::domain::IdeaDraft;
 use crate::error::AppError;
+use crate::infra::agent::journal;
 
 #[derive(sqlx::FromRow)]
 pub struct StoredIdea {
@@ -46,23 +48,39 @@ impl PgIdeaRepository {
         .await?)
     }
 
-    pub async fn create(&self, idea: &IdeaDraft) -> Result<StoredIdea, AppError> {
-        Ok(sqlx::query_as(
+    /// `id` lets a caller that must name the idea before the answer (the assistant's journal row) choose it.
+    /// `note` is the assistant's journal row, written in the same transaction.
+    pub async fn create(
+        &self,
+        idea: &IdeaDraft,
+        id: Option<Uuid>,
+        note: Option<&ChangeNote>,
+    ) -> Result<StoredIdea, AppError> {
+        let mut tx = self.pool.begin().await?;
+        let stored = sqlx::query_as(
             "insert into content_ideas (id, title, topic, target_date, note) \
              values ($1, $2, $3, $4, $5) returning id, title, topic, target_date, note",
         )
-        .bind(Uuid::now_v7())
+        .bind(id.unwrap_or_else(Uuid::now_v7))
         .bind(&idea.title)
         .bind(&idea.topic)
         .bind(idea.target_date)
         .bind(&idea.note)
-        .fetch_one(&self.pool)
-        .await?)
+        .fetch_one(&mut *tx)
+        .await?;
+        journal::commit_noted(tx, note).await?;
+        Ok(stored)
     }
 
-    /// Whether an open idea with `id` existed.
-    pub async fn update(&self, id: Uuid, idea: &IdeaDraft) -> Result<Option<StoredIdea>, AppError> {
-        Ok(sqlx::query_as(
+    /// `None` when no open idea has `id`, in which case nothing is written, the journal row included.
+    pub async fn update(
+        &self,
+        id: Uuid,
+        idea: &IdeaDraft,
+        note: Option<&ChangeNote>,
+    ) -> Result<Option<StoredIdea>, AppError> {
+        let mut tx = self.pool.begin().await?;
+        let stored: Option<StoredIdea> = sqlx::query_as(
             "update content_ideas set title = $2, topic = $3, target_date = $4, note = $5 \
              where id = $1 and promoted_slug is null \
              returning id, title, topic, target_date, note",
@@ -72,18 +90,28 @@ impl PgIdeaRepository {
         .bind(&idea.topic)
         .bind(idea.target_date)
         .bind(&idea.note)
-        .fetch_optional(&self.pool)
-        .await?)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if stored.is_some() {
+            journal::commit_noted(tx, note).await?;
+        }
+        Ok(stored)
     }
 
-    /// Whether an open idea with `id` existed.
-    pub async fn delete(&self, id: Uuid) -> Result<bool, AppError> {
-        let result =
+    /// Whether an open idea with `id` existed; when none did, nothing is written, the journal row included.
+    pub async fn delete(&self, id: Uuid, note: Option<&ChangeNote>) -> Result<bool, AppError> {
+        let mut tx = self.pool.begin().await?;
+        let removed =
             sqlx::query("delete from content_ideas where id = $1 and promoted_slug is null")
                 .bind(id)
-                .execute(&self.pool)
-                .await?;
-        Ok(result.rows_affected() > 0)
+                .execute(&mut *tx)
+                .await?
+                .rows_affected()
+                > 0;
+        if removed {
+            journal::commit_noted(tx, note).await?;
+        }
+        Ok(removed)
     }
 
     /// Records the draft an idea became; it leaves the lane but the row stays.

@@ -130,6 +130,7 @@ async fn putting_a_change_back_claims_its_row_with_the_words_and_never_twice() {
     let back = || ChangeNote::TakenBack {
         entry: id,
         key: Some("press-1".to_owned()),
+        target: None,
     };
     save(&pool, "The log protects commits.", Some(back()))
         .await
@@ -294,4 +295,147 @@ async fn a_due_date_and_a_social_card_are_saved_with_their_rows() {
             .expect("metadata");
     assert_eq!(metadata["due"], "2027-01-02");
     assert_eq!(metadata["social"]["title"], "How the WAL works");
+}
+
+fn made_for(run: Uuid, tool: &str, target_kind: &str, target_id: &str) -> (Uuid, ChangeNote) {
+    let id = Uuid::now_v7();
+    (
+        id,
+        ChangeNote::Made(MadeChange {
+            id,
+            run,
+            tool: tool.to_owned(),
+            target_kind: target_kind.to_owned(),
+            target_id: target_id.to_owned(),
+            before: json!({}),
+            after: json!({}),
+        }),
+    )
+}
+
+/// A run that does not exist breaks the journal's foreign key, so a note for it cannot be written.
+async fn make_journal_unwritable(pool: &PgPool) {
+    sqlx::query("alter table action_journal add constraint run_must_exist foreign key (run_id) references agent_runs (id) not valid")
+        .execute(pool)
+        .await
+        .expect("constraint");
+}
+
+#[tokio::test]
+async fn an_idea_its_edit_and_its_removal_are_saved_with_their_rows_and_taken_back_once() {
+    use genuine_dev::domain::IdeaDraft;
+    use genuine_dev::infra::ideas::PgIdeaRepository;
+    let pool = fresh_database().await;
+    let ideas = PgIdeaRepository::new(pool.clone());
+    let run = Uuid::now_v7();
+    let draft = |title: &str| IdeaDraft::new(title, None, None, "").expect("idea");
+    let id = Uuid::now_v7();
+    let (created, note) = made_for(run, "ideas.add", "idea", &id.to_string());
+
+    ideas
+        .create(&draft("Queues"), Some(id), Some(&note))
+        .await
+        .expect("created with its row");
+    let (_, note) = made_for(run, "ideas.update", "idea", &id.to_string());
+    ideas
+        .update(id, &draft("Lock-free queues"), Some(&note))
+        .await
+        .expect("updated")
+        .expect("the idea");
+    let (_, note) = made_for(run, "ideas.delete", "idea", &id.to_string());
+    assert!(ideas.delete(id, Some(&note)).await.expect("deleted"));
+
+    let rows = journal::for_run(&pool, run).await.expect("journal");
+    assert_eq!(rows.len(), 3, "each change has its row");
+    assert_eq!(rows[0].id, created);
+
+    // Taking the creation back claims its row, and a second press changes nothing.
+    let back = || ChangeNote::TakenBack {
+        entry: created,
+        key: None,
+        target: None,
+    };
+    ideas
+        .create(&draft("Queues, restored"), Some(id), Some(&back()))
+        .await
+        .expect("put back under the same id");
+    let again = ideas
+        .create(&draft("Twice"), Some(Uuid::now_v7()), Some(&back()))
+        .await;
+    assert!(
+        matches!(again, Err(AppError::Validation(_))),
+        "a second press is refused"
+    );
+    let titles: Vec<String> = ideas
+        .list_open()
+        .await
+        .expect("lane")
+        .into_iter()
+        .map(|idea| idea.title)
+        .collect();
+    assert_eq!(
+        titles,
+        ["Queues, restored"],
+        "the second press wrote nothing"
+    );
+}
+
+#[tokio::test]
+async fn an_idea_whose_row_cannot_be_written_is_not_saved_and_a_missing_one_leaves_no_row() {
+    use genuine_dev::domain::IdeaDraft;
+    use genuine_dev::infra::ideas::PgIdeaRepository;
+    let pool = fresh_database().await;
+    let ideas = PgIdeaRepository::new(pool.clone());
+    let draft = IdeaDraft::new("Queues", None, None, "").expect("idea");
+    let run = Uuid::now_v7();
+    let (_, note) = made_for(run, "ideas.add", "idea", "x");
+    make_journal_unwritable(&pool).await;
+
+    assert!(ideas.create(&draft, None, Some(&note)).await.is_err());
+    assert!(ideas.list_open().await.expect("lane").is_empty());
+    let nothing = ideas
+        .update(Uuid::now_v7(), &draft, Some(&note))
+        .await
+        .expect("no error for a missing idea");
+    assert!(
+        nothing.is_none(),
+        "an idea that is not there is not changed"
+    );
+}
+
+#[tokio::test]
+async fn a_term_and_a_redirect_are_saved_with_their_rows_or_not_at_all() {
+    use genuine_dev::domain::{GlossaryEntry, RedirectKind, RedirectRule};
+    use genuine_dev::infra::glossary::PgGlossary;
+    use genuine_dev::infra::redirects::PgRedirectRepository;
+    let pool = fresh_database().await;
+    let run = Uuid::now_v7();
+    let glossary = PgGlossary::new(pool.clone());
+    let redirects = PgRedirectRepository::new(pool.clone());
+    let term = GlossaryEntry::parse("WAL", "Write-ahead log").expect("term");
+    let rule = RedirectRule::new("/old", "/new", RedirectKind::Manual).expect("rule");
+    let (_, term_note) = made_for(run, "glossary.add", "term", "x");
+    let (_, rule_note) = made_for(run, "redirects.set", "redirect", "/old");
+
+    glossary
+        .add(&term, None, Some(&term_note))
+        .await
+        .expect("term with its row");
+    redirects
+        .save(&rule, Some(&rule_note))
+        .await
+        .expect("rule with its row");
+    assert_eq!(
+        journal::for_run(&pool, run).await.expect("journal").len(),
+        2
+    );
+
+    make_journal_unwritable(&pool).await;
+    let (_, unwritable) = made_for(Uuid::now_v7(), "redirects.delete", "redirect", "/old");
+    assert!(redirects.delete("/old", Some(&unwritable)).await.is_err());
+    assert_eq!(
+        redirects.list().await.expect("rules").len(),
+        1,
+        "the rule stays when its row cannot be written"
+    );
 }

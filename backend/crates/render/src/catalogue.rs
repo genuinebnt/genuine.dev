@@ -9,11 +9,13 @@
 //! yet dispatch from it.
 
 mod conversions;
+mod manifest;
 
 pub use conversions::{
     ArgumentChoices, CHOICES, Conversion, Route, SHAPES, ShapeSpec, choice_problems, conversions,
     page_only_directives, shape_named,
 };
+pub use manifest::{block_markdown, block_schema, describe, manifest};
 
 /// Where a directive makes sense.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,6 +41,72 @@ pub struct DirectiveSpec {
     pub children: &'static [&'static str],
     /// A valid snippet: documentation, few-shot for the model and test input in one.
     pub example: &'static str,
+    /// The renderer version it first appeared in, so an old document is never read as a newer form.
+    pub since: u32,
+    /// What a reader without the visual gets: the plain Markdown the block becomes (feeds, print, cross-posts).
+    pub fallback: Fallback,
+    /// The typed arguments on the opening line, in order. The `propose_block` schema is generated from these.
+    pub args: &'static [ArgSpec],
+    /// The text alternative or keyboard behaviour the block requires; empty when it needs nothing beyond its own text.
+    pub a11y: &'static str,
+    /// True when the block moves, so the motion audit looks at it.
+    pub animates: bool,
+}
+
+/// How a directive reads once the visual is gone (docs/AGENT-PLAN.md §34 W19). `fallback::plain_markdown` does the work.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Fallback {
+    /// A labelled blockquote: the title in bold, then the body.
+    Callout,
+    /// A blockquote that starts with the speaker's name.
+    Aside,
+    /// A blockquote followed by its attribution.
+    Quote,
+    /// The summary in bold, then the body, always open.
+    Details,
+    /// A bold line (a section label).
+    Label,
+    /// One italic line from the caption, title or description.
+    Figure,
+    /// A numbered list of the steps' captions.
+    Steps,
+    /// The body as a code fence in this language.
+    Fence(&'static str),
+    /// One bullet per entry.
+    List,
+    /// The body is already a Markdown table.
+    Table,
+    /// A heading or bold name per child, then its text.
+    Headings,
+    /// The body, without the block around it.
+    Body,
+    /// Nothing: a page decoration with no meaning of its own.
+    Drop,
+}
+
+/// What kind of value an argument takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ArgKind {
+    /// One bare word.
+    Word,
+    /// A whole number.
+    Number,
+    /// A `"quoted string"` that may hold spaces.
+    Quoted,
+    /// One of these words.
+    Choice(&'static [&'static str]),
+    /// This word, present or absent.
+    Flag(&'static str),
+}
+
+/// One argument on a directive's opening line.
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+pub struct ArgSpec {
+    pub name: &'static str,
+    pub kind: ArgKind,
+    pub required: bool,
 }
 
 /// Every directive the renderer accepts at the top level, plus the children they own.
@@ -51,6 +119,22 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "A warning, tip or aside the reader must not miss. Not for ordinary emphasis.",
         syntax: "`:::callout [tone] \"Title\"`, tone is one of note, info, tip, warn, danger, success (default warn). Body is Markdown.",
         children: &[],
+        since: 1,
+        fallback: Fallback::Callout,
+        args: &[
+            ArgSpec {
+                name: "tone",
+                kind: ArgKind::Choice(&["note", "info", "tip", "warn", "danger", "success"]),
+                required: false,
+            },
+            ArgSpec {
+                name: "title",
+                kind: ArgKind::Quoted,
+                required: false,
+            },
+        ],
+        a11y: "The title says what the box is for.",
+        animates: false,
         example: ":::callout warn \"Heads up\"\nSomething worth flagging.\n:::",
     },
     DirectiveSpec {
@@ -61,6 +145,22 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "A personal aside or joke that would break the flow of the paragraph.",
         syntax: "`:::aside <emoji> \"Name\"`. Body is Markdown.",
         children: &[],
+        since: 1,
+        fallback: Fallback::Aside,
+        args: &[
+            ArgSpec {
+                name: "emoji",
+                kind: ArgKind::Word,
+                required: true,
+            },
+            ArgSpec {
+                name: "name",
+                kind: ArgKind::Quoted,
+                required: true,
+            },
+        ],
+        a11y: "",
+        animates: false,
         example: ":::aside 🦀 \"Ferris\"\nA personal note, in a character's voice.\n:::",
     },
     DirectiveSpec {
@@ -71,6 +171,15 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "A real quotation worth setting apart, with its source.",
         syntax: "`:::quote \"Author — Source, year\"`. Body is the quoted text (Markdown).",
         children: &[],
+        since: 1,
+        fallback: Fallback::Quote,
+        args: &[ArgSpec {
+            name: "attribution",
+            kind: ArgKind::Quoted,
+            required: false,
+        }],
+        a11y: "",
+        animates: false,
         example: ":::quote \"Ada Lovelace — Notes, 1843\"\nThe Analytical Engine weaves algebraic patterns.\n:::",
     },
     DirectiveSpec {
@@ -81,6 +190,15 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "A solution, spoiler or long aside the reader can skip.",
         syntax: "`:::details \"Summary line\"`. Body is Markdown.",
         children: &[],
+        since: 1,
+        fallback: Fallback::Details,
+        args: &[ArgSpec {
+            name: "summary",
+            kind: ArgKind::Quoted,
+            required: true,
+        }],
+        a11y: "The summary line is the control's name.",
+        animates: false,
         example: ":::details \"Show the solution\"\nThe hidden content goes here.\n:::",
     },
     DirectiveSpec {
@@ -91,6 +209,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "Naming a run of blocks without making it a heading.",
         syntax: "`:::section label text` (no quotes), then a closing `:::` on the next line. No body.",
         children: &[],
+        since: 1,
+        fallback: Fallback::Label,
+        args: &[],
+        a11y: "",
+        animates: false,
         example: ":::section system architecture\n:::",
     },
     DirectiveSpec {
@@ -101,6 +224,15 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "A small static figure: boxes and arrows, a data layout. For anything graph-shaped prefer mermaid.",
         syntax: "`:::diagram` or `:::diagram \"Caption\"` (a caption numbers it as a figure and lets the text link to it with \"Figure 3\"), body is one `<svg viewBox=\"0 0 W H\" xmlns=\"http://www.w3.org/2000/svg\">`. Use theme variables (`var(--acc)`, `var(--acc-bg)`, `var(--fnc)`, `var(--fnc-bg)`, `var(--dim)`, `var(--mono)`), never raw hex colours. No blank lines inside the SVG.",
         children: &[],
+        since: 1,
+        fallback: Fallback::Figure,
+        args: &[ArgSpec {
+            name: "caption",
+            kind: ArgKind::Quoted,
+            required: false,
+        }],
+        a11y: "A figure needs a quoted caption or an SVG <title> that says what it shows; a <desc> carries the longer text.",
+        animates: false,
         example: ":::diagram\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <text x=\"80\" y=\"65\" text-anchor=\"middle\" fill=\"var(--acc)\" font-family=\"var(--mono)\" font-size=\"12\">source</text>\n  <line x1=\"140\" y1=\"60\" x2=\"178\" y2=\"60\" stroke=\"var(--dim)\" stroke-width=\"1.5\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n  <text x=\"240\" y=\"65\" text-anchor=\"middle\" fill=\"var(--fnc)\" font-family=\"var(--mono)\" font-size=\"12\">output</text>\n</svg>\n:::",
     },
     DirectiveSpec {
@@ -111,6 +243,15 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "A process that is clearer one stage at a time: an algorithm, a request path, a state change.",
         syntax: "`:::diagram-sequence [wide]` containing one or more `:::step \"Caption\"` children, each with its own `<svg>` (same rules as diagram). Repeat the unchanged parts of the figure in every step.",
         children: &["step"],
+        since: 1,
+        fallback: Fallback::Steps,
+        args: &[ArgSpec {
+            name: "wide",
+            kind: ArgKind::Flag("wide"),
+            required: false,
+        }],
+        a11y: "Every :::step needs a quoted caption; a stepper has its own Play, Pause and Back.",
+        animates: true,
         example: ":::diagram-sequence\n:::step \"Step 1\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n</svg>\n:::\n:::step \"Step 2\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n</svg>\n:::\n:::",
     },
     DirectiveSpec {
@@ -121,6 +262,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "Flows, dependencies, state machines, sequence diagrams: anything that is nodes and edges.",
         syntax: "`:::mermaid`, body is any valid Mermaid source (no code fence inside).",
         children: &[],
+        since: 1,
+        fallback: Fallback::Fence("mermaid"),
+        args: &[],
+        a11y: "Add a sentence before it that says what the diagram shows.",
+        animates: false,
         example: ":::mermaid\ngraph TD\n  A[Client] --> B[Gateway]\n  B --> C[Service]\n:::",
     },
     DirectiveSpec {
@@ -131,6 +277,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "A formula that deserves its own line.",
         syntax: "`:::math`, body is LaTeX without `$` delimiters.",
         children: &[],
+        since: 1,
+        fallback: Fallback::Fence("latex"),
+        args: &[],
+        a11y: "",
+        animates: false,
         example: ":::math\ne^{i\\pi} + 1 = 0\n:::",
     },
     DirectiveSpec {
@@ -141,6 +292,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "A history, release notes or a project's milestones.",
         syntax: "`:::timeline`, one entry per line: `YEAR Title — description` (an em dash). Richer form with pipes: `YEAR | Title | Description | icon | current`. The first entry is marked current unless another line says `current`. Icons: see icon-cards.",
         children: &[],
+        since: 1,
+        fallback: Fallback::List,
+        args: &[],
+        a11y: "",
+        animates: false,
         example: ":::timeline\n2026 Milestone — what happened.\n2025 Earlier — the year before.\n:::",
     },
     DirectiveSpec {
@@ -151,6 +307,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "Alternatives of the same thing (per language, per approach) or a concept split into facets.",
         syntax: "`:::tabs` containing `:::tab \"Label\"` children, each containing `:::concept <domain> \"Name\"` cards. Domain is one short word (dist, micro, rust, perf have colours). Concept body is plain text.",
         children: &["tab", "concept"],
+        since: 1,
+        fallback: Fallback::Headings,
+        args: &[],
+        a11y: "Every tab needs a label.",
+        animates: false,
         example: ":::tabs\n:::tab \"Tab label\"\n:::concept micro \"Concept name\"\nThe explanation.\n:::\n:::\n:::",
     },
     DirectiveSpec {
@@ -161,6 +322,37 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "A build or migration in phases, each with the decisions and reasons behind it.",
         syntax: "`:::accordion N \"Phase title\" \"subtitle\" [color] [open]` (N is a number; `open` starts it expanded) containing `:::decision Title` children (title is bare text, no quotes). Decision body is plain text.",
         children: &["decision"],
+        since: 1,
+        fallback: Fallback::Headings,
+        args: &[
+            ArgSpec {
+                name: "phase",
+                kind: ArgKind::Number,
+                required: true,
+            },
+            ArgSpec {
+                name: "title",
+                kind: ArgKind::Quoted,
+                required: true,
+            },
+            ArgSpec {
+                name: "subtitle",
+                kind: ArgKind::Quoted,
+                required: false,
+            },
+            ArgSpec {
+                name: "colour",
+                kind: ArgKind::Choice(&["blue", "teal", "green", "purple", "amber", "pink"]),
+                required: false,
+            },
+            ArgSpec {
+                name: "open",
+                kind: ArgKind::Flag("open"),
+                required: false,
+            },
+        ],
+        a11y: "",
+        animates: false,
         example: ":::accordion 1 \"Phase title\" \"subtitle\"\n:::decision Decision\nThe reasoning.\n:::\n:::",
     },
     DirectiveSpec {
@@ -171,6 +363,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "Several decisions that each deserve a title and one or two sentences of why.",
         syntax: "`:::signals` containing `:::signal Title` children (title is bare text, no quotes). Signal body is plain text.",
         children: &["signal"],
+        since: 1,
+        fallback: Fallback::Headings,
+        args: &[],
+        a11y: "",
+        animates: false,
         example: ":::signals\n:::signal Decision\nWhy it was made.\n:::\n:::",
     },
     DirectiveSpec {
@@ -181,6 +378,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "Components or services and what each does, in a line or two each.",
         syntax: "`:::grid` containing `:::gitem Name` children (name is bare text, no quotes). Item body is plain text.",
         children: &["gitem"],
+        since: 1,
+        fallback: Fallback::Headings,
+        args: &[],
+        a11y: "",
+        animates: false,
         example: ":::grid\n:::gitem Component\nWhat it does.\n:::\n:::",
     },
     DirectiveSpec {
@@ -191,6 +393,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "Parts of a system with an owner, a responsibility and a few tags.",
         syntax: "`:::cards` containing `:::card <color> \"Name\" \"owns: responsibility\"` children. Color is blue, teal, green, purple, amber or pink. In the body, lines starting with `-` become tags; other lines become the description.",
         children: &["card"],
+        since: 1,
+        fallback: Fallback::Headings,
+        args: &[],
+        a11y: "",
+        animates: false,
         example: ":::cards\n:::card blue \"service-name\" \"owns: responsibility\"\n- pattern\nA sentence describing the service.\n:::\n:::",
     },
     DirectiveSpec {
@@ -201,6 +408,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "Options against criteria, or who talks to whom, as a table with a framed look.",
         syntax: "`:::matrix`, body is a Markdown table with a header row and a `|---|` separator.",
         children: &[],
+        since: 1,
+        fallback: Fallback::Table,
+        args: &[],
+        a11y: "",
+        animates: false,
         example: ":::matrix\n| From → To | Protocol | Notes |\n|---|---|---|\n| a → b | gRPC | note |\n:::",
     },
     DirectiveSpec {
@@ -211,6 +423,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "The crates, libraries or services a project uses.",
         syntax: "`:::stack`, one `name | role` per line.",
         children: &[],
+        since: 1,
+        fallback: Fallback::List,
+        args: &[],
+        a11y: "",
+        animates: false,
         example: ":::stack\naxum | HTTP API\ntokio | async runtime\nsqlx | Postgres\n:::",
     },
     DirectiveSpec {
@@ -221,6 +438,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "A few facts at a glance (language, status, version).",
         syntax: "`:::meta-pills`, one `Label | Value` per line.",
         children: &[],
+        since: 1,
+        fallback: Fallback::List,
+        args: &[],
+        a11y: "",
+        animates: false,
         example: ":::meta-pills\nLanguage | Rust\nStatus | shipping\n:::",
     },
     DirectiveSpec {
@@ -231,6 +453,15 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "A short list of equal-weight items that each deserve an icon (principles, areas, links).",
         syntax: "`:::icon-cards [accent]`, one `icon | Title | Description` per line. Icon is one of home, work, layers, book, shield, terminal, flag, star, chip, network, clock. `accent` tints the icons.",
         children: &[],
+        since: 1,
+        fallback: Fallback::List,
+        args: &[ArgSpec {
+            name: "accent",
+            kind: ArgKind::Flag("accent"),
+            required: false,
+        }],
+        a11y: "",
+        animates: false,
         example: ":::icon-cards\nshield | Safe by default | Nothing publishes without the owner.\nchip | Fast | Rendering is native.\n:::",
     },
     DirectiveSpec {
@@ -241,6 +472,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "Page-level framing on built pages.",
         syntax: "`:::eyebrow text`, then a closing `:::`. No body.",
         children: &[],
+        since: 1,
+        fallback: Fallback::Drop,
+        args: &[],
+        a11y: "",
+        animates: false,
         example: ":::eyebrow currently\n:::",
     },
     DirectiveSpec {
@@ -251,6 +487,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "Only on the /uses page.",
         syntax: "`:::uses-section [colour] Title`, one `Name | Description | tag` per line.",
         children: &[],
+        since: 1,
+        fallback: Fallback::Headings,
+        args: &[],
+        a11y: "",
+        animates: false,
         example: ":::uses-section Languages\nRust | Systems and services | daily\n:::",
     },
     DirectiveSpec {
@@ -261,6 +502,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "Only on the /now page.",
         syntax: "`:::now-status`, one `label | value | sub | purple|warn|acc` per line.",
         children: &[],
+        since: 1,
+        fallback: Fallback::Body,
+        args: &[],
+        a11y: "",
+        animates: false,
         example: ":::now-status\nBuilding | genuine.dev | the assistant | acc\n:::",
     },
     DirectiveSpec {
@@ -271,6 +517,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "Only on the /now page.",
         syntax: "`:::now-progress`, an optional first line `# title`, then `label | percent | acc|blue|purple|warn` per line.",
         children: &[],
+        since: 1,
+        fallback: Fallback::Body,
+        args: &[],
+        a11y: "",
+        animates: false,
         example: ":::now-progress\nAssistant | 40 | acc\n:::",
     },
     DirectiveSpec {
@@ -281,6 +532,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "Only on the /now page.",
         syntax: "`:::now-chips`, one pill per line; a leading `*` styles it with the accent.",
         children: &[],
+        since: 1,
+        fallback: Fallback::List,
+        args: &[],
+        a11y: "",
+        animates: false,
         example: ":::now-chips\n*Rust\nWASM\n:::",
     },
     DirectiveSpec {
@@ -291,6 +547,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "Only on the /now page.",
         syntax: "`:::now-reading`, one `color | title | author | progress` per line.",
         children: &[],
+        since: 1,
+        fallback: Fallback::List,
+        args: &[],
+        a11y: "",
+        animates: false,
         example: ":::now-reading\nacc | Designing Data-Intensive Applications | Martin Kleppmann | 60\n:::",
     },
 ];

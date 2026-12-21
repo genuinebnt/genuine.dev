@@ -178,6 +178,7 @@ pub async fn reverse_status(
         dispatch,
         entry,
         key,
+        None,
         put_status(slug, then),
         "the status could not be put back",
     )

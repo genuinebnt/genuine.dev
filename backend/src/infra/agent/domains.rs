@@ -716,12 +716,11 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let reviews = reviews_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
-    let ideas = ideas_pack::tools(port.clone(), pool.clone())
-        .map_err(|error| config_error("tools", error))?;
-    let glossary = glossary_pack::tools(port.clone(), pool.clone())
-        .map_err(|error| config_error("tools", error))?;
-    let redirects = redirects_pack::tools(port.clone(), pool.clone())
-        .map_err(|error| config_error("tools", error))?;
+    let ideas = ideas_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
+    let glossary =
+        glossary_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
+    let redirects =
+        redirects_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let tags = tags_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
     let series = series_pack::tools(port.clone(), pool.clone())
@@ -933,6 +932,7 @@ mod tests {
                 "docs.replace_text",
                 "docs.set_social",
                 "docs.set_status",
+                "editor.describe_directive",
                 "editor.run_tool",
                 "github.sync",
                 "glossary.add",
@@ -1000,7 +1000,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 65);
+        assert_eq!(registered(&admin).len(), 66);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 

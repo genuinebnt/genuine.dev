@@ -23,7 +23,11 @@ pub enum JournalNote {
         after: serde_json::Value,
     },
     /// The write puts back the change journaled as `entry` (Redo is the same again).
-    Undo { entry: Uuid, key: Option<String> },
+    Undo {
+        entry: Uuid,
+        key: Option<String>,
+        target: Option<String>,
+    },
 }
 
 impl JournalNote {
@@ -61,7 +65,9 @@ impl JournalNote {
                     Some(id),
                 )
             }
-            JournalNote::Undo { entry, key } => (ChangeNote::TakenBack { entry, key }, None),
+            JournalNote::Undo { entry, key, target } => {
+                (ChangeNote::TakenBack { entry, key, target }, None)
+            }
         })
     }
 
@@ -85,7 +91,14 @@ pub struct Noted<T> {
     #[serde(flatten)]
     pub body: T,
     #[serde(default)]
-    pub note: Option<JournalNote>,
+    pub journal: Option<JournalNote>,
+}
+
+/// The body of a request that has nothing of its own but may carry a journal note (a `DELETE`).
+#[derive(Deserialize)]
+pub struct NoteOnly {
+    #[serde(default)]
+    pub journal: Option<JournalNote>,
 }
 
 #[cfg(test)]
@@ -153,7 +166,8 @@ mod tests {
             change,
             ChangeNote::TakenBack {
                 entry,
-                key: Some("press-1".to_owned())
+                key: Some("press-1".to_owned()),
+                target: None
             }
         );
     }
@@ -167,13 +181,13 @@ mod tests {
         let plain: Noted<Body> =
             serde_json::from_value(serde_json::json!({ "due": "2026-12-24" })).expect("plain");
         assert_eq!(plain.body.due.as_deref(), Some("2026-12-24"));
-        assert!(plain.note.is_none());
+        assert!(plain.journal.is_none());
         let with: Noted<Body> = serde_json::from_value(serde_json::json!({
             "due": null,
-            "note": { "undo": { "entry": Uuid::now_v7() } }
+            "journal": { "undo": { "entry": Uuid::now_v7() } }
         }))
         .expect("noted");
         assert!(with.body.due.is_none());
-        assert!(with.note.is_some());
+        assert!(with.journal.is_some());
     }
 }

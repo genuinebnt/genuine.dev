@@ -130,7 +130,7 @@ pub async fn save_note(
 ) -> (u16, serde_json::Value) {
     use genuine_dev::app::ports::{ChangeNote, MadeChange};
     use serde_json::json;
-    let Some(note) = request.get("note") else {
+    let Some(note) = request.get("journal") else {
         return (200, json!({}));
     };
     let text = |value: &serde_json::Value, key: &str| {
@@ -161,7 +161,11 @@ pub async fn save_note(
         let undo = note.get("undo").expect("a note is made or undo");
         let entry = Uuid::parse_str(&text(undo, "entry")).expect("entry id");
         let key = undo.get("key").and_then(|v| v.as_str()).map(str::to_owned);
-        (ChangeNote::TakenBack { entry, key }, None)
+        let target = undo
+            .get("target")
+            .and_then(|v| v.as_str())
+            .map(str::to_owned);
+        (ChangeNote::TakenBack { entry, key, target }, None)
     };
     let mut tx = pool.begin().await.expect("begin");
     match genuine_dev::infra::agent::journal::note_in(&mut tx, &change).await {

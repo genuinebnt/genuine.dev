@@ -20,6 +20,7 @@ use super::admin_ops::safe_segment;
 use super::admin_pack::{AdminDispatch, fit};
 
 pub const TOOL_NAME: &str = "editor.run_tool";
+pub const DESCRIBE_TOOL_NAME: &str = "editor.describe_directive";
 
 /// The editor's tools, as the frontend wrote them out.
 const REGISTRY: &str = include_str!("domains/editor/tools.json");
@@ -345,6 +346,47 @@ impl Tool for RunTool {
     }
 }
 
+/// `editor.describe_directive`: the registry's full entry for one `:::` block (what it is for, its arguments in order,
+/// children, accessibility needs and a working example), so the assistant writes a block it has never seen by the book
+/// instead of guessing (docs/AGENT-PLAN.md §34.0.1). The prompt carries one line per directive; this is the rest, on demand.
+struct DescribeDirective {
+    descriptor: ToolDescriptor,
+}
+
+impl Tool for DescribeDirective {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn call<'a>(
+        &'a self,
+        _context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let name = args
+                .get("name")
+                .and_then(Value::as_str)
+                .ok_or_else(|| invalid("`name` is the directive's name, such as callout"))?;
+            let name = name.trim().trim_start_matches(':');
+            let text = render::catalogue::describe(name).ok_or_else(|| {
+                invalid(format!(
+                    "this site has no `:::{name}` directive; the names are {}",
+                    render::catalogue::DIRECTIVES
+                        .iter()
+                        .filter(|spec| spec.scope == render::catalogue::Scope::Content)
+                        .map(|spec| spec.name)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ))
+            })?;
+            Ok(ToolOutput::content(
+                json!({ "directive": name, "entry": text }),
+            ))
+        })
+    }
+}
+
 /// Why the pack's tool cannot be built.
 #[derive(Debug, thiserror::Error)]
 pub enum PackError {
@@ -372,7 +414,28 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, Pac
         .map(|tool| format!("{} ({})", tool.id, tool.label))
         .collect::<Vec<_>>()
         .join("; ");
-    Ok(vec![Arc::new(RunTool {
+    let describe = Arc::new(DescribeDirective {
+        descriptor: ToolDescriptor {
+            name: ToolName::new(DESCRIBE_TOOL_NAME)?,
+            description: "Reads the registry's entry for one `:::` directive: what it is for, its arguments in order, its children, \
+                          what it needs for accessibility and a working example. Use it before writing or changing a block you are not \
+                          sure of; never invent a directive or an argument."
+                .to_owned(),
+            input_schema: json!({
+                "type": "object",
+                "properties": { "name": { "type": "string", "description": "The directive's name, such as callout or diagram-sequence" } },
+                "required": ["name"]
+            }),
+            effect: EffectClass::Read,
+            site: Site::Server,
+            timeout_ms: 5_000,
+            output_cap_bytes: 4 * 1024,
+            idempotency: Idempotency::Natural,
+            requires_owner: false,
+            owner_when_tainted: false,
+        },
+    });
+    let run: Arc<dyn Tool> = Arc::new(RunTool {
         descriptor: ToolDescriptor {
             name: ToolName::new(TOOL_NAME)?,
             description: format!(
@@ -391,7 +454,8 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, Pac
         },
         tools,
         dispatch,
-    })])
+    });
+    Ok(vec![run, describe])
 }
 
 #[cfg(test)]
@@ -638,5 +702,30 @@ mod tests {
             .await;
         assert!(bad.is_err_and(|e| e.message.contains("document address")));
         assert!(fake.posted.lock().expect("lock").is_empty());
+    }
+
+    #[tokio::test]
+    async fn describe_directive_answers_with_the_registry_entry_and_names_the_choices_for_an_unknown_one()
+     {
+        let pack = tools(Arc::new(Fake::answering(200, json!({})))).expect("tools");
+        let describe = pack
+            .iter()
+            .find(|tool| tool.descriptor().name.as_str() == DESCRIBE_TOOL_NAME)
+            .expect("tool");
+        let known = describe
+            .call(context(), json!({ "name": ":::callout" }))
+            .await
+            .expect("entry");
+        assert!(
+            known.content["entry"]
+                .as_str()
+                .expect("text")
+                .contains("tone")
+        );
+        let unknown = describe
+            .call(context(), json!({ "name": "steps" }))
+            .await
+            .expect_err("refused");
+        assert!(unknown.message.contains("callout") && unknown.message.contains("no `:::steps`"));
     }
 }
