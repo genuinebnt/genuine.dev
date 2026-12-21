@@ -8,6 +8,7 @@ use super::analytics::{self, AnalyticsFacts};
 use super::assistant::{self, AssistantFacts};
 use super::calendar::{self, CalendarFacts};
 use super::community::{self, CommunityFacts};
+use super::contradictions::{self, ClaimFacts};
 use super::graph::{self, LinkFacts};
 use super::operations::{self, OperationsFacts};
 use super::shape::Shape;
@@ -51,6 +52,7 @@ pub struct InsightInput {
     pub community: CommunityFacts,
     pub assistant: AssistantFacts,
     pub calendar: CalendarFacts,
+    pub claims: ClaimFacts,
 }
 
 /// Published posts needed before a publishing rhythm means anything.
@@ -113,6 +115,7 @@ pub fn detectors() -> Vec<Box<dyn Detector<InsightInput>>> {
     all.extend(community::detectors());
     all.extend(assistant::detectors());
     all.extend(calendar::detectors());
+    all.extend(contradictions::detectors());
     all
 }
 

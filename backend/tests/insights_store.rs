@@ -8,7 +8,7 @@ mod support;
 use agent_insights::{Action, Ask, Fact, Finding, Plan, Severity, Subject};
 use genuine_dev::infra::insights::store::PgInsightStore;
 use genuine_dev::infra::insights::{
-    assistant, calendar, community, gather_analytics, graph, operations,
+    assistant, calendar, community, contradictions, gather_analytics, graph, operations,
 };
 use genuine_dev::infra::system_metrics::SystemMetrics;
 use time::{Duration, OffsetDateTime};
@@ -168,4 +168,6 @@ async fn every_other_gather_runs_against_the_real_schema() {
     let assistant = assistant::gather(&pool, now).await.expect("assistant");
     assert_eq!(assistant.memories_waiting, 0);
     calendar::gather(&pool, now).await.expect("calendar");
+    let claims = contradictions::gather(&pool).await.expect("claims");
+    assert!(claims.claims.is_empty());
 }

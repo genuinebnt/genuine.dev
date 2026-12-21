@@ -6,6 +6,7 @@ pub mod analytics;
 pub mod assistant;
 pub mod calendar;
 pub mod community;
+pub mod contradictions;
 pub mod gather_analytics;
 pub mod graph;
 pub mod operations;

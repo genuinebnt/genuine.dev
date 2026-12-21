@@ -30,5 +30,6 @@ rules for placing a finding, for telling the owner about it, and for the engine 
 Putting the ring in the finding keeps one source of truth for the Library card and the Graph. Notifying from the worker
 only avoids a mail every time the owner presses Refresh. Learning is a multiplier rather than a hide so one bad week of
 dismissing does not remove a check the owner needs; the owner stays in control through the switch.
-Not done: the contradiction detector (needs the claim index, plan §34 W5), newsletter opens, best send day and churn
+A contradiction is a rule over the claim index, not a judgment: two published posts' measured-figure claims with the same words once figures are removed (six or more words) and no shared figure; the newer post gets the card at confidence 0.5 and the wording says "give different figures".
+Not done: outdated version mentions in prose, newsletter opens, best send day and churn
 (no open or unsubscribe date is recorded), and the MCP resource `insights` (the MCP server is not built).

@@ -3,4 +3,5 @@
 - Surfaces: an Insights list in the editor's Checks tab for the open post; a "Show insights" switch on the Graph that rings the pages concerned; dashed ghost slots in the Calendar's week; one-line banners on Settings → Backup, Deploy and Site; "What should I do next?" in ⌘K while nothing is typed. Board sections J to O in `Refresh38-Insights.dc.html`. The analytics chip became the shared `InsightLines`.
 - Notifications: new warn or act findings notify once per run as one grouped item, routed by a new Insights row in Settings → Notifications (tray by default; route it to the weekly digest for a weekly summary).
 - Learning: a check the owner keeps dismissing ranks lower (never below half), and Settings offers to switch it off when half its cards were dismissed. Settings → Insights labels the new checks.
-- Not built, and why: contradictions (the claim index does not exist yet), newsletter opens and churn (never recorded), the MCP resource (no MCP server yet).
+- Contradictions: `contradicting_claims` reads the claim index (`document_claims`) and flags a newer post whose measured-figure sentence has the same words as an older one's but no shared figure; it says "give different figures", never which is right.
+- Not built, and why: outdated version mentions in prose, newsletter opens and churn (never recorded), the MCP resource (no MCP server yet).

@@ -484,7 +484,6 @@ mod tests {
             joined_recent: 14,
             joined_before: 6,
             confirmed_total: 40,
-            ..CommunityFacts::default()
         });
         for detector in detectors() {
             for finding in detector.detect(&data, NOW) {

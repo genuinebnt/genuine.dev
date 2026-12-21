@@ -103,6 +103,7 @@ export const DETECTOR_LABELS: Record<string, string> = {
   run_failures: "Assistant failures",
   calendar_gap: "Calendar gap",
   email_clash: "Email clash",
+  contradicting_claims: "Different figures",
 };
 
 export function detectorLabel(detector: string): string {

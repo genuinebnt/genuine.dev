@@ -10,7 +10,7 @@ use time::OffsetDateTime;
 use super::pack::{DocFact, InsightInput, detectors};
 use super::shape::shape;
 use super::store::PgInsightStore;
-use super::{assistant, calendar, community, graph, operations};
+use super::{assistant, calendar, community, contradictions, graph, operations};
 use crate::app::ports::ContentRepository;
 use crate::domain::{Document, Kind};
 use crate::error::AppError;
@@ -112,6 +112,7 @@ pub async fn gather(
         community: or_empty("community", community::gather(pool, now).await),
         assistant: or_empty("assistant", assistant::gather(pool, now).await),
         calendar: or_empty("calendar", calendar::gather(pool, now).await),
+        claims: or_empty("claims", contradictions::gather(pool).await),
     })
 }
 
