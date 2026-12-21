@@ -4,6 +4,7 @@ import { SmoothFill } from "../SmoothFill";
 import { Typeahead } from "@/components/ui/Typeahead";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useFocusTrap } from "@/components/ui/useFocusTrap";
+import { useLayer } from "@/hooks/useLayer";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { diffLines } from "diff";
@@ -19,6 +20,7 @@ export function Dialog({ title, aside, narrow, onClose, children, footer }: { ti
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useFocusTrap(dialogRef);
+  useLayer(true, onClose);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
