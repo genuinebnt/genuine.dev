@@ -9,7 +9,7 @@ import type { SeriesRecord } from "../../lib/series";
 
 export type ContinuePost = { slug: string; title: string; readingMin: number; color: string };
 
-const SHOWN = 2;
+const SHOWN = 3;
 
 /** "Pick up where you left off": local reading state, never sent anywhere. Hidden until there is some. */
 export function ContinueStrip({ posts, series }: { posts: ContinuePost[]; series: SeriesRecord[] }) {
@@ -23,36 +23,43 @@ export function ContinueStrip({ posts, series }: { posts: ContinuePost[]; series
   if (items.length === 0) return null;
 
   return (
-    <section id="continue" className="hm-cont" style={{ paddingTop: 20 }}>
+    <section id="continue" className="hm-cont" aria-label="Pick up where you left off">
       <div className="k-tbar">
-        <span className="ly-lab" style={{ flex: "none" }}>
-          Pick up where you left off
-        </span>
-        {items.map((item) => {
-          const post = bySlug.get(item.slug);
-          if (!post) return null;
-          const isPost = item.kind === "post";
-          const style = {
-            "--c": isPost ? post.color : "var(--vio)",
-            "--w": `${isPost ? item.percent : Math.round(((item.part - 1) / item.total) * 100)}%`,
-          } as CSSProperties;
-          return (
-            <Link key={item.slug} className="ly-it" href={postPath(item.slug)} style={style}>
-              <div className="ly-itt">
-                <h5>{isPost ? post.title : `Next in ${item.seriesName}: ${post.title}`}</h5>
-                <span>
-                  {isPost
-                    ? `${Math.round(item.percent)}% · ${minutesLeft(post.readingMin, item.percent)} min left`
-                    : `part ${item.part} of ${item.total}`}
+        <div className="hd">
+          <span className="ly-lab">Pick up where you left off</span>
+          <button className="k-btn ghost xs" type="button" onClick={clearReadHistory}>
+            Clear history
+          </button>
+        </div>
+        <div className="cards">
+          {items.map((item) => {
+            const post = bySlug.get(item.slug);
+            if (!post) return null;
+            const isPost = item.kind === "post";
+            const style = {
+              "--c": isPost ? post.color : "var(--vio)",
+              "--w": `${isPost ? item.percent : Math.round(((item.part - 1) / item.total) * 100)}%`,
+            } as CSSProperties;
+            return (
+              <Link key={item.slug} className="ci" href={postPath(item.slug)} style={style}>
+                <span className="kind">
+                  <i aria-hidden="true" />
+                  {isPost ? "Continue" : `Next in ${item.seriesName}`}
                 </span>
-              </div>
-              <span className="ly-itb" />
-            </Link>
-          );
-        })}
-        <button className="k-btn ghost xs" type="button" onClick={clearReadHistory}>
-          Clear history
-        </button>
+                <h5>{post.title}</h5>
+                <span className="foot">
+                  <span>
+                    {isPost
+                      ? `${Math.round(item.percent)}% read · ${minutesLeft(post.readingMin, item.percent)} min left`
+                      : `Part ${item.part} of ${item.total} · ${post.readingMin} min`}
+                  </span>
+                  <b>{isPost ? "Resume" : "Start"} →</b>
+                </span>
+                <span className="bar" />
+              </Link>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

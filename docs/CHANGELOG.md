@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Home and Articles go back to their original layouts (owner), with Insights on Articles
+- Home: the third column at 1512 (`HomeRail`) is deleted. The featured row is two columns at every width, and Continue reading, Most read and Series show as the full-width sections they are on a narrower screen. Board 18 carries a note.
+- Home, Continue reading: up to three cards (two on a phone) with the post's title, "40% read · 15 min left" or "Part 2 of 5", a bar and Resume/Start, instead of two bare strips.
+- Home, Topics: each card shows the topic's description, and every post under it shows its own summary (two lines, one on a phone), as the Discover and Series cards do.
+- Articles on a desktop: the page of before #283 is back (head tiles, topics and series rail, filter bar, list/grid/timeline, right-hand panels; default view is the list again). The topics pane, chip row, two-column cards, Filters modal and their three tile specs are deleted. The phone page is unchanged.
+- Articles, new Insights panel in the slot the publishing heat map held; the heat map moved below the list. `lib/articleInsights.ts` works out at most three insights from the reader's own history in the browser (unfinished post, next series part, posts newer than the last visit, a topic part way through, a short unread post, or where to start). No model is involved; the owner-side agent insights of AGENT-PLAN §38 are not built yet.
+
+## 2026-12-21 — Cover focal point (board 33 M357; ADR-160)
 ## 2026-12-21 — Cover focal point (board 33 M357; ADR-161)
 - Tap the cover in the editor's Document panel to set the point that matters (arrow keys move it, "Centre the crop" clears it); the 16:9, 1:1, tall and share-image crops preview beside it. Stored as `metadata.coverFocus` (whole percentages), dropped when the cover is replaced or removed.
 - The share image's Diagram layout and the editor's cover crop around the point (`object-position`); the share image's `?v=` hash includes it.
