@@ -991,6 +991,7 @@ flowchart TB
     T3["Event<br/>domain_events, ops"]
     T4["State / idle<br/>insights, draft age"]
     T5["Chained"]
+    T6["Inbound<br/>scoped token, 30 an hour"]
   end
   T2 --> CALC["Schedule maths (pure)<br/>DST, missed and overlap policy"]
   CALC --> SLOT[("agent_workflow_slots<br/>unique key = workflow + due time")]
@@ -998,7 +999,8 @@ flowchart TB
   T4 --> EVK
   T1 --> RUNQ
   T5 --> RUNQ
-  SLOT -->|claim, SKIP LOCKED| RUNQ["Admission<br/>background class, caps,<br/>quiet hours, pause all"]
+  T6 -->|"hash only stored, 404 for any refusal"| EVK
+  SLOT -->|claim, SKIP LOCKED| RUNQ["Admission<br/>background class, caps,<br/>quiet hours hold, pause all drops,<br/>share of the monthly cap"]
   EVK --> RUNQ
   RUNQ -->|refused / overlap skip| LOG["Recorded as skipped"]
   RUNQ --> RUN["Workflow run<br/>version hash recorded"]
@@ -1033,7 +1035,7 @@ stateDiagram-v2
   Running --> Enabled: failed, backoff
   Enabled --> Disabled: 3 failures, or you pause
   Disabled --> Enabled: you re-enable
-  Enabled --> Draft: new version
+  Enabled --> Draft: new version (restoring one is a new version)
 ```
 
 ## 24. Floating panel and page context

@@ -13,9 +13,10 @@ use agent_core::{Effect, Frame, RunId, RunState};
 use agent_ports::Inbound;
 use agent_runtime::capacity::Class;
 use agent_runtime::hub::LaunchError;
+use agent_workflow::switches::Switches;
 use agent_workflow::{
-    Advance, CheckResult, Context, Dialog, DocumentFrom, DryRun, Next, Outcome, Progress, Recorded,
-    Rehearsal, Step, Trigger, Workflow,
+    Advance, Change, CheckResult, Context, Dialog, DocumentFrom, DryRun, Next, Outcome, Progress,
+    Recorded, Rehearsal, Step, Trigger, Workflow,
 };
 use axum::Json;
 use axum::Router;
@@ -51,6 +52,13 @@ const DRY_RUN: &str = "/admin/agent/workflows/dry-run";
 const ENABLE: &str = "/admin/agent/workflows/{name}/enable";
 const DISABLE: &str = "/admin/agent/workflows/{name}/disable";
 const RUN: &str = "/admin/agent/workflows/{name}/run";
+const SWITCHES: &str = "/admin/agent/workflows/switches";
+const VERSIONS: &str = "/admin/agent/workflows/{name}/versions";
+const RESTORE: &str = "/admin/agent/workflows/{name}/versions/{version}/restore";
+const DIFF: &str = "/admin/agent/workflows/{name}/diff";
+const TOKEN: &str = "/admin/agent/workflows/{name}/token";
+/// Where the owner's own tool starts an inbound routine. Outside `/admin`: it has no sign-in, only the routine's token.
+const INBOUND: &str = "/agent/workflows/inbound/{name}";
 
 /// The notification kind for what a routine's notify step says.
 pub const NOTICE_KIND: &str = "workflow_notice";
@@ -74,6 +82,12 @@ pub fn routes() -> Router<AppState> {
         .route(ENABLE, post(enable))
         .route(DISABLE, post(disable))
         .route(RUN, post(run_now))
+        .route(SWITCHES, get(read_switches).put(write_switches))
+        .route(VERSIONS, get(version_list))
+        .route(RESTORE, post(restore))
+        .route(DIFF, get(compare))
+        .route(TOKEN, post(make_token).delete(revoke_token))
+        .route(INBOUND, post(inbound))
 }
 
 #[derive(Serialize)]
@@ -88,6 +102,17 @@ pub struct Item {
     /// The next five times a schedule fires, as RFC 3339 text.
     next: Vec<String>,
     recent: Vec<SlotRow>,
+    /// For an inbound trigger: whether its address has a token, and when it was last used.
+    inbound: Option<InboundInfo>,
+}
+
+#[derive(Serialize)]
+pub struct InboundInfo {
+    has_token: bool,
+    #[serde(with = "time::serde::rfc3339::option")]
+    last_used_at: Option<OffsetDateTime>,
+    /// Where the owner's tool sends it, with `Authorization: Bearer <token>`.
+    address: String,
 }
 
 #[derive(Serialize)]
@@ -99,6 +124,27 @@ pub struct Listed {
     agents: Vec<String>,
     /// Routines to begin from, for the editor to fill itself with.
     starters: Vec<Starter>,
+    /// The owner's pause, quiet hours and background share.
+    switches: Switches,
+    /// The questions a check step or a state trigger may ask.
+    checks: Vec<CheckView>,
+}
+
+#[derive(Serialize)]
+pub struct CheckView {
+    name: &'static str,
+    /// The numbers it finds, which a branch or a state trigger may test.
+    facts: &'static [&'static str],
+    /// The numbers it takes, each with the value used when a step leaves it out.
+    args: Vec<ArgView>,
+    /// Whether it finds a list of documents a map can walk.
+    lists_items: bool,
+}
+
+#[derive(Serialize)]
+pub struct ArgView {
+    name: &'static str,
+    default: i64,
 }
 
 fn rfc3339(times: Vec<OffsetDateTime>) -> Vec<String> {
@@ -118,7 +164,18 @@ async fn item(pool: &PgPool, stored: Stored) -> Result<Item, ApiError> {
     } else {
         Vec::new()
     };
+    let inbound = if matches!(stored.workflow.trigger, Trigger::Inbound) {
+        let used = workflows::inbound_token_use(pool, stored.id).await?;
+        Some(InboundInfo {
+            has_token: used.is_some(),
+            last_used_at: used.flatten(),
+            address: inbound_address(&stored.workflow.name),
+        })
+    } else {
+        None
+    };
     Ok(Item {
+        inbound,
         recent: workflows::recent_slots(pool, stored.id, 10).await?,
         name: stored.workflow.name.clone(),
         enabled: stored.enabled,
@@ -145,6 +202,23 @@ pub async fn list(
         events: KNOWN_EVENTS.to_vec(),
         agents: state.agent_domains.agent_names(Audience::Admin),
         starters: workflow_starters::starters(),
+        switches: workflows::load_switches(&pool).await,
+        checks: workflow_checks::CHECKS
+            .iter()
+            .map(|check| CheckView {
+                name: check.name,
+                facts: check.facts,
+                args: check
+                    .args
+                    .iter()
+                    .map(|(name, default)| ArgView {
+                        name,
+                        default: *default,
+                    })
+                    .collect(),
+                lists_items: check.lists_items,
+            })
+            .collect(),
     }))
 }
 
@@ -202,6 +276,184 @@ async fn known_for(pool: &PgPool, state: &AppState) -> Result<agent_workflow::Kn
         state.agent_domains.agent_names(Audience::Admin),
         workflows::saved_chains(&saved),
     ))
+}
+
+fn inbound_address(name: &str) -> String {
+    format!("/api/agent/workflows/inbound/{name}")
+}
+
+/// The owner's pause, quiet hours and background share.
+pub async fn read_switches(_user: AuthUser, State(pool): State<PgPool>) -> Json<Switches> {
+    Json(workflows::load_switches(&pool).await)
+}
+
+/// Stores the owner's switches after checking them. Takes effect at the next pass of the worker.
+pub async fn write_switches(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(switches): Json<Switches>,
+) -> Result<Json<Switches>, ApiError> {
+    let problems = switches.problems();
+    if !problems.is_empty() {
+        return Err(ApiError::BadRequest(problems.join("; ")));
+    }
+    workflows::save_switches(&pool, &switches).await?;
+    Ok(Json(switches))
+}
+
+#[derive(Serialize)]
+pub struct VersionView {
+    version: i32,
+    hash: String,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+    /// Whether this is the version that runs now.
+    current: bool,
+    /// What changed from the version before it; empty for the first.
+    changes: Vec<Change>,
+}
+
+/// The versions a routine has had, newest first, each with what it changed from the one before.
+pub async fn version_list(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(name): Path<String>,
+) -> Result<Json<Vec<VersionView>>, ApiError> {
+    let stored = workflows::get(&pool, &name)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    let rows = workflows::versions(&pool, &name).await?;
+    let views = rows
+        .iter()
+        .enumerate()
+        .map(|(position, row)| VersionView {
+            version: row.version,
+            hash: row.hash.clone(),
+            created_at: row.created_at,
+            current: row.version == stored.version,
+            changes: rows
+                .get(position + 1)
+                .map(|earlier| agent_workflow::diff(&earlier.workflow, &row.workflow))
+                .unwrap_or_default(),
+        })
+        .collect();
+    Ok(Json(views))
+}
+
+#[derive(serde::Deserialize)]
+pub struct Compared {
+    from: i32,
+    to: i32,
+}
+
+/// What changed between any two versions.
+pub async fn compare(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(name): Path<String>,
+    axum::extract::Query(Compared { from, to }): axum::extract::Query<Compared>,
+) -> Result<Json<Vec<Change>>, ApiError> {
+    let rows = workflows::versions(&pool, &name).await?;
+    let find = |version: i32| rows.iter().find(|row| row.version == version);
+    let (Some(from), Some(to)) = (find(from), find(to)) else {
+        return Err(ApiError::NotFound);
+    };
+    Ok(Json(agent_workflow::diff(&from.workflow, &to.workflow)))
+}
+
+/// Brings an earlier version back as a new version: history is only ever added to, so restoring is itself undoable. The
+/// routine stays on or off as it was.
+pub async fn restore(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(state): State<AppState>,
+    Path((name, version)): Path<(String, i32)>,
+) -> Result<Json<Item>, ApiError> {
+    let rows = workflows::versions(&pool, &name).await?;
+    let earlier = rows
+        .into_iter()
+        .find(|row| row.version == version)
+        .ok_or(ApiError::NotFound)?;
+    // The rules or the agents may have changed since it was saved, so it is checked as if it were new.
+    let problems = earlier.workflow.problems(&known_for(&pool, &state).await?);
+    if !problems.is_empty() {
+        return Err(ApiError::BadRequest(format!(
+            "version {version} no longer fits: {}",
+            problems.join("; ")
+        )));
+    }
+    let stored = workflows::save(&pool, &earlier.workflow).await?;
+    Ok(Json(item(&pool, stored).await?))
+}
+
+#[derive(Serialize)]
+pub struct Token {
+    /// Shown once: only its hash is kept.
+    token: String,
+    address: String,
+}
+
+/// Makes (or replaces) the token of an inbound routine.
+pub async fn make_token(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(name): Path<String>,
+) -> Result<Json<Token>, ApiError> {
+    let token = workflows::make_inbound_token(&pool, &name)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    Ok(Json(Token {
+        token,
+        address: inbound_address(&name),
+    }))
+}
+
+/// Takes an inbound routine's token away.
+pub async fn revoke_token(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(name): Path<String>,
+) -> Result<(), ApiError> {
+    if workflows::revoke_inbound_token(&pool, &name).await? {
+        Ok(())
+    } else {
+        Err(ApiError::NotFound)
+    }
+}
+
+/// The most a call to an inbound address may carry, in bytes.
+const INBOUND_BODY_LIMIT: usize = 8 * 1024;
+
+/// Where the owner's own tool starts an inbound routine: no sign-in, only the routine's token. It answers 404 for every
+/// refusal so a guess learns nothing, and 429 past the hourly allowance.
+pub async fn inbound(
+    State(pool): State<PgPool>,
+    Path(name): Path<String>,
+    headers: axum::http::HeaderMap,
+    body: axum::body::Bytes,
+) -> Result<axum::http::StatusCode, ApiError> {
+    let token = headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .ok_or(ApiError::NotFound)?;
+    if body.len() > INBOUND_BODY_LIMIT {
+        return Err(ApiError::BadRequest(format!(
+            "the body is at most {INBOUND_BODY_LIMIT} bytes"
+        )));
+    }
+    let content = serde_json::from_slice::<Value>(&body)
+        .unwrap_or_else(|_| Value::String(String::from_utf8_lossy(&body).into_owned()));
+    let key = headers
+        .get("idempotency-key")
+        .and_then(|value| value.to_str().ok());
+    match workflows::take_inbound(&pool, &name, token, content, key).await? {
+        workflows::InboundResult::Accepted => Ok(axum::http::StatusCode::ACCEPTED),
+        workflows::InboundResult::Refused => Err(ApiError::NotFound),
+        workflows::InboundResult::Limited => Err(ApiError::TooManyRequests {
+            retry_after: Duration::from_secs(600),
+        }),
+    }
 }
 
 /// Saves a routine under `name`. A routine is switched off until the owner turns it on.
@@ -746,6 +998,7 @@ fn describe_trigger(trigger: &Trigger, event: Option<&Value>) -> String {
         Trigger::Idle { days } => format!("a draft going quiet for {days} days"),
         Trigger::State { check, .. } => format!("the check {check} crossing its line"),
         Trigger::Chained { after } => format!("{after} finishing"),
+        Trigger::Inbound => "a call from your own tool".to_owned(),
     }
 }
 
