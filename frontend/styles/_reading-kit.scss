@@ -1279,9 +1279,13 @@ html[data-motion="reduce"] .cp *, html[data-motion="reduce"] .cp *::before, html
 // The step being read colours the lit lines and the walkthrough strip; a tick, a margin badge and a list row take their own step's.
 .cp[data-sc] :is(.cp-code, .cp-narr) { --c: var(--sc); }
 .cp :is(.pl-tick, .bl, .cp-steps > li)[data-color] { --c: var(--sc); }
-.cp-flag {
-  position: sticky; inset-inline-end: 12px; align-self: center; flex: none; margin-inline-start: auto; padding: 1px 9px; border-radius: 6px; user-select: none; pointer-events: none;
-  background: var(--sc, var(--c)); color: var(--on-acc); font: 600 11px var(--mono); white-space: nowrap; animation: cp-fade var(--dur);
+// A row above the first lit line, level with the code (not the gutter), so it never covers what the line says.
+.cp-code .cp-flag {
+  display: flex; padding: 6px 0 3px var(--gutter-w, 46px); user-select: none; pointer-events: none; animation: cp-fade var(--dur);
+  > span {
+    min-inline-size: 0; max-inline-size: calc(100% - var(--gutter-w, 46px) - 12px); padding: 1px 9px; border-radius: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    background: var(--sc, var(--c)); color: var(--on-acc); font: 600 11px var(--mono);
+  }
 }
 .cp .pl-ticks {
   .pl-track { position: relative; flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 4px; block-size: 22px; cursor: pointer; touch-action: pan-y; user-select: none; }
