@@ -4,7 +4,7 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
-## 2026-12-21 — Ideas, glossary terms and redirects are journaled in their own transaction (AGENT-PLAN §56, §60; ADR-203)
+## 2026-12-21 — Ideas, glossary terms and redirects are journaled in their own transaction (AGENT-PLAN §56, §60; ADR-211)
 - `ideas.add/update/delete`, `glossary.add/update/delete` and `redirects.set/delete` (and their Undo and Redo) now write the assistant's journal row in the same transaction as the change: the routes take the shared `JournalNote` (`Noted<T>`), the repositories (`PgIdeaRepository`, `PgGlossary`, `PgRedirectRepository`) end their transaction with `journal::commit_noted`. A change whose row cannot be written is not made, and a second Undo press finds the row claimed and writes nothing.
 - The note travels under `journal`, not `note` (an idea has a `note` of its own); a `DELETE` carries it in a body. A new idea or term takes the id the tool chose (`id` on the create body) so the row can name it; a removed one is put back under the id it had, so Redo no longer moves a chain to a new id. `ChangeNote::TakenBack` also carries the thing's new address (`target`) for the series rename coming next.
 - `records::reverse_noted` and `records::made_note_for` are the shared pieces; `records::reverse` and `journaled` stay for the records whose routes do not take a note yet (series, saved views, media, moderation).
