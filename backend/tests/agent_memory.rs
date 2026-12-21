@@ -8,6 +8,7 @@ use agent_core::{CallId, RunId};
 use agent_ports::ToolContext;
 use genuine_dev::infra::agent::memory::{self, Kept, Patch, Refused};
 use genuine_dev::infra::agent::memory_cleanup;
+use genuine_dev::infra::agent::memory_export;
 use genuine_dev::infra::agent::memory_judge;
 use genuine_dev::infra::agent::memory_pack;
 use genuine_dev::infra::agent::threads;
@@ -992,4 +993,67 @@ async fn seeding_proposes_habits_from_the_owners_posts_only_and_reads_each_post_
     .expect("answered");
     assert_eq!(later.read, 1);
     assert_eq!(later.proposed.len(), 1);
+}
+
+#[tokio::test]
+async fn an_export_holds_every_note_except_rejected_proposals() {
+    let pool = fresh_database().await;
+    let kept = keep(&pool, "Prefers short posts").await;
+    let trashed = keep(&pool, "Old habit").await;
+    let rejected = keep(&pool, "Never proposed again").await;
+    sqlx::query("update agent_memories set trashed_at = now() where id = $1")
+        .bind(trashed)
+        .execute(&pool)
+        .await
+        .expect("trash");
+    sqlx::query("update agent_memories set state = 'rejected' where id = $1")
+        .bind(rejected)
+        .execute(&pool)
+        .await
+        .expect("reject");
+
+    let exported = memory_export::all(&pool).await.expect("export");
+
+    let mut ids: Vec<Uuid> = exported.iter().map(|m| m.id).collect();
+    ids.sort();
+    let mut expected = vec![kept, trashed];
+    expected.sort();
+    assert_eq!(ids, expected);
+}
+
+#[tokio::test]
+async fn a_memory_remembers_the_questions_it_was_shown_for_and_old_records_are_trimmed() {
+    let pool = fresh_database().await;
+    let id = keep(&pool, "Prefers short posts").await;
+    let other = keep(&pool, "Newsletter goes out on Mondays").await;
+    let thread = threads::create(&pool, "Chat").await.expect("thread");
+    let asked = said(&pool, thread, "How long should this intro be?").await;
+    let shown = memory::get(&pool, id).await.expect("db").expect("memory");
+
+    memory::record_recall(&pool, asked, std::slice::from_ref(&shown))
+        .await
+        .expect("record");
+    memory::record_recall(&pool, asked, std::slice::from_ref(&shown))
+        .await
+        .expect("a second record of the same pair is harmless");
+
+    let why = memory::recalled_for(&pool, id, 5).await.expect("why");
+    assert_eq!(why.len(), 1);
+    assert_eq!(why[0].run_id, asked);
+    assert_eq!(
+        why[0].question.as_deref(),
+        Some("How long should this intro be?")
+    );
+    assert!(
+        memory::recalled_for(&pool, other, 5)
+            .await
+            .expect("why")
+            .is_empty()
+    );
+
+    sqlx::query("update agent_memory_recalls set recalled_at = now() - interval '100 days'")
+        .execute(&pool)
+        .await
+        .expect("backdate");
+    assert_eq!(memory::trim_recalls(&pool, 90).await.expect("trim"), 1);
 }

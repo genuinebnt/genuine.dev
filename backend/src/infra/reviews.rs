@@ -4,6 +4,7 @@ use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use crate::app::ports::{ChangeNote, MadeChange};
 use crate::domain::{ReviewAccess, ReviewComment, ReviewExpiry, ReviewLinkState};
 use crate::error::AppError;
 
@@ -81,21 +82,40 @@ macro_rules! link_columns {
     };
 }
 
+/// `note` with the token of the link the write made: the token is a secret the server draws, so only the write can name
+/// it. A change made is about that link; one taken back puts a link there, so its row follows the new token.
+fn noting_token(note: &ChangeNote, token: &str) -> ChangeNote {
+    match note {
+        ChangeNote::Made(made) => ChangeNote::Made(MadeChange {
+            target_id: token.to_owned(),
+            ..made.clone()
+        }),
+        ChangeNote::TakenBack { entry, key, .. } => ChangeNote::TakenBack {
+            entry: *entry,
+            key: key.clone(),
+            target: Some(token.to_owned()),
+        },
+    }
+}
+
 impl PgReviewLinks {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 
     /// Opens a new link on a document. The token is a random v4 UUID: it is the only
-    /// thing standing between the draft and anyone who guesses it.
+    /// thing standing between the draft and anyone who guesses it, so the assistant cannot choose it: `journal` is its
+    /// journal row, written in this transaction with the token the link got.
     pub async fn create(
         &self,
         document_id: Uuid,
         access: ReviewAccess,
         expiry: ReviewExpiry,
         now: OffsetDateTime,
+        journal: Option<&ChangeNote>,
     ) -> Result<ReviewLink, AppError> {
-        Ok(sqlx::query_as::<_, ReviewLink>(
+        let mut tx = self.pool.begin().await?;
+        let link = sqlx::query_as::<_, ReviewLink>(
             "insert into review_links (id, token, document_id, can_comment, expires_at) \
              values ($1, $2, $3, $4, $5) \
              returning id, token, document_id, can_comment, expires_at, revoked_at, created_at, views",
@@ -105,8 +125,11 @@ impl PgReviewLinks {
         .bind(document_id)
         .bind(access == ReviewAccess::Comment)
         .bind(expiry.closes_at(now))
-        .fetch_one(&self.pool)
-        .await?)
+        .fetch_one(&mut *tx)
+        .await?;
+        let journal = journal.map(|note| noting_token(note, &link.token));
+        crate::infra::agent::journal::commit_noted(tx, journal.as_ref()).await?;
+        Ok(link)
     }
 
     pub async fn find(&self, token: &str) -> Result<Option<FoundReviewLink>, AppError> {
@@ -170,15 +193,25 @@ impl PgReviewLinks {
         .await?)
     }
 
-    /// Closes a link early. Returns false for an unknown token.
-    pub async fn revoke(&self, token: &str) -> Result<bool, AppError> {
+    /// Closes a link early. Returns false for an unknown token. `journal` is the assistant's row, written in the same
+    /// transaction.
+    pub async fn revoke(
+        &self,
+        token: &str,
+        journal: Option<&ChangeNote>,
+    ) -> Result<bool, AppError> {
+        let mut tx = self.pool.begin().await?;
         let result = sqlx::query(
             "update review_links set revoked_at = coalesce(revoked_at, now()) where token = $1",
         )
         .bind(token)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
-        Ok(result.rows_affected() > 0)
+        if result.rows_affected() == 0 {
+            return Ok(false);
+        }
+        crate::infra::agent::journal::commit_noted(tx, journal).await?;
+        Ok(true)
     }
 
     /// Opens a link that was closed early again. Returns false for an unknown token.
@@ -190,25 +223,32 @@ impl PgReviewLinks {
         Ok(result.rows_affected() > 0)
     }
 
+    /// Adds a comment to a link's thread. The assistant names its own reply (`id`) and sends its journal row (`journal`),
+    /// written in the same transaction.
     pub async fn add_comment(
         &self,
         link_id: Uuid,
         comment: &ReviewComment,
         from_owner: bool,
+        id: Option<Uuid>,
+        journal: Option<&ChangeNote>,
     ) -> Result<StoredReviewComment, AppError> {
-        Ok(sqlx::query_as::<_, StoredReviewComment>(
+        let mut tx = self.pool.begin().await?;
+        let stored = sqlx::query_as::<_, StoredReviewComment>(
             "insert into review_comments (id, link_id, anchor, body, author_name, from_owner) \
              values ($1, $2, $3, $4, $5, $6) \
              returning id, anchor, body, author_name, from_owner, resolved_at, created_at",
         )
-        .bind(Uuid::now_v7())
+        .bind(id.unwrap_or_else(Uuid::now_v7))
         .bind(link_id)
         .bind(&comment.anchor)
         .bind(&comment.body)
         .bind(&comment.author)
         .bind(from_owner)
-        .fetch_one(&self.pool)
-        .await?)
+        .fetch_one(&mut *tx)
+        .await?;
+        crate::infra::agent::journal::commit_noted(tx, journal).await?;
+        Ok(stored)
     }
 
     /// A link's comments in the order they were left.
@@ -223,25 +263,45 @@ impl PgReviewLinks {
     }
 
     /// Takes one of the owner's own replies out of a link's thread. A reviewer's comment is never removed here: it is theirs.
-    /// Returns false when there is no such reply.
-    pub async fn delete_owner_reply(&self, comment_id: Uuid) -> Result<bool, AppError> {
+    /// Returns false when there is no such reply. `journal` is the assistant's row, written in the same transaction.
+    pub async fn delete_owner_reply(
+        &self,
+        comment_id: Uuid,
+        journal: Option<&ChangeNote>,
+    ) -> Result<bool, AppError> {
+        let mut tx = self.pool.begin().await?;
         let result = sqlx::query("delete from review_comments where id = $1 and from_owner")
             .bind(comment_id)
-            .execute(&self.pool)
+            .execute(&mut *tx)
             .await?;
-        Ok(result.rows_affected() > 0)
+        if result.rows_affected() == 0 {
+            return Ok(false);
+        }
+        crate::infra::agent::journal::commit_noted(tx, journal).await?;
+        Ok(true)
     }
 
-    /// Marks a comment dealt with, or open again. Returns false for an unknown comment.
-    pub async fn set_resolved(&self, comment_id: Uuid, resolved: bool) -> Result<bool, AppError> {
+    /// Marks a comment dealt with, or open again. Returns false for an unknown comment. `journal` is the assistant's row,
+    /// written in the same transaction.
+    pub async fn set_resolved(
+        &self,
+        comment_id: Uuid,
+        resolved: bool,
+        journal: Option<&ChangeNote>,
+    ) -> Result<bool, AppError> {
+        let mut tx = self.pool.begin().await?;
         let result = sqlx::query(
             "update review_comments set resolved_at = case when $2 then coalesce(resolved_at, now()) end \
              where id = $1",
         )
         .bind(comment_id)
         .bind(resolved)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
-        Ok(result.rows_affected() > 0)
+        if result.rows_affected() == 0 {
+            return Ok(false);
+        }
+        crate::infra::agent::journal::commit_noted(tx, journal).await?;
+        Ok(true)
     }
 }

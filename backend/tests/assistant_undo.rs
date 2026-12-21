@@ -1298,8 +1298,20 @@ impl AdminDispatch for Post {
         run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
         Box::pin(async move {
-            let body = request.unwrap_or_default();
-            if (uri.ends_with("/social") || uri.contains("/changes"))
+            let mut body = request.unwrap_or_default();
+            // The route names a new link's secret token in the journal row it writes with the link.
+            let new_token = (verb == WriteVerb::Post && uri.ends_with("/review-links"))
+                .then(|| self.fresh_id("tok-"));
+            if let (Some(token), Some(journal)) = (&new_token, body.get_mut("journal")) {
+                if let Some(made) = journal.get_mut("made") {
+                    made["target_id"] = json!(token);
+                } else if let Some(undo) = journal.get_mut("undo") {
+                    undo["target"] = json!(token);
+                }
+            }
+            if (uri.ends_with("/social")
+                || uri.contains("/changes")
+                || uri.contains("review-links"))
                 && let Some(pool) = &self.pool
             {
                 let (status, answer) = support::save_note(pool, &run, &body).await;
@@ -1338,7 +1350,7 @@ impl AdminDispatch for Post {
                     (200, body)
                 }
                 (WriteVerb::Post, "/api/admin/docs/wal/review-links") => {
-                    let token = self.fresh_id("tok-");
+                    let token = new_token.expect("a new link has its token");
                     self.links.lock().expect("lock").push((
                         token.clone(),
                         json!({ "state": "open", "access": body["access"] }),
@@ -1467,7 +1479,7 @@ async fn a_review_link_is_revoked_by_undo_opened_again_by_redo_and_its_token_is_
     let pool = fresh_database().await;
     let post = Post::published(&pool);
     let run = Uuid::now_v7();
-    let tools = reviews_pack::tools(post.clone(), pool.clone()).expect("tools");
+    let tools = reviews_pack::tools(post.clone()).expect("tools");
 
     let output = tools[0]
         .call(
@@ -3061,6 +3073,7 @@ async fn a_saved_view_is_made_changed_and_taken_back_by_name_in_any_case() {
 
 /// A draft with one review link holding one comment, and the sample content switch.
 struct Review {
+    pool: PgPool,
     resolved: Mutex<bool>,
     samples_shown: Mutex<bool>,
 }
@@ -3089,15 +3102,21 @@ impl AdminDispatch for Review {
         _verb: WriteVerb,
         uri: String,
         body: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
         let body = body.unwrap_or_default();
-        if uri.ends_with("/resolved") {
-            *self.resolved.lock().expect("lock") = body["resolved"] == true;
-        } else if uri == "/api/admin/sample-content" {
-            *self.samples_shown.lock().expect("lock") = body["enabled"] == true;
-        }
-        Box::pin(async { Ok((204, Value::Null)) })
+        Box::pin(async move {
+            if uri.ends_with("/resolved") {
+                let (status, answer) = support::save_note(&self.pool, &run, &body).await;
+                if status != 200 {
+                    return Ok((status, answer));
+                }
+                *self.resolved.lock().expect("lock") = body["resolved"] == true;
+            } else if uri == "/api/admin/sample-content" {
+                *self.samples_shown.lock().expect("lock") = body["enabled"] == true;
+            }
+            Ok((204, Value::Null))
+        })
     }
 }
 
@@ -3105,6 +3124,7 @@ impl AdminDispatch for Review {
 async fn a_review_comment_is_resolved_and_opened_again_by_undo_and_resolved_again_by_redo() {
     let pool = fresh_database().await;
     let review = Arc::new(Review {
+        pool: pool.clone(),
         resolved: Mutex::new(false),
         samples_shown: Mutex::new(true),
     });
@@ -3152,6 +3172,7 @@ async fn a_review_comment_is_resolved_and_opened_again_by_undo_and_resolved_agai
 async fn the_sample_content_is_hidden_and_shown_again_by_undo() {
     let pool = fresh_database().await;
     let review = Arc::new(Review {
+        pool: pool.clone(),
         resolved: Mutex::new(false),
         samples_shown: Mutex::new(true),
     });

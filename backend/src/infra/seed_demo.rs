@@ -270,6 +270,7 @@ async fn seed_review_link(pool: &PgPool) -> Result<(), AppError> {
             ReviewAccess::Comment,
             ReviewExpiry::ThirtyDays,
             OffsetDateTime::now_utc(),
+            None,
         )
         .await?;
     let thread = [
@@ -288,7 +289,9 @@ async fn seed_review_link(pool: &PgPool) -> Result<(), AppError> {
     ];
     for (author, anchor, body, from_owner) in thread {
         let comment = ReviewComment::new(author, anchor, body)?;
-        links.add_comment(link.id, &comment, from_owner).await?;
+        links
+            .add_comment(link.id, &comment, from_owner, None, None)
+            .await?;
     }
     Ok(())
 }

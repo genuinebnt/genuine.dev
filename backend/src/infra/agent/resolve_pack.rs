@@ -21,7 +21,7 @@ use super::docs_pack::invalid;
 use super::journal;
 use super::records::Request;
 use super::undo::Reversal;
-use super::writes::{journal_change, send, within_daily_limit};
+use super::writes::{made_note, send, take_back, with_note, within_daily_limit};
 
 pub const RESOLVE: &str = "reviews.resolve_comment";
 
@@ -118,10 +118,12 @@ fn set_request(id: &str, resolved: bool) -> Request {
     }
 }
 
-/// Sets a comment back to the state before the change, unless it was changed since.
+/// Sets a comment back to the state before the change, unless it was changed since. The route writes the inverse journal
+/// row in the same transaction as the state.
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
     let (Some(now), Some(then)) = (entry.after.get(SIDE), entry.before.get(SIDE)) else {
         return Ok(Reversal::Refused(
@@ -147,19 +149,15 @@ pub async fn reverse(
                 .to_owned(),
         ));
     }
-    let request = set_request(&entry.target_id, then);
-    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
-    let (status, _) = dispatch
-        .write(request.verb, request.uri, request.body, run)
-        .await
-        .map_err(failed)?;
-    Ok(if (200..300).contains(&status) {
-        Reversal::Reversed { target: None }
-    } else {
-        Reversal::Refused(format!(
-            "the comment could not be set back ({status}). Nothing was changed"
-        ))
-    })
+    take_back(
+        dispatch,
+        entry,
+        key,
+        None,
+        set_request(&entry.target_id, then),
+        "the comment could not be set back",
+    )
+    .await
 }
 
 struct Resolve {
@@ -207,23 +205,22 @@ impl Tool for Resolve {
             within_daily_limit(&self.pool).await?;
             let (args, was) = check(&*self.dispatch, &args).await?;
             let id = args.id.to_string();
-            send(
-                &*self.dispatch,
-                &context,
-                set_request(&id, args.resolved),
-                "changing the comment",
-                "there is no such comment",
-            )
-            .await?;
-            let entry = journal_change(
-                &self.pool,
-                &context,
+            let entry = Uuid::now_v7();
+            let note = made_note(
+                entry,
                 RESOLVE,
                 (SIDE, &id),
                 &json!({ SIDE: { "slug": args.slug, "resolved": was } }),
                 &json!({ SIDE: { "slug": args.slug, "resolved": args.resolved } }),
+            );
+            send(
+                &*self.dispatch,
+                &context,
+                with_note(set_request(&id, args.resolved), note),
+                "changing the comment",
+                "there is no such comment",
             )
-            .await;
+            .await?;
             Ok(ToolOutput::content(
                 json!({ "id": id, "resolved": args.resolved, "journal": entry }),
             ))

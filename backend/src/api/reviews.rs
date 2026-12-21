@@ -15,6 +15,7 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::{JournalNote, NoteOnly, Noted};
 use crate::app::ports::ContentRepository;
 use crate::domain::{
     Document, ReviewAccess, ReviewComment, ReviewExpiry, ReviewLinkState, metadata_topic,
@@ -114,12 +115,15 @@ pub async fn create_link(
     State(pool): State<PgPool>,
     State(content): State<SharedContentRepo>,
     Path(slug): Path<String>,
-    Json(req): Json<CreateLink>,
+    headers: HeaderMap,
+    Json(req): Json<Noted<CreateLink>>,
 ) -> Result<Json<LinkOut>, ApiError> {
+    let (journal, _) = JournalNote::resolve(req.journal, &headers)?;
+    let req = req.body;
     let doc = document(&content, &slug).await?;
     let now = OffsetDateTime::now_utc();
     let link = PgReviewLinks::new(pool)
-        .create(doc.id, req.access, req.expires, now)
+        .create(doc.id, req.access, req.expires, now, journal.as_ref())
         .await?;
     Ok(Json(LinkOut::new(link, 0, 0, now)))
 }
@@ -128,8 +132,14 @@ pub async fn revoke_link(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Path(token): Path<String>,
+    headers: HeaderMap,
+    body: Option<Json<NoteOnly>>,
 ) -> Result<StatusCode, ApiError> {
-    if PgReviewLinks::new(pool).revoke(&token).await? {
+    let (journal, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
+    if PgReviewLinks::new(pool)
+        .revoke(&token, journal.as_ref())
+        .await?
+    {
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::NotFound)
@@ -165,6 +175,9 @@ pub struct OwnerReply {
     #[serde(default)]
     anchor: String,
     body: String,
+    /// The assistant names its reply so its journal row can point at it before the answer is back.
+    #[serde(default)]
+    id: Option<Uuid>,
 }
 
 /// The owner answers in the link's thread, under the site's name.
@@ -173,13 +186,18 @@ pub async fn reply(
     State(pool): State<PgPool>,
     State(settings): State<SharedSiteSettingsRepo>,
     Path(token): Path<String>,
-    Json(req): Json<OwnerReply>,
+    headers: HeaderMap,
+    Json(req): Json<Noted<OwnerReply>>,
 ) -> Result<Json<CommentOut>, ApiError> {
+    let (journal, _) = JournalNote::resolve(req.journal, &headers)?;
+    let req = req.body;
     let links = PgReviewLinks::new(pool);
     let found = links.find(&token).await?.ok_or(ApiError::NotFound)?;
     let brand = crate::api::profile::load(&settings).await?.brand;
     let comment = ReviewComment::new(&brand, &req.anchor, &req.body)?;
-    let stored = links.add_comment(found.link.id, &comment, true).await?;
+    let stored = links
+        .add_comment(found.link.id, &comment, true, req.id, journal.as_ref())
+        .await?;
     Ok(Json(stored.into()))
 }
 
@@ -188,8 +206,14 @@ pub async fn withdraw_reply(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Path(id): Path<Uuid>,
+    headers: HeaderMap,
+    body: Option<Json<NoteOnly>>,
 ) -> Result<StatusCode, ApiError> {
-    if PgReviewLinks::new(pool).delete_owner_reply(id).await? {
+    let (journal, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
+    if PgReviewLinks::new(pool)
+        .delete_owner_reply(id, journal.as_ref())
+        .await?
+    {
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::NotFound)
@@ -205,10 +229,12 @@ pub async fn set_resolved(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Path(id): Path<Uuid>,
-    Json(req): Json<Resolve>,
+    headers: HeaderMap,
+    Json(req): Json<Noted<Resolve>>,
 ) -> Result<StatusCode, ApiError> {
+    let (journal, _) = JournalNote::resolve(req.journal, &headers)?;
     if PgReviewLinks::new(pool)
-        .set_resolved(id, req.resolved)
+        .set_resolved(id, req.body.resolved, journal.as_ref())
         .await?
     {
         Ok(StatusCode::NO_CONTENT)
@@ -335,7 +361,9 @@ pub async fn leave_comment(
         )
         .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
 
-    let stored = links.add_comment(found.link.id, &comment, false).await?;
+    let stored = links
+        .add_comment(found.link.id, &comment, false, None, None)
+        .await?;
     notify_owner(&pool, &hub, &content, &found.document_slug, &comment).await;
     Ok(Json(stored.into()))
 }

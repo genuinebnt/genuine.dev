@@ -729,3 +729,202 @@ async fn a_change_note_is_saved_with_its_row_removed_with_the_undo_row_or_not_at
         "a note whose row cannot be written is not added"
     );
 }
+
+#[tokio::test]
+async fn a_review_link_a_reply_and_a_resolved_comment_are_saved_with_their_rows_or_not_at_all() {
+    use genuine_dev::domain::{ReviewAccess, ReviewComment, ReviewExpiry};
+    use genuine_dev::infra::reviews::PgReviewLinks;
+    let pool = fresh_database().await;
+    let document = Uuid::now_v7();
+    sqlx::query(
+        "insert into documents (id, slug, kind, title, body_markdown, body_html, status) \
+         values ($1, 'wal', 'post', 'WAL', '', '', 'draft')",
+    )
+    .bind(document)
+    .execute(&pool)
+    .await
+    .expect("document");
+    let links = PgReviewLinks::new(pool.clone());
+    let run = Uuid::now_v7();
+    let now = time::OffsetDateTime::now_utc();
+
+    // The token is drawn by the write, so the row names the link the write made.
+    let (link_row, note) = made_for(run, "reviews.create_link", "link", "");
+    let link = links
+        .create(
+            document,
+            ReviewAccess::Comment,
+            ReviewExpiry::SevenDays,
+            now,
+            Some(&note),
+        )
+        .await
+        .expect("link with its row");
+    let saved = journal::get(&pool, link_row)
+        .await
+        .expect("journal")
+        .expect("the row");
+    assert_eq!(saved.target_id, link.token);
+
+    // Taking it back closes the link and writes the inverse row; a second press is refused.
+    let back = || ChangeNote::TakenBack {
+        entry: link_row,
+        key: None,
+        target: None,
+    };
+    assert!(
+        links
+            .revoke(&link.token, Some(&back()))
+            .await
+            .expect("revoked")
+    );
+    assert!(matches!(
+        links.revoke(&link.token, Some(&back())).await,
+        Err(AppError::Validation(_))
+    ));
+    // Putting a link back makes a new token, and the inverse row follows it.
+    let again = links
+        .create(
+            document,
+            ReviewAccess::Read,
+            ReviewExpiry::OneDay,
+            now,
+            Some(&ChangeNote::TakenBack {
+                entry: journal::inverse_of(&pool, link_row)
+                    .await
+                    .expect("inverse")
+                    .expect("row")
+                    .id,
+                key: None,
+                target: None,
+            }),
+        )
+        .await
+        .expect("new link");
+    let inverse = journal::inverse_of(&pool, link_row)
+        .await
+        .expect("inverse")
+        .expect("row");
+    let redone = journal::inverse_of(&pool, inverse.id)
+        .await
+        .expect("redo")
+        .expect("row");
+    assert_eq!(redone.target_id, again.token);
+
+    // A reply is named by the assistant and saved with its row.
+    let reply_id = Uuid::now_v7();
+    let (reply_row, reply_note) = made_for(run, "reviews.reply", "reply", &reply_id.to_string());
+    let reply = ReviewComment::new("Site", "", "Fixed").expect("reply");
+    let stored = links
+        .add_comment(link.id, &reply, true, Some(reply_id), Some(&reply_note))
+        .await
+        .expect("reply with its row");
+    assert_eq!(stored.id, reply_id);
+    assert!(
+        journal::get(&pool, reply_row)
+            .await
+            .expect("journal")
+            .is_some()
+    );
+    let withdraw = ChangeNote::TakenBack {
+        entry: reply_row,
+        key: None,
+        target: None,
+    };
+    assert!(
+        links
+            .delete_owner_reply(reply_id, Some(&withdraw))
+            .await
+            .expect("withdrawn")
+    );
+    assert!(
+        !links
+            .delete_owner_reply(reply_id, Some(&withdraw))
+            .await
+            .expect("answers"),
+        "a reply that is gone claims nothing"
+    );
+
+    // A comment resolved and an unwritable row: the comment is as it was.
+    let comment = links
+        .add_comment(
+            link.id,
+            &ReviewComment::new("Rae", "", "Typo").expect("comment"),
+            false,
+            None,
+            None,
+        )
+        .await
+        .expect("comment");
+    make_journal_unwritable(&pool).await;
+    let (_, unwritable) = made_for(
+        Uuid::now_v7(),
+        "reviews.resolve_comment",
+        "review_comment",
+        "c",
+    );
+    assert!(
+        links
+            .set_resolved(comment.id, true, Some(&unwritable))
+            .await
+            .is_err()
+    );
+    let left = links.comments(link.id).await.expect("comments");
+    assert!(
+        left.iter().all(|c| c.resolved_at.is_none()),
+        "a comment whose row cannot be written is not resolved"
+    );
+}
+
+#[tokio::test]
+async fn notifications_marked_read_are_saved_with_their_rows_or_not_at_all() {
+    use genuine_dev::app::ports::NotificationRepository;
+    use genuine_dev::infra::notifications::PgNotificationRepository;
+    let pool = fresh_database().await;
+    let repo = PgNotificationRepository::new(pool.clone());
+    let first = repo
+        .insert("comment", "a", "x", None, None)
+        .await
+        .expect("first");
+    let run = Uuid::now_v7();
+    let (row, note) = made_for(run, "notifications.mark_read", "notifications", "inbox");
+
+    repo.mark_read(&[first], Some(&note))
+        .await
+        .expect("read with its row");
+    assert_eq!(repo.count_unread().await.expect("count"), 0);
+    assert!(journal::get(&pool, row).await.expect("journal").is_some());
+
+    let back = || ChangeNote::TakenBack {
+        entry: row,
+        key: None,
+        target: None,
+    };
+    repo.mark_unread(&[first], Some(&back()))
+        .await
+        .expect("unread");
+    assert_eq!(repo.count_unread().await.expect("count"), 1);
+    assert!(
+        repo.mark_read(&[first], Some(&back())).await.is_err(),
+        "a second press is refused"
+    );
+    assert_eq!(
+        repo.count_unread().await.expect("count"),
+        1,
+        "and marks nothing"
+    );
+
+    make_journal_unwritable(&pool).await;
+    let (_, unwritable) = made_for(
+        Uuid::now_v7(),
+        "notifications.mark_read",
+        "notifications",
+        "inbox",
+    );
+    assert!(repo.mark_read(&[first], Some(&unwritable)).await.is_err());
+    assert_eq!(
+        repo.count_unread().await.expect("count"),
+        1,
+        "a notification whose row cannot be written stays unread"
+    );
+}

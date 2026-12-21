@@ -3,7 +3,7 @@
 use axum::Json;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{Query, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::IntoResponse;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
@@ -13,6 +13,7 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::{AuthUser, user_id_from_token};
+use crate::api::journal_note::{JournalNote, Noted};
 use crate::app::ports::{NotificationRepository, NotificationRow};
 use crate::infra::notifications::{
     NotificationEvent, NotificationHub, PgNotificationRepository, emit_refresh,
@@ -97,15 +98,18 @@ pub async fn mark_read_handler(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(hub): State<NotificationHub>,
-    Json(req): Json<MarkReadReq>,
+    headers: HeaderMap,
+    Json(req): Json<Noted<MarkReadReq>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(req.journal, &headers)?;
     let ids: Vec<Uuid> = req
+        .body
         .ids
         .iter()
         .filter_map(|id| Uuid::parse_str(id).ok())
         .collect();
     let repo = PgNotificationRepository::new(pool);
-    repo.mark_read(&ids).await?;
+    repo.mark_read(&ids, note.as_ref()).await?;
     emit_refresh(&repo, &hub).await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -116,15 +120,18 @@ pub async fn mark_unread_handler(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(hub): State<NotificationHub>,
-    Json(req): Json<MarkReadReq>,
+    headers: HeaderMap,
+    Json(req): Json<Noted<MarkReadReq>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(req.journal, &headers)?;
     let ids: Vec<Uuid> = req
+        .body
         .ids
         .iter()
         .filter_map(|id| Uuid::parse_str(id).ok())
         .collect();
     let repo = PgNotificationRepository::new(pool);
-    repo.mark_unread(&ids).await?;
+    repo.mark_unread(&ids, note.as_ref()).await?;
     emit_refresh(&repo, &hub).await?;
     Ok(StatusCode::NO_CONTENT)
 }
