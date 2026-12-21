@@ -178,7 +178,8 @@ section.fd {
 .gl-term-card { cursor: default; &:hover { translate: none; box-shadow: none; } &:target { border-color: var(--vio); } }
 .gl-form { gap: 10px; textarea { height: auto; padding-top: 8px; resize: vertical; overscroll-behavior: contain; } }
 .gl-form-acts, .gl-row-acts { display: flex; gap: 8px; }
-.gl-list { padding: 6px 18px; }
+.gl-list { padding: 6px 18px; > .ea-bulk, > .ea-card { margin-block: 8px; } }
+.gl-row > div:not(.gl-row-acts) { flex: 1; min-width: 0; }
 .gl-row { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line2); p { margin: 4px 0 0; font-size: 13px; color: var(--mut); } &:first-child { border-top: 0; } }
 .fd-list { padding: 6px 18px; }
 .feed {
