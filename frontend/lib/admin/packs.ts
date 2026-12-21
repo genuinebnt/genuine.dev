@@ -72,6 +72,24 @@ export const adminSwitchPack = async (name: string, on: boolean): Promise<void> 
   await authed(`/api/admin/agent/packs/${encodeURIComponent(name)}/switch`, { method: "POST", body: JSON.stringify({ on }) });
 };
 
+/** One row of `GET /api/admin/agent/tools/usage`: how often a tool was asked for in the last 30 days. */
+export interface ToolUse {
+  tool: string;
+  calls: number;
+  last_at: string;
+}
+
+export const adminToolUsage = async (): Promise<ToolUse[]> => (await authed("/api/admin/agent/tools/usage")).json();
+
+/** The count by tool name; a tool nobody asked for is absent. */
+export const usageByTool = (rows: ToolUse[]): Map<string, number> => new Map(rows.map((row) => [row.tool, row.calls]));
+
+/** "12 calls in 30 days", or "not used in 30 days" for a tool nobody asked for. */
+export function usageWords(calls: number | undefined): string {
+  if (!calls) return "not used in 30 days";
+  return `${calls} ${calls === 1 ? "call" : "calls"} in 30 days`;
+}
+
 export const adminPacks = async (): Promise<Catalogue> => (await authed("/api/admin/agent/packs")).json();
 
 /** The ranks a pack's tools reach: "T1", or "T0 to T2". */
