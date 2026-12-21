@@ -1,0 +1,60 @@
+/**
+ * What each Settings section reports about itself: the short status on its rail row and the few values it is most often opened
+ * to check. The rail shows them; the ⌘K palette lists them under the section and searches them ("comments off").
+ */
+
+import { adminGetAiSettings, adminGetEmbeddingSettings, adminNewsletterStats, type AiProviderKind } from "./client";
+import { getBackup, getSampleContent } from "./contentSafety";
+import { fetchSiteTheme } from "../siteTheme";
+import { fetchFeatured } from "../featured";
+import { fetchSiteProfile } from "../siteProfile";
+import { fetchTopics } from "../topic";
+import type { SettingsSection } from "./settingsSections";
+
+const PROVIDER_LABEL: Record<AiProviderKind, string> = {
+  anthropic: "Anthropic",
+  openai: "OpenAI",
+  gemini: "Gemini",
+  "openai-compatible": "Compatible",
+};
+
+/** The short status each rail row carries on its right. */
+export type RailFacts = {
+  meta: Partial<Record<SettingsSection, string>>;
+  /** The few values a section is most often opened to check, as quiet chips under its description. */
+  values: Partial<Record<SettingsSection, string[]>>;
+};
+
+export async function loadRailFacts(): Promise<RailFacts> {
+  const [theme, topics, profile, featured, ai, embeddings, subscribers, sample, backup] = await Promise.all([
+    fetchSiteTheme(),
+    fetchTopics(),
+    fetchSiteProfile(),
+    fetchFeatured(),
+    adminGetAiSettings().catch(() => null),
+    adminGetEmbeddingSettings().catch(() => null),
+    adminNewsletterStats().catch(() => null),
+    getSampleContent().catch(() => null),
+    getBackup().catch(() => null),
+  ]);
+  const socialLinks = [profile.github_enabled, profile.linkedin_enabled, profile.twitter_enabled].filter(Boolean).length;
+  return {
+    meta: {
+      site: "site",
+      appearance: `${theme.reader_families.length} themes`,
+      navigation: "header",
+      featured: String(featured.length),
+      topics: String(topics.length),
+      ai: ai?.api_key_masked ? "on" : "off",
+      newsletter: subscribers ? subscribers.confirmed.toLocaleString() : "",
+      publish: "GitHub",
+      comments: profile.comments_enabled ? "on" : "off",
+      "sample-content": sample ? (sample.enabled ? "shown" : "hidden") : "",
+      backup: backup ? (backup.repo ? (backup.schedule === "off" ? "manual" : backup.schedule) : "off") : "",
+    },
+    values: {
+      site: [profile.brand, ...(socialLinks ? [`${socialLinks} link${socialLinks === 1 ? "" : "s"}`] : [])],
+      ai: ai && embeddings ? [PROVIDER_LABEL[ai.provider], embeddings.model] : [],
+    },
+  };
+}

@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — ⌘K: typed modes, settings by value, publishing by typing, pins, phone sheet (board 45)
+- `@` lists series, `/` lists Settings (owner), `!` sends the rest as a question to the assistant (owner); each shows what it read under the box. `parseIntent` takes `owner` so readers type `/` and `!` as plain text.
+- Settings rows show what the section holds now (`lib/admin/settingsFacts.ts`, moved out of the Settings rail and shared) and match it: "comments off" finds Analytics and comments. Asked when the owner opens the palette, again once a minute old.
+- `publish`, `unpublish` and `schedule <title> friday 9am` (also tomorrow, in 3 days, in 2 hours) put the matching posts under a Publishing group above the results; the same request and Undo toast as the Library (`lib/search/lifecycle.ts`).
+- Pins: a star on every document and command row, ⌘D on the selected row; Pinned heads the opening list. Kept in this browser (`lib/search/pins.ts`).
+- Phone: the palette is the bottom sheet (78% of the visible height, on the keyboard, grip pulled down closes, same `shouldClose` as the assistant sheet). Drawn in `docs/redesign/Refresh45-Search-more.dc.html` first.
+
 ## 2026-12-21 — Checklist sync, batch 2: §31 to §66 of the agent plan ticked against the code
 - Lane S pass over the later sections of `docs/AGENT-PLAN.md`. Ticked (7): `arc-swap` for the live domain, `documents.version` (built as the `updated_at` version, no migration; ADR-172), the conversation migration and old-chat removal, ⌘K Ask as a thread, the worker lease with drain and auto-resume, and hot reload of a contract (§66).
 - Eight lines that are only partly built got a dated "partial, not ticked" note naming what exists and what is missing (kill switches, revision provenance, text-quote anchors, the panel shell, stream events, the tool-result seam, skill format, `grammar.check`, the CI half of the host wiring).

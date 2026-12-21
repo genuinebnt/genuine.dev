@@ -26,4 +26,22 @@ describe("parseIntent", () => {
   it("treats a leading # as a tag filter", () => {
     expect(parseIntent("#Rust", now)).toMatchObject({ tag: "rust", text: "" });
   });
+
+  it("reads / as settings and @ as series, and ! as a question for the assistant", () => {
+    expect(parseIntent("/comm", now)).toMatchObject({ commandsOnly: true, commandFilter: "settings", text: "comm" });
+    expect(parseIntent("@lock", now)).toMatchObject({ commandsOnly: true, commandFilter: "series", text: "lock" });
+    expect(parseIntent("!what changed", now)).toMatchObject({ ask: true, text: "what changed" });
+  });
+
+  it("leaves / and ! to readers as plain text, because settings and asking are the owner's", () => {
+    expect(parseIntent("/comm", now, false)).toMatchObject({ commandFilter: null, text: "/comm" });
+    expect(parseIntent("!hello", now, false).ask).toBe(false);
+  });
+
+  it("notices a publishing verb but keeps searching on the whole text", () => {
+    const intent = parseIntent("publish rust ownership", now);
+    expect(intent.lifecycle).toEqual({ verb: "publish", text: "rust ownership" });
+    expect(parseIntent("publish rust ownership", now, false).lifecycle).toBeNull();
+    expect(parseIntent("publish", now).lifecycle).toBeNull();
+  });
 });

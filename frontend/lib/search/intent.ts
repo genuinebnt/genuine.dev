@@ -1,14 +1,24 @@
 /**
  * Reads what was typed in the palette for more than words to match: a prefix
- * (`>` for commands, `#` for a tag) or a plain phrase such as "posts about rust
+ * (`>` for commands, `#` for a tag, `/` for settings, `@` for a series, `!` to ask the
+ * assistant), a publishing verb ("publish rust ownership") or a plain phrase such as "posts about rust
  * this month". It only acts on what it can name, and says what it understood so
  * the reader sees the reading before trusting it; anything else is left to search.
  */
+
+export type LifecycleVerb = "publish" | "unpublish" | "schedule";
+const LIFECYCLE_VERBS: readonly string[] = ["publish", "unpublish", "schedule"];
 
 export type Intent = {
   /** The words left to search for once the recognised parts are taken out. */
   text: string;
   commandsOnly: boolean;
+  /** With `commandsOnly`: only this family of commands (`/` settings, `@` series). */
+  commandFilter: "settings" | "series" | null;
+  /** `!`: the text is a question for the assistant, not words to search for. */
+  ask: boolean;
+  /** The owner starts with a publishing verb: documents to apply it to are offered above the search results, which still run on the whole text. */
+  lifecycle: { verb: LifecycleVerb; text: string } | null;
   kind: "post" | "wiki" | "page" | null;
   tag: string | null;
   /** Only documents dated on or after this day (`YYYY-MM-DD`). */
@@ -49,11 +59,15 @@ function timeAt(words: string[], i: number, now: Date): { since: string; reading
   return null;
 }
 
-export function parseIntent(raw: string, now: Date = new Date()): Intent {
-  const base: Intent = { text: raw.trim(), commandsOnly: false, kind: null, tag: null, since: null, reading: [] };
+/** `owner` is whether the reader is signed in: settings, asking and publishing are the owner's. */
+export function parseIntent(raw: string, now: Date = new Date(), owner = true): Intent {
+  const base: Intent = { text: raw.trim(), commandsOnly: false, commandFilter: null, ask: false, lifecycle: null, kind: null, tag: null, since: null, reading: [] };
   const trimmed = raw.trimStart();
 
   if (trimmed.startsWith(">")) return { ...base, text: trimmed.slice(1).trim(), commandsOnly: true };
+  if (owner && trimmed.startsWith("/")) return { ...base, text: trimmed.slice(1).trim(), commandsOnly: true, commandFilter: "settings", reading: ["settings"] };
+  if (trimmed.startsWith("@")) return { ...base, text: trimmed.slice(1).trim(), commandsOnly: true, commandFilter: "series", reading: ["series"] };
+  if (owner && trimmed.startsWith("!")) return { ...base, text: trimmed.slice(1).trim(), ask: true, reading: ["a question for the assistant"] };
   if (trimmed.startsWith("#")) {
     const tag = trimmed.slice(1).trim().toLowerCase();
     return { ...base, text: "", tag: tag || null, reading: tag ? [`tagged #${tag}`] : [] };
@@ -61,6 +75,9 @@ export function parseIntent(raw: string, now: Date = new Date()): Intent {
 
   const words = raw.toLowerCase().replace(/[?!,.]/g, " ").split(/\s+/).filter(Boolean);
   if (words.length < 2) return base;
+
+  const verb = words[0];
+  const lifecycle = owner && LIFECYCLE_VERBS.includes(verb) ? { verb: verb as LifecycleVerb, text: raw.trim().slice(verb.length).trim() } : null;
 
   const taken = new Set<number>();
   const found = { ...base };
@@ -79,8 +96,8 @@ export function parseIntent(raw: string, now: Date = new Date()): Intent {
       taken.add(i);
     }
   }
-  if (found.reading.length === 0) return base;
+  if (found.reading.length === 0) return { ...base, lifecycle };
 
   const rest = words.filter((word, i) => !taken.has(i) && !FILLER.has(word));
-  return { ...found, text: rest.join(" ") };
+  return { ...found, lifecycle, text: rest.join(" ") };
 }
