@@ -7,7 +7,7 @@ import { MOTIF_DRAWS } from "./motifs";
 import { NATIVE_WIDE_MOTIFS } from "./motifs/cs";
 import { widen } from "./motifs/wide";
 import { MEASURED_BOXES } from "./motifs/fit.generated";
-import { fittedViewBox } from "./fit";
+import { fittedViewBox, isCompact } from "./fit";
 
 /** Secondary tints a seed can pick, so two posts with one motif differ in palette too. */
 const SECONDARY_TINTS = ["var(--acc)", "var(--vio)", "var(--fnc)", "var(--grn)"];
@@ -49,9 +49,10 @@ export default function DrawnCover({ spec, caption, fallback = null }: { spec: C
   const native = NATIVE_WIDE_MOTIFS.has(spec.motif);
   const tint = { "--c2": SECONDARY_TINTS[spec.seed % SECONDARY_TINTS.length] } as CSSProperties;
   const measured = MEASURED_BOXES[spec.motif];
+  const compact = !native && isCompact(spec.motif, measured?.narrow);
   return (
-    <span ref={ref} className="cov cva" aria-hidden="true" data-motif={spec.motif} style={tint}>
-      <svg className="cva-wide" viewBox={fittedViewBox("wide", measured?.wide)} preserveAspectRatio="xMidYMid meet">{native ? draw(drawingTools(spec.seed)) : widen(draw(drawingTools(spec.seed)))}</svg>
+    <span ref={ref} className="cov cva" aria-hidden="true" data-motif={spec.motif} data-compact={compact || undefined} style={tint}>
+      {!compact && <svg className="cva-wide" viewBox={fittedViewBox("wide", measured?.wide)} preserveAspectRatio="xMidYMid meet">{native ? draw(drawingTools(spec.seed)) : widen(draw(drawingTools(spec.seed)))}</svg>}
       {!native && <svg className="cva-narrow" viewBox={fittedViewBox("narrow", measured?.narrow)} preserveAspectRatio="xMidYMid meet">{draw(drawingTools(spec.seed))}</svg>}
       {caption && <em>{caption}</em>}
     </span>
