@@ -3,12 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { codeFromAnswer, commentsOnlyWarning, CODE_EDITS, fixErrorInstruction } from "../../../lib/editor/codeActions";
 import type { CodeAssistHandle } from "../extensions/bridge";
-
-/** A proposed replacement of one stretch of a file's text, held until the author accepts or rejects it. */
-export type CodeProposal =
-  | { phase: "working"; label: string }
-  | { phase: "failed"; label: string; message: string }
-  | { phase: "ready"; label: string; from: number; to: number; original: string; proposed: string; warning: string | null };
+import type { TextProposal } from "../TextProposalCard";
 
 /** What the code project's selection bubble can ask for: the registry's two in-place edits, and a fix for a pasted error. */
 export type CodeAssistAction = "add-comments" | "tighten-code" | { error: string };
@@ -18,7 +13,7 @@ export type CodeAssistAction = "add-comments" | "tighten-code" | { error: string
  * and leave applying it to the text area, which owns the file's text and its cursor.
  */
 export function useCodeAssist(getHandle: (() => CodeAssistHandle) | undefined, language: string | null) {
-  const [proposal, setProposal] = useState<CodeProposal | null>(null);
+  const [proposal, setProposal] = useState<TextProposal | null>(null);
   // A newer ask, or a close, makes an older answer irrelevant when it lands.
   const generation = useRef(0);
 
@@ -36,7 +31,7 @@ export function useCodeAssist(getHandle: (() => CodeAssistHandle) | undefined, l
         const answer = codeFromAnswer(await handle.ask(instruction, original));
         if (mine !== generation.current) return;
         const warning = action === "add-comments" ? commentsOnlyWarning(original, answer, language) : null;
-        setProposal({ phase: "ready", label, from, to, original, proposed: answer, warning });
+        setProposal({ phase: "ready", label, from, to, original, versions: [answer], chosen: 0, warning });
       } catch (error) {
         if (mine !== generation.current) return;
         handle.failed(error);

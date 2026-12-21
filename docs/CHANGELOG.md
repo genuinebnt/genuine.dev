@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Select anything, part 5: the tooltip in the Markdown view (AGENT-PLAN §64.1 S8)
+- Selecting text in the Markdown view shows the same bar (Ask, Rewrite, Shorten, Expand, Fix tone, Suggest) above the lines. The selection is mapped through the codec: exact words inside one paragraph or heading, whole blocks for anything that would cut a fence, a `:::` directive or a list in half; no bar when the codec rewrites a block so it cannot be found in the text.
+- The answer is a word-diff card under the lines (Suggest shows A, B and C), passes the directive linter first, and nothing is written until Accept. Accept inserts into the textarea through the browser, so ⌘Z undoes the whole answer; a range edited since the question marks the card stale.
+- `TextProposalCard` is the shared card, moved out of the code project editor, which now uses it too.
+
 ## 2026-12-21 — Editor assist lane D, part 2: Make it visual and the visual pass (AGENT-PLAN §65.4 C2, C3; ADR-187)
 - `POST /admin/ai/visual` (`api/ai/visual.rs`) asks the model for two or three layouts of a section as structured candidates. A layout is shown only if the renderer has nothing to say about it, every directive exists for posts, no card colour or callout tone is invented (`catalogue::choice_problems`), it is not the section itself and no page-only directive is in it; one more round is asked, with the reasons, when fewer than two survive. The model is a scripted closure in the tests.
 - `POST /admin/ai/visual/pass` confirms, for the blocks the editor's own rules picked, at most three places (the rule of three) where a richer block would help, each naming a block that was sent. Both routes are listed in `infra/agent/admin_ops.rs` and `infra/audit.rs`.
