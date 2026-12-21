@@ -30,6 +30,9 @@ pub struct Waiting {
     /// The saved routine whose run asked, when it was not a conversation the owner started.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub routine: Option<String>,
+    /// The change is an edit to a post that is live or scheduled: accepting it stages the edit in the editor instead of saving it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub stages: bool,
     /// Why the change can no longer be made (the passage was edited since the assistant read it, the post is gone),
     /// when the inbox page asked for the check. The owner can then only discard it.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -99,12 +102,43 @@ pub async fn waiting(
                 args: call.args,
                 asked_at: last_step.unwrap_or_else(OffsetDateTime::now_utc),
                 routine: None,
+                stages: false,
                 out_of_date: None,
             });
         }
     }
     name_routines(pool, &mut found).await?;
+    mark_staging(pool, &mut found).await?;
     Ok(found)
+}
+
+/// Marks the edits to a post that is not a draft: the assistant never saves those, so accepting one stages it in the editor.
+async fn mark_staging(pool: &PgPool, found: &mut [Waiting]) -> Result<(), AppError> {
+    let slugs: Vec<String> = found
+        .iter()
+        .filter(|item| item.tool == crate::infra::agent::docs_pack::TOOL_NAME)
+        .filter_map(|item| item.args.get("slug").and_then(Value::as_str))
+        .map(str::to_owned)
+        .collect();
+    if slugs.is_empty() {
+        return Ok(());
+    }
+    let live: Vec<String> =
+        sqlx::query_scalar("select slug from documents where slug = any($1) and status <> 'draft'")
+            .bind(&slugs)
+            .fetch_all(pool)
+            .await?;
+    for item in found
+        .iter_mut()
+        .filter(|item| item.tool == crate::infra::agent::docs_pack::TOOL_NAME)
+    {
+        item.stages = item
+            .args
+            .get("slug")
+            .and_then(Value::as_str)
+            .is_some_and(|slug| live.iter().any(|candidate| candidate == slug));
+    }
+    Ok(())
 }
 
 /// Notes on each change the routine whose slot the run belongs to, so a suggestion nobody asked for in a conversation says
@@ -282,6 +316,7 @@ mod tests {
             args: json!({}),
             asked_at: OffsetDateTime::now_utc(),
             routine: None,
+            stages: false,
             out_of_date: None,
         }
     }

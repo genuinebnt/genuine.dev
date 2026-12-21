@@ -12,6 +12,8 @@ export type Waiting = {
   asked_at: string;
   /** The saved routine whose run asked, when it was not a conversation. */
   routine?: string;
+  /** An edit to a post that is live or scheduled: accepting it stages the edit in the editor and saves nothing. */
+  stages?: boolean;
   /** Why the change can no longer be made (its passage was edited since, its post is gone); only Discard is left. */
   out_of_date?: string;
 };

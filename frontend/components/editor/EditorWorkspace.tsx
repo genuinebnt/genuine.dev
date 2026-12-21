@@ -33,6 +33,7 @@ import { ViewDragProvider } from "./ViewDrag";
 import { MarkdownView } from "./MarkdownView";
 import { PanelRail, RightPanel } from "./RightPanel";
 import { useFloatingPanels, usePhoneEditor } from "./usePhoneEditor";
+import { useStagedEdits } from "./useStagedEdits";
 import { useEditorSession, type EditorSession } from "./useEditorSession";
 import { ActivityBar, DocBar, DocTabs, PhoneBar, StatusBar } from "./WorkspaceChrome";
 import { useVisualViewport } from "../../lib/useVisualViewport";
@@ -126,6 +127,7 @@ export function EditorScreen({ initial }: { initial: EditDoc }) {
  */
 export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const session = useEditorSession(initial);
+  useStagedEdits(session);
   const { editor, layout, dispatchLayout, fields, persist, sendChat, toasts, dismissToast } = session;
   const router = useRouter();
   const history = useRevisions(session);

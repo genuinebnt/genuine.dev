@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
 import { decideCall } from "../../../lib/agent/client";
+import { listStaged } from "../../../lib/agent/staged";
 import { listInbox, rowsOf, type InboxRow, type Waiting } from "../../../lib/agent/inbox";
 import { HeaderPlace } from "../../header/HeaderPlace";
 import { ago } from "../../../lib/agent/time";
@@ -20,6 +22,7 @@ import RefusedNote from "../../ui/RefusedNote";
  * here is applied until you accept it; Accept and Discard answer the same card the chat shows.
  */
 export default function Inbox() {
+  const router = useRouter();
   const [items, setItems] = useState<Waiting[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -60,6 +63,18 @@ export default function Inbox() {
     settle: () => void window.setTimeout(() => void load(), 600),
     reasonOf: (error) => (error instanceof Error ? error.message : null),
   });
+  // On a live post "Stage in editor" is Accept: the assistant saves nothing, it leaves the edit for the editor, so the editor is
+  // opened once the edit is there (the run records the answer a moment after it is sent).
+  const stage = async (row: InboxRow) => {
+    const slug = typeof row.args.slug === "string" ? row.args.slug : "";
+    await answer(row, true);
+    for (let tried = 0; tried < 12 && slug; tried += 1) {
+      const waiting = await listStaged(slug).catch(() => []);
+      if (waiting.length > 0) break;
+      await new Promise((resolve) => window.setTimeout(resolve, 400));
+    }
+    if (slug) router.push(`/admin/edit/${encodeURIComponent(slug)}`);
+  };
   const answer = (row: InboxRow, approve: boolean) => decision.run({ row, approve, index: items?.findIndex((item) => item.call === row.call) ?? 0 });
 
   const threadOf = (call: string) => jobs.needs_you.find((job) => job.call === call)?.thread ?? null;
@@ -128,8 +143,8 @@ export default function Inbox() {
               </span>
               <span className="acts">
                 {!row.out_of_date && (
-                  <button type="button" className="k-btn xs go" onClick={() => void answer(row, true)}>
-                    Accept
+                  <button type="button" className="k-btn xs go" onClick={() => void (row.stages ? stage(row) : answer(row, true))}>
+                    {row.stages ? "Stage in editor" : "Accept"}
                   </button>
                 )}
                 {!row.out_of_date && (

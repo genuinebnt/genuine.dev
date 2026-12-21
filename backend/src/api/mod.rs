@@ -58,6 +58,7 @@ mod settings_reset;
 mod site_blob;
 mod site_health;
 pub(crate) mod site_notice;
+mod staged;
 mod state;
 mod status;
 mod suggestions;
@@ -510,6 +511,11 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/import/github-zip", post(import::repo_zip))
         .route("/admin/docs/{slug}/social", put(library::set_social_card))
         .route("/admin/docs/{slug}/due", put(library::set_due_date))
+        .route(
+            "/admin/docs/{slug}/staged",
+            get(staged::list).post(staged::add),
+        )
+        .route("/admin/docs/{slug}/staged/{id}", delete(staged::remove))
         .merge(
             Router::new()
                 .route("/review/{token}", get(reviews::open_review))
