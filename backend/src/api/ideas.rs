@@ -12,9 +12,10 @@ use uuid::Uuid;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::api::journal_note::{JournalNote, NoteOnly, Noted};
+use crate::api::revision_origin::Origin;
 use crate::app::document_use_cases::{SaveDocument, SaveDocumentInput};
 use crate::app::ports::ContentRepository;
-use crate::domain::{Cadence, IdeaDraft, Slug, cadence};
+use crate::domain::{Cadence, IdeaDraft, RevisionAuthor, Slug, cadence};
 use crate::infra::agent::drafts_pack;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::document_index::PgDocumentIndexRepository;
@@ -190,7 +191,9 @@ pub async fn make_draft(
     let revisions = PgRevisionRepository::new(pool.clone());
     let links = PgDocumentIndexRepository::new(pool.clone());
     let targets = load_slug_index(&pool).await?;
-    let mut save = SaveDocument::new(content_repo.as_ref(), &renderer, &revisions, &links);
+    let origin = Origin::of_request(&headers, None, RevisionAuthor::You);
+    let mut save = SaveDocument::new(content_repo.as_ref(), &renderer, &revisions, &links)
+        .sourced(origin.source, origin.run);
     if let Some(note) = note {
         // The draft's fields are settled by the save, so the journal row says what the draft turned out to be.
         save = save.noting_built(move |doc| {

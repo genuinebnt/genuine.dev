@@ -12,6 +12,7 @@ use uuid::Uuid;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::api::journal_note::{JournalNote, NoteOnly, Noted};
+use crate::api::revision_origin::Origin;
 use crate::app::content_ordering::{SetSeriesParts, SetSeriesPartsInput};
 use crate::app::document_use_cases::{
     SaveDocument, SaveDocumentInput, SeriesInput as PartPlacement,
@@ -19,8 +20,8 @@ use crate::app::document_use_cases::{
 use crate::app::ports::{ChangeNote, ContentRepository};
 use crate::domain::series_split::{self, SplitPart};
 use crate::domain::{
-    Placement, SERIES_TEMPLATES, Series, SeriesOutcome, SeriesPlacement, SeriesStatus,
-    SeriesTemplate, Slug, template_by_key,
+    Placement, RevisionAuthor, SERIES_TEMPLATES, Series, SeriesOutcome, SeriesPlacement,
+    SeriesStatus, SeriesTemplate, Slug, template_by_key,
 };
 use crate::infra::agent::{ASSISTANT_RUN_HEADER, drafts_pack};
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
@@ -368,8 +369,15 @@ pub async fn create_from_template(
             })
         })
         .collect::<Result<Vec<_>, ApiError>>()?;
-    let created =
-        make_series_with_drafts(&pool, &content_repo, &series, &plans, note.as_ref()).await?;
+    let created = make_series_with_drafts(
+        &pool,
+        &content_repo,
+        &series,
+        &plans,
+        note.as_ref(),
+        Origin::of_request(&headers, None, RevisionAuthor::You),
+    )
+    .await?;
     Ok((StatusCode::CREATED, Json(created.into())))
 }
 
@@ -394,6 +402,7 @@ async fn make_series_with_drafts(
     series: &Series,
     plans: &[DraftPlan],
     note: Option<&ChangeNote>,
+    origin: Origin,
 ) -> Result<SeriesWithParts, ApiError> {
     let repo = repo(pool);
     if repo
@@ -421,7 +430,8 @@ async fn make_series_with_drafts(
 
     repo.create(series, None).await?;
     let mut made: Vec<Slug> = Vec::new();
-    if let Err(err) = build_drafts(pool, content_repo, series, plans, note, &mut made).await {
+    if let Err(err) = build_drafts(pool, content_repo, series, plans, note, origin, &mut made).await
+    {
         for slug in &made {
             let _ = content_repo.delete(slug).await;
         }
@@ -441,6 +451,7 @@ async fn build_drafts(
     series: &Series,
     plans: &[DraftPlan],
     note: Option<&ChangeNote>,
+    origin: Origin,
     made: &mut Vec<Slug>,
 ) -> Result<(), ApiError> {
     let renderer = MarkdownRenderer::new();
@@ -449,7 +460,8 @@ async fn build_drafts(
     let mut snapshots: Vec<serde_json::Value> = Vec::new();
     for (index, plan) in plans.iter().enumerate() {
         let targets = load_slug_index(pool).await?;
-        let mut save = SaveDocument::new(content_repo.as_ref(), &renderer, &revisions, &links);
+        let mut save = SaveDocument::new(content_repo.as_ref(), &renderer, &revisions, &links)
+            .sourced(origin.source, origin.run);
         // The journal row goes in with the last draft: it describes every draft, and a row that cannot be written fails
         // that save, which removes everything made so far, so a series that stands always has its row.
         if index + 1 == plans.len()
@@ -555,8 +567,15 @@ pub async fn split_post(
             body: series_split::part_markdown(&parts, &slugs, index),
         })
         .collect();
-    let created =
-        make_series_with_drafts(&pool, &content_repo, &series, &plans, note.as_ref()).await?;
+    let created = make_series_with_drafts(
+        &pool,
+        &content_repo,
+        &series,
+        &plans,
+        note.as_ref(),
+        Origin::of_request(&headers, None, RevisionAuthor::You),
+    )
+    .await?;
     let journal = if headers.contains_key(ASSISTANT_RUN_HEADER) {
         None
     } else {

@@ -12,6 +12,7 @@ use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::api::featured;
 use crate::api::journal_note::{JournalNote, NoteOnly};
+use crate::api::revision_origin::Origin;
 use crate::api::series::SeriesPlacementOut;
 use crate::api::site_blob;
 use crate::app::content_ordering::{ReorderBook, ReorderBookInput};
@@ -113,6 +114,10 @@ pub struct SaveReq {
     /// "assistant" when the assistant made this edit; anything else is the author's own.
     #[serde(default)]
     author: Option<String>,
+    /// `autosave` when the editor saved a draft by itself, `restore` for a version put back from History; anything else is a
+    /// plain save. The assistant's saves are told apart by their run header, not by this.
+    #[serde(default)]
+    source: Option<String>,
     /// What the assistant's journal says about this save, written in the same transaction as the document. Only the
     /// assistant sends it (with the `x-assistant-run` header naming its run); the save is refused when it cannot be written.
     #[serde(default)]
@@ -231,6 +236,11 @@ pub async fn save(
     let expected_version = expected_version(&headers)?;
     let featured = req.featured;
     let (note, journal) = JournalNote::resolve(req.journal, &headers)?;
+    let origin = Origin::of_request(
+        &headers,
+        req.source.as_deref(),
+        RevisionAuthor::from_request(req.author.as_deref()),
+    );
     rename_if_slug_changed(
         &pool,
         &content_repo,
@@ -245,6 +255,7 @@ pub async fn save(
     let targets = load_slug_index(&pool).await?;
     let saved = SaveDocument::new(content_repo.as_ref(), &renderer, &revision_repo, &link_repo)
         .authored_by(RevisionAuthor::from_request(req.author.as_deref()))
+        .sourced(origin.source, origin.run)
         .expecting_version(expected_version)
         .noting(note)
         .execute(
@@ -268,6 +279,9 @@ pub async fn save(
         )
         .await?;
 
+    if let (Some(entry), Some(revision)) = (journal, saved.revision) {
+        crate::infra::agent::journal::attach_revision(&pool, entry, revision).await;
+    }
     spawn_reembed(&pool, &hub, &saved.doc);
 
     if let Some(featured) = featured {
@@ -379,6 +393,10 @@ pub struct RevisionItem {
     name: Option<String>,
     /// "you" or "assistant".
     author: &'static str,
+    /// "owner", "autosave", "restore" or "agent".
+    source: &'static str,
+    /// The assistant's run that made it, when one did.
+    run_id: Option<Uuid>,
     /// Words in the version's text, so History can say how far a version is from the next one.
     words: usize,
 }
@@ -395,6 +413,8 @@ pub struct RevisionDetail {
     created_at: i64,
     name: Option<String>,
     author: &'static str,
+    source: &'static str,
+    run_id: Option<Uuid>,
 }
 
 pub async fn list_revisions(
@@ -413,6 +433,8 @@ pub async fn list_revisions(
                 created_at: r.created_at.unix_timestamp(),
                 name: r.name,
                 author: r.author.as_str(),
+                source: r.source.as_str(),
+                run_id: r.run_id,
                 words: r.body_markdown.split_whitespace().count(),
             })
             .collect(),
@@ -439,6 +461,8 @@ pub async fn get_revision(
         created_at: revision.created_at.unix_timestamp(),
         name: revision.name,
         author: revision.author.as_str(),
+        source: revision.source.as_str(),
+        run_id: revision.run_id,
     }))
 }
 

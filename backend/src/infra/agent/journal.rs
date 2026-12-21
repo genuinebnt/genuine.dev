@@ -20,6 +20,8 @@ pub struct Entry {
     pub after: Value,
     pub state: String,
     pub parent_id: Option<Uuid>,
+    /// The revision of the document this change created, when the change was a save and the revision was written.
+    pub revision_id: Option<Uuid>,
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
 }
@@ -27,7 +29,7 @@ pub struct Entry {
 /// The columns of an [`Entry`]; a macro because sqlx only takes SQL that is known at compile time.
 macro_rules! columns {
     () => {
-        "id, run_id, actor, tool, target_kind, target_id, before, after, state, parent_id, created_at"
+        "id, run_id, actor, tool, target_kind, target_id, before, after, state, parent_id, revision_id, created_at"
     };
 }
 
@@ -96,6 +98,18 @@ pub async fn get(pool: &PgPool, id: Uuid) -> Result<Option<Entry>, sqlx::Error> 
     .bind(id)
     .fetch_optional(pool)
     .await
+}
+
+/// Says which revision the journaled change `id` created. Best effort: the change stands without it, and a failure is logged.
+pub async fn attach_revision(pool: &PgPool, id: Uuid, revision: Uuid) {
+    if let Err(error) = sqlx::query("update action_journal set revision_id = $2 where id = $1")
+        .bind(id)
+        .bind(revision)
+        .execute(pool)
+        .await
+    {
+        tracing::warn!(%error, "the revision a journaled change created could not be recorded");
+    }
 }
 
 /// What the assistant changed in one item lately: the changes that stand, newest first.

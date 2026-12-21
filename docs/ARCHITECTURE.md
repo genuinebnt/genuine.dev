@@ -495,6 +495,9 @@ erDiagram
         timestamptz created_at
         text name "the author's label; a named version is pinned (ADR-143)"
         text author "you or assistant (ADR-143)"
+        text source "owner, autosave, restore or agent (ADR 2026-12-21-revision-source)"
+        uuid run_id "the assistant run that made it; no foreign key"
+        boolean pinned "a named version, a change note's, or the version before an assistant run"
     }
     request_logs {
         bigserial id PK
