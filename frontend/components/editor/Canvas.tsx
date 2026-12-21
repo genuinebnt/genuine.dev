@@ -4,12 +4,14 @@ import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } fr
 import { createPortal } from "react-dom";
 import { EditorContent, useEditorState } from "@tiptap/react";
 import { NodeSelection } from "@tiptap/pm/state";
+import { objectPosition } from "../../lib/cover/focus";
 import { adminMetadata, postTags } from "../../lib/metadata";
 import { topicColor } from "../../lib/topic";
 import { aiSuggestion } from "./extensions/aiSuggestion";
 import { ComposeCard } from "./ComposeCard";
 import { RewriteCards } from "./RewriteCards";
 import { SelectionTooltip } from "./SelectionTooltip";
+import { SuggestCard } from "./SuggestCard";
 import { KeyHint } from "../KeyHint";
 import { continueWriting, draftTags, fieldId } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
@@ -248,8 +250,8 @@ export function Canvas({ session }: { session: EditorSession }) {
           <div className="ed-cover">
             {/* An uploaded URL of unknown size: next/image can't lay it out. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={fields.coverImage} alt={fields.coverAlt} />
-            <button type="button" className="k-btn xs" onClick={() => setField("coverImage", null)}>
+            <img src={fields.coverImage} alt={fields.coverAlt} style={{ objectPosition: objectPosition(fields.coverFocus) }} />
+            <button type="button" className="k-btn xs" onClick={() => { setField("coverImage", null); setField("coverFocus", null); }}>
               Remove
             </button>
           </div>
@@ -311,6 +313,7 @@ export function Canvas({ session }: { session: EditorSession }) {
           <EditorContent editor={editor} />
           <SelectionTooltip session={session} column={column} />
           <ComposeCard session={session} column={column} />
+          <SuggestCard session={session} column={column} />
           <RewriteCards session={session} />
           <GhostActions session={session} />
           <TableActions session={session} column={column} />

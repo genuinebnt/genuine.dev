@@ -11,10 +11,12 @@ const SIGN_IN_PATH = "/admin/login";
 export default function AppChrome({
   children,
   header,
+  notice,
   footer,
 }: {
   children: React.ReactNode;
   header: React.ReactNode;
+  notice: React.ReactNode;
   footer: React.ReactNode;
 }) {
   const path = usePathname();
@@ -22,6 +24,7 @@ export default function AppChrome({
   return (
     <HeaderPlaceProvider>
       {header}
+      {notice}
       <PageChrome footer={footer}>{children}</PageChrome>
     </HeaderPlaceProvider>
   );

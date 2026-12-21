@@ -9,6 +9,48 @@ code changes both go here so the history is complete.
 - The answer is structured (a JSON object of field values), each value is checked against its field's shape, and a value that fails goes back to the model with the reason (up to two repairs); what still fails is returned as `rejected`, never as a proposal. It writes nothing: the form applies what the owner ticks and saves through its own Save. Same admission, privacy setting and usage log as `/admin/ai/compose` (feature "rewrite"); it answers with the fast model when Settings → AI has one. Listed in `admin_ops.rs` as excluded with its reason (prepare-only, outside the agent's write path).
 - `components/admin/editAi/` (`EditWithAi` card, `useEditWithAi` hook, `FieldDiff`) and `lib/admin/editWithAi*.ts`: the instruction field, a word-level diff per field (the editor's `diffWords`) with a tick each, Apply N to the form, Try again, Discard, and after Apply an Undo that restores only the fields still holding what Apply wrote. A field edited since the question is left alone. Used by the series form and by the editor's Document tab (title, summary, tags, meta description, share title, cover alt text; posts, TIL, wiki pages and pages).
 - Board `EditorAssist.dc.html` gains "Admin · Edit with AI · every state" (waiting, applied with Undo, nothing to change, a refused field, no key, failed, a list's rows arriving, the phone), drawn before it was built.
+## 2026-12-21 — Fix: the due-date route is classified for the assistant
+- `PUT /admin/docs/{slug}/due` (added with the Calendar's due dates) is now listed in `admin_ops::PLANNED` as a T1 write, like the social card, so `every_admin_operation_is_a_read_planned_or_excluded_exactly_once` passes again.
+
+## 2026-12-21 — Refresh lane F, part 16: Site notice (board 27, M214; ADR-164)
+- Board 27 gains the M214 tile; Settings → Site notice builds it: a slim bar under the header of every public page with a message (200 characters), a tone (info or warning) and an end date after which it leaves by itself. A reader can close it and it returns only when the wording changes. `GET /api/site-notice` (public, only what is showing), `GET/PUT /api/admin/site-notice`, tracked in Settings history, Reset panel.
+- "Read-only while a deploy runs": with the switch on and the deploy agent reporting a running deploy, admin changes answer 503 with a plain message; readers, the deploy routes and the notice switch stay open, and an unreachable agent holds nothing.
+- Settings history now names writing defaults, search, media and the notice.
+
+## 2026-12-21 — Home and Articles go back to their original layouts (owner), with Insights on Articles
+- Home: the third column at 1512 (`HomeRail`) is deleted. The featured row is two columns at every width, and Continue reading, Most read and Series show as the full-width sections they are on a narrower screen. Board 18 carries a note.
+- Home, Continue reading: up to three cards (two on a phone) with the post's title, "40% read · 15 min left" or "Part 2 of 5", a bar and Resume/Start, instead of two bare strips.
+- Home, Topics: each card shows the topic's description, and every post under it shows its own summary (two lines, one on a phone), as the Discover and Series cards do.
+- Articles on a desktop: the page of before #283 is back (head tiles, topics and series rail, filter bar, list/grid/timeline, right-hand panels; default view is the list again). The topics pane, chip row, two-column cards, Filters modal and their three tile specs are deleted. The phone page is unchanged.
+- Articles, new Insights panel in the slot the publishing heat map held; the heat map moved below the list. `lib/articleInsights.ts` works out at most three insights from the reader's own history in the browser (unfinished post, next series part, posts newer than the last visit, a topic part way through, a short unread post, or where to start). No model is involved; the owner-side agent insights of AGENT-PLAN §38 are not built yet.
+
+## 2026-12-20 — Child runs and `research.ask` (plan §62 C1; ADR-163)
+- A tool can start a helper run: `agent_runtime::child::{slice, follow}`, migration 0093 (`agent_runs.parent_run_id`), a hub of its own for helpers. The helper gets 40% of what the asking run has left; its spend is added to the asking run's usage (`ToolOutput.spent`, wire contract 0.7.0), and stopping the asking run stops the helper.
+- The owner's assistant has `research.ask`: it hands a question that needs reading across published posts to a helper with the visitors' read-only tools and gets back only the answer.
+
+## 2026-12-21 — Cover focal point (board 33 M357; ADR-160)
+## 2026-12-21 — Cover focal point (board 33 M357; ADR-161)
+- Tap the cover in the editor's Document panel to set the point that matters (arrow keys move it, "Centre the crop" clears it); the 16:9, 1:1, tall and share-image crops preview beside it. Stored as `metadata.coverFocus` (whole percentages), dropped when the cover is replaced or removed.
+- The share image's Diagram layout and the editor's cover crop around the point (`object-position`); the share image's `?v=` hash includes it.
+- Deviation from the tile: the preview shows the real cover at the panel's width (the board draws gradients), so the left image is the cover's own height and not 168 px; the hint is always "tap to set the point".
+## 2026-12-21 — Shell: the browser bar follows the page, and Back closes the top layer (board 33 M340, M341; lane C, ADR-162)
+- Browser colour (M340): `<meta name="theme-color">` takes the page background in light and dark, in every theme family and after a change in Settings > Appearance, and the topic accent only on a post's own topic page. The two fixed `viewport.themeColor` values are gone. The iOS status bar style follows light/dark (iOS applies it at launch).
+- Back closes the top layer (M341): one history entry per sheet, dialog, lightbox and ⌘K (`lib/layerHistory.ts`, `hooks/useLayer.ts`). On a phone Back closes the Contents sheet, the reading panels, the Filters sheet, the assistant sheet, the Graph drawer and bottom sheet, the confirm dialog, the `?` sheet, the image viewer, the editor's dialogs, floating panels and phone sheet; the ✕, Esc and the scrim pop the same entry. The palette waits for its entry to pop before it navigates, so Back from the page it opened returns to the page it was on.
+- Deviation: the two tiles are behaviour diagrams (nothing to measure on a page), so they have no `parity:tiles` spec; both are checked in a phone-sized browser run and in Vitest (`browserColor.test.ts`, `layerHistory.test.ts`).
+
+## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-165)
+- The Calendar's first tile now measures the month against the writing goal: one segment per post (live, scheduled, still to plan), a tick for how far the month is, pace in words and a twelve-month strip (M320). Tiles read "Drafts due" like the board.
+- Plan the month (M322): the draft due soonest (else the latest touched) goes to the next open best slot, one tap, with Undo. A rule, not a model.
+- Draft due dates (M321): `PUT /api/admin/docs/{slug}/due` stores `metadata.due`; the day card sets, changes and clears it, and due drafts show on their day. `DateTimeField` gained `dateOnly`.
+- Ideas with a target date show on their day (dashed), can be dragged to another day and started as a draft from the card (M325); stretches without a post longer than the usual gap carry a quiet marker (M326).
+- Topic chips and a mix bar fade other topics (M324); a year strip by the title and a Year view of twelve mini months (M323).
+- The grid is a roving-focus grid: arrows, PgUp/PgDn, `.` today, M W Y L views, I new idea; the keys are in the site's `?` sheet (M332). Every move or schedule offers Undo (M328, first part).
+- The Calendar is full width, as the owner asked, in `folio.css` and the app. Fixed: the ideas lane was drawn on top of the day card (both absolutely positioned), so the day card was never visible.
+## 2026-12-21 — Select anything, part 2: Suggest (three versions) and Ask about this (lane A, AGENT-PLAN §64 S2, S3)
+- Tooltip: **Suggest** shows three versions of the selection side by side (A, B, C with their length change) from one model call; Use writes the chosen one as one undo step, Mix… builds a text from sentences of any version, Tweak asks again for all three. A version with a broken `:::` block is dropped; the card says so when fewer than two are left.
+- Tooltip: **Ask about this** takes a question about the selection to the docked assistant without changing anything: the quote shows in the panel with a "¶ 4 · 1 sentence" chip, goes with every question until dropped, and under the answer "Suggest a fix as a diff" (W1 block diffs for the text, found again by its words even if it moved) and "Find a source" appear.
+- The composer's accept logic moved to `applyAnswer` so Suggest and the composer write the same way.
+- `lib/editor/suggest.ts` (parse, mix), `lib/agent/attached.ts` (the attached selection), `locateQuote` in `rewriteTargets.ts`.
 
 ## 2026-12-21 — Select anything, part 1: every tooltip edit is a block diff, ⌘I opens the bar (lane A, AGENT-PLAN §64 S1, S9)
 - The tooltip's Ask (free-form change) now shows a word-level diff per block with Accept, Reject and Tweak instead of the composer card, like Rewrite, Shorten, Expand and Fix tone; every one of them can be tweaked. An answer that is a list or a block (not text for the paragraph) falls back to the composer card; before, only its first paragraph was kept, so Accept dropped words.
@@ -22,6 +64,12 @@ code changes both go here so the history is complete.
 
 ## 2026-12-21 — Refresh plan: review notes for M340–M358
 - `REFRESH-PLAN.md` gains the corrections found when the owner asked for every new item to be checked: the browser colour follows the site's own light/dark switch, Back closes only modal layers on touch, pull to refresh needs a visible Refresh button, container queries go on the wrapper, the date picker never guesses, the health board has severities, "Stay signed in" needs a renew endpoint, and a stale save is a 409 on the server. No code changes.
+
+## 2026-12-21 — Reader lane, board 33 part 1: no one-word last lines and cards that fit their container (M349, M350; ADR-161)
+- M349: one global line-breaking rule in `_base.scss` (`:where` so it has no specificity): `text-wrap: balance` on headings and title classes, `pretty` on paragraphs, lists, captions and summaries. The page-by-page `balance` and `pretty` declarations (14 of them, in `_home`, `_writing`, `_kit`, `_reading-kit`, `_post`, `_graph`, `_note-stack`, `_components`) are deleted; `lib/textWrap.test.ts` fails if one comes back (only `_base.scss` and the editor's own title field may set it).
+- M350: the Home Latest post card, the Most read card, the series card and the Articles card sit in a `.k-cell` (the size container, on the wrapper and never on the card, as the plan's note says) and change with `@container card`: narrow under 400px (no cover, one compact block; the old phone layout), mid (cover on top), wide from 640px (cover beside the text, new, as the board's "wide" tile). Series cards stack their progress line under 340px; the Articles card drops its 64px cover under 320px.
+- The three grids that fed those cards (`.k-g3` in Latest, the Most read and Series lists, `.wri-cards`) now use `.feat-grid` (auto-fit columns by room), so the media queries that set their column counts are deleted along with the phone overrides of `.k-pc` and `.hm-mr`. `lib/containerCards.test.ts` fails if a width media query restyles those cards again.
+- Deviation: the stat tiles (`.ly-tl`) are not converted; their row is content-sized and cannot be a size container without collapsing, so the ≤900px full-width rule stays. At 820px the Latest cards are two compact cards per row (cells are 378px, under the 400px cover tier).
 
 ## 2026-12-20 — Editor tools: the registry carries skill, output, checks and cost, and the assistant runs it (lane F, ADR-157)
 - Every entry of `lib/editor/tools.ts` now says which skill it is (name and version), what it gives back (a diff, an insert, a note or a panel), the checks its answer passes (a closed list) and what it costs (local, cheap or model). The Tools tab shows the cost instead of "cheap" on every row.

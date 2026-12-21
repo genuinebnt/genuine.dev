@@ -10,6 +10,7 @@ mod connect;
 mod content_planning;
 mod digest;
 mod document;
+mod due_date;
 mod embedding_settings;
 mod error;
 mod featured;
@@ -44,6 +45,7 @@ pub mod search_settings;
 mod series;
 mod series_template;
 pub mod site_layout;
+pub mod site_notice;
 pub mod site_reading;
 mod slug;
 mod social;
@@ -76,6 +78,7 @@ pub use document::{
     Document, Kind, Lifecycle, Status, WRITING_PATH, emails_subscribers, metadata_tags,
     metadata_topic, post_path, public_path, public_path_in_book, topic_path,
 };
+pub use due_date::DueDate;
 pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};
 pub use error::DomainError;
 pub use featured::{FeaturedPosts, MAX_FEATURED};

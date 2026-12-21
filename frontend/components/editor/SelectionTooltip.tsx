@@ -9,6 +9,9 @@ import { caretKind } from "../../lib/editor/composeTargets";
 import { toolsFor } from "../../lib/editor/tools";
 import { AI_ACTIONS } from "./FormatStrip";
 import { runTool } from "./runTool";
+import { attachSelection } from "../../lib/agent/attached";
+import { openAssistant } from "../../lib/agent/dock";
+import { locateQuote } from "../../lib/editor/rewriteTargets";
 import { TouchAsk } from "./TouchAsk";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
@@ -21,9 +24,9 @@ const GAP = 10;
  * the editor has the focus, and never while the assistant already has a card open.
  */
 export function SelectionTooltip({ session, column }: { session: EditorSession; column: HTMLElement | null }) {
-  const { editor, aiModel, composer } = session;
+  const { editor, aiModel, composer, suggest } = session;
   const [dragging, setDragging] = useState(false);
-  const [mode, setMode] = useState<"bar" | "ask" | "make" | "tools">("bar");
+  const [mode, setMode] = useState<"bar" | "ask" | "about" | "make" | "tools">("bar");
   const [question, setQuestion] = useState("");
   const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
   // ⌘I opens the bar from the keyboard; while it is open the focus is inside it, not in the text.
@@ -65,7 +68,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     };
   }, [editor]);
 
-  const open = Boolean(selection) && !dragging && composer.state.phase === "idle" && Boolean(aiModel) && !hidden && (selection?.focused || mode !== "bar" || pinned);
+  const open = Boolean(selection) && !dragging && composer.state.phase === "idle" && suggest.state.phase === "idle" && Boolean(aiModel) && !hidden && (selection?.focused || mode !== "bar" || pinned);
 
   // A new selection starts from the bar again.
   const from = selection?.from;
@@ -120,6 +123,25 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     if (!question.trim()) return;
     void requestEdit(session, { kind: "Ask", instruction: `${question.trim()}. Keep any Markdown in the text. Answer with the new text only.` }, selection.from, selection.to).catch(session.aiFailed);
   };
+  // Asking about the selection keeps the words in the assistant panel and sends them with each question (S3); an edit it proposes comes back as a block diff.
+  const askAbout = (asked: string) => {
+    const quote = editor.state.doc.textBetween(selection.from, selection.to, "\n");
+    const at = { from: selection.from, to: selection.to };
+    const sentences = Math.max(1, (quote.match(/[.!?]+(\s|$)/g) ?? []).length);
+    attachSelection({
+      quote,
+      label: `¶ ${editor.state.doc.resolve(selection.from).index(0) + 1} · ${sentences} sentence${sentences === 1 ? "" : "s"}`,
+      document: session.fields.title,
+      suggestFix: (answer) => {
+        const found = locateQuote(editor.state.doc, quote, at);
+        if (!found) return session.notify({ icon: "!", tone: "var(--warn)", text: "The text moved or changed", detail: "select it again to ask for the fix" });
+        void requestEdit(session, { kind: "Fix", instruction: `An assistant said this about the text: """${answer.slice(0, 2000)}""". Change the text so that is fixed, keeping everything else. Keep any Markdown in it. Answer with the new text only.` }, found.from, found.to).catch(session.aiFailed);
+      },
+    });
+    openAssistant(asked.trim() ? { prompt: asked.trim() } : { draft: "" });
+    setMode("bar");
+    setHidden(true);
+  };
   const keepSelection = (event: React.MouseEvent) => event.preventDefault();
   const closeBar = () => {
     setPinned(false);
@@ -146,14 +168,14 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   return (
     <div
       ref={barRef}
-      className={`ag-tip${mode === "ask" ? " ask" : ""}`}
+      className={`ag-tip${mode === "ask" || mode === "about" ? " ask" : ""}`}
       style={{ position: "absolute", zIndex: 7, top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" } as CSSProperties}
       role="toolbar"
       aria-label="Assistant actions for the selection"
-      onMouseDown={mode === "ask" ? undefined : keepSelection}
+      onMouseDown={mode === "ask" || mode === "about" ? undefined : keepSelection}
       onKeyDown={onBarKey}
     >
-      {mode === "ask" ? (
+      {mode === "ask" || mode === "about" ? (
         <>
           <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
@@ -162,12 +184,13 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
             autoFocus
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
-            placeholder="Tell it what to change…"
-            aria-label="Tell the assistant what to do with the selection"
+            placeholder={mode === "about" ? "Ask about this, without changing it…" : "Tell it what to change…"}
+            aria-label={mode === "about" ? "Ask the assistant about the selection" : "Tell the assistant what to do with the selection"}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();
-                ask();
+                if (mode === "about") askAbout(question);
+                else ask();
               } else if (event.key === "Escape") {
                 event.preventDefault();
                 closeBar();
@@ -191,6 +214,13 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
               {action}
             </button>
           ))}
+          <i className="vr" />
+          <button type="button" onClick={() => void suggest.run({ from: selection.from, to: selection.to })}>
+            Suggest
+          </button>
+          <button type="button" onClick={() => setMode("about")}>
+            Ask about this
+          </button>
           <i className="vr" />
           <button type="button" className={mode === "make" ? "on" : undefined} aria-haspopup="menu" aria-expanded={mode === "make"} onClick={() => setMode(mode === "make" ? "bar" : "make")}>
             Make block ▾

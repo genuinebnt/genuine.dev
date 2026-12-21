@@ -19,7 +19,7 @@ import { fetchFeatured } from "../../../lib/featured";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { fetchTopics } from "../../../lib/topic";
 
-export type SettingsSection = "site" | "appearance" | "home" | "reading" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "feeds" | "history" | "writing" | "search" | "media" | "ai" | "newsletter" | "publish" | "deploy" | "comments" | "account" | "notifications" | "security" | "sample-content" | "backup";
+export type SettingsSection = "site" | "appearance" | "home" | "reading" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "feeds" | "history" | "writing" | "search" | "media" | "notice" | "ai" | "newsletter" | "publish" | "deploy" | "comments" | "account" | "notifications" | "security" | "sample-content" | "backup";
 
 type SectionDef = { id: SettingsSection; group: "Site" | "Content" | "Services"; title: string; why: string; color: string };
 
@@ -38,6 +38,7 @@ const SECTIONS: SectionDef[] = [
   { id: "history", group: "Site", title: "Settings history", why: "What changed, and when, with Undo for the latest change.", color: "var(--acc)" },
   { id: "writing", group: "Content", title: "Writing defaults", why: "Topic and template for new posts, how soon drafts save.", color: "var(--grn)" },
   { id: "search", group: "Site", title: "Search", why: "What is searched, words that mean the same, pinned results.", color: "var(--acc)" },
+  { id: "notice", group: "Site", title: "Site notice", why: "A bar with an end date, and read-only mode while a deploy runs.", color: "var(--warn)" },
   { id: "media", group: "Content", title: "Media", why: "Image size and quality, location data, alt text before publishing.", color: "var(--grn)" },
   { id: "sample-content", group: "Content", title: "Sample content", why: "Show or hide the demo posts, wiki and activity.", color: "var(--acc)" },
   { id: "backup", group: "Content", title: "Backup", why: "Copy all writing to a private GitHub repository.", color: "var(--grn)" },

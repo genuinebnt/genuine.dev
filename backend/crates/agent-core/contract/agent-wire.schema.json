@@ -1767,6 +1767,15 @@
               "minimum": 0,
               "type": "integer"
             },
+            "spent": {
+              "$ref": "#/$defs/Usage",
+              "default": {
+                "cost_micros": 0,
+                "input_tokens": 0,
+                "output_tokens": 0
+              },
+              "description": "What the call itself spent (a tool that runs a child run); counted in the run's budget like a model step."
+            },
             "status": {
               "const": "ok",
               "type": "string"
@@ -1880,5 +1889,5 @@
     }
   },
   "title": "agent-wire",
-  "version": "0.6.0"
+  "version": "0.7.0"
 }

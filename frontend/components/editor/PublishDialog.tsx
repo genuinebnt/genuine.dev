@@ -361,7 +361,7 @@ function SharedStep({ session, done, scheduleAt, url, onClose }: { session: Edit
   );
   const variant = variants.find((candidate) => candidate.id === variantId) ?? variants[0];
   const length = variant.id === "short" ? xLength(variant.text, url) : [...variant.text].length;
-  const card = socialImagePath(fields.slug, { title: fields.title, reading_min: stats.readingMinutes, cover_image: fields.coverImage, metadata: { topic: fields.topic, tags } });
+  const card = socialImagePath(fields.slug, { title: fields.title, reading_min: stats.readingMinutes, cover_image: fields.coverImage, metadata: { topic: fields.topic, tags, coverFocus: fields.coverFocus } });
 
   useEffect(() => {
     if (!emails) return;
