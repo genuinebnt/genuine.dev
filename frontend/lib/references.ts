@@ -3,6 +3,7 @@
  * draws on, listed after the body. The backend validates and canonicalises on save
  * (`domain/references.rs`); this reads what it stored and drafts what the editor sends.
  */
+import { QUOTE_LIMITS, type TextQuote } from "./textQuote";
 
 export const REFERENCE_KINDS = ["paper", "blog", "article", "video"] as const;
 export type ReferenceKind = (typeof REFERENCE_KINDS)[number];
@@ -13,6 +14,8 @@ export interface Reference {
   url: string;
   author?: string;
   note?: string;
+  /** The sentence it supports, when the author tied it to one; the reader marks that sentence with the reference's number. */
+  cite?: TextQuote;
 }
 
 /** A reference being edited: every field is the text as typed, and `key` keeps a row's identity through reorders. */
@@ -23,6 +26,8 @@ export interface ReferenceDraft {
   url: string;
   author: string;
   note: string;
+  /** The passage it is tied to, kept through edits of the other fields. */
+  cite: TextQuote | null;
 }
 
 export const KIND_LABEL: Record<ReferenceKind, string> = { paper: "Paper", blog: "Blog", article: "Article", video: "Video" };
@@ -31,6 +36,17 @@ export const KIND_LABEL: Record<ReferenceKind, string> = { paper: "Paper", blog:
 export const KIND_COLOR: Record<ReferenceKind, string> = { paper: "var(--vio)", blog: "var(--acc)", article: "var(--fn)", video: "var(--grn)" };
 
 export const REFERENCE_LIMITS = { title: 200, author: 120, note: 400, url: 2000, count: 50 } as const;
+
+/** A stored anchor, or `undefined` when it has no words. */
+function textQuote(value: unknown): TextQuote | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const raw = value as Record<string, unknown>;
+  const quote = text(raw.quote);
+  if (!quote) return undefined;
+  const prefix = text(raw.prefix);
+  const suffix = text(raw.suffix);
+  return { quote: quote.slice(0, QUOTE_LIMITS.quote), ...(prefix ? { prefix } : {}), ...(suffix ? { suffix } : {}) };
+}
 
 function text(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
@@ -47,7 +63,7 @@ export function postReferences(metadata?: Record<string, unknown>): Reference[] 
     const title = text(raw.title);
     const url = text(raw.url);
     if (!kind || !title || !url || !isWebAddress(url)) return [];
-    return [{ kind, title, url, author: text(raw.author), note: text(raw.note) }];
+    return [{ kind, title, url, author: text(raw.author), note: text(raw.note), cite: textQuote(raw.cite) }];
   });
 }
 
@@ -97,7 +113,7 @@ export function referenceHost(value: string): string {
 
 let nextKey = 0;
 export function blankReference(): ReferenceDraft {
-  return { key: `ref-${nextKey++}`, kind: "article", title: "", url: "", author: "", note: "" };
+  return { key: `ref-${nextKey++}`, kind: "article", title: "", url: "", author: "", note: "", cite: null };
 }
 
 export function draftsFromMetadata(metadata?: Record<string, unknown>): ReferenceDraft[] {
@@ -108,6 +124,7 @@ export function draftsFromMetadata(metadata?: Record<string, unknown>): Referenc
     url: reference.url,
     author: reference.author ?? "",
     note: reference.note ?? "",
+    cite: reference.cite ?? null,
   }));
 }
 
@@ -136,6 +153,7 @@ export function referencesFromDrafts(drafts: ReferenceDraft[]): Reference[] {
         url: draft.url.trim(),
         ...(author ? { author } : {}),
         ...(note ? { note } : {}),
+        ...(draft.cite ? { cite: draft.cite } : {}),
       };
     });
 }
