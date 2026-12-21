@@ -138,6 +138,13 @@
 .ag-rv .row .acts button.go{background:var(--vio);border-color:var(--vio);color:var(--on-acc)}
 .ag-rv .row.done{opacity:.55}
 .ag-rv .grp{display:flex;align-items:center;gap:8px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding-top:4px}
+.ag-tbl{display:grid;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--panel)}
+.ag-tr{display:grid;gap:12px;align-items:center;min-height:40px;padding:0 14px;border-top:1px solid var(--line2);font-size:13px;color:var(--mut)}
+.ag-tr:first-child{border-top:0}
+.ag-tr.th{min-height:32px;background:var(--inset);font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.ag-tr b{color:var(--fg);font-weight:600}.ag-tr .m{font:500 12px var(--mono);color:var(--dim)}.ag-tr .acts{display:flex;gap:6px;justify-content:flex-end}
+.ag-cnt{font:500 11px var(--mono);color:var(--dim)}.ag-cnt.ok{color:var(--grn)}.ag-cnt.no{color:var(--bad)}
+.ead .ag-tbl .tp,.ead .ag-tr .tp{font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border-radius:100px;border:1px solid color-mix(in oklab,var(--c) 40%,var(--line2));color:var(--c);justify-self:start;white-space:nowrap}
 .ag-sv{width:10px;height:10px;border-radius:50%;margin-top:5px;background:var(--grn)}
 .ea-mixrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.ea-mixrow .n{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:var(--raise);font:700 11px var(--mono);color:var(--vio)}
 .ea-mixrow .chip.on{border-color:color-mix(in oklab,var(--vio) 55%,var(--line2));color:var(--fg)}
@@ -563,6 +570,80 @@
         <div class="ag-phone" style="width:260px;height:300px"><div class="top">Editing</div><div class="pg"><div class="ea-sel"><div class="ea-img"><span>aba-timeline.png</span></div></div></div>
           <div class="sh"><div class="grab"></div><div class="chips" style="gap:6px;flex-wrap:wrap"><button class="chip sm" type="button" style="--c: var(--vio)">Alt text</button><button class="chip sm" type="button">Caption</button><button class="chip sm" type="button">Describe for a screen reader</button><button class="chip sm" type="button">Ask about this</button></div></div></div>
         <ul class="nt"><li>Same actions as the desktop bar for the kind, 48 px rows; code adds Explain, Tighten and Fix this error; a table, Summarise and Sort.</li><li>The result is the 44 px Accept / Reject bar above the toolbar, as for any proposal.</li></ul>
+  <!-- 8. claims, code results, contradictions (AGENT-PLAN §34 W3, W4, W5, W7; added 2026-12-20 by the claims lane) -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · claims and code blocks</div>
+    <h3>Check what the draft claims against the pages it cites, run every code block, and compare with your own posts</h3>
+    <p class="why"><b>Nothing is called “supported” without the page’s own sentence next to it.</b> A page that needs a login or a script is “could not read it”, never “wrong”. Only addresses your draft already links are fetched, one at a time, with the same safeguards as the link check. <b>Test all blocks</b> runs each runnable block twice in the sandbox (no network, standard library only), compares the output with the expected output if the post gives one, and a failure can be fixed in a loop of at most three rounds; the fix is a diff you accept. When the site has no sandbox the buttons say so and stay off.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">AI tab · Check claims</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Claims · 6 found</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">3 read</span></div>
+          <p class="sub">3 cite a page · 2 cite nothing · 1 is a study with no name. Checking reads the 3 pages your draft links, nothing else.</p>
+          <div class="ag-tbl">
+            <div class="ag-ln"><span class="ag-sv"></span><span><b>“Linux 6.1 added initial support for Rust …”</b><small>¶ 4 · the page says: “The 6.1 release added initial support for writing kernel drivers in Rust.”</small></span><span class="tp" style="--c: var(--grn)">supported</span></div>
+            <div class="ag-ln"><span class="ag-sv b"></span><span><b>“handled 70% more writes than the mutex version”</b><small>¶ 6 · the page says: “…handled 40 percent more writes per second than the mutex-protected version…”</small></span><span class="tp" style="--c: var(--bad)">differs</span></div>
+            <div class="ag-ln"><span class="ag-sv w"></span><span><b>“Studies show that most queues fail under contention.”</b><small>¶ 7 · cites nothing, so there is nothing to read</small></span><span class="tp" style="--c: var(--warn)">no source</span></div>
+            <div class="ag-ln"><span class="ag-sv i"></span><span><b>“Zhang et al. (2022) found the same pattern”</b><small>¶ 9 · example.org needs a login · could not read it</small></span><span class="tp" style="--c: var(--dim)">unverifiable</span></div>
+          </div>
+          <div class="ai-acts"><button class="go" type="button">Add the source as a reference</button><button type="button">Leave a note on ¶ 6</button><button type="button">Check again</button></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Checks tab · Code blocks, and under each block</div>
+        <div class="ea-fold"><b>Code blocks</b><span class="cap">4</span><span class="sp"></span><button class="chip sm" type="button" style="--c: var(--vio)">▶ Test all blocks</button></div>
+        <div class="ag-tbl">
+          <div class="ag-ln"><span class="ag-sv"></span><span><b>Rust · ring buffer</b><small>passes · 0.31 s · output matches</small></span><span class="ag-cnt ok">pass</span></div>
+          <div class="ag-ln"><span class="ag-sv b"></span><span><b>Rust · MPMC queue</b><small>panics at line 9 · exit 101 · 0.4 s</small></span><button class="btn xs go" type="button">Fix</button></div>
+          <div class="ag-ln"><span class="ag-sv w"></span><span><b>Python · timing</b><small>differs between two runs · flaky</small></span><button class="btn xs" type="button">Show both</button></div>
+          <div class="ag-ln"><span class="ag-sv i"></span><span><b>Shell · install</b><small>needs a language the sandbox does not run · skipped</small></span><span class="ag-cnt">skipped</span></div>
+        </div>
+        <div class="ea-q"><b style="font:600 10.5px var(--mono);letter-spacing:.1em;color:var(--dim)">UNDER THE BLOCK</b><br>● <b style="color:var(--bad)">fails</b> · exit 101 · 0.4 s · <u>output</u> · timings are indicative: one shared CPU</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Fix · round 2 of 3</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">passes now</span></div>
+          <p class="sub">Round 1 failed with “index out of bounds at line 9”; round 2 ran clean in 0.38 s. The diff below is the change to your block.</p>
+          <div class="ag-rv"><div class="row"><div class="ch">let last = items[<del>items.len()</del><ins>items.len() - 1</ins>];</div><div class="acts"><button class="go" type="button">Accept</button><button type="button">Reject</button></div></div></div>
+        </div>
+        <div class="ea-fd off"><label>Test all blocks</label><span class="ea-note">Running code isn’t set up on this site. It needs the sandbox runner (docs/RUNNABLE-CODE.md).</span></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Review report, and the inbox</div>
+        <div class="ag-tbl">
+          <div class="ag-ln"><span class="ag-sv b"></span><span><b>Code: 2 of 4 blocks pass</b><small>code · 1 fails · 1 flaky · 1 skipped · <u>Test again</u></small></span><button class="btn xs" type="button">Go to</button></div>
+          <div class="ag-ln"><span class="ag-sv w"></span><span><b>Claim: “reduces latency by 40%”</b><small>claims · you wrote “about 30%” in <u>the cache post</u></small></span><button class="btn xs" type="button">Show both</button></div>
+        </div>
+        <div class="ag-tbl" role="table" aria-label="Suggestions">
+          <div class="ag-tr th" role="row" style="grid-template-columns: 96px minmax(0,1.5fr) 150px"><span>Kind</span><span>Suggestion</span><span></span></div>
+          <div class="ag-tr" role="row" style="grid-template-columns: 96px minmax(0,1.5fr) 150px"><span class="tp" style="--c: var(--bad)">contradiction</span><span><b>This post says 40%; “The cache post” says about 30%</b><br><span class="m">both quotes inside · checked 12 s ago</span></span><span class="acts"><button class="btn xs" type="button">Review</button><button class="btn xs" type="button">Dismiss</button></span></div>
+          <div class="ag-tr" role="row" style="grid-template-columns: 96px minmax(0,1.5fr) 150px"><span class="tp" style="--c: var(--grn)">links</span><span><b>Link to 2 related posts</b><br><span class="m">Atomics cheat sheet · from your published posts</span></span><span class="acts"><button class="btn xs" type="button">Stage in editor</button><button class="btn xs" type="button">Dismiss</button></span></div>
+        </div>
+        <ul class="nt"><li>A contradiction always shows both sentences, each with its post. The judge errs in both directions, so it asks; it never edits.</li><li>The inbox row opens the post in the editor with both quotes on a card; nothing changes until you press.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. states and phone for claims and code results (added 2026-12-20 by the claims lane) -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · claims and code blocks · states and phone</div>
+    <h3>Empty, reading, failed and off states, and the same cards on a phone</h3>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">Claims · empty, reading, failed</div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Claims · none found</span></div><p class="sub">No figure, date, version, quote or “studies show” in this draft, so there is nothing to check.</p></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Reading the pages</span><span class="sp"></span><span class="ag-cnt">2 of 3</span></div><div class="bar"><u></u></div><p class="sub">Reading example.com · one page at a time · claims already read are kept below.</p><div class="ai-acts"><button type="button">Stop</button></div></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Claims</span><span class="sp"></span><span class="tp" style="--c: var(--bad)">could not finish</span></div><p class="sub">The page did not answer in 10 s, so that claim stays “could not read it”. The assistant is not set up: only the figures and quotes the page states word for word were checked.</p><div class="ai-acts"><button class="go" type="button">Try again</button></div></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Code blocks · loading, nothing runnable, off</div>
+        <div class="ag-tbl"><div class="ag-ln"><span class="ag-sv i"></span><span><b>Rust · ring buffer</b><small>running… first of two runs</small></span><span class="ag-cnt">0.2 s</span></div><div class="ag-ln"><span class="ag-sv i"></span><span><b>Rust · MPMC queue</b><small>waiting for a free sandbox slot</small></span><span class="ag-cnt">queued</span></div></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Code blocks · none</span></div><p class="sub">No block in this draft is marked “Readers can run it”. Mark one in the Block tab and it shows here.</p></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Fix · round 3 of 3</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">still failing</span></div><p class="sub">Three rounds did not make it pass. The closest attempt is below, with the last error; nothing was applied.</p><div class="ai-acts"><button type="button">Show the attempt</button><button type="button">Close</button></div></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">On a phone · one sheet</div>
+        <div class="ag-phones"><div class="ag-phone"><div class="top">Checks</div><div class="pg"><span>Code blocks · 4</span></div><div class="sh"><div class="grab"></div><div class="ph mono cap">Code blocks</div><div class="ag-ln" style="padding:6px 0"><span class="ag-sv b"></span><span><b>Rust · MPMC queue</b><small>panics at line 9 · exit 101</small></span><button class="btn xs go" type="button">Fix</button></div><div class="ag-ln" style="padding:6px 0"><span class="ag-sv"></span><span><b>Rust · ring buffer</b><small>passes · 0.31 s</small></span><span class="ag-cnt ok">pass</span></div><div class="ai-acts"><button class="go" type="button">▶ Test all blocks</button></div></div></div></div>
+        <ul class="nt"><li>Under 560 px the claims card and code results open in the same bottom sheet as Checks; buttons are 44 px tall.</li></ul>
       </div>
     </div>
   </section>

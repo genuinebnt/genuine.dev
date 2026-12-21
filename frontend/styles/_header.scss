@@ -24,14 +24,17 @@
 }
 
 // The reading header leaves while the reader scrolls down and returns on the first scroll up (Refresh board 5 and plan M63,
-// M69): 180 ms, transform only. It stays while anything in it has focus, and the 2px progress line remains at the top edge.
-.hdr.reading { transition: transform 0.18s var(--ease); }
+// M69), and on a phone so do the header and the dock (board 37, M415). Transform only, so nothing reflows and the
+// compositor does the work; the layer is granted (`will-change`) only while they move. They stay while anything in them
+// has focus, and the 2px progress line remains at the top edge.
+.hdr.reading { transition: transform var(--dur) var(--ease); }
 html[data-chrome="away"] .hdr.reading:not(:focus-within) {
   transform: translateY(-100%);
   .hd-prog { bottom: auto; top: calc(100% + 1px); }
 }
+html[data-chrome-moving] :is(.hdr, .dock) { will-change: transform; }
 @media (prefers-reduced-motion: reduce) {
-  .hdr.reading { transition: none; }
+  .hdr.reading, .hdr, .dock { transition: none; }
 }
 
 .k-skip {
@@ -251,6 +254,7 @@ html.focus-mode .hd-prog { opacity: 0; }
     position: relative; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 9px;
     font: 500 12px var(--mono); color: var(--dim); white-space: nowrap;
     transition: color 0.2s, background 0.25s var(--ease), box-shadow 0.25s var(--ease);
+    &.ph-only { display: none; }
     &:hover { color: var(--fg); background: var(--raise); }
     &.on {
       color: var(--fg); background: color-mix(in oklab, var(--c, var(--acc)) 14%, transparent);
@@ -357,6 +361,13 @@ html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in 
   :root:has(.dock) { --dock-h: calc(53px + max(14px, env(safe-area-inset-bottom, 0px))); }
   body:has(.dock) { padding-bottom: var(--dock-h); }
 
+  .hdr { transition: transform var(--dur) var(--ease); }
+  html[data-chrome="away"] .hdr:not(:focus-within) {
+    transform: translateY(-100%);
+    .hd-prog { bottom: auto; top: calc(100% + 1px); }
+  }
+  html[data-chrome="away"] .dock:not(:focus-within) { transform: translateY(100%); }
+
   .hd-t1 { height: 52px; gap: 10px; padding: 0 14px; }
   .hd-l { flex: 1; min-width: 0; gap: 10px; }
   .hd-areas, .hd-crumb, .hd-chips, .hd-vsep { display: none; }
@@ -384,6 +395,7 @@ html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in 
 
   .hd-t2 { height: 40px; padding: 0 14px; overflow-x: auto; overscroll-behavior-x: contain; }
   .hd-tabs.pd-host, .hd-lib-row.pd-host { touch-action: auto; }
+  .hd-tabs a.ph-only { display: inline-flex; }
   .hd-lib-more { display: none; }
   // The Library's bar is one chip row that scrolls sideways, its right edge fading out (M300).
   .hd-lib-row {
@@ -412,6 +424,7 @@ html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in 
     background: color-mix(in oklab, var(--panel) 78%, transparent);
     -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
     font-family: var(--sans);
+    transition: transform var(--dur) var(--ease);
     a {
       position: relative; display: flex; align-items: center; justify-content: center; flex: none; height: 44px; min-width: 44px;
       padding: 0 12px; border-radius: 14px; font: 600 12px var(--mono); color: var(--dim); text-decoration: none;
