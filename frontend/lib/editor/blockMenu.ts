@@ -1,0 +1,68 @@
+/**
+ * The assistant menu of a block (AGENT-PLAN N14). The list is not written here: it is the `aiActions` the render crate derives
+ * from each directive's registry entry, so a directive added to the registry has its menu the day it is registered. This file
+ * only words each action and says how it is asked of the assistant.
+ */
+import registry from "./directives.generated.json";
+
+export type BlockAiActionId = "improve_inside" | "add_part" | "reorder_parts" | "turn_into" | "fix_args" | "explain";
+
+export type BlockAiAction = {
+  id: BlockAiActionId;
+  /** The part an action is about (a tab, a step); only `add_part` names one itself, the others use the block's first. */
+  part: string | null;
+  label: string;
+  /** Placeholder of the one line the action asks for, or null when it needs nothing more. */
+  asks: string | null;
+};
+
+type Entry = { name: string; aliases: string[]; aiActions: string[] };
+const entries = (registry as { directives: Entry[] }).directives;
+
+const find = (name: string): Entry | undefined => entries.find((entry) => entry.name === name || entry.aliases.includes(name));
+
+/** The actions the registry gives a directive, in the order it lists them; nothing for a name it does not have. */
+export function blockAiActions(name: string): BlockAiAction[] {
+  const entry = find(name);
+  if (!entry) return [];
+  const parts = entry.aiActions.filter((action) => action.startsWith("add_part:")).map((action) => action.slice("add_part:".length));
+  const firstPart = parts[0] ?? null;
+  return entry.aiActions.map<BlockAiAction>((action) => {
+    const [id, part] = action.split(":") as [BlockAiActionId, string | undefined];
+    switch (id) {
+      case "improve_inside":
+        return { id, part: firstPart, label: firstPart ? `Improve what is inside each ${firstPart}` : "Improve what is inside", asks: null };
+      case "add_part":
+        return { id, part: part ?? null, label: `Add a ${part}`, asks: `${part} about…` };
+      case "reorder_parts":
+        return { id, part: firstPart, label: `Reorder or remove a ${firstPart ?? "part"}`, asks: "e.g. move the last one first" };
+      case "turn_into":
+        return { id, part: null, label: "Turn into…", asks: null };
+      case "fix_args":
+        return { id, part: null, label: "Fix its arguments", asks: null };
+      case "explain":
+        return { id, part: null, label: "Explain this block", asks: null };
+      default:
+        return { id: id, part: null, label: action, asks: null };
+    }
+  });
+}
+
+/** What the composer is told for the actions that rewrite the block; its answer comes back as a diff against the block. */
+export function blockInstruction(name: string, action: BlockAiAction, line: string): string {
+  const keep = `Keep the \`:::${name}\` directive, its arguments and every part that is not named here exactly as they are, and keep every number, name, link and code span.`;
+  const said = line.trim();
+  switch (action.id) {
+    case "improve_inside":
+      return `Improve the writing inside this ${name} block: clearer and tighter, the same meaning and the same facts. ${keep}`;
+    case "add_part":
+      return `Add one more ${action.part} to this ${name} block${said ? ` about: ${said}` : ""}. ${keep}`;
+    case "reorder_parts":
+      return `In this ${name} block, ${said || `put the ${action.part ?? "part"}s in the order that reads best for a newcomer`}. Change nothing else. ${keep}`;
+    default:
+      return "";
+  }
+}
+
+/** The question "Explain this block" puts to the assistant panel. */
+export const explainQuestion = (name: string) => `Explain this ${name} block: what it shows the reader, what it needs to work, and how I would change it.`;
