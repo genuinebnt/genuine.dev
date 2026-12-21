@@ -12,6 +12,11 @@ code changes both go here so the history is complete.
 - Checks before it goes out (M334): a scheduled post that lacks a summary, topic, tags or cover alt text gets an amber "⚠ n to fix" on its day, a "Fix in the editor" note on the day card, and scheduling one says what it still needs on the Undo toast. It uses the editor's own `missingBeforePublish`.
 - List view (M335): grouped by week with the shared search field and chips for Scheduled, Live, Draft due and Ideas.
 
+## 2026-12-21 — Run summaries expire after a year, and a proposing agent must read a scope (plan §49, §66)
+- `retention::trim_summaries` deletes the row of a finished run a year after it ended, once its step log is gone (30 days) and no child run names it; the daily job runs it after the step trim. The Undo journal already shrinks by its own setting (Settings → AI).
+- `agent-domain`: an agent that may propose memories but reads no scope is refused at load, because its proposals had nowhere to go.
+- Tests: run summaries against real Postgres (1), the load check (1).
+
 ## 2026-12-21 — Reader lane, board 33 part 2: reading fonts in Aa (M345; ADR-166)
 - Aa > Font is four cards (Sans, Serif, Mono, Clear) as the board draws them, with Letters and Words as two small 0 / + / ++ switches under them. Clear is Atkinson Hyperlegible (already self-hosted for Comfort > readable font); Serif is now Source Serif 4 instead of Georgia (self-hosted woff2, `public/fonts`, OFL licence beside it).
 - Letter spacing steps are 0, 0.02em, 0.05em; word spacing 0, 0.08em, 0.16em (under WCAG 1.4.12's 0.12em and 0.16em). They apply to prose (`.px`) and the editor's writing surface; code keeps its own spacing. The choice joins the reading presets; a preset saved before this gets the defaults for the two new settings, so it still matches.
@@ -38,7 +43,7 @@ code changes both go here so the history is complete.
 - "Read-only while a deploy runs": with the switch on and the deploy agent reporting a running deploy, admin changes answer 503 with a plain message; readers, the deploy routes and the notice switch stay open, and an unreachable agent holds nothing.
 - Settings history now names writing defaults, search, media and the notice.
 
-## 2026-12-21 — A day's use of the assistant is counted against its quota (plan §66 review 5, ADR-166)
+## 2026-12-21 — A day's use of the assistant is counted against its quota (plan §66 review 5, ADR-169)
 - `infra/agent/quota.rs`: counts an audience's runs and spend over the last 24 hours and its tool calls over the last minute, and says which limit is reached. Only the limits a quota sets are counted. Migration 0094 adds two indexes.
 - Both start routes refuse a spent day with a 429 and a plain sentence; `HostAdmission` checks the quota before every model call (a day's limit ends the run, a tool-call rate is waited out for up to 20 s first).
 - `Roster.quota` is the tightest quota across the contracts. The host's ceilings for visitors are 500 runs, $3 and 120 tool calls a minute a day (the owner is not limited: the monthly cap is theirs).
