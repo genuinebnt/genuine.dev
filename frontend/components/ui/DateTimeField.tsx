@@ -93,6 +93,10 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
   };
   const pickDate = (iso: string) => emit(iso, time);
 
+  // What the phrase says so far, shown in the chip before it is committed; a phrase that is not a date shows nothing (it is never guessed).
+  const reading = typed.trim() ? parseWhen(typed, new Date(), looking) : null;
+  const previewValue = reading ? (dateOnly ? reading.date : joinLocalInput(reading.date, reading.time ?? time)) : "";
+
   const commitTyped = () => {
     if (!typed.trim()) return setUnread(false);
     const read = parseWhen(typed, new Date(), looking);
@@ -281,7 +285,15 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
           Couldn’t read that. Try “{sample}”.
         </span>
       )}
-      {value ? <span className="dtf-chip a">{chipLabel(value, new Date())}</span> : compact ? null : <span className="dtf-chip none">No date</span>}
+      {previewValue ? (
+        <span className="dtf-chip s" aria-live="polite">
+          {chipLabel(previewValue, new Date())}
+        </span>
+      ) : value ? (
+        <span className="dtf-chip a">{chipLabel(value, new Date())}</span>
+      ) : compact ? null : (
+        <span className="dtf-chip none">No date</span>
+      )}
       {!dateOnly && !compact && zone && <span className="dtf-zone">{zone}</span>}
       {!compact && presetRow}
       {open && createPortal(phone ? <><div className="k-cal-scrim" aria-hidden="true" onMouseDown={() => close(false)} />{sheet}</> : sheet, document.body)}

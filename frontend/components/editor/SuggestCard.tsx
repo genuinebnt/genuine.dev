@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { lengthChange, mixText, sentencesOf } from "../../lib/editor/suggest";
 import type { EditorSession } from "./useEditorSession";
@@ -115,7 +116,7 @@ export function SuggestCard({ session, column }: { session: EditorSession; colum
               if (tweak.trim()) suggest.tweak(tweak.trim());
             }}
           >
-            <input value={tweak} onChange={(event) => setTweak(event.target.value)} placeholder="Tweak all three: shorter, less formal…" aria-label="Tweak the versions" />
+            <input {...fieldProps("chat")} value={tweak} onChange={(event) => setTweak(event.target.value)} placeholder="Tweak all three: shorter, less formal…" aria-label="Tweak the versions" />
             <button type="submit" disabled={!tweak.trim()}>
               Tweak
             </button>

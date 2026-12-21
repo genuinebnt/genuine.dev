@@ -62,6 +62,7 @@ import SchedulePrompt from "./SchedulePrompt";
 import { Select } from "@/components/ui/Select";
 import { DateTimeField } from "@/components/ui/DateTimeField";
 import PullToRefresh from "@/components/ui/PullToRefresh";
+import RefreshButton from "@/components/ui/RefreshButton";
 import { Typeahead } from "@/components/ui/Typeahead";
 
 const PAGE_SIZE = 10;
@@ -364,6 +365,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
             </div>
             <DateTimeField compact dateOnly clearable className="lb-since" label="Changed since" ariaLabel="Changed since" example="10 dec" looking="back" value={since} onChange={setSince} />
             <span style={{ flex: 1 }} />
+            <RefreshButton onRefresh={load} />
             <Select
               className="lb-sort"
               ariaLabel="Sort by"

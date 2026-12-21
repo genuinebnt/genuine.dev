@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Admin interaction parts of board 33: instant actions, one date picker, the right keyboard, pull to refresh (lane F, ADR-172, M358, M353, M351, M344)
+- **M358.** `useOptimisticAction` (`lib/optimistic.ts`, tested rollback, per-item queue): like and reactions, unpinning a card, a conversation's pin/rename/archive, Inbox Accept/Discard, series and wiki reorder answer at once; a refusal puts the item back and shows "Couldn't save. Try again" (`RefusedNote`, tile M358). Deleted the Like `busy` flag, the Inbox `busy`/`problem` state and the reorder rollback code. "Save" has no server call to refuse (saved posts are kept in the browser), so it is not on the hook.
+- **M353.** `DateTimeField` is a field you type in ("tomorrow 9:00", `lib/naturalDate.ts` with tests), a chip with the chosen value, the time zone written out, presets (Today, Tomorrow, Next Tue; Today, Yesterday, A week ago for a look-back field) and a month sheet (popover on a desktop, bottom sheet on a phone, Monday first as drawn). New on the Library ("Changed since") and Analytics ("Since" → `range=Nd`, backend `ReaderRange::Days`, 2 to 730, tested). Deleted the native date/time input styles in `_admin.scss` and `formatScheduleDisplay`.
+- **M351.** `lib/fieldKinds.ts`: `fieldProps(kind)`/`areaProps(kind)` on all 152 inputs and textareas (text, name, email, url, slug, number, decimal, search, code, chat, secret, password, honeypot); a test fails for any field that skips it.
+- **M344.** `PullToRefresh` (✦ mark as the spinner, touch only, `overscroll-behavior-y: contain`) on the Analytics live feed, the Library and the Inbox; a "Refresh" button for mouse and keyboard; a test fails if any other screen uses it.
+- Tile specs M353 (presets) and M358 (refused row) pass; M351 and M344 have no static tile to compare.
+
 ## 2026-12-21 — Calendar extras, part 3: push back, spread a series, newsletter days, empty month, phone, editor due date (board 32; ADR-171)
 - Push later ones back (M339): on the day card, "Push this and later posts back…" by 1 day, 1 week or 2 weeks, lists exactly what moves (old time → new time) first; one Undo reverts all, and a failure part-way puts the moved ones back.
 - Spread a series (M338): a series with two or more drafts offers "Spread “name”…": one part a week on that week's best slot (off a day with a post), plan shown first, one Undo.

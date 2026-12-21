@@ -838,3 +838,5 @@ html[data-motion="reduce"] .k-ptr .k-ptr-body, html[data-motion="reduce"] .k-ptr
   .dtf .k-inp, .dtf .dtf-open { min-height: 44px; }
   .dtf .dtf-open { width: 44px; }
 }
+// The Refresh button is for a mouse and a keyboard; a touch screen pulls instead (components/ui/RefreshButton.tsx).
+@media (hover: none) and (pointer: coarse) { .k-refresh { display: none; } }

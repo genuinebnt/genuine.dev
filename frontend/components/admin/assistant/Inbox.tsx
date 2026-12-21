@@ -12,6 +12,7 @@ import { useJobs } from "../../../lib/agent/jobsStore";
 import { deckCardOf } from "../../ai/deckCard";
 import ReviewDeck from "../../ai/ReviewDeck";
 import PullToRefresh from "../../ui/PullToRefresh";
+import RefreshButton from "../../ui/RefreshButton";
 import RefusedNote from "../../ui/RefusedNote";
 
 /**
@@ -75,9 +76,12 @@ export default function Inbox() {
             <h2>Inbox</h2>
             <p>Suggestions waiting for you, across all your conversations. Nothing here is applied until you accept it.</p>
           </div>
-          <Link className="k-btn xs" href="/admin/assistant">
-            ← Assistant
-          </Link>
+          <span className="ag-inbox-acts">
+            <RefreshButton onRefresh={() => load()} />
+            <Link className="k-btn xs" href="/admin/assistant">
+              ← Assistant
+            </Link>
+          </span>
         </div>
         {failed && (
           <p className="err" role="alert">
