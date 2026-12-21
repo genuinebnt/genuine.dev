@@ -1091,6 +1091,7 @@ mod tests {
                 "docs.set_metadata",
                 "docs.set_social",
                 "docs.set_status",
+                "editor.audit_access",
                 "editor.describe_directive",
                 "editor.run_tool",
                 "github.sync",
@@ -1167,7 +1168,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 75);
+        assert_eq!(registered(&admin).len(), 76);
         assert_eq!(
             registered(&guest),
             ["artifacts.read", "site.list_recent", "site.search"]

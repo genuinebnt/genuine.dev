@@ -1,11 +1,9 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import Link from "next/link";
 import { HeaderPlace } from "../header/HeaderPlace";
-import Meter from "../ui/Meter";
-import { READ_PERCENT, useReadHistory } from "../../lib/readHistory";
-import { formatMinutes, shortDate, type TopicCard, type TopicSort } from "../../lib/topicPage";
+import TopicCardView from "./TopicCardView";
+import type { TopicCard, TopicSort } from "../../lib/topicPage";
 
 const SORTS: { value: TopicSort; label: string }[] = [
   { value: "posts", label: "Most posts" },
@@ -13,17 +11,16 @@ const SORTS: { value: TopicSort; label: string }[] = [
   { value: "az", label: "A–Z" },
 ];
 
+/** With exactly this many topics the first becomes a wide feature card beside a 2 x 2, so no row is left short. */
+const FEATURE_COUNT = 5;
+
 const sortHref = (sort: TopicSort) => (sort === "posts" ? "/topics" : `/topics?sort=${sort}`);
 
 /**
- * Every topic as a card (docs/redesign board 44, M464 to M466): colour, description, what it holds, the reader's progress
+ * Every topic as a card (docs/redesign boards 44 and 47): colour, description, what it holds, the reader's progress
  * and the newest post. The whole card opens the topic. The sort lives in the address so a link keeps its order.
  */
 export default function TopicIndex({ cards, sort, postCount, seriesCount }: { cards: TopicCard[]; sort: TopicSort; postCount: number; seriesCount: number }) {
-  // Empty on the server and the first render, so the markup matches before hydration.
-  const history = useReadHistory();
-  const readIn = (card: TopicCard) => card.slugs.filter((slug) => (history[slug]?.percent ?? 0) >= READ_PERCENT).length;
-
   return (
     <div className="ly-page topic-index">
       <HeaderPlace tab="Topics" />
@@ -51,37 +48,10 @@ export default function TopicIndex({ cards, sort, postCount, seriesCount }: { ca
         </div>
       </section>
 
-      <div className="topic-cards">
-        {cards.map((card) => {
-          const read = readIn(card);
-          return (
-            <Link key={card.key} className="topic-card" href={`/topics/${card.key}`} style={{ "--c": card.color } as CSSProperties}>
-              <span className="topic-card-hd">
-                <i className="dot" />
-                <b>{card.label}</b>
-                <span className="topic-cap">{read} of {card.count} read</span>
-              </span>
-              {card.description && <p>{card.description}</p>}
-              <span className="topic-cap">
-                {card.count} {card.count === 1 ? "post" : "posts"}
-                {card.seriesCount > 0 && ` · ${card.seriesCount} series`} · {formatMinutes(card.totalMinutes)}
-              </span>
-              {card.tags.length > 0 && (
-                <span className="topic-card-tags">
-                  {card.tags.map((tag) => (
-                    <span key={tag}>#{tag}</span>
-                  ))}
-                </span>
-              )}
-              {card.latest && (
-                <span className="topic-card-latest">
-                  Latest · <b>{card.latest.title}</b> <span className="topic-cap topic-date">{shortDate(card.latest.date)}</span>
-                </span>
-              )}
-              <Meter label={`${read} of ${card.count} read`} fraction={card.count === 0 ? 0 : read / card.count} />
-            </Link>
-          );
-        })}
+      <div className={`tc-flow tc-index-grid${cards.length === FEATURE_COUNT ? " tc-five" : ""}`}>
+        {cards.map((card, index) => (
+          <TopicCardView key={card.key} card={card} variant="index" feature={cards.length === FEATURE_COUNT && index === 0} />
+        ))}
       </div>
     </div>
   );

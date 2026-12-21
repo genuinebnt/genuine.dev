@@ -136,6 +136,12 @@ describe("runChecks", () => {
     expect(checks.map((c) => c.id.split("-")[0])).toEqual(["insecure", "wall", "vague", "readability"]);
   });
 
+  it("offers a one-press fix for colour literals and a caption for a bare figure, and only the line for the rest", () => {
+    const issue = (rule: "colour" | "figure-text" | "motion", nested = false) => ({ line: 5, rule, severity: "warn" as const, title: rule, detail: "", nested });
+    const actions = (access: ReturnType<typeof issue>[]) => runChecks({ ...base, rendered: { ...base.rendered!, access } }).filter((check) => check.id.startsWith("access-")).map((check) => check.action?.run.kind);
+    expect(actions([issue("colour"), issue("figure-text", true), issue("motion")])).toEqual(["themeColours", "captionFigure", "showLine"]);
+  });
+
   it("notes a claim that cites nothing, with the claim's own wording, and stays quiet when it links a source", () => {
     const sentence = "The queue handled 40% more writes under load.";
     const claim = { id: "c1", kind: "number" as const, text: sentence, figures: ["40%"], cited: [] as string[], paragraph: 0, line: 1 };

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AdminSessionGuard } from "../../components/admin/session/AdminSessionGuard";
 import { StatusFrame } from "../../components/status/StatusFrame";
+import { CaptureDialog } from "../../components/admin/CaptureDialog";
 import ConnectionBar from "../../components/ui/ConnectionBar";
 import { getToken } from "../../lib/auth";
 
@@ -34,6 +35,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <>
         <ConnectionBar />
         {!isPublic && !hasOwnSessionGuard && <AdminSessionGuard />}
+        {!isPublic && <CaptureDialog />}
         {children}
       </>
     );

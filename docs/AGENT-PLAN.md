@@ -1055,7 +1055,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [x] P3 W19 Fallbacks in the registry, audit tool; verify feeds and print output today (2026-12-21, lane H, ADR-210: `render::fallback` from the registry's `fallback` field, WASM `plain_markdown`; missing text alternatives are the W21 audit and unknown names the renderer's diagnostic. Verified today: feeds embedded `body_html` and the `.md` export kept `:::` source; both now use the plain fallback, the owner's safer default)
 - [ ] P6 W20 Preview service next to the runner, signed preview link, deterministic checks then vision critique, three-round limit, image handles, cost cap, ADR
 - [ ] P1 W21 Alt text and heading order; P3 SVG and motion rules from the registry; P6 axe in the browser pass
-  - *2026-12-21 partial, not ticked (lane H, ADR-199):* `render::access` runs the SVG and motion rules (figure text, reduced-motion path, autoplay over 5 s, flashing over 3/s, colour literals, token contrast across all 14 themes) with every render; the Checks tab, composer card and layout cards read it. Alt text and heading order were already in the Checks. Left: the rules are not yet generated from the registry entries (`a11y` field), no axe pass (W20), no one-press fixes.
+  - *2026-12-21 partial, not ticked (lane H, ADR-199):* `render::access` runs the SVG and motion rules (figure text, reduced-motion path, autoplay over 5 s, flashing over 3/s, colour literals, token contrast across all 14 themes) with every render; the Checks tab, composer card and layout cards read it. Alt text and heading order were already in the Checks. *2026-12-21 later (lane H):* one-press fixes for colour literals (cleaner) and a bare figure (caption) in the Checks tab, and the read tool `editor.audit_access` for the assistant. Left: the rules are not yet generated from the registry entries (`a11y` field), no axe pass (W20), no one-press fix for motion.
 - [ ] P3 Board: block diff, `/ai` menu, directive linter, outputs panel, screenshot critique, a11y report (Agent board sections 11 to 16)
 
 ## 35. Depth the reusable crates add
@@ -2031,6 +2031,7 @@ Extra capabilities from the "what else" pass (2026-12-17). Each builds on someth
 **Still out, as stated before:** anything spoken or listened to; posting to outside accounts; per-reader personalisation; autonomous publishing.
 
 - [ ] P3 X1 Review-link triage with anchored grouping and draft replies; X3 reader feedback insights; X7 capture endpoint and idea-garden filing (text only)
+  - Partial, not ticked (2026-12-21, board A7): X7 quick capture dialog files an idea with tags and a topic guess (no clustering, share sheet or "Start a post from it"); X1 triage groups comments By passage and By reviewer without a model (no By theme, draft replies or conflict detection); X3 not built.
 - [ ] P4 X2 error explainer and brief generator; X4 performance insights; X5 newsletter co-pilot (prepare only); X8 quality trends; X10 link rot proposals
 - [ ] P5 X6 anneal reuse decision; X9 version watch
 
