@@ -14,11 +14,14 @@ export function TopicCards({
   posts,
   topics,
   looks,
+  descriptions,
   tagCount,
 }: {
   posts: PostItem[];
   topics: TopicCount[];
   looks: TopicLooks;
+  /** Each topic's own description, by key. */
+  descriptions: Record<string, string>;
   tagCount: number;
 }) {
   const sorted = newestFirst(posts);
@@ -38,12 +41,14 @@ export function TopicCards({
                 </Link>
                 <span>{plural(t.count, "post")}</span>
               </h4>
+              {descriptions[t.key] && <p className="why">{descriptions[t.key]}</p>}
               <ul>
                 {top.map((post) => (
                   <li key={post.slug}>
                     <Link href={postPath(post.slug)}>
-                      <span>{post.title}</span>
+                      <span className="t">{post.title}</span>
                       <small>{post.reading_min}m</small>
+                      {post.summary && <span className="d">{post.summary}</span>}
                     </Link>
                   </li>
                 ))}

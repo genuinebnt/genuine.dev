@@ -1,5 +1,6 @@
 "use client";
 
+import type { JSONContent } from "@tiptap/core";
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import type { CheckAction, EditableField } from "../../lib/editor/checks";
 import { placePhraseLinks, type PhraseLink } from "../../lib/editor/linkSuggestions";
@@ -8,7 +9,8 @@ import { CARD_TITLE_MAX } from "../../lib/socialCard";
 import { blockAtLine } from "../../lib/editor/blockLines";
 import { MAX_REWRITE_BLOCKS, rewriteTargets, type RewriteTarget } from "../../lib/editor/rewriteTargets";
 import { createRewrite, type Rewrite } from "./extensions/aiSuggestion";
-import { AI_ACTIONS, type AiAction } from "./FormatStrip";
+import { STRIP_TOOLS } from "../../lib/editor/tools";
+import type { AiAction } from "./FormatStrip";
 import type { EditorSession } from "./useEditorSession";
 
 /** Field ids the Document tab gives its inputs, so a check or a meta chip can focus one. */
@@ -217,13 +219,14 @@ function repairDirective(session: EditorSession, line: number, problem: string):
   return true;
 }
 
-/** What each of the strip's AI actions asks for. */
-const REWRITE_INSTRUCTIONS: Record<AiAction, string> = {
-  Rewrite: "Rewrite this text so it reads better, keeping its meaning, its voice and any Markdown in it. Answer with the new text only.",
-  Shorten: "Shorten this text, keeping every fact and any Markdown in it. Answer with the new text only.",
-  Expand: "Expand this text with a sentence or two more detail, in the same voice, keeping any Markdown in it. Answer with the new text only.",
-  "Fix tone": "Fix the tone of this text: plain, direct and friendly, no hype, no filler. Keep any Markdown in it. Answer with the new text only.",
-};
+/** What a rewrite is called on its card and what the model is told; the four strip actions come from the tool registry. */
+export type EditSpec = { kind: string; instruction: string };
+
+/** One of the strip's tools as an edit; undefined for a label the registry does not know. */
+export function editSpecFor(action: AiAction): EditSpec | null {
+  const instruction = STRIP_TOOLS.find((tool) => tool.label === action)?.instruction;
+  return instruction ? { kind: action, instruction } : null;
+}
 
 /** The text of the blocks just above and below `pos`, so a one-block ask stays in the draft's voice without sending the draft. */
 function neighbours(doc: ProseNode, pos: number): { before: string; after: string } {
@@ -236,20 +239,38 @@ const NEIGHBOUR_CHARS = 600;
 /** Blocks asked about at once; the rate limit and the provider both prefer a few at a time. */
 const PARALLEL_BLOCKS = 3;
 
+/** Why a proposal was not shown: the answer is more than text for the block, or the renderer's linter found a broken directive in it. */
+type Unshown = "structural" | "broken";
+
+/**
+ * The inline content of an answer that can replace text inside one block: a single paragraph (or heading). Anything
+ * longer or of another shape would lose words on Accept, so it is reported instead of being cut down.
+ */
+function inlineAnswer(session: EditorSession, answer: string): JSONContent[] | Unshown {
+  const blocks = session.renderer.parse(answer).content ?? [];
+  const only = blocks.length === 1 ? blocks[0] : null;
+  if (!only || (only.type !== "paragraph" && only.type !== "heading")) return blocks.length === 0 ? [{ type: "text", text: answer }] : "structural";
+  // Every result passes the directive linter before it is shown (W11).
+  if (session.renderer.render(answer).directives.some((issue) => issue.severity === "error")) return "broken";
+  return only.content ?? [];
+}
+
 /**
  * One block's proposal: asks about that block and its neighbours only (a small run), reads the answer as inline
  * content and measures its diff. `tweaks` are the author's follow-ups; each asks again from the text now there.
  */
-async function proposeRewrite(session: EditorSession, kind: AiAction, target: RewriteTarget, tweaks: string[]): Promise<Rewrite | null> {
+async function proposeRewrite(session: EditorSession, spec: EditSpec, target: RewriteTarget, tweaks: string[]): Promise<Rewrite | Unshown | null> {
   const { editor } = session;
   if (!editor) return null;
   const { doc } = editor.state;
   const original = doc.textBetween(target.from, target.to);
-  const instruction = tweaks.length ? `${REWRITE_INSTRUCTIONS[kind]} Also: ${tweaks.join("; ")}.` : REWRITE_INSTRUCTIONS[kind];
+  const instruction = tweaks.length ? `${spec.instruction} Also: ${tweaks.join("; ")}.` : spec.instruction;
   const answer = await session.ask(instruction, original, neighbours(doc, target.from));
   if (!answer) return null;
+  const content = inlineAnswer(session, answer);
+  if (typeof content === "string") return content;
   const place = relocated(editor.state.doc, target, original);
-  return place ? createRewrite(editor.state.doc, { ...place, content: session.inlineFrom(answer), kind, tweaks }) : null;
+  return place ? createRewrite(editor.state.doc, { ...place, content, kind: spec.kind, instruction: spec.instruction, tweaks }) : null;
 }
 
 /**
@@ -267,10 +288,12 @@ function relocated(doc: ProseNode, target: RewriteTarget, original: string): Rew
 }
 
 /**
- * Asks for a rewrite of every prose block the selection touches and shows each as its own word-level diff, as
- * it arrives. A selection inside one block is rewritten as selected. Nothing changes until Accept.
+ * Asks for an edit of every prose block the selection touches and shows each as its own word-level diff, as it
+ * arrives (W1). A selection inside one block is edited as selected. Nothing changes until Accept. When the answer
+ * is more than text for a block (the instruction asked for a list or a callout) it is handed to the block composer
+ * instead, whose card checks it with the renderer; a result that fails the directive linter is never shown.
  */
-export async function requestRewrite(session: EditorSession, action: AiAction, from: number, to: number): Promise<void> {
+export async function requestEdit(session: EditorSession, spec: EditSpec, from: number, to: number): Promise<void> {
   const { editor } = session;
   if (!editor || from >= to) return;
   const { targets, tooMany } = rewriteTargets(editor.state.doc, from, to);
@@ -283,12 +306,16 @@ export async function requestRewrite(session: EditorSession, action: AiAction, f
 
   let first = true;
   let failure: unknown = null;
+  let structural = false;
+  let broken = 0;
   const queue = [...targets];
   const worker = async () => {
     for (let target = queue.shift(); target; target = queue.shift()) {
       try {
-        const rewrite = await proposeRewrite(session, action, target, []);
-        if (!rewrite) continue;
+        const rewrite = await proposeRewrite(session, spec, target, []);
+        if (rewrite === "structural") structural = true;
+        else if (rewrite === "broken") broken += 1;
+        if (!rewrite || typeof rewrite === "string") continue;
         if (first) editor.commands.showRewrites([rewrite]);
         else editor.commands.putRewrite(rewrite);
         first = false;
@@ -299,16 +326,30 @@ export async function requestRewrite(session: EditorSession, action: AiAction, f
   };
   await Promise.all(Array.from({ length: Math.min(PARALLEL_BLOCKS, targets.length) }, worker));
   if (failure) throw failure;
+  if (first && structural) {
+    void session.composer.run(spec.instruction, { mode: "replace", from, to });
+    return;
+  }
+  if (broken > 0) session.notify({ icon: "!", tone: "var(--warn)", text: `${broken} suggestion${broken === 1 ? " was" : "s were"} not shown`, detail: "they had a broken :::block the linter would not pass" });
+}
+
+/** One of the strip's four rewrites over a selection. */
+export function requestRewrite(session: EditorSession, action: AiAction, from: number, to: number): Promise<void> {
+  const spec = editSpecFor(action);
+  return spec ? requestEdit(session, spec, from, to) : Promise.resolve();
 }
 
 /** Asks again for one block with one more instruction from the author ("shorter"), keeping the other blocks' proposals. */
 export async function tweakRewrite(session: EditorSession, rewrite: Rewrite, instruction: string): Promise<void> {
   const { editor } = session;
-  if (!editor) return;
-  const kind = AI_ACTIONS.find((action) => action === rewrite.kind);
-  if (!kind) return;
-  const next = await proposeRewrite(session, kind, rewrite, [...rewrite.tweaks, instruction]);
-  if (next) editor.commands.putRewrite({ ...next, id: rewrite.id });
+  if (!editor || !rewrite.instruction) return;
+  const next = await proposeRewrite(session, { kind: rewrite.kind, instruction: rewrite.instruction }, rewrite, [...rewrite.tweaks, instruction]);
+  if (!next) return;
+  if (typeof next === "string") {
+    session.notify({ icon: "!", tone: "var(--warn)", text: "That tweak was not shown", detail: next === "broken" ? "it had a broken :::block" : "the answer was more than text for this block" });
+    return;
+  }
+  editor.commands.putRewrite({ ...next, id: rewrite.id });
 }
 
 /** Grey text after the cursor continuing its paragraph, taken with Tab. */

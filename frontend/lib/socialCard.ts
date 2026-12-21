@@ -5,6 +5,8 @@
  * tools preview draw the same thing.
  */
 
+import { objectPosition, parseCoverFocus } from "./cover/focus";
+
 export const SOCIAL_LAYOUTS = ["title", "diagram", "quote"] as const;
 export type SocialLayout = (typeof SOCIAL_LAYOUTS)[number];
 
@@ -29,6 +31,8 @@ export interface SocialCardModel {
   quote: string | null;
   /** Absolute URL of the cover the Diagram layout shows. */
   image: string | null;
+  /** CSS `object-position` of that cover's crop: around the author's focal point. */
+  imagePosition: string;
 }
 
 /** The stored settings, or the Title layout when there are none or they don't parse. */
@@ -52,6 +56,8 @@ export function cardModel(input: {
   readingMin: number;
   siteUrl: string;
   coverUrl: string | null;
+  /** The post's `metadata.coverFocus`, as stored. */
+  coverFocus?: unknown;
 }): SocialCardModel {
   const { settings } = input;
   const image = input.coverUrl ? new URL(input.coverUrl, input.siteUrl).toString() : null;
@@ -66,6 +72,7 @@ export function cardModel(input: {
     domain: hostOf(input.siteUrl),
     quote,
     image,
+    imagePosition: objectPosition(parseCoverFocus(input.coverFocus)),
   };
 }
 
@@ -146,6 +153,7 @@ export function socialImagePath(
     doc.metadata?.topic,
     doc.metadata?.tags,
     doc.metadata?.social,
+    doc.metadata?.coverFocus,
   ]);
   return `/social/${encodeURIComponent(slug)}?v=${fnv1a(inputs)}`;
 }
@@ -165,6 +173,7 @@ export function sectionCardModel(input: {
     domain: hostOf(input.siteUrl),
     quote: null,
     image: null,
+    imagePosition: objectPosition(null),
   };
 }
 

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, type CSSProperties } from "react";
+import { useLayer } from "../../hooks/useLayer";
 import { isNewPost } from "../../lib/home";
 import type { PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
@@ -256,6 +257,7 @@ export function FilterSheet({ query, shown, onFilter, onClose }: { query: Writin
     close.current = onClose;
   });
   useFocusTrap(root);
+  useLayer(true, onClose);
   // Focus moves into the sheet when it opens and back to the button that opened it when it closes.
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;

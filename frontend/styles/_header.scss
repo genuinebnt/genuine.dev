@@ -8,6 +8,21 @@
 
 .hdr-spacer { height: var(--nav-h); flex: none; }
 
+// The owner's notice (Settings → Site notice, board 27 M214): a slim bar in the flow under the fixed header.
+.site-notice {
+  display: flex; align-items: center; justify-content: center; gap: 10px; flex: none;
+  min-block-size: 34px; padding-block: 6px; padding-inline: var(--gutter, 16px);
+  background: color-mix(in oklab, var(--acc) 10%, var(--bg)); border-block-end: 1px solid var(--line2);
+  font: 500 12.5px/1.4 var(--sans); color: var(--fg); text-align: center;
+  &.warning { background: color-mix(in oklab, var(--warn) 14%, var(--bg)); }
+  span { min-inline-size: 0; overflow-wrap: anywhere; }
+  button {
+    flex: none; display: grid; place-items: center; inline-size: 24px; block-size: 24px; border: 0; border-radius: 6px;
+    background: transparent; color: var(--mut); cursor: pointer; transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
+    &:hover { background: color-mix(in oklab, var(--fg) 8%, transparent); color: var(--fg); }
+  }
+}
+
 // The reading header leaves while the reader scrolls down and returns on the first scroll up (Refresh board 5 and plan M63,
 // M69), and on a phone so do the header and the dock (board 34, M346). Transform only, so nothing reflows and the
 // compositor does the work; the layer is granted (`will-change`) only while they move. They stay while anything in them

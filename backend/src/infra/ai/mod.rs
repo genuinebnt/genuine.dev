@@ -24,6 +24,26 @@ use crate::app::ports::{AiRequest, AiUsage, Role};
 use crate::domain::{AiProviderKind, AiSettings, is_disallowed_ip};
 use crate::error::AppError;
 
+/// Where the provider settings are kept in `site_settings`.
+pub const SETTINGS_KEY: &str = "ai_settings";
+
+/// The stored provider settings, or the unconfigured defaults when none were saved or the stored value no longer fits.
+pub async fn load_settings(pool: &sqlx::PgPool) -> Result<AiSettings, AppError> {
+    use crate::app::ports::SiteSettingsRepository;
+    let stored = crate::infra::repo::PgSiteSettingsRepository::new(pool.clone())
+        .get(SETTINGS_KEY)
+        .await?;
+    let Some(value) = stored else {
+        return Ok(AiSettings::default_unconfigured());
+    };
+    Ok(serde_json::from_value(value).unwrap_or_else(|err| {
+        tracing::warn!(
+            "stored {SETTINGS_KEY} did not match AiSettings shape, using default: {err}"
+        );
+        AiSettings::default_unconfigured()
+    }))
+}
+
 /// Resolves the API key actually used for a live request. An env var
 /// (`ANTHROPIC_API_KEY` / `OPENAI_API_KEY`), if set, always wins over whatever's
 /// stored in `site_settings` — an opt-in for keeping the key out of the database

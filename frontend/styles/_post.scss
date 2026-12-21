@@ -106,8 +106,6 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   font-size: var(--px-size); line-height: var(--px-lh); color: var(--mut); max-width: var(--px-w);
   font-variant-ligatures: common-ligatures discretionary-ligatures contextual;
   font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "dlig" 1;
-  p, li { text-wrap: pretty; }
-  :is(h2, h3, h4) { text-wrap: balance; }
   p { margin: calc(var(--px-pgap, 18px) * var(--px-gap-scale, 1)) 0; }
   strong { color: var(--fg); font-weight: 600; }
   em { color: var(--fg); }
@@ -140,7 +138,7 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   img { max-width: 100%; height: auto; border-radius: 8px; cursor: zoom-in; }
   blockquote { margin: 24px 0; padding: 2px 0 2px 20px; border-left: 2px solid var(--line); color: var(--mut); }
 }
-.px-lede { margin: 0 0 18px; font-size: 20px; line-height: 1.6; color: var(--fg); text-wrap: pretty; }
+.px-lede { margin: 0 0 18px; font-size: 20px; line-height: 1.6; color: var(--fg); }
 
 // The owner sets the measure (Settings → Appearance); the reader's width steps around it.
 html[data-prose-width="narrow"] :is(.px, .post-main) { --px-w: calc(var(--read-w) - 100px); }
@@ -152,7 +150,6 @@ html[data-scheme="dark"]:not([data-page-tone="sepia"]) .px img:is(:hover, :activ
 html[data-scheme="dark"]:not([data-page-tone="sepia"]) .px img[src$=".svg" i] { filter: invert(0.9) hue-rotate(180deg); }
 html[data-scheme="dark"]:not([data-page-tone="sepia"]) .px img[src$=".svg" i]:is(:hover, :active) { filter: none; }
 // Balanced titles leave no lone last word (M183).
-.post-main > .h-hero { text-wrap: balance; }
 // Refresh board 5 (M22, M23, M28): near-white 18px text at 1.6 on a phone, long words hyphenate so the right edge is even, and
 // inline code is slimmer. The title keeps the Mobile board's 28/1.08.
 @media (max-width: $phone-max) {
@@ -222,7 +219,8 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
     .o { white-space: pre-wrap; overflow-wrap: anywhere; }
     .o .err { color: var(--bad); }
   }
-  pre { margin: 0; padding: 14px 0; overflow-x: auto; overscroll-behavior-x: contain; font: 400 var(--code-size)/var(--code-lh) var(--mono-code); color: var(--fg); background: none; border: 0; }
+  // One column as wide as the longest line, so a highlighted or added line's band reaches the end when the block is scrolled sideways.
+  pre { display: grid; grid-template-columns: minmax(max-content, 1fr); margin: 0; padding: 14px 0; overflow-x: auto; overscroll-behavior-x: contain; font: 400 var(--code-size)/var(--code-lh) var(--mono-code); color: var(--fg); background: none; border: 0; }
   .ln { display: flex; padding-right: 20px; white-space: pre; }
   .ln .g { width: 46px; flex: none; text-align: right; padding-right: 16px; color: var(--dim); user-select: none; } // physical: code gutters stay left-to-right
   .ln .tx { white-space: pre; }
@@ -236,19 +234,16 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
   .ln.del .g .sg { color: var(--bad); }
   .ln .g .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .cb-tg { &[aria-pressed="true"] { color: var(--fg); border-color: var(--line); } }
+  &.wrap pre { grid-template-columns: minmax(0, 1fr); }
   &.wrap .ln .tx { white-space: pre-wrap; overflow-wrap: anywhere; }
   &.nolines .ln .g { display: none; }
   &.nolines .ln { padding-left: 16px; }
 }
-// The reader's own choice (the header's "1 2 3" and "Wrap", plan M61) beats the device default: a phone starts without line
-// numbers and with wrapped lines (Refresh board 5), everything else the other way round.
+// The reader's own choice (the header's "1 2 3", plan M61) beats the device default: a phone starts without line numbers.
 @mixin code-lines-off { .cb .ln .g { display: none; } .cb .ln { padding-left: 16px; } }
-@mixin code-wrapped { .cb .ln .tx { white-space: pre-wrap; overflow-wrap: anywhere; } }
 html[data-code-lines="off"] { @include code-lines-off; }
-html[data-code-wrap="on"] { @include code-wrapped; }
 @media (max-width: $phone-max) {
   html:not([data-code-lines="on"]) { @include code-lines-off; }
-  html:not([data-code-wrap="off"]) { @include code-wrapped; }
 }
 // Inline code (the board's `.px :not(pre) > code`): em-relative so the chip tracks the text around it. One rule for every
 // place rendered markdown or a change note can put it, so none falls back to the browser's monospace.
@@ -288,7 +283,7 @@ html[data-code-wrap="on"] { @include code-wrapped; }
 .pullquote {
   margin: 32px 0; padding: 4px 0 4px 26px; border-left: 2px solid var(--c, var(--acc));
   blockquote { margin: 0; padding: 0; border: 0; }
-  p { margin: 0; font-size: 21px; line-height: 1.5; font-weight: 500; letter-spacing: -0.01em; color: var(--fg); text-wrap: balance; font-style: normal; }
+  p { margin: 0; font-size: 21px; line-height: 1.5; font-weight: 500; letter-spacing: -0.01em; color: var(--fg); font-style: normal; }
   .pullquote-cite { display: block; margin-top: 12px; font: 500 12px var(--mono); color: var(--dim); &::before { content: "— "; } }
 }
 .details {
@@ -537,7 +532,8 @@ html.ambient:not([data-contrast="high"]) {
     background: color-mix(in oklab, var(--panel) 82%, transparent);
     -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
     box-shadow: 0 18px 40px -20px var(--shadow); transition: opacity 0.2s var(--ease), translate 0.2s var(--ease);
-    &.away { opacity: 0; translate: 0 12px; pointer-events: none; }
+    // It floats over the text, so it leaves the way the header does once the reader scrolls down and comes back on the way up.
+    &.away, html[data-chrome="away"] &:not(:focus-within) { opacity: 0; translate: 0 12px; pointer-events: none; }
   }
   .pbar .st {
     flex: none; width: 44px; display: grid; place-items: center; border-right: 1px solid var(--line2); color: var(--fg);

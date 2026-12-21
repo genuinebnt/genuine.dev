@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useLayer } from "../../hooks/useLayer";
+import { useMediaQuery } from "../../lib/phone";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { getConnection, getDiscovery, type ConnectRoute, type CorpusGraph, type DiscoverResult, type GraphEdgeKind, type GraphNode } from "../../lib/api";
@@ -36,6 +38,9 @@ import { PageRow } from "../explore/PageRow";
 import { postStatus } from "../../lib/statusLabel";
 
 // Copy, panels and controls follow anneal's graph page (anneal.genuinebasil.dev/dsa/graph) as closely as the data allows.
+/** The width at which `_graph.scss` turns the side columns into a drawer and a bottom sheet. */
+const GRAPH_OVERLAY_QUERY = "(max-width: 900px)";
+
 const MODES: { id: GraphMode; label: string; key: string }[] = [
   { id: "start", label: "Start", key: "L" },
   { id: "like", label: "Looks like", key: "S" },
@@ -120,6 +125,10 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const [zoom, setZoom] = useState(1);
   const [panelOpen, setPanelOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
+  // Below this width the modes column is a drawer and the selected page a bottom sheet (`_graph.scss`); both are layers, so Back closes them.
+  const overlays = useMediaQuery(GRAPH_OVERLAY_QUERY);
+  useLayer(overlays && panelOpen, () => setPanelOpen(false));
+  useLayer(overlays && sheet, () => setSheet(false));
   const [legendOpen, setLegendOpen] = useState(false);
   const [rankingShown, setRankingShown] = useState(false);
   const [read, setRead] = useState<Set<string>>(new Set());

@@ -15,6 +15,7 @@ import {
   fetchFontSettings,
   fetchSiteReading,
   fetchAnalyticsRules,
+  fetchPublicNotice,
 } from "../lib/siteTheme";
 import { fetchTopics, topicsCss } from "../lib/topic";
 import { fetchSiteProfile } from "../lib/siteProfile";
@@ -23,7 +24,9 @@ import SiteEnhancements from "../components/SiteEnhancements";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
 import ToastHost from "../components/ui/ToastHost";
 import RouteFocus from "../components/ui/RouteFocus";
+import SiteNoticeBar from "../components/SiteNoticeBar";
 import Analytics from "../components/Analytics";
+import BrowserColor from "../components/BrowserColor";
 import ErrorReporter from "../components/ErrorReporter";
 import { SITE_URL } from "../lib/site";
 import { titleTemplate } from "../lib/pageTitle";
@@ -68,16 +71,13 @@ export async function generateMetadata(): Promise<Metadata> {
           ],
       apple: profile.favicon_url ?? "/icons/apple-touch-icon.png",
     },
-    appleWebApp: { capable: true, title: brand, statusBarStyle: "black-translucent" },
+    // The status bar style is written by BrowserColor (it follows light/dark), not fixed here.
+    appleWebApp: { capable: true, title: brand },
   };
 }
 
 export const viewport: Viewport = {
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0d0f12" },
-    { media: "(prefers-color-scheme: light)", color: "#f6f7f9" },
-  ],
 };
 
 const SITE_LANGUAGE = "en";
@@ -89,7 +89,7 @@ export default async function RootLayout({
 }) {
   // Server-rendered so a visitor's first paint uses the owner's theme, not a default
   // that a client-side effect then swaps out.
-  const [siteTheme, layout, topics, fonts, profile, reading, analyticsRules] = await Promise.all([
+  const [siteTheme, layout, topics, fonts, profile, reading, analyticsRules, notice] = await Promise.all([
     fetchSiteTheme(),
     fetchSiteLayout(),
     fetchTopics(),
@@ -97,6 +97,7 @@ export default async function RootLayout({
     fetchSiteProfile(),
     fetchSiteReading(),
     fetchAnalyticsRules(),
+    fetchPublicNotice(),
   ]);
   // Only the two fonts actually in play ever load on the public site — the
   // admin settings page loads the full catalog separately, for live preview.
@@ -121,6 +122,7 @@ export default async function RootLayout({
         <ConfirmProvider>
           <AppChrome
             header={<Header />}
+            notice={<SiteNoticeBar notice={notice} />}
             footer={<Footer profile={profile} />}
           >
             {children}
@@ -131,6 +133,7 @@ export default async function RootLayout({
         <PaletteLauncher />
         <KeyboardShortcuts readerShortcuts={reading.reader_shortcuts} />
         <Analytics skipOwnerVisits={analyticsRules.skip_owner_visits} />
+        <BrowserColor />
         <ErrorReporter />
         <ServiceWorkerRegister />
       </body>

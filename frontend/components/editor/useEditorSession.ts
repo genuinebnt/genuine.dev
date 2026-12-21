@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useEditor, type JSONContent } from "@tiptap/react";
+import { useEditor } from "@tiptap/react";
 import {
   adminAiCompose,
   adminChangeLifecycle,
@@ -18,6 +18,7 @@ import type { AiDocContext, LinkState } from "../../lib/admin/client";
 import type { AdminItem, EditDoc } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { useComposer } from "./useComposer";
+import { useSuggest } from "./useSuggest";
 import { askAssistant } from "../../lib/agent/ask";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
@@ -514,22 +515,13 @@ export function useEditorSession(initial: EditDoc) {
     [notify],
   );
   const composer = useComposer({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
+  const suggest = useSuggest({ editor, renderer, ask, aiFailed, notify });
   const runComposer = composer.run;
   useEffect(() => {
     // The grammar extension is built before the composer, so it reads this from its storage.
     editor.storage.grammar.fixSentence = (range, message) =>
       void runComposer(`Rewrite this sentence to fix a style problem: ${message}. Keep every fact and any Markdown in it. Answer with the new sentence only.`, { mode: "replace", ...range });
   }, [editor, runComposer]);
-  /** The inline content of a Markdown answer, for replacing text inside a paragraph. */
-  const inlineFrom = useCallback(
-    (answer: string): JSONContent[] => {
-      const blocks = renderer.parse(answer).content ?? [];
-      const first = blocks[0];
-      return first?.type === "paragraph" ? (first.content ?? []) : [{ type: "text", text: answer }];
-    },
-    [renderer],
-  );
-
   /** Asks the AI tab's conversation; `shown` is what the thread shows for a long prompt. */
   const sendChat = useCallback(
     async (message: string, shown: string = message) => {
@@ -649,8 +641,8 @@ export function useEditorSession(initial: EditDoc) {
     createStub,
     ask,
     composer,
+    suggest,
     aiFailed,
-    inlineFrom,
     chat,
     chatBusy,
     sendChat,
