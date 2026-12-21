@@ -43,6 +43,7 @@
         "packs": [
           "site",
           "artifacts",
+          "skills",
           "memory",
           "admin",
           "editor",

@@ -1,29 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { fieldProps } from "@/lib/fieldKinds";
+import { useEffect, useState } from "react";
 import { useViewport } from "../../../hooks/useViewport";
-import { exportFileName, transcriptMarkdown } from "../../../lib/agent/chatText";
+import { MODES } from "../../../lib/agent/composer";
+import { downloadConversation } from "../../../lib/agent/exportChat";
 import AssistantChat, { HISTORY_BESIDE_MIN } from "./AssistantChat";
 import { useAssistantThread } from "./AssistantProvider";
 import { HeaderPlace } from "../../header/HeaderPlace";
 
 const HISTORY_KEY = "genuine:assistant.history";
 
-function download(name: string, text: string) {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(link.href);
-}
-
 /**
  * The Assistant page: the open conversation, full width, with its title bar. On a wide window the history sits beside the chat and
  * starts open (the owner's choice is remembered); on a narrow one it opens over the chat from the title bar.
  */
 export default function Assistant() {
-  const { thread, historyOpen, setHistoryOpen, newChat, busy, turns } = useAssistantThread();
+  const { thread, historyOpen, setHistoryOpen, newChat, busy, turns, mode, rename } = useAssistantThread();
+  const [renaming, setRenaming] = useState(false);
+  const [refused, setRefused] = useState(false);
   const { width } = useViewport();
   const wide = width >= HISTORY_BESIDE_MIN;
 
@@ -52,7 +48,30 @@ export default function Assistant() {
             <button type="button" className="hbtn" aria-expanded={historyOpen} onClick={toggleHistory}>
               ☰ History
             </button>
-            <b className="ttl">{title}</b>
+            {renaming ? (
+              <input
+                {...fieldProps("text")}
+                className="ttl ren"
+                aria-label="Conversation name"
+                defaultValue={title}
+                autoFocus
+                onFocus={(event) => event.currentTarget.select()}
+                onBlur={() => setRenaming(false)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setRenaming(false);
+                  const name = event.currentTarget.value.trim();
+                  if (event.key === "Enter" && name) {
+                    setRenaming(false);
+                    void rename(name).then((kept) => setRefused(!kept));
+                  }
+                }}
+              />
+            ) : (
+              <b className="ttl" data-tip={thread ? "Double-click to rename" : undefined} onDoubleClick={() => thread && setRenaming(true)}>
+                {title}
+              </b>
+            )}
+            {refused && <span className="ag-cnt no">Could not rename.</span>}
             <span className="sp" />
             <Link className="hbtn" href="/admin/assistant/inbox">
               Inbox
@@ -60,20 +79,12 @@ export default function Assistant() {
             <Link className="hbtn" href="/admin/assistant/memory">
               Memory
             </Link>
-            <span className="ag-cnt">Reads your published posts. It cannot change, publish or send anything.</span>
+            <span className="ag-cnt">{MODES.find((item) => item.id === mode)?.hint}</span>
             <button
               type="button"
               className="hbtn export"
               disabled={turns.length === 0}
-              onClick={() =>
-                download(
-                  exportFileName(title),
-                  transcriptMarkdown(
-                    title,
-                    turns.map((turn) => ({ role: turn.role, text: turn.role === "me" ? turn.text : turn.view.text })),
-                  ),
-                )
-              }
+              onClick={() => downloadConversation(title, turns)}
             >
               Export
             </button>

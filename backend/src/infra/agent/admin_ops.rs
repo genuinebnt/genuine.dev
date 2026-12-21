@@ -599,6 +599,16 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
 /// Operations the assistant never gets, with the reason.
 pub const EXCLUDED: &[(&str, &str, &str)] = &[
     (
+        "PUT",
+        "/admin/agent/runs/{id}/flag",
+        "the owner's verdict on one of the assistant's own answers (\"This was wrong\"); the assistant does not grade itself",
+    ),
+    (
+        "DELETE",
+        "/admin/agent/runs/{id}/flag",
+        "takes the owner's \"This was wrong\" back; the assistant does not grade itself",
+    ),
+    (
         "GET",
         "/admin/docs/{slug}/staged",
         "what the assistant staged for a live post, read by the editor when it opens that post; the assistant's own staging is the answer of docs.replace_text",
@@ -612,6 +622,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "GET",
         "/admin/docs/{slug}/version",
         "the editor's own freshness check, a few bytes asked while a document is open; docs.get already returns the version with the words",
+    ),
+    (
+        "POST",
+        "/admin/ai/outcomes",
+        "the owner's own accept or reject press on a proposal card, written down by the editor; a tool for it would let the assistant mark its own proposals accepted",
+    ),
+    (
+        "GET",
+        "/admin/ai/outcomes",
+        "the Quality table of accepted rates per proposal kind; it judges the assistant's own work, so the owner reads it, not the assistant",
     ),
     (
         "POST",

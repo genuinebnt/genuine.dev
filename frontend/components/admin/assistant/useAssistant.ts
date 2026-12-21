@@ -2,15 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AgentRefused, cancelRun, decideCall, sendToolResult, startRun } from "../../../lib/agent/client";
+import { AgentRefused, cancelRun, decideCall, flagAnswer, sendToolResult, startRun } from "../../../lib/agent/client";
+import { MODE_KEY, parseMode, type ChatMode } from "../../../lib/agent/composer";
 import { answerCall, type ActionContext } from "../../../lib/agent/clientActions";
 import { readPageContent } from "../../../lib/agent/pageContent";
 import { emptyView, reduce, type Action, type RunView } from "../../../lib/agent/reducer";
-import { getThread, viewFromStored } from "../../../lib/agent/threads";
+import { getThread, patchThread, viewFromStored } from "../../../lib/agent/threads";
 import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
 
 /** `at` is when the turn was asked (ms since the epoch); the day separators and the export read it. */
-export type Turn = { id: number; role: "me"; text: string; at: number } | { id: number; role: "bot"; prompt: string; view: RunView; at: number };
+export type Turn = { id: number; role: "me"; text: string; at: number; /** Names of what was attached to it. */ attached?: string[] } | { id: number; role: "bot"; prompt: string; view: RunView; at: number };
 
 /** The chat's state: the turns so far, and the one run that may be going. */
 export function useAssistant() {
@@ -20,21 +21,36 @@ export function useAssistant() {
     read: () => ({ pathname: window.location.pathname, title: document.title, selection: window.getSelection()?.toString() ?? "", content: readPageContent() }),
   });
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [thread, setThread] = useState<{ id: string; title: string } | null>(null);
+  const [thread, setThread] = useState<{ id: string; title: string; pinned: boolean } | null>(null);
   /** Counts up whenever the list of conversations changed, so an open list knows to load again. */
   const [listVersion, setListVersion] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [mode, setModeState] = useState<ChatMode>("edit");
+  const modeNow = useRef<ChatMode>("edit");
   const threadId = useRef<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const nextId = useRef(1);
   const active = useRef<{ turn: number; run?: string } | null>(null);
+
+  // The owner's last choice is kept in this browser; a value it does not know reads as Edit.
+  useEffect(() => {
+    const stored = parseMode(window.localStorage.getItem(MODE_KEY));
+    modeNow.current = stored;
+    setModeState(stored);
+  }, []);
+
+  const setMode = useCallback((next: ChatMode) => {
+    modeNow.current = next;
+    setModeState(next);
+    window.localStorage.setItem(MODE_KEY, next);
+  }, []);
 
   const apply = useCallback((turn: number, action: Action) => {
     setTurns((all) => all.map((item) => (item.id === turn && item.role === "bot" ? { ...item, view: reduce(item.view, action) } : item)));
   }, []);
 
   const send = useCallback(
-    async (prompt: string, context?: string, shown?: string) => {
+    async (prompt: string, context?: string, shown?: string, attached?: string[]) => {
       const text = prompt.trim();
       if (!text || active.current) return;
       // "/run <name>" is the owner's command, not a question: it never reaches the model.
@@ -48,7 +64,7 @@ export function useAssistant() {
       active.current = { turn: bot };
       setTurns((all) => [
         ...all,
-        { id: me, role: "me", text: shown?.trim() || text, at: Date.now() },
+        { id: me, role: "me", text: shown?.trim() || text, at: Date.now(), attached: attached?.length ? attached : undefined },
         { id: bot, role: "bot", prompt: text, view: { ...emptyView, status: "streaming" }, at: Date.now() },
       ]);
       const controller = new AbortController();
@@ -59,9 +75,10 @@ export function useAssistant() {
             prompt: text,
             thread: threadId.current,
             context,
+            mode: modeNow.current,
             onThread: (id) => {
               threadId.current = id;
-              setThread((current) => current ?? { id, title: text.split("\n")[0].slice(0, 80) });
+              setThread((current) => current ?? { id, title: text.split("\n")[0].slice(0, 80), pinned: false });
               setListVersion((n) => n + 1);
             },
           },
@@ -133,7 +150,7 @@ export function useAssistant() {
     const detail = await getThread(id);
     if (active.current) throw new Error("The assistant is still answering here. Open that conversation when it finishes.");
     threadId.current = detail.id;
-    setThread({ id: detail.id, title: detail.title });
+    setThread({ id: detail.id, title: detail.title, pinned: detail.pinned });
     const loaded: Turn[] = detail.turns_list.flatMap((stored): Turn[] => {
       const me = nextId.current++;
       const bot = nextId.current++;
@@ -152,11 +169,50 @@ export function useAssistant() {
         threadId.current = null;
         setThread(null);
         setTurns([]);
-      } else if (title) setThread({ id, title });
+      } else if (title) setThread((current) => ({ id, title, pinned: current?.pinned ?? false }));
     }
     setListVersion((n) => n + 1);
   }, []);
 
+  /** Renames the open conversation; false when there is none yet or the server refuses. */
+  const rename = useCallback(
+    async (title: string): Promise<boolean> => {
+      const id = threadId.current;
+      if (!id) return false;
+      try {
+        await patchThread(id, { title });
+      } catch {
+        return false;
+      }
+      changed(id, title);
+      return true;
+    },
+    [changed],
+  );
+
+  /** Marks an answer wrong (with the owner's words) or takes the mark back; shown at once, put back if the server refuses. */
+  const markWrong = useCallback(
+    (turn: number, note: string | null) => {
+      const run = turns.find((item) => item.id === turn && item.role === "bot");
+      const runId = run?.role === "bot" ? run.view.runId : undefined;
+      if (!runId || run?.role !== "bot") return;
+      const before = run.view.flag ?? null;
+      apply(turn, { t: "flagged", note });
+      void flagAnswer(runId, note).catch(() => apply(turn, { t: "flagged", note: before }));
+    },
+    [apply, turns],
+  );
+
+  /** Pins or unpins the open conversation, so it comes first in History and under Recent. */
+  const togglePin = useCallback(() => {
+    const id = threadId.current;
+    if (!id) return;
+    setThread((current) => (current ? { ...current, pinned: !current.pinned } : current));
+    void patchThread(id, { pinned: !thread?.pinned })
+      .then(() => setListVersion((n) => n + 1))
+      .catch(() => setThread((current) => (current ? { ...current, pinned: Boolean(thread?.pinned) } : current)));
+  }, [thread?.pinned]);
+
   const busy = turns.some((turn) => turn.role === "bot" && turn.view.status === "streaming");
-  return { turns, busy, send, stop, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen };
+  return { turns, busy, send, stop, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, markWrong, togglePin, rename };
 }

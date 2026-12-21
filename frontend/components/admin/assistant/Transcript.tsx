@@ -2,8 +2,13 @@
 
 import RichAnswer from "../../ai/RichAnswer";
 import Changes from "./Changes";
+import AnswerActions from "./AnswerActions";
 import ProposalCard from "./ProposalCard";
 import RunCard from "./RunCard";
+import { nowDoing } from "./RunLine";
+import { useNow } from "../../../hooks/useNow";
+import { took } from "../../../lib/agent/steps";
+import type { RunView } from "../../../lib/agent/reducer";
 import type { Turn } from "./useAssistant";
 
 const ENDINGS: Record<string, string> = {
@@ -13,7 +18,28 @@ const ENDINGS: Record<string, string> = {
 
 type BotTurn = Extract<Turn, { role: "bot" }>;
 
-function Bot({ turn, number, onStop, onRetry, onDecide, onTryAgain, aboutSelection }: { turn: BotTurn; number: number; onStop: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean) => void; onTryAgain: (call: string) => void; aboutSelection?: { fix: () => void; source: () => void } }) {
+/** What shows while a run has said nothing yet: what it is doing, a live count of the seconds and, after 0.3 s, lines where the answer will be. */
+function Waiting({ view, askedAt }: { view: RunView; askedAt: number }) {
+  const now = useNow(true);
+  return (
+    <div className="msg ai waiting" role="status">
+      <span className="dots" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="what">
+        {nowDoing(view)} · {took(Math.max(0, now - askedAt))}
+      </span>
+      <span className="skel" aria-hidden="true">
+        <span style={{ ["--w" as string]: "88%" }} />
+        <span style={{ ["--w" as string]: "62%" }} />
+      </span>
+    </div>
+  );
+}
+
+function Bot({ turn, number, last, actions, onStop, onRetry, onDecide, onTryAgain, aboutSelection }: { turn: BotTurn; number: number; last: boolean; actions: boolean; onStop: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean) => void; onTryAgain: (call: string) => void; aboutSelection?: { fix: () => void; source: () => void } }) {
   const { view } = turn;
   return (
     <>
@@ -23,11 +49,7 @@ function Bot({ turn, number, onStop, onRetry, onDecide, onTryAgain, aboutSelecti
           <RichAnswer text={view.text} streaming={view.status === "streaming"} />
         </div>
       )}
-      {!view.text && view.status === "streaming" && view.steps.length === 0 && (
-        <div className="msg ai">
-          <span className="caret" />
-        </div>
-      )}
+      {!view.text && view.status === "streaming" && <Waiting view={view} askedAt={turn.at} />}
       {aboutSelection && view.status === "done" && view.text && (
         <div className="k-ai-acts">
           <button type="button" onClick={aboutSelection.fix}>
@@ -38,6 +60,7 @@ function Bot({ turn, number, onStop, onRetry, onDecide, onTryAgain, aboutSelecti
           </button>
         </div>
       )}
+      {actions && view.text && view.status === "done" && <AnswerActions turn={turn} last={last} busy={false} onRegenerate={onRetry} />}
       {view.pending
         .filter((item) => item.kind === "owner")
         .map((item) => (
@@ -75,6 +98,7 @@ export default function Transcript({
   onDecide,
   onTryAgain,
   aboutSelection,
+  answerActions = false,
 }: {
   turns: Turn[];
   onStop: () => void;
@@ -82,6 +106,8 @@ export default function Transcript({
   onDecide: (turn: number, call: string, approve: boolean) => void;
   onTryAgain: (turn: number, call: string) => void;
   aboutSelection?: AboutSelection;
+  /** Copy, Regenerate, Pin and "This was wrong" under each finished answer. Only valid for the shared assistant thread, which they act on. */
+  answerActions?: boolean;
 }) {
   const lastBot = turns.findLast((turn) => turn.role === "bot");
   let runNumber = 0;
@@ -101,6 +127,8 @@ export default function Transcript({
             key={turn.id}
             turn={turn}
             number={runNumber}
+            last={turn === lastBot}
+            actions={answerActions}
             aboutSelection={aboutSelection && turn === lastBot ? { fix: () => aboutSelection.fix(turn.view.text), source: aboutSelection.source } : undefined}
             onStop={onStop}
             onRetry={() => onRetry(turn.prompt)}

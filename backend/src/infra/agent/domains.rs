@@ -13,13 +13,14 @@ use std::sync::{Arc, RwLock};
 use agent_connect::{Connectors, Options, Secrets};
 use agent_core::{EffectClass, Limits};
 use agent_domain::{
-    AudienceCaps, Dispatch, Domain, DomainContract, HostBindings, HostScope, HostTool, Loaded,
-    PathGrant, Quota, Request, Response, Target, WasmHost,
+    AudienceCaps, Dispatch, Domain, DomainContract, HostBindings, HostScope, HostTool,
+    InMemoryFiles, Loaded, PathGrant, Quota, Request, Response, Target, WasmHost,
 };
 use agent_pack::{CompiledSpec, PackSet};
 use agent_ports::{ArtifactStore, BoxFuture, Tool};
 use agent_runtime::hub::Hub;
 use agent_runtime::offload::{ReadArtifact, offloading};
+use agent_runtime::shelf::{LoadSkill, SkillShelf};
 use agent_spec::Tier;
 use agent_spec::prompt::SegmentKind;
 use agent_wasm::WasmiRuntime;
@@ -48,11 +49,26 @@ use super::{memory_pack, run_notes, site_pack};
 use crate::error::AppError;
 use crate::infra::reference_sources::RegistryClient;
 
+/// The skill texts the built-in contracts include, read from the binary so no file has to sit beside it.
+fn built_in_files() -> InMemoryFiles {
+    InMemoryFiles(BTreeMap::from([
+        (
+            "voice.md".to_owned(),
+            include_str!("domains/skills/voice.md").to_owned(),
+        ),
+        (
+            "editor-review.md".to_owned(),
+            include_str!("domains/skills/editor-review.md").to_owned(),
+        ),
+    ]))
+}
+
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 33] = [
+const BUILT_IN: [&str; 34] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/artifacts/domain.json"),
+    include_str!("domains/skills/domain.json"),
     include_str!("domains/docs/domain.json"),
     include_str!("domains/ideas/domain.json"),
     include_str!("domains/glossary/domain.json"),
@@ -217,16 +233,10 @@ impl AgentDomains {
     /// builds the guests' roster. A built-in that is not accepted is a mistake in the build, so this fails startup. An extra
     /// contract is the owner's: one that is not accepted is logged and left out, and the others keep running.
     pub fn load(pool: &PgPool, settings: &DomainSettings) -> Result<Self, AppError> {
+        let built_in_files = built_in_files();
         let mut contracts: Vec<Loaded> = BUILT_IN
             .iter()
-            .map(|text| {
-                DomainContract::from_json(text).map(|contract| Loaded {
-                    contract,
-                    skill_files: Vec::new(),
-                    prompt_files: Vec::new(),
-                    wasm_modules: BTreeMap::new(),
-                })
-            })
+            .map(|text| DomainContract::load(text, &built_in_files))
             .collect::<Result<_, _>>()
             .map_err(|error| config_error("contracts", error))?;
         let router = LateRouter::default();
@@ -555,6 +565,11 @@ impl AgentDomains {
 
     /// What the owner's assistant runs with, for its admin agent `agent` (the default when `None`). Built for the run around
     /// its `port`, because the admin tools reach the app as that owner.
+    /// The tools a chat in Auto mode may apply without a card, read from the contracts in use.
+    pub fn auto_tools(&self) -> BTreeSet<agent_core::ToolName> {
+        super::chat_mode::auto_tools(&self.contracts)
+    }
+
     pub fn owner_roster(
         &self,
         pool: &PgPool,
@@ -688,7 +703,8 @@ fn build(
         off,
     } = whose;
     let off = &off;
-    let mut host = host_bindings(pool, port, shared, settings_without_card)
+    let shelf = SkillShelf::default();
+    let mut host = host_bindings(pool, port, shared, settings_without_card, &shelf)
         .map_err(|error| error.to_string())?;
     host.other_tools = declared_tools(contracts);
     let domains: Vec<Domain> = contracts
@@ -698,6 +714,14 @@ fn build(
         .map_err(|error| error.to_string())?;
     let name = audience.name();
     let live = |index: usize| !off.contains(&contracts[index].contract.domain);
+    shelf.stock(
+        domains
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| live(*index))
+            .flat_map(|(_, domain)| domain.skills_for(name).cloned())
+            .collect(),
+    );
     let tools = offloading(
         domains
             .iter()
@@ -748,6 +772,7 @@ fn build(
                 .map_err(|error| error.to_string())?,
         );
     }
+    segments.extend(shelf.listing());
     if !off.is_empty() {
         segments.push(format!(
             "The owner has switched these packs off, so their tools are not available: {}.",
@@ -780,6 +805,7 @@ fn host_bindings(
     port: Arc<RouterPort>,
     shared: &Shared,
     settings_without_card: bool,
+    shelf: &SkillShelf,
 ) -> Result<HostBindings, AppError> {
     let dispatch = Arc::new(HostDispatch {
         router: port.clone(),
@@ -908,8 +934,14 @@ fn host_bindings(
     let artifacts = vec![Arc::new(
         ReadArtifact::new(artifact_store(pool)).map_err(|error| config_error("tools", error))?,
     ) as Arc<dyn Tool>];
+    let skills =
+        vec![
+            Arc::new(LoadSkill::new(shelf.clone()).map_err(|error| config_error("tools", error))?)
+                as Arc<dyn Tool>,
+        ];
     host.host_tools = [
         coded(artifacts, Tier::T0, &["admin", "guest"]),
+        coded(skills, Tier::T0, &["admin"]),
         coded(site, Tier::T0, &["admin", "guest"]),
         coded(memory, Tier::T1, &["admin"]),
         coded(recall, Tier::T0, &["admin"]),
@@ -1152,6 +1184,7 @@ mod tests {
                 "settings.set_writing_goal",
                 "site.list_recent",
                 "site.search",
+                "skills.load",
                 "tags.merge",
                 "tags.remove",
                 "ui.open_page",
@@ -1268,6 +1301,18 @@ mod tests {
         assert!(guest.contains("visitor") && !guest.contains("memory.remember"));
     }
 
+    #[tokio::test]
+    async fn the_owner_is_told_which_skills_exist_and_a_visitor_is_told_of_none() {
+        let admin = roster(Audience::Admin).system_prompt;
+        let guest = roster(Audience::Guest).system_prompt;
+        assert!(
+            admin.contains("skills.load")
+                && admin.contains("- voice:")
+                && admin.contains("- editor-review:")
+        );
+        assert!(!guest.contains("skills.load"));
+    }
+
     /// The prompt teaches the callout by example, so the example has to be one the renderer accepts as written.
     #[tokio::test]
     async fn the_callout_example_in_the_answer_format_prompt_renders_as_a_callout() {
@@ -1319,6 +1364,7 @@ mod tests {
             Arc::new(RouterPort::visitor(LateRouter::default())),
             &shared,
             false,
+            &SkillShelf::default(),
         )
         .expect("host")
     }
@@ -1335,10 +1381,11 @@ mod tests {
             .expect("the assistant domain");
         edit(&mut assistant["agents"][1]["spec"]);
         let host = test_host();
+        let files = built_in_files();
         texts
             .iter()
             .map(|value| {
-                DomainContract::from_json(&value.to_string())
+                DomainContract::load(&value.to_string(), &files)
                     .map_err(|error| error.problems)?
                     .assemble(&host)
                     .map_err(|error| error.problems)

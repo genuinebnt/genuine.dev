@@ -1,0 +1,131 @@
+# cargo-deny policy (docs/AGENT-PLAN.md §33). Run from this folder:  cargo deny check bans licenses sources
+#
+# Advisories are not checked here: the `Rust advisories` CI job runs cargo-audit on the lockfile, and a second database
+# fetch would only repeat it. scripts/check-agent-crates.py keeps the layering of the agent-* crates; the bans below say
+# the same for the few crates only an adapter may reach for.
+
+[graph]
+all-features = true
+
+[licenses]
+allow = [
+    "0BSD",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "LGPL-2.1-or-later",
+    "LicenseRef-Private",
+    "MIT",
+    "MIT-0",
+    "MPL-2.0",
+    "NCSA",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "Unlicense",
+    "Zlib",
+]
+
+# Our own crates carry no licence field: the repository is private, so each is given a private marker instead.
+
+[[licenses.clarify]]
+crate = "agent-connect"
+expression = "LicenseRef-Private"
+license-files = []
+
+[[licenses.clarify]]
+crate = "agent-core"
+expression = "LicenseRef-Private"
+license-files = []
+
+[[licenses.clarify]]
+crate = "agent-domain"
+expression = "LicenseRef-Private"
+license-files = []
+
+[[licenses.clarify]]
+crate = "agent-insights"
+expression = "LicenseRef-Private"
+license-files = []
+
+[[licenses.clarify]]
+crate = "agent-model-rig"
+expression = "LicenseRef-Private"
+license-files = []
+
+[[licenses.clarify]]
+crate = "agent-pack"
+expression = "LicenseRef-Private"
+license-files = []
+
+[[licenses.clarify]]
+crate = "agent-ports"
+expression = "LicenseRef-Private"
+license-files = []
+
+[[licenses.clarify]]
+crate = "agent-runtime"
+expression = "LicenseRef-Private"
+license-files = []
+
+[[licenses.clarify]]
+crate = "agent-spec"
+expression = "LicenseRef-Private"
+license-files = []
+
+[[licenses.clarify]]
+crate = "agent-store-postgres"
+expression = "LicenseRef-Private"
+license-files = []
+
+[[licenses.clarify]]
+crate = "agent-testkit"
+expression = "LicenseRef-Private"
+license-files = []
+
+[[licenses.clarify]]
+crate = "agent-wasm"
+expression = "LicenseRef-Private"
+license-files = []
+
+[[licenses.clarify]]
+crate = "agent-workflow"
+expression = "LicenseRef-Private"
+license-files = []
+
+[[licenses.clarify]]
+crate = "genuine-dev"
+expression = "LicenseRef-Private"
+license-files = []
+
+[[licenses.clarify]]
+crate = "genuine-render"
+expression = "LicenseRef-Private"
+license-files = []
+
+[[licenses.clarify]]
+crate = "genuine-runner"
+expression = "LicenseRef-Private"
+license-files = []
+
+[bans]
+multiple-versions = "allow"
+wildcards = "allow"
+deny = [
+    # The database: the app and the one adapter that stores runs.
+    { crate = "sqlx", wrappers = ["genuine-dev", "agent-store-postgres", "pgvector"] },
+    # The model SDK: the app and the one adapter that talks to models.
+    { crate = "rig-core", wrappers = ["genuine-dev", "agent-model-rig", "rig-agent", "rig-memory"] },
+    { crate = "rig-agent", wrappers = ["genuine-dev"] },
+    # The web framework: the app, the runner service and the connector adapter's test server.
+    { crate = "axum", wrappers = ["genuine-dev", "genuine-runner", "agent-connect", "axum-prometheus", "tonic"] },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

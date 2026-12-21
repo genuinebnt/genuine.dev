@@ -27,6 +27,7 @@ use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::domain::AiFeature;
 use crate::infra::agent::assistant::{self, Audience};
+use crate::infra::agent::chat_mode::ChatMode;
 use crate::infra::agent::findings;
 use crate::infra::agent::inbox::{self, Waiting};
 use crate::infra::agent::jobs;
@@ -52,6 +53,7 @@ const MAX_PROMPT_CHARS: usize = 20_000;
 const START: &str = "/admin/agent/runs";
 const CANCEL: &str = "/admin/agent/runs/{id}/cancel";
 const PAUSE: &str = "/admin/agent/runs/{id}/pause";
+const FLAG: &str = "/admin/agent/runs/{id}/flag";
 const RESUME: &str = "/admin/agent/runs/{id}/resume";
 const SAY: &str = "/admin/agent/runs/{id}/say";
 const DECISION: &str = "/admin/agent/runs/{id}/decision";
@@ -111,6 +113,7 @@ pub fn routes() -> Router<AppState> {
         .route(MEMORY, axum::routing::patch(update_memory))
         .route(JOURNAL, get(list_journal))
         .route(EDITED, get(edited))
+        .route(FLAG, axum::routing::put(flag_answer).delete(unflag_answer))
         .route(JOURNAL_UNDO, post(undo_change))
         .route(INBOX, get(inbox))
         .route(JOBS, get(jobs))
@@ -134,6 +137,9 @@ pub struct StartReq {
     /// in the conversation. Cut to the context window like any long draft.
     #[serde(default)]
     context: Option<String>,
+    /// How much this turn may do: Ask, Edit (the default) or Auto. See [`ChatMode`].
+    #[serde(default)]
+    mode: ChatMode,
 }
 
 /// Names the conversation a run belongs to, so the client can continue it.
@@ -280,7 +286,7 @@ async fn begin(
         cardless,
     )?;
     quota::admit_start(&pool, Audience::Admin, &roster.quota).await?;
-    let assistant = assistant::assemble(
+    let mut assistant = assistant::assemble(
         &pool,
         &settings,
         Audience::Admin,
@@ -289,6 +295,7 @@ async fn begin(
         domains.governor(),
     )
     .await?;
+    req.mode.shape(&mut assistant.config, &domains.auto_tools());
 
     let (thread, earlier) = match req.thread {
         Some(thread) => {
@@ -308,6 +315,11 @@ async fn begin(
     memory::record_recall(&pool, run.0, &recalled).await?;
     let notes =
         style_sheet::with_notes(&style_sheet::get(&pool).await?, memory::as_notes(&recalled));
+    let notes = match (notes, req.mode.note()) {
+        (Some(notes), Some(mode)) => Some(format!("{notes}\n\n{mode}")),
+        (None, Some(mode)) => Some(mode.to_owned()),
+        (notes, None) => notes,
+    };
     // Memories kept since the last run get their vector now, for the next one.
     memory::embed_in_background(pool.clone());
     run_index::register(
@@ -531,6 +543,18 @@ pub struct ListQuery {
     q: Option<String>,
     #[serde(default)]
     archived: bool,
+    #[serde(default)]
+    deleted: bool,
+}
+
+impl ListQuery {
+    fn listing(&self) -> threads::Listing {
+        match (self.deleted, self.archived) {
+            (true, _) => threads::Listing::Deleted,
+            (false, true) => threads::Listing::Archived,
+            (false, false) => threads::Listing::Chats,
+        }
+    }
 }
 
 /// The owner's conversations, pinned first, then latest first.
@@ -540,7 +564,7 @@ pub async fn list_threads(
     Query(query): Query<ListQuery>,
 ) -> Result<Json<Vec<threads::ThreadRow>>, ApiError> {
     Ok(Json(
-        threads::list(&pool, query.q.as_deref(), query.archived).await?,
+        threads::list(&pool, query.q.as_deref(), query.listing()).await?,
     ))
 }
 
@@ -566,9 +590,10 @@ pub struct PatchReq {
     title: Option<String>,
     pinned: Option<bool>,
     archived: Option<bool>,
+    deleted: Option<bool>,
 }
 
-/// Renames, pins or archives a conversation.
+/// Renames, pins, archives or deletes a conversation; `deleted: false` brings a deleted one back.
 pub async fn update_thread(
     _user: AuthUser,
     State(pool): State<PgPool>,
@@ -582,6 +607,7 @@ pub async fn update_thread(
         title: req.title,
         pinned: req.pinned,
         archived: req.archived,
+        deleted: req.deleted,
     };
     if threads::update(&pool, id, patch).await? {
         Ok(StatusCode::NO_CONTENT)
@@ -1092,6 +1118,40 @@ pub async fn cancel(
     delivered(hub.deliver(RunId(run), Inbound::Cancel))
 }
 
+/// What the owner said was wrong with an answer.
+#[derive(Deserialize)]
+pub struct FlagReq {
+    #[serde(default)]
+    note: String,
+}
+
+/// "This was wrong": keeps the mark and the owner's words on the turn, so the conversation shows it after a reload.
+pub async fn flag_answer(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(run): Path<Uuid>,
+    Json(req): Json<FlagReq>,
+) -> Result<StatusCode, ApiError> {
+    flagged(threads::flag_wrong(&pool, run, Some(&req.note)).await?)
+}
+
+/// Takes the mark back.
+pub async fn unflag_answer(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(run): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    flagged(threads::flag_wrong(&pool, run, None).await?)
+}
+
+fn flagged(found: bool) -> Result<StatusCode, ApiError> {
+    if found {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
+}
+
 /// The owner pressed Pause: what is running finishes, nothing new starts.
 pub async fn pause(
     _user: AuthUser,
@@ -1219,6 +1279,7 @@ pub async fn setup(
             features.availability(AiFeature::Agent, key_present, spent_usd),
             features.monthly_cap_cents,
             (spent_usd * 100.0).round() as u32,
+            features.settings_without_card,
         )
         .await?,
     ))

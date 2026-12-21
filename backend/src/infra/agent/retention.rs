@@ -122,6 +122,13 @@ pub fn spawn_trimming(pool: PgPool) {
                     tracing::warn!(%error, "old memories in the Trash could not be deleted")
                 }
             }
+            match super::threads::purge_deleted(&pool, super::threads::DELETED_KEEP_DAYS).await {
+                Ok(0) => {}
+                Ok(threads) => {
+                    tracing::info!(threads, "deleted conversations were removed for good")
+                }
+                Err(error) => tracing::warn!(%error, "deleted conversations could not be removed"),
+            }
             if let Err(error) = super::memory::trim_recalls(&pool, RECALL_KEEP_DAYS).await {
                 tracing::warn!(%error, "old memory recall rows could not be deleted");
             }

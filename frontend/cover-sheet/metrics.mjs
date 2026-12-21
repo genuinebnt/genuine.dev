@@ -46,7 +46,7 @@ body{margin:0;background:var(--bg)}.grid{display:grid;grid-template-columns:${wi
           shapes += 1; ink += Math.min(r.width * r.height, 4000) * opacity;
           left = Math.min(left, r.left); right = Math.max(right, r.right); top = Math.min(top, r.top); bottom = Math.max(bottom, r.bottom);
         }
-        return [card.dataset.id, shapes, shapes ? (right - left) / frame.width : 0, shapes ? (bottom - top) / frame.height : 0, ink / (frame.width * frame.height)];
+        return [card.dataset.id, shapes, shapes ? (right - left) / frame.width : 0, shapes ? (bottom - top) / frame.height : 0, ink / (frame.width * frame.height), shapes ? (left - frame.left) / frame.width : 0, shapes ? (right - frame.left) / frame.width : 0, shapes ? (top - frame.top) / frame.height : 0, shapes ? (bottom - frame.top) / frame.height : 0];
       });
     }, t));
   }
@@ -56,7 +56,9 @@ body{margin:0;background:var(--bg)}.grid{display:grid;grid-template-columns:${wi
     const sparse = series.filter((s) => s[1] < 3).length / series.length;
     const mean = (k) => series.reduce((a, s) => a + s[k], 0) / series.length;
     const busiest = (k) => Math.max(...series.map((s) => s[k]));
-    (result[id] ??= []).push({ seed, sparse, width: busiest(2), height: busiest(3), ink: mean(4), shapes: mean(1) });
+    const live = series.filter((s) => s[1] > 0);
+    const union = (k, pick) => pick(...live.map((s) => s[k]));
+    (result[id] ??= []).push({ seed, sparse, width: busiest(2), height: busiest(3), ink: mean(4), shapes: mean(1), left: union(5, Math.min), right: union(6, Math.max), top: union(7, Math.min), bottom: union(8, Math.max) });
   }
 }
 await browser.close();
@@ -67,5 +69,6 @@ const rows = Object.entries(result).map(([id, runs]) => ({
   height: +Math.min(...runs.map((r) => r.height)).toFixed(2),
   ink: +(runs.reduce((a, r) => a + r.ink, 0) / runs.length).toFixed(4),
   shapes: Math.round(runs.reduce((a, r) => a + r.shapes, 0) / runs.length),
+  box: [+Math.min(...runs.map((r) => r.left)).toFixed(2), +Math.min(...runs.map((r) => r.top)).toFixed(2), +Math.max(...runs.map((r) => r.right)).toFixed(2), +Math.max(...runs.map((r) => r.bottom)).toFixed(2)],
 }));
 console.log(JSON.stringify(rows));

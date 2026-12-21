@@ -2,6 +2,7 @@
 
 pub mod agent;
 pub mod ai;
+pub mod ai_outcomes;
 pub mod ai_usage;
 pub mod analytics;
 pub mod analytics_live;

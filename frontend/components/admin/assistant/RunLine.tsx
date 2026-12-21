@@ -11,7 +11,7 @@ function cents(micros: number): string {
 }
 
 /** What the run is doing right now, in words: its running step, else that it is writing, else that it is thinking. */
-function nowDoing(view: RunView): string {
+export function nowDoing(view: RunView): string {
   const running = view.steps.findLast((step) => step.state === "running");
   if (running) return stepLabel(running.call);
   return view.text ? "Writing the answer" : "Thinking";

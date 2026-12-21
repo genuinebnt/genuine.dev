@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exportFileName, separatorLabel, startsNewStretch, transcriptMarkdown } from "./chatText";
+import { exportFileName, plainLine, separatorLabel, splitHit, startsNewStretch, transcriptMarkdown } from "./chatText";
 
 const at = (iso: string) => new Date(iso).getTime();
 
@@ -42,5 +42,32 @@ describe("exportFileName", () => {
   it("turns a title into a plain file name and never returns an empty one", () => {
     expect(exportFileName("Plan the queue series!")).toBe("plan-the-queue-series.md");
     expect(exportFileName("???")).toBe("conversation.md");
+  });
+});
+
+describe("plainLine", () => {
+  it("reads an answer's Markdown as one plain line", () => {
+    const answer = "## Plan\n\n- **Monday** send the [digest](https://x.dev/d)\n- `cron` runs\n\n```ts\nconst a = 1;\n```";
+    expect(plainLine(answer)).toBe("Plan Monday send the digest cron runs code");
+  });
+
+  it("cuts a long answer at the limit and says so", () => {
+    const line = plainLine("word ".repeat(100), 20);
+    expect(line.length).toBeLessThanOrEqual(20);
+    expect(line.endsWith("…")).toBe(true);
+  });
+});
+
+describe("splitHit", () => {
+  it("marks every match whatever its case and keeps the text between", () => {
+    expect(splitHit("Monday or monday", "MONDAY")).toEqual([
+      { text: "Monday", hit: true },
+      { text: " or ", hit: false },
+      { text: "monday", hit: true },
+    ]);
+  });
+
+  it("returns the text whole when nothing was searched", () => {
+    expect(splitHit("Monday", " ")).toEqual([{ text: "Monday", hit: false }]);
   });
 });

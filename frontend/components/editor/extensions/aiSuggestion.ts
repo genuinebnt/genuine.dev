@@ -3,6 +3,7 @@ import { closeHistory } from "@tiptap/pm/history";
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { recordOutcome } from "../../../lib/admin/outcomes";
 import { diffWords, type DiffOp } from "../../../lib/editor/wordDiff";
 
 /**
@@ -226,9 +227,10 @@ export const AiSuggestion = Extension.create({
         },
       acceptRewrite:
         (id) =>
-        ({ state, chain }) => {
+        ({ state, chain, dispatch }) => {
           const rewrite = pickRewrite(state, id);
           if (!rewrite) return false;
+          if (dispatch) recordOutcome(rewrite.kind, "accepted");
           return chain()
             .command(({ tr }) => {
               // One undo step per block, even when several are accepted in a row.
@@ -241,8 +243,12 @@ export const AiSuggestion = Extension.create({
         },
       rejectRewrite:
         (id) =>
-        ({ tr, dispatch }) => {
-          if (dispatch) tr.setMeta(aiSuggestionKey, { remove: [id] } satisfies Meta);
+        ({ state, tr, dispatch }) => {
+          if (dispatch) {
+            const rewrite = aiSuggestion(state).rewrites.find((one) => one.id === id);
+            if (rewrite) recordOutcome(rewrite.kind, "rejected");
+            tr.setMeta(aiSuggestionKey, { remove: [id] } satisfies Meta);
+          }
           return true;
         },
       setDiffLayout:
@@ -270,7 +276,10 @@ export const AiSuggestion = Extension.create({
         ({ state, tr, dispatch }) => {
           const current = aiSuggestion(state);
           if (current.rewrites.length === 0 && !current.ghost) return false;
-          if (dispatch) tr.setMeta(aiSuggestionKey, { set: [], ghost: null } satisfies Meta);
+          if (dispatch) {
+            for (const rewrite of current.rewrites) recordOutcome(rewrite.kind, "rejected");
+            tr.setMeta(aiSuggestionKey, { set: [], ghost: null } satisfies Meta);
+          }
           return true;
         },
     };

@@ -10,6 +10,7 @@ pub mod browser_support;
 pub mod calendar_pack;
 pub mod capacity;
 pub mod catalogue;
+pub mod chat_mode;
 pub mod code_pack;
 pub mod code_secrets;
 pub mod dir_files;

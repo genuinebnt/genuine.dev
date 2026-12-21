@@ -5,7 +5,7 @@
 mod support;
 
 use genuine_dev::infra::agent::findings::Finding;
-use genuine_dev::infra::agent::threads::{self, Ending, Patch};
+use genuine_dev::infra::agent::threads::{self, Ending, Listing, Patch};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -98,31 +98,31 @@ async fn search_finds_words_in_title_question_or_answer_and_takes_wildcards_lite
 
     let ids = |rows: Vec<threads::ThreadRow>| rows.into_iter().map(|r| r.id).collect::<Vec<_>>();
     assert_eq!(
-        ids(threads::list(&pool, Some("queues"), false)
+        ids(threads::list(&pool, Some("queues"), Listing::Chats)
             .await
             .expect("title")),
         vec![a]
     );
     assert_eq!(
-        ids(threads::list(&pool, Some("tagged"), false)
+        ids(threads::list(&pool, Some("tagged"), Listing::Chats)
             .await
             .expect("answer")),
         vec![b]
     );
     assert_eq!(
-        ids(threads::list(&pool, Some("aba"), false)
+        ids(threads::list(&pool, Some("aba"), Listing::Chats)
             .await
             .expect("question")),
         vec![b]
     );
     assert_eq!(
-        ids(threads::list(&pool, Some("50%"), false)
+        ids(threads::list(&pool, Some("50%"), Listing::Chats)
             .await
             .expect("percent")),
         vec![b]
     );
     assert!(
-        threads::list(&pool, Some("%"), false)
+        threads::list(&pool, Some("%"), Listing::Chats)
             .await
             .expect("lone percent")
             .len()
@@ -140,7 +140,11 @@ async fn pinned_threads_come_first_and_archived_ones_leave_the_list_until_restor
 
     let order = |rows: Vec<threads::ThreadRow>| rows.into_iter().map(|r| r.id).collect::<Vec<_>>();
     assert_eq!(
-        order(threads::list(&pool, None, false).await.expect("list")),
+        order(
+            threads::list(&pool, None, Listing::Chats)
+                .await
+                .expect("list")
+        ),
         vec![new, old]
     );
 
@@ -155,7 +159,11 @@ async fn pinned_threads_come_first_and_archived_ones_leave_the_list_until_restor
     .await
     .expect("pin");
     assert_eq!(
-        order(threads::list(&pool, None, false).await.expect("list")),
+        order(
+            threads::list(&pool, None, Listing::Chats)
+                .await
+                .expect("list")
+        ),
         vec![old, new]
     );
 
@@ -170,11 +178,19 @@ async fn pinned_threads_come_first_and_archived_ones_leave_the_list_until_restor
     .await
     .expect("archive");
     assert_eq!(
-        order(threads::list(&pool, None, false).await.expect("list")),
+        order(
+            threads::list(&pool, None, Listing::Chats)
+                .await
+                .expect("list")
+        ),
         vec![new]
     );
     assert_eq!(
-        order(threads::list(&pool, None, true).await.expect("archived")),
+        order(
+            threads::list(&pool, None, Listing::Archived)
+                .await
+                .expect("archived")
+        ),
         vec![old]
     );
 
@@ -262,4 +278,166 @@ async fn a_past_conversation_is_found_by_what_was_said_and_a_stopped_turn_is_not
         left_out.is_empty(),
         "a word marked with - is left out of the match"
     );
+}
+
+#[tokio::test]
+async fn a_wrong_mark_and_its_words_stay_on_the_turn_until_taken_back() {
+    let pool = fresh_database().await;
+    let thread = threads::create(&pool, "Queues").await.expect("create");
+    let run = turn(&pool, thread, "first?", "an answer", Ending::Finished).await;
+
+    assert!(
+        threads::flag_wrong(&pool, run, Some(" It missed the ABA bug "))
+            .await
+            .expect("flag")
+    );
+    let (_, turns) = threads::get(&pool, thread)
+        .await
+        .expect("get")
+        .expect("thread");
+    assert!(turns[0].flagged);
+    assert_eq!(turns[0].flag_note, "It missed the ABA bug");
+
+    assert!(threads::flag_wrong(&pool, run, None).await.expect("unflag"));
+    let (_, turns) = threads::get(&pool, thread)
+        .await
+        .expect("get")
+        .expect("thread");
+    assert!(!turns[0].flagged);
+    assert_eq!(turns[0].flag_note, "");
+
+    assert!(
+        !threads::flag_wrong(&pool, Uuid::now_v7(), Some("x"))
+            .await
+            .expect("unknown run")
+    );
+}
+
+#[tokio::test]
+async fn a_deleted_conversation_leaves_every_list_comes_back_on_undo_and_is_purged_after_its_days()
+{
+    let pool = fresh_database().await;
+    let gone = threads::create(&pool, "Digest timing")
+        .await
+        .expect("create");
+    turn(
+        &pool,
+        gone,
+        "When?",
+        "Send it on Monday mornings.",
+        Ending::Finished,
+    )
+    .await;
+    let kept = threads::create(&pool, "Covers").await.expect("create");
+
+    let delete = |value| Patch {
+        deleted: Some(value),
+        ..Patch::default()
+    };
+    assert!(
+        threads::update(&pool, gone, delete(true))
+            .await
+            .expect("delete")
+    );
+
+    let titles =
+        |rows: Vec<threads::ThreadRow>| rows.into_iter().map(|r| r.title).collect::<Vec<_>>();
+    assert_eq!(
+        titles(
+            threads::list(&pool, None, Listing::Chats)
+                .await
+                .expect("chats")
+        ),
+        vec!["Covers"]
+    );
+    assert_eq!(
+        titles(
+            threads::list(&pool, None, Listing::Deleted)
+                .await
+                .expect("deleted")
+        ),
+        vec!["Digest timing"]
+    );
+    assert!(
+        !threads::exists(&pool, gone).await.expect("exists"),
+        "a deleted thread cannot be continued"
+    );
+    assert!(threads::get(&pool, gone).await.expect("get").is_none());
+
+    assert!(
+        threads::update(&pool, gone, delete(false))
+            .await
+            .expect("undo")
+    );
+    assert_eq!(
+        threads::list(&pool, None, Listing::Chats)
+            .await
+            .expect("chats")
+            .len(),
+        2
+    );
+
+    threads::update(&pool, gone, delete(true))
+        .await
+        .expect("delete again");
+    assert_eq!(
+        threads::purge_deleted(&pool, 30).await.expect("too early"),
+        0
+    );
+    sqlx::query("update agent_threads set deleted_at = now() - interval '31 days' where id = $1")
+        .bind(gone)
+        .execute(&pool)
+        .await
+        .expect("age it");
+    assert_eq!(threads::purge_deleted(&pool, 30).await.expect("purge"), 1);
+    assert!(
+        threads::list(&pool, None, Listing::Deleted)
+            .await
+            .expect("deleted")
+            .is_empty()
+    );
+    assert!(threads::exists(&pool, kept).await.expect("exists"));
+}
+
+#[tokio::test]
+async fn a_row_shows_the_start_of_the_last_answer_and_the_words_around_a_search_match() {
+    let pool = fresh_database().await;
+    let id = threads::create(&pool, "Weekly send").await.expect("create");
+    turn(
+        &pool,
+        id,
+        "When should the digest go out?",
+        "Monday morning works best for a weekly digest.",
+        Ending::Finished,
+    )
+    .await;
+    turn(
+        &pool,
+        id,
+        "And the subject line?",
+        "Keep it\n  under six words.",
+        Ending::Finished,
+    )
+    .await;
+
+    let rows = threads::list(&pool, None, Listing::Chats)
+        .await
+        .expect("list");
+    assert_eq!(
+        rows[0].preview, "Keep it under six words.",
+        "whitespace is folded"
+    );
+    assert!(rows[0].hit.is_none());
+
+    let rows = threads::list(&pool, Some("MONDAY"), Listing::Chats)
+        .await
+        .expect("search");
+    let hit = rows[0].hit.as_deref().expect("a hit");
+    assert!(hit.contains("Monday morning"), "{hit}");
+
+    let rows = threads::list(&pool, Some("weekly send"), Listing::Chats)
+        .await
+        .expect("title search");
+    assert_eq!(rows.len(), 1);
+    assert!(rows[0].hit.is_none(), "only the title matched");
 }
