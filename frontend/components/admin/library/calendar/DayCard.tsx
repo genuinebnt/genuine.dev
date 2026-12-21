@@ -1,0 +1,265 @@
+"use client";
+
+import { DateTimeField } from "@/components/ui/DateTimeField";
+import Link from "next/link";
+import { useState, type CSSProperties, type FormEvent } from "react";
+import { isoFromLocalInput, localInputFromIso, type DocStatus } from "../../../../lib/lifecycle";
+import { dueDateOf, parseDayKey, type DayEvent } from "../../../../lib/publishingCalendar";
+import type { AdminItem } from "../../../../lib/admin/types";
+import { topicOf } from "../../../../lib/library";
+import { topicColor } from "../../../../lib/topic";
+import type { MonthPlan } from "../../../../lib/calendarPlan";
+import { KIND_COLOR, KIND_LABEL, LONG_DATE, SHORT_DATE, ZONE_NAME } from "./constants";
+import PlanCard from "./PlanCard";
+
+/** Events the day card spells out with their actions; the rest of a busy day is a list of links. */
+const DETAILED_EVENTS = 3;
+
+export type DayCardActions = {
+  change: (slug: string, next: DocStatus, at: string | null) => Promise<void>;
+  setDue: (slug: string, due: string | null) => Promise<void>;
+  addIdea: (title: string, targetDate: string) => Promise<void>;
+  startDraft: (ideaId: string) => Promise<void>;
+  clearIdeaDate: (ideaId: string) => Promise<void>;
+  applyPlan: () => Promise<void>;
+  dismissPlan: () => void;
+};
+
+/**
+ * The right-hand card (docs/redesign Calendar): what the picked day holds and what can be done to it,
+ * then Plan the month and the drafts that can be dragged onto a day.
+ */
+export default function DayCard({
+  dayKeyValue,
+  events,
+  isSlot,
+  quietDays,
+  plan,
+  drafts,
+  busy,
+  actions,
+  onDragDraft,
+  onDragEnd,
+}: {
+  dayKeyValue: string;
+  events: DayEvent[];
+  isSlot: boolean;
+  quietDays: number | null;
+  plan: MonthPlan | null;
+  drafts: AdminItem[];
+  busy: boolean;
+  actions: DayCardActions;
+  onDragDraft: (slug: string) => void;
+  onDragEnd: () => void;
+}) {
+  const [rescheduling, setRescheduling] = useState<string | null>(null);
+  const [when, setWhen] = useState("");
+  const [dueEditing, setDueEditing] = useState<string | null>(null);
+  const [ideaTitle, setIdeaTitle] = useState("");
+  const date = LONG_DATE.format(parseDayKey(dayKeyValue));
+  const kind: DayEvent["kind"] | null = events[0]?.kind ?? (isSlot ? "slot" : null);
+
+  function submitIdea(event: FormEvent) {
+    event.preventDefault();
+    const title = ideaTitle.trim();
+    if (!title) return;
+    setIdeaTitle("");
+    void actions.addIdea(title, dayKeyValue);
+  }
+
+  return (
+    <div className="c-card">
+      <div className="c-dd">
+        <span
+          className="chip"
+          style={kind ? ({ color: KIND_COLOR[kind], borderColor: KIND_COLOR[kind] } as CSSProperties) : undefined}
+        >
+          {kind ? KIND_LABEL[kind] : "OPEN DAY"}
+        </span>
+        <span className="big">{date}</span>
+        {events.length === 0 && (
+          <span style={{ fontSize: 13, color: "var(--mut)" }}>
+            {quietDays !== null
+              ? `${quietDays} days with no post either side. An idea here keeps the rhythm.`
+              : isSlot
+                ? "Readers open the most posts around this time. Nothing is planned yet."
+                : "Nothing planned."}
+          </span>
+        )}
+      </div>
+
+      {events.slice(0, DETAILED_EVENTS).map((event) => (
+        <div key={event.slug ?? event.ideaId} className="c-dd">
+          <span style={{ fontSize: 15, fontWeight: 600 }}>{event.title}</span>
+          {event.kind === "published" && <span className="c-note">Live. Stats are in Analytics.</span>}
+          {event.kind === "scheduled" && <span className="c-note">Goes out automatically, then emails subscribers.</span>}
+          {event.kind === "due" && <span className="c-note">Your own due date for this draft.</span>}
+          {event.kind === "idea" && <span className="c-note">An idea for this day. Nothing is planned until it becomes a draft.</span>}
+
+          {event.kind === "scheduled" && event.at && event.slug && (
+            <>
+              <div className="ly-kv">
+                <div>
+                  <span>Time</span>
+                  <b>
+                    {new Intl.DateTimeFormat("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(event.at))}
+                    {" · "}
+                    {ZONE_NAME}
+                  </b>
+                </div>
+              </div>
+              {rescheduling === event.slug ? (
+                <form
+                  className="c-acts"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const at = isoFromLocalInput(when);
+                    if (!at || !event.slug) return;
+                    setRescheduling(null);
+                    void actions.change(event.slug, "scheduled", at);
+                  }}
+                >
+                  <DateTimeField className="c-when" value={when} onChange={setWhen} ariaLabel="New time" />
+                  <button className="k-btn xs go" type="submit">
+                    Save
+                  </button>
+                  <button className="k-btn xs ghost" type="button" onClick={() => setRescheduling(null)}>
+                    Cancel
+                  </button>
+                </form>
+              ) : (
+                <div className="c-acts">
+                  <Link className="k-btn go xs" href={`/admin/edit/${event.slug}`}>
+                    Open draft
+                  </Link>
+                  <button
+                    className="k-btn xs"
+                    type="button"
+                    onClick={() => {
+                      setWhen(localInputFromIso(event.at));
+                      setRescheduling(event.slug ?? null);
+                    }}
+                  >
+                    Reschedule
+                  </button>
+                  <button className="k-btn xs" type="button" onClick={() => event.slug && void actions.change(event.slug, "published", null)}>
+                    Publish now
+                  </button>
+                  <button className="k-btn xs ghost" type="button" onClick={() => event.slug && void actions.change(event.slug, "draft", null)}>
+                    Unschedule
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          {event.kind === "published" && event.slug && (
+            <div className="c-acts">
+              <Link className="k-btn xs" href={`/admin/edit/${event.slug}`}>
+                Open
+              </Link>
+              <Link className="k-btn ghost xs" href="/admin/settings/analytics">
+                Analytics
+              </Link>
+            </div>
+          )}
+
+          {event.kind === "due" && event.slug && (
+            <div className="c-acts">
+              <Link className="k-btn go xs" href={`/admin/edit/${event.slug}`}>
+                Open draft
+              </Link>
+              <button className="k-btn xs ghost" type="button" onClick={() => event.slug && void actions.setDue(event.slug, null)}>
+                Clear due date
+              </button>
+            </div>
+          )}
+
+          {event.kind === "idea" && event.ideaId && (
+            <div className="c-acts">
+              <button className="k-btn go xs" type="button" disabled={busy} onClick={() => event.ideaId && void actions.startDraft(event.ideaId)}>
+                Start draft
+              </button>
+              <button className="k-btn xs ghost" type="button" onClick={() => event.ideaId && void actions.clearIdeaDate(event.ideaId)}>
+                Clear date
+              </button>
+            </div>
+          )}
+        </div>
+      ))}
+      {events.length > DETAILED_EVENTS && (
+        <ul className="c-also" aria-label="Also on this day">
+          {events.slice(DETAILED_EVENTS).map((event) => (
+            <li key={event.slug ?? event.ideaId}>{event.slug ? <Link href={`/admin/edit/${event.slug}`}>{event.title}</Link> : event.title}</li>
+          ))}
+        </ul>
+      )}
+
+      <form className="c-acts" onSubmit={submitIdea}>
+        <input
+          className="k-inp c-idea-in"
+          value={ideaTitle}
+          onChange={(e) => setIdeaTitle(e.target.value)}
+          placeholder="An idea for this day"
+          aria-label={`New idea for ${date}`}
+        />
+        <button className="k-btn xs" type="submit" disabled={!ideaTitle.trim() || busy}>
+          Add idea
+        </button>
+      </form>
+
+      {plan && <PlanCard plan={plan} busy={busy} onSchedule={() => void actions.applyPlan()} onDismiss={actions.dismissPlan} />}
+
+      <div className="k-lab">Drag a card onto a day to schedule it; drafts in flight</div>
+      <div className="c-drafts">
+        {drafts.length === 0 && <p className="k-cap">No drafts. Start one from New post.</p>}
+        {drafts.map((draft) => {
+          const topic = topicOf(draft);
+          const due = dueDateOf(draft);
+          return (
+            <div key={draft.slug} className="c-draft">
+              <div
+                className="ly-it"
+                style={{ "--c": topic ? topicColor(topic) : "var(--warn)" } as CSSProperties}
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = "move";
+                  onDragDraft(draft.slug);
+                }}
+                onDragEnd={onDragEnd}
+              >
+                <div className="ly-itt">
+                  <h5>{draft.title}</h5>
+                  <span>{due ? `due ${SHORT_DATE.format(parseDayKey(due))}` : `${draft.reading_min} min`}</span>
+                </div>
+              </div>
+              <div className="c-due">
+                {dueEditing === draft.slug ? (
+                  <DateTimeField
+                    dateOnly
+                    className="c-when"
+                    value={due ?? ""}
+                    ariaLabel={`Due date for ${draft.title}`}
+                    onChange={(value) => {
+                      setDueEditing(null);
+                      void actions.setDue(draft.slug, value || null);
+                    }}
+                  />
+                ) : (
+                  <button type="button" className="k-btn xs ghost" onClick={() => setDueEditing(draft.slug)}>
+                    {due ? "Change due date" : "Set due date"}
+                  </button>
+                )}
+                {due && dueEditing !== draft.slug && (
+                  <button type="button" className="k-btn xs ghost" onClick={() => void actions.setDue(draft.slug, null)}>
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

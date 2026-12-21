@@ -343,6 +343,7 @@ impl Tool for EndpointTool {
                 new_artifact: proposes && !outside,
                 proposal_range: None,
                 outside_text: outside,
+                spent: Default::default(),
             })
         })
     }

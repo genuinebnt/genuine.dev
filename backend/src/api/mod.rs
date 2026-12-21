@@ -418,6 +418,10 @@ fn api_routes() -> Router<AppState> {
             get(reviews::link_comments).post(reviews::reply),
         )
         .route(
+            "/admin/review-comments/{id}",
+            delete(reviews::withdraw_reply),
+        )
+        .route(
             "/admin/review-comments/{id}/resolved",
             put(reviews::set_resolved),
         )
@@ -438,6 +442,7 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/import/github-zip", post(import::repo_zip))
         .route("/admin/docs/{slug}/social", put(library::set_social_card))
+        .route("/admin/docs/{slug}/due", put(library::set_due_date))
         .merge(
             Router::new()
                 .route("/review/{token}", get(reviews::open_review))
@@ -463,6 +468,10 @@ fn api_routes() -> Router<AppState> {
         .route(
             "/admin/notifications/read-all",
             post(notifications::mark_all_read_handler),
+        )
+        .route(
+            "/admin/notifications/unread",
+            post(notifications::mark_unread_handler),
         )
         .route("/admin/notifications/ws", get(notifications::ws))
         .route("/glossary", get(glossary::list))

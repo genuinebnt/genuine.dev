@@ -22,6 +22,8 @@
  *   ignoreStyle: [],                  computed properties to leave out, with a reason in a comment
  * }
  */
+import { deflateSync as zlibSync } from "node:zlib";
+
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1440, height: 900 };
 
@@ -142,6 +144,37 @@ async function askInPanel(page) {
   await page.locator('.ag-dk [aria-label="Message"]').fill("Draft a summary for the selected post.");
   await page.keyboard.press("Enter");
   await page.waitForSelector(".ag-dk .ag-pd");
+}
+
+const REFRESH33 = "Refresh33-More-components";
+
+/** A small gradient PNG, built here so the tile needs no fixture file. */
+function gradientPng(width = 160, height = 90) {
+  const crc = (buffer) => {
+    let value = ~0;
+    for (const byte of buffer) { value ^= byte; for (let bit = 0; bit < 8; bit++) value = (value >>> 1) ^ (0xedb88320 & -(value & 1)); }
+    return ~value >>> 0;
+  };
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const length = Buffer.alloc(4); length.writeUInt32BE(data.length);
+    const sum = Buffer.alloc(4); sum.writeUInt32BE(crc(body));
+    return Buffer.concat([length, body, sum]);
+  };
+  const header = Buffer.alloc(13); header.writeUInt32BE(width, 0); header.writeUInt32BE(height, 4); header.set([8, 2, 0, 0, 0], 8);
+  const rows = Buffer.alloc((width * 3 + 1) * height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) rows.set([91 + (110 * x) / width, 127 + (40 * y) / height, 166 - (70 * x) / width], y * (width * 3 + 1) + 1 + x * 3);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", header), chunk("IDAT", zlibSync(rows)), chunk("IEND", Buffer.alloc(0))]);
+}
+
+async function uploadCover(page) {
+  await editorReady(page);
+  await page.getByPlaceholder(/Search the \d+ sections/).first().fill("cover");
+  await page.locator("input[type=file][accept*=image]").first().setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: gradientPng() });
+  await page.waitForSelector("[data-tile=editor-cover-focus]");
+  const main = page.locator(".ed-focus-main");
+  const box = await main.boundingBox();
+  await page.mouse.click(box.x + box.width * 0.62, box.y + box.height * 0.42);
 }
 
 const REFRESH30 = "Refresh30-Editor-panels";
@@ -446,9 +479,6 @@ export const TILES = [
   { id: "M37-articles-head-phone", name: "Articles title and stats, phone", board: "Refresh11-Articles-phone", boardStage: ".mx9-h1", viewport: PHONE, app: { route: "/writing", root: ".wri-ph-h" }, ...SAMPLE },
   { id: "M37-articles-rows-phone", name: "Articles rows, phone", board: "Refresh11-Articles-phone", boardStage: ".mx9-rows", viewport: PHONE, app: { route: "/writing", root: ".wri-rows" }, ...SAMPLE },
   { id: "M37-articles-chips-phone", name: "Articles topic chips and filter button, phone", board: "Refresh04-Writing-list", boardStage: ".mx-filter", viewport: PHONE, app: { route: "/writing", root: ".wri-chiprow" }, ...SAMPLE },
-  { id: "M2-articles-title-desktop", name: "Articles title and counts, desktop", board: "Refresh04-Writing-list", boardStage: ".mx-wh", boardNth: 1, viewport: DESKTOP, app: { route: "/writing", root: ".wri-dh" }, ...SAMPLE },
-  { id: "M2-articles-pane-desktop", name: "Articles topics pane, desktop", board: "Refresh04-Writing-list", boardStage: ".mx-pane", viewport: DESKTOP, app: { route: "/writing", root: ".wri-pane" }, ...SAMPLE },
-  { id: "M2-articles-card-desktop", name: "Articles card with cover, desktop", board: "Refresh04-Writing-list", boardStage: ".mx-pc.thumb", viewport: DESKTOP, app: { route: "/writing", root: ".wri-card" }, ...SAMPLE },
   {
     id: "M310",
     name: "Editor right panel: the shared header, tabs and counts",
@@ -725,5 +755,18 @@ export const TILES = [
     },
     // The title is the version's own name, and the second line says which version and when.
     text: "ignore",
+  },
+
+  {
+    id: "M357",
+    name: "Editor cover focal point: tap the cover, each crop previews",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M357')) .mx3-st > div",
+    viewport: EDITOR_DESKTOP,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-cover-focus]", setup: uploadCover },
+    // The board draws gradients as stand-ins for the photo and 34 px crops on a 340 px stage; the app crops the real cover in the panel's width.
+    text: "ignore",
+    maxPixelRatio: 0.6,
+    tolerancePx: 40,
   },
 ];

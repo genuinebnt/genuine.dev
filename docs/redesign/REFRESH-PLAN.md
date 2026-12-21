@@ -713,7 +713,7 @@ Checked on master first. The left panel (Explorer, Outline, Find, History) is pi
 
 ## Calendar extras (owner R40, 2026-12-20: "Make calendar ui ux more impressive with features and all")
 
-**Drawn on board 32 (`Refresh32-Calendar-extras.dc.html`), one tile per item below. Waiting for keep, change or drop.**
+**Drawn on board 32 (`Refresh32-Calendar-extras.dc.html`), one tile per item below. Owner answered "All" (2026-12-20): every item is kept and built in three PRs. Also from the owner the same night: the Calendar is full width (no 1360 px cap), now in `folio.css` and the app.**
 
 Read on master 3bbb9f2. The Calendar (`PublishingCalendar.tsx`, board `Calendar`) already has the summary tiles, month grid with best slots, drag to reschedule, the day card, drafts and ideas lanes, and Month, Week and List. Left alone. Two things the Calendar board draws are missing on master and are built first, as plain board parity: the **goal** in the first tile (M320) and **Plan the month** (M322). Everything else is new and not built until you answer.
 
@@ -729,7 +729,7 @@ Read on master 3bbb9f2. The Calendar (`PublishingCalendar.tsx`, board `Calendar`
 - **M329. Week with hours.** Seven columns by hour (07 to 20), best-slot bands with their lift, posts as time blocks, the digest as a block, ideas and due drafts in an all-day row. Drag a block up or down to change the time; it snaps to 15 minutes.
 - **M330. Newsletter on the calendar.** The digest day from Settings → Newsletter shows on the grid, and a ✉ marks posts that email subscribers.
 - **M331. Calendar feed.** A private `.ics` link (long token) so your phone calendar shows scheduled, published and due dates. "New link" kills the old one. Backend: one route and a token setting.
-- **M332. Keyboard.** The grid becomes a roving-focus grid: arrows move between days, PgUp/PgDn change month, T today, M W Y L switch view, N new idea, ? shows the sheet.
+- **M332. Keyboard.** The grid becomes a roving-focus grid: arrows move between days, PgUp/PgDn change month, . today, M W Y L switch view, I new idea. T and N already mean theme and new post site-wide, so the Calendar does not reuse them; `?` is the site's sheet with an "On the Calendar" group.
 - **M333. Hover preview.** Cover, time, checks and reach for the post on a day, after 400 ms; never covers the day.
 - **M334. Checks before it goes out.** A scheduled post that would fail its publish checks gets an amber flag on its day; dropping one on a day says so first.
 - **M335. List with search.** Grouped by week, with the shared search field (typeahead) and Scheduled and Ideas chips.
@@ -761,6 +761,19 @@ Approved by the owner ("Ya", 2026-12-20): keep all. Drawn on board 33 (`Refresh3
 - **M356. Same post open somewhere else.** A banner in the editor: "Edited on another device 2 min ago." Compare (opens History, M308), Take theirs, Keep mine. Today the second save silently wins.
 - **M357. Cover focal point.** Tap the cover to set the point that matters; the 16:9 card, 1:1 tile, tall phone card and the share image (1.91:1) all crop around it. The preview shows each crop.
 - **M358. Optimistic actions with a soft undo.** Like, save, approve, reorder and archive change instantly. If the server refuses, the item returns with "Couldn't save. Try again" and keeps its place; no spinner on the item while it waits.
+
+**Review notes (owner R46, "ensure all new items are good").** Build each item with its note; they came from checking the item against master and the web platform.
+
+- **M340 browser colour.** The site's own light/dark switch, not the OS, decides the page, so the `theme-color` meta is rewritten when the mode changes (a static `media` pair would be wrong). On a topic page the accent only applies if its contrast with the bar text holds; otherwise the page colour stays.
+- **M341 back closes the layer.** Only modal layers on touch push a history entry (sheet, lightbox, ⌘K, Contents). Never popovers, menus or hover previews, and never on desktop, where Esc is the key. Closing with ✕ pops the entry so Forward does not reopen it.
+- **M344 pull to refresh.** Every gesture needs a button too, so each live list gets a visible "Refresh" control (keyboard and desktop users have no pull). The gesture only works on an inner scroller with `overscroll-behavior-y: contain` (repo rule), so it never fights Safari's own reload.
+- **M345 reading fonts.** Atkinson Hyperlegible loads only when chosen (the font stylesheet is already lazy), so no cost for other readers.
+- **M347, M348 cite and Markdown.** The `.md` URL sends `X-Robots-Tag: noindex` and a canonical link to the post, so search engines do not see two copies. Needs a small backend route.
+- **M350 container cards.** `container-type: inline-size` removes the element's own inline sizing, so it goes on the wrapper (the grid cell), never on the card itself, and the wrapper gets an explicit width. Otherwise cards collapse to zero width.
+- **M353 date picker.** Typed phrases use a short fixed grammar (today, tomorrow, next Tue, 22 Dec, 9:00, 9pm), the parsed result shows live next to the field ("Tue 22 Dec · 09:00 IST"), and an unparsed phrase is never guessed: the field says "Try 'tomorrow 9:00'".
+- **M354 health board.** Severities (error, warning, info) and a threshold you can change (12 months is only the default). "No backlinks" is info, hidden until you ask, because a good post can stand alone. Anything can be ignored per post and stays ignored (M389).
+- **M355 session.** Needs a backend change: the API uses stateless JWTs with no refresh. "Stay signed in" calls one small renew endpoint that issues a new token; there is no session store to add.
+- **M356 same post elsewhere.** The real fix is on the server: save sends the `updated_at` it was based on and a stale save gets a 409. The banner is only how the editor shows that 409 (and a light check every minute), so it never depends on timing.
 
 
 ## P2: one system for "phone"

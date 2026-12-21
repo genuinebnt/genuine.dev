@@ -21,7 +21,7 @@ use super::docs_pack::invalid;
 use super::journal;
 use super::records::Request;
 use super::undo::Reversal;
-use super::writes::{journal_change, send};
+use super::writes::{journal_change, send, within_daily_limit};
 
 pub const RESOLVE: &str = "reviews.resolve_comment";
 
@@ -50,7 +50,10 @@ fn plan(args: &Value) -> Result<Args, ToolError> {
     Ok(args)
 }
 
-async fn get_list(dispatch: &dyn AdminDispatch, uri: String) -> Result<Vec<Value>, ToolError> {
+pub(super) async fn get_list(
+    dispatch: &dyn AdminDispatch,
+    uri: String,
+) -> Result<Vec<Value>, ToolError> {
     let (status, answer) = dispatch.get(uri).await.map_err(failed)?;
     match status {
         200..=299 => Ok(answer.as_array().cloned().unwrap_or_default()),
@@ -61,12 +64,21 @@ async fn get_list(dispatch: &dyn AdminDispatch, uri: String) -> Result<Vec<Value
     }
 }
 
-/// Whether the comment is resolved now, or `None` when no review link of the draft has it.
-async fn resolved_now(
+/// A comment on one of a draft's review links, with the link it sits on.
+pub(super) struct Located {
+    /// The link's secret: used to post into its thread, never shown to the model.
+    pub token: String,
+    /// Whether a reviewer can still open the link, and so see anything said in its thread.
+    pub open: bool,
+    pub comment: Value,
+}
+
+/// The comment with this id among the comments on the draft's review links, or `None` when no link of the draft has it.
+pub(super) async fn locate(
     dispatch: &dyn AdminDispatch,
     slug: &str,
     id: &str,
-) -> Result<Option<bool>, ToolError> {
+) -> Result<Option<Located>, ToolError> {
     for link in get_list(dispatch, format!("/api/admin/docs/{slug}/review-links")).await? {
         let Some(token) = link["token"].as_str().filter(|token| safe_segment(token)) else {
             continue;
@@ -76,11 +88,26 @@ async fn resolved_now(
             format!("/api/admin/review-links/{token}/comments"),
         )
         .await?;
-        if let Some(comment) = comments.iter().find(|comment| comment["id"] == id) {
-            return Ok(Some(comment["resolved"] == json!(true)));
+        if let Some(comment) = comments.into_iter().find(|comment| comment["id"] == id) {
+            return Ok(Some(Located {
+                token: token.to_owned(),
+                open: link["state"] == "open",
+                comment,
+            }));
         }
     }
     Ok(None)
+}
+
+/// Whether the comment is resolved now, or `None` when no review link of the draft has it.
+async fn resolved_now(
+    dispatch: &dyn AdminDispatch,
+    slug: &str,
+    id: &str,
+) -> Result<Option<bool>, ToolError> {
+    Ok(locate(dispatch, slug, id)
+        .await?
+        .map(|found| found.comment["resolved"] == json!(true)))
 }
 
 fn set_request(id: &str, resolved: bool) -> Request {
@@ -165,7 +192,10 @@ impl Tool for Resolve {
     }
 
     fn preflight<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
-        Box::pin(async move { check(&*self.dispatch, args).await.map(|_| ()) })
+        Box::pin(async move {
+            within_daily_limit(&self.pool).await?;
+            check(&*self.dispatch, args).await.map(|_| ())
+        })
     }
 
     fn call<'a>(
@@ -174,6 +204,7 @@ impl Tool for Resolve {
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
+            within_daily_limit(&self.pool).await?;
             let (args, was) = check(&*self.dispatch, &args).await?;
             let id = args.id.to_string();
             send(

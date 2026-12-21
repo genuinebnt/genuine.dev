@@ -25,6 +25,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
       readingMin: doc.reading_min,
       siteUrl: SITE_URL,
       coverUrl: doc.cover_image,
+      coverFocus: doc.metadata?.coverFocus,
     }),
   );
 }

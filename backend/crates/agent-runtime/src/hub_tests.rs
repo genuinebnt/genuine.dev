@@ -463,3 +463,77 @@ async fn a_paused_run_is_listed_as_paused_until_it_is_resumed_and_a_stop_still_e
     }
     assert!(hub.live().is_empty());
 }
+
+mod child_runs {
+    use super::*;
+    use crate::child::{self, Lost};
+    use agent_ports::CancellationToken;
+
+    #[tokio::test]
+    async fn a_child_hands_back_only_what_it_said_after_its_last_tool_call_and_what_it_used() {
+        let hub = Hub::new();
+        let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
+        let watch = hub
+            .launch(runtime, id(30), opening(), config, |_| {})
+            .expect("launches");
+        // The browser's side of the child's one client tool, answered from a second watch.
+        let mut answering = hub.watch(id(30), 0).expect("live");
+        let answerer = hub.clone();
+        tokio::spawn(async move {
+            while let Some(frame) = answering.next().await {
+                if matches!(frame, Frame::Effect { .. }) {
+                    let _ = answerer.deliver(
+                        id(30),
+                        Inbound::ClientToolResult {
+                            call: CallId::new("c1").expect("id"),
+                            result: Ok(ToolOutput::content(json!({"ok": true}))),
+                        },
+                    );
+                }
+            }
+        });
+
+        let ended = child::follow(&hub, id(30), watch, &CancellationToken::new(), |_| {})
+            .await
+            .expect("the child ends");
+
+        assert_eq!(
+            ended.answer, "done",
+            "\"opening\" was said before the tool call"
+        );
+        assert_eq!(ended.state, RunState::Done);
+        assert_eq!(ended.usage.cost_micros, 200, "two model steps of 100");
+    }
+
+    #[tokio::test]
+    async fn stopping_the_parent_stops_the_child_it_was_waiting_for() {
+        let hub = Hub::new();
+        let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
+        let watch = hub
+            .launch(runtime, id(31), opening(), config, |_| {})
+            .expect("launches");
+        let mut observer = hub.watch(id(31), 0).expect("live");
+        let parent = CancellationToken::new();
+        let stopper = parent.clone();
+
+        // The child waits for a client that never answers, so only the parent's stop can end this.
+        let following = tokio::spawn({
+            let hub = hub.clone();
+            async move { child::follow(&hub, id(31), watch, &parent, |_| {}).await }
+        });
+        until_effect(&mut observer).await;
+        stopper.cancel();
+
+        assert_eq!(
+            following.await.expect("joins").expect_err("no answer"),
+            Lost::ParentEnded
+        );
+        while let Some(frame) = next_within(&mut observer).await {
+            if let Frame::Finished { run } = frame {
+                assert_eq!(run.state, RunState::Cancelled);
+                return;
+            }
+        }
+        panic!("the child kept running after its parent was stopped");
+    }
+}

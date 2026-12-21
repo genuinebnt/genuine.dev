@@ -4,10 +4,10 @@
  * RFC number) need no lookup. An answer that is not "found" never invents a title: the row falls back to
  * what the draft itself said, and the status says it could not be checked.
  */
-import { canonicalAddress, type DetectedReference } from "./referenceDetect";
+import { canonicalAddress, guessKind, type DetectedReference } from "./referenceDetect";
 import { blankReference, REFERENCE_LIMITS, type ReferenceDraft } from "./references";
 
-export type LookupSource = "page" | "arxiv" | "doi" | "crate" | "npm";
+export type LookupSource = "page" | "arxiv" | "doi" | "crate" | "npm" | "title";
 
 export interface LookupItem {
   key: string;
@@ -44,7 +44,16 @@ export function lookupItemFor(reference: DetectedReference, key: string): Lookup
     }
     case "package.info":
       return { key, source: reference.ecosystem === "crates" ? "crate" : "npm", value: reference.title };
+    case "title.lookup":
+      return { key, source: "title", value: reference.title };
   }
+}
+
+/** Whether a lookup resolved to something the post already lists, so it should not be offered again. */
+export function resolvesToListed(answer: LookupAnswer, listed: { url: string }[]): boolean {
+  if (answer.status !== "found" || !answer.url) return false;
+  const address = canonicalAddress(answer.url);
+  return listed.some((reference) => reference.url && canonicalAddress(reference.url) === address);
 }
 
 /** Splits items into requests the server will accept. */
@@ -62,7 +71,7 @@ export function statusLabel(reference: DetectedReference, answer: LookupAnswer |
       case "found":
         return { text: "found", tone: "ok" };
       case "not_found":
-        return { text: "not found there", tone: "warn" };
+        return { text: reference.verify === "title.lookup" ? "no work with that title, add its address" : "not found there", tone: "warn" };
       case "blocked":
         return { text: "site asks not to be read", tone: "warn" };
       case "unavailable":
@@ -72,6 +81,7 @@ export function statusLabel(reference: DetectedReference, answer: LookupAnswer |
   if (reference.verify === "none") return { text: "no check needed", tone: "ok" };
   if (reference.verify === "fetch-title") return { text: "title from page", tone: "dim" };
   if (reference.verify === "paper.lookup") return { text: "will look up", tone: "dim" };
+  if (reference.verify === "title.lookup") return { text: "look for the work", tone: "dim" };
   return { text: reference.ecosystem === "crates" ? "check on crates.io" : "check on npm", tone: "dim" };
 }
 
@@ -92,7 +102,8 @@ export function draftFromFound(reference: DetectedReference, answer?: LookupAnsw
   const url = found?.url ?? reference.url ?? "";
   return {
     ...blankReference(),
-    kind: reference.kind,
+    // A named source ("according to X") has no kind until what it resolved to says so.
+    kind: reference.origin === "mention" && found?.url ? guessKind(found.url) : reference.kind,
     title: clip(found?.title || foundName(reference), REFERENCE_LIMITS.title),
     url: clip(url, REFERENCE_LIMITS.url),
     author: clip(found?.author ?? "", REFERENCE_LIMITS.author),

@@ -148,7 +148,7 @@ export function TouchAsk({
             <button type="button" className="row" onClick={() => setView("tools")}>
               <RowIcon name="Tools" />
               Tools
-              <small>{toolsFor(selection.kind, true).length}</small>
+              <small>{toolsFor(selection.kind, true).filter((tool) => !tool.strip).length}</small>
             </button>
           </>
         ) : (
@@ -173,7 +173,7 @@ export function TouchAsk({
                     <small>{option.item.hint.split(",")[0]}</small>
                   </button>
                 ))
-              : toolsFor(selection.kind, true).map((tool) => (
+              : toolsFor(selection.kind, true).filter((tool) => !tool.strip).map((tool) => (
                   <button
                     key={tool.id}
                     type="button"

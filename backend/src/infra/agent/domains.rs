@@ -17,6 +17,7 @@ use agent_domain::{
 };
 use agent_pack::{CompiledSpec, PackSet};
 use agent_ports::{BoxFuture, Tool};
+use agent_runtime::hub::Hub;
 use agent_spec::Tier;
 use agent_spec::prompt::SegmentKind;
 use sqlx::PgPool;
@@ -25,17 +26,19 @@ use super::admin_ops;
 use super::admin_pack;
 use super::assistant::Audience;
 use super::dir_files::DirFiles;
+use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
 use super::router_port::{LateRouter, RouterPort};
 use super::{
-    docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack, media_pack,
-    moderation_pack, notes_pack, operations_pack, redirects_pack, removals_pack, resolve_pack,
-    reviews_pack, sample_pack, series_pack, settings_pack, social_pack, tags_pack, views_pack,
+    calendar_pack, docs_pack, drafts_pack, editor_pack, glossary_pack, grammar_pack, ideas_pack,
+    lifecycle_pack, media_pack, moderation_pack, notes_pack, notifications_pack, operations_pack,
+    redirects_pack, removals_pack, reply_pack, resolve_pack, reviews_pack, sample_pack,
+    series_pack, settings_pack, social_pack, tags_pack, views_pack,
 };
 use super::{memory_pack, site_pack};
 use crate::error::AppError;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 21] = [
+const BUILT_IN: [&str; 25] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -51,11 +54,15 @@ const BUILT_IN: [&str; 21] = [
     include_str!("domains/comments/domain.json"),
     include_str!("domains/media/domain.json"),
     include_str!("domains/library/domain.json"),
+    include_str!("domains/calendar/domain.json"),
+    include_str!("domains/notifications/domain.json"),
     include_str!("domains/sample/domain.json"),
     include_str!("domains/newsletter/domain.json"),
     include_str!("domains/backup/domain.json"),
     include_str!("domains/github/domain.json"),
     include_str!("domains/admin/domain.json"),
+    include_str!("domains/editor/domain.json"),
+    include_str!("domains/research/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
 
@@ -102,6 +109,8 @@ struct Shared {
     outside: Arc<Connectors>,
     origins: Vec<String>,
     secret_names: BTreeSet<String>,
+    /// Starts the helper runs of `research.ask`; attached once the visitors' roster exists.
+    researcher: Arc<LateResearcher>,
 }
 
 /// Sends a request to the app's own router or to a connector client, by where it is for.
@@ -174,6 +183,7 @@ impl AgentDomains {
             ),
             origins: settings.allowed_origins.clone(),
             secret_names: secrets.names().map(str::to_owned).collect(),
+            researcher: Arc::new(LateResearcher::default()),
         };
         let guest_port = Arc::new(RouterPort::visitor(router.clone()));
         build(
@@ -231,6 +241,14 @@ impl AgentDomains {
         )
         .map_err(|error| config_error("contracts", error))?;
         shared
+            .researcher
+            .attach(Researcher::new(
+                pool.clone(),
+                Hub::with_limit(LIVE_HELPERS),
+                guest.clone(),
+            ))
+            .map_err(|why| AppError::Config(why.to_owned()))?;
+        shared
             .outside
             .register(contracts.iter().map(|loaded| {
                 (
@@ -253,6 +271,14 @@ impl AgentDomains {
         self.router
             .attach(router)
             .map_err(|why| AppError::Config(why.to_owned()))
+    }
+
+    /// The hub the helper runs of `research.ask` live in, for the shutdown to drain with the others.
+    pub fn helper_hub(&self) -> Option<Hub> {
+        self.shared
+            .researcher
+            .get()
+            .map(|researcher| researcher.hub().clone())
     }
 
     /// The port of one owner's run: the router with that owner's token.
@@ -517,6 +543,14 @@ fn host_bindings(
         resolve_pack::tools(port.clone(), pool.clone())
             .map_err(|error| config_error("tools", error))?,
     );
+    views.extend(
+        calendar_pack::tools(port.clone(), pool.clone())
+            .map_err(|error| config_error("tools", error))?,
+    );
+    views.extend(
+        notifications_pack::tools(port.clone(), pool.clone())
+            .map_err(|error| config_error("tools", error))?,
+    );
     let mut hard = lifecycle_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
     hard.extend(
@@ -525,6 +559,10 @@ fn host_bindings(
     );
     hard.extend(
         moderation_pack::tools(port.clone(), pool.clone())
+            .map_err(|error| config_error("tools", error))?,
+    );
+    hard.extend(
+        reply_pack::tools(port.clone(), pool.clone())
             .map_err(|error| config_error("tools", error))?,
     );
     hard.extend(
@@ -539,11 +577,16 @@ fn host_bindings(
         operations_pack::tools(port.clone(), pool.clone())
             .map_err(|error| config_error("tools", error))?,
     );
+    let editor = editor_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
+    let research = research_pack::tools(shared.researcher.clone())
+        .map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),
         coded(memory, Tier::T1, &["admin"]),
         coded(admin, Tier::T0, &["admin"]),
+        coded(editor, Tier::T1, &["admin"]),
+        coded(research, Tier::T0, &["admin"]),
         coded(docs, Tier::T1, &["admin"]),
         coded(ideas, Tier::T1, &["admin"]),
         coded(glossary, Tier::T1, &["admin"]),
@@ -648,6 +691,7 @@ mod tests {
                 "admin.find",
                 "admin.read",
                 "backup.run",
+                "calendar.move_post",
                 "comments.delete",
                 "docs.add_change_note",
                 "docs.delete",
@@ -656,6 +700,7 @@ mod tests {
                 "docs.replace_text",
                 "docs.set_social",
                 "docs.set_status",
+                "editor.run_tool",
                 "github.sync",
                 "glossary.add",
                 "glossary.delete",
@@ -673,9 +718,12 @@ mod tests {
                 "media.delete",
                 "memory.remember",
                 "newsletter.send_test",
+                "notifications.mark_read",
                 "redirects.delete",
                 "redirects.set",
+                "research.ask",
                 "reviews.create_link",
+                "reviews.reply",
                 "reviews.resolve_comment",
                 "reviews.revoke_link",
                 "sample.set_shown",
@@ -712,8 +760,28 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 52);
+        assert_eq!(registered(&admin).len(), 57);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
+    }
+
+    #[test]
+    fn every_preference_tool_counts_toward_the_daily_limit() {
+        let mut uncounted = Vec::new();
+        for contract in BUILT_IN {
+            let contract: Value = serde_json::from_str(contract).expect("a contract is JSON");
+            for tool in contract["tools"].as_array().into_iter().flatten() {
+                let name = tool["name"].as_str().expect("a tool has a name");
+                if tool["tier"] == "T2"
+                    && !crate::infra::agent::journal::counts_toward_daily_limit(name)
+                {
+                    uncounted.push(name.to_owned());
+                }
+            }
+        }
+        assert!(
+            uncounted.is_empty(),
+            "T2 tools the daily limit would not count (add them to journal::DAILY_LIMITED): {uncounted:?}"
+        );
     }
 
     #[tokio::test]
@@ -798,6 +866,7 @@ mod tests {
             ),
             origins: Vec::new(),
             secret_names: BTreeSet::new(),
+            researcher: Arc::new(LateResearcher::default()),
         };
         host_bindings(
             &lazy_pool(),

@@ -15,8 +15,9 @@ use crate::app::ports::{
     RevisionSnapshot, StorageBackend,
 };
 use crate::domain::{
-    Document, ImportCounts, ImportedDraft, Kind, Lifecycle, NotebookFigure, RevisionAuthor,
-    SeriesPlacement, Slug, SocialCard, Status, count_blocks, normalize_references, public_path,
+    Document, DueDate, ImportCounts, ImportedDraft, Kind, Lifecycle, NotebookFigure,
+    RevisionAuthor, SeriesPlacement, Slug, SocialCard, Status, count_blocks, normalize_references,
+    public_path,
 };
 use crate::error::AppError;
 
@@ -534,6 +535,45 @@ impl<'a, C: ContentRepository> SetSocialCard<'a, C> {
         doc.updated_at = now;
         self.content_repo.upsert(&doc).await?;
         Ok(Some(card))
+    }
+}
+
+/// Sets or clears a draft's due date (`metadata.due`), leaving the rest of its metadata as it is.
+pub struct SetDueDate<'a, C> {
+    content_repo: &'a C,
+}
+
+impl<'a, C: ContentRepository> SetDueDate<'a, C> {
+    pub fn new(content_repo: &'a C) -> Self {
+        Self { content_repo }
+    }
+
+    /// `due` is `YYYY-MM-DD`, or `None` to clear it. The result is `None` when no document has
+    /// this slug.
+    pub async fn execute(
+        &self,
+        slug: &Slug,
+        due: Option<&str>,
+        now: time::OffsetDateTime,
+    ) -> Result<Option<()>, AppError> {
+        let due = due.map(DueDate::parse).transpose()?;
+        let Some(mut doc) = self.content_repo.get_by_slug(slug).await? else {
+            return Ok(None);
+        };
+        if doc.metadata.as_object().is_none() {
+            doc.metadata = serde_json::json!({});
+        }
+        if let Some(fields) = doc.metadata.as_object_mut() {
+            match due {
+                Some(due) => {
+                    fields.insert(DueDate::METADATA_KEY.to_owned(), due.to_metadata_value())
+                }
+                None => fields.remove(DueDate::METADATA_KEY),
+            };
+        }
+        doc.updated_at = now;
+        self.content_repo.upsert(&doc).await?;
+        Ok(Some(()))
     }
 }
 
@@ -1119,6 +1159,59 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(stored.lifecycle, Lifecycle::Scheduled { at: later });
+    }
+
+    #[tokio::test]
+    async fn setting_a_due_date_keeps_the_rest_of_the_metadata_and_clearing_removes_it() {
+        let mut draft = sample_doc("wip", Status::Draft);
+        draft.metadata = serde_json::json!({ "notify": false });
+        let repo = FakeContentRepo::new(vec![draft]);
+        let slug = Slug::parse("wip").unwrap();
+        let now = time::OffsetDateTime::now_utc();
+
+        SetDueDate::new(&repo)
+            .execute(&slug, Some("2026-12-29"), now)
+            .await
+            .unwrap()
+            .unwrap();
+        let stored = repo.get_by_slug(&slug).await.unwrap().unwrap();
+        assert_eq!(
+            stored.metadata,
+            serde_json::json!({ "notify": false, "due": "2026-12-29" })
+        );
+
+        SetDueDate::new(&repo)
+            .execute(&slug, None, now)
+            .await
+            .unwrap();
+        let stored = repo.get_by_slug(&slug).await.unwrap().unwrap();
+        assert_eq!(stored.metadata, serde_json::json!({ "notify": false }));
+    }
+
+    #[tokio::test]
+    async fn a_due_date_that_is_not_a_date_changes_nothing() {
+        let repo = FakeContentRepo::new(vec![sample_doc("wip", Status::Draft)]);
+        let slug = Slug::parse("wip").unwrap();
+        let outcome = SetDueDate::new(&repo)
+            .execute(&slug, Some("soon"), time::OffsetDateTime::now_utc())
+            .await;
+        assert!(outcome.is_err());
+        let stored = repo.get_by_slug(&slug).await.unwrap().unwrap();
+        assert_eq!(stored.metadata, serde_json::json!({}));
+    }
+
+    #[tokio::test]
+    async fn a_due_date_for_a_missing_document_is_none() {
+        let repo = FakeContentRepo::new(vec![]);
+        let outcome = SetDueDate::new(&repo)
+            .execute(
+                &Slug::parse("nope").unwrap(),
+                Some("2026-12-29"),
+                time::OffsetDateTime::now_utc(),
+            )
+            .await
+            .unwrap();
+        assert!(outcome.is_none());
     }
 
     #[tokio::test]

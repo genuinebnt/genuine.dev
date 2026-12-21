@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import { SuggestTopic } from "./SuggestTopic";
+import { useLayer } from "../../hooks/useLayer";
 import { getSearchIndex, searchSite, type SearchIndex, type SearchResponse } from "../../lib/api";
 import { useSignedIn } from "../../lib/auth/useSignedIn";
 import { insertIntoEditor } from "../../lib/editor/commands";
@@ -408,6 +409,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   function close() {
     dispatch({ type: "close" });
   }
+  const { dismiss } = useLayer(state.open, close);
 
   function activate(item: PaletteItem, newTab = false) {
     if (item.type === "tool") {
@@ -434,7 +436,8 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     if (item.type === "command") {
       recordUse(`cmd:${item.command.id}`);
       close();
-      item.command.run();
+      // Commands navigate; the palette's history entry is gone first so the page it opens is not the one popped.
+      void dismiss().then(() => item.command.run());
       return;
     }
     rememberSearch(state.query);
@@ -443,7 +446,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
       item.type === "doc" ? withSearchMarks(item.doc.href, state.query) : item.type === "code" ? item.hit.href : `/writing?tag=${encodeURIComponent(item.tag)}`;
     close();
     if (newTab) window.open(href, "_blank", "noopener");
-    else router.push(href);
+    else void dismiss().then(() => router.push(href));
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
