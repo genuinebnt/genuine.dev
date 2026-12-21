@@ -41,6 +41,52 @@
 // Empty state: the canvas drawn alone.
 .gcanvas { position: absolute; inset: 0; overflow: hidden; }
 
+// ── Graph | List (board 33, M352) ────────────────────────────────────────────
+// The switch and the sort sit above whichever view is showing; the list is the canvas's pages as rows, grouped by topic.
+// The centre column keeps the board's 7px between the switch, the filters and the list; the canvas view keeps its 14px to the hint line.
+.gr-cp { gap: 7px; > .gr-wrap + .gr-keys { margin-block-start: 7px; } }
+.gr-vbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.gr-vsw {
+  display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+  button {
+    padding: 3px 10px; border: 0; background: none; text-align: start; font: 600 10.5px var(--sans); color: var(--mut); cursor: pointer;
+    transition: background var(--dur-fast), color var(--dur-fast);
+    &:hover { color: var(--fg); }
+    &.on { background: color-mix(in oklab, var(--acc) 20%, transparent); color: var(--fg); }
+  }
+}
+.gr-vtools { display: inline-flex; align-items: center; gap: 12px; font: 500 10.5px var(--mono); letter-spacing: 0.02em; color: var(--dim); }
+.gr-vfil { padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; &:hover, &[aria-expanded="true"] { color: var(--fg); } }
+.gr-sort { display: inline-flex; align-items: center; gap: 4px; }
+.k-select.gr-sort-pick {
+  width: auto; height: 22px; padding: 0 2px; border: 0; background: none; font: inherit; letter-spacing: inherit; color: var(--fg); gap: 4px;
+  &:hover:not(:disabled) { border: 0; }
+  &[aria-expanded="true"] { box-shadow: none; }
+}
+.gr-lfil { display: grid; gap: 8px; > div { display: flex; flex-wrap: wrap; gap: 6px; } }
+.gr-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; align-content: start; }
+.gr-lgrp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; margin: 0; padding: 0; list-style: none; } }
+.gr-lk { margin: 0; font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+.gr-lrow {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 8px;
+  background: var(--panel); font: 500 12px var(--sans); color: var(--fg); text-align: start; cursor: pointer;
+  transition: border-color var(--dur-fast);
+  &:hover { border-color: var(--line); }
+  &.on { border-color: var(--acc); }
+  .gr-lm { margin-inline-start: auto; flex: none; font: 500 10.5px var(--mono); letter-spacing: 0.02em; color: var(--dim); }
+}
+// A finger needs 44px: the board's 28px rows grow, and the small switch and sort get an invisible hit area round the same look.
+@media (pointer: coarse) {
+  // Titles wrap on a phone instead of being cut, so a row keeps room above and below a second line.
+  .gr-lrow { min-height: 44px; padding-block: 4px; }
+  // The switch clips to its rounded border on a desktop; a clip would also cut the hit area, so the segments round themselves here.
+  .gr-vsw { overflow: visible; button:first-child { border-start-start-radius: 7px; border-end-start-radius: 7px; } button:last-child { border-start-end-radius: 7px; border-end-end-radius: 7px; } }
+  :is(.gr-vsw button, .gr-vfil, .gr-sort-pick) {
+    position: relative;
+    &::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; }
+  }
+}
+
 // ── left panel ──────────────────────────────────────────────────────────────
 .gr-lay { gap: 28px; margin-top: 22px; }
 .gr-modes {
