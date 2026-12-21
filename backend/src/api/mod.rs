@@ -9,6 +9,7 @@ mod ai;
 mod analytics;
 mod analytics_live;
 pub mod auth;
+mod calendar_feed;
 mod changes;
 mod content;
 mod content_backup;
@@ -245,6 +246,9 @@ fn api_routes() -> Router<AppState> {
             put(library::change_lifecycle),
         )
         .route("/admin/calendar/slots", get(library::best_publishing_slots))
+        .route("/admin/calendar/feed", get(calendar_feed::current_link))
+        .route("/admin/calendar/feed/token", post(calendar_feed::new_link))
+        .route("/calendar/{file}", get(calendar_feed::feed))
         .route("/admin/docs/{slug}", get(admin::get).delete(admin::delete))
         .route("/admin/docs/{slug}/version", get(admin::version))
         .route("/admin/docs/{slug}/rendered", get(content::get_doc_admin))
