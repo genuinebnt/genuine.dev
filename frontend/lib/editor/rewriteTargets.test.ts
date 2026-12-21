@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Schema } from "@tiptap/pm/model";
-import { MAX_REWRITE_BLOCKS, rewriteTargets } from "./rewriteTargets";
+import { MAX_REWRITE_BLOCKS, locateQuote, rewriteTargets } from "./rewriteTargets";
 
 const schema = new Schema({
   nodes: {
@@ -49,5 +49,29 @@ describe("rewriteTargets", () => {
     const result = rewriteTargets(d, 1, d.content.size - 1);
     expect(result.targets).toHaveLength(MAX_REWRITE_BLOCKS);
     expect(result.tooMany).toBe(true);
+  });
+});
+
+describe("locateQuote", () => {
+  it("keeps the original range while it still reads the same", () => {
+    const d = doc(["paragraph", "A recycled address looks identical."]);
+    expect(locateQuote(d, "recycled", { from: 3, to: 11 })).toEqual({ from: 3, to: 11 });
+  });
+
+  it("finds the quote again when an earlier edit moved it", () => {
+    const d = doc(["paragraph", "New first. A recycled address looks identical."]);
+    const found = locateQuote(d, "recycled address", { from: 3, to: 19 });
+    expect(found && d.textBetween(found.from, found.to)).toBe("recycled address");
+  });
+
+  it("does not guess when the quote is gone or is in the text twice", () => {
+    const twice = doc(["paragraph", "an address, an address"]);
+    expect(locateQuote(twice, "an address", { from: 99, to: 109 })).toBeNull();
+    expect(locateQuote(doc(["paragraph", "Nothing here."]), "recycled", { from: 1, to: 9 })).toBeNull();
+  });
+
+  it("will not search for a quote that spanned blocks", () => {
+    const d = doc(["paragraph", "One."], ["paragraph", "Two."]);
+    expect(locateQuote(d, "One.\nTwo.", { from: 9, to: 20 })).toBeNull();
   });
 });
