@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Checklist sync, batch 1: §2 to §27 of the agent plan ticked against the code
+- Lane S pass over `docs/AGENT-PLAN.md`: each open line was checked against the code, its tests and the changelog before it was ticked; a line that is only partly built stays open with a dated partial note naming what exists and what is missing.
+- Ticked (16 lines in their own sections): the `Tool` trait and registry, the guest-roster test, `AiFeature::Agent`, the retention job, `agent_memories`, `agent_ledger`, the role type, `admit` before every model call, replayable steps and the redaction hook, `fold`, nudge then stop, parallel read tools, `ReplayModel`, persisted waiting states, the run caps and bounded channels, the scrubber on stored steps. Four §29 lines were ticked to match.
+- §29 gets a status line (ticked and open counts) that is kept correct in every sync PR.
+- `ARCHITECTURE.md`: ER lines for `agent_ledger` and `agent_memories`, which had no relationship in the diagram.
+- Docs only; no code changed.
+
 ## 2026-12-21 — ⌘K: reader actions, focus timer, and it follows Settings → Navigation
 - Reading a post: Save this post / Remove from saved, Next part and Previous part (series order from `/api/nav`), Open the reading companion. Go to: saved posts (`/writing?state=saved`).
 - Start or pause the timer, Reset the timer (only while the header shows the timer).
