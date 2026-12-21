@@ -11,6 +11,7 @@ import EmptyState from "../../../../components/ui/EmptyState";
 import { AudiencesPanel } from "../../../../components/admin/settings/AudiencesPanel";
 import { ProactivePanel } from "../../../../components/admin/settings/ProactivePanel";
 import { StylePanel } from "../../../../components/admin/settings/StylePanel";
+import { VoicePanel } from "../../../../components/admin/settings/VoicePanel";
 import { ChangesPanel } from "../../../../components/admin/settings/ChangesPanel";
 import { Segmented, SecretField, Switch } from "../../../../components/admin/settings/controls";
 import {
@@ -75,6 +76,7 @@ export default function AiSettingsPage() {
   const [features, setFeatures] = useState<AiFeaturesView | null>(null);
   const [usage, setUsage] = useState<AiUsageSummary | null>(null);
   const [connected, setConnected] = useState<boolean>(false);
+  const [voiceVersion, setVoiceVersion] = useState(0);
 
   const refreshUsage = useCallback(() => void adminGetAiUsage().then(setUsage).catch(() => {}), []);
 
@@ -114,7 +116,8 @@ export default function AiSettingsPage() {
       <ReferenceSearchPanel />
       {features && <FeaturesPanel features={features} onChange={setFeatures} />}
       {features && <AudiencesPanel features={features} onChange={setFeatures} />}
-      <StylePanel />
+      <StylePanel key={voiceVersion} />
+      <VoicePanel onChange={() => setVoiceVersion((n) => n + 1)} />
       <ProactivePanel />
       {features && <ChangesPanel features={features} onChange={setFeatures} />}
       {features && <BudgetPanel features={features} onChange={setFeatures} />}

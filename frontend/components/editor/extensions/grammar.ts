@@ -12,7 +12,8 @@ import {
 } from "../../../lib/editor/grammarMap";
 import { findStyleIssues, type StyleKind } from "../../../lib/editor/styleChecks";
 import { disabledStyleRules, setStyleRule } from "../../../lib/editor/styleSettings";
-import { readIgnored, rememberIgnored } from "../../../lib/editor/ignoredIssues";
+import { glossaryTerms, knownGlossaryTerms } from "../../../lib/editor/glossaryTerms";
+import { ignoreIdAt, readIgnored, rememberIgnored, styleRuleName } from "../../../lib/editor/ignoredIssues";
 
 export type GrammarOptions = {
   /** How many issues the latest check found, or null while it's off. */
@@ -157,7 +158,7 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
             const textFrom = utf16[issue.start] ?? issue.start;
             const textTo = utf16[issue.end] ?? issue.end;
             if (isPlaceholderArtefact({ from: textFrom, to: textTo, kind: issue.kind }, placeholders)) continue;
-            const key = ignoreKey(issue.rule, text.slice(textFrom, textTo), sentenceAround(text, textFrom));
+            const key = ignoreIdAt(issue.rule, text, textFrom, textTo);
             if (ignored.has(key)) continue;
             const from = mapTextOffsetToPos(segments, textFrom);
             const to = mapTextOffsetToPos(segments, textTo);
@@ -192,9 +193,9 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
       const ignored = readIgnored();
       const decorations: Decoration[] = [];
       const counts: Partial<Record<StyleKind, number>> = {};
-      for (const issue of findStyleIssues(text, { placeholders })) {
+      for (const issue of findStyleIssues(text, { placeholders, terms: knownGlossaryTerms() })) {
         if (disabled.has(issue.kind)) continue;
-        const ignoreId = ignoreKey(`style:${issue.kind}`, text.slice(issue.from, issue.to), sentenceAround(text, issue.from));
+        const ignoreId = ignoreIdAt(styleRuleName(issue.kind), text, issue.from, issue.to);
         if (ignored.has(ignoreId)) continue;
         const from = mapTextOffsetToPos(segments, issue.from);
         const to = mapTextOffsetToPos(segments, issue.to);
@@ -251,6 +252,8 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
             styleTimer = setTimeout(() => checkStyle(view), STYLE_DEBOUNCE_MS);
           };
           schedule();
+          // The glossary's spellings win in the consistency rule; the underlines are redrawn once they have arrived.
+          void glossaryTerms().then(() => !view.isDestroyed && checkStyle(view), () => {});
           const flagged = (kind: StyleKind) =>
             (styleKey.getState(view.state)?.find() ?? []).filter((decoration) => decoration.spec.styleKind === kind);
           storage.fixAllStyle = (kind) => {

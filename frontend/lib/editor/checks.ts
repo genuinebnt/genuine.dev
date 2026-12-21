@@ -16,6 +16,9 @@ import { claimsInBlock, isUnsourced, unsourcedNote } from "./claims";
 import { needsNote, verdictLine, type ClaimVerdict } from "./claimVerdicts";
 import { brokenSyntaxIn, ownSiteProblem, schemeProblem, type OwnPage } from "./linkChecks";
 import { readingGrade, repeatedWord } from "./readability";
+import type { StyleKind } from "./styleChecks";
+import { STYLE_RULES } from "./styleSettings";
+import type { DocDrift } from "./voiceDrift";
 
 export type CheckSeverity = "error" | "warning" | "note";
 
@@ -38,7 +41,11 @@ export type CheckAction =
   /** A directive problem with one obvious syntax fix (a misspelt name, a fence that never closes). */
   | { kind: "mendDirective"; line: number }
   /** A directive problem the assistant repairs by rewriting the block, checked again by the renderer. */
-  | { kind: "repairDirective"; line: number; problem: string };
+  | { kind: "repairDirective"; line: number; problem: string }
+  /** Opens the Checks tab's Writing style block, where each rule's findings are listed. */
+  | { kind: "reviewStyle" }
+  /** A paragraph that drifts from the author's voice: the assistant rewrites it toward their usual sentence length and grade. */
+  | { kind: "rewriteToVoice"; from: number; to: number; usualLength: number; usualGrade: number };
 
 export type Check = {
   id: string;
@@ -80,6 +87,8 @@ export type CheckInput = {
   origin?: string;
   /** What checking each claim against its cited page found, by claim id; only the ones that were checked. */
   claimVerdicts?: Record<string, ClaimVerdict>;
+  /** What the writing-style layer found (AGENT-PLAN §65.2 G5): counts per rule, and the paragraphs that drift from the author's voice. */
+  style?: { counts: Partial<Record<StyleKind, number>> | null; drift: DocDrift[] };
 };
 
 export type DocumentStats = {
@@ -156,7 +165,7 @@ function isBlank(doc: Node): boolean {
 }
 
 /** The ids below are the contract: a block check's id ends in the block's position. */
-const BLOCK_CHECK = /^(alt|repeat|wall|sentence|insecure|dead|vague|heading|mention|claim|syntax|scheme|own)-(\d+)/;
+const BLOCK_CHECK = /^(alt|repeat|wall|sentence|insecure|dead|vague|heading|mention|claim|syntax|scheme|own|drift)-(\d+)/;
 
 /** Which part of the report a check belongs to, and which block it is about. */
 export function whereOf(id: string): { area: CheckArea; pos: number | null } {
@@ -167,10 +176,35 @@ export function whereOf(id: string): { area: CheckArea; pos: number | null } {
   if (kind === "claim") return { area: "claims", pos };
   if (["insecure", "dead", "vague", "mention", "syntax", "scheme", "own"].includes(kind) || kind.startsWith("link-")) return { area: "links", pos };
   if (["heading", "wall", "sentence", "no-headings"].includes(kind)) return { area: "structure", pos };
-  if (["repeat", "readability"].includes(kind)) return { area: "prose", pos };
+  if (["repeat", "readability", "drift", "style"].includes(kind)) return { area: "prose", pos };
   if (kind.startsWith("directive-")) return { area: "directives", pos };
   if (["empty-body", "title", "slug"].includes(kind)) return { area: "basics", pos };
   return { area: "seo", pos };
+}
+
+/** Drift notes shown in the report; the Writing style block lists them all. */
+const MAX_DRIFT_NOTES = 3;
+
+/**
+ * The whole-post style summary (G5): one note that says how many style findings the draft has and by which rules, and one per
+ * paragraph that drifts from the author's voice, so the report and the review before publish carry them like any other check.
+ */
+function addStyleChecks(style: CheckInput["style"], add: (check: Omit<Check, "area" | "pos">) => void): void {
+  if (!style?.counts) return;
+  const total = Object.values(style.counts).reduce((sum, count) => sum + (count ?? 0), 0);
+  if (total > 0) {
+    const parts = STYLE_RULES.flatMap((rule) => (style.counts?.[rule.kind] ? [`${rule.label.toLowerCase()} ${style.counts[rule.kind]}`] : []));
+    add({ id: "style", severity: "note", title: `Writing style: ${total} to look at`, detail: parts.join(" · "), action: { label: "review", ai: false, run: { kind: "reviewStyle" } } });
+  }
+  for (const drift of style.drift.slice(0, MAX_DRIFT_NOTES)) {
+    add({
+      id: `drift-${drift.from}`,
+      severity: "note",
+      title: "Drifts from your voice",
+      detail: `¶ ${drift.paragraph} ${drift.message}`,
+      action: { label: "✦ rewrite it", ai: true, run: { kind: "rewriteToVoice", from: drift.from, to: drift.to, usualLength: drift.usualLength, usualGrade: drift.usualGrade } },
+    });
+  }
 }
 
 export function runChecks(input: CheckInput): Check[] {
@@ -295,6 +329,8 @@ export function runChecks(input: CheckInput): Check[] {
   if (grade !== null && grade > HARD_GRADE) {
     add({ id: "readability", severity: "note", title: `Reads at grade ${grade}`, detail: "Shorter sentences and plainer words reach more readers", action: null });
   }
+
+  addStyleChecks(input.style, add);
 
   const seen = new Set<string>();
   for (const link of input.rendered?.links ?? []) {

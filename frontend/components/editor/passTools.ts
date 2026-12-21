@@ -4,7 +4,7 @@ import type { Node as ProseNode } from "@tiptap/pm/model";
 import { clarityIssues } from "../../lib/editor/clarity";
 import { flaggedBlocks, parsePassAnswer, passInstruction, passMaterial, type FlaggedBlock, type FlaggedSpot } from "../../lib/editor/flaggedPass";
 import { extractProseWithMap, ignoreKey, mapTextOffsetToPos, sentenceAround, type TextSegment } from "../../lib/editor/grammarMap";
-import { readIgnored } from "../../lib/editor/ignoredIssues";
+import { ignoreIdAt, readIgnored, styleRuleName } from "../../lib/editor/ignoredIssues";
 import { readingGrade } from "../../lib/editor/readability";
 import { MAX_REWRITE_BLOCKS } from "../../lib/editor/rewriteTargets";
 import { findStyleIssues } from "../../lib/editor/styleChecks";
@@ -127,7 +127,7 @@ export function runStylePass(session: EditorSession): Promise<void> {
       const ignored = readIgnored();
       return findStyleIssues(prose.text, { placeholders: prose.placeholders, terms }).flatMap((issue) => {
         if (!issue.needsModel || off.has(issue.kind)) return [];
-        if (ignored.has(ignoreKey(`style:${issue.kind}`, prose.text.slice(issue.from, issue.to), sentenceAround(prose.text, issue.from)))) return [];
+        if (ignored.has(ignoreIdAt(styleRuleName(issue.kind), prose.text, issue.from, issue.to))) return [];
         const range = atPositions(prose, issue.from, issue.to);
         const sentence = issue.sentence ? (atPositions(prose, issue.sentence.from, issue.sentence.to) ?? undefined) : undefined;
         return range && range.from >= scope.from && range.to <= scope.to ? [{ ...range, message: issue.message, sentence }] : [];

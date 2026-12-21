@@ -1,0 +1,133 @@
+"use client";
+
+import { useEffect, useState, type CSSProperties } from "react";
+import { adminGet, adminList } from "../../../lib/admin/client";
+import type { AdminItem } from "../../../lib/admin/types";
+import { buildVoiceSample, MIN_SAMPLE_POSTS, proseFromMarkdown, readVoiceSample, sampleIsUsable, usual, writeVoiceSample, type VoiceSample } from "../../../lib/editor/voice";
+import SettingField from "./SettingField";
+
+/** More posts than this is a slow read for little gain; the newest ones are the voice the author has now. */
+const MAX_POSTS = 24;
+
+const one = (value: number) => (Math.round(value * 10) / 10).toString();
+
+/**
+ * Settings → AI → Your voice (board "Settings · AI · voice"): the posts the author wrote are measured in this browser and only the
+ * numbers and the posts' addresses are kept. The "Drift from my voice" switch above uses them; it stays off until there are
+ * three or more posts in the sample.
+ */
+export function VoicePanel({ onChange }: { onChange: () => void }) {
+  const [sample, setSample] = useState<VoiceSample | null>(() => readVoiceSample());
+  const [choosing, setChoosing] = useState(false);
+  const [posts, setPosts] = useState<AdminItem[] | null>(null);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!choosing || posts) return;
+    adminList().then(
+      (items) => setPosts(items.filter((item) => item.kind === "post" && item.status === "published").sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? "")).slice(0, MAX_POSTS)),
+      () => setError("The post list did not load. Nothing was changed."),
+    );
+  }, [choosing, posts]);
+
+  const measure = async (slugs: string[]) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const bodies: Record<string, string[]> = {};
+      for (const slug of slugs) bodies[slug] = proseFromMarkdown((await adminGet(slug)).body_markdown);
+      const built = buildVoiceSample(bodies, new Date().toISOString());
+      if (!built) {
+        setError("None of those posts has a paragraph long enough to measure. Pick posts with longer paragraphs.");
+        return;
+      }
+      writeVoiceSample(built);
+      setSample(built);
+      setChoosing(false);
+      onChange();
+    } catch {
+      setError("A post could not be read. The sample was not changed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="ly-pn set-pn" aria-label="Your voice">
+      <h5 className="ly-pnh">
+        <span>Your voice</span>
+      </h5>
+      <SettingField
+        id="voice-sample"
+        label="Voice sample"
+        help={sample ? `Built from ${sample.posts.length} post${sample.posts.length === 1 ? "" : "s"} you wrote (${sample.words.toLocaleString()} words). Only these numbers and the post addresses are kept, in this browser.` : `No sample yet. Choose ${MIN_SAMPLE_POSTS} or more posts you wrote; drift stays off until then.`}
+        wide
+      >
+        {sample && (
+          <div className="ly-kv" style={{ fontSize: 12.5 }}>
+            <div>
+              <span>Sentence length</span>
+              <b>{usual(sample).split(" and ")[0]} words</b>
+            </div>
+            <div>
+              <span>Grade</span>
+              <b>{usual(sample).split(" and ")[1]}</b>
+            </div>
+            <div>
+              <span>First person</span>
+              <b>{one(sample.firstPerson)} per 100 words</b>
+            </div>
+            <div>
+              <span>Hedges</span>
+              <b>{one(sample.hedges)} per 100 words</b>
+            </div>
+          </div>
+        )}
+        <div className="k-ai-acts">
+          <button type="button" className="k-btn sm" disabled={busy} onClick={() => setChoosing((open) => !open)}>
+            Choose posts
+          </button>
+          {sample && (
+            <button type="button" className="k-btn sm" disabled={busy} onClick={() => void measure(sample.posts)}>
+              {busy ? "Measuring…" : "Measure again"}
+            </button>
+          )}
+          {sample && !sampleIsUsable(sample) && <span className="k-help">Too small for drift: it needs {MIN_SAMPLE_POSTS} posts with enough long paragraphs.</span>}
+        </div>
+        {choosing && (
+          <div className="set-never" role="group" aria-label="Posts to measure">
+            {posts === null && !error && <span className="k-help">Loading your published posts…</span>}
+            {posts?.length === 0 && <span className="k-help">No published posts yet to measure.</span>}
+            {posts?.map((post) => (
+              <button
+                key={post.slug}
+                type="button"
+                className="k-chip sm"
+                aria-pressed={picked.has(post.slug)}
+                style={picked.has(post.slug) ? ({ "--c": "var(--vio)" } as CSSProperties) : undefined}
+                onClick={() =>
+                  setPicked((current) => {
+                    const next = new Set(current);
+                    if (!next.delete(post.slug)) next.add(post.slug);
+                    return next;
+                  })
+                }
+              >
+                {picked.has(post.slug) ? "✓ " : ""}
+                {post.title}
+              </button>
+            ))}
+            {posts && posts.length > 0 && (
+              <button type="button" className="k-btn go sm" disabled={busy || picked.size === 0} onClick={() => void measure([...picked])}>
+                {busy ? "Measuring…" : `Measure ${picked.size} post${picked.size === 1 ? "" : "s"}`}
+              </button>
+            )}
+          </div>
+        )}
+        {error && <span className="k-help" role="alert">{error}</span>}
+      </SettingField>
+    </section>
+  );
+}
