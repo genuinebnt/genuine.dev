@@ -866,10 +866,11 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 }
 
 // Expand: the block as a popup, the page minus 20px. Files and code on the left, the whole walkthrough on the right (board CodebaseExpand §2).
-:root.cp-expanded {
-  overflow: hidden;
-  &::after { content: ""; position: fixed; inset: 0; z-index: 89; background: oklch(0 0 0 / 0.5); backdrop-filter: blur(3px); animation: cp-fade var(--dur-slow); }
-}
+:root.cp-expanded { overflow: hidden; }
+:root:is(.cp-expanded, .cp-closing)::after { content: ""; position: fixed; inset: 0; z-index: 89; background: oklch(0 0 0 / 0.5); backdrop-filter: blur(3px); animation: cp-fade var(--dur-slow); }
+// Closing: the dim fades out while the popup shrinks back into its place, above it until it lands.
+:root.cp-closing::after { animation-direction: reverse; animation-fill-mode: forwards; pointer-events: none; }
+.cp.closing { position: relative; z-index: 90; }
 .cp-spacer { max-width: 1040px; margin: 28px 0; }
 .cp.expanded {
   position: fixed; inset: 20px; z-index: 90; max-width: none; margin: 0; border-radius: 14px; background: var(--bg);
@@ -912,7 +913,20 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 @media (max-width: 860px) {
   .cp.expanded {
     inset: 0; border-radius: 0; box-shadow: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
-    .cp-h { flex-wrap: wrap; row-gap: 6px; .lab { display: none; } }
+    // One row, as the board draws it: collapse as an icon first, then the title, and the tools on the right.
+    .cp-h {
+      flex-wrap: nowrap; gap: 6px; padding-inline: 8px; .lab { display: none; }
+      b { flex: 0 1 auto; min-width: 0; }
+      .cp-leave {
+        order: -1; justify-content: center; inline-size: 26px; block-size: 26px; padding: 0; border: 0; font-size: 0; color: var(--dim);
+        kbd { display: none; }
+        &::before {
+          content: ""; inline-size: 15px; block-size: 15px; background: currentColor;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 7H9V3M3 9h4v4M9 7l4-4M7 9l-4 4'/%3E%3C/svg%3E") center / contain no-repeat;
+        }
+        &:hover { background: var(--raise); color: var(--fg); }
+      }
+    }
     .cp-pseg {
       grid-row: 2; display: flex; gap: 4px; margin: 8px 12px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--inset);
       button { flex: 1; block-size: 36px; border-radius: 8px; font: 600 13px var(--sans); color: var(--mut); &[aria-selected="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 1px 0 var(--line2), 0 0 0 1px var(--line2); } }
