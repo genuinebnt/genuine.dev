@@ -1,4 +1,4 @@
-//! The insights tables and the analytics queries against a real Postgres (migrations 0097 and 0105).
+//! The insights tables and the analytics queries against a real Postgres (migrations 0097 and 0107).
 //!
 //! Uses `TEST_DATABASE_SERVER_URL` like `restore_drill.rs`. The detectors are pure and tested beside their code; what
 //! only a database can prove is that every query runs and that a finding survives the round trip through the store.
