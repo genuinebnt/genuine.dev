@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Nav group is Articles, Series, Wiki, Explore; Wiki and Articles pages untouched (owner "So its articles series wiki and explore", ADR 196)
+- Reverts the tab folding of ADR 195 (#433): Graph and Discover are Explore's own tabs again, Explore is the fourth pill in the same capsule (desktop) and dock (phone), last, labelled "Explore". The Wiki and Articles tab rows, header crumbs and Settings > Navigation row are as they were. The phone-only Graph/Discover tabs from #353 are gone (`phoneExploreTab`, `dockArea`).
+- Kept from #433: the nav pill drop settles by transform and navigates on `transitionend`, so there is no stutter.
+- Board 37 (M414) text updated to match.
+
 ## 2026-12-21 — A real Topics index, and the topic chip row first on a phone (board 44, M464–M469; L-18, L-8)
 - `/topics` is now a page of cards, one per topic: colour, description, posts, series and reading time, three top tags, "n of m read", the newest post and a read bar. Sort by Most posts, Newest or A–Z, kept in `?sort=`. It used to redirect to the biggest topic; old `/tags/…` links still land on their topic.
 - On a topic page the chip row of all topics now lists every topic with the current one selected, and on a phone it is the first thing under the header, one line that scrolls sideways (dot and count, as board 42 draws the chips).
