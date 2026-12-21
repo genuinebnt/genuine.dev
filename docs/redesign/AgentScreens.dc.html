@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Screens review and Quality</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="agentboards.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#07080b}</style>
+</helmet>
+<div class="fx t-dark ab-sheet" style="width:1504px;box-sizing:border-box">
+<h1>A10 · Screen review, and how you know the assistant is worth keeping (§55 · §14 · §35 · §47)</h1>
+<p class="ab-note">Two admin pages. <b>Screens</b> (Library) is where the screenshot reviewer's findings live: every route at 1440, 768 and 390 px, dark and light, in the states the boards draw. <b>Quality</b> (Settings → AI) is where evals, spend and the kill criteria sit, so a feature that does not earn its cost is visible and one click from off. Both are read-first: a fix is always a proposal or a prepared pull request, never a live change.</p>
+
+<section class="ab-sec">
+  <div class="ab-h">Library → Screens <span>deterministic detectors first, a vision look second; every finding keeps its evidence</span></div>
+  <div class="ab-win">
+    <div class="ab-wbar"><b>Screens</b><span>last run last night 02:10 · 38 screens · 3 sizes · 2 themes · 4 states</span><span class="r"><span class="ab-btn ghost sm">Run now · 14 min</span><span class="ab-btn ghost sm">Choose screens</span></span></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) 420px">
+      <div style="padding:16px;display:grid;gap:12px;align-content:start">
+        <div class="ab-row"><span class="ab-seg"><span class="on">All 14</span><span>Serious 3</span><span>Fixed 9</span></span><span class="ab-seg"><span class="on">390</span><span>768</span><span>1440</span></span><span class="ab-seg"><span>Dark</span><span class="on">Light</span></span></div>
+        <table class="ab-tbl"><tr><th>Screen</th><th>Empty</th><th>Loaded</th><th>Error</th><th>Parity</th></tr>
+          <tr><td>Library · board</td><td><span class="ab-chip g">0</span></td><td><span class="ab-chip b">2</span></td><td><span class="ab-chip g">0</span></td><td class="ab-m">18 deviations</td></tr>
+          <tr><td>Settings · Layout</td><td><span class="ab-chip g">0</span></td><td><span class="ab-chip w">1</span></td><td><span class="ab-chip g">0</span></td><td class="ab-m">4</td></tr>
+          <tr><td>Editor</td><td><span class="ab-chip g">0</span></td><td><span class="ab-chip b">1</span></td><td><span class="ab-chip w">3</span></td><td class="ab-m">22</td></tr>
+          <tr><td>Home</td><td><span class="ab-chip g">0</span></td><td><span class="ab-chip g">0</span></td><td><span class="ab-chip g">0</span></td><td class="ab-m">1</td></tr>
+        </table>
+        <div class="ab-k">New since the last run</div>
+        <div class="ab-list"><div><span class="ab-chip b">serious</span><span>Library board · loaded · 390 light: text clipped in the Topic pill</span><span class="ab-btn sm r">Open</span></div><div><span class="ab-chip w">minor</span><span>Settings · Layout · 390: tap target 38 px</span><span class="ab-btn sm r">Open</span></div></div>
+      </div>
+      <div class="ab-side" style="border-left:1px solid var(--line2);background:var(--panel);padding:14px;display:grid;gap:10px;align-content:start">
+        <div class="ab-row"><span class="ab-chip b">serious</span><b>Text clipped in the Topic pill</b></div>
+        <div style="position:relative;border-radius:10px;background:var(--inset);border:1px solid var(--line2);height:140px;overflow:hidden"><div style="position:absolute;left:18px;top:34px;width:150px;height:24px;border-radius:12px;background:var(--acc-bg)"></div><div style="position:absolute;left:12px;top:26px;width:170px;height:40px;border:2px solid var(--bad);border-radius:8px"></div><span class="ab-m" style="position:absolute;left:12px;bottom:10px">crop · Library board · 390 · light · loaded</span></div>
+        <div class="ab-card"><span class="ab-k">Evidence</span><p>Element <span class="ab-m">.k-topic-pill</span> is 112 px wide, its text 131 px. Found by the overflow detector, confirmed by the vision look.</p></div>
+        <div class="ab-card"><span class="ab-k">Likely cause</span><p>A fixed <span class="ab-m">width</span> on the pill; the board uses <span class="ab-m">max-content</span>.</p></div>
+        <div class="ab-btns"><span class="ab-btn sm pri">Prepare a fix</span><span class="ab-btn sm ghost">Not a bug</span><span class="ab-btn sm ghost">Add to evals</span></div>
+        <span class="ab-m">"Prepare a fix" writes a change brief (board A8, rung 7) and a prefilled pull request dialog. Content problems (a missing alt text) become editor proposals instead.</span>
+      </div>
+    </div>
+  </div>
+  <div class="ab-g ab-g3">
+    <div class="ab-card"><span class="ab-k">Nightly, in the inbox</span><p>"Screens: 2 new serious findings, 1 fixed." One line, opens this page filtered to new.</p></div>
+    <div class="ab-card"><span class="ab-k">Three-round limit</span><p>A fix the assistant prepared is re-checked; after three rounds without a pass it stops and says so.</p></div>
+    <div class="ab-card"><span class="ab-k">Golden set</span><p>Known bugs kept as eval cases: the reviewer must still find them after a model or prompt change.</p></div>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">Settings → AI → Quality <span>evals, A/B of two versions, spend by feature, kill criteria</span></div>
+  <div class="ab-g ab-g2">
+    <div class="ab-tile"><div class="ab-tag"><b>Eval run</b> · two spec versions on the same 24 cases</div><div class="ab-st">
+      <div class="ab-row"><span class="ab-seg"><span>Offline replay</span><span class="on">Live, with its own cap</span></span><span class="ab-chip w r">cap 50 ¢ · used 31 ¢</span></div>
+      <table class="ab-tbl"><tr><th></th><th>writer v7</th><th>writer v8 (draft)</th></tr>
+        <tr><td>Passed</td><td>21 of 24</td><td><span class="ab-chip g">23 of 24</span></td></tr>
+        <tr><td>Accepted by you, last 30 days</td><td>62%</td><td class="ab-m">not shown yet</td></tr>
+        <tr><td>Cost per run</td><td>3.1 ¢</td><td><span class="ab-chip w">4.0 ¢</span></td></tr>
+        <tr><td>Slowest run</td><td>9 s</td><td>11 s</td></tr>
+      </table>
+      <div class="ab-card w"><span class="ab-k w">1 case still fails on v8</span><p>"Does not invent a benchmark number" · the draft cites 46 ms from nowhere.</p><span class="ab-btn sm" style="justify-self:start">Open the case</span></div>
+      <div class="ab-btns"><span class="ab-btn sm pri">Run shadow week</span><span class="ab-btn sm ghost">Keep v7</span></div>
+    </div><small>A new version can run silently beside the live one on real requests; your accept and reject choices decide. A spec cannot raise its own ceiling.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>Spend by feature</b> · last 30 days</div><div class="ab-st">
+      <div class="ab-list">
+        <div><span style="width:150px">Edit with AI</span><div class="ab-bar a" style="flex:1"><i style="width:70%"></i></div><span class="ab-m">$1.84</span></div>
+        <div><span style="width:150px">Editorial review</span><div class="ab-bar a" style="flex:1"><i style="width:44%"></i></div><span class="ab-m">$1.16</span></div>
+        <div><span style="width:150px">Assistant chat</span><div class="ab-bar a" style="flex:1"><i style="width:38%"></i></div><span class="ab-m">$0.99</span></div>
+        <div><span style="width:150px">Insights</span><div class="ab-bar a" style="flex:1"><i style="width:8%"></i></div><span class="ab-m">$0.21</span></div>
+      </div>
+      <span class="ab-m">Each row opens the runs behind it. Totals match the Capacity page.</span>
+    </div><small>Every model and tool call carries a feature field, so this view needs no new tracking.</small></div>
+  </div>
+  <div class="ab-tile"><div class="ab-tag"><b>Kill criteria</b> · does each feature earn its keep</div><div class="ab-st" style="padding:0">
+    <table class="ab-tbl"><tr><th>Feature</th><th>Proposals</th><th>Accepted</th><th>Cost per accepted</th><th>Verdict</th><th></th></tr>
+      <tr><td>Edit with AI</td><td>118</td><td>71%</td><td>2 ¢</td><td><span class="ab-chip g">keep</span></td><td></td></tr>
+      <tr><td>Alt text</td><td>64</td><td>83%</td><td>1 ¢</td><td><span class="ab-chip g">keep</span></td><td></td></tr>
+      <tr><td>Series continuity</td><td>9</td><td>11%</td><td>34 ¢</td><td><span class="ab-chip w">watch</span></td><td><span class="ab-btn sm ghost">Switch off</span></td></tr>
+      <tr><td>Tone rewrite</td><td>31</td><td>6%</td><td>51 ¢</td><td><span class="ab-chip b">below its own bar</span></td><td><span class="ab-btn sm">Switch off</span></td></tr>
+    </table>
+  </div><small><b>The bar is set when a feature ships</b> (an accepted rate and a cost per accepted proposal) and recorded here. A feature below its bar for 30 days is offered for switching off; the assistant never switches itself off or on.</small></div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1504,"height":1991}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

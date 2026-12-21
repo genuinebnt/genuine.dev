@@ -47,6 +47,14 @@ export function linkRange(session: EditorSession, range: { from: number; to: num
   return true;
 }
 
+/** Swaps the words of a check for the ones it proposes, as one edit, only while the document still says what the check saw. */
+export function replaceRange(session: EditorSession, range: { from: number; to: number; text: string; with: string }): boolean {
+  const { editor } = session;
+  if (!editor || range.to > editor.state.doc.content.size || editor.state.doc.textBetween(range.from, range.to) !== range.text) return false;
+  editor.view.dispatch(editor.state.tr.insertText(range.with, range.from, range.to));
+  return true;
+}
+
 /**
  * Asks which of your published posts a phrase of this draft could link to. The model sees titles and tags only and
  * answers with phrases copied from the draft; `placePhraseLinks` keeps the ones that really are there.
@@ -145,6 +153,9 @@ export function runCheckAction(
       return;
     case "linkMention":
       linkRange(session, action);
+      return;
+    case "replaceText":
+      replaceRange(session, action);
       return;
     case "goToBlock":
       session.editor?.chain().focus().setTextSelection(Math.min(action.pos + 1, session.editor.state.doc.content.size)).scrollIntoView().run();

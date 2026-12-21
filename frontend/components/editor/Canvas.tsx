@@ -10,6 +10,7 @@ import { adminMetadata, postTags } from "../../lib/metadata";
 import { topicColor } from "../../lib/topic";
 import { aiSuggestion } from "./extensions/aiSuggestion";
 import { ComposeCard } from "./ComposeCard";
+import { PickUpCard } from "./PickUpCard";
 import { PromiseBar, StartEntry, StartSectionCard, StartStrip } from "./startPost/StartPost";
 import { VisualCard } from "./VisualCard";
 import { RewriteCards } from "./RewriteCards";
@@ -294,6 +295,7 @@ export function Canvas({ session }: { session: EditorSession }) {
             }
           }}
         />
+        <PickUpCard session={session} />
         <StartStrip session={session} />
         <PromiseBar session={session} />
         <StartEntry session={session} />

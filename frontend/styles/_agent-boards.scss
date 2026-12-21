@@ -1,0 +1,30 @@
+/* Agent boards A4 and after in the app: the rules of docs/redesign/agentboards.css the screens use, verbatim, so a board and its screen share one set of names. Add a rule here when a screen starts using it. */
+.ab-k{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.ab-k.v{color:var(--vio)}.ab-k.a{color:var(--acc)}.ab-k.g{color:var(--grn)}.ab-k.w{color:var(--warn)}.ab-k.b{color:var(--bad)}.ab-k.f{color:var(--fnc)}
+.ab-m{font:500 11.5px var(--mono);color:var(--dim)}
+.ab-chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:12px;border:1px solid var(--line2);background:var(--raise);font:500 11.5px var(--mono);color:var(--mut);white-space:nowrap}
+.ab-chip.v{color:var(--vio);background:var(--vio-bg);border-color:transparent}.ab-chip.a{color:var(--acc);background:var(--acc-bg);border-color:transparent}
+.ab-chip.g{color:var(--grn);background:var(--grn-bg);border-color:transparent}.ab-chip.w{color:var(--warn);background:var(--warn-bg);border-color:transparent}
+.ab-chip.b{color:var(--bad);background:var(--bad-bg);border-color:transparent}.ab-chip.f{color:var(--fnc);background:var(--fnc-bg);border-color:transparent}
+.ab-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ab-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font:600 12px var(--mono);color:var(--fg);white-space:nowrap}
+.ab-btn.pri{background:var(--fg);color:var(--bg);border-color:var(--fg)}.ab-btn.acc{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+.ab-btn.ghost{background:none;border-color:var(--line2);color:var(--mut)}.ab-btn.sm{height:28px;padding:0 10px;font-size:11.5px}.ab-btn.bad{color:var(--bad);border-color:var(--bad-bg)}
+.ab-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ab-card{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--raise);min-width:0}
+.ab-card.v{border-color:color-mix(in oklab,var(--vio) 40%,var(--line2));background:color-mix(in oklab,var(--vio) 6%,var(--panel))}
+.ab-card.a{border-color:color-mix(in oklab,var(--acc) 40%,var(--line2))}.ab-card.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-bg)}
+.ab-card.w{border-color:color-mix(in oklab,var(--warn) 45%,var(--line2));background:color-mix(in oklab,var(--warn) 6%,var(--panel))}
+.ab-card.dim{opacity:.55}
+.ab-card b{font-weight:650}.ab-card p{font-size:13px;line-height:1.55;color:var(--mut)}
+.ab-row{display:flex;align-items:center;gap:10px;min-width:0}.ab-row .r{margin-left:auto}
+.ab-row>span:not(.ab-chip):not(.ab-k):not(.ab-m){min-width:0}
+.ab-btn.bad{color:var(--bad);border-color:var(--bad-bg)}
+.ab-k.f{color:var(--fnc)}
+.ab-chip.b{color:var(--bad);background:var(--bad-bg);border-color:transparent}.ab-chip.f{color:var(--fnc);background:var(--fnc-bg);border-color:transparent}
+
+/* what the app adds: a button is a real button, and every card sits in the editor column */
+button.ab-btn { cursor: pointer; font-family: var(--mono); }
+button.ab-btn:disabled { opacity: .5; cursor: default; }
+.ab-pickup { margin: 0 0 12px; }
+@media (prefers-reduced-motion: reduce) { .ab-card * { animation: none !important; transition: none !important; } }

@@ -72,6 +72,9 @@ pub struct EditDoc {
     featured: bool,
     /// The saved state the editor holds; sent back as `If-Match` so a save on top of someone else's is refused.
     version: String,
+    /// When the document was last saved, for "pick up where I left off".
+    #[serde(with = "time::serde::rfc3339")]
+    updated_at: OffsetDateTime,
 }
 
 #[derive(Deserialize)]
@@ -151,6 +154,7 @@ pub async fn get(
         Json(EditDoc {
             featured: featured.slugs.contains(&d.slug),
             version: DocumentVersion::of(d.updated_at).to_string(),
+            updated_at: d.updated_at,
             slug: d.slug,
             kind: d.kind.as_str().to_owned(),
             title: d.title,

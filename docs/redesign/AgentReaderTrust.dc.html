@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reader trust and depth</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="agentboards.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#07080b}</style>
+</helmet>
+<div class="fx t-dark ab-sheet" style="width:1504px;box-sizing:border-box">
+<h1>A6 · What a reader sees: depth, freshness, maturity (AGENT-PLAN §44.1)</h1>
+<p class="ab-note">Four reader-facing ideas that need a board before any are built. The rule that holds them together: <b>no AI runs per visit and nothing is spent when someone reads.</b> Everything shown to a reader is written or checked ahead of time, approved by you, and stored with the post. Dark and light are drawn side by side; the owner's controls are on the right.</p>
+
+<section class="ab-sec">
+  <div class="ab-h">Layered depth <span>one line, short, full, and an optional deep dive; the reader chooses</span></div>
+  <div class="ab-g ab-g21">
+    <div class="ab-g ab-g2" style="align-items:start">
+      <div class="fx t-dark ab-tile" style="background:var(--bg)"><div class="ab-tag">Reader · dark</div><div class="ab-st">
+        <div class="ab-k a">Rust · 11 min</div><h3 style="font:800 22px/1.2 var(--sans);letter-spacing:-.02em">Why the retire list grew without bound</h3>
+        <div class="ab-seg" style="justify-self:start"><span>One line</span><span>Short</span><span class="on">Full</span><span>Deep dive</span></div>
+        <div class="ab-card" style="background:var(--inset)"><p>One thread parked while pinned holds the oldest epoch, so nothing after it is ever freed.</p></div>
+        <span class="ab-m">Shown above the full text, remembered for this reader</span>
+      </div></div>
+      <div class="fx t-light ab-tile" style="background:var(--bg)"><div class="ab-tag">Reader · light</div><div class="ab-st">
+        <div class="ab-k a">Rust · 11 min</div><h3 style="font:800 22px/1.2 var(--sans);letter-spacing:-.02em">Why the retire list grew without bound</h3>
+        <div class="ab-seg" style="justify-self:start"><span class="on">One line</span><span>Short</span><span>Full</span><span>Deep dive</span></div>
+        <div class="ab-card" style="background:var(--inset)"><p>One thread parked while pinned holds the oldest epoch, so nothing after it is ever freed.</p><span class="ab-btn sm" style="justify-self:start">Read the short version →</span></div>
+        <span class="ab-m">Phone: the control is one row under the title that scrolls with it</span>
+      </div></div>
+    </div>
+    <div class="ab-tile"><div class="ab-tag"><b>Owner</b> · Layers panel in the editor</div><div class="ab-st">
+      <div class="ab-list">
+        <div><span class="ab-chip g">approved</span><span>One line</span><span class="ab-m r">24 words</span></div>
+        <div><span class="ab-chip g">approved</span><span>Short</span><span class="ab-m r">96 words</span></div>
+        <div><span class="ab-chip v">proposed</span><span>Deep dive</span><span class="ab-btn sm r">Review</span></div>
+        <div><span class="ab-chip">stale</span><span>Short · text changed since</span><span class="ab-btn sm r">Redraft</span></div>
+      </div>
+      <span class="ab-m">Written once, stored with the post. Publishing needs every layer you show approved.</span>
+    </div><small>A layer goes <b>stale</b> when the full text changes. A stale layer is hidden from readers until you approve a new one.</small></div>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">Verified fresh <span>the nightly runner re-runs code, re-checks links and re-reads each cited figure</span></div>
+  <div class="ab-g ab-g3">
+    <div class="fx t-dark ab-tile" style="background:var(--bg)"><div class="ab-tag">Reader · header badge</div><div class="ab-st">
+      <div class="ab-row"><span class="ab-chip g">✓ Code runs on Rust 1.84 · checked 3 days ago</span></div>
+      <div class="ab-pop" style="max-width:340px"><div style="display:grid;gap:6px;padding:12px"><span class="ab-k g">Checked 3 days ago</span><span>4 code blocks ran and passed</span><span>31 links answered</span><span>2 cited figures match their source</span><span class="ab-m">Nothing is shown here that was not checked</span></div></div>
+    </div><small>The popover lists what was checked. A reader never sees a failing result.</small></div>
+    <div class="fx t-light ab-tile" style="background:var(--bg)"><div class="ab-tag">Reader · when it ages</div><div class="ab-st">
+      <div class="ab-row"><span class="ab-chip">Checked 41 days ago on Rust 1.84</span></div>
+      <p style="font-size:13px;color:var(--mut)">After 30 days the badge turns grey and drops the tick. It is removed entirely if a check fails, until you fix it.</p>
+      <div class="ab-row"><span class="ab-chip">No badge on a post with nothing to run</span></div>
+    </div><small>A badge is a claim, so it expires on its own.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>Owner</b> · the insight</div><div class="ab-st">
+      <div class="ab-card w"><span class="ab-k w">Something rotted</span><b>1 block now fails on Rust 1.85</b><p>"Choosing a reclaimer", block 3: <span class="ab-m">E0599 no method named retire</span>. Readers no longer see the badge on this post.</p><div class="ab-btns"><span class="ab-btn sm">Open the block</span><span class="ab-btn sm ghost">Propose a fix</span></div></div>
+      <div class="ab-card"><span class="ab-k">Also found</span><p>1 link now redirects to a different page.</p></div>
+    </div><small>Arrives like any insight (§38): short, evidence-backed, one click from a next step.</small></div>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">Maturity, reading paths and a self-test <span>seedling, budding, evergreen · "start here" · Check yourself</span></div>
+  <div class="ab-g ab-g3">
+    <div class="ab-tile"><div class="ab-tag"><b>Maturity</b> · on posts and the graph</div><div class="ab-st">
+      <div class="ab-row"><span class="ab-chip">○ Seedling</span><span class="ab-chip a">◐ Budding</span><span class="ab-chip g">● Evergreen</span></div>
+      <div class="ab-card"><span class="ab-k">Graph legend</span><div class="ab-row" style="gap:16px;font-size:12.5px"><span><span style="color:var(--dim)">○</span> seedling</span><span><span style="color:var(--acc)">◐</span> budding</span><span><span style="color:var(--grn)">●</span> evergreen</span></div></div>
+      <div class="ab-card v"><span class="ab-k v">Promotion suggested</span><p>"Hazard pointers, drawn" is budding. Edited 4 times, linked from 6 posts, 5 months old.</p><div class="ab-btns"><span class="ab-btn sm">Make evergreen</span><span class="ab-btn sm ghost">Not yet</span></div></div>
+    </div><small>You decide. A suggestion is only ever made from edits, links and age, and a dismissal is remembered for 90 days.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>Reading path</b> · on a topic page</div><div class="ab-st">
+      <div class="ab-k a">Start here for lock-free structures</div>
+      <div class="ab-list">
+        <div><span class="ab-m">1</span><span>Atomics, drawn</span><span class="ab-chip g r">evergreen</span></div>
+        <div><span class="ab-m">2</span><span>Hazard pointers, drawn</span><span class="ab-chip a r">budding</span></div>
+        <div><span class="ab-m">3</span><span>Choosing a reclaimer</span><span class="ab-chip r">seedling</span></div>
+      </div>
+      <span class="ab-m">Derived from links, series and topics. Same list on the graph.</span>
+    </div><small>Prerequisites first, then next steps. Nothing written by a model at read time.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>Check yourself</b> · end of a post</div><div class="ab-st">
+      <div class="ab-k">Three questions, answers hidden</div>
+      <div class="ab-card"><b style="font-size:13.5px">Why does a parked thread stall reclamation?</b><span class="ab-btn sm ghost" style="justify-self:start">Show the answer</span></div>
+      <div class="ab-card on"><b style="font-size:13.5px">What does the grace period wait for?</b><p style="color:var(--fg)">Every thread that was pinned at retirement time to unpin or advance.</p></div>
+      <span class="ab-m">Drafted and approved by you · later exportable as flashcards to anneal</span>
+    </div><small>Owner side: three cards, each Accept, Edit, or Reject in the publish dialog.</small></div>
+  </div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1504,"height":1717}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
