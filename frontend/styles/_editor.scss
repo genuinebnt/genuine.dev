@@ -326,6 +326,34 @@
 .ed-ws .ed-meta .k-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
 .ed-ws .ed-meta input.ed-tag { height: 24px; width: 110px; padding: 0 9px; border: 1px dashed var(--line); border-radius: 9px; background: none; font: 500 11px var(--mono); color: var(--fg); outline: 0; }
 .ed-ws .ed-cover { position: relative; margin-bottom: 18px; img { display: block; width: 100%; max-height: 280px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line2); } button { position: absolute; top: 8px; right: 8px; } }
+/* M357: the cover with its focal point, and each crop drawn from it (board 33). */
+.ed-ws .ed-focus { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.ed-ws .ed-focus-main {
+  position: relative; display: block; padding: 0; border: 0; border-radius: 8px; background: none; overflow: hidden; line-height: 0; cursor: crosshair;
+  img { display: block; inline-size: 100%; block-size: auto; }
+  &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
+}
+.ed-ws .ed-focus-dot {
+  position: absolute; inline-size: 18px; block-size: 18px; margin: -9px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 2px var(--acc);
+  pointer-events: none; transition: inset-inline-start var(--dur-fast) ease-out, inset-block-start var(--dur-fast) ease-out;
+}
+.ed-ws .ed-focus-hint {
+  position: absolute; inset-inline-start: 6px; inset-block-end: 4px; font: 500 10.5px var(--mono); line-height: normal; color: #fff; letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px color-mix(in oklab, black 60%, transparent); pointer-events: none;
+}
+.ed-ws .ed-focus-crops { display: grid; gap: 5px; align-content: start; }
+.ed-ws .ed-focus-row { display: flex; gap: 5px; }
+.ed-ws .ed-focus-crop {
+  position: relative; overflow: hidden; border-radius: 5px; line-height: 0;
+  img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+  span { position: absolute; inset-inline-end: 4px; inset-block-end: 2px; font: 500 10.5px var(--mono); line-height: normal; color: #fff; letter-spacing: 0.02em; text-shadow: 0 1px 2px color-mix(in oklab, black 60%, transparent); }
+  &[data-crop="card"] { block-size: 30px; }
+  &[data-crop="tile"] { inline-size: 34px; block-size: 34px; }
+  &[data-crop="tall"] { inline-size: 24px; block-size: 40px; }
+  &[data-crop="share"] { flex: 1; block-size: 24px; }
+}
+.ed-ws .ed-focus-cap { font: 500 10.5px var(--mono); line-height: normal; color: var(--dim); letter-spacing: 0.02em; }
+@media (prefers-reduced-motion: reduce) { .ed-ws .ed-focus-dot { transition: none; } }
 .ed-ws .ed-title {
   display: block; width: 100%; font: 800 42px/1.08 var(--sans); letter-spacing: -0.035em; color: var(--fg); outline: 0; text-wrap: balance;
   border: 0; background: none; resize: none; padding: 0; overflow: hidden;
