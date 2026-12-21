@@ -160,7 +160,7 @@
   .lb-series .lb-sr { grid-template-columns: 32px minmax(0, 1fr) 40px; padding: 8px 14px; }
   .lb-series .lb-sr > :nth-child(2) { display: none; }
 }
-@media (max-width: 1100px) { .lb-cols { grid-template-columns: minmax(0, 1fr); } .lb-col { min-height: 0; } }
+@container room (max-width: 1100px) { .lb-cols { grid-template-columns: minmax(0, 1fr); } .lb-col { min-height: 0; } }
 // Columns follow the table's own width, not the viewport: the board is drawn with an
 // 840 px centre column, and between the rail and the aside it is often narrower.
 .lb-tbl { container: lb-tbl / inline-size; }
@@ -354,7 +354,7 @@
 .c-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .c-when { min-width: 180px; .k-inp { height: 32px; font-size: 12px; } .dtf-open { height: 32px; width: 32px; } }
 .c-drafts { display: grid; gap: 8px; .ly-it { cursor: grab; } }
-@media (max-width: 1180px) {
+@container room (max-width: 1180px) {
   .c-year { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .c-sum { grid-template-columns: 1fr 1fr; }
   .c-layout { grid-template-columns: minmax(0, 1fr); }
