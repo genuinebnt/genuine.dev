@@ -84,7 +84,7 @@ Run state is an enum (`Queued`, `Running`, `AwaitingClientTool`, `AwaitingOwner`
 driver in `backend/src/infra/agent/driver.rs`; HTTP in `backend/src/api/agent/`. Port traits: `ModelPort`, `ToolPort`,
 `RunStore`, `Clock`.
 
-- [ ] P0 Read ADK-Rust, Swiftide and AutoAgents as design references (checkpoints, pause and resume, guardrails, evals, WASM tool sandbox); record in ADR-110 what we take and what we reject. The harness is built in-house (AGENT-COMPANION.md §3.1) — partial, not ticked (2026-12-21: the findings and verdicts are written down in `AGENT-REFERENCES.md` and AGENT-COMPANION.md §3, which ADR-110 links to; ADR-110 still reads "proposed" in the decision log, and AutoAgents was read at summary level only (the last line of §59 is still open))
+- [x] P0 Read ADK-Rust, Swiftide and AutoAgents as design references (checkpoints, pause and resume, guardrails, evals, WASM tool sandbox); record in ADR-110 what we take and what we reject. The harness is built in-house (AGENT-COMPANION.md §3.1) (2026-12-21: what was read and what was taken or rejected is in AGENT-REFERENCES.md (§59) and AGENT-COMPANION.md §3.1; ADR-110 is marked accepted in the decision log) — partial, not ticked (2026-12-21: the findings and verdicts are written down in `AGENT-REFERENCES.md` and AGENT-COMPANION.md §3, which ADR-110 links to; ADR-110 still reads "proposed" in the decision log, and AutoAgents was read at summary level only (the last line of §59 is still open))
 - [x] P0 Spike (read-only, 2026-12-17): `rig-agent` 0.46 **can** pause (step-driven, serializable `AgentRun`, `resume`) and takes cache markers (`CachePoint`); the planned fallback is not needed. Details and what is still unverified: [AGENT-SPIKE.md](AGENT-SPIKE.md)
 - [x] P1 `crates/agent` with reducer, states, effects; workspace member; no infra dependencies (2026-12-18: `agent-core`, 68 tests, batch 1 on `claude/project-thread-8641av`)
 - [x] P1 Driver, NDJSON stream (same pattern as `companion.rs`), `POST …/tool_result`, `POST …/cancel` (2026-12-18: `api/agent.rs` start, cancel, decision, tool_result; `agent-runtime::hub` tests: stream order, Stop by id, client leaving cancels, one live id; NOT yet run against a live provider)
@@ -144,13 +144,13 @@ Retention: finished runs keep summaries; steps and artifacts older than a set ag
 pruning), except runs the owner pins. Stored text is secret-scrubbed first (§24). Migrations are additive; CI's migration
 safety check applies as usual. Repository tests use `testcontainers` like `repo_integration.rs`.
 
-- [ ] P1 Migrations: `agent_runs`, `agent_steps`, `agent_artifacts`, `agent_proposals` — partial, not ticked (2026-12-21: `agent_runs` and `agent_run_steps` (migration 0080, run index 0084) exist, with `agent_threads`, `agent_thread_turns`, `action_journal`, `agent_staged_edits` and `agent_workflows`; there is no `agent_artifacts` table (no output handles yet) and no `agent_proposals` table (a proposal is an Allow decision in the run log; an edit to a live post waits in `agent_staged_edits`))
+- [ ] P1 Migrations: `agent_runs`, `agent_steps`, `agent_artifacts`, `agent_proposals` — partial, not ticked (2026-12-21: `agent_runs` and `agent_run_steps` (migration 0080, run index 0084) exist, with `agent_threads`, `agent_thread_turns`, `action_journal`, `agent_staged_edits` and `agent_workflows`; `agent_artifacts` exists since 2026-12-21 (migration `20261221115139_agent_artifacts`, ADR 2026-12-21-artifacts-for-oversize-results); there is no `agent_proposals` table (a proposal is an Allow decision in the run log; an edit to a live post waits in `agent_staged_edits`))
 - [x] P1 `RunStore` Postgres adapter + integration tests (append, fold, resume, unique seq) (2026-12-18: `agent-store-postgres`, 3 tests on real Postgres 16: conformance suite, racing writers get one success and one DuplicateSeq, a run started on one runtime resumes on a new one; the host migration copy is still to do)
 - [x] P1 Retention job in the scheduler (2026-12-21: `infra/agent/retention.rs`: `trim_step_logs` deletes the steps of finished runs after 30 days (never ones a restart could still use) and `trim_summaries` the run row after a year; both run daily from `spawn_trimming` in `server.rs`; real-Postgres tests in `tests/agent_run_index.rs`; pinning a run is not built)
 - [x] P2 `agent_memories` (2026-12-21: migration 0083 `agent_memories`, with the embedding columns added by 0106; tests in `tests/agent_memory.rs`)
 - [ ] P4 `agent_cache`, `agent_eval_*`
 - [x] P1 `agent_ledger` (2026-12-21: migration 0081 and `PgLedger` (`agent-store-postgres`), checked by the shared ledger conformance suite and a two-process race test)
-- [ ] P1 `docs/ARCHITECTURE.md` ER diagram updated in the same change as each migration (2026-12-18: `agent_runs`, `agent_run_steps` done; keep doing it per migration) — partial, not ticked (2026-12-21: ER lines exist for runs, steps, threads, domain events, the journal, workflows and staged edits; `agent_ledger` and `agent_memories` (migrations 0081, 0083) were missing and are added now; the `action_journal` line is written twice and one copy should go)
+- [ ] P1 `docs/ARCHITECTURE.md` ER diagram updated in the same change as each migration (2026-12-18: `agent_runs`, `agent_run_steps` done; keep doing it per migration) — partial, not ticked (2026-12-21: ER lines exist for runs, steps, threads, domain events, the journal, workflows and staged edits; `agent_ledger` and `agent_memories` (migrations 0081, 0083) were missing and are added now; the duplicated `action_journal` line is gone and `agent_artifacts` is added, 2026-12-21; `agent_proposals` is still missing)
 
 ## 8. Performance
 
@@ -330,8 +330,8 @@ range or query)` fetches pieces. Token counts come from provider usage when pres
 
 **Lives in.** Budgeting logic in `crates/agent` (pure); persistence in `infra/agent/context.rs`.
 
-- [ ] P1 Output cap per tool; oversize results become artifacts with a preview — partial, not ticked (2026-12-21: the byte cap exists and the result is refused, not truncated (`a_result_over_the_tools_size_cap_is_refused_not_truncated`); nothing becomes an artifact with a preview, because there is no artifacts table yet)
-- [ ] P1 `read_artifact` tool (range and search)
+- [x] P1 Output cap per tool; oversize results become artifacts with a preview (2026-12-21: `agent_runtime::offload::offloading` stores a result over its tool's cap (under 1 MiB) in `agent_artifacts` and answers with the handle, sizes and the first and last 600 characters; where the stub cannot fit the cap the result is still refused, `a_result_over_the_tools_size_cap_is_refused_not_truncated`; tests in `agent-runtime/tests/offload.rs`)
+- [x] P1 `read_artifact` tool (range and search) (2026-12-21: `artifacts.read`: `offset` and `length` in characters (at most 6 000 a read) or a `query` that lists up to 40 matching lines; for both audiences)
 - [ ] P2 Context assembler with the ordering above and pinned items
 - [ ] P2 Compaction step recorded as a step; replay uses the recorded summary
 - [ ] P2 Test: pinned items survive compaction; assembled prompt never exceeds the budget
@@ -350,7 +350,7 @@ range or query)` fetches pieces. Token counts come from provider usage when pres
   token. The Docker socket stays with the runner only.
 - **Rule.** Anything the model produced is data until a validator (§25) accepts it.
 
-- [ ] P1 Handle types and per-run scoping; artifacts table use
+- [ ] P1 Handle types and per-run scoping; artifacts table use — partial, not ticked (2026-12-21: artifact handles are scoped to their run in the store and tested; typed `ProposalId` and `DraftSnapshotId` handles and the draft snapshot at run start are not built)
 - [ ] P1 Draft snapshot at run start
 - [ ] P3 Asset tools return handles; propose tools take handles
 - [ ] P6 Sandboxed iframe widget host; runner job type for headless checks; ADR for each
