@@ -348,7 +348,7 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
   .set-page .ly-lp.rail { height: auto; max-height: none; overflow: visible; }
   .set-page .rail-list { overflow: visible; mask-image: none; -webkit-mask-image: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 8px; }
   .set-page .rail-g { display: contents; }
-  .set-page .rail-gh, .set-page .rail-bar, .set-page .rail-why, .set-page .rail-tags { display: none; }
+  .set-page .rail-gh, .set-page .rail-why, .set-page .rail-tags, .set-page .rail-vals { display: none; }
   .set-page .rail-row { display: flex; align-items: center; min-height: 44px; width: auto; margin: 0; padding: 0 14px; border-radius: 9px; animation: none; &:hover { transform: none; } }
   .set-page .rail-g + .rail-g { margin-top: 0; }
 }

@@ -3,7 +3,7 @@
 import { fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useState, type CSSProperties } from "react";
 import { API, type PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
 import {
@@ -105,17 +105,14 @@ function LatestPost({ post }: { post: PostItem }) {
   return (
     <Link
       href={postPath(post.slug)}
-      className="disc-rail-row"
-      style={{ width: 380, maxWidth: "100%", margin: 0 }}
+      className="rail-row"
+      style={{ "--c": topicColor(deriveTopic(post.metadata) || undefined), width: 380, maxWidth: "100%", margin: 0 } as CSSProperties}
     >
-      <span className="disc-rail-top">
-        <span className="disc-rail-title">{post.title}</span>
-        <span className="disc-rail-meta">{post.reading_min} min</span>
+      <span className="rail-top">
+        <span className="rail-t">{post.title}</span>
+        <span className="rail-m">{post.reading_min} min</span>
       </span>
-      <span className="disc-rail-bar">
-        <span className="disc-rail-fill" style={{ background: topicColor(deriveTopic(post.metadata) || undefined) }} />
-      </span>
-      {post.summary && <span className="disc-rail-why">{post.summary}</span>}
+      {post.summary && <span className="rail-why">{post.summary}</span>}
     </Link>
   );
 }
