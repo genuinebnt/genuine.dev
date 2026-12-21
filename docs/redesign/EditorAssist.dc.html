@@ -61,6 +61,9 @@
 .ea-sug small{font:500 11px var(--mono);color:var(--dim)}.ea-sug p{margin:0;font-size:12.5px;line-height:1.5;color:var(--mut)}.ea-sug .acts{display:flex;gap:6px;flex-wrap:wrap}
 .ea-sug.dim{opacity:.75}
 .ea-read{padding:14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);display:grid;gap:12px}.ea-read p{margin:0;font-size:14px;line-height:1.7;color:var(--mut)}
+.ea-tie{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:12px;color:var(--mut)}.ea-tie i{font:500 11px var(--mono);font-style:normal;color:var(--acc)}.ea-tie.gone i{color:var(--warn)}.ea-tie q{color:var(--dim);quotes:"“" "”"}
+.ea-phone{width:360px;max-width:100%;padding:12px;border:1px solid var(--line2);border-radius:18px;background:var(--bg);display:grid;gap:10px}
+.ea-bud{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--mut)}.ea-bud .k-inp{width:72px}
 .ea-cite{font:600 10px var(--mono);color:var(--acc);margin-left:1px}
 .ea-refs .hd{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
 .ea-refs .r{display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 8px;padding:6px 8px;border-radius:8px;font-size:12.5px}
@@ -305,6 +308,68 @@
           <div class="ph"><span>✦ References · 2 to look at</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">1 dead link</span></div>
           <div class="ag-ln"><i class="ag-sv w"></i><span><b>aturon.github.io/blog/…</b>404 since 3 Dec<small>Wayback has a copy from 2023 · <a href="#">use it</a></small></span><span class="mono cap">¶ 12</span></div>
           <div class="ag-ln"><i class="ag-sv w"></i><span><b>Listed twice</b>Michael–Scott paper, two spellings of the address<small><a href="#">Merge them</a></small></span><span class="mono cap">refs 1, 4</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3b. references: states -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · references · states</div>
+    <h3>A reference tied to its sentence, the states a search can end in, the daily limit, and the phone reader</h3>
+    <p class="why"><b>Tied to a sentence:</b> the row says which paragraph and quotes the sentence; if the sentence was rewritten so the quote can no longer be found, the row says “no longer in text”, the reader loses the mark (the reference stays in the list), and you can tie it again or remove the tie. <b>Searches are budgeted:</b> each Suggest more is one search of the day; the limit is a setting. Nothing here is a model’s guess at an address: every suggestion was fetched.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">Reference row · tied, and drifted</div>
+        <div class="ea-pn"><div class="pbody">
+          <div class="ea-ref"><span class="tp" style="--c: var(--vio)">Paper</span><b>Hazard pointers: safe memory reclamation</b><small>doi.org · Michael</small>
+            <div class="ea-tie" style="grid-column:2"><i>cited in ¶ 14</i><q>a recycled address looks identical to the old one</q><button class="chip sm" type="button">Remove tie</button></div></div>
+          <div class="ea-ref"><span class="tp" style="--c: var(--acc)">Blog</span><b>Crossbeam: epoch-based reclamation</b><small>aturon.github.io</small>
+            <div class="ea-tie gone" style="grid-column:2"><i>no longer in text</i><q>the counter lives in the spare bits</q><button class="chip sm" type="button">Remove tie</button></div></div>
+          <p class="sub" style="margin:0">The reference stays in the list. In the reader only a tied sentence that can be found gets a mark.</p>
+        </div></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Suggest more · searching, spent, no model, nothing</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Related references</span><span class="sp"></span><span class="tp" style="--c: var(--vio)">searching</span></div>
+          <p class="sub">Searching arXiv and OpenAlex, then opening each page to check its title…</p>
+        </div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Related references</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">limit reached</span></div>
+          <p class="sub">All 20 searches for today are used. It opens again at midnight UTC. <a href="#">Change the limit in Settings → AI</a></p>
+        </div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Related references</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">fetched · titles match</span></div>
+          <p class="sub">Searched arXiv, OpenAlex · 3 results kept of 9 · budget 3 of 20 searches today</p>
+          <div class="ea-sug"><div class="h"><span class="tp" style="--c: var(--vio)">Paper</span><b>Hazard pointers: safe memory reclamation</b></div><small>doi.org · Michael, 2004</small><p class="sub" style="margin:0">No model is set up, so there is no line on why it fits. <a href="#">Set one in Settings → AI</a></p><div class="acts"><button class="chip sm" type="button" style="--c: var(--vio)">Add</button><button class="chip sm" type="button">Not relevant</button></div></div>
+          <p class="sub"><button class="chip sm" type="button">Show 2 hidden</button> “Not relevant” is remembered for this post.</p>
+        </div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Related references</span><span class="sp"></span><span class="tp" style="--c: var(--dim)">nothing new</span></div>
+          <p class="sub">Searched arXiv, OpenAlex · 0 results kept of 7 · budget 4 of 20 searches today. Try a more specific title or add a tag.</p>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Settings · AI · Budget</div>
+        <div class="ag-cardx" style="background:var(--panel)">
+          <div class="ph"><span>Budget and privacy</span></div>
+          <div class="ea-bud"><b style="color:var(--fg)">Reference searches per day</b><input class="k-inp mono" value="20" aria-label="Reference searches per day"></div>
+          <p class="sub">Suggest more asks outside indexes and opens each result. It stops here and says so; the model line on why a result fits spends from the monthly cap.</p>
+        </div>
+        <div class="mono cap" style="margin-top:6px">Reader · phone</div>
+        <div class="ea-phone">
+          <div class="ea-read" style="padding:10px"><p>…a recycled address no longer looks identical to the old one<sup class="ea-cite">[1]</sup>.</p>
+            <div class="ea-refs"><div class="hd">Sources and further reading</div><div class="r on"><span>1</span><b>Hazard pointers</b><small>Paper · Michael</small></div><div class="r"><span>2</span><b>Crossbeam: epoch-based reclamation</b><small>Blog · aturon.github.io</small></div></div></div>
+          <p class="sub" style="margin:0">Tap the mark and its source lights up in the list; the list rows are the whole link.</p>
+        </div>
+        <div class="mono cap" style="margin-top:6px">Health · no copy, and clean</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ References · 1 to look at</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">1 dead link</span></div>
+          <div class="ag-ln"><i class="ag-sv w"></i><span><b>example.com/old-post</b>404 on last check<small>The Wayback Machine has no copy. <a href="#">Remove it</a></small></span><span class="mono cap">¶ 3</span></div>
+        </div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ References · checked</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">all fine</span></div>
         </div>
       </div>
     </div>
