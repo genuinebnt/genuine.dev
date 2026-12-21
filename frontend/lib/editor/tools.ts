@@ -162,6 +162,17 @@ export const TOOLS: Tool[] = [
   tool({ id: "explain-code", label: "Explain it line by line", hint: "", group: "Code", places: ["code"], instruction: "Explain this code block line by line in plain prose, as the paragraph that follows it.", scope: "after", checks: ["renderer", "quoted"] }),
   tool({ id: "add-test", label: "Add a test", hint: "same language", group: "Code", places: ["code"], instruction: "Write a test for this code block, in the same language, in a fenced code block.", scope: "after" }),
   tool({ id: "code-variants", label: "Show two variants in tabs", hint: "block", group: "Code", places: ["code"], instruction: "Show this code as two variants (for example two approaches or two languages) in a :::tabs block, with a one-line explanation in each tab.", scope: "block" }),
+  tool({
+    id: "state-matrix",
+    label: "Missing states and edge cases",
+    hint: "empty, loading, error, boundary, concurrent, offline, as a table",
+    group: "Structure",
+    places: ["code", "paragraph"],
+    instruction:
+      "List the states and edge cases this code or description does not yet handle or mention (empty, loading, error, boundary values, concurrent use, offline) as a :::matrix table with the columns State, What happens and What to show or do. Use only what the code or text makes possible; mark anything you are unsure of as a question. Answer with the matrix only.",
+    scope: "after",
+    cost: "model",
+  }),
   tool({ id: "complexity-note", label: "Add a complexity note", hint: "time and space, marked as an estimate", group: "Code", places: ["code"], instruction: "Write a short note after this code block with its time and space complexity, and say plainly that it is an estimate, not a measurement.", scope: "after", handler: "complexity", checks: ["quoted"] }),
   tool({ id: "command-explainer", label: "Explain the command", hint: "flag by flag", group: "Code", places: ["code"], needsSelection: true, instruction: "Explain the selected shell command flag by flag in a short list after the block, using only flags that appear in the selection. If the selection is not a shell command, say so in one sentence.", scope: "after", handler: "command", checks: ["quoted"] }),
   tool({ id: "regex-explainer", label: "Explain the regular expression", hint: "part by part", group: "Code", places: ["code"], needsSelection: true, instruction: "Explain the selected regular expression part by part in a short list after the block, with two example strings it matches and one it does not. If the selection is not a regular expression, say so in one sentence.", scope: "after", handler: "regex", checks: ["regex-run", "quoted"] }),

@@ -1,0 +1,4 @@
+## Extras 6 and 9: content refresh, and what changed this week
+- New `journal` pack and tool `journal.recent` (T0, `infra/agent/journal_pack.rs`, `journal::recent`): the assistant's own changes of the last 1 to 30 days with tool, item, time and whether each still stands, without before-and-after text. Rows that only undo another row are left out. Roster 74.
+- Two starter routines on the Workflows screen: "Content refresh" (posts that lost readers, where readers leave, one change to try each) and "What changed this week" (uses `journal.recent`). Both run by hand; nothing is scheduled until the owner schedules it (board A12).
+- Extras 1, 2, 3 and 5 were already starters (weekly review, nightly freshness, series planner, comments triage); 4, 7 and 8 have their own features. Not built: a Run button on each page the extra concerns. Not run against a live model.

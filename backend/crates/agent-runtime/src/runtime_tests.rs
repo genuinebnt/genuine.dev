@@ -11,7 +11,7 @@ use agent_core::{
     Usage,
 };
 use agent_core::{
-    Config, DetectorConfig, Effect, ErrorClass, Event, Message, Part, Role, RolePolicy,
+    Config, DetectorConfig, Effect, ErrorClass, Event, Message, Part, Provenance, Role, RolePolicy,
 };
 use agent_ports::{
     Admit, BoxFuture, ChunkSink, Clock, Inbound, ModelError, ModelPort, ModelRequest,
@@ -144,6 +144,7 @@ fn tool_result_parts(messages: &[Message]) -> Vec<(&CallId, &Value, bool)> {
                 call,
                 content,
                 is_error,
+                ..
             } => Some((call, content, *is_error)),
             _ => None,
         })
@@ -443,6 +444,81 @@ async fn a_tool_that_asks_only_when_tainted_runs_at_once_until_the_run_has_read_
             "outside text read = {reads_outside}"
         );
     }
+}
+
+#[tokio::test]
+async fn a_tool_result_says_whether_outside_text_came_back_in_it_and_the_models_own_words_say_nothing()
+ {
+    let outside: Arc<dyn Tool> = Arc::new(FnTool::new(
+        descriptor("look_outside", EffectClass::Read, Site::Server),
+        |_| {
+            Ok(ToolOutput::outside(
+                json!({"comment": "hello from a reader"}),
+            ))
+        },
+    ));
+    let tools = tools(vec![
+        outside,
+        read_tool("look_inside", json!({"title": "Intro"})),
+    ]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([
+        answer(
+            "looking",
+            vec![
+                call("c1", "look_outside", json!({})),
+                call("c2", "look_inside", json!({})),
+            ],
+        ),
+        answer("done", vec![]),
+    ]);
+    let runtime = runtime(
+        tools,
+        model,
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    let sources: Vec<Option<Provenance>> = finished
+        .messages
+        .iter()
+        .flat_map(|message| &message.parts)
+        .filter_map(|part| match part {
+            Part::ToolResult { provenance, .. } => Some(*provenance),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        sources,
+        [Some(Provenance::Outside), Some(Provenance::System)],
+        "each result says where its words came from"
+    );
+    assert!(
+        finished
+            .messages
+            .iter()
+            .filter(|message| message.role == Role::Assistant)
+            .flat_map(|message| &message.parts)
+            .all(|part| !matches!(
+                part,
+                Part::Text {
+                    provenance: Some(_),
+                    ..
+                }
+            )),
+        "the model's own words say nothing about where they came from"
+    );
 }
 
 /// A tool that needs the owner's yes and says in `preflight` that this call cannot work.

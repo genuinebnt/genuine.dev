@@ -229,15 +229,19 @@ impl Hook for CardScrubber {
                     .parts
                     .iter()
                     .map(|part| match part {
-                        Part::Text { text } => {
+                        Part::Text { text, provenance } => {
                             let found = scan(text);
                             any |= found.cards > 0;
-                            Part::Text { text: found.masked }
+                            Part::Text {
+                                text: found.masked,
+                                provenance: *provenance,
+                            }
                         }
                         Part::ToolResult {
                             call,
                             content,
                             is_error,
+                            provenance,
                         } => {
                             let new = masked_value(content, &mut maybe);
                             any |= new.is_some();
@@ -245,6 +249,7 @@ impl Hook for CardScrubber {
                                 call: call.clone(),
                                 content: new.unwrap_or_else(|| content.clone()),
                                 is_error: *is_error,
+                                provenance: *provenance,
                             }
                         }
                         Part::ToolCall { call } => {

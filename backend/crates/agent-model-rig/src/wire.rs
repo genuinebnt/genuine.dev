@@ -69,7 +69,7 @@ fn text_of(message: &Message) -> String {
         .parts
         .iter()
         .filter_map(|part| match part {
-            Part::Text { text } => Some(text.as_str()),
+            Part::Text { text, .. } => Some(text.as_str()),
             _ => None,
         })
         .collect::<Vec<_>>()
@@ -93,7 +93,7 @@ pub fn to_rig_request(
                 let mut content = Vec::new();
                 for part in &message.parts {
                     match part {
-                        Part::Text { text } if !text.is_empty() => {
+                        Part::Text { text, .. } if !text.is_empty() => {
                             content.push(AssistantContent::text(text.clone()));
                         }
                         Part::Text { .. } | Part::ToolResult { .. } => {}
@@ -118,6 +118,7 @@ pub fn to_rig_request(
                         call,
                         content,
                         is_error,
+                        ..
                     } = part
                     {
                         let tool = names.get(call.as_str()).ok_or_else(|| {

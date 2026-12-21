@@ -118,7 +118,7 @@ describe("frames a running tool sends", () => {
 
 describe("pausing a run", () => {
   it("marks the run held until it is released, and keeps what it had", () => {
-    const start: Action[] = [{ t: "started", run: "r1", contract: "0.7.0" }, { t: "text", text: "Reading" }];
+    const start: Action[] = [{ t: "started", run: "r1", contract: "0.8.0" }, { t: "text", text: "Reading" }];
     const held = fold([...start, { t: "effect", effect: { effect: "hold" } }]);
     expect(held.held).toBe(true);
     expect(held.text).toBe("Reading");

@@ -1032,6 +1032,17 @@
               "const": "text",
               "type": "string"
             },
+            "provenance": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Provenance"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Where it came from."
+            },
             "text": {
               "description": "The text.",
               "type": "string"
@@ -1078,6 +1089,17 @@
             "part": {
               "const": "tool_result",
               "type": "string"
+            },
+            "provenance": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Provenance"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Where it came from: `Outside` when it carries text people outside wrote."
             }
           },
           "required": [
@@ -1238,6 +1260,31 @@
         "roles"
       ],
       "type": "object"
+    },
+    "Provenance": {
+      "description": "Where the words of a part came from, which is how much they may be trusted (docs/AGENT-PLAN.md §63 H8). A part with none\nstated is the model's own words, or a record written before this existed.",
+      "oneOf": [
+        {
+          "const": "system",
+          "description": "The host: its instructions to the model and what its own tools returned.",
+          "type": "string"
+        },
+        {
+          "const": "owner",
+          "description": "The owner, typing to the assistant.",
+          "type": "string"
+        },
+        {
+          "const": "guest",
+          "description": "A visitor, typing to the reading helper.",
+          "type": "string"
+        },
+        {
+          "const": "outside",
+          "description": "Text people outside wrote, which came back inside a tool's result (a comment, a guestbook note, a web page).",
+          "type": "string"
+        }
+      ]
     },
     "Role": {
       "description": "Who said it.",
@@ -1927,5 +1974,5 @@
     }
   },
   "title": "agent-wire",
-  "version": "0.7.0"
+  "version": "0.8.0"
 }

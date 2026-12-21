@@ -9,7 +9,7 @@
 
 import type { Node } from "@tiptap/pm/model";
 import type { LinkState } from "../admin/client";
-import type { Rendered } from "./renderWasm";
+import type { AccessIssue, Rendered } from "./renderWasm";
 import { soleImage } from "./blocks";
 import { unlinkedMentions, type Linkable } from "./linkSuggestions";
 import { claimsInBlock, isUnsourced, unsourcedNote } from "./claims";
@@ -51,6 +51,10 @@ export type CheckAction =
   | { kind: "mendDirective"; line: number }
   /** A directive problem the assistant repairs by rewriting the block, checked again by the renderer. */
   | { kind: "repairDirective"; line: number; problem: string }
+  /** An audit finding about colour literals in a drawing: the cleaner puts them on theme tokens. */
+  | { kind: "themeColours"; line: number }
+  /** An audit finding about a figure with no text alternative: the assistant writes a caption from the figure's own words. */
+  | { kind: "captionFigure"; line: number }
   /** Opens the Checks tab's Writing style block, where each rule's findings are listed. */
   | { kind: "reviewStyle" }
   /** A paragraph that drifts from the author's voice: the assistant rewrites it toward their usual sentence length and grade. */
@@ -411,7 +415,7 @@ export function runChecks(input: CheckInput): Check[] {
       severity: issue.severity === "error" ? "error" : issue.severity === "warn" ? "warning" : "note",
       title: issue.title,
       detail: `Line ${issue.line} · ${issue.detail}`,
-      action: { label: "go to", ai: false, run: { kind: "showLine", line: issue.line } },
+      action: accessAction(issue),
     });
   }
 
@@ -431,6 +435,13 @@ export function runChecks(input: CheckInput): Check[] {
 
   const rank: Record<CheckSeverity, number> = { error: 0, warning: 1, note: 2 };
   return checks.sort((a, b) => rank[a.severity] - rank[b.severity]);
+}
+
+/** What an audit finding offers: a fix where one rule or one caption settles it, otherwise the line. */
+function accessAction(issue: AccessIssue): Check["action"] {
+  if (issue.rule === "colour") return { label: "use tokens", ai: false, run: { kind: "themeColours", line: issue.line } };
+  if (issue.rule === "figure-text") return { label: "✦ caption", ai: true, run: { kind: "captionFigure", line: issue.line } };
+  return { label: "go to", ai: false, run: { kind: "showLine", line: issue.line } };
 }
 
 /** Problems that block a confident publish: errors and warnings, not notes. */

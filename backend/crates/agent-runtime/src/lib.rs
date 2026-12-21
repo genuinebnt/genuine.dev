@@ -30,8 +30,8 @@ use agent_core::hash::hash_value;
 use agent_core::run::{Reject, Waiting};
 use agent_core::tool::{Registry, RegistryError, Site};
 use agent_core::{
-    CallId, Config, ErrorClass, Event, Idempotency, Message, Part, Role, Run, RunId, RunState,
-    ToolCall, ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome, step,
+    CallId, Config, ErrorClass, Event, Idempotency, Message, Part, Provenance, Role, Run, RunId,
+    RunState, ToolCall, ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome, step,
 };
 use agent_ports::{
     Admission, Admit, BoxFuture, BudgetLeft, CancellationToken, ChunkSink, Claim, Clock, Inbound,
@@ -275,7 +275,12 @@ where
         };
         for effect in &stepped.effects {
             if let Effect::ReportDenied { call, reason } = effect {
-                messages.push(tool_message(&call.id, json!({ "denied": reason }), true));
+                messages.push(tool_message(
+                    &call.id,
+                    json!({ "denied": reason }),
+                    true,
+                    Provenance::System,
+                ));
             }
         }
         let record = StepRecord::with_messages(state.seq, &event, &messages)?;
@@ -475,7 +480,7 @@ where
         if !state.said.is_empty() {
             let said = std::mem::take(&mut state.said)
                 .into_iter()
-                .map(|text| Message::text(Role::User, text))
+                .map(|text| Message::sourced(Role::User, Provenance::Owner, text))
                 .collect();
             let event = Event::OwnerSaid {
                 now_ms: self.clock.now_ms(),
@@ -490,7 +495,11 @@ where
         }
         let mut messages = state.messages.clone();
         if let Some(nudge) = &nudge {
-            messages.push(Message::text(Role::System, nudge_text(nudge)));
+            messages.push(Message::sourced(
+                Role::System,
+                Provenance::System,
+                nudge_text(nudge),
+            ));
         }
         // Hooks see exactly what would be sent; a revision changes the request only, not the run's own record.
         match self.tools.hooks.before_model(&messages) {
@@ -605,6 +614,7 @@ where
                 if !response.text.is_empty() {
                     parts.push(Part::Text {
                         text: response.text,
+                        provenance: None,
                     });
                 }
                 parts.extend(
@@ -865,7 +875,12 @@ fn tool_event(
                 outside_text: output.outside_text,
                 spent: output.spent,
             };
-            let message = tool_message(call, output.content, false);
+            let provenance = if output.outside_text {
+                Provenance::Outside
+            } else {
+                Provenance::System
+            };
+            let message = tool_message(call, output.content, false, provenance);
             (event_for(now_ms, call, outcome), vec![message])
         }
         Err(error) => {
@@ -873,7 +888,7 @@ fn tool_event(
             let outcome = ToolOutcome::Err { class: error.class };
             (
                 event_for(now_ms, call, outcome),
-                vec![tool_message(call, content, true)],
+                vec![tool_message(call, content, true, Provenance::System)],
             )
         }
     }
@@ -959,13 +974,19 @@ fn outstanding(
     effects
 }
 
-fn tool_message(call: &CallId, content: serde_json::Value, is_error: bool) -> Message {
+fn tool_message(
+    call: &CallId,
+    content: serde_json::Value,
+    is_error: bool,
+    provenance: Provenance,
+) -> Message {
     Message {
         role: Role::Tool,
         parts: vec![Part::ToolResult {
             call: call.clone(),
             content,
             is_error,
+            provenance: Some(provenance),
         }],
     }
 }
