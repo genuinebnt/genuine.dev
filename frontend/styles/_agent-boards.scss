@@ -84,3 +84,5 @@ button.ab-btn:disabled { opacity: .5; cursor: default; }
 .ab-tbl td{padding:9px 10px;border-bottom:1px solid var(--line2);color:var(--mut);vertical-align:top}.ab-tbl td:first-child{color:var(--fg)}
 .ab-scroll{overflow-x:auto;overscroll-behavior-x:contain}
 @media (max-width:760px){.ab-g2,.ab-g21{grid-template-columns:minmax(0,1fr)}.ab-sec{padding:14px}}
+.ab-bar{height:6px;border-radius:3px;background:var(--line2);overflow:hidden}.ab-bar i{display:block;height:100%;border-radius:3px;background:var(--grn)}
+.ab-bar.a i{background:var(--acc)}

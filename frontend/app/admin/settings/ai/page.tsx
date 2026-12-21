@@ -12,6 +12,7 @@ import { AudiencesPanel } from "../../../../components/admin/settings/AudiencesP
 import { ProactivePanel } from "../../../../components/admin/settings/ProactivePanel";
 import { StylePanel } from "../../../../components/admin/settings/StylePanel";
 import { VoicePanel } from "../../../../components/admin/settings/VoicePanel";
+import { spendBars } from "../../../../lib/admin/aiSpend";
 import { ChangesPanel } from "../../../../components/admin/settings/ChangesPanel";
 import { CapacityPanel } from "../../../../components/admin/settings/CapacityPanel";
 import { ModelsPanel } from "../../../../components/admin/settings/ModelsPanel";
@@ -626,13 +627,19 @@ function UsageAside({ usage, cap }: { usage: AiUsageSummary | null; cap: number 
           </i>
         </div>
         <div className="ly-kv" style={{ fontSize: 12.5 }}>
-          {(usage?.by_feature ?? []).map((row) => (
-            <div key={row.feature}>
+          {spendBars(usage?.by_feature ?? []).map((row) => (
+            <div key={row.feature} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "4px 10px" }}>
               <span>{FEATURE_COPY[row.feature as AiFeature]?.usageLabel ?? usageLabel(row.feature)}</span>
-              <b>{row.calls.toLocaleString()}</b>
+              <b>
+                {row.cost_usd > 0 ? formatCost(row.cost_usd) : "—"} <span className="ab-m">· {row.calls.toLocaleString()} {row.calls === 1 ? "call" : "calls"}</span>
+              </b>
+              <div className="ab-bar a" style={{ gridColumn: "1 / -1" }} aria-hidden="true">
+                <i style={{ width: `${row.percent}%` }} />
+              </div>
             </div>
           ))}
         </div>
+        {usage && usage.by_feature.length > 0 && <span className="k-cap">Spend by feature, this month. Totals match the cap above.</span>}
         {usage && usage.by_feature.length === 0 && <EmptyState title="No calls yet this month" text="Each feature's calls are counted here." />}
       </section>
       <section className="ly-pn">
