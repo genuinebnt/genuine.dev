@@ -9,6 +9,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { API, type PostItem } from "../../lib/api";
 import { useChangedSinceRead } from "../../lib/changesSeen";
+import { DENSITIES, writeComfortPrefs, type Density } from "../../lib/comfort";
+import { useComfortPrefs } from "../../lib/useComfortPrefs";
 import { postPath } from "../../lib/cmsPages";
 import type { PopularPost } from "../../lib/popular";
 import { READ_PERCENT, useReadHistory, type ReadHistory } from "../../lib/readHistory";
@@ -32,7 +34,6 @@ import {
   weekEnd,
   writingTiles,
   lastTwelveMonths,
-  type Density,
   type HeatCell,
   type Kind,
   type Length,
@@ -80,10 +81,7 @@ const KIND_LABELS: [Kind, string][] = [
   ["series", "Series"],
   ["standalone", "Standalone"],
 ];
-const DENSITY_LABELS: [Density, string][] = [
-  ["comfortable", "Roomy"],
-  ["compact", "Compact"],
-];
+const DENSITY_LABELS: [Density, string][] = DENSITIES.map((density) => [density, density === "compact" ? "Compact" : "Comfortable"]);
 const SORT_LABELS: [Sort, string][] = [
   ["newest", "Newest"],
   ["oldest", "Oldest"],
@@ -250,7 +248,7 @@ export default function WritingPage({
               }
             />
           ) : query.view === "list" ? (
-            <PostTable posts={page.items} pinned={leading} lookup={lookup} reader={reader} current={current} dense={query.density === "compact"} />
+            <PostTable posts={page.items} pinned={leading} lookup={lookup} reader={reader} current={current} />
           ) : query.view === "grid" ? (
             <PostGrid posts={[...leading, ...page.items]} pinned={leading} lookup={lookup} history={history} now={now} />
           ) : (
@@ -459,6 +457,7 @@ function FilterBar({
   lookup: TopicLookup;
   go: (patch: Partial<WritingQuery>) => void;
 }) {
+  const comfort = useComfortPrefs();
   const chips: { label: string; color: string; clear: Partial<WritingQuery> }[] = [
     ...(query.topic ? [{ label: lookup(query.topic).label, color: lookup(query.topic).color, clear: { topic: null } }] : []),
     ...(query.tag ? [{ label: `#${query.tag}`, color: "var(--acc)", clear: { tag: null } }] : []),
@@ -533,7 +532,7 @@ function FilterBar({
       {query.view === "list" && (
         <div className="k-seg" role="group" aria-label="Density">
           {DENSITY_LABELS.map(([density, label]) => (
-            <button key={density} type="button" className={query.density === density ? "on" : ""} aria-pressed={query.density === density} onClick={() => go({ density })}>
+            <button key={density} type="button" className={comfort.density === density ? "on" : ""} aria-pressed={comfort.density === density} onClick={() => writeComfortPrefs({ density })}>
               {label}
             </button>
           ))}
@@ -566,7 +565,6 @@ function PostTable({
   lookup,
   reader,
   current,
-  dense,
 }: {
   posts: PostItem[];
   /** Posts that lead the first page under their own "Pinned" heading. */
@@ -574,7 +572,6 @@ function PostTable({
   lookup: TopicLookup;
   reader: ReaderState;
   current: ReturnType<TopicLookup> | null;
-  dense: boolean;
 }) {
   const changedSinceRead = useChangedSinceRead();
   const renderRow = (post: PostItem, i: number, pin: boolean) => {
@@ -597,7 +594,7 @@ function PostTable({
     );
   };
   return (
-    <div className={`k-tbl k-stag wri-table${dense ? " dense" : ""}`}>
+    <div className="k-tbl k-stag wri-table">
       <div className="k-tr th">
         <span />
         <span>Date</span>

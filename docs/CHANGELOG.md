@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — List density and the admin home per device: Settings → On this device (board 29 M291, M295)
+- Comfortable or Compact rows, one choice for readers (in Aa, and on the Articles page, which no longer keeps its own copy in the address) and one for the admin pages. Both are kept in this browser (`comfortPrefs`) and written as `data-density` and `data-admin-density` on `<html>` before first paint; `styles/_density.scss` names the lists each audience sees.
+- The admin home (Library) keeps which cards it shows per device class, so a phone can hide the Insights strip or This week while a desktop keeps them (`adminHomeCards`, `lib/adminHome.ts`). What a device hides is stored, so a card added later shows until it is hidden.
+- Removed: the `density` Articles query parameter and the `.wri-table.dense` rule; the control writes the reader's preference instead.
+
 ## 2026-12-21 — Series "What you'll be able to do" cards: tinted stage, large diagram, bold title, a button to the part (board 42, M464; owner "improve")
 - Drawn as section 15 of board 42, then built: the diagram sits on a stage in the card's colour at 1.5 times its old size, the title is 20 px bold, and "Part 1" is a 34 px button that opens the published part (a plain label in the Library preview of an unsaved series). `SeriesOutcomes` takes the series' `parts` for the link. The old `.k-card`/`.dia`/`.bx` block in `_reading-kit.scss` had no other user and is deleted.
 

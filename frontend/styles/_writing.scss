@@ -63,11 +63,6 @@
 
 .wri-follow { display: flex; gap: 8px; .k-btn { height: 32px; } }
 
-// Compact density: one line per post, summaries dropped, so a long archive scans quickly.
-.wri-table.dense {
-  .k-tr:not(.yr):not(.th) { padding-block: 5px; }
-  .pt small { display: none; }
-}
 .wri-mo { background: color-mix(in oklab, var(--panel) 60%, transparent); }
 
 // Publishing heatmap: one column per week, one cell per day.
