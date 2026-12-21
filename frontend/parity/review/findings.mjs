@@ -19,6 +19,8 @@ export const DETECTORS = [
   "hit-area-overlap",
   "tight-padding",
   "misaligned",
+  "loose-gap",
+  "empty-band",
   "tap-target",
   "missing-label",
   "missing-alt",

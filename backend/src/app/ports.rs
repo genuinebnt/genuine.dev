@@ -366,6 +366,8 @@ pub trait NotificationRepository {
     async fn count_unread(&self) -> Result<i64, AppError>;
     async fn mark_read(&self, ids: &[Uuid]) -> Result<(), AppError>;
     async fn mark_all_read(&self) -> Result<(), AppError>;
+    /// Puts notifications back to unread; the assistant's Undo of "mark as read".
+    async fn mark_unread(&self, ids: &[Uuid]) -> Result<(), AppError>;
     /// How the owner routed each event (Settings → Notifications).
     async fn alert_routing(&self) -> Result<OwnerAlerts, AppError>;
     /// Queues a plain email to the owner for a notification already stored, to be sent by the outbox worker.
@@ -587,7 +589,7 @@ pub struct VisitorStep {
     pub visitors: i64,
     pub views: i64,
     pub measured: i64,
-    pub reached_end: i64,
+    pub finished: i64,
     pub top_path: Option<String>,
 }
 

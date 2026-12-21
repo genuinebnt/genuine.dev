@@ -7,15 +7,15 @@
 import { isWebAddress, youtubeVideoId, type ReferenceKind } from "./references";
 
 /** What would confirm a detected entry before it is added: nothing, a fetched page title, or a registry lookup. */
-export type Verification = "none" | "fetch-title" | "paper.lookup" | "package.info";
+export type Verification = "none" | "fetch-title" | "paper.lookup" | "package.info" | "title.lookup";
 
-export type DetectedOrigin = "link" | "doi" | "arxiv" | "rfc" | "package";
+export type DetectedOrigin = "link" | "doi" | "arxiv" | "rfc" | "package" | "title" | "mention";
 
 export interface DetectedReference {
   kind: ReferenceKind;
   /** Empty when the draft gives no name for it; the verification fills it. */
   title: string;
-  /** `null` for a package, whose address comes from the registry lookup. */
+  /** `null` for a package, a quoted title and an "according to" mention, whose address comes from a lookup. */
   url: string | null;
   origin: DetectedOrigin;
   verify: Verification;
@@ -23,6 +23,8 @@ export interface DetectedReference {
   ecosystem?: "crates" | "npm";
   /** The line of the draft it was found on, so the author can see why it was proposed. */
   quote: string;
+  /** Where in the draft's Markdown it was found (1-based), so the editor can say which paragraph. */
+  line: number;
 }
 
 const QUOTE_LIMIT = 160;
@@ -54,18 +56,28 @@ export function canonicalAddress(value: string): string {
 interface Fence {
   language: string;
   body: string;
+  /** The line the fence opens on. */
+  line: number;
 }
 
-/** The draft with fenced and inline code and images taken out, and the fences kept apart for the import scan. */
+/**
+ * The draft with fenced and inline code and images taken out, and the fences kept apart for the import scan.
+ * A fence leaves its line breaks behind, so a line number in the prose is the same line in the Markdown.
+ */
 function splitCode(markdown: string): { prose: string; fences: Fence[] } {
   const fences: Fence[] = [];
-  const withoutFences = markdown.replace(/^(```|~~~)([^\n]*)\n([\s\S]*?)^\1[ \t]*$/gm, (_all, _fence: string, info: string, body: string) => {
-    fences.push({ language: info.trim().split(/\s+/)[0].toLowerCase(), body });
-    return "";
+  const withoutFences = markdown.replace(/^(```|~~~)([^\n]*)\n([\s\S]*?)^\1[ \t]*$/gm, (all: string, _fence: string, info: string, body: string, offset: number) => {
+    fences.push({ language: info.trim().split(/\s+/)[0].toLowerCase(), body, line: markdown.slice(0, offset).split("\n").length });
+    return all.replace(/[^\n]/g, "");
   });
   // An image's address is a file, not a source.
   const prose = withoutFences.replace(/`[^`\n]*`/g, "").replace(/!\[[^\]\n]*\]\([^)\n]*\)/g, "");
   return { prose, fences };
+}
+
+/** The 1-based line `index` falls on. */
+function lineNumber(text: string, index: number): number {
+  return text.slice(0, index).split("\n").length;
 }
 
 function lineOf(text: string, index: number): string {
@@ -128,20 +140,65 @@ function listedPackage(addresses: string[]): (name: string) => boolean {
   return (name) => names.has(name.toLowerCase().replace(/-/g, "_"));
 }
 
+/** How much text either side of a quoted title is read for the words that say it is a work. */
+const CUE_WINDOW = 48;
+const QUOTED_TITLE = /“([^”\n]{6,200})”|"([^"\n]{6,200})"/g;
+/** "…the paper “T”", "…described in “T”": what comes before a quoted title that names a work. */
+const CUE_BEFORE = /\b(?:paper|article|essay|talk|report|thesis|survey|study|titled|entitled|described in|proposed in|introduced in|presented in|published in|cited in|see)\W*$/i;
+/** "“T” (Michael, 2004)", "“T” by Michael", "“T”, 2004": what comes after one. */
+const CUE_AFTER = /^\s*(?:\((?=[^)]*\b(?:1[89]|20)\d{2}\b)[^)]*\)|,?\s+by\s+\p{Lu}|,?\s+(?:1[89]|20)\d{2}\b)/u;
+const MINOR_WORDS = new Set(["a", "an", "the", "of", "in", "on", "for", "and", "or", "to", "with", "from", "by", "at", "as", "vs", "via", "is", "are", "into", "over", "per", "not", "nor", "but", "its", "than"]);
+
+const tidyTitle = (value: string) => value.replace(/\s+/g, " ").trim();
+
+/** A title compared the way a reader would: case, accents and punctuation do not make a different work. */
+export function titleKey(title: string): string {
+  return `title:${title.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()}`;
+}
+
+function lineStart(text: string, index: number): string {
+  return text.slice(text.lastIndexOf("\n", index - 1) + 1, index + 3).trimStart();
+}
+
+/**
+ * Whether a quoted phrase names a paper or article: written like a title (capitalised words, no sentence
+ * inside it) and introduced or followed by something that says it is a work. Without that cue a quoted
+ * phrase is just a quote, and nothing is proposed.
+ */
+export function quotedPaperTitle(title: string, before: string, after: string): boolean {
+  const words = title.split(" ");
+  if (words.length < 2 || words.length > 25 || /[.!]\s+\S/.test(title)) return false;
+  const significant = words.filter((word) => !MINOR_WORDS.has(word.toLowerCase().replace(/[^\p{L}]/gu, "")));
+  const capitalised = significant.filter((word) => /^\p{Lu}|^\d/u.test(word.replace(/^[("'[]+/, "")));
+  if (!/^[\p{Lu}\d]/u.test(words[0]) || capitalised.length < Math.ceil(significant.length * 0.6)) return false;
+  return CUE_AFTER.test(after) || (words.length >= 3 && CUE_BEFORE.test(before));
+}
+
+const ACCORDING_TO = /\b[Aa]ccording to\s+(?:the\s+)?(\p{Lu}[\p{L}\p{N}'’.&-]*(?:\s+(?:(?:and|&|of|the|de|von|van|for)\s+)?\p{Lu}[\p{L}\p{N}'’.&-]*){0,4})/gu;
+const NOT_A_SOURCE = new Set(["i", "we", "me", "us", "you", "him", "her", "them", "it", "this", "that", "these", "those", "some", "many", "most", "our", "my", "his", "their", "who", "which", "what", "how", "everyone", "anyone", "people", "experts"]);
+
+/** The person, project or document an "according to" names, or `null` when it names no one (a pronoun, "some"). */
+export function mentionedName(raw: string): string | null {
+  const name = raw.replace(/['’]s$/, "").replace(TRAILING, "").trim();
+  return name && !NOT_A_SOURCE.has(name.split(/\s+/)[0].toLowerCase()) ? name : null;
+}
+
 /**
  * Everything in `markdown` that looks like a source, each once and minus what `listed` (the
  * references already on the post) already covers: the text's own citations in the order they appear,
  * then the packages its code blocks import.
  */
-export function detectReferences(markdown: string, listed: { url: string }[]): DetectedReference[] {
+export function detectReferences(markdown: string, listed: { url: string; title?: string }[]): DetectedReference[] {
   const { prose, fences } = splitCode(markdown);
   const found: { at: number; reference: DetectedReference }[] = [];
-  const seen = new Set(listed.map((reference) => canonicalAddress(reference.url)));
+  const seen = new Set(listed.flatMap((reference) => [canonicalAddress(reference.url), ...(reference.title ? [titleKey(reference.title)] : [])]));
 
   const add = (at: number, reference: DetectedReference) => {
-    const key = reference.url ? canonicalAddress(reference.url) : `${reference.ecosystem}:${reference.title}`;
+    const key = reference.url ? canonicalAddress(reference.url) : reference.origin === "package" ? `${reference.ecosystem}:${reference.title}` : titleKey(reference.title);
     if (seen.has(key)) return;
     seen.add(key);
+    // A work named by its title is the same work as a link with that text, whichever the draft mentions first.
+    if (reference.url && reference.title) seen.add(titleKey(reference.title));
     found.push({ at, reference });
   };
 
@@ -152,7 +209,7 @@ export function detectReferences(markdown: string, listed: { url: string }[]): D
     spanned.push([match.index, match.index + match[0].length]);
     if (!isWebAddress(address)) continue;
     const text = match[1].trim();
-    add(match.index, { kind: guessKind(address), title: text === address ? "" : text, url: address, origin: "link", verify: text === address ? "fetch-title" : "none", quote: lineOf(prose, match.index) });
+    add(match.index, { kind: guessKind(address), title: text === address ? "" : text, url: address, origin: "link", verify: text === address ? "fetch-title" : "none", quote: lineOf(prose, match.index), line: lineNumber(prose, match.index) });
   }
   const insideLink = (index: number) => spanned.some(([start, end]) => index >= start && index < end);
 
@@ -160,23 +217,38 @@ export function detectReferences(markdown: string, listed: { url: string }[]): D
     if (insideLink(match.index)) continue;
     const address = trimAddress(match[0]);
     if (!isWebAddress(address)) continue;
-    add(match.index, { kind: guessKind(address), title: "", url: address, origin: "link", verify: "fetch-title", quote: lineOf(prose, match.index) });
+    add(match.index, { kind: guessKind(address), title: "", url: address, origin: "link", verify: "fetch-title", quote: lineOf(prose, match.index), line: lineNumber(prose, match.index) });
   }
 
   for (const match of prose.matchAll(/\barxiv:\s*(\d{4}\.\d{4,5})(?:v\d+)?/gi)) {
     if (insideLink(match.index)) continue;
-    add(match.index, { kind: "paper", title: "", url: `https://arxiv.org/abs/${match[1]}`, origin: "arxiv", verify: "paper.lookup", quote: lineOf(prose, match.index) });
+    add(match.index, { kind: "paper", title: "", url: `https://arxiv.org/abs/${match[1]}`, origin: "arxiv", verify: "paper.lookup", quote: lineOf(prose, match.index), line: lineNumber(prose, match.index) });
   }
 
   for (const match of prose.matchAll(/(?<![\w/.])(10\.\d{4,9}\/[^\s"<>]+)/g)) {
     if (insideLink(match.index)) continue;
     const doi = trimAddress(match[1]);
-    add(match.index, { kind: "paper", title: "", url: `https://doi.org/${doi}`, origin: "doi", verify: "paper.lookup", quote: lineOf(prose, match.index) });
+    add(match.index, { kind: "paper", title: "", url: `https://doi.org/${doi}`, origin: "doi", verify: "paper.lookup", quote: lineOf(prose, match.index), line: lineNumber(prose, match.index) });
   }
 
   for (const match of prose.matchAll(/\bRFC\s?(\d{1,5})\b/g)) {
     if (insideLink(match.index)) continue;
-    add(match.index, { kind: "article", title: `RFC ${match[1]}`, url: `https://www.rfc-editor.org/rfc/rfc${match[1]}`, origin: "rfc", verify: "none", quote: lineOf(prose, match.index) });
+    add(match.index, { kind: "article", title: `RFC ${match[1]}`, url: `https://www.rfc-editor.org/rfc/rfc${match[1]}`, origin: "rfc", verify: "none", quote: lineOf(prose, match.index), line: lineNumber(prose, match.index) });
+  }
+
+  for (const match of prose.matchAll(QUOTED_TITLE)) {
+    if (insideLink(match.index)) continue;
+    const title = tidyTitle(match[1] ?? match[2]);
+    if (!quotedPaperTitle(title, prose.slice(Math.max(0, match.index - CUE_WINDOW), match.index), prose.slice(match.index + match[0].length, match.index + match[0].length + CUE_WINDOW))) continue;
+    if (lineStart(prose, match.index).startsWith(":::")) continue;
+    add(match.index, { kind: "paper", title, url: null, origin: "title", verify: "title.lookup", quote: lineOf(prose, match.index), line: lineNumber(prose, match.index) });
+  }
+
+  for (const match of prose.matchAll(ACCORDING_TO)) {
+    if (insideLink(match.index)) continue;
+    const name = mentionedName(match[1]);
+    if (!name) continue;
+    add(match.index, { kind: "article", title: name, url: null, origin: "mention", verify: "title.lookup", quote: lineOf(prose, match.index), line: lineNumber(prose, match.index) });
   }
 
   const alreadyListed = listedPackage(listed.map((reference) => reference.url));
@@ -187,7 +259,7 @@ export function detectReferences(markdown: string, listed: { url: string }[]): D
     const names = ecosystem === "crates" ? rustCrates(fence.body) : npmPackages(fence.body);
     for (const name of names) {
       if (alreadyListed(name)) continue;
-      add(fenceStart + index, { kind: "article", title: name, url: null, origin: "package", verify: "package.info", ecosystem, quote: `${fence.language} code block uses ${name}` });
+      add(fenceStart + index, { kind: "article", title: name, url: null, origin: "package", verify: "package.info", ecosystem, quote: `${fence.language} code block uses ${name}`, line: fence.line });
     }
   });
 

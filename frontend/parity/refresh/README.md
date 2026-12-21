@@ -35,6 +35,8 @@ npm run review:selftest
 | `hit-area-overlap` | on touch, two small controls whose 44 px tap areas share pixels |
 | `tight-padding` | text within 4 px of the edge of its own border or background |
 | `misaligned` | blocks stacked in one column whose left edges differ by 1 to 3 px |
+| `loose-gap` | in a stack of three or more rows, one gap over 40 px and over four times the usual gap |
+| `empty-band` | a box 120 px or taller with a border or fill whose content ends far above its bottom edge (over 48 px and 40% of its height) |
 
 The existing ones (sideways scroll, clipped text, tap targets, contrast, missing labels) still run. Every finding comes with an annotated crop in
 `frontend/parity/review-out/`. Fix each error; explain each warning in the PR or fix it.

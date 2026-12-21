@@ -67,7 +67,7 @@ export function ToolsTab({ session }: { session: EditorSession }) {
           <b>{tool.label}</b>
           <small>{enabled ? tool.hint || tool.group : why}</small>
         </span>
-        <em>{enabled ? "cheap" : "off"}</em>
+        <em>{enabled ? tool.cost : "off"}</em>
       </button>
     );
   };

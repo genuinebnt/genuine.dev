@@ -505,6 +505,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "/admin/media/unshelve",
         "puts a shelved upload back after Undo; Undo calls it, a model never does",
     ),
+    (
+        "DELETE",
+        "/admin/review-comments/{id}",
+        "withdraws the owner's own reply after Undo; a reviewer's comment is refused, and a model never calls it",
+    ),
+    (
+        "POST",
+        "/admin/notifications/unread",
+        "puts notifications back to unread after Undo; a model never calls it",
+    ),
     ("PUT", "/admin/auth/password", "changes who can sign in"),
     (
         "POST",

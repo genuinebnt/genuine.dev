@@ -211,16 +211,38 @@ pub async fn compact(pool: &PgPool, keep_days: u32) -> Result<u64, sqlx::Error> 
     .rows_affected())
 }
 
-/// How many setting changes the assistant has made since `since` (an undo is not a new change).
-pub async fn setting_changes_since(
+/// The tools whose changes count toward the owner's daily limit (Settings → AI): every preference-tier (T2) tool. A trailing
+/// `%` matches any ending, as in SQL `like`.
+pub const DAILY_LIMITED: &[&str] = &[
+    "settings.%",
+    "grammar.%",
+    "library.%",
+    "calendar.%",
+    "notifications.%",
+    "reviews.resolve_comment",
+];
+
+/// Whether a change by `tool` counts toward the daily limit.
+pub fn counts_toward_daily_limit(tool: &str) -> bool {
+    DAILY_LIMITED
+        .iter()
+        .any(|pattern| match pattern.strip_suffix('%') {
+            Some(prefix) => tool.starts_with(prefix),
+            None => tool == *pattern,
+        })
+}
+
+/// How many preference changes the assistant has made since `since` (an undo is not a new change).
+pub async fn preference_changes_since(
     pool: &PgPool,
     since: time::OffsetDateTime,
 ) -> Result<i64, sqlx::Error> {
     sqlx::query_scalar(
         "select count(*) from action_journal
-         where parent_id is null and created_at >= $1 and (tool like 'settings.%' or tool like 'grammar.%')",
+         where parent_id is null and created_at >= $1 and tool like any($2)",
     )
     .bind(since)
+    .bind(DAILY_LIMITED)
     .fetch_one(pool)
     .await
 }

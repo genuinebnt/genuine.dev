@@ -151,7 +151,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
       )}
       {mode === "tools" && (
         <div className="ag-menu mk" role="menu" aria-label="Tools for this selection">
-          {toolsFor(selection.kind, true).map((tool, index, list) => (
+          {toolsFor(selection.kind, true).filter((tool) => !tool.strip).map((tool, index, list) => (
             <div key={tool.id}>
               {(index === 0 || list[index - 1].group !== tool.group) && <div className="mg">{tool.group}</div>}
               <button

@@ -1,5 +1,6 @@
 import { blockTargetAt, insertTargetAt } from "../../lib/editor/composeTargets";
 import type { Tool } from "../../lib/editor/tools";
+import { requestRewrite } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
 import type { ComposeTarget } from "./useComposer";
 
@@ -26,6 +27,11 @@ function targetFor(session: EditorSession, tool: Tool): ComposeTarget | null {
  */
 export function runTool(session: EditorSession, tool: Tool): void {
   const { editor, composer } = session;
+  if (tool.strip && editor) {
+    const { from, to } = editor.state.selection;
+    void requestRewrite(session, tool.label, from, to).catch(session.aiFailed);
+    return;
+  }
   const target = targetFor(session, tool);
   if (!editor || !target) return;
   const { from, to, empty } = editor.state.selection;

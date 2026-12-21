@@ -8,6 +8,8 @@
   .ghost { position: absolute; left: 8px; bottom: 4px; height: 32px; padding: 0 10px; border: 1px solid #888; background: #fff; }
   .icons button { width: 48px; height: 48px; margin-right: 8px; padding: 0; }
   .card { display: inline-block; border: 1px solid #888; border-radius: 8px; padding: 8px 14px; }
+  .rows > div { height: 24px; padding: 0 8px; background: #ddd; margin-bottom: 4px; }
+  .full { border: 1px solid #888; height: 140px; padding: 8px; }
   .stack > div { height: 24px; padding: 0 8px; background: #ddd; margin-bottom: 4px; }
 </style></head>
 <body>
@@ -15,5 +17,7 @@
   <section id="layer"><div class="block">Paragraph one of the block.<button class="ghost">Accept</button></div><p>The next paragraph starts below the block.</p></section>
   <section class="icons"><button aria-label="Bold">B</button><button aria-label="Italic">I</button></section>
   <section><span class="card">Roomy card</span></section>
+  <section class="rows"><div>one</div><div>two</div><div>three</div><div>four</div></section>
+  <section><div class="full"><p>Fills most of its box.</p><p>Second line.</p><p>Third line.</p><p>Fourth line.</p><p>Fifth line.</p></div></section>
   <section class="stack"><div>one</div><div>two</div><div>three</div></section>
 </body></html>
