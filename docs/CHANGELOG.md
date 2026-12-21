@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Title and hook lab, TL;DR and the share preview (lane F, AGENT-PLAN §64.3, W6)
+- Title and hook lab: five titles and five openings from the draft; each length is measured in the browser (`lib/editor/titleLab.ts`), a title over 60 or an opening over 155 characters shows what a result would cut, and the search result for the picked title is drawn. "Use" fills the Title (and the Share title when ticked); the slug follows only while it is empty or still what the old title made, and only on a draft. "Add as the first paragraph" inserts the opening at once (⌘Z undoes it).
+- TL;DR: the post in one line (becomes the summary, held to the 160-character limit) and in three (a callout at the top), written only from the post.
+- The AI tab's chips come from the registry (`chip: true`); the "Suggest 3 titles" and "Write the summary" chips and the `titles` card are deleted, the lab and TL;DR replace them.
+- The Metadata card ends in a share preview (link card from the share title or title, summary and cover, measured and cut as shown) with "Write a share title" and "Open the title lab".
+- Board `EditorAssist.dc.html`: the title lab section gains a TL;DR card; the opening is inserted directly rather than through a block diff.
+
 ## 2026-12-21 — Refresh lane F, part 22: the deploy log follows until you scroll up (board 31: M258)
 
 - Settings → Deploy: the log keeps following new lines until you scroll up, then stops and shows "Jump to latest ↓" (it used to snap back to the end on every line). Deploy's confirm dialog, Backup's and Publish's Test action and Security's audit list already used the shared parts; this was the part that did not.
@@ -63,6 +70,14 @@ code changes both go here so the history is complete.
 - Undo and Redo of such a change claim the journal row and add the inverse in the same transaction as the words they put back (`ChangeNote::TakenBack`); a press that finds the row already claimed fails the save, so the words are never put back twice.
 - Still two steps (change, then row, with the retry from ADR-168): the assistant's tools for records, series, settings, drafts made and status changes. Each saves through its own repository, so each needs its own noted save to follow.
 
+
+## 2026-12-21 — Edit with AI, the surfaces that had no screen, part 1: tag descriptions and an idea edit form (lane C, AGENT-PLAN §65.3 E1; ADR-190)
+- Tags can have a description (migration 0103 `tag_descriptions`, additive; at most 280 characters; empty means none). Settings → Tags shows it under each tag with Add/Edit, an in-place editor with "Edit with AI" and Save; selected tags can be described in bulk (one call each, "Accept N, save"; a rename in the same run still asks first). A rename or merge keeps the description with the surviving tag.
+- Readers see it as the lede under the Articles list when it is filtered by that tag (`/writing?tag=`); `GET /tags/descriptions` is public, `PUT /admin/tags/description` is the owner's.
+- `EditKind::Tag` now allows `name` and `description` (backend test: the tag fields and limits).
+- The Calendar's ideas lane has an Edit button per idea: an in-place form for title, topic, target date and note with "Edit with AI" on title and note (no backend change; `PUT /admin/ideas/{id}` already existed).
+- Board: new section "5c. Admin · Edit with AI · surfaces that had no screen" in `docs/redesign/EditorAssist.dc.html` (5c-1 tags, 5c-2 ideas; the digest note and the cover brief are drawn when they are built).
+- Checked in a real browser (model route mocked, real backend and DB): described a tag, described two in bulk, read the sentence on `/writing?tag=`, edited an idea's note and date.
 
 ## 2026-12-21 — Edit with AI on admin lists, part 3: many at once (lane C, AGENT-PLAN §65.3 E2)
 - Select rows and give one instruction: `BulkEditWithAi` + `useBulkEdit` make one call per item to `POST /admin/ai/edit-fields` (three at a time, at most 20, on the fast model; the card says "3 calls · fast-model"), show a diff per row, and each row is Accepted or Skipped; "Accept N, save" writes only the ticked rows. A failed row offers Try again; a row the model left alone says "unchanged"; a refused field says why and stays as it is.

@@ -233,6 +233,8 @@
 .wri-lab { margin-inline-end: 4px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 .wri-gap { flex: 1; }
 .wri-kbar-sub { margin-top: -6px; }
+// The owner's sentence about the tag being filtered; reads as the lede of the filtered list.
+.wri-tagnote { margin-block: 4px 12px; max-inline-size: 64ch; }
 @media (max-width: 700px) {
   .wri-kbar .wri-gap { display: none; }
 }

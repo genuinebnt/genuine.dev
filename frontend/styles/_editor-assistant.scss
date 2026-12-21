@@ -143,6 +143,35 @@
   &.go { border-color: var(--vio); }
 }
 
+// Results the tools show (board "Editor · title and hook lab", "Editor · tool results"): a pickable idea with its measured length, a
+// quoted proposal, a list of what was checked, and the label-and-value rows of a parsed result.
+.ed-ws .ag-cardx {
+  .cap { font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+  .ea-v {
+    display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 10px;
+    background: var(--bg); font-size: 13px; color: var(--mut); line-height: 1.5;
+    &.on { border-color: color-mix(in oklab, var(--vio) 55%, var(--line2)); box-shadow: 0 0 0 3px color-mix(in oklab, var(--vio) 12%, transparent); }
+    .n { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; background: var(--raise); font: 700 11px var(--mono); color: var(--vio); }
+    .m { font: 500 10.5px var(--mono); color: var(--dim); }
+    .ea-pick { display: grid; gap: 2px; padding: 0; border: 0; background: none; text-align: start; font: inherit; color: inherit; cursor: pointer; b { color: var(--fg); font-weight: 600; overflow-wrap: anywhere; } }
+  }
+  .ea-q {
+    display: grid; gap: 6px; padding: 8px 10px; border-inline-start: 2px solid var(--vio); background: var(--raise); border-radius: 0 8px 8px 0; font-size: 13px; color: var(--fg);
+    .m { font: 500 10.5px var(--mono); color: var(--dim); }
+  }
+  .ea-list { padding: 10px 14px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); font-size: 13.5px; color: var(--mut); ul { margin: 0; padding-inline-start: 18px; display: grid; gap: 4px; } }
+  .ea-md { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 12.5px; color: var(--mut); b { font: 600 10.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); } }
+  .ea-img { height: 64px; display: grid; place-items: center; border-radius: 6px; background: var(--raise); font: 500 11px var(--mono); color: var(--dim); overflow: hidden; img { width: 100%; height: 100%; object-fit: cover; } }
+}
+
+// The share preview under the Metadata card's search preview (board "Document · share preview").
+.ed-ws .ag-cardx .ag-share {
+  display: grid; gap: 8px;
+  .ph { display: flex; align-items: center; gap: 8px; font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--vio); .sp { flex: 1; } .cap { letter-spacing: 0; text-transform: none; color: var(--dim); } }
+  .card { display: grid; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); overflow: hidden; .ea-img { height: 120px; border-radius: 0; } }
+  .txt { padding: 8px 12px 10px; display: grid; gap: 2px; small { font: 500 10.5px var(--mono); color: var(--dim); text-transform: uppercase; } b { color: var(--fg); overflow-wrap: anywhere; } span { font-size: 12.5px; color: var(--mut); overflow-wrap: anywhere; } }
+}
+
 /* The search result preview and the title note under the Metadata card (board section 14). */
 .ag-serp{display:grid;gap:3px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
 .ag-serp .u{font:500 11.5px var(--mono);color:var(--dim);overflow-wrap:anywhere}

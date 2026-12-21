@@ -5,7 +5,7 @@ use sqlx::PgPool;
 use std::collections::BTreeSet;
 
 use crate::domain::{
-    AliasState, DocumentTags, TagRewrite, TagState, TagUse, Topic, TopicCover, TopicTone,
+    AliasState, DocumentTags, TagNote, TagRewrite, TagState, TagUse, Topic, TopicCover, TopicTone,
     rewrite_tags,
 };
 use crate::error::AppError;
@@ -218,6 +218,20 @@ impl PgTagRepository {
                 .bind(survivor)
                 .execute(&mut *tx)
                 .await?;
+            // A description is the reader-facing text of the tag, so a rename or merge keeps it
+            // unless the survivor already has its own. The old row stays: Undo needs nothing back.
+            sqlx::query(
+                "insert into tag_descriptions (tag, description) \
+                 select $2, description from tag_descriptions \
+                 where tag = any($1) and description <> '' \
+                 order by updated_at desc limit 1 \
+                 on conflict (tag) do update set description = excluded.description, updated_at = now() \
+                 where tag_descriptions.description = ''",
+            )
+            .bind(from)
+            .bind(survivor)
+            .execute(&mut *tx)
+            .await?;
         }
         let aliases_after = alias_rows(&mut tx, &keys).await?;
         tx.commit().await?;
@@ -291,6 +305,32 @@ impl PgTagRepository {
     }
 
     /// Old tag spelling → surviving tag, for redirecting old tag links.
+    /// Every tag that has a description, in tag order.
+    pub async fn descriptions(&self) -> Result<Vec<TagNote>, AppError> {
+        let rows: Vec<(String, String)> = sqlx::query_as(
+            "select tag, description from tag_descriptions where description <> '' order by tag",
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|(tag, description)| TagNote { tag, description })
+            .collect())
+    }
+
+    /// Sets a tag's description; an empty one clears it (the row stays, so nothing is deleted).
+    pub async fn set_description(&self, tag: &str, description: &str) -> Result<(), AppError> {
+        sqlx::query(
+            "insert into tag_descriptions (tag, description) values ($1, $2) \
+             on conflict (tag) do update set description = excluded.description, updated_at = now()",
+        )
+        .bind(tag)
+        .bind(description)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
     pub async fn aliases(&self) -> Result<Vec<(String, String)>, AppError> {
         Ok(
             sqlx::query_as("select alias, tag from tag_aliases order by alias")
