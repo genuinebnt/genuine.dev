@@ -3,7 +3,7 @@
 **Status:** boards approved by the owner on 2026-12-20 ("lets build and ensure 1-1 parity with mockup and no deviation"). The plan,
 with every idea, the owner's review log (R1 to R39) and the reasons, is [REFRESH-PLAN.md](REFRESH-PLAN.md). This file is the build map.
 
-Open `Refresh01-...` to `Refresh44-...` in a browser (they use `folio.css` and `refresh.css`, no server). The canvas copy is
+Open `Refresh01-...` to `Refresh46-...` in a browser (they use `folio.css` and `refresh.css`, no server). The canvas copy is
 <https://claude.ai/artifact/92VM7ao1FfRQuxPaijFcEH>.
 
 ## Rules for building from these boards

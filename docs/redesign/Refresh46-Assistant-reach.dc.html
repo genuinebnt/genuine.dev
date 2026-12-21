@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What the assistant can reach</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+.mx46-pn{display:grid;gap:12px;padding:16px 18px;border:1px solid var(--line2);border-radius:14px;background:var(--panel);width:860px;box-sizing:border-box}
+.mx46-pn h5{margin:0;font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.mx46-pn p{margin:0;font:400 13px/1.55 var(--sans);color:var(--mut)}.mx46-pn p b{color:var(--fg)}
+.mx46-st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mx46-s{display:grid;gap:3px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg)}.mx46-s b{font:800 22px var(--sans);letter-spacing:-.02em;color:var(--fg)}.mx46-s span{font:500 11.5px var(--mono);color:var(--dim)}
+.mx46-bar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--line2)}.mx46-bar i{display:block;height:100%}
+.mx46-tb{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mx46-tabs{display:flex;gap:4px}.mx46-tabs span{height:28px;padding:0 12px;display:inline-flex;align-items:center;border-radius:6px;font:600 11.5px var(--mono);color:var(--dim)}.mx46-tabs .on{background:color-mix(in oklab,var(--vio) 12%,transparent);color:var(--vio)}
+.mx46-in{flex:1;min-width:180px;height:30px;display:flex;align-items:center;padding:0 10px;border:1px solid var(--line2);border-radius:8px;font:400 13px var(--sans);color:var(--dim)}
+.mx46-ls{display:grid;gap:0;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+.mx46-r{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) 60px;gap:10px;align-items:center;min-height:38px;padding:6px 12px;border-top:1px solid var(--line2);font:400 12.5px var(--sans);color:var(--mut)}.mx46-r:first-child{border-top:0}
+.mx46-r b{font:600 12px var(--mono);color:var(--fg);overflow-wrap:anywhere}
+.mx46-r .tp{justify-self:end;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);font:600 10.5px var(--mono);color:var(--c)}
+.mx46-r.th{min-height:30px;background:var(--inset);font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.mx46-rg{display:grid;grid-template-columns:repeat(2,700px);gap:12px}
+.mx46-rl{display:grid;gap:5px;align-content:start;padding:13px 16px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}.mx46-rl b{font:700 14px var(--sans);color:var(--fg)}.mx46-rl span{font:400 13px/1.55 var(--sans);color:var(--mut)}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1500px;box-sizing:border-box">
+  <h1>46 · What the assistant can reach (Settings → Packs and agents, new section)</h1>
+  <p class="mx-note">Plan §60 asks for a place that shows how far the assistant's tools cover the admin pages and what is left out on purpose. Today the Packs screen lists tools by pack; it cannot answer "can it do what this admin page does?". This section sits under the pack list, uses its panel, mono labels and tabs, and adds nothing new to the kit. Every row is read from the catalogue the server already checks in a test (every admin operation is a read, planned or left out, exactly once).</p>
+
+  <div class="mx-lab" style="justify-items:start"><b>1 · The section · dark</b><div class="fx t-dark" style="width:940px"><div class="mx46-pn">
+    <h5>What the assistant can reach</h5>
+    <p><b>Every admin page's endpoint is either readable, planned for a tool, or left out on purpose.</b> Reads need no Allow. A planned write has no tool yet. A left-out route is never reachable, and says why.</p>
+    <div class="mx46-st"><div class="mx46-s"><b>56</b><span>readable now</span></div><div class="mx46-s"><b>94</b><span>planned writes</span></div><div class="mx46-s"><b>63</b><span>left out, with reasons</span></div></div>
+    <div class="mx46-bar"><i style="width:26%;background:var(--grn)"></i><i style="width:44%;background:var(--vio)"></i><i style="width:30%;background:var(--dim)"></i></div>
+    <div class="mx46-tb"><div class="mx46-tabs" role="tablist"><span class="on">Readable 56</span><span>Planned writes 94</span><span>Left out 63</span></div><div class="mx46-in">Search by name or path</div></div>
+    <div class="mx46-ls">
+      <div class="mx46-r th"><span>Name</span><span>What it returns</span><span></span></div>
+      <div class="mx46-r"><b>analytics.overview</b><span>Views, readers and the top posts for a period.</span><span class="tp" style="--c:var(--grn)">read</span></div>
+      <div class="mx46-r"><b>comments.list</b><span>Comments waiting for a decision, with who wrote them.</span><span class="tp" style="--c:var(--warn)">outside text</span></div>
+      <div class="mx46-r"><b>docs.list</b><span>Documents with status, series and due date.</span><span class="tp" style="--c:var(--grn)">read</span></div>
+    </div>
+  </div></div></div>
+
+  <div class="mx-lab" style="justify-items:start"><b>2 · The other two tabs · dark</b><div class="fx t-dark" style="width:940px"><div class="mx46-pn">
+    <div class="mx46-tb"><div class="mx46-tabs" role="tablist"><span>Readable 56</span><span class="on">Planned writes 94</span><span>Left out 63</span></div><div class="mx46-in">Search by name or path</div></div>
+    <div class="mx46-ls">
+      <div class="mx46-r th"><span>Route</span><span>What it will do</span><span>Tier</span></div>
+      <div class="mx46-r"><b>PUT /admin/docs/{slug}/due</b><span>Sets or clears a draft's due date.</span><span class="tp" style="--c:var(--vio)">T1</span></div>
+      <div class="mx46-r"><b>DELETE /admin/comments/{id}</b><span>Deletes a reader's comment.</span><span class="tp" style="--c:var(--bad)">T3</span></div>
+    </div>
+    <div class="mx46-tb"><div class="mx46-tabs" role="tablist"><span>Readable 56</span><span>Planned writes 94</span><span class="on">Left out 63</span></div></div>
+    <div class="mx46-ls">
+      <div class="mx46-r th"><span>Route</span><span>Why it is left out</span><span></span></div>
+      <div class="mx46-r"><b>GET /admin/docs/{slug}/staged</b><span>What the assistant staged, read by the editor when it opens that post.</span><span class="tp" style="--c:var(--dim)">left out</span></div>
+    </div>
+  </div></div></div>
+
+  <div class="mx-lab" style="justify-items:start"><b>3 · How it behaves</b><div class="mx46-rg">
+    <div class="mx46-rl fx t-dark"><b>AR1 · One section, three lists</b><span>It sits under the pack list on Packs and agents. The counts and the bar come from the server's own tables, so they cannot drift from the code. Tabs and the search box are the ones the Memory page uses.</span></div>
+    <div class="mx46-rl fx t-dark"><b>AR2 · Reads say when they carry strangers' words</b><span>A read whose answer can hold what visitors wrote carries an "outside text" chip; a run that read one asks again before a write. Other reads show "read".</span></div>
+    <div class="mx46-rl fx t-dark"><b>AR3 · Planned writes are honest</b><span>A planned write shows its route and tier and says "no tool yet". Nothing here is a switch: the tools the assistant has today stay in the pack list above.</span></div>
+    <div class="mx46-rl fx t-dark"><b>AR4 · Left out names its reason</b><span>Each left-out route shows the sentence the code holds for it (keys, sign-in, sockets, things only the owner may do). There is no way to turn one on from here.</span></div>
+    <div class="mx46-rl fx t-dark"><b>AR5 · Empty, loading, failed</b><span>Loading shows three grey counts. A failed load says "Couldn't load what the assistant can reach." with Try again, and the pack list above stays usable. Nothing is empty in practice, so no empty state is drawn.</span></div>
+    <div class="mx46-rl fx t-dark"><b>AR6 · Phone</b><span>The counts stack as three rows, the tabs scroll sideways, and a row shows the name over its sentence with the chip at the end.</span></div>
+  </div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1500,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
