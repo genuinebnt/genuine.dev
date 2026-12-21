@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Agent insights on the Articles page (AGENT-PLAN §38, ADR-176)
+- New crate `agent-insights`: the detector trait, finding lifecycle (new, seen, snoozed, dismissed, done), ranking by value × confidence × freshness, per-detector switches and acted-on rate, and a verifier that refuses wording whose numbers or “quoted titles” are not in the facts. It knows nothing about posts.
+- Migration 0097 adds `insights`, `insight_events` and `insight_prefs` (additive). A finding is one row named by detector + subject, so the same finding updates in place, a dismissal is remembered while it stays true, and a snooze ends at its date.
+- Eight detectors in `infra/insights/pack.rs`, each a pure function over one prepared input with a fixed sentence (works with the assistant off): stale draft, missing summary, missing cover (only when most posts have one), missing alt text, orphan post, publishing gap (needs five posts, lowers confidence on short history), backup age, AI spend against the cap.
+- Owner-only routes: `GET /admin/insights`, `POST /admin/insights/refresh`, `POST /admin/insights/{key}/state` (snoozed, dismissed, acted), `GET /admin/insights/prefs`, `PUT /admin/insights/prefs/{detector}`. An hourly worker keeps the rows current.
+- Optional wording by the model behind `AiFeature::Brief`, after each run, for the three top cards only; kept when the verifier passes, and a 429 on the free key is waited out (20, 45, 70 s) instead of failing.
+- Articles: the Insights panel shows the owner's cards (severity colour, state, Why with each fact and the query behind it, Snooze, Dismiss, Refresh, "Not enough data yet", "Nothing to point out"). Visitors keep the reading insights from their own history. Board `Refresh38-Insights.dc.html` draws it.
+- Home: removed a leftover `max-width: 1100px` rule that restyled the series cards (M350 says cards follow their container); `containerCards.test.ts` passes again.
 ## 2026-12-21 — The session never eats a draft (board 33 M355; ADR-176)
 - `POST /auth/renew`: a still-valid token for a fresh one (an ended or signed-out-everywhere token is refused as before). The token comment no longer says there is no refresh flow.
 - The editor warns five minutes ahead ("Signed in for 5 more minutes · Stay signed in", which renews), and when the session ends, or a save is answered 401, a "Sign in again" dialog opens over the editor with "Your draft is kept: N words, saved HH:MM". Nothing navigates; autosave pauses; after sign-in the refused save is retried.

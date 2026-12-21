@@ -81,6 +81,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "agent-insights"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "time",
+]
+
+[[package]]
 name = "agent-model-rig"
 version = "0.1.0"
 dependencies = [
@@ -3295,6 +3304,7 @@ dependencies = [
  "agent-connect",
  "agent-core",
  "agent-domain",
+ "agent-insights",
  "agent-model-rig",
  "agent-pack",
  "agent-ports",

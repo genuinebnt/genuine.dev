@@ -47,6 +47,7 @@ import EmptyState from "../ui/EmptyState";
 import StatusLabel from "../ui/StatusLabel";
 import { ArticlesPhone, FilterSheet } from "./WritingPhone";
 import { articleInsights, type ArticleInsight } from "../../lib/articleInsights";
+import { AgentCaption, AgentInsightCards, useAgentInsights } from "./AgentInsights";
 import { isNewPost } from "../../lib/home";
 import { postStatus } from "../../lib/statusLabel";
 import { Select } from "@/components/ui/Select";
@@ -773,23 +774,31 @@ function RecentlyRevised({ posts }: { posts: PostItem[] }) {
   );
 }
 
-/** A year of publishing at a glance: one cell per day, shaded by how many posts went out. */
 /**
- * Insights from this reader's own history (`lib/articleInsights`), in the slot the publishing heat map used to fill.
- * Worked out in the browser after mount; until then the panel holds its height with a line of the same size.
+ * The slot the publishing heat map used to fill. The owner, signed in, sees the agent's insights about the site
+ * (`components/writing/AgentInsights`, AGENT-PLAN §38); every other visitor sees insights from their own reading
+ * history (`lib/articleInsights`), worked out in the browser after mount. Until either is known the panel holds its
+ * height with a line of the same size.
  */
 function InsightsPanel({ posts, series, history, lookup }: { posts: PostItem[]; series: SeriesRecord[]; history: ReadHistory; lookup: TopicLookup }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
-  const insights: ArticleInsight[] = ready ? articleInsights(posts, series, history, (key) => lookup(key).label) : [];
+  const agent = useAgentInsights("articles");
+  const insights: ArticleInsight[] = ready && agent.state.mode === "reader" ? articleInsights(posts, series, history, (key) => lookup(key).label) : [];
   return (
     <section className="ly-pn wri-ins" aria-label="Insights">
       <h5 className="ly-pnh">
         <span>Insights</span>
-        <span className="wri-cap">From your reading, on this device</span>
+        {agent.state.mode === "agent" ? (
+          <AgentCaption fetchedAt={agent.state.fetchedAt} busy={agent.state.busy} onRefresh={() => agent.reload(true)} />
+        ) : (
+          <span className="wri-cap">From your reading, on this device</span>
+        )}
       </h5>
-      {insights.length === 0 ? (
-        <p className="wri-ins-none">{ready ? "Nothing to point out yet. Read a few posts and this fills in." : "\u00a0"}</p>
+      {agent.state.mode === "agent" ? (
+        <AgentInsightCards data={agent.state.data} onAnswer={agent.answer} />
+      ) : insights.length === 0 ? (
+        <p className="wri-ins-none">{ready && agent.state.mode === "reader" ? "Nothing to point out yet. Read a few posts and this fills in." : "\u00a0"}</p>
       ) : (
         <div className="wri-ins-grid">
           {insights.map((insight) => (
@@ -818,6 +827,7 @@ const INSIGHT_KINDS: Record<ArticleInsight["kind"], string> = {
   start: "Where to start",
 };
 
+/** A year of publishing at a glance: one cell per day, shaded by how many posts went out. */
 function ActivityHeatmap({ posts }: { posts: PostItem[] }) {
   // Filled in after mount: the grid ends on the visitor's today, which the server can't know. Until then an
   // empty grid of the same shape holds the space, so the page below does not jump when the real one arrives.
