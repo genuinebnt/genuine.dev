@@ -44,6 +44,7 @@ pub mod series_pack;
 pub mod settings_pack;
 pub mod site_pack;
 pub mod social_pack;
+pub mod staged;
 pub mod tags_pack;
 pub mod threads;
 pub mod undo;

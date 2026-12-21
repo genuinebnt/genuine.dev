@@ -136,6 +136,8 @@ struct Args {
 pub enum Plan {
     /// Save this request.
     Save { request: Value },
+    /// The post is live or scheduled: the edit is not saved, only staged for the editor.
+    Stage,
     /// The draft already has the replacement.
     AlreadyDone,
 }
@@ -164,11 +166,6 @@ pub async fn plan_change(
         }
     }
     let lifecycle = doc.get("status").and_then(Value::as_str).unwrap_or("");
-    if lifecycle != "draft" {
-        return Err(invalid(format!(
-            "`{slug}` is {lifecycle}, not a draft. Live and scheduled posts are changed in the editor; tell the owner what to change"
-        )));
-    }
     let body = doc
         .get("body_markdown")
         .and_then(Value::as_str)
@@ -179,6 +176,10 @@ pub async fn plan_change(
     }
     let changed =
         replace_once(body, quote, replacement).map_err(|refusal| invalid(refusal.to_string()))?;
+    // A live or scheduled post is never changed behind the owner's back: the edit waits in the editor until they press Save.
+    if lifecycle != "draft" {
+        return Ok(Plan::Stage);
+    }
     Ok(Plan::Save {
         request: save_request(&doc, changed),
     })
@@ -189,6 +190,8 @@ pub async fn plan_change(
 pub enum Applied {
     /// Saved. The journal row written with the save, when the call asked for one.
     Changed(Option<uuid::Uuid>),
+    /// The post is live, so the edit was staged for the editor and nothing was saved.
+    Staged,
     /// The draft already had it, so nothing was saved.
     AlreadyDone,
 }
@@ -205,9 +208,16 @@ pub async fn change_draft(
     replacement: &str,
     run: String,
     note: Option<Value>,
+    may_stage: bool,
 ) -> Result<Applied, ToolError> {
     let mut request = match plan_change(dispatch, slug, quote, replacement).await? {
         Plan::AlreadyDone => return Ok(Applied::AlreadyDone),
+        Plan::Stage if may_stage => return stage(dispatch, slug, quote, replacement, run).await,
+        Plan::Stage => {
+            return Err(invalid(format!(
+                "`{slug}` is not a draft any more, so nothing is put back in it; change it in the editor"
+            )));
+        }
         Plan::Save { request } => request,
     };
     if let (Some(note), Some(fields)) = (note, request.as_object_mut()) {
@@ -229,6 +239,32 @@ pub async fn change_draft(
             super::admin_pack::fit(answer, 300)
         ))),
         _ => Err(failed(format!("saving failed with status {status}"))),
+    }
+}
+
+/// Leaves the edit for the editor to show when it opens the post.
+async fn stage(
+    dispatch: &dyn AdminDispatch,
+    slug: &str,
+    quote: &str,
+    replacement: &str,
+    run: String,
+) -> Result<Applied, ToolError> {
+    let (status, answer) = dispatch
+        .post(
+            format!("/api/admin/docs/{slug}/staged"),
+            json!({ "quote": quote, "replacement": replacement }),
+            run,
+        )
+        .await
+        .map_err(failed)?;
+    match status {
+        200..=299 => Ok(Applied::Staged),
+        400 | 404 | 409 | 422 => Err(invalid(format!(
+            "the edit could not be staged: {}",
+            super::admin_pack::fit(answer, 300)
+        ))),
+        _ => Err(failed(format!("staging failed with status {status}"))),
     }
 }
 
@@ -255,8 +291,22 @@ pub async fn reverse(
     let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
     // The save takes the change back and writes its inverse row in one transaction (`SaveNote::Undo`).
     let note = json!({ "undo": { "entry": entry.id, "key": key } });
-    match change_draft(dispatch, &entry.target_id, &put_in, &was, run, Some(note)).await {
+    match change_draft(
+        dispatch,
+        &entry.target_id,
+        &put_in,
+        &was,
+        run,
+        Some(note),
+        false,
+    )
+    .await
+    {
         Ok(Applied::Changed(_)) => Ok(Reversal::Noted),
+        // An undo is never staged (it passes `may_stage = false`); were it ever, nothing was put back.
+        Ok(Applied::Staged) => Ok(Reversal::Refused(
+            "the post is live, so nothing was put back. Nothing was changed".to_owned(),
+        )),
         // The draft already reads as it did before: nothing to save, so only the journal needs to catch up.
         Ok(Applied::AlreadyDone) => Ok(Reversal::Reversed { target: None }),
         // Not the model's to retry: the owner is told what is in the way and nothing was overwritten.
@@ -281,7 +331,7 @@ impl Tool for ReplaceText {
             let args: Args =
                 serde_json::from_value(args.clone()).map_err(|error| invalid(error.to_string()))?;
             match plan_change(&*self.dispatch, &args.slug, &args.quote, &args.replacement).await? {
-                Plan::Save { .. } => Ok(()),
+                Plan::Save { .. } | Plan::Stage => Ok(()),
                 Plan::AlreadyDone => Err(invalid(
                     "the draft already has the replacement; there is nothing to change",
                 )),
@@ -311,8 +361,17 @@ impl Tool for ReplaceText {
                 &args.replacement,
                 context.run.0.to_string(),
                 Some(note),
+                true,
             )
             .await?;
+            if applied == Applied::Staged {
+                return Ok(ToolOutput::content(json!({
+                    "changed": false,
+                    "staged": true,
+                    "slug": args.slug,
+                    "note": "the post is live, so nothing was saved; the edit waits in the editor for the owner to apply and save"
+                })));
+            }
             let Applied::Changed(journal) = applied else {
                 return Ok(ToolOutput::content(
                     json!({ "changed": false, "note": "the draft already has the replacement" }),
@@ -330,10 +389,11 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
     Ok(vec![Arc::new(ReplaceText {
         descriptor: ToolDescriptor {
             name: ToolName::new(TOOL_NAME)?,
-            description: "Proposes changing one passage of a DRAFT: the exact words to replace and what to put there. The owner sees \
-                          both and must allow it before anything is saved. Read the draft first (admin.read docs.get) and copy \
+            description: "Proposes changing one passage: the exact words to replace and what to put there. The owner sees \
+                          both and must allow it. On a draft it is saved; on a live or scheduled post nothing is saved, the edit \
+                          waits in the editor as a card the owner applies and saves. Read the draft first (admin.read docs.get) and copy \
                           `quote` exactly, with enough neighbouring words that it appears once. One small change per call, \
-                          for a sentence or a short paragraph; it does not work on live or scheduled posts."
+                          for a sentence or a short paragraph."
                 .to_owned(),
             input_schema: json!({
                 "type": "object",
@@ -493,11 +553,29 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_live_post_is_left_alone_and_the_model_is_told_why() {
-        let fake = draft("published", "text");
-        let error = call(&fake, "text", "other").await.expect_err("refused");
+    async fn an_edit_to_a_live_post_is_staged_for_the_editor_and_never_saved() {
+        let fake = draft("published", "The log is written first. Then the page.");
+        let out = call(&fake, "Then the page.", "Then the data page.")
+            .await
+            .expect("staged");
+        assert_eq!(out.content["staged"], true);
+        assert_eq!(out.content["changed"], false);
+        let saved = fake.saved.lock().expect("lock");
+        assert_eq!(saved.len(), 1);
+        assert_eq!(saved[0].0, "/api/admin/docs/wal/staged");
+        assert_eq!(
+            saved[0].1,
+            json!({ "quote": "Then the page.", "replacement": "Then the data page." })
+        );
+    }
+
+    #[tokio::test]
+    async fn a_live_post_edit_that_matches_nothing_is_refused_before_it_is_staged() {
+        let fake = draft("published", "The log is written first.");
+        let error = call(&fake, "no such words", "other")
+            .await
+            .expect_err("refused");
         assert_eq!(error.class, ToolErrorClass::InvalidInput);
-        assert!(error.message.contains("not a draft"), "{}", error.message);
         assert!(fake.saved.lock().expect("lock").is_empty());
     }
 

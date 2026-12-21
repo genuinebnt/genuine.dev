@@ -11,6 +11,12 @@ code changes both go here so the history is complete.
 - Version stamp: imports found by rule, newest release read through the reference lookup, which gained `version` (crates.io `max_stable_version`, npm `version`; Rust tests in `reference_lookup.rs`).
 - Error decoder: pasted or last-run error explained from the code with quotes checked; "Fix the code" reuses the W1 diff card.
 - New registry check `quoted`; `tools.json` regenerated; "One registry" ticked in AGENT-PLAN §64.3.
+
+## 2026-12-21 — Stage in editor: edits to a live post wait in the editor instead of being saved (plan §21; ADR-199)
+- `docs.replace_text` on a published or scheduled post saves nothing: it stages the edit (`agent_staged_edits`, migration 0105; `GET/POST /admin/docs/{slug}/staged`, `DELETE .../staged/{id}`). The editor shows each as a rewrite card when it opens the post (`useStagedEdits`); applying it and pressing Save is what puts it live. An undo never stages.
+- The inbox button on such a row reads "Stage in editor" (`Waiting.stages`), answers the call and opens the editor once the edit is there.
+- Not done: staged text is shown as inline Markdown only; starting another rewrite on the same block replaces the staged card.
+
 ## 2026-12-21 — Test a draft's code blocks in the sandbox: backend (AGENT-PLAN P4 W4, ADR-200)
 - `CodeRunner` port (`app::ports`) with `RunnerClient` as its adapter; it folds the runner's NDJSON into one `RunReport` and maps the runner's 503 to `Busy`.
 - `app::code_check`: expected output from a following `output`/`expected` fence or trailing `// Output:` / `# Output:` lines, the compare, run-twice flake detection, bounded retry on a busy sandbox, skipped blocks, and the three-round fix loop (the model's corrected block is run by the same rules before it is offered; a fourth round and a repeat of an earlier version are refused).
