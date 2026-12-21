@@ -381,6 +381,12 @@ fn apply(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
     match event {
         Event::Pause { .. } | Event::Resume { .. } => Err(run.illegal(&event)),
         Event::Cancel { .. } => unreachable_cancel(run, now_ms),
+        Event::OwnerSaid { .. } => {
+            if run.state == RunState::Queued {
+                return Err(run.illegal(&event));
+            }
+            finish(run, Vec::new())
+        }
         Event::Start { .. } => {
             if run.state != RunState::Queued {
                 return Err(run.illegal(&event));

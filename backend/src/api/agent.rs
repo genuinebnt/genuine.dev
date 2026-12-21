@@ -45,6 +45,7 @@ const START: &str = "/admin/agent/runs";
 const CANCEL: &str = "/admin/agent/runs/{id}/cancel";
 const PAUSE: &str = "/admin/agent/runs/{id}/pause";
 const RESUME: &str = "/admin/agent/runs/{id}/resume";
+const SAY: &str = "/admin/agent/runs/{id}/say";
 const DECISION: &str = "/admin/agent/runs/{id}/decision";
 const TOOL_RESULT: &str = "/admin/agent/runs/{id}/tool_result";
 const EVENTS: &str = "/admin/agent/runs/{id}/events";
@@ -67,6 +68,7 @@ pub fn routes() -> Router<AppState> {
         .route(CANCEL, post(cancel))
         .route(PAUSE, post(pause))
         .route(RESUME, post(resume))
+        .route(SAY, post(say))
         .route(DECISION, post(decision))
         .route(TOOL_RESULT, post(tool_result))
         .route(EVENTS, get(events))
@@ -728,6 +730,30 @@ pub async fn resume(
 }
 
 #[derive(Deserialize)]
+pub struct SayReq {
+    text: String,
+}
+
+/// The owner typed another message while the run is working. The run adds it at its next step boundary.
+pub async fn say(
+    _user: AuthUser,
+    State(hub): State<Hub>,
+    Path(run): Path<Uuid>,
+    Json(req): Json<SayReq>,
+) -> Result<StatusCode, ApiError> {
+    let text = req.text.trim();
+    if text.is_empty() {
+        return Err(ApiError::BadRequest("text: write something to send".into()));
+    }
+    if text.chars().count() > MAX_PROMPT_CHARS {
+        return Err(ApiError::BadRequest(format!(
+            "text: at most {MAX_PROMPT_CHARS} characters"
+        )));
+    }
+    delivered(hub.deliver(RunId(run), Inbound::Say(text.to_owned())))
+}
+
+#[derive(Deserialize)]
 pub struct DecisionReq {
     call: String,
     approve: bool,
@@ -842,6 +868,7 @@ mod tests {
             CANCEL,
             PAUSE,
             RESUME,
+            SAY,
             DECISION,
             TOOL_RESULT,
             JOURNAL_UNDO,

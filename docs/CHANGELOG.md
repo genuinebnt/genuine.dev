@@ -54,6 +54,9 @@ code changes both go here so the history is complete.
 
 ## 2026-12-21 — Stage in editor: edits to a live post wait in the editor instead of being saved (plan §21; ADR-199)
 
+## 2026-12-21 — Queue a message typed while the assistant works (§59 R2, ADR-203)
+- `Inbound::Say` and `Event::OwnerSaid`: the owner's message is held and added at the next step boundary, never between a tool call and its result, recorded with the event so resume replays it. `POST /admin/agent/runs/{id}/say`, `sayToRun` in `lib/agent/client.ts` (the composer is not wired to it yet). Wire schema regenerated. Test: a message typed while a tool runs lands after the tool's result and reaches the model on its next step.
+
 ## 2026-12-21 — A tool result cannot change role, policy or limits (§59 R6)
 - Test: a tool whose result claims a new role, policy and limits (and tells the model it may now call a forbidden tool) leaves the run's role, policy and limits as they were, and the forbidden call is still refused as data. Hook results are only data, values or text, by type, so they cannot carry any of the three. AGENT-PLAN §59 R6 ticked.
 

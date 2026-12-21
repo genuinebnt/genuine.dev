@@ -2398,7 +2398,7 @@ Asked on 2026-12-18. Findings, sources and verdicts are in [AGENT-REFERENCES.md]
 - [x] On resume, a tool with an effect and no recorded result is not run again, and the model is told (ADK ledger R5, interim until §22); test in `agent-runtime` (2026-12-18)
 - [x] Conformance suite for `RunStore`, run by the in-memory store (ADK R8); the Postgres adapter must run it too (2026-12-18; Postgres adapter runs it, 2026-12-18)
 - [x] Clippy denies `unwrap`, `expect`, `panic`, `todo`, `dbg!` in non-test agent code, with `clippy.toml` allowing them in tests (2026-12-18)
-- [ ] P1 Queue a message that arrives mid-step and deliver it only at a step boundary; test: no user turn between a tool call and its result (R2)
+- [x] P1 Queue a message that arrives mid-step and deliver it only at a step boundary; test: no user turn between a tool call and its result (R2; ADR-203; the composer UI is not wired to it yet)
 - [ ] P1 Refuse tool-call arguments with duplicate keys in the provider adapter; one parsed value is hashed, authorised, logged and run (R4)
 - [x] P1 Log-consistency check on resume: refuse a log with a result for a call that was never made (R3)
 - [x] P1 Test that no event or hook result can change role, policy or limits (R6)

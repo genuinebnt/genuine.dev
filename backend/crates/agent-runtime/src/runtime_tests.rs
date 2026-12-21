@@ -1320,6 +1320,41 @@ async fn a_tool_result_that_claims_a_new_role_policy_or_limits_changes_none_of_t
     );
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_message_typed_while_a_tool_runs_waits_for_the_step_boundary() {
+    let slow = ContextTool(
+        descriptor("work", EffectClass::Read, Site::Server),
+        |_: ToolContext| {
+            boxed(async {
+                tokio::time::sleep(Duration::from_secs(2)).await;
+                Ok(ToolOutput::content(json!({"ok": true})))
+            })
+        },
+    );
+    let (runtime, config) = one_call_runtime(Arc::new(slow), Limits::default());
+    let mut inbox = ScriptedInbox::then_silent([Inbound::Say("and keep it short".into())]);
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    let roles: Vec<Role> = finished.messages.iter().map(|m| m.role).collect();
+    assert_eq!(
+        roles,
+        [Role::User, Role::Assistant, Role::Tool, Role::User, Role::Assistant],
+        "the new user turn comes after the tool's result, never between the call and it"
+    );
+    let second_request = &runtime.model.requests()[1];
+    assert_eq!(second_request.messages.len(), 4, "the model hears it on its next step");
+}
+
 #[tokio::test]
 async fn a_log_holding_a_result_for_a_call_never_made_is_refused_on_resume() {
     let store = Arc::new(InMemoryRunStore::new());

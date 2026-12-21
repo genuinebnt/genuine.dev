@@ -133,6 +133,8 @@ struct State {
     queue: VecDeque<Effect>,
     /// Outside events that arrived while a model call was in flight; none may be lost.
     backlog: VecDeque<Inbound>,
+    /// What the owner typed while the run was working, held until the next step boundary.
+    said: Vec<String>,
 }
 
 type ToolDone<'a> = BoxFuture<'a, (ToolCall, Result<ToolOutput, ToolError>)>;
@@ -173,6 +175,7 @@ where
             seq: 0,
             queue: VecDeque::new(),
             backlog: VecDeque::new(),
+            said: Vec::new(),
         };
         let start = Event::Start {
             now_ms: self.clock.now_ms(),
@@ -227,6 +230,7 @@ where
             seq: records.len() as u64,
             queue,
             backlog: VecDeque::new(),
+            said: Vec::new(),
         };
         // A tool with an effect may already have run before the crash, and nothing records whether it did, so it is
         // reported to the model as interrupted instead of being run a second time.
@@ -409,6 +413,10 @@ where
                 }
                 Wake::Inbound(Some(Inbound::Pause)) => (Event::Pause { now_ms }, Vec::new()),
                 Wake::Inbound(Some(Inbound::Resume)) => (Event::Resume { now_ms }, Vec::new()),
+                Wake::Inbound(Some(Inbound::Say(text))) => {
+                    state.said.push(text);
+                    continue;
+                }
             };
             // A refusal here is a client answering something the run is not waiting for; it changes nothing, but it is
             // kept in the server log so a confused client can be found.
@@ -447,6 +455,18 @@ where
         inbox: &mut impl Inbox,
         sink: &mut dyn ChunkSink,
     ) -> Result<(), DriverError> {
+        // A step boundary: every tool call so far has its result, so the owner's new words can join the conversation
+        // without splitting a call from its answer.
+        if !state.said.is_empty() {
+            let said = std::mem::take(&mut state.said)
+                .into_iter()
+                .map(|text| Message::text(Role::User, text))
+                .collect();
+            let event = Event::OwnerSaid {
+                now_ms: self.clock.now_ms(),
+            };
+            self.apply_own(config, state, event, said).await?;
+        }
         if self.admission.admit(state.run.id, step_number).await == Admit::Denied {
             let event = Event::AdmitDenied {
                 now_ms: self.clock.now_ms(),
@@ -494,6 +514,7 @@ where
                         }
                         inbound = inbox.next() => match inbound {
                             None | Some(Inbound::Cancel) => break Answer::Cancelled,
+                            Some(Inbound::Say(text)) => state.said.push(text),
                             Some(other) => state.backlog.push_back(other),
                         }
                     }
