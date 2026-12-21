@@ -513,7 +513,7 @@ const SAMPLE_QUESTION = "Which posts do readers finish but never share?";
 function AskAnalytics({ query }: { query: ReadersQuery }) {
   const gate = useAiGate("analytics");
   const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState<{ text: string; thread: string } | null>(null);
+  const [answer, setAnswer] = useState<{ text: string; thread: string | null } | null>(null);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [asked, setAsked] = useState("");
@@ -526,7 +526,7 @@ function AskAnalytics({ query }: { query: ReadersQuery }) {
     setError(null);
     try {
       const reply = await askAnalytics(text, query);
-      setAnswer({ text: reply.answer, thread: reply.thread });
+      setAnswer({ text: reply.answer, thread: reply.thread ?? null });
     } catch {
       setError("The AI couldn't answer. Check the provider in Settings → AI.");
     } finally {
@@ -566,7 +566,7 @@ function AskAnalytics({ query }: { query: ReadersQuery }) {
         follow={ask}
         stop={() => undefined}
         clear={() => setAnswer(null)}
-        openWith={assistantOn && answer ? () => openAssistant({ thread: answer.thread }) : undefined}
+        openWith={assistantOn && answer?.thread ? () => openAssistant({ thread: answer.thread as string }) : undefined}
       />
       {error && <EmptyState title="Something went wrong" text={error} />}
       <div className="k-ai-acts">

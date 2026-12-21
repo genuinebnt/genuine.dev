@@ -89,6 +89,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
   const request = useDockRequest();
   const [draft, setDraft] = useState("");
   const [contextOff, setContextOff] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const attached = useAttached();
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const feed = useRef<HTMLDivElement>(null);
@@ -117,7 +118,11 @@ export default function DockChat({ phone }: { phone: boolean }) {
   useEffect(() => {
     if (!request) return;
     const taken = takeDockRequest();
-    if (taken?.thread) void openThread(taken.thread);
+    if (taken?.thread) {
+      setNotice(null);
+      // An "Open in panel" that did nothing would look broken, so a conversation that cannot be shown says why.
+      openThread(taken.thread).catch((error: unknown) => setNotice(error instanceof Error && error.message.startsWith("The assistant") ? error.message : "That conversation could not be opened. Try again."));
+    }
     if (taken?.prompt) submit(taken.prompt);
     if (taken?.draft) {
       setDraft(taken.draft);
@@ -197,6 +202,11 @@ export default function DockChat({ phone }: { phone: boolean }) {
           )}
         </div>
         {attached && <div className="ag-quote">“{attached.quote.length > 240 ? `${attached.quote.slice(0, 239)}…` : attached.quote}”</div>}
+        {notice && (
+          <div className="err" role="alert">
+            {notice}
+          </div>
+        )}
         {turns.length === 0 && elsewhere.length === 0 && <p className="none">Ask about your posts, or say what to change. It proposes changes; nothing is applied until you press the button.</p>}
         {turns.map((turn) => {
           if (turn.role === "me") {
