@@ -144,7 +144,7 @@ async fn a_removed_change_note_comes_back_on_its_day_and_a_revoked_link_opens_ag
         (listed[0].id, listed[0].noted_on, &listed[0].note),
         (note.id, note.noted_on, &note.note)
     );
-    assert!(changes.remove(doc, note.id).await.expect("removed"));
+    assert!(changes.remove(doc, note.id, None).await.expect("removed"));
     assert!(changes.restore(doc, &note).await.expect("back"));
 
     let token = "tok-moderation-test";

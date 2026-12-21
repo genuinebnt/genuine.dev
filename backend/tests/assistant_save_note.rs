@@ -653,3 +653,79 @@ async fn a_tag_cleanup_is_saved_with_a_row_that_says_what_it_changed_or_not_at_a
         "a cleanup whose row cannot be written changes no document"
     );
 }
+
+#[tokio::test]
+async fn a_change_note_is_saved_with_its_row_removed_with_the_undo_row_or_not_at_all() {
+    use genuine_dev::domain::ChangeNote as ReaderNote;
+    use genuine_dev::infra::changes::PgDocumentChanges;
+    let pool = fresh_database().await;
+    let document = Uuid::now_v7();
+    sqlx::query(
+        "insert into documents (id, slug, kind, title, body_markdown, body_html, status, published_at) \
+         values ($1, 'wal', 'post', 'WAL', '', '', 'published', now())",
+    )
+    .bind(document)
+    .execute(&pool)
+    .await
+    .expect("document");
+    let changes = PgDocumentChanges::new(pool.clone());
+    let text = ReaderNote::parse("Added a section on checkpoints").expect("note");
+    let run = Uuid::now_v7();
+    let (row, note) = made_for(run, "docs.add_change_note", "change_note", "n");
+    let added = Uuid::now_v7();
+
+    let stored = changes
+        .add(
+            document,
+            &text,
+            time::OffsetDateTime::now_utc(),
+            Some(added),
+            Some(&note),
+        )
+        .await
+        .expect("note with its row");
+    assert_eq!(
+        stored.id, added,
+        "the assistant's name for the note is kept"
+    );
+    assert!(journal::get(&pool, row).await.expect("journal").is_some());
+
+    // Removing it claims the row with the note, and a second press finds nothing to remove or claim.
+    let back = || ChangeNote::TakenBack {
+        entry: row,
+        key: None,
+        target: None,
+    };
+    assert!(
+        changes
+            .remove(document, added, Some(&back()))
+            .await
+            .expect("removed")
+    );
+    assert!(changes.list(document).await.expect("list").is_empty());
+    assert!(
+        !changes
+            .remove(document, added, Some(&back()))
+            .await
+            .expect("answers")
+    );
+
+    make_journal_unwritable(&pool).await;
+    let (_, unwritable) = made_for(Uuid::now_v7(), "docs.add_change_note", "change_note", "n");
+    assert!(
+        changes
+            .add(
+                document,
+                &text,
+                time::OffsetDateTime::now_utc(),
+                None,
+                Some(&unwritable)
+            )
+            .await
+            .is_err()
+    );
+    assert!(
+        changes.list(document).await.expect("list").is_empty(),
+        "a note whose row cannot be written is not added"
+    );
+}

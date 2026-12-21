@@ -139,7 +139,7 @@ pub async fn undo(
         | drafts_pack::MAKE_DRAFT
         | drafts_pack::FROM_TEMPLATE
         | drafts_pack::SPLIT => drafts_pack::reverse(dispatch, entry).await?,
-        notes_pack::ADD => notes_pack::reverse(dispatch, entry).await?,
+        notes_pack::ADD => notes_pack::reverse(dispatch, entry, key).await?,
         social_pack::SET => social_pack::reverse(dispatch, entry, key).await?,
         metadata_pack::SET => metadata_pack::reverse(dispatch, entry, key).await?,
         reviews_pack::CREATE_LINK => reviews_pack::reverse(dispatch, entry).await?,
