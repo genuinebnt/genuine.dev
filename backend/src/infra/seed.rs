@@ -93,7 +93,7 @@ async fn seed_wiki_chapters(
         "Rust interview prep",
         Some("Ownership, traits, concurrency, and the questions that actually come up."),
         RUST_PREP_INTRO_MD,
-        json!({ "topic": "rust", "tags": ["rust", "interview"],
+        json!({ "topic": "systems", "tags": ["rust", "interview"],
             "wiki": { "book": RUST_BOOK, "parent": null, "order": 0 } }),
         0,
     )
@@ -103,7 +103,7 @@ async fn seed_wiki_chapters(
         "Ownership, borrowing, and lifetimes",
         Some("The question every Rust interview opens with, and the three sub-questions that actually answer it."),
         RUST_PREP_OWNERSHIP_MD,
-        json!({ "topic": "rust", "tags": ["rust", "interview"],
+        json!({ "topic": "systems", "tags": ["rust", "interview"],
             "wiki": { "book": RUST_BOOK, "parent": RUST_BOOK, "order": 1 } }),
         0,
     ).await?;
@@ -117,7 +117,7 @@ async fn seed_wiki_chapters(
         "Traits, generics, and trait objects",
         Some("Static dispatch vs. dynamic dispatch, and why `dyn` costs you something concrete."),
         RUST_PREP_TRAITS_MD,
-        json!({ "topic": "rust", "tags": ["rust", "interview"],
+        json!({ "topic": "systems", "tags": ["rust", "interview"],
             "wiki": { "book": RUST_BOOK, "parent": RUST_BOOK, "order": 2 } }),
         0,
     )
@@ -127,7 +127,7 @@ async fn seed_wiki_chapters(
         "Concurrency: Send, Sync, and async/await",
         Some("Two marker traits that make data races a compile error, and what async actually desugars to."),
         RUST_PREP_CONCURRENCY_MD,
-        json!({ "topic": "rust", "tags": ["rust", "interview"],
+        json!({ "topic": "systems", "tags": ["rust", "interview"],
             "wiki": { "book": RUST_BOOK, "parent": RUST_BOOK, "order": 3 } }),
         0,
     ).await?;
@@ -136,7 +136,7 @@ async fn seed_wiki_chapters(
         "Common interview questions, answered",
         Some("The dozen questions that show up across most Rust interviews, with the answer an interviewer actually wants."),
         RUST_PREP_QUESTIONS_MD,
-        json!({ "topic": "rust", "tags": ["rust", "interview"],
+        json!({ "topic": "systems", "tags": ["rust", "interview"],
             "wiki": { "book": RUST_BOOK, "parent": RUST_BOOK, "order": 4 } }),
         0,
     ).await?;
@@ -276,7 +276,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         json!({
             "glyph": "compare_exchange(head, A → B)\nABA: tag += 1",
             "featured": true,
-            "topic": "rust",
+            "topic": "systems",
             "tags": ["rust", "concurrency"]
         }),
         2,
@@ -296,7 +296,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         json!({
             "glyph": "hp[0] = node\nepoch 7 → 8",
             "featured": true,
-            "topic": "rust",
+            "topic": "systems",
             "tags": ["rust", "concurrency"]
         }),
         9,
@@ -392,7 +392,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         "Tokio's cooperative scheduler: budgets, yields, and starvation",
         Some("Async Rust isn't preemptive — long polls block everyone on the same worker."),
         TOKIO_SCHED_MD,
-        json!({ "glyph": "budget: 128\npoll → Pending\nyield_now()", "topic": "rust", "tags": ["rust", "async", "tokio"] }),
+        json!({ "glyph": "budget: 128\npoll → Pending\nyield_now()", "topic": "systems", "tags": ["rust", "async", "tokio"] }),
         27,
     )
     .await?;
@@ -426,7 +426,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         "Pin and self-referential structs in Rust",
         Some("Why `Pin<&mut T>` exists, and when your future really needs it."),
         PIN_MD,
-        json!({ "glyph": "Pin<&mut Self>\n!Unpin", "topic": "rust", "tags": ["rust", "async"] }),
+        json!({ "glyph": "Pin<&mut Self>\n!Unpin", "topic": "systems", "tags": ["rust", "async"] }),
         52,
     )
     .await?;
@@ -492,7 +492,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         MEMORY_ORDER_MD,
         json!({
             "glyph": "Ordering::Acquire\nRelease ⇄ Acquire",
-            "topic": "rust",
+            "topic": "systems",
             "tags": ["rust", "concurrency"]
         }),
         95,
@@ -683,7 +683,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         TERMINAL_BLOCKS_MD,
         json!({
             "glyph": "error[E0502]\nborrow later used",
-            "topic": "rust",
+            "topic": "systems",
             "tags": ["rust", "meta", "tooling"]
         }),
         1,
@@ -706,7 +706,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         json!({
             "glyph": "Vec<Node> arena\nprev: usize",
             "featured": true,
-            "topic": "rust",
+            "topic": "systems",
             "tags": ["rust", "data-structures", "caching"]
         }),
         0,
