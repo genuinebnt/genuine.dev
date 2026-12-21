@@ -161,8 +161,8 @@ pub async fn undo(
         media_pack::DELETE => media_pack::reverse(dispatch, entry).await?,
         tool if moderation_pack::owns(tool) => moderation_pack::reverse(dispatch, entry).await?,
         tool if operations_pack::owns(tool) => operations_pack::reverse(tool),
-        tool if grammar_pack::owns(tool) => grammar_pack::reverse(dispatch, entry).await?,
-        tool if settings_pack::owns(tool) => settings_pack::reverse(dispatch, entry).await?,
+        tool if grammar_pack::owns(tool) => grammar_pack::reverse(dispatch, entry, key).await?,
+        tool if settings_pack::owns(tool) => settings_pack::reverse(dispatch, entry, key).await?,
         other => Reversal::Refused(format!("`{other}` changes cannot be taken back yet")),
     };
     let target = match reversal {

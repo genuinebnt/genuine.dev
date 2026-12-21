@@ -3,13 +3,14 @@
 
 use axum::Json;
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use serde::Serialize;
 use sqlx::PgPool;
 use time::{Duration, OffsetDateTime, Weekday};
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::{JournalNote, Noted};
 use crate::app::ports::{AnalyticsRepository, SiteSettingsRepository, ViewFilter};
 use crate::domain::{
     WEEKS_SHOWN, WeekMark, WritingGoal, best_slots, next_on, published_this_month, streak_months,
@@ -41,12 +42,17 @@ async fn load_goal(settings: &SharedSiteSettingsRepo) -> Result<WritingGoal, Api
 pub async fn put_goal(
     _user: AuthUser,
     State(settings): State<SharedSiteSettingsRepo>,
-    Json(goal): Json<WritingGoal>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: goal,
+        journal,
+    }): Json<Noted<WritingGoal>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     goal.validate()?;
     let value = serde_json::to_value(goal)
         .map_err(|_| ApiError::BadRequest("could not encode the writing goal".to_owned()))?;
-    settings.put(KEY, &value).await?;
+    settings.put_noted(KEY, &value, note.as_ref()).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

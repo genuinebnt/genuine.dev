@@ -15,6 +15,7 @@ use time::OffsetDateTime;
 use crate::api::ApiError;
 use crate::api::analytics::IssueOut;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::{JournalNote, Noted};
 use crate::api::site_blob;
 use crate::app::ports::{
     AnalyticsRepository, ConfirmOutcome, Email, FollowOutcome, Mailer, SubscriberRepository,
@@ -500,8 +501,13 @@ pub async fn get_digest(
 pub async fn put_digest(
     _user: AuthUser,
     State(pool): State<PgPool>,
-    Json(settings): Json<DigestSettings>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: settings,
+        journal,
+    }): Json<Noted<DigestSettings>>,
 ) -> Result<Json<DigestOut>, ApiError> {
-    digest::save_settings(&pool, settings).await?;
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
+    digest::save_settings(&pool, settings, note.as_ref()).await?;
     Ok(Json(digest_out(&pool, settings).await?))
 }

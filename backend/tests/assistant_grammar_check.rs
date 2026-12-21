@@ -35,7 +35,7 @@ async fn an_issue_is_quoted_and_the_owners_dictionary_silences_it() {
 
     let before = check(&pool, text).await.expect("checked");
     PgGrammarSettings::new(pool.clone())
-        .add_word("zorbleflux")
+        .add_word("zorbleflux", None)
         .await
         .expect("added");
     let after = check(&pool, text).await.expect("checked");

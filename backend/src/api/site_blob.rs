@@ -4,12 +4,13 @@
 
 use axum::Json;
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::{JournalNote, Noted};
 use crate::app::ports::SiteSettingsRepository;
 use crate::domain::analytics_rules::AnalyticsRules;
 use crate::domain::feed_settings::FeedSettings;
@@ -169,12 +170,17 @@ pub async fn get_for_owner<T: SiteBlob>(
 pub async fn put<T: SiteBlob>(
     _user: AuthUser,
     State(settings): State<SharedSiteSettingsRepo>,
-    Json(blob): Json<T>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: blob,
+        journal,
+    }): Json<Noted<T>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     blob.validate()?;
     let value = serde_json::to_value(&blob)
         .map_err(|_| ApiError::BadRequest(format!("could not encode {}", T::KEY)))?;
-    settings.put(T::KEY, &value).await?;
+    settings.put_noted(T::KEY, &value, note.as_ref()).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
