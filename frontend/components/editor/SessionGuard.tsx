@@ -33,7 +33,7 @@ function SessionStrip({ session, minutes }: { session: EditorSession; minutes: n
   };
 
   return (
-    <div className="ed-elsewhere" data-tile="editor-session-strip">
+    <div className="ed-banner" data-tile="editor-session-strip">
       <div className="ed-strip" role="status">
         {endingSentence(minutes)}
         <button type="button" className="ed-strip-link" disabled={renewing} onClick={() => void stay()}>
