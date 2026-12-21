@@ -13,7 +13,7 @@ use time::{Duration, OffsetDateTime};
 use crate::api::admin::spawn_publish_notification;
 use crate::api::auth::AuthUser;
 use crate::api::{ApiError, parse_slug_or_404};
-use crate::app::document_use_cases::{ChangeLifecycle, SetSocialCard};
+use crate::app::document_use_cases::{ChangeLifecycle, SetDueDate, SetSocialCard};
 use crate::app::ports::{AnalyticsRepository, ContentRepository, ContentStat, ViewFilter};
 use crate::domain::{SocialCard, Status, best_slots, public_path};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
@@ -175,6 +175,28 @@ pub async fn set_social_card(
         .execute(&slug, card, OffsetDateTime::now_utc())
         .await?
         .map(Json)
+        .ok_or(ApiError::NotFound)
+}
+
+/// What the Calendar sends to set or clear a draft's due date.
+#[derive(Deserialize)]
+pub struct DueDateBody {
+    /// `YYYY-MM-DD`, or `null` to clear it.
+    due: Option<String>,
+}
+
+/// The Calendar's due date: when a draft should be ready, kept in the document's metadata.
+pub async fn set_due_date(
+    _user: AuthUser,
+    State(content_repo): State<SharedContentRepo>,
+    Path(slug): Path<String>,
+    Json(body): Json<DueDateBody>,
+) -> Result<StatusCode, ApiError> {
+    let slug = parse_slug_or_404(&slug)?;
+    SetDueDate::new(content_repo.as_ref())
+        .execute(&slug, body.due.as_deref(), OffsetDateTime::now_utc())
+        .await?
+        .map(|()| StatusCode::NO_CONTENT)
         .ok_or(ApiError::NotFound)
 }
 

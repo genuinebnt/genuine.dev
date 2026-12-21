@@ -122,6 +122,7 @@ const SHORTCUTS: [string, string[]][] = [
   ["Visual / Markdown", ["⌘⇧M"]],
   ["Move block", ["⌥↑", "⌥↓"]],
   ["Duplicate block", ["⌘D"]],
+  ["Assistant on the selection (Tab moves, Esc closes)", ["⌘I", "Tab", "Esc"]],
   ["Accept AI suggestion", ["⌘↵"]],
   ["Accept ghost text", ["Tab"]],
   ["Next ghost suggestion", ["⌥]"]],

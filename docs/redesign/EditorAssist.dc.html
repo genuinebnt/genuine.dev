@@ -139,6 +139,12 @@
 .ag-rv .row.done{opacity:.55}
 .ag-rv .grp{display:flex;align-items:center;gap:8px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding-top:4px}
 .ag-sv{width:10px;height:10px;border-radius:50%;margin-top:5px;background:var(--grn)}
+.ea-mixrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.ea-mixrow .n{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:var(--raise);font:700 11px var(--mono);color:var(--vio)}
+.ea-mixrow .chip.on{border-color:color-mix(in oklab,var(--vio) 55%,var(--line2));color:var(--fg)}
+.ea-bub{display:inline-flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--panel);flex-wrap:wrap}
+.ea-bub button{height:26px;padding:0 9px;border:0;border-radius:7px;background:none;font:600 11.5px var(--sans);color:var(--mut)}.ea-bub button.ai{color:var(--vio)}.ea-bub i{width:1px;height:14px;background:var(--line2);margin:0 3px}
+.ea-pchip{display:inline-flex;align-items:center;gap:4px;padding:3px;border:1px solid color-mix(in oklab,var(--vio) 35%,var(--line2));border-radius:100px;background:var(--panel);box-shadow:0 12px 30px -18px var(--shadow)}
+.ea-pchip button{height:26px;padding:0 12px;border:0;border-radius:100px;background:none;font:600 12px var(--sans);color:var(--vio)}.ea-pchip button.x{color:var(--dim);font-weight:500;padding:0 8px}
 .ag-sv.w{background:var(--warn)}.ag-sv.b{background:var(--bad)}.ag-sv.i{background:var(--dim)}
 </style>
 </helmet>
@@ -429,6 +435,100 @@
           <div class="ai-acts"><button class="go" type="button">Use layout 1</button><button type="button">Preview full width</button><button type="button">Close</button></div>
         </div>
         <ul class="nt"><li><b>Visual pass</b> on a whole post: at most three places where a richer block would help, plus a diagram or cover suggestion; a quiet card in Checks.</li><li><b>Split into a series</b>: a long post becomes a proposed series (parts, titles, a recap on top of each, links between); nothing is published.</li></ul>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- 7. select anything: the states the first section does not draw -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · select anything, states and places</div>
+    <h3>The rest of select anything: Mix, image alt text, a code project, Fix this error, the Markdown view, Ask about this in the panel, the proactive chip, and the phone</h3>
+    <p class="why"><b>Added 2026-12-21 under the owner’s “draw it first” rule.</b> Each card below is a state the tooltip section does not draw. Every result is a proposal: <b>nothing is applied without Accept or Use</b>, every answer passes the directive linter first, and a published post edits its working copy.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">Suggest · working, Mix, failed</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Suggest · selection</span><span class="sp"></span><span class="cap">asking…</span></div>
+          <p class="sub" role="status">Writing three versions of “a recycled address no longer looks identical”</p>
+          <div class="bar" aria-hidden="true"><u></u></div>
+          <div class="ai-acts"><button type="button">Stop <kbd style="background:none;border-color:currentColor;color:inherit">esc</kbd></button></div>
+        </div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Mix · tap sentences in the order you want</span><span class="sp"></span><span class="cap">2 picked</span></div>
+          <div class="ea-mixrow"><span class="n">A</span><button class="chip sm on" type="button">A counter in the spare bits…</button><button class="chip sm" type="button">…no longer looks identical.</button></div>
+          <div class="ea-mixrow"><span class="n">B</span><button class="chip sm" type="button">Tag the pointer with a counter:</button><button class="chip sm on" type="button">the same address, reused, now compares unequal.</button></div>
+          <div class="ea-q">A counter in the spare bits… the same address, reused, now compares unequal.</div>
+          <div class="ai-acts"><button class="go" type="button">Use the mix</button><button type="button">Clear</button><button type="button">Back</button></div>
+        </div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Suggest · selection</span></div>
+          <p class="sub" role="alert">The assistant stopped before it finished. Nothing was changed.</p>
+          <div class="ai-acts"><button class="go" type="button">Try again</button><button type="button">Close</button></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Image · alt text proposal</div>
+        <div class="ea-sel"><div class="ea-img"><span>aba-timeline.png</span></div></div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Alt text · image</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">from the file name and nearby text</span></div>
+          <div class="ea-md"><b>Now</b><span>(none)</span><b>Proposed</b><span>A timeline of three threads where one pointer value repeats, showing the ABA problem.</span></div>
+          <p class="sub">It cannot see the picture unless a vision model is set; check that this describes it.</p>
+          <div class="tw"><input value="" placeholder="Tweak it: shorter, mention the colours…" aria-label="Tweak the alt text"><button type="button">Apply</button></div>
+          <div class="ai-acts"><button class="go" type="button">Use as alt text <kbd style="background:none;border-color:currentColor;color:inherit">⌘↵</kbd></button><button type="button">Reject</button></div>
+        </div>
+        <div class="mono cap">Code project · the bubble over selected lines</div>
+        <div class="ea-bub"><button type="button">＋ Step from lines 3–5</button><i></i><button type="button">Highlight</button><i></i><button type="button" class="ai">✦ Explain</button><button type="button" class="ai">✦ Tighten</button><button type="button" class="ai">✦ More ▾</button></div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Tighten · lines 3–5 of main.rs</span><span class="sp"></span><span class="cap">−2 lines</span></div>
+          <div class="ag-rv"><div class="row"><div class="ch"><del>let a = x.clone();</del><br>let b = <del>a.</del>x.len();</div></div></div>
+          <div class="ai-acts"><button class="go" type="button">Accept <kbd style="background:none;border-color:currentColor;color:inherit">⌘↵</kbd></button><button type="button">Reject</button><button type="button">Tweak</button></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Fix this error · from the runner, or pasted</div>
+        <div class="ag-tip"><button class="ai" type="button">Ask</button><i class="vr"></i><button type="button">Explain</button><button type="button">Add comments</button><button type="button">Add a test</button><button type="button">Tighten</button><button type="button">Convert ▾</button><button class="on" type="button">Fix this error</button></div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Fix this error</span><span class="sp"></span><span class="cap">last run · 4 min ago</span></div>
+          <div class="ea-q" style="font:500 12px var(--mono)">E0382 borrow of moved value: <code>head</code></div>
+          <p class="sub">No run on file for this block? Paste the error here.</p>
+          <div class="tw"><input value="" placeholder="Paste the compiler or runtime error" aria-label="The error"><button type="button">Fix</button></div>
+        </div>
+        <div class="mono cap">Markdown view · same tooltip over the textarea</div>
+        <div class="mdsrc-wrap" style="max-height:150px;position:relative"><div class="mdsrc"><div class="ln"><span class="g">12</span><span class="tx">The 16 spare high bits can hold a counter, so <span class="ag-sel">a recycled address</span> no longer looks identical.</span></div></div></div>
+        <div class="ag-tip"><button class="ai" type="button">Ask</button><i class="vr"></i><button type="button">Rewrite</button><button type="button">Shorten</button><button type="button">Expand</button><button type="button">Fix tone</button><button type="button">Suggest</button></div>
+        <ul class="nt"><li>The answer shows as a diff card under the line; Accept writes it into the Markdown text, as one edit ⌘Z undoes.</li><li>A selection across blocks is widened to whole blocks through the codec, so a fence or a directive is never cut in half.</li></ul>
+      </div>
+    </div>
+    <div class="ea-row3" style="margin-top:8px">
+      <div class="ea-col">
+        <div class="mono cap">Ask about this · in the assistant panel</div>
+        <div class="ag-cardx" style="background:var(--panel)">
+          <div class="ph"><span>Assistant</span><span class="sp"></span><span class="cap">looking at the selection</span></div>
+          <div class="ctx" style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--dim)">Looking at <button class="chip sm" type="button">Editing aba · “a recycled address…” ×</button></div>
+          <div class="msg me" style="justify-self:end">Is this true on ARM?</div>
+          <div class="msg ai">Yes, with a caveat: top-byte-ignore gives 8 tag bits, not 16.</div>
+          <div class="ai-acts"><button type="button">Suggest a fix as a diff</button><button type="button">Find a source</button></div>
+        </div>
+        <ul class="nt"><li>The chip can be dismissed: then the next question carries no selection. The buttons live under the answer while the quoted text is still where it was.</li></ul>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Proactive chip · off by default</div>
+        <div class="ea-prose">The 16 spare high bits can hold a counter, so <span class="ag-sel">a recycled address no longer looks identical to the old one, which is what makes the compare-and-swap succeed.</span></div>
+        <div class="ea-pchip"><button type="button">✦ Shorten?</button><button type="button" class="x">Never suggest this</button><button type="button" class="x" aria-label="Dismiss">×</button></div>
+        <div class="mono cap">Settings · AI · While you select</div>
+        <div class="ag-cardx" style="background:var(--panel)">
+          <div class="ph"><span>While you select</span></div>
+          <span class="sw"><span class="tr0"></span>Suggest an action after a pause on a selection</span>
+          <p class="sub">Off by default. One quiet chip at most, only after you stop for two seconds on a few words; it never opens a panel and never calls the assistant until you click it.</p>
+          <div class="ea-md"><b>Never suggested</b><span>Shorten · Expand <button class="chip sm" type="button">Reset</button></span></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Phone · sheet for each kind</div>
+        <div class="ag-phone" style="width:260px;height:300px"><div class="top">Editing</div><div class="pg"><div class="ea-sel"><div class="ea-img"><span>aba-timeline.png</span></div></div></div>
+          <div class="sh"><div class="grab"></div><div class="chips" style="gap:6px;flex-wrap:wrap"><button class="chip sm" type="button" style="--c: var(--vio)">Alt text</button><button class="chip sm" type="button">Caption</button><button class="chip sm" type="button">Describe for a screen reader</button><button class="chip sm" type="button">Ask about this</button></div></div></div>
+        <ul class="nt"><li>Same actions as the desktop bar for the kind, 48 px rows; code adds Explain, Tighten and Fix this error; a table, Summarise and Sort.</li><li>The result is the 44 px Accept / Reject bar above the toolbar, as for any proposal.</li></ul>
       </div>
     </div>
   </section>
