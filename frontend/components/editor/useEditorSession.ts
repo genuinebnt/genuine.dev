@@ -25,6 +25,7 @@ import { useComposer } from "./useComposer";
 import { useSavedElsewhere } from "./useSavedElsewhere";
 import { useSessionGuard } from "./useSessionGuard";
 import { useSuggest } from "./useSuggest";
+import { useImageAssist } from "./useImageAssist";
 import { askAssistant } from "../../lib/agent/ask";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
@@ -597,6 +598,7 @@ export function useEditorSession(initial: EditDoc) {
   }, [dispatchLayout]);
   const composer = useComposer({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
   const suggest = useSuggest({ editor, renderer, ask, aiFailed, notify });
+  const imageAssist = useImageAssist({ editor, ask, aiFailed });
   const runComposer = composer.run;
   useEffect(() => {
     // The grammar extension is built before the composer, so it reads this from its storage.
@@ -730,6 +732,7 @@ export function useEditorSession(initial: EditDoc) {
     toolCard,
     showToolCard,
     suggest,
+    imageAssist,
     aiFailed,
     chat,
     chatBusy,
