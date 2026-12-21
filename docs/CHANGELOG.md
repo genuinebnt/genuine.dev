@@ -29,6 +29,12 @@ code changes both go here so the history is complete.
 - The row state machine is a pure reducer (`lib/admin/bulkEditState.ts`, 9 tests: partial acceptance, skipped rows never saved, stale rows counted, retry).
 - Checked in a real browser (model route mocked): Tags, Glossary (desktop and phone), Topics, Redirects, Ideas, References.
 - New board section for this lane: "5b. Admin · Edit with AI · every state" in `docs/redesign/EditorAssist.dc.html` (waiting, applied with Undo, nothing to change, refused field, no key, failed, rows arriving, phone), added with part 1.
+
+## 2026-12-21 — Refresh lane F, part 20: signed-in devices (board 31: M207; ADR-185)
+
+- Settings → Your account lists the devices signed in as you (browser and system, how it signed in, its network, when it was last seen), marks this one, and ends any other with one click; the ended device stops working at its next request.
+- Every sign-in is now a `sessions` row (migration 0100) and the token carries its id; "Sign out everywhere" ends every row too. An older token joins the list the first time it renews.
+
 ## 2026-12-21 — Workflows settings screen (agent runtime, board 28)
 - **Settings → Workflows** (`/admin/settings/workflows`, `WorkflowsPanel`, `lib/admin/workflows.ts`): list of saved routines with an on/off switch, Run once now, Edit, Delete, the auto-disabled banner and a run history that opens the thread. The editor takes a name and description, a trigger (manual, schedule with an IANA zone and a live "next five" preview from the preview route, or event), missed-run and overlap choices, agent and notify steps, and per-run and per-month dollar caps; the server's problem list shows after a failed save.
 - The "routine turned itself off" notification now links to the new page (`/admin/settings/workflows`).
@@ -77,6 +83,7 @@ code changes both go here so the history is complete.
 - Suggest more card: header line "Searched arXiv, OpenAlex · 10 results kept of 10 · budget 1 of 20 searches today", "Supports “quote” (¶ N): why", Add / Add and tie to ¶ N / Not relevant (remembered per post in the browser, "Show N hidden", "Forget what I hid").
 - Checked in a browser with the real network (no model key: results, header line and the no-model note; Not relevant; Add).
 - Not done: official docs, RFCs and talks as sources (no general web-search backend; the owner picks a search API).
+
 
 ## 2026-12-21 — One selection menu in the reader (reader lane, ADR-181, M346)
 - **M346.** Selecting text opens one menu, `components/ui/SelectionMenu.tsx`: Highlight · Note · Ask ✦ · Quote, and "⋯" for Copy link, the Violet and Green highlights and Define (when the selection is a glossary term). It replaces the separate bubble (three swatches, Note, Define, Copy link, Share quote; `.ed-bub` deleted). Highlight is yellow and `H` still does it; Note highlights and opens the note; Quote opens the quote card as before.

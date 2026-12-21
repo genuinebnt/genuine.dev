@@ -16,12 +16,13 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::api::ApiError;
-use crate::api::auth::{AuthUser, TokenResp, confirm_passphrase, encode_jwt};
+use crate::api::auth::{AuthUser, TokenResp, confirm_passphrase, open_session};
 use crate::domain::LoginGate;
 use crate::infra::login_guard::LoginGuard;
 use crate::infra::newsletter;
 use crate::infra::passkeys::{Challenges, PasskeyRow, PgPasskeyRepository};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
+use crate::infra::sessions::Method;
 use crate::infra::webauthn::{self, RelyingParty};
 
 /// How long the browser's prompt may stay open, in milliseconds.
@@ -187,7 +188,7 @@ pub async fn sign_in(
         LoginGate::Open { .. } => ApiError::Unauthorized,
         LoginGate::Locked { retry_after } => ApiError::LoginLocked { retry_after },
     };
-    let passkeys = PgPasskeyRepository::new(pool);
+    let passkeys = PgPasskeyRepository::new(pool.clone());
     let Some(stored) = passkeys.find(&decode(&body.credential_id)?).await? else {
         return Err(refused());
     };
@@ -207,6 +208,6 @@ pub async fn sign_in(
     })?;
     passkeys.record_use(stored.id, new_count).await?;
     guard.succeed(&client);
-    let token = encode_jwt(stored.user_id).map_err(|_| ApiError::Internal)?;
+    let token = open_session(&pool, &headers, stored.user_id, Method::Passkey).await?;
     Ok(Json(TokenResp { token }))
 }

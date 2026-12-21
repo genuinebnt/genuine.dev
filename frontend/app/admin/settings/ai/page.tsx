@@ -509,8 +509,8 @@ function BudgetPanel({ features, onChange }: { features: AiFeaturesView; onChang
       >
         <input
           id="ai-reference-searches-input"
+          {...fieldProps("number")}
           className={`k-inp mono num${searchLimit === null ? " err" : ""}`}
-          inputMode="numeric"
           value={searches}
           onChange={(e) => setSearches(e.target.value)}
           onBlur={commitSearches}

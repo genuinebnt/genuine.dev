@@ -49,6 +49,7 @@ mod saved_views;
 mod search;
 mod security;
 pub(crate) mod series;
+pub mod sessions;
 mod settings_history;
 mod settings_reset;
 mod site_blob;
@@ -212,6 +213,8 @@ fn api_routes() -> Router<AppState> {
             post(passkeys::registration_options),
         )
         .route("/admin/passkeys/{id}", delete(passkeys::remove))
+        .route("/admin/sessions", get(sessions::list))
+        .route("/admin/sessions/{id}", delete(sessions::end))
         .route("/admin/auth/password", put(auth::change_password))
         .route(
             "/admin/auth/sign-out-everywhere",
