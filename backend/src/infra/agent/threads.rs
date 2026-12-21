@@ -248,6 +248,46 @@ fn like_pattern(query: &str) -> String {
     out
 }
 
+/// One past turn that matched a search, with the words around the match.
+#[derive(Debug, Clone, Serialize, FromRow)]
+pub struct Found {
+    pub thread: Uuid,
+    pub title: String,
+    pub run: Uuid,
+    pub asked: String,
+    pub answer: String,
+    #[serde(with = "time::serde::rfc3339")]
+    pub at: OffsetDateTime,
+}
+
+/// The finished turns whose question or answer matches `query` (plain words, quoted phrases and `-` to leave a word out, as the
+/// owner would type them into a search box), best match first, with the matching words marked as `[word]`. A turn that was
+/// stopped or failed is not searched: half an answer would read as something the assistant said.
+pub async fn search(pool: &PgPool, query: &str, limit: i64) -> Result<Vec<Found>, AppError> {
+    let query = query.trim();
+    if query.is_empty() {
+        return Ok(Vec::new());
+    }
+    const MARKS: &str = "StartSel=[, StopSel=], MaxFragments=2, MaxWords=30, MinWords=10";
+    Ok(sqlx::query_as(
+        "select t.id as thread, t.title, u.run_id as run,
+                ts_headline('english', u.prompt, q.query, 'StartSel=[, StopSel=], MaxWords=30, MinWords=10') as asked,
+                ts_headline('english', coalesce(u.answer, ''), q.query, $3) as answer,
+                u.created_at as at
+         from agent_thread_turns u
+         join agent_threads t on t.id = u.thread_id,
+         websearch_to_tsquery('english', $1) as q(query)
+         where u.status = 'finished' and u.search_tsv @@ q.query
+         order by ts_rank(u.search_tsv, q.query) desc, u.created_at desc
+         limit $2",
+    )
+    .bind(query)
+    .bind(limit.clamp(1, 20))
+    .bind(MARKS)
+    .fetch_all(pool)
+    .await?)
+}
+
 /// Threads, pinned first then latest first. `query` matches the title or any question or answer in the thread.
 pub async fn list(
     pool: &PgPool,

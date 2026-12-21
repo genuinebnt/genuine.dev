@@ -214,3 +214,52 @@ async fn updating_a_thread_that_does_not_exist_says_so() {
 
     assert!(!found);
 }
+
+#[tokio::test]
+async fn a_past_conversation_is_found_by_what_was_said_and_a_stopped_turn_is_not() {
+    let pool = fresh_database().await;
+    let newsletter = threads::create(&pool, "Newsletter").await.expect("create");
+    let other = threads::create(&pool, "Covers").await.expect("create");
+    let kept = turn(
+        &pool,
+        newsletter,
+        "When should the digest go out?",
+        "Send the newsletter digest on Monday mornings, weekly.",
+        Ending::Finished,
+    )
+    .await;
+    turn(
+        &pool,
+        newsletter,
+        "And the cadence?",
+        "The digest cadence is half-writ",
+        Ending::Stopped,
+    )
+    .await;
+    turn(
+        &pool,
+        other,
+        "Pick a cover",
+        "Teal palette covers.",
+        Ending::Finished,
+    )
+    .await;
+
+    let found = threads::search(&pool, "newsletter digest monday", 5)
+        .await
+        .expect("search");
+    let none = threads::search(&pool, "   ", 5).await.expect("search");
+    let left_out = threads::search(&pool, "digest -monday", 5)
+        .await
+        .expect("search");
+
+    assert_eq!(found.len(), 1);
+    assert_eq!((found[0].run, found[0].thread), (kept, newsletter));
+    assert_eq!(found[0].title, "Newsletter");
+    assert!(found[0].answer.contains("[Monday]"), "{}", found[0].answer);
+    assert!(none.is_empty());
+    assert!(
+        left_out.is_empty(),
+        "a word marked with - is left out of the match"
+    );
+}

@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — The assistant can search its past conversations (plan §5; ADR-204)
+- New read tool `memory.search_conversations` (T0, admin only, no Allow card): plain words, "quoted phrases" and `-word`, over the questions and answers of finished turns (Postgres full-text search: a generated `search_tsv` column and a GIN index on `agent_thread_turns`, migration 0107). It returns the thread, the turn and the words around the match marked `[like this]`, and says the result is a record of what was said, not a fact about now. Stopped and failed turns are never searched.
+- The memory pack now registers a read tool at T0 beside the note it proposes at T1 (`memory_pack::read_tools`); the admin roster has 61 tools.
+- Not done: search by meaning over past conversations, and over run summaries or the run log.
+
 ## 2026-12-21 — The assistant recalls its memories by meaning as well as by words (plan §5, §9; ADR-203)
 - Migration 0106 adds `embedding` and `embedding_model` to `agent_memories`. When an embedding provider is configured, a run's start embeds the question (only when there are more memories than are all shown) and ranks the memories by cosine similarity next to the words ranking; the two are fused with reciprocal rank fusion (`memory::fuse`, `recall_by_meaning`). The scope filter is part of every query, vectors of another model are never compared, and a failed embedding falls back to words.
 - Memories without a vector are embedded in the background when a run starts (`embed_in_background`, 20 at a time); editing a memory clears its vector.

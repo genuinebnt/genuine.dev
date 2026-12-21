@@ -685,6 +685,7 @@ fn host_bindings(
     };
     let site = site_pack::tools(pool).map_err(|error| config_error("tools", error))?;
     let memory = memory_pack::tools(pool).map_err(|error| config_error("tools", error))?;
+    let recall = memory_pack::read_tools(pool).map_err(|error| config_error("tools", error))?;
     let mut docs = docs_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     docs.extend(
         notes_pack::tools(port.clone(), pool.clone())
@@ -756,6 +757,7 @@ fn host_bindings(
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),
         coded(memory, Tier::T1, &["admin"]),
+        coded(recall, Tier::T0, &["admin"]),
         coded(admin, Tier::T0, &["admin"]),
         coded(editor, Tier::T1, &["admin"]),
         coded(research, Tier::T0, &["admin"]),
@@ -922,6 +924,7 @@ mod tests {
                 "library.save_view",
                 "media.delete",
                 "memory.remember",
+                "memory.search_conversations",
                 "newsletter.send_test",
                 "notifications.mark_read",
                 "redirects.delete",
@@ -967,7 +970,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 60);
+        assert_eq!(registered(&admin).len(), 61);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 
