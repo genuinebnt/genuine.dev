@@ -14,7 +14,7 @@ use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::claim_check::{ClaimVerdict, verify_claim};
 use crate::domain::AiFeature;
-use crate::infra::ai::model::ConfiguredModel;
+use crate::infra::ai::model::MeteredModel;
 use crate::infra::claims_sources::SiteSources;
 use crate::infra::linkcheck::LinkChecker;
 use crate::infra::ratelimit::RateLimiter;
@@ -53,8 +53,7 @@ pub async fn verify(
         .find(|claim| claim.id == request.claim)
         .ok_or_else(|| ApiError::BadRequest("that claim is no longer in the draft".to_owned()))?;
     let settings = Arc::new(load(&pool).await?);
-    let model =
-        ConfiguredModel::admitted(&pool, settings, AiFeature::Rewrite, "verify claim").await;
+    let model = MeteredModel::admitted(&pool, settings, AiFeature::Rewrite, "verify claim").await;
     let sources = SiteSources::new(checker, pool, crate::config::site_url());
     Ok(Json(verify_claim(&claim, &sources, model.as_ref()).await))
 }

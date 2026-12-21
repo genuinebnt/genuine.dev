@@ -849,14 +849,3 @@ pub struct SourceUnreadable(pub String);
 pub trait SourceReader: Send + Sync {
     async fn read(&self, address: &str) -> Result<String, SourceUnreadable>;
 }
-
-/// One completion from the configured model, for roles that need a fresh context of their own (a verifier, a judge).
-#[allow(async_fn_in_trait)]
-pub trait TextModel: Send + Sync {
-    async fn complete(
-        &self,
-        system: String,
-        user: String,
-        max_tokens: u32,
-    ) -> Result<String, AppError>;
-}

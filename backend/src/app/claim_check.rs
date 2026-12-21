@@ -8,7 +8,7 @@ use render::claims::evidence::{Finding, Reason, Verdict, judge, nearest_sentence
 use render::claims::{Claim, ClaimKind};
 use serde::Serialize;
 
-use crate::app::ports::{SourceReader, TextModel};
+use crate::app::ports::{AiMessage, AiRequest, Role, SourceReader, TextModel};
 
 /// The most pages one claim may send the checker to read.
 const MAX_PAGES_PER_CLAIM: usize = 2;
@@ -142,15 +142,23 @@ async fn ask_verifier<M: TextModel>(claim: &Claim, page: &str, model: &M) -> Opt
         return None;
     }
     let answer = model
-        .complete(
-            VERIFIER_SYSTEM.to_owned(),
-            verifier_prompt(claim, &excerpts),
-            VERIFIER_MAX_TOKENS,
-        )
+        .complete(AiRequest {
+            messages: vec![
+                AiMessage {
+                    role: Role::System,
+                    content: VERIFIER_SYSTEM.to_owned(),
+                },
+                AiMessage {
+                    role: Role::User,
+                    content: verifier_prompt(claim, &excerpts),
+                },
+            ],
+            max_tokens: VERIFIER_MAX_TOKENS,
+        })
         .await
         .map_err(|error| tracing::warn!(%error, "the claim verifier could not be asked"))
         .ok()?;
-    let (verdict, quote) = parse_verifier_answer(&answer)?;
+    let (verdict, quote) = parse_verifier_answer(&answer.text)?;
     Some(Finding::from_reader(verdict, quote.as_deref(), page))
 }
 
@@ -171,7 +179,7 @@ pub(crate) fn parse_verifier_answer(answer: &str) -> Option<(Verdict, Option<Str
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::ports::SourceUnreadable;
+    use crate::app::ports::{AiUsage, ModelAnswer, SourceUnreadable};
     use crate::error::AppError;
     use render::claims::extract;
     use std::collections::HashMap;
@@ -196,15 +204,14 @@ mod tests {
     struct Reader(Mutex<Vec<String>>, Result<&'static str, ()>);
 
     impl TextModel for Reader {
-        async fn complete(
-            &self,
-            _system: String,
-            user: String,
-            _max: u32,
-        ) -> Result<String, AppError> {
-            self.0.lock().expect("lock").push(user);
+        async fn complete(&self, request: AiRequest) -> Result<ModelAnswer, AppError> {
+            let user = request.messages.last().map(|m| m.content.clone());
+            self.0.lock().expect("lock").push(user.unwrap_or_default());
             self.1
-                .map(str::to_owned)
+                .map(|text| ModelAnswer {
+                    text: text.to_owned(),
+                    usage: AiUsage::default(),
+                })
                 .map_err(|()| AppError::Ai("down".into()))
         }
     }

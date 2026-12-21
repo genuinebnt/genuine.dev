@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Check the pages a draft cites (AGENT-PLAN §34 W3, partly)
+- New route `POST /admin/claims/verify` (T0, 40 a minute): takes the draft and one claim id, reads the pages that claim cites (own posts from the database, other sites through the hardened link checker, 1 MiB cap) and answers supported / unsupported / contradicted / cannot tell, with the page's own sentence shown. Never "verified" without that sentence; a paywalled or script-built page is "could not read it" (ADR-191).
+- `SourceReader` and `TextModel` ports (`app/ports.rs`) with `app/claim_check.rs`: rules first, then a separate verifier model call only when the rules cannot decide; its quote must appear on the page or the answer is dropped. Tested with fakes (7 tests); no model key exists in the sandbox, so the live model path is untested.
+- `render::claims` claims carry a stable `id`; `plain_text` added. `linkcheck` gained `fetch_readable`; `infra/page_text.rs` turns HTML into readable text.
+- Editor: a "Check claims" card (AI tab) lists claims worst first, checks the cited pages one by one with Stop, and offers "Add the source as a reference" (the claim sentence becomes the reference's cite quote). Checks shows a note for each contradicted or unsupported claim. Board section 8's action row updated.
+- Not built: the per-post claim index and contradiction judge (P4 W5), and all of W4 (run every block of a draft).
+
 ## 2026-12-21 — Title and hook lab, TL;DR and the share preview (lane F, AGENT-PLAN §64.3, W6)
 - Title and hook lab: five titles and five openings from the draft; each length is measured in the browser (`lib/editor/titleLab.ts`), a title over 60 or an opening over 155 characters shows what a result would cut, and the search result for the picked title is drawn. "Use" fills the Title (and the Share title when ticked); the slug follows only while it is empty or still what the old title made, and only on a draft. "Add as the first paragraph" inserts the opening at once (⌘Z undoes it).
 - TL;DR: the post in one line (becomes the summary, held to the 160-character limit) and in three (a callout at the top), written only from the post.
