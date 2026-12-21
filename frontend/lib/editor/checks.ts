@@ -20,6 +20,7 @@ import { brokenSyntaxIn, ownSiteProblem, schemeProblem, type OwnPage } from "./l
 import { readingGrade, repeatedWord } from "./readability";
 import { proseCodeFindings } from "./proseCode";
 import { termNotes, type TermNote, type TermSource } from "./assumedTerms";
+import { earlyTerms, repeatsOf, spellingsOf, type PartText } from "./seriesContinuity";
 import type { StyleKind } from "./styleChecks";
 import { STYLE_RULES } from "./styleSettings";
 import type { DocDrift } from "./voiceDrift";
@@ -105,6 +106,8 @@ export type CheckInput = {
   codeResults?: { pos: number; outcome: CodeOutcome }[];
   /** Terms the post may assume its reader knows (glossary entries, other posts' leading words); absent until they have loaded. */
   terms?: TermSource[];
+  /** The other parts of the series this post belongs to, with their text, and which part this is. */
+  series?: { part: number; parts: PartText[] };
 };
 
 export type DocumentStats = {
@@ -181,7 +184,7 @@ function isBlank(doc: Node): boolean {
 }
 
 /** The ids below are the contract: a block check's id ends in the block's position. */
-const BLOCK_CHECK = /^(alt|repeat|wall|sentence|insecure|dead|vague|heading|mention|claim|syntax|scheme|own|drift|mismatch|term)-(\d+)/;
+const BLOCK_CHECK = /^(alt|repeat|wall|sentence|insecure|dead|vague|heading|mention|claim|syntax|scheme|own|drift|mismatch|term|series)-(\d+)/;
 
 /** Which part of the report a check belongs to, and which block it is about. */
 export function whereOf(id: string): { area: CheckArea; pos: number | null } {
@@ -194,7 +197,7 @@ export function whereOf(id: string): { area: CheckArea; pos: number | null } {
   if (kind === "mismatch") return { area: "code", pos };
   if (["insecure", "dead", "vague", "mention", "syntax", "scheme", "own"].includes(kind) || kind.startsWith("link-")) return { area: "links", pos };
   if (["heading", "wall", "sentence", "no-headings"].includes(kind)) return { area: "structure", pos };
-  if (["repeat", "readability", "drift", "style", "term"].includes(kind)) return { area: "prose", pos };
+  if (["repeat", "readability", "drift", "style", "term", "series"].includes(kind)) return { area: "prose", pos };
   if (kind.startsWith("directive-")) return { area: "directives", pos };
   if (["empty-body", "title", "slug"].includes(kind)) return { area: "basics", pos };
   return { area: "seo", pos };
@@ -424,6 +427,8 @@ export function runChecks(input: CheckInput): Check[] {
 
   for (const note of termNotes(input.doc, input.terms ?? [])) addTermCheck(add, note);
 
+  if (input.series && input.series.parts.length > 0) addSeriesChecks(add, input.doc, input.series, (input.terms ?? []).map((source) => source.term));
+
   const rank: Record<CheckSeverity, number> = { error: 0, warning: 1, note: 2 };
   return checks.sort((a, b) => rank[a.severity] - rank[b.severity]);
 }
@@ -525,4 +530,35 @@ function addTermCheck(add: (check: Omit<Check, "area" | "pos">) => void, note: T
     action: first ?? { label: "go to", ai: false, run: { kind: "goToBlock", pos: note.blockPos } },
     more: rest,
   });
+}
+
+/** Continuity across the series (N8): a repeated passage, a term spelled two ways, a term used before the part that introduces it. */
+function addSeriesChecks(add: (check: Omit<Check, "area" | "pos">) => void, doc: Node, series: NonNullable<CheckInput["series"]>, terms: string[]): void {
+  for (const repeat of repeatsOf(doc, series.parts)) {
+    add({
+      id: `series-${repeat.blockPos}-repeat-${repeat.otherSlug}`,
+      severity: "note",
+      title: `Repeats part ${repeat.otherPart}`,
+      detail: `Block ${repeat.block} is ${repeat.share}% the same as a paragraph of “${repeat.otherTitle}”: “${repeat.quote}…”`,
+      action: { label: "go to", ai: false, run: { kind: "goToBlock", pos: repeat.blockPos } },
+    });
+  }
+  for (const spelling of spellingsOf(doc, series.parts)) {
+    add({
+      id: `series-${spelling.blockPos}-spelling-${spelling.here}`,
+      severity: "note",
+      title: `“${spelling.here}” here, “${spelling.there}” in part ${spelling.otherPart}`,
+      detail: "One spelling across the series reads as one voice",
+      action: { label: `use “${spelling.there}”`, ai: false, run: { kind: "replaceText", from: spelling.from, to: spelling.to, text: spelling.here, with: spelling.there } },
+    });
+  }
+  for (const early of earlyTerms(doc, terms, series.parts, series.part)) {
+    add({
+      id: `series-${early.blockPos}-early-${early.term}`,
+      severity: "note",
+      title: `“${early.text}” is used before part ${early.otherPart} introduces it`,
+      detail: `Block ${early.block} leans on it; “${early.otherTitle}” is where it is explained`,
+      action: { label: "go to", ai: false, run: { kind: "goToBlock", pos: early.blockPos } },
+    });
+  }
 }

@@ -48,7 +48,7 @@ export function termSources(glossary: { term: string; definition: string }[], pa
   return [...fromGlossary, ...fromPages];
 }
 
-function definitionPatterns(term: string): RegExp[] {
+export function definitionPatterns(term: string): RegExp[] {
   const t = `${escape(term)}(?:s|es)?`;
   const edge = "(?<![\\p{L}\\p{N}])";
   return [

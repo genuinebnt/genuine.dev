@@ -20,7 +20,7 @@ export function kindOf(id: string): string {
 }
 
 const FACT_KINDS = new Set(["claim", "mismatch", "syntax", "code"]);
-const CLARITY_KINDS = new Set(["wall", "sentence", "repeat", "readability", "term"]);
+const CLARITY_KINDS = new Set(["wall", "sentence", "repeat", "readability", "term", "series"]);
 const STRUCTURE_KINDS = new Set(["heading", "no-headings", "need"]);
 const STYLE_KINDS = new Set(["style", "drift"]);
 
