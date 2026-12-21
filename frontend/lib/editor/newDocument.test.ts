@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SeriesRecord } from "../series";
 import { newDocument } from "./newDocument";
+import { DEFAULT_WRITING_DEFAULTS } from "../writingDefaults";
 
 const lockFree: SeriesRecord = {
   slug: "lock-free",
@@ -42,7 +43,7 @@ describe("newDocument", () => {
   });
 
   it("starts in the owner's default topic with their template, unless a series part sets its own topic", () => {
-    const defaults = { default_topic: "security", new_post_template: "## Context\n", autosave: "2.5" as const };
+    const defaults = { ...DEFAULT_WRITING_DEFAULTS, default_topic: "security", new_post_template: "## Context\n" };
     const blank = newDocument({ series: null, template: null, body: null }, [], defaults);
     expect(blank.metadata.topic).toBe("security");
     expect(blank.body_markdown).toBe("## Context\n");
@@ -50,7 +51,7 @@ describe("newDocument", () => {
   });
 
   it("lets a drafted body replace the template", () => {
-    const defaults = { default_topic: null, new_post_template: "## Context\n", autosave: "2.5" as const };
+    const defaults = { ...DEFAULT_WRITING_DEFAULTS, new_post_template: "## Context\n" };
     expect(newDocument({ series: null, template: null, body: "notes" }, [], defaults).body_markdown).toBe("notes");
   });
 });

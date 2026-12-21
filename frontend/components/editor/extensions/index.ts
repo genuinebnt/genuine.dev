@@ -11,6 +11,7 @@ import { Bridge } from "./bridge";
 import { Grammar, type GrammarOptions } from "./grammar";
 import { ImageUpload, type ImageUploadOptions } from "./imageUpload";
 import { MarkdownPaste, type MarkdownPasteOptions } from "./markdownPaste";
+import { SmartQuotes } from "./smartQuotes";
 import { Typewriter } from "./typewriter";
 import { SlashTrigger, WikilinkTrigger, type TriggerOptions } from "./suggestions";
 
@@ -49,6 +50,7 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
     Placeholder.configure({ placeholder: "Write, or type / for blocks…", showOnlyCurrent: true }),
     BlockFocus,
     Typewriter,
+    SmartQuotes,
     BlockCommands,
     AiSuggestion,
     Bridge,

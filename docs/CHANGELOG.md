@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Smart quotes, spellcheck language and Slow motion ×5 (board 27 M213, board 29 M173/M206)
+- Settings → Writing defaults: **Smart quotes** (straight quotes become curly as you type; `components/editor/extensions/smartQuotes.ts`, code blocks keep straight ones) and **Spellcheck language** (Off, English US/UK/India, Deutsch, Français, Español). Both are fields on the `writing_defaults` blob with serde defaults, so a blob saved before them reads as off. The editor reads them when it opens: the browser spellchecks only in the chosen `lang`, and stays off by default as before.
+- Appearance popover → Comfort: **Slow motion ×5** (per browser, `data-slow-motion` on `<html>`, before first paint) sets `--motion-scale: 5`, so every token-driven motion runs five times as long for review. It beats Calm.
 ## 2026-12-21 — One finished medal everywhere, with the count and a tick taking turns
 - New `ui/FinishedMedal` (+ `styles/_medal.scss`): the series completion card's ring, moved out of `_series.scss`, with "n/n" and a drawn tick that morph into each other and back on a 6 s loop (paused off screen by `useLoopPause`, scaled by `--motion-scale`; under Reduce motion the ring stops and the tick stays up).
 - The end-of-post "Finished · n min" moment (M72) now uses the same medal (small, "1/1") instead of its own ring and check, so the two finished states cannot drift; its old `fm-ring`/`fm-check` styles are deleted.

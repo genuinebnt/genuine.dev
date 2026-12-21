@@ -65,7 +65,7 @@ const INITIAL: Look = {
   accent: "theme",
   customHex: null,
   motion: { accentWords: null, reduceMotion: false },
-  comfort: { zoom: "100", highContrast: false, readableFont: false },
+  comfort: { zoom: "100", highContrast: false, readableFont: false, slowMotion: false },
 };
 
 const STARTER_CUSTOM_ACCENT = "#4f8cff";
@@ -107,7 +107,7 @@ export function ThemePicker() {
     const observer = new MutationObserver(sync);
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-theme", "data-accent", "data-accent-words", "data-motion", "data-zoom", "data-contrast", "data-readable"],
+      attributeFilter: ["data-theme", "data-accent", "data-accent-words", "data-motion", "data-zoom", "data-contrast", "data-readable", "data-slow-motion"],
     });
     return () => observer.disconnect();
   }, [sync]);
@@ -290,6 +290,16 @@ export function ThemePicker() {
             >
               <span className="k-track" />
               Readable font
+            </button>
+            <button
+              type="button"
+              className="k-switch"
+              role="switch"
+              aria-checked={look.comfort.slowMotion}
+              onClick={() => writeComfortPrefs({ slowMotion: !look.comfort.slowMotion })}
+            >
+              <span className="k-track" />
+              Slow motion ×5
             </button>
           </div>
         </div>
