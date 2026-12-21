@@ -9,33 +9,49 @@ export function timerTitlePrefix(config: TimerConfig, state: TimerState): string
   return `${mmss(state.secs)} · ${label}`;
 }
 
+/** The layer the focus timer's prefix lives in; a keeper used with one prefix needs no name for it. */
+const ONLY_LAYER = "";
+
 /**
- * Puts a prefix in front of whatever title the page sets. The page stays the source of the
+ * Puts prefixes in front of whatever title the page sets. The page stays the source of the
  * title (a route change writes a new one), so the keeper re-reads it and prefixes again
- * rather than restoring a stale copy.
+ * rather than restoring a stale copy. Each thing that wants to show state in the tab (the
+ * focus timer, a running assistant) owns a named layer, so one never overwrites another.
  */
 export function createTitleKeeper(read: () => string, write: (title: string) => void) {
   let base = read();
   let written = base;
-  let prefix: string | null = null;
+  const layers = new Map<string, string>();
 
   const publish = () => {
-    written = prefix ? `${prefix} — ${base}` : base;
+    written = [...layers.values(), base].join(" — ");
     if (read() !== written) write(written);
   };
 
   return {
-    /** Call when the document title may have changed; adopts a title the page set and re-applies the prefix. */
+    /** Call when the document title may have changed; adopts a title the page set and re-applies the prefixes. */
     pageTitleMayHaveChanged() {
       if (read() === written) return;
       base = read();
       publish();
     },
-    setPrefix(next: string | null) {
-      if (next === prefix) return;
+    setPrefix(next: string | null, layer: string = ONLY_LAYER) {
+      if (next === (layers.get(layer) ?? null)) return;
       this.pageTitleMayHaveChanged();
-      prefix = next;
+      if (next === null) layers.delete(layer);
+      else layers.set(layer, next);
       publish();
     },
   };
+}
+
+/** The one keeper for this page's tab, so the timer and the assistant share it. Browser only. */
+let sharedKeeper: ReturnType<typeof createTitleKeeper> | null = null;
+export function tabTitleKeeper() {
+  if (sharedKeeper) return sharedKeeper;
+  const keeper = createTitleKeeper(() => document.title, (title) => (document.title = title));
+  // Never disconnected: the keeper lives as long as the page does.
+  new MutationObserver(() => keeper.pageTitleMayHaveChanged()).observe(document.head, { childList: true, subtree: true, characterData: true });
+  sharedKeeper = keeper;
+  return keeper;
 }
