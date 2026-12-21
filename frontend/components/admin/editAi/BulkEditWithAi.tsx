@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, type ReactNode } from "react";
+import { fieldProps } from "@/lib/fieldKinds";
 import { FIELD_LABEL, KIND_NOUN, type EditKind, type FormValues } from "../../../lib/admin/editWithAi";
 import { MAX_BULK_ITEMS, callsLine, changedRows, isRunning, saveLabel, type BulkItem } from "../../../lib/admin/bulkEditState";
 import { DiffText } from "./FieldDiff";
@@ -56,11 +57,11 @@ export default function BulkEditWithAi({
       </div>
       <div className="ea-ins">
         <input
+          {...fieldProps("chat")}
           className="ea-in"
           aria-label={`Instruction for the ${items.length} ${noun}`}
           placeholder={gate.ready ? "Say what to change in each one" : (gate.reason ?? "")}
           maxLength={4000}
-          autoComplete="off"
           value={state.instruction}
           disabled={!gate.ready || running || saving}
           data-tip={gate.ready ? undefined : (gate.reason ?? undefined)}
