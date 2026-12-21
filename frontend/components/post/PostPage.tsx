@@ -122,7 +122,7 @@ function Related({ slug, related }: { slug: string; related: RelatedPost[] }) {
     <section className="ly-pn">
       <h5 className="ly-pnh">
         <span>Related</span>
-        <Link href={`/discover?from=${slug}`}>more like this →</Link>
+        <Link href={`/discover?from=${slug}`}>More like this</Link>
       </h5>
       <div className="ly-cards">
         {related.map(({ post, reason }) => {

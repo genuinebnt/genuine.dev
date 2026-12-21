@@ -45,12 +45,8 @@ export function DiscoverFacts({ discovery, state }: { discovery: Discovery; stat
                 <span>HNSW index</span>
                 <b>{millis(internals.approximate_micros)}</b>
               </div>
-              <i>
-                <u
-                  style={{
-                    width: `${Math.max(2, (internals.approximate_micros / Math.max(internals.exact_micros, 1)) * 100)}%`,
-                  }}
-                />
+              <i style={{ "--p": Math.max(0.02, internals.approximate_micros / Math.max(internals.exact_micros, 1)) } as React.CSSProperties}>
+                <u />
               </i>
             </div>
             <div className="k-rdbar" style={{ "--c": "var(--dim)" } as React.CSSProperties}>
@@ -58,8 +54,8 @@ export function DiscoverFacts({ discovery, state }: { discovery: Discovery; stat
                 <span>Exhaustive</span>
                 <b>{millis(internals.exact_micros)}</b>
               </div>
-              <i>
-                <u style={{ width: "100%" }} />
+              <i style={{ "--p": 1 } as React.CSSProperties}>
+                <u />
               </i>
             </div>
             <div className="ly-kv dsc-kv">
@@ -135,9 +131,7 @@ export function DiscoverFacts({ discovery, state }: { discovery: Discovery; stat
         <section className="ly-pn">
           <h5 className="ly-pnh">
             <span>On the graph</span>
-            <Link href={`/graph?node=${encodeURIComponent(source.slug)}`} style={{ color: "var(--fnc)" }}>
-              open →
-            </Link>
+            <Link href={`/graph?node=${encodeURIComponent(source.slug)}`}>Open</Link>
           </h5>
           <ul className="gr-nb">
             <li>

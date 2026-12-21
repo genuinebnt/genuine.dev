@@ -34,7 +34,7 @@ export default function LibraryAside({
         <section className="ly-pn">
           <h5 className="ly-pnh">
             <span>Today</span>
-            <Link href={CALENDAR_HREF}>calendar</Link>
+            <Link href={CALENDAR_HREF}>Calendar</Link>
           </h5>
           {today.map((task) => (
             <div key={task.title} className="lt-task" style={{ "--c": `var(--${task.tone})` } as CSSProperties}>
@@ -62,7 +62,7 @@ export default function LibraryAside({
       <section className="ly-pn">
         <h5 className="ly-pnh">
           <span>Up next</span>
-          <Link href={CALENDAR_HREF}>calendar</Link>
+          {queue.length > 0 && <Link href={CALENDAR_HREF}>Calendar</Link>}
         </h5>
         {queue.length === 0 ? (
           <p>Nothing scheduled. Pick a draft and choose a time from its ⋯ menu, or drag it onto a day in the calendar.</p>
@@ -99,7 +99,7 @@ function NewsletterPanel({ stats }: { stats: NewsletterStats }) {
     <section className="ly-pn">
       <h5 className="ly-pnh">
         <span>Newsletter</span>
-        <Link href="/admin/analytics">stats</Link>
+        <Link href="/admin/analytics">Stats</Link>
       </h5>
       <div className="ly-kv" style={{ fontSize: 12.5 }}>
         <div>
@@ -131,7 +131,7 @@ function SiteHealthPanel({ report }: { report: HealthReport }) {
     <section className="ly-pn">
       <h5 className="ly-pnh">
         <span>Site health</span>
-        <Link href="/admin/health">Open →</Link>
+        {images + broken + unindexed > 0 && <Link href="/admin/health">Open</Link>}
       </h5>
       <ul className="gr-nb">
         <li>
@@ -167,9 +167,9 @@ function DiscussionsPanel({ data, now }: { data: DiscussionsPanelData | "unreach
     <section className="ly-pn">
       <h5 className="ly-pnh">
         <span>Discussions</span>
-        {repo && (
+        {repo && data !== "unreachable" && data.discussions.length > 0 && (
           <a href={`https://github.com/${repo}/discussions`} target="_blank" rel="noreferrer">
-            GitHub →
+            GitHub
           </a>
         )}
       </h5>
@@ -186,7 +186,7 @@ function DiscussionsPanel({ data, now }: { data: DiscussionsPanelData | "unreach
           }
         />
       ) : data.discussions.length === 0 ? (
-        <p>No discussions yet.</p>
+        <p>No discussions yet. They appear here when readers open one on GitHub.</p>
       ) : (
         <ul className="gr-nb">
           {data.discussions.map((discussion) => (

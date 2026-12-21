@@ -78,7 +78,7 @@ export default async function DiscoverPage({
                     <strong>{internals.chunks_indexed.toLocaleString("en")}</strong>
                     <small>{internals.documents_indexed} pages</small>
                   </div>
-                  <div className="ly-tl hot" style={fnc}>
+                  <div className="ly-tl">
                     <em>Recall @ {internals.k}</em>
                     <strong>{internals.recall_at_k.toFixed(2)}</strong>
                   </div>
@@ -96,7 +96,7 @@ export default async function DiscoverPage({
                     <em>Pages</em>
                     <strong>{internals.documents_scanned}</strong>
                   </div>
-                  <div className="ly-tl hot" style={fnc}>
+                  <div className="ly-tl">
                     <em>Signal</em>
                     <strong>{internals.signal === "tags" ? "tags" : "words"}</strong>
                   </div>
