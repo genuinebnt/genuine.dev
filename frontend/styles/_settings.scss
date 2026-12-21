@@ -495,6 +495,7 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
 }
 .wfc-k { display: flex; align-items: center; gap: 6px; font: 600 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--c); &::before { content: ""; inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--c); } }
 .wfc-insp { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel); }
+.wf-describe { display: grid; gap: 8px; justify-items: start; inline-size: 100%; }
 .wf-rule { display: grid; gap: 8px; }
 .wf-dry { display: grid; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); overflow: hidden; }
 .wf-dry-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 9px 12px; font: 500 11.5px var(--mono); color: var(--dim); }
