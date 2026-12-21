@@ -10,7 +10,7 @@ mod finding;
 mod lifecycle;
 mod verify;
 
-pub use finding::{Action, Detector, Fact, Finding, Severity, Subject, facts_hash, key};
+pub use finding::{Action, Ask, Detector, Fact, Finding, Severity, Subject, facts_hash, key};
 pub use lifecycle::{
     Plan, State, Stored, acted_on_rate, facts_changed, freshness, rank, reconcile, score,
     snooze_until, top,

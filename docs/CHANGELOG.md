@@ -4,8 +4,30 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
-## 2026-12-21 — The assistant can search its past conversations (plan §5; ADR-204)
-- New read tool `memory.search_conversations` (T0, admin only, no Allow card): plain words, "quoted phrases" and `-word`, over the questions and answers of finished turns (Postgres full-text search: a generated `search_tsv` column and a GIN index on `agent_thread_turns`, migration 0107). It returns the thread, the turn and the words around the match marked `[like this]`, and says the result is a record of what was said, not a fact about now. Stopped and failed turns are never searched.
+## 2026-12-21 — Checklist sync, batch 1: §2 to §27 of the agent plan ticked against the code
+- Lane S pass over `docs/AGENT-PLAN.md`: each open line was checked against the code, its tests and the changelog before it was ticked; a line that is only partly built stays open with a dated partial note naming what exists and what is missing.
+- Ticked (16 lines in their own sections): the `Tool` trait and registry, the guest-roster test, `AiFeature::Agent`, the retention job, `agent_memories`, `agent_ledger`, the role type, `admit` before every model call, replayable steps and the redaction hook, `fold`, nudge then stop, parallel read tools, `ReplayModel`, persisted waiting states, the run caps and bounded channels, the scrubber on stored steps. Four §29 lines were ticked to match.
+- §29 gets a status line (ticked and open counts) that is kept correct in every sync PR.
+- `ARCHITECTURE.md`: ER lines for `agent_ledger` and `agent_memories`, which had no relationship in the diagram.
+- Docs only; no code changed.
+
+## 2026-12-21 — ⌘K: reader actions, focus timer, and it follows Settings → Navigation
+- Reading a post: Save this post / Remove from saved, Next part and Previous part (series order from `/api/nav`), Open the reading companion. Go to: saved posts (`/writing?state=saved`).
+- Start or pause the timer, Reset the timer (only while the header shows the timer).
+- Areas the owner renamed (Articles, Series, Wiki) use their name, and areas switched off in Settings → Navigation are no longer offered. The palette asks `/api/navigation` and `/api/nav` once, on first open (`useSiteShape`).
+
+## 2026-12-21 — Agent insights, part 3: analytics detectors, prepared questions, the chart chip (AGENT-PLAN §38, ADR-205)
+- Nine analytics checks in `infra/insights/analytics.rs`: traffic spike (a recent day far above the median, with the source when one brings 40% of it), traffic drop (a week under half the usual, with the referrer class that fell), fading post (half the views of the four weeks before while the site held), new source (a host's first readers), best time to publish (readers read on days you do not publish), series drop-off, where readers leave a post (scroll depth, with the section they re-read), searches with no result that readers asked for as a topic, and dead addresses under `/writing` (views, no document, no redirect). Every check names its minimum data and says nothing below it; the Settings → Insights list shows them with the rest.
+- A finding can carry a prepared question (`ask`, migration 0107). Cards show a ✦ button that opens the assistant with the question drafted, never sent. `insights.list` for the assistant takes `subject_kind` and `subject_id`, so it can ask what is known about one post before editing it; the owner-only list route does the same and caps a surface at three except the graph (12), calendar (4) and palette (8).
+- Analytics: a chip per finding above the Visitors chart (board 38 H), with Why, Snooze, Dismiss and ✦, and a ring on the day a finding names.
+- Tests: pure tables for each check (spikes, quiet blogs, young history, noise, sources), a verifier pass over every sentence, and `tests/insights_store.rs` runs every analytics query and the ask and subject filter on a real Postgres. Data audit written into the plan: newsletter opens, subscriber churn dates and per-proposal outcomes are not recorded, so those checks are not built.
+
+## 2026-12-21 — ⌘K catches up with the app
+- Settings: the palette now lists all 31 sections (it had 7). The rail's list moved to `lib/admin/settingsSections.ts` and feeds both, and a test fails when a `settings/*` page is missing from it. Only the header's six tabs show before typing.
+- Go to: Library tabs (Posts, Series, Wiki, Pages, short notes), Server analytics, Comments queue, Site health, Changelog, Feeds, Status, short notes, Glossary, Guestbook and Newsletter archive. The ones the owner can switch off (Settings → Features and words) disappear with their switch (`featureIsOn`, now also used by the glossary), and renamed sections use the owner's word (Articles, TIL, Guestbook).
+- Assistant (when switched on): Open the assistant, Show background jobs, Assistant inbox and Assistant memory.
+## 2026-12-21 — The assistant can search its past conversations (plan §5; ADR-206)
+- New read tool `memory.search_conversations` (T0, admin only, no Allow card): plain words, "quoted phrases" and `-word`, over the questions and answers of finished turns (Postgres full-text search: a generated `search_tsv` column and a GIN index on `agent_thread_turns`, migration 0108). It returns the thread, the turn and the words around the match marked `[like this]`, and says the result is a record of what was said, not a fact about now. Stopped and failed turns are never searched.
 - The memory pack now registers a read tool at T0 beside the note it proposes at T1 (`memory_pack::read_tools`); the admin roster has 61 tools.
 - Not done: search by meaning over past conversations, and over run summaries or the run log.
 
@@ -62,6 +84,14 @@ code changes both go here so the history is complete.
 - Each pack that holds no agent has a switch (Settings → Packs and agents). Off takes its tools away from the owner's assistant from the next run and tells the model which packs are off; visitors' assistant is not affected. `POST /api/admin/agent/packs/{name}/switch`, kept in `site_settings.agent_packs_off` and read back at boot. The assistant and reader packs (they hold the agents) cannot be switched.
 - Tests: `tests/agent_pack_switches.rs` (off removes the tools, the choice survives a restart, an agent-holding or unknown pack is refused).
 
+## 2026-12-21 — Floating assistant pane, editor AI pop-out and wide inspector, page text for the assistant (ADR-204)
+- The assistant floats over the page by default instead of sitting in a side column. One `FloatingFrame` (`components/ui/`) moves by its header, resizes from every edge and corner, expands and shrinks (double-click the header, ⤢), and offers Corner, Column, Left column, Wide and Focus layouts from a Layouts menu with small drawings; arrow keys move it, Alt with arrows resizes, Home resets. It remembers its place for each kind of page (editor, Library, Settings …) and starts a new kind where it was last left. "Dock beside the page", or dropping it on the right edge, still gives the old column.
+- A Wide or Focus pane shows the conversation history beside the chat instead of over it (container query at 720px); choosing those layouts opens it.
+- Editor: the right panel has two new widths (560 and 720, a ⤢ button widens it) and the left panel hides itself when the page would keep less than 520px, coming back when the room does. The AI tab has a pop-out button (⧉) that floats the same chat in the same frame; the panel shows a way back while it is out.
+- The assistant's "look at the open page" tool now returns the page's own text: the whole Markdown of the open draft in the editor, the main area's text elsewhere (cut at 20,000 characters); the system prompt tells it to call the tool before answering about "this page".
+- Fix: Copy on an XML/SVG code block in an AI reply copied nothing. DOMPurify dropped `data-copy` when the code contained `</title>` or `]>`; the value is now kept aside and restored after sanitizing (`lib/agent/answer.ts`). Those blocks were also never highlighted for the same reason.
+- Removed: the assistant's own drag code and `lib/agent/dockFloat.ts` (now `lib/floating/box.ts`), the `.ag-dk.is-float` and `.ag-snap` styles.
+
 ## 2026-12-21 — Client action registry and the `ui` tools (agent runtime, §31)
 - The browser now answers the assistant's client tools from one registry (`lib/agent/clientActions.ts`): `ui.snapshot` (page address and kind, title, selection) and `ui.open_page` (only addresses under /admin). Nothing above T2 can be registered; a test enumerates the registry. `useAssistant` calls it instead of answering "no such tool".
 - New built-in contract `domains/ui/domain.json` with those two tools (T0, read, owner only), added to the assistant's packs and system prompt. `GET /api/admin/agent/packs` gives each tool's `client_action`, which is how the browser maps the tool a frame names to its action.
@@ -80,6 +110,13 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — The inbox says which saved routine asked (plan §21, board Agent "Inbox")
 - A change that a saved routine's run left waiting for your yes already showed in the inbox (a routine's run is an ordinary admin run); each row now says "from the routine “name”" beside when it was asked (`Waiting.routine`, read from the routine's slot, `inbox::name_routines`). Conversations show nothing extra.
 - Still not built: items from Claude Desktop (no MCP server yet) and "Stage in editor" for a published post.
+
+## 2026-12-21 — Suggest more: RFCs, MDN, docs.rs, conference talks and an optional web-search provider (§65.1 R2, ADR-204)
+- New port `ReferenceSource` (`app::ports`) and `infra::reference_sources`: the IETF datatracker (RFCs), MDN, crates.io → docs.rs, media.ccc.de join arXiv and OpenAlex, all keyless; results are interleaved and the documentation and talk indexes only offer records that share two of the topic's words. Every candidate is still fetched through `LinkChecker::fetch_page` and kept only when the page title matches; the model can drop but never add; quotes must appear verbatim; one search is one unit of the daily budget.
+- `Suggested` carries `kind` (paper, article, video) and `summary`; the card's pill follows the kind, Add files the reference under it and uses the summary as the note.
+- Settings → AI → "Web search for references": Off / Brave Search / Tavily and a secret field; stored in `site_settings.reference_search`, GET returns only the last four characters, PUT with no key keeps it, an empty key clears it; both routes are in `admin_ops` EXCLUDED. Off unless a provider and key are saved.
+- Said plainly: YouTube and Vimeo cannot be searched without a key (oEmbed only describes a URL already known), so talks there are found only through a configured provider or by pasting the link.
+- Tests: parsers per source with fake answers, interleaving, the topic-word gate, the provider and key rules, the key never in the view. Checked against the real indexes with the hardened fetch (`cargo test -p genuine-dev --lib live_suggest -- --ignored`).
 
 ## 2026-12-21 — Code project workbench lane 5: steps (scrubber, flag, glide, Changes, step colours, popup split; board CodebaseWorkbench §8, renderer v19)
 - Scrubber: the step ticks are a 22px track with a thumb. Dragging shows the step under the pointer in a tip and moves the code on release; a tap on a segment, ←/→, Home and End step; the thumb is placed by a CSS fraction, so a resize needs no re-measure (`lib/codeProject/scrub.ts`).

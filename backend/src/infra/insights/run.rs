@@ -75,7 +75,15 @@ pub async fn gather(pool: &PgPool, content: &SharedContentRepo) -> Result<Insigh
         .map(|run| run.finished_at)
         .max();
     let features = ai_usage::load_features(pool).await;
+    let now = OffsetDateTime::now_utc();
     Ok(InsightInput {
+        // A reader-number query that fails must not take the site and backup checks down with it.
+        analytics: super::gather_analytics::analytics(pool, now)
+            .await
+            .unwrap_or_else(|error| {
+                tracing::warn!(%error, "insight analytics facts could not be read");
+                Default::default()
+            }),
         documents,
         orphans,
         last_good_backup,

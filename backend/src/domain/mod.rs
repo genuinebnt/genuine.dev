@@ -36,6 +36,8 @@ mod projection;
 mod publishing;
 mod reading;
 mod redirects;
+mod reference_search;
+mod reference_suggestion;
 mod references;
 mod related;
 mod retirement;
@@ -115,6 +117,8 @@ pub use projection::project_to_plane;
 pub use publishing::{BestSlot, HourlyViews, MIN_VIEWS_FOR_SLOTS, best_slots};
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
 pub use redirects::{RedirectKind, RedirectRule, find_loop};
+pub use reference_search::{ReferenceSearchSettings, ReferenceSearchView, SearchProviderKind};
+pub use reference_suggestion::{Suggested, Verification};
 pub use references::{
     MAX_REFERENCES, Reference, ReferenceKind, TextQuote, canonical_address,
     markdown_item as reference_markdown_item, normalize_metadata as normalize_references,

@@ -49,10 +49,10 @@ in the browser, which answers over the tool-result endpoint.
 **Lives in.** `backend/crates/agent` (trait, effect classes, registry type); implementations in `backend/src/infra/agent/tools/`;
 editor executors in `frontend/lib/agent/tools/`.
 
-- [ ] P1 `Tool` trait, effect classes, registry, schema generation, output caps
+- [x] P1 `Tool` trait, effect classes, registry, schema generation, output caps (2026-12-21: `Tool` and `ToolDescriptor` (`agent-ports`, `agent-core::tool`) with effect classes; the runtime dispatches through one registry, checks arguments against each tool's JSON schema before it runs (`agent-core/src/args.rs`) and refuses a result over the tool's byte cap; tools are declared as data in the domain contracts (ADR-114, ADR-118), so there is no schema generation from Rust types; tests in `agent-runtime/src/runtime_tests.rs`)
 - [ ] P1 Read tools: `get_draft`, `get_selection`, `get_outline`, `read_post`, `search_posts`, `list_recent_posts`
 - [ ] P1 Propose tools: `propose_edit`, `propose_metadata` (title, summary, tags, alt text)
-- [ ] P1 Test: public registry contains no `Propose` or `External` tool (enumerating test)
+- [x] P1 Test: public registry contains no `Propose` or `External` tool (enumerating test) (2026-12-21: `each_audience_gets_its_tools_and_only_the_admin_reaches_memory_and_the_admin_pages` and `every_visitor_run_shares_the_guest_tools_and_so_their_caches` (`infra/agent/domains.rs`) enumerate the visitors' roster, and `a_host_that_only_allows_reads_never_gets_a_proposing_or_reaching_tool_even_at_a_high_tier` (`agent-pack`) holds the ceiling)
 - [ ] P3 `propose_cover`, `propose_block`, `propose_svg`, `propose_setting`, `describe_ui`, `list_cover_catalogue`, `get_theme_tokens`
 - [ ] P5 `fetch_url`, `web_search`, MCP-provided tools
 
@@ -89,7 +89,7 @@ driver in `backend/src/infra/agent/driver.rs`; HTTP in `backend/src/api/agent/`.
 - [x] P1 `crates/agent` with reducer, states, effects; workspace member; no infra dependencies (2026-12-18: `agent-core`, 68 tests, batch 1 on `claude/project-thread-8641av`)
 - [x] P1 Driver, NDJSON stream (same pattern as `companion.rs`), `POST …/tool_result`, `POST …/cancel` (2026-12-18: `api/agent.rs` start, cancel, decision, tool_result; `agent-runtime::hub` tests: stream order, Stop by id, client leaving cancels, one live id; NOT yet run against a live provider)
 - [x] P1 State-machine tests: legal and illegal transitions, resume, cancel at every state (2026-12-18: 25 table tests plus a proptest of 512 sequences in `agent-core/src/run_tests.rs`)
-- [ ] P1 `AiFeature::Agent` in `domain/ai_features.rs`, switch in Settings → AI, `CallKind::Feature(Agent)` in usage (2026-12-18: variant, opt-in default off, test and Settings → AI row done; `CallKind::Feature(Agent)` is written for every model call by `MeteredModel`)
+- [x] P1 `AiFeature::Agent` in `domain/ai_features.rs`, switch in Settings → AI, `CallKind::Feature(Agent)` in usage (2026-12-18: variant, opt-in default off, test and Settings → AI row done; `CallKind::Feature(Agent)` is written for every model call by `MeteredModel`) (2026-12-21: the variant is opt-in and off by default, Settings → AI has its switch, and `MeteredModel` records every model call under it (`domain/ai_features.rs`, `infra/agent/mod.rs`))
 - [ ] P4 Role-specific prompts and registries (see §10)
 
 ## 5. Memory
@@ -105,7 +105,7 @@ Postgres full-text search. Reader helper has no server memory.
 - [ ] P2 `propose_memory` tool, approval UI, edit and delete UI — partial, not ticked (2026-12-19): tool is `memory.remember` (needs the owner's Allow; the chat card shows the exact note), Memory page at `/admin/assistant/memory` (add, edit, pin as always, trash, restore; board section 39); checked in a browser against a live model. Delete is Trash only: no purge job yet
 - [ ] P2 Recall step before each run: scope filter, top-k by similarity, hard token budget — partial, not ticked (2026-12-19): scope filter, always-on notes, top matches by shared words and a 1 500-character budget are built and tested; 2026-12-21: with an embedding key set, recall also ranks by meaning and fuses it with the words (reciprocal rank fusion, `memory::fuse`, `recall_by_meaning`; the question is embedded only when there are more memories than are all shown; a failed embedding falls back to words; memories lacking a vector are embedded in the background at the next run, `embed_in_background`); the similarity cut-off (0.45) is not measured on real memories and no live embedding provider call was made in the sandbox; no document or series scope is passed in yet (the chat has no open document)
 - [ ] P2 Style sheet cap and "always" flag — partial, not ticked (2026-12-19): the "always" flag is built (pin as always, shown on every run); the separate 2 KB style sheet is not
-- [ ] (partial 2026-12-21: `memory.search_conversations` (T0, admin only) searches what was asked and answered in finished conversation turns with Postgres full-text search, migration 0107, ADR-204; NOT by meaning, and not the run log or run summaries) P2 Past-run search (FTS over run summaries)
+- [ ] (partial 2026-12-21: `memory.search_conversations` (T0, admin only) searches what was asked and answered in finished conversation turns with Postgres full-text search, migration 0108, ADR-206; NOT by meaning, and not the run log or run summaries) P2 Past-run search (FTS over run summaries)
 - [x] P2 Test: a rejected memory is never recalled; scope never leaks across documents — `backend/tests/agent_memory.rs` on a real Postgres, 2026-12-19 (also trashed memories, dedupe, budget, the tool's idempotent call)
 
 ## 6. SDK
@@ -144,13 +144,13 @@ Retention: finished runs keep summaries; steps and artifacts older than a set ag
 pruning), except runs the owner pins. Stored text is secret-scrubbed first (§24). Migrations are additive; CI's migration
 safety check applies as usual. Repository tests use `testcontainers` like `repo_integration.rs`.
 
-- [ ] P1 Migrations: `agent_runs`, `agent_steps`, `agent_artifacts`, `agent_proposals`
+- [ ] P1 Migrations: `agent_runs`, `agent_steps`, `agent_artifacts`, `agent_proposals` — partial, not ticked (2026-12-21: `agent_runs` and `agent_run_steps` (migration 0080, run index 0084) exist, with `agent_threads`, `agent_thread_turns`, `action_journal`, `agent_staged_edits` and `agent_workflows`; there is no `agent_artifacts` table (no output handles yet) and no `agent_proposals` table (a proposal is an Allow decision in the run log; an edit to a live post waits in `agent_staged_edits`))
 - [x] P1 `RunStore` Postgres adapter + integration tests (append, fold, resume, unique seq) (2026-12-18: `agent-store-postgres`, 3 tests on real Postgres 16: conformance suite, racing writers get one success and one DuplicateSeq, a run started on one runtime resumes on a new one; the host migration copy is still to do)
-- [ ] P1 Retention job in the scheduler
-- [ ] P2 `agent_memories`
+- [x] P1 Retention job in the scheduler (2026-12-21: `infra/agent/retention.rs`: `trim_step_logs` deletes the steps of finished runs after 30 days (never ones a restart could still use) and `trim_summaries` the run row after a year; both run daily from `spawn_trimming` in `server.rs`; real-Postgres tests in `tests/agent_run_index.rs`; pinning a run is not built)
+- [x] P2 `agent_memories` (2026-12-21: migration 0083 `agent_memories`, with the embedding columns added by 0106; tests in `tests/agent_memory.rs`)
 - [ ] P4 `agent_cache`, `agent_eval_*`
-- [ ] P1 `agent_ledger`
-- [ ] P1 `docs/ARCHITECTURE.md` ER diagram updated in the same change as each migration (2026-12-18: `agent_runs`, `agent_run_steps` done; keep doing it per migration)
+- [x] P1 `agent_ledger` (2026-12-21: migration 0081 and `PgLedger` (`agent-store-postgres`), checked by the shared ledger conformance suite and a two-process race test)
+- [ ] P1 `docs/ARCHITECTURE.md` ER diagram updated in the same change as each migration (2026-12-18: `agent_runs`, `agent_run_steps` done; keep doing it per migration) — partial, not ticked (2026-12-21: ER lines exist for runs, steps, threads, domain events, the journal, workflows and staged edits; `agent_ledger` and `agent_memories` (migrations 0081, 0083) were missing and are added now; the `action_journal` line is written twice and one copy should go)
 
 ## 8. Performance
 
@@ -314,9 +314,9 @@ allowed tools, model tier, budget share.
 "Multi-type" also covers providers: roles pick from the providers Settings → AI already supports (Anthropic, OpenAI,
 OpenAI-compatible), and embeddings stay separate (ADR-026). Tier names are settings, not model ids in code.
 
-- [ ] P1 Role type with prompt, skills, registry, tier; writer and reader roles
+- [x] P1 Role type with prompt, skills, registry, tier; writer and reader roles (2026-12-21: `AgentSpec` (`agent-spec`) names the prompt segments, skills, packs and tier ceiling, `agent-pack` compiles it to a tool allowlist, and `domains/assistant/domain.json` holds the owner's agent (named `assistant`, not `writer`) and the visitors' `reader`; tests in `agent-spec/src/spec_tests.rs`, `agent-pack/src/pack_tests.rs`)
 - [ ] P4 Designer, verifier, researcher, librarian roles
-- [ ] P4 Settings → AI: role to model table with a fallback model per role
+- [ ] P4 Settings → AI: role to model table with a fallback model per role — partial, not ticked (2026-12-21: each agent's `route` picks its model (`agent_runtime::router`, ADR-155) and Settings → AI has a Fast model with the main model behind it; there is no table of roles to models and no per-role fallback setting)
 - [ ] P4 Test: each role's registry is exactly what its definition lists
 
 ## 11. Context compaction and tool-output offloading
@@ -330,7 +330,7 @@ range or query)` fetches pieces. Token counts come from provider usage when pres
 
 **Lives in.** Budgeting logic in `crates/agent` (pure); persistence in `infra/agent/context.rs`.
 
-- [ ] P1 Output cap per tool; oversize results become artifacts with a preview
+- [ ] P1 Output cap per tool; oversize results become artifacts with a preview — partial, not ticked (2026-12-21: the byte cap exists and the result is refused, not truncated (`a_result_over_the_tools_size_cap_is_refused_not_truncated`); nothing becomes an artifact with a preview, because there is no artifacts table yet)
 - [ ] P1 `read_artifact` tool (range and search)
 - [ ] P2 Context assembler with the ordering above and pinned items
 - [ ] P2 Compaction step recorded as a step; replay uses the recorded summary
@@ -365,8 +365,8 @@ wall time, tokens, cents, consecutive tool errors, repeated identical call, no p
 `budget_stopped` is resumable after the cap is raised; the rest are final.
 
 - [x] P1 `Policy` with default deny and per-role allowlists; unit tests for each deny path (2026-12-18: `agent-core/src/policy.rs`)
-- [ ] P1 Stop rules enum with limits in Settings → AI; reason surfaced in the UI
-- [ ] P1 `admit` before every model call (not once per run); test that a long run cannot overshoot the cap
+- [ ] P1 Stop rules enum with limits in Settings → AI; reason surfaced in the UI — partial, not ticked (2026-12-21: the enum and its limits are in `agent-core::stop` and the chat says why a run ended (`RULE_STOPS` in `frontend/lib/agent/reducer.ts`); the limits are contract and code data, not editable in Settings → AI)
+- [x] P1 `admit` before every model call (not once per run); test that a long run cannot overshoot the cap (2026-12-21: `Admission::admit` runs before each model step (`agent-runtime/src/lib.rs`); `the_cost_limit_stops_the_run_and_cannot_be_overshot_by_a_long_run` and `a_denied_admission_suspends_and_raising_the_cap_resumes_the_same_step` (`agent-core`), `a_refused_budget_pauses_the_run_and_raising_it_resumes_the_same_step` (`agent-runtime`) and `a_spent_day_denies_the_next_model_call_without_waiting` (`tests/agent_quota.rs`))
 - [x] P1 Owner Cancel stops the stream and the run (2026-12-18: `agent-runtime` tests `stop_ends_the_run_even_while_the_model_is_still_thinking`, `a_client_that_goes_away_cancels_the_run`; the HTTP route is still open)
 - [ ] P1 Audit-log events for run start, stop, accept (ADR-090)
 - [ ] P5 Policy inputs for untrusted-content provenance
@@ -383,7 +383,7 @@ structure, fast and free; (b) **live run** triggered by the owner or a manual wo
 costing real money and capped. Graders are deterministic first (schema valid, sanitizer passes, within length, citations
 exist, no forbidden tool), an LLM judge only for tone.
 
-- [ ] P1 Step schema complete enough to replay; redaction hook
+- [x] P1 Step schema complete enough to replay; redaction hook (2026-12-21: events round-trip through JSON and `replaying_the_log_reproduces_the_live_run_and_its_effects` and `a_run_replayed_from_its_log_decides_the_same_things` hold; the `Scrubber` hook masks secrets in what is stored (ADR-125); there is no trace view yet)
 - [ ] P1 Trace view board (approval), then run list and timeline UI
 - [ ] P1 Five to ten eval cases and the offline replay runner in CI
 - [ ] P4 Live eval run with its own cap; results table and comparison view
@@ -397,8 +397,8 @@ instruction, which is also how evals are debugged. Document rollback is separate
 touches the draft until accepted, `agent_proposals` records the revision created on accept, and **Undo this** restores the
 revision before it (revision history, ADR-087).
 
-- [ ] P1 Log is the single source; `fold` is a tested pure function
-- [ ] P1 Proposal records applied revision; Undo restores the prior one
+- [x] P1 Log is the single source; `fold` is a tested pure function (2026-12-21: `agent_core::fold` (`run.rs`) with `replaying_the_log_reproduces_the_live_run_and_its_effects` and `replaying_a_log_with_a_pause_gives_the_same_run`; a run resumes from its stored log (`agent-store-postgres` test))
+- [ ] P1 Proposal records applied revision; Undo restores the prior one — partial, not ticked (2026-12-21: Undo restores the prior text through the action journal (`action_journal`, migration 0087; 33 tests in `tests/assistant_undo.rs`), but the journal row keeps the words before and after, not the revision it created, and there is no `agent_proposals` row)
 - [ ] P4 `fork_run`, Branch from here UI
 - [ ] P4 Test: forked run reproduces state at the chosen step
 
@@ -424,7 +424,7 @@ text range proposed 3 times; tokens growing without new outputs. First hit: one 
 stop with reason `stagnation`, with the repeated pattern shown. Thresholds are settings with defaults chosen from replay evals.
 
 - [x] P1 Detectors in `crates/agent` (pure) with table tests, including near-misses that must not trigger (2026-12-18: `agent-core/src/stagnation.rs`)
-- [ ] P1 Nudge then stop behaviour and UI reason
+- [x] P1 Nudge then stop behaviour and UI reason (2026-12-21: `the_first_loop_sends_one_nudge_and_the_second_stops_the_run` and `a_stagnation_stop_names_the_pattern` (`agent-core`); the chat says "going in circles" (`RULE_STOPS.stagnation`); thresholds are not tuned on recorded runs (that is the P4 line below))
 - [ ] P4 Tune thresholds on recorded runs
 
 ## 18. Sub-agent spawning and model routing
@@ -449,7 +449,7 @@ role handles provider outages. No LLM router in v1: it adds cost and a failure m
 - **Speculative prefetch:** when the editor opens a draft, precompute cheap things (outline, nearest posts) so the first
   question is fast. Only if the feature and budget allow, cached by draft hash, cancelled on the next edit.
 
-- [ ] P1 Parallel read-only tool execution with join and per-call deadlines
+- [x] P1 Parallel read-only tool execution with join and per-call deadlines (2026-12-21: `server_tools_in_one_step_run_side_by_side`, `a_tool_that_runs_past_its_timeout_comes_back_as_a_timeout_error` (`agent-runtime`) and `parallel_calls_must_all_finish_before_the_next_model_call` (`agent-core`))
 - [ ] P4 N-candidate generation with verifier ranking and split budgets
 - [ ] P4 Prefetch with cache and cancellation
 - [ ] P4 Test: cancelling a run cancels all branches and records their spend
@@ -467,7 +467,7 @@ role handles provider outages. No LLM router in v1: it adds cost and a failure m
 **Replay:** `ReplayModel` implements `ModelPort` from recorded steps; replayed tool calls return recorded results and **do
 not re-run effects** (ledger, §22). Used by CI evals, by Branch from here, and for reproducing a bad run.
 
-- [ ] P1 `ReplayModel` and replay driver mode (needed by P1 evals)
+- [x] P1 `ReplayModel` and replay driver mode (needed by P1 evals) (2026-12-21: `agent_testkit::Cassette::from_log` turns a stored log into a scripted model and replaying tools (ADR-125); `a_run_replayed_from_its_log_decides_the_same_things`)
 - [ ] P4 Exact cache in `agent_cache`, with invalidation by document revision and prompt version
 - [ ] P4 Semantic cache for the reader helper behind its own switch, with a false-hit eval
 - [ ] P4 Test: a cache hit never crosses documents or revisions
@@ -482,7 +482,7 @@ with a `CancellationToken` for shutdown. Wake sources: owner accept/reject, edit
 smaller cap, and only ever produce proposals in an inbox**, never applied changes. Existing "This week" brief and reply
 drafts can move onto this later.
 
-- [ ] P1 Persisted waiting states and resume on tool result and owner decision
+- [x] P1 Persisted waiting states and resume on tool result and owner decision (2026-12-21: a run waiting for a client tool or the owner is in its log and resumes from it (`a_run_cut_off_while_waiting_for_the_client_resumes_from_its_log`, `agent_run_index` restart test); the owner's unanswered asks are listed from the log at `/admin/assistant/inbox`)
 - [ ] P5 `agent_events` table and worker; timer and content-event triggers
 - [ ] (partial 2026-12-20: the inbox page `/admin/assistant/inbox` lists every change a run has asked you to allow and nobody answered, read from the run log, with Accept, Review and Discard that answer the chat's own card; checked live and at 390 px; 2026-12-21: the "out of date" marker is built (a change whose tool's own check now refuses it is greyed, tagged with the reason and offers only Discard; `inbox::mark_out_of_date`); 2026-12-21 later: a routine's run (saved routines, #372) already lands here as an ordinary run, and each row now names the routine it came from (`Waiting.routine`); 2026-12-21 later: "Stage in editor" on a published post is built (`agent_staged_edits`, the editor shows the edit as a rewrite card, ADR-202; unit and Postgres tests, not run in a browser); NOT yet items from Claude Desktop (the MCP server is not built)) P5 Proposal inbox UI (board first); per-trigger switches and background cap in Settings → AI
 - [ ] P5 Test: a crash between claim and finish redelivers once, and the ledger prevents a duplicate effect
@@ -513,7 +513,7 @@ are not ledgered.
 - Artifacts stream to and from Postgres; no run holds more than a small fixed buffer in RAM.
 - The monthly cap is the last backstop (§13).
 
-- [ ] P1 Concurrency semaphore, bounded stream channel, per-run caps
+- [x] P1 Concurrency semaphore, bounded stream channel, per-run caps (2026-12-21: the hub caps live runs (4 owner, 6 guests, a 429 over it; `a_full_hub_refuses_a_launch_until_a_run_ends`), a run's inbox is bounded (`INBOX_DEPTH`) and watchers read one shared frame list, so a slow client cannot grow memory; per-run limits are `agent-core::stop`)
 - [ ] P1 Pool reservation and a test that saturated agent work leaves page requests answering
 - [ ] P2 Public helper global cap and queue depth
 - [ ] P5 Outbound per-domain buckets
@@ -533,7 +533,7 @@ agent can ask for.
 **Untrusted content** is a related rule: text fetched from the web, comments and guestbook notes is wrapped and tagged, and the
 policy (§13) knows a run has seen it, so proposals made after it carry that provenance on the card.
 
-- [ ] P1 Scrubber hook on stored steps and traces (provider key is the first secret)
+- [x] P1 Scrubber hook on stored steps and traces (provider key is the first secret) (2026-12-21: the `Scrubber` masks the provider key and other known secrets in tool results, in the owner's message before the provider sees it and in the recorded answer (`the_scrubber_masks_a_secret_in_the_answer_that_is_recorded`, `a_secret_in_the_owners_message_never_reaches_the_provider`; ADR-125); it is still a plain replace, not a multi-pattern matcher, and there is no trace view to scrub)
   - *2026-12-18 partial, not ticked:* the scrubber runs on tool results before they reach the model and the log (test: a secret returned by a tool is in neither); model text, user messages, traces and the Settings → AI trace view are not scrubbed yet, and there is no multi-pattern matcher (it is a plain replace, fine for a handful of secrets).
 - [ ] P1 Test corpus: known key formats, split across chunks, in tool results; zero leaks in stored steps
 - [ ] P5 `CredentialBroker` port and adapter over sealed settings; per-tool scopes
@@ -578,7 +578,7 @@ truncate, validate, audit, count). The model cannot add or remove them. **Errors
 
 Retries are safe because of the ledger (§22).
 
-- [ ] P1 Hook points and registration; scrub, truncate, audit hooks
+- [ ] P1 Hook points and registration; scrub, truncate, audit hooks — partial, not ticked (2026-12-21: `before_model` and `after_model` now exist beside `before_tool` and `after_tool` (ADR-125); there is still no on-proposal or on-stop point and no audit hook)
   - *2026-12-18 partial, not ticked:* `agent-runtime::hooks` has the `Hook` trait with two points, `before_tool` (allow or block) and `after_tool` (deliver, revise or withhold), registered with `Tools::with_hooks`; built-ins `Scrubber` (masks known secrets in any string of a result) and `LengthLimit` (withholds an over-long result; it withholds rather than truncates). No before-model, after-model, on-proposal or on-stop points and no audit hook yet. The assistant registers the scrubber with the provider key.
 - [ ] P1 Error classes, retry policy, repair limit
 - [ ] P1 Test: retries use the ledger; repair stops after two tries
@@ -631,10 +631,12 @@ omission is a decision and not an oversight.
 
 Tick items here as threads finish them; the sections above are the detail.
 
+**Status, 2026-12-21:** 9 of 107 lines on this list are ticked, 98 open; the whole plan has 126 ticked and 494 open checkboxes. A line that sums up several parts is ticked only when every part is ticked in its own section.
+
 **P0 Spike**
 - [ ] Rust agent crates read as references; what we take and reject recorded in ADR-110 (§4)
 - [ ] Performance baselines, provider client, pgvector and cache questions (§8)
-- [ ] `rig-agent` pause, stream and cache-marker questions answered (§4)
+- [x] `rig-agent` pause, stream and cache-marker questions answered (§4) (2026-12-21: answered in AGENT-SPIKE.md on 2026-12-17)
 - [ ] Cost, latency and overhead measured (§8)
 - [ ] `rmcp` licence confirmed (before P5)
 - [ ] ADR-110 updated with the findings
@@ -648,13 +650,13 @@ Tick items here as threads finish them; the sections above are the detail.
 - [x] `crates/agent`: reducer, states, effects, policy, stop rules, stagnation detectors (§4, §13, §17) (2026-12-18, batch 1)
 - [ ] Tools: trait, registry, read and first propose tools, output caps, handles (§2, §11, §12)
 - [ ] Persistence: runs, steps, artifacts, proposals, ledger, retention (§7, §22)
-- [ ] Driver, stream, tool-result, cancel; `AiFeature::Agent`; budget before every call (§4, §13)
+- [x] Driver, stream, tool-result, cancel; `AiFeature::Agent`; budget before every call (§4, §13) (2026-12-21: driver, stream, tool result and cancel (§4), `AiFeature::Agent` (§4) and `admit` before every model call (§13) are all ticked in their sections)
 - [ ] Hooks, scrubber, error classes (§24, §26)
 - [ ] Backpressure and quotas (§23)
 - [ ] Recorder, replay model, first evals in CI (§14, §20)
 - [ ] Proposal cards and undo in the editor (§15)
 - [ ] `voice` and `editor-review` skills (§3)
-- [ ] Parallel read-only tool calls (§19)
+- [x] Parallel read-only tool calls (§19) (2026-12-21: see §19; `server_tools_in_one_step_run_side_by_side`)
 - [ ] UI action layer core: registry, snapshot, editor core on actions, tier policy (§31)
 - [ ] Presence board approved; banner, ring, streamed edits, reduced-motion path (§32)
 - [ ] Performance: unbuffered stream, warm client, write-behind log, telemetry, B1 B2 B3 B5 B8 gates (§8)
@@ -706,7 +708,7 @@ Tick items here as threads finish them; the sections above are the detail.
 
 **P4 Many agents**
 - [ ] Roles, routing table, fallback models (§10, §18, §26)
-- [ ] Child runs with budget slices (§18)
+- [x] Child runs with budget slices (§18) (2026-12-21: see §18; ADR-163, `agent-runtime/src/child.rs`)
 - [ ] LLM verifier and repair loop (§16)
 - [ ] Candidates in parallel, prefetch (§19)
 - [ ] Exact and semantic caches (§20)
@@ -873,7 +875,7 @@ checked first, with a licence chosen then (open question).
 crate's migrations run beside the host's without colliding with the "never fill gaps" rule (fallback: the crate exposes SQL files and the host copies them into its numbered migrations); which schema-export route (`schemars` for JSON Schema, then generate TypeScript) fits the existing build.
 
 - [x] P0 Two of the three questions answered by reading sources (migrator isolation possible; async traits: generic ports plus boxed futures only for registries); schema export still open (AGENT-SPIKE.md)
-- [ ] P1 Create `agent-core`, `agent-ports`, `agent-runtime`, `agent-testkit` as workspace members with the dependency table encoded in `Cargo.toml` and `deny.toml` (2026-12-18: `agent-core`, `agent-ports`, `agent-runtime`, `agent-spec`, `agent-pack`, `agent-testkit` created; the table lives in `scripts/check-agent-crates.py`; `agent-runtime` and `deny.toml` still open)
+- [ ] P1 Create `agent-core`, `agent-ports`, `agent-runtime`, `agent-testkit` as workspace members with the dependency table encoded in `Cargo.toml` and `deny.toml` (2026-12-18: `agent-core`, `agent-ports`, `agent-runtime`, `agent-spec`, `agent-pack`, `agent-testkit` created; the table lives in `scripts/check-agent-crates.py`; `agent-runtime` and `deny.toml` still open) — partial, not ticked (2026-12-21: `agent-runtime` now exists too; `deny.toml` is still open)
 - [x] P1 `scripts/check-agent-crates.py` wired into CI; host-word test; `forbid(unsafe_code)`, `deny(missing_docs)` (2026-12-18: script checks the layer table, banned dependencies and host words; CI step "Agent crate boundaries")
 - [x] P1 `agent-example-host` with three tools, in CI, public API only (2026-12-18: a notes app; `tests/walkthrough.rs` composes a pack, compiles a spec against host caps and runs the agent end to end; it runs in CI through `cargo test --workspace`)
 - [ ] P1 `agent-model-rig`, `agent-store-postgres`, `agent-http-axum` as separate crates (2026-12-18: first two done, `agent-http-axum` not yet); genuine.dev's `infra/agent` is only wiring and genuine tools
@@ -1358,7 +1360,7 @@ existing table changes.
 benchmark against "other blogs" (no data source) or predict virality, so it will not try. Link checks make outbound requests, so they use
 the hardened fetcher with per-domain limits and run rarely.
 
-- [ ] P0 Verify which data exists: scroll depth, search queries and zero-result counts, referrers, newsletter opens, 404s; note what each detector can use
+- [x] P0 Verify which data exists: scroll depth, search queries and zero-result counts, referrers, newsletter opens, 404s; note what each detector can use (2026-12-21, checked against migrations and the queries: **scroll depth** is real (`page_views.depth` in quarters, `reread_section`), **referrers** are real (`referrer_class`, `referrer_host`), **search with no result** exists only as `search_suggestions`, a search the reader chose to "suggest as a topic" (so the check reads asks of two or more, not every empty search), **404s** are not logged by the API (the frontend 404 page is beaconed as a page view), so the check reads views under `/writing/` that name no document and no redirect, **newsletter opens and clicks are not recorded** and a subscriber who unsubscribes keeps no date, so best day to send, subject-line history and churn have nothing to read, **reader questions** have no "answered" score, only the nearest page. Page views are kept 90 days)
 - [ ] P0 Read `ai/brief.rs`, `ai/analytics.rs`, `health.rs` and `ideas.rs` to list what the engine replaces or reuses
 - [x] P1 `agent-insights` crate: `Detector` trait, ranking, suppression, lifecycle, number verifier; table tests (2026-12-21, ADR-178; the store is a host adapter in `infra/insights/store.rs`, not a port in the crate, until a second host needs one)
 - [x] P1 Migration for `insights`, `insight_events`, `insight_prefs`; Postgres adapter (2026-12-21, migration 0097)
@@ -1366,10 +1368,10 @@ the hardened fetcher with per-domain limits and run rarely.
 - [x] P1 Library "This week" card becomes a surface of the engine; delete the bespoke brief logic; admin home strip (2026-12-21: the Library suggestion card reads surface `library`, `ready_draft` was added, `api/ai/brief.rs` and `POST /admin/library/brief` are deleted; the admin home strip reads surface `home` (backup age, AI spend, alt text). Lost with the old card: "a subject worth a new post given what readers read most", which returns with the analytics detectors (P2))
 - [x] P1 Templates for every detector so insights work with AI off; model phrasing behind `AiFeature::Brief` (2026-12-21: fixed sentences always shown; the model rewords the top three after each hourly run, kept only if `verify` passes, a 429 is waited out 20, 45 and 70 s)
 - [ ] P1 Board approved: the Insights board sections (anatomy, in-context scenes, settings and quality) (drawn 2026-12-21 as `Refresh38-Insights.dc.html`: the Articles slot, Why, states, quiet rules and the detector table; waiting for the owner)
-- [ ] P2 Analytics detectors (spike, drop, decay, referrer, best slot, series drop-off, no-result searches, 404s) with minimum-sample rules and tests on recorded series
-- [ ] P2 Annotated chart chip; editor Insights list; Graph switch; Calendar ghost slots; Settings banners; ⌘K "What next"
+- [x] P2 Analytics detectors (spike, drop, decay, referrer, best slot, series drop-off, no-result searches, 404s) with minimum-sample rules and tests on recorded series (2026-12-21, ADR-205: nine detectors in `infra/insights/analytics.rs` (spike, drop, fading post, new source, best slot, series drop-off, scroll-depth drop-off, empty searches, dead addresses), each with a named minimum and a robust baseline (median and scaled MAD, floored at the square root of the count); a cause is named only when one source brings 40% of a day; table tests on recorded series and a Postgres test of every query in `tests/insights_store.rs`)
+- [ ] (partial 2026-12-21: the annotated chip above the Visitors chart is built, with a ring on the day it names; board 38 H) P2 Annotated chart chip; editor Insights list; Graph switch; Calendar ghost slots; Settings banners; ⌘K "What next"
 - [ ] P2 Discover gaps from reader questions; graph detectors; overlap detector from embeddings
-- [ ] P2 Prepared actions open assistant proposals; `list_insights` tool in the writer spec
+- [ ] (partial 2026-12-21: a finding can carry a prepared question (`ask`), shown as a ✦ button on every card that opens the assistant with the question drafted, never sent; `insights.list` takes `subject_kind` and `subject_id`, so the assistant can ask what is known about one post before editing it; board 38 I. Not yet: cards that open a ready proposal rather than a question) P2 Prepared actions open assistant proposals; `list_insights` tool in the writer spec
 - [ ] P3 Notifications grouping and the digest rule; per-detector settings screen with acted-on rate and demotion prompt (partial 2026-12-21: Settings → Insights has one switch per check, saved at once, with the 30-day acted-on count and the switch-off offer under 10%; notifications grouping and the digest rule are not done)
 - [ ] P4 Contradiction and outdated-mention detectors from the claim index (§34 W5); dead-link checker with the hardened fetcher
 - [ ] P4 Learning from state events: lower rank for kinds you dismiss; suggest turning a detector off
@@ -2732,7 +2734,7 @@ Asked on 2026-12-19 (owner): "detecting references and adding related or relevan
 ### 65.5 Checklist
 
 - [x] Board: references section on Post and Editor (missing since ADR-112), with suggestion and citation states (drawn 2026-12-20 in `redesign/EditorAssist.dc.html`; section "references"; approved by the owner 2026-12-20)
-- [ ] R1 detection with table tests per pattern; R2 related references through budgeted search, fetched and title-checked; R3 passage links; R4 health (partial 2026-12-20: R1's deterministic extraction is built and tested in `frontend/lib/referenceDetect.ts`; wired to the References fold as "Find in draft" with a server lookup (arXiv, Crossref DOI, crates.io, npm, page title) on 2026-12-20, checked live in a browser; quoted paper titles and "according to X" are detected and looked up by exact title (2026-12-20, table tests; each found item says its ¶); R2 built 2026-12-21 and checked in a browser: "Suggest more" searches arXiv and OpenAlex, fetches every candidate and keeps it only when the title matches, marks paywalled pages (Add anyway / Skip), the model writes why/quote/¶ (mocked in tests; no key gives the bare verified list), daily search budget 20 by default in Settings → AI, Not relevant is remembered per post; official docs, RFCs and talks are not sources yet (needs a web-search API, owner decision); R3 passage links built and checked 2026-12-21 (reader [n] mark, Sources and further reading, drift); R4 built 2026-12-21 and checked in a browser: references are link-checked with the body's links (Tools health + notification), dead ones get the Wayback copy (weekly, hardened fetch, stored in `reference_archives`), the Health card offers use it / Remove it / Merge them / Correct the kind)
+- [ ] R1 detection with table tests per pattern; R2 related references through budgeted search, fetched and title-checked; R3 passage links; R4 health (partial 2026-12-20: R1's deterministic extraction is built and tested in `frontend/lib/referenceDetect.ts`; wired to the References fold as "Find in draft" with a server lookup (arXiv, Crossref DOI, crates.io, npm, page title) on 2026-12-20, checked live in a browser; quoted paper titles and "according to X" are detected and looked up by exact title (2026-12-20, table tests; each found item says its ¶); R2 built 2026-12-21 and checked in a browser: "Suggest more" searches arXiv and OpenAlex, fetches every candidate and keeps it only when the title matches, marks paywalled pages (Add anyway / Skip), the model writes why/quote/¶ (mocked in tests; no key gives the bare verified list), daily search budget 20 by default in Settings → AI, Not relevant is remembered per post; official docs, RFCs and talks added 2026-12-21 (ADR-204): the IETF datatracker, MDN, docs.rs and media.ccc.de are searched without a key, YouTube and Vimeo cannot be, and an optional web-search provider (Brave or Tavily, Settings → AI, off until a key is saved) covers the rest; which search API to use is still the owner's choice; R3 passage links built and checked 2026-12-21 (reader [n] mark, Sources and further reading, drift); R4 built 2026-12-21 and checked in a browser: references are link-checked with the body's links (Tools health + notification), dead ones get the Wayback copy (weekly, hardened fetch, stored in `reference_archives`), the Health card offers use it / Remove it / Merge them / Correct the kind)
 - [x] Board: style issues beside Harper's in the editor and in Checks (drawn 2026-12-20 in `redesign/EditorAssist.dc.html`; section "writing style"; approved by the owner 2026-12-20)
 - [ ] G1 to G5 style layer, local first, shared ignore list, code-aware, report in Checks (partial 2026-12-20: the local rules (padding words, claims with no number, long sentences, passive chains, repeated openings, spelled two ways) are built and tested in `frontend/lib/editor/styleChecks.ts`; underlined in the editor with a popover, listed in Checks and switchable in Settings → AI (2026-12-20); the whole-post model pass and the voice-drift rule are not started)
 - [x] Board: Edit with AI on admin forms and lists (drawn 2026-12-20 in `redesign/EditorAssist.dc.html`; section "Edit with AI"; approved by the owner 2026-12-20)
@@ -2825,14 +2827,14 @@ Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract th
 
 ## 67. The assistant beside the page: docked panel, sheet and jobs tray (2026-12-20, ADR-129)
 
-Owner: no floating chat window; the agent lives in the page's workflow (REFRESH-PLAN M98 to M102, boards 16 and 10). Built in refresh lane E.
+Owner: no floating chat window; the agent lives in the page's workflow (REFRESH-PLAN M98 to M102, boards 16 and 10). Built in refresh lane E. **Superseded 2026-12-21 (ADR-204):** the owner asked for the assistant to be a floating pane after all, with resize, expand, history panels and ready-made layouts; §52 is built on `FloatingFrame` and the docked column stays as a layout.
 
 **Design.** One panel, three places: a 380px column under the header on a desktop (the page makes room from 1400px), a full-height sheet with a scrim on a phone, and the full Assistant page. They share one thread (`AssistantProvider`). The header holds the ✦ button (changes waiting for you) and a jobs button (runs going); the jobs tray lists what runs, what waits and what ended. The panel's actions are the page's own (`lib/agent/actions.ts`); "Looking at" tells the assistant where the owner is.
 
 **Checklist.**
 - [x] Dock, phone sheet, header buttons, jobs tray, run card with step timings, proposal card (board 16 copy)
 - [x] `GET /admin/agent/jobs`, `Hub::live()`, `Frame::ToolDone`, contract 0.5.0
-- [x] Floating panel code deleted
+- [x] Floating panel code deleted (rebuilt 2026-12-21 as `FloatingFrame`, ADR-204: move, resize from eight handles, expand and shrink, five layouts, history rail when wide, place remembered per page kind; the editor's AI tab pops out into the same frame; `ui.snapshot` carries the page's own text. Not built from §52: the launcher pill, left docking, per-page-type size memory beyond the box, the sheet's drag to 90%, bench gates; checked in a browser on a demo page, not yet inside the signed-in admin)
 - [x] Pause on a running job: `RunState::Paused`, `Pause`/`Resume` events, `Hold`/`Release` effects, routes, tray button, contract 0.6.0 (ADR-132)
 - [x] ⌘K agent rows (M102): Ask row first, "On this post" / "On this page" actions, "Open in panel →" on an Ask answer
 - [ ] ⌘K inline answer with source chips in All, and ⇥ as "open in panel" (board 16 palette tile; built 2026-12-21, unit-tested but not yet driven in a browser, so not ticked): ↵ on the Ask row answers under the row (`InlineAnswer`), the sources are the site pages the answer links to or quotes by full title (`lib/agent/sources.ts`, matched against the search index so none is invented), ⇥ opens the conversation in the panel while an answer shows

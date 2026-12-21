@@ -1,4 +1,5 @@
 import { API } from "./api";
+import { featureIsOn } from "./siteFeatures";
 
 /** One glossary term (`GET /api/glossary`), with how many published posts use it. */
 export type GlossaryTerm = { id: string; term: string; definition: string; used_in: number };
@@ -76,7 +77,7 @@ export function splitByTerms(text: string, matcher: RegExp, seen: Set<string>): 
 let glossaryOnce: Promise<GlossaryTerm[]> | null = null;
 export const loadGlossary = () => {
   // Switched off in Settings → Features and words: no dotted terms, no "define" in the selection bar.
-  if (typeof document !== "undefined" && document.documentElement.dataset.featuresOff?.split(" ").includes("glossary")) return Promise.resolve([]);
+  if (!featureIsOn("glossary")) return Promise.resolve([]);
   return (glossaryOnce ??= fetchGlossary());
 };
 

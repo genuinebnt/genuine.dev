@@ -9,7 +9,7 @@ use render::{CodeBlock, WikiLinkRef};
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::{
     Bucket, DepthCounts, Document, HourlyViews, ReadDepth, Reread, RevisionAuthor, RevisionName,
-    ServerRange, Slug,
+    ServerRange, Slug, Suggested,
 };
 use crate::error::AppError;
 
@@ -942,3 +942,19 @@ pub enum CodeRunError {
 pub trait CodeRunner: Send + Sync {
     async fn run(&self, request: &runner::RunRequest) -> Result<RunReport, CodeRunError>;
 }
+
+/// An index that lists works a post could cite (arXiv, an RFC archive, a documentation site, a talk archive, a
+/// configured web-search provider). It only names candidates: each one is opened and its title checked before it
+/// is offered, so a source never decides what is shown on its own word.
+#[allow(async_fn_in_trait)]
+pub trait ReferenceSource: Send + Sync {
+    /// What the card says was searched.
+    fn name(&self) -> &'static str;
+    /// Candidates for a topic phrase. `Err` means the index could not be asked (down, refused, an unreadable
+    /// answer), which the card reports; an index with nothing to say answers `Ok` with an empty list.
+    async fn search(&self, phrase: &str) -> Result<Vec<Suggested>, SourceUnavailable>;
+}
+
+/// An index that did not answer, so "nothing found" would be a wrong thing to report.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SourceUnavailable;

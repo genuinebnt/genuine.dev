@@ -27,6 +27,8 @@ import {
   type Scope,
 } from "../../lib/search/palette";
 import { readRecentSearches, rememberSearch } from "../../lib/search/recent";
+import { useSiteShape } from "../../lib/search/useSiteShape";
+import { useSavedPosts } from "../../lib/savedPosts";
 import { frecency, readUsage, recordUse, topUsed, type UsageEntry } from "../../lib/search/usage";
 import { TypeaheadIndex, type TypeaheadHit } from "../../lib/search/typeahead";
 import { parseSnippet } from "../../lib/searchSnippet";
@@ -343,16 +345,18 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   const tagIndex = useMemo(() => new TypeaheadIndex(tags.map((t) => ({ id: t.tag, title: t.tag, tags: [] }))), [tags]);
   const topics = useMemo(() => [...new Set(documents.map(topicOf).filter(Boolean))].sort(), [documents]);
   const assistantOn = useAssistantOn();
+  const { navigation, summary } = useSiteShape(state.open);
+  const saved = useSavedPosts();
   const agent = useMemo(
     () => (signedIn && assistantOn ? { actions: actionsFor(pathname), open: (action: AgentAction) => openAssistant(action.ask ? { draft: action.prompt } : { prompt: action.prompt }) } : null),
     [signedIn, assistantOn, pathname],
   );
   const commands = useMemo(
     () => [
-      ...paletteCommands({ signedIn, pathname, topics, run, navigate: (href) => router.push(href), agent }),
+      ...paletteCommands({ signedIn, pathname, topics, run, navigate: (href) => router.push(href), agent, navigation, summary, saved }),
       ...headingCommands(headings),
     ],
-    [signedIn, pathname, topics, run, router, headings, agent],
+    [signedIn, pathname, topics, run, router, headings, agent, navigation, summary, saved],
   );
   const commandIndex = useMemo(
     () => new TypeaheadIndex(commands.map((c) => ({ id: c.id, title: c.label, tags: [c.sub ?? "", ...(c.keywords ?? [])].filter(Boolean) }))),
