@@ -67,6 +67,7 @@ async fn a_switched_off_pack_gives_the_owner_none_of_its_tools_and_the_choice_is
 async fn a_pack_that_holds_an_agent_or_does_not_exist_is_refused() {
     let pool = fresh_database().await;
     let domains = AgentDomains::load(&pool, &DomainSettings::default()).expect("contracts");
+    let off_before = domains.switched_off();
     assert!(matches!(
         domains.set_pack(&pool, "assistant", false).await,
         Err(SwitchError::HoldsAnAgent(_))
@@ -75,7 +76,11 @@ async fn a_pack_that_holds_an_agent_or_does_not_exist_is_refused() {
         domains.set_pack(&pool, "nothing", false).await,
         Err(SwitchError::Unknown(_))
     ));
-    assert!(domains.switched_off().is_empty());
+    assert_eq!(
+        domains.switched_off(),
+        off_before,
+        "a refused switch changes nothing"
+    );
 }
 
 #[tokio::test]
