@@ -574,6 +574,9 @@ pub enum Inbound {
     Resume,
     /// The owner pressed Stop.
     Cancel,
+    /// The owner typed another message while the run was working. The driver holds it and adds it to the
+    /// conversation at the next step boundary, never between a tool call and its result.
+    Say(String),
 }
 
 /// The stream of outside events for one run. When it ends the client is gone, which cancels the run.

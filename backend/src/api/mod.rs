@@ -497,6 +497,10 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/links/check", post(health::check_links))
         .route("/admin/references/lookup", post(references::lookup))
         .route("/admin/references/suggest", post(references::suggest))
+        .route(
+            "/admin/references/search-provider",
+            get(references::get_search_provider).put(references::put_search_provider),
+        )
         .route("/admin/references/health", post(references::health))
         .route("/admin/claims/verify", post(claims::verify))
         .route("/admin/code/status", get(code::status))

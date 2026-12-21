@@ -36,6 +36,9 @@ import { getPosts } from "../../../lib/api";
 import { postPath } from "../../../lib/cmsPages";
 import AnalyticsHead from "./AnalyticsHead";
 import { Kpi, RowSpark, VisitorsChart } from "./charts";
+import { InsightChips } from "./InsightChips";
+import { markedSteps } from "../../../lib/admin/insights";
+import { useAgentInsights } from "../../../lib/admin/useAgentInsights";
 import PostPerformancePanel from "./PostPerformancePanel";
 import LiveReading, { useAnalyticsLive } from "./LiveReading";
 import { readRuleSentence, readShareLabel, type AnalyticsRules } from "../../../lib/analyticsRules";
@@ -105,6 +108,7 @@ export default function AnalyticsReaders() {
   const [openPost, setOpenPost] = useState<string | null>(null);
   const rules = useAnalyticsRules();
   const live = useAnalyticsLive(data?.reading_now ?? [], data, rules.live_view);
+  const insights = useAgentInsights("analytics");
 
   return (
     <PullToRefresh onRefresh={reload}>
@@ -188,8 +192,10 @@ export default function AnalyticsReaders() {
                     )}
                   </span>
                 </h5>
+                <InsightChips insights={insights} />
                 <VisitorsChart
                   key={`${data.range}-${data.compare}`}
+                  marks={insights.state.mode === "agent" ? markedSteps(insights.state.data.insights, data.visitors.map((v) => v.at)) : []}
                   points={data.visitors.map((v) => ({
                     label: dayLabel(v.at, data.bucket),
                     value: v.visitors,

@@ -254,6 +254,22 @@ export const adminGetEmbeddingSettings = async (): Promise<EmbeddingSettingsView
 export const adminPutEmbeddingSettings = (settings: EmbeddingSettingsUpdate) =>
   authed("/api/admin/ai/embedding-settings", { method: "PUT", body: JSON.stringify(settings) });
 
+/** The web-search provider behind "Suggest more" (official docs, talks); mirrors `domain::SearchProviderKind`. */
+export type ReferenceSearchProvider = "off" | "brave" | "tavily";
+
+export interface ReferenceSearchView {
+  provider: ReferenceSearchProvider;
+  /** Last four characters of the stored key; the key itself never comes back. */
+  api_key_masked: string | null;
+}
+
+export const adminGetReferenceSearch = async (): Promise<ReferenceSearchView> =>
+  (await authed("/api/admin/references/search-provider")).json();
+
+/** Omit `api_key` to keep the stored one, send "" to clear it. */
+export const adminPutReferenceSearch = (update: { provider: ReferenceSearchProvider; api_key?: string }) =>
+  authed("/api/admin/references/search-provider", { method: "PUT", body: JSON.stringify(update) });
+
 /** A switchable place AI shows up; mirrors `domain::AiFeature`. */
 export type AiFeature = "rewrite" | "continue" | "passages" | "analytics" | "brief" | "companion" | "reply" | "agent";
 

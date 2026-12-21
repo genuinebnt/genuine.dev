@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use agent_insights::{Fact, Finding, Plan, State, Stored, facts_hash, key};
+use agent_insights::{Fact, Finding, Plan, State, Stored, Subject, facts_hash, key};
 use sqlx::{FromRow, PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
 
@@ -21,6 +21,10 @@ pub struct InsightRow {
     pub body: String,
     pub action_label: Option<String>,
     pub action_href: Option<String>,
+    pub ask_label: Option<String>,
+    pub ask_prompt: Option<String>,
+    pub subject_kind: String,
+    pub subject_id: String,
     pub value: f32,
     pub confidence: f32,
     pub first_seen: OffsetDateTime,
@@ -156,21 +160,27 @@ impl PgInsightStore {
         Ok(())
     }
 
-    /// The live insights for a surface: new or seen, or a snooze whose date has passed.
+    /// The live insights for a surface: new or seen, or a snooze whose date has passed. `subject` narrows them to
+    /// one thing (a post, a day), which is how the editor lists the insights about its own document.
     pub async fn live(
         &self,
         surface: &str,
+        subject: Option<&Subject>,
         now: OffsetDateTime,
     ) -> Result<Vec<InsightRow>, AppError> {
         Ok(sqlx::query_as::<_, InsightRow>(
             "select key, detector, severity, state, facts, facts_hash, headline, body, action_label, action_href, \
+                    ask_label, ask_prompt, subject_kind, subject_id, \
                     value, confidence, first_seen, phrased_headline, phrased_body, phrased_for_hash \
              from insights \
              where $1 = any(surfaces) \
+               and ($3::text is null or (subject_kind = $3 and subject_id = $4)) \
                and (state in ('new', 'seen') or (state = 'snoozed' and snoozed_until <= $2))",
         )
         .bind(surface)
         .bind(now)
+        .bind(subject.map(|subject| subject.kind.as_str()))
+        .bind(subject.map(|subject| subject.id.as_str()))
         .fetch_all(&self.pool)
         .await?)
     }
@@ -285,8 +295,9 @@ async fn insert(
 ) -> Result<(), AppError> {
     sqlx::query(
         "insert into insights (key, detector, subject_kind, subject_id, severity, facts, facts_hash, headline, body, \
-                               action_label, action_href, surfaces, value, confidence, first_seen, last_seen, valid_until) \
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15, $16) \
+                               action_label, action_href, surfaces, value, confidence, first_seen, last_seen, valid_until, \
+                               ask_label, ask_prompt) \
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15, $16, $17, $18) \
          on conflict (key) do nothing",
     )
     .bind(key(&finding.detector, &finding.subject))
@@ -305,6 +316,8 @@ async fn insert(
     .bind(finding.confidence)
     .bind(now)
     .bind(finding.valid_until)
+    .bind(finding.ask.as_ref().map(|ask| ask.label.as_str()))
+    .bind(finding.ask.as_ref().map(|ask| ask.prompt.as_str()))
     .execute(&mut **tx)
     .await?;
     Ok(())
@@ -318,7 +331,8 @@ async fn update(
 ) -> Result<(), AppError> {
     sqlx::query(
         "update insights set severity = $2, facts = $3, facts_hash = $4, headline = $5, body = $6, action_label = $7, \
-                action_href = $8, surfaces = $9, value = $10, confidence = $11, last_seen = $12, valid_until = $13 \
+                action_href = $8, surfaces = $9, value = $10, confidence = $11, last_seen = $12, valid_until = $13, \
+                ask_label = $14, ask_prompt = $15 \
          where key = $1",
     )
     .bind(key(&finding.detector, &finding.subject))
@@ -334,6 +348,8 @@ async fn update(
     .bind(finding.confidence)
     .bind(now)
     .bind(finding.valid_until)
+    .bind(finding.ask.as_ref().map(|ask| ask.label.as_str()))
+    .bind(finding.ask.as_ref().map(|ask| ask.prompt.as_str()))
     .execute(&mut **tx)
     .await?;
     Ok(())

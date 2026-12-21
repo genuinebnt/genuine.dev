@@ -33,6 +33,13 @@ export function featuresOffAttribute(features: SiteFeatures): string | undefined
   return off.length > 0 ? off.join(" ") : undefined;
 }
 
+/** Whether the page it is called in shows `feature`: false once the owner switched it off. Without a page (server, tests) every feature counts as on. */
+export function featureIsOn(feature: keyof SiteFeatures): boolean {
+  if (typeof document === "undefined") return true;
+  const off = document.documentElement.dataset.featuresOff?.split(" ") ?? [];
+  return !off.includes(feature.replace("_", "-"));
+}
+
 export async function saveSiteFeatures(features: SiteFeatures): Promise<void> {
   await authed("/api/admin/site-features", { method: "PUT", body: JSON.stringify(features) });
 }

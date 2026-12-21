@@ -170,6 +170,13 @@ pub enum Event {
         /// Milliseconds on the driver's clock.
         now_ms: u64,
     },
+    /// The owner's messages typed while the run was working are added to the conversation. The driver records this
+    /// only at a step boundary, with the messages in the same log row, so no user turn can fall between a tool call
+    /// and its result.
+    OwnerSaid {
+        /// Milliseconds on the driver's clock.
+        now_ms: u64,
+    },
 }
 
 impl Event {
@@ -187,6 +194,7 @@ impl Event {
             Event::Cancel { .. } => "cancel",
             Event::Pause { .. } => "pause",
             Event::Resume { .. } => "resume",
+            Event::OwnerSaid { .. } => "owner_said",
         }
     }
 
@@ -203,7 +211,8 @@ impl Event {
             | Event::Tick { now_ms }
             | Event::Cancel { now_ms }
             | Event::Pause { now_ms }
-            | Event::Resume { now_ms } => *now_ms,
+            | Event::Resume { now_ms }
+            | Event::OwnerSaid { now_ms } => *now_ms,
         }
     }
 }

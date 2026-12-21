@@ -623,6 +623,26 @@
             "now_ms"
           ],
           "type": "object"
+        },
+        {
+          "description": "The owner's messages typed while the run was working are added to the conversation. The driver records this\nonly at a step boundary, with the messages in the same log row, so no user turn can fall between a tool call\nand its result.",
+          "properties": {
+            "event": {
+              "const": "owner_said",
+              "type": "string"
+            },
+            "now_ms": {
+              "description": "Milliseconds on the driver's clock.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "event",
+            "now_ms"
+          ],
+          "type": "object"
         }
       ]
     },

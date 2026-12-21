@@ -5,7 +5,7 @@
  * what the draft itself said, and the status says it could not be checked.
  */
 import { canonicalAddress, guessKind, type DetectedReference } from "./referenceDetect";
-import { blankReference, REFERENCE_LIMITS, type ReferenceDraft } from "./references";
+import { blankReference, REFERENCE_LIMITS, type ReferenceDraft, type ReferenceKind } from "./references";
 import type { TextQuote } from "./textQuote";
 
 export type LookupSource = "page" | "arxiv" | "doi" | "crate" | "npm" | "title";
@@ -120,6 +120,10 @@ export interface Suggested {
   url: string;
   year: number | null;
   source: string;
+  /** What the reference list files it under: papers and RFCs are papers, documentation is an article, a talk is a video. */
+  kind: ReferenceKind;
+  /** The index's own summary (an RFC's abstract, a documentation page's first lines), when it has one. */
+  summary?: string;
   /** `checked`: the page was opened and its title matches. `paywalled`: it needs a subscription, so the title could not be read. */
   verification?: "checked" | "paywalled";
   /** What it gives the post, written by the model; absent when no model wrote it. */
@@ -180,11 +184,11 @@ export function newSuggestions(results: Suggested[], listed: { url: string }[], 
 export function draftFromSuggestion(suggestion: Suggested, cite: TextQuote | null = null): ReferenceDraft {
   return {
     ...blankReference(),
-    kind: "paper",
+    kind: suggestion.kind,
     title: clip(suggestion.title, REFERENCE_LIMITS.title),
     url: clip(suggestion.url, REFERENCE_LIMITS.url),
     author: clip(suggestion.author, REFERENCE_LIMITS.author),
-    note: "",
+    note: clip(suggestion.summary ?? "", REFERENCE_LIMITS.note),
     cite,
   };
 }

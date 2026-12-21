@@ -80,7 +80,7 @@ export interface ChartPoint {
  * Visitors per step: this period as an area, the previous one dashed. The point
  * and tooltip follow the pointer and rest on the busiest step otherwise.
  */
-export function VisitorsChart({ points: latest }: { points: ChartPoint[] }) {
+export function VisitorsChart({ points: latest, marks = [] }: { points: ChartPoint[]; /** Steps an insight names, drawn as a ring on the line. */ marks?: number[] }) {
   const [hovered, setHovered] = useState<number | null>(null);
   // Nothing under the pointer moves until it leaves (M245); the chart then eases to the newest figures.
   const { shown: points, handlers } = useHeldWhileHovered(latest);
@@ -125,6 +125,18 @@ export function VisitorsChart({ points: latest }: { points: ChartPoint[] }) {
         <path className="a" d={areaPath(values, 800, 200, max)} />
         <path className="l" d={linePath(values, 800, 200, max)} />
       </svg>
+      {marks.map((step) => {
+        const markPoint = points[step];
+        if (!markPoint) return null;
+        return (
+          <span
+            key={step}
+            className="mk"
+            aria-hidden="true"
+            style={{ insetInlineStart: `${points.length > 1 ? (step / (points.length - 1)) * 100 : 50}%`, top: `${100 - ((values[step] ?? markPoint.value) / max) * 98}%` }}
+          />
+        );
+      })}
       {point && point.value > 0 && (
         <>
           <span className="vline" style={{ left: `${x}%` }} />

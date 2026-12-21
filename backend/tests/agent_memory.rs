@@ -258,3 +258,205 @@ async fn the_remember_tool_keeps_the_note_once_even_when_called_twice() {
     );
     assert!(refused.is_err(), "an empty note is refused, not kept");
 }
+
+// ---- recall by meaning (migration 0106) ----
+
+use genuine_dev::app::ports::{AiUsage, Embedded, EmbeddingProvider};
+use genuine_dev::error::AppError;
+
+/// A stand-in embedder: a text lands on the axis of the first topic whose word it holds, so two texts about one topic are
+/// near each other without sharing a single word.
+struct Topics;
+
+const AXES: [&[&str]; 3] = [
+    &["cache", "memoization", "lookups", "speed"],
+    &["newsletter", "mondays", "subscribers"],
+    &["cover", "teal", "palette"],
+];
+
+fn vector_of(text: &str) -> Vec<f32> {
+    let mut vector = vec![0.0_f32; 1024];
+    let lower = text.to_lowercase();
+    let axis = AXES
+        .iter()
+        .position(|words| words.iter().any(|word| lower.contains(word)))
+        .unwrap_or(1023);
+    vector[axis] = 1.0;
+    vector
+}
+
+impl EmbeddingProvider for Topics {
+    async fn embed(&self, texts: Vec<String>) -> Result<Embedded, AppError> {
+        Ok(Embedded {
+            vectors: texts.iter().map(|text| vector_of(text)).collect(),
+            usage: AiUsage::default(),
+        })
+    }
+}
+
+const MODEL: &str = "test-model";
+
+async fn many_memories(pool: &PgPool) {
+    for body in [
+        "Prefers memoization to a second pass",
+        "Newsletter goes out on Mondays",
+        "Cover images use the teal palette",
+        "Series parts end with a recap",
+        "Avoid the word leverage",
+        "Prefers short posts",
+        "Likes diagrams for concurrency posts",
+    ] {
+        keep(pool, body).await;
+    }
+    memory::embed_pending(pool, &Topics, MODEL)
+        .await
+        .expect("embedded");
+}
+
+#[test]
+fn a_memory_ranked_well_by_both_lists_beats_one_ranked_first_by_only_one() {
+    let (a, b, c) = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
+
+    assert_eq!(memory::fuse(&[&[a, b], &[c, b]]), vec![b, a, c]);
+    assert_eq!(memory::fuse(&[&[a], &[]]), vec![a]);
+    assert!(memory::fuse(&[]).is_empty());
+}
+
+#[tokio::test]
+async fn a_memory_is_found_by_meaning_when_it_shares_no_word_with_the_question() {
+    let pool = fresh_database().await;
+    many_memories(&pool).await;
+    let question = "How can I make these lookups quicker?";
+    let question_vector = memory::Question::new(vector_of(question), MODEL);
+
+    let by_words = memory::recall(&pool, question, &[]).await.expect("recall");
+    let by_meaning = memory::recall_by_meaning(&pool, question, &[], Some(&question_vector))
+        .await
+        .expect("recall");
+
+    assert!(bodies(&by_words).is_empty(), "no word is shared");
+    assert_eq!(
+        bodies(&by_meaning),
+        ["Prefers memoization to a second pass"]
+    );
+}
+
+#[tokio::test]
+async fn meaning_never_reaches_another_documents_note_or_another_models_vectors() {
+    let pool = fresh_database().await;
+    many_memories(&pool).await;
+    sqlx::query("insert into agent_memories (id, body, scope, scope_ref, embedding, embedding_model) values ($1, 'Cache the lookups in post B', 'document', 'post-b', $2, $3)")
+        .bind(Uuid::now_v7())
+        .bind(pgvector::Vector::from(vector_of("cache")))
+        .bind(MODEL)
+        .execute(&pool)
+        .await
+        .expect("insert");
+    let question = "speed";
+
+    let in_a = memory::recall_by_meaning(
+        &pool,
+        question,
+        &[("document", "post-a")],
+        Some(&memory::Question::new(vector_of(question), MODEL)),
+    )
+    .await
+    .expect("recall");
+    let other_model = memory::recall_by_meaning(
+        &pool,
+        question,
+        &[],
+        Some(&memory::Question::new(vector_of(question), "another-model")),
+    )
+    .await
+    .expect("recall");
+
+    assert!(!bodies(&in_a).contains(&"Cache the lookups in post B"));
+    assert!(
+        bodies(&other_model).is_empty(),
+        "vectors of another model are never compared"
+    );
+}
+
+#[tokio::test]
+async fn an_edited_memory_loses_its_vector_and_only_the_missing_ones_are_embedded() {
+    let pool = fresh_database().await;
+    many_memories(&pool).await;
+    let id: Uuid =
+        sqlx::query_scalar("select id from agent_memories where body like 'Prefers memoization%'")
+            .fetch_one(&pool)
+            .await
+            .expect("id");
+
+    memory::update(
+        &pool,
+        id,
+        Patch {
+            body: Some("Prefers a cache to a second pass".to_owned()),
+            ..Patch::default()
+        },
+    )
+    .await
+    .expect("db")
+    .expect("ok");
+    let without: i64 =
+        sqlx::query_scalar("select count(*) from agent_memories where embedding is null")
+            .fetch_one(&pool)
+            .await
+            .expect("count");
+    let embedded = memory::embed_pending(&pool, &Topics, MODEL)
+        .await
+        .expect("embedded");
+
+    assert_eq!(without, 1, "only the edited one lost its vector");
+    assert_eq!(embedded, 1);
+    assert_eq!(
+        memory::embed_pending(&pool, &Topics, MODEL)
+            .await
+            .expect("nothing left"),
+        0
+    );
+}
+
+#[tokio::test]
+async fn the_search_tool_reads_past_conversations_and_needs_no_yes() {
+    let pool = fresh_database().await;
+    let thread = genuine_dev::infra::agent::threads::create(&pool, "Digest")
+        .await
+        .expect("thread");
+    let run = Uuid::now_v7();
+    genuine_dev::infra::agent::threads::begin_turn(
+        &pool,
+        thread,
+        run,
+        "When does the digest go out?",
+    )
+    .await
+    .expect("begin");
+    genuine_dev::infra::agent::threads::end_turn(
+        &pool,
+        run,
+        "Mondays at nine.",
+        genuine_dev::infra::agent::threads::Ending::Finished,
+        &[],
+    )
+    .await
+    .expect("end");
+    let tool = memory_pack::read_tools(&pool).expect("tools").remove(0);
+
+    let answer = tool
+        .call(
+            ToolContext::detached(
+                RunId(Uuid::now_v7()),
+                CallId::new("c1").expect("id"),
+                "k".into(),
+            ),
+            json!({ "query": "digest" }),
+        )
+        .await
+        .expect("search");
+
+    assert!(!tool.descriptor().requires_owner);
+    assert_eq!(answer.content["matches"].as_array().map(Vec::len), Some(1));
+    assert_eq!(answer.content["matches"][0]["title"], "Digest");
+}

@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use agent_insights::{Fact, Severity, State, acted_on_rate, rank, snooze_until, top};
+use agent_insights::{Fact, Severity, State, Subject, acted_on_rate, rank, snooze_until, top};
 use axum::Json;
 use axum::extract::{Path, Query, State as AxumState};
 use serde::{Deserialize, Serialize};
@@ -19,6 +19,17 @@ use crate::infra::insights::store::{InsightRow, PgInsightStore};
 
 /// Cards one surface shows at once: quiet by design.
 const SHOWN: usize = 3;
+
+/// How many cards a surface may show. Three everywhere, except where the surface is a list by nature: the graph
+/// rings every node concerned, the calendar draws a few ghost slots, and ⌘K answers "what should I do next?".
+fn shown_on(surface: &str) -> usize {
+    match surface {
+        "graph" => 12,
+        "calendar" => 4,
+        "palette" => 8,
+        _ => SHOWN,
+    }
+}
 /// The window the acted-on rate is read over.
 const RATE_WINDOW_DAYS: i64 = 30;
 /// Cards shown before a rate is worth reading.
@@ -31,6 +42,18 @@ const DEFAULT_SNOOZE_DAYS: i64 = 14;
 pub struct SurfaceQuery {
     #[serde(default = "default_surface")]
     surface: String,
+    /// Narrows the list to one thing: the kind (`post`, `day`) and which one. Both or neither.
+    subject_kind: Option<String>,
+    subject_id: Option<String>,
+}
+
+impl SurfaceQuery {
+    fn subject(&self) -> Option<Subject> {
+        Some(Subject::new(
+            self.subject_kind.clone()?,
+            self.subject_id.clone()?,
+        ))
+    }
 }
 
 fn default_surface() -> String {
@@ -47,6 +70,10 @@ pub struct InsightOut {
     headline: String,
     body: String,
     action: Option<ActionOut>,
+    /// A question for the assistant, drafted from the facts, when the next step is a proposal.
+    ask: Option<AskOut>,
+    /// What the card is about, so a surface can ring the node or mark the day it names.
+    subject: SubjectOut,
     /// Whether a model wrote the wording, which the "Why" side says so.
     phrased: bool,
     facts: Vec<Fact>,
@@ -56,6 +83,18 @@ pub struct InsightOut {
 pub struct ActionOut {
     label: String,
     href: String,
+}
+
+#[derive(Serialize)]
+pub struct AskOut {
+    label: String,
+    prompt: String,
+}
+
+#[derive(Serialize)]
+pub struct SubjectOut {
+    kind: String,
+    id: String,
 }
 
 #[derive(Serialize)]
@@ -79,13 +118,22 @@ fn out(row: &InsightRow) -> InsightOut {
             .clone()
             .zip(row.action_href.clone())
             .map(|(label, href)| ActionOut { label, href }),
+        ask: row
+            .ask_label
+            .clone()
+            .zip(row.ask_prompt.clone())
+            .map(|(label, prompt)| AskOut { label, prompt }),
+        subject: SubjectOut {
+            kind: row.subject_kind.clone(),
+            id: row.subject_id.clone(),
+        },
         phrased: headline != row.headline,
         facts: row.facts(),
     }
 }
 
 /// The best card of each detector first, so one noisy detector cannot fill the slot, then the best of the rest.
-fn pick(rows: Vec<InsightRow>, now: OffsetDateTime) -> Vec<InsightRow> {
+fn pick(rows: Vec<InsightRow>, limit: usize, now: OffsetDateTime) -> Vec<InsightRow> {
     let mut scored: Vec<(f32, InsightRow)> = rows
         .into_iter()
         .map(|row| {
@@ -107,8 +155,8 @@ fn pick(rows: Vec<InsightRow>, now: OffsetDateTime) -> Vec<InsightRow> {
         .into_iter()
         .partition(|(_, row)| seen.insert(row.detector.clone()));
     // Choose first, then order what was chosen: `top` sorts by score, which would undo the choice.
-    let chosen: Vec<_> = firsts.into_iter().chain(rest).take(SHOWN).collect();
-    top(chosen, SHOWN)
+    let chosen: Vec<_> = firsts.into_iter().chain(rest).take(limit).collect();
+    top(chosen, limit)
 }
 
 pub async fn list(
@@ -118,7 +166,13 @@ pub async fn list(
 ) -> Result<Json<InsightsOut>, ApiError> {
     let store = PgInsightStore::new(pool);
     let now = OffsetDateTime::now_utc();
-    let shown = pick(store.live(&query.surface, now).await?, now);
+    let shown = pick(
+        store
+            .live(&query.surface, query.subject().as_ref(), now)
+            .await?,
+        shown_on(&query.surface),
+        now,
+    );
     let quiet = if shown.is_empty() {
         Some("nothing")
     } else {
@@ -141,7 +195,13 @@ pub async fn refresh(
     let store = PgInsightStore::new(pool.clone());
     let now = OffsetDateTime::now_utc();
     run::detect_and_store(&store, &input, now).await?;
-    let shown = pick(store.live(&query.surface, now).await?, now);
+    let shown = pick(
+        store
+            .live(&query.surface, query.subject().as_ref(), now)
+            .await?,
+        shown_on(&query.surface),
+        now,
+    );
     let published = input
         .documents
         .iter()
@@ -289,6 +349,10 @@ mod tests {
             body: String::new(),
             action_label: None,
             action_href: None,
+            ask_label: None,
+            ask_prompt: None,
+            subject_kind: "post".to_owned(),
+            subject_id: key.to_owned(),
             value,
             confidence: 1.0,
             first_seen: NOW,
@@ -307,7 +371,10 @@ mod tests {
             row("b1", "backup_age", 0.4),
             row("c1", "orphan_post", 0.3),
         ];
-        let keys: Vec<String> = pick(rows, NOW).into_iter().map(|row| row.key).collect();
+        let keys: Vec<String> = pick(rows, SHOWN, NOW)
+            .into_iter()
+            .map(|row| row.key)
+            .collect();
         assert_eq!(keys, ["a1", "b1", "c1"]);
     }
 }
