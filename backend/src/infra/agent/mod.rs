@@ -67,6 +67,7 @@ pub mod run_limits;
 pub mod run_notes;
 pub mod run_notices;
 pub mod run_requests;
+pub mod run_snapshots;
 pub mod sample_pack;
 pub mod series_pack;
 pub mod settings_pack;

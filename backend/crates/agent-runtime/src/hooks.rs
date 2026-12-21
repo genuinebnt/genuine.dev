@@ -404,6 +404,11 @@ impl Scrubber {
             .any(|secret| text.contains(secret.as_str()))
     }
 
+    /// `text` with every secret this scrubber holds masked; for text the host writes somewhere the hook cannot reach.
+    pub fn mask(&self, text: &str) -> String {
+        self.masked_text(text)
+    }
+
     fn masked_text(&self, text: &str) -> String {
         self.secrets.iter().fold(text.to_owned(), |text, secret| {
             text.replace(secret.as_str(), MASK)
