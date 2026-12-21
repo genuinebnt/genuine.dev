@@ -759,7 +759,7 @@ export const TILES = [
   {
     id: "M358-refused",
     name: "Optimistic actions: the row an item gets when the server refuses",
-    board: "Refresh33-More-components",
+    board: REFRESH33,
     boardStage: ".mx3-t:has(.tag:text('M358')) .mx8-row:nth-of-type(2)",
     viewport: DESKTOP,
     app: {
@@ -777,7 +777,7 @@ export const TILES = [
     },
     // The reason is the server's own words when it gave one; the board's is the sample's.
     text: "ignore",
-
+  },
   {
     id: "M357",
     name: "Editor cover focal point: tap the cover, each crop previews",
