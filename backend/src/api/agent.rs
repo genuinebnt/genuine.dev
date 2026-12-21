@@ -33,6 +33,7 @@ use crate::infra::agent::jobs;
 use crate::infra::agent::journal;
 use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
+use crate::infra::agent::run_requests::{self, Claim};
 use crate::infra::agent::threads::{self, Ending, Patch};
 use crate::infra::agent::undo::{self, Undo};
 use crate::infra::agent::{
@@ -204,13 +205,58 @@ fn checked_prompt(raw: &str) -> Result<&str, ApiError> {
     Ok(prompt)
 }
 
-/// Stop is its own request, and [`events`] picks the stream up again.
+/// Stop is its own request, and [`events`] picks the stream up again. A request that carries an `Idempotency-Key` starts
+/// one run however often it is sent: the repeat gets the first run's stream (plan §63 H1).
 pub async fn start(
     user: AuthUser,
     State(pool): State<PgPool>,
     State(hub): State<Hub>,
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<StartReq>,
+) -> Result<Response, ApiError> {
+    let key = idempotency_key(&headers)?;
+    let run = RunId(Uuid::now_v7());
+    if let Some(key) = &key
+        && let Claim::Repeat(earlier) = run_requests::claim(&pool, user.user_id, key, run.0).await?
+    {
+        return reattach(&hub, &pool, RunId(earlier)).await;
+    }
+    let started = begin(user.user_id, pool.clone(), hub, state, req, run).await;
+    if started.is_err()
+        && let Some(key) = &key
+        && let Err(error) = run_requests::release(&pool, user.user_id, key, run.0).await
+    {
+        tracing::warn!(%error, "a request key of a start that failed could not be given back");
+    }
+    started
+}
+
+/// The stream of the run an earlier request with the same key started, from its first frame. A run that ended a while ago
+/// is gone from here; its answer is in the conversation.
+async fn reattach(hub: &Hub, pool: &PgPool, run: RunId) -> Result<Response, ApiError> {
+    let watch = hub.watch(run, 0).ok_or_else(|| {
+        ApiError::Conflict(
+            "that message was already sent; the answer is in the conversation".to_owned(),
+        )
+    })?;
+    let mut response = frame_stream(watch);
+    if let Some(thread) = threads::thread_of(pool, run.0).await?
+        && let Ok(value) = HeaderValue::from_str(&thread.to_string())
+    {
+        response.headers_mut().insert(THREAD_HEADER, value);
+    }
+    Ok(response)
+}
+
+/// Starts the run `run` for `owner`.
+async fn begin(
+    owner: Uuid,
+    pool: PgPool,
+    hub: Hub,
+    state: AppState,
+    req: StartReq,
+    run: RunId,
 ) -> Result<Response, ApiError> {
     let prompt = checked_prompt(&req.prompt)?;
     ai_usage::admit(&pool, AiFeature::Agent).await?;
@@ -223,7 +269,7 @@ pub async fn start(
             "there is no assistant agent called `{agent}`"
         )));
     }
-    let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
+    let token = super::auth::encode_jwt(owner).map_err(|_| ApiError::Internal)?;
     let cardless = ai_usage::load_features(&pool).await.settings_without_card;
     let roster = domains.owner_roster(
         &pool,
@@ -256,7 +302,6 @@ pub async fn start(
     };
     let asked = super::ai::leading_chars(prompt, 1_000);
     let by_meaning = memory::embed_question(&pool, asked).await;
-    let run = RunId(Uuid::now_v7());
     let recalled = memory::recall_by_meaning(&pool, asked, &[], by_meaning.as_ref()).await?;
     memory::record_recall(&pool, run.0, &recalled).await?;
     let notes =
@@ -267,7 +312,7 @@ pub async fn start(
         &pool,
         run.0,
         run_index::Audience::Admin,
-        Some(user.user_id),
+        Some(owner),
         req.agent.as_deref(),
     )
     .await?;

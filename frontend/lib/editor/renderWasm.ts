@@ -68,6 +68,19 @@ export type DiagramCompiled = {
   block: string;
 };
 
+/** One part changing one property over one of the site's durations, for the preview's scrubber (`render::svg::choreo::Tween`). */
+export type ChoreoTween = { target: string; property: "opacity" | "transform"; from: string; to: string; start_ms: number; duration_ms: number; easing: string };
+
+/** A choreography compiled against a drawing: the `:::diagram-sequence` block, the frames in it, the timeline and the stylesheet. */
+export type ChoreoCompiled = {
+  block: string;
+  frames: { caption: string; svg: string }[];
+  timeline: ChoreoTween[];
+  total_ms: number;
+  css: string;
+  warnings: string[];
+};
+
 export type AccessRule = "image-alt" | "figure-text" | "motion" | "autoplay" | "flashing" | "colour" | "contrast";
 
 export type AccessIssue = {
@@ -144,6 +157,8 @@ export type Renderer = {
   cleanSvg(svg: string, words?: { title?: string; desc?: string }): SvgCleaned;
   /** A diagram spec (nodes, edges, direction) laid out and drawn on theme tokens. Returns every problem with the spec as a list when it can't be drawn, so the model can fix them in one round. */
   compileDiagram(spec: unknown, caption?: string): { ok: DiagramCompiled } | { error: string[] };
+  /** Steps (show, hide, dim, move, on ids the drawing has) compiled to stepped frames, a timeline and CSS. Lists every problem when it can't. */
+  compileChoreography(svg: string, spec: unknown): { ok: ChoreoCompiled } | { error: string[] };
   /** The text with every `:::` block written as plain Markdown (a callout as a labelled quote, tabs as headings), for feeds, print and cross-posts. */
   plainMarkdown(markdown: string): string;
   /** The pages `[[wikilinks]]` resolve to, until set again. */
@@ -171,9 +186,10 @@ type Exports = {
   plain_markdown(ptr: number, len: number, capacity: number): void;
   clean_svg(ptr: number, len: number, capacity: number): void;
   compile_diagram(ptr: number, len: number, capacity: number): void;
+  compile_choreography(ptr: number, len: number, capacity: number): void;
 };
 
-type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "plain_markdown" | "clean_svg" | "compile_diagram";
+type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "plain_markdown" | "clean_svg" | "compile_diagram" | "compile_choreography";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -224,6 +240,11 @@ export function rendererFromInstance(instance: WebAssembly.Instance): Renderer {
       const reply = call("compile_diagram", JSON.stringify({ spec, caption }));
       if (reply === "") throw new Error("The renderer couldn't read the diagram.");
       return JSON.parse(reply) as { ok: DiagramCompiled } | { error: string[] };
+    },
+    compileChoreography: (svg, spec) => {
+      const reply = call("compile_choreography", JSON.stringify({ svg, spec }));
+      if (reply === "") throw new Error("The renderer couldn't read the steps.");
+      return JSON.parse(reply) as { ok: ChoreoCompiled } | { error: string[] };
     },
     plainMarkdown: (markdown) => call("plain_markdown", markdown),
     setLinkTargets: (targets) => void call("set_link_targets", JSON.stringify(targets)),

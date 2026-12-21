@@ -42,7 +42,8 @@ const RECONNECT_DELAYS_MS = [500, 1_000, 2_000];
 
 /**
  * Starts a run (the next turn of `thread`, or of a new conversation) and hands each frame to `onFrame` as it arrives. The
- * start is not retried on a network error: a second send would be a second run. The run lives on the server, so when the
+ * start carries a request key, so one network error is retried: the server hands the retry the run the first send began
+ * (or refuses it), never a second run. The run lives on the server, so when the
  * stream breaks (a phone switching apps, a network blip) this picks it up again from the frame it had reached, a few
  * times, before giving up. Aborting `signal` only stops listening: Stop is `cancelRun`.
  */
@@ -51,12 +52,18 @@ export async function startRun(
   onFrame: (frame: Frame) => void,
   signal: AbortSignal,
 ): Promise<void> {
-  const res = await fetch(`${API}/api/admin/agent/runs`, {
-    method: "POST",
-    headers: headers(),
-    body: JSON.stringify({ prompt: request.prompt, thread: request.thread, context: request.context }),
-    signal,
-    cache: "no-store",
+  const requestKey = crypto.randomUUID();
+  const sendStart = () =>
+    fetch(`${API}/api/admin/agent/runs`, {
+      method: "POST",
+      headers: { ...headers(), "idempotency-key": requestKey },
+      body: JSON.stringify({ prompt: request.prompt, thread: request.thread, context: request.context }),
+      signal,
+      cache: "no-store",
+    });
+  const res = await sendStart().catch((error: unknown) => {
+    if (signal.aborted) throw error;
+    return sendStart();
   });
   if (!res.ok || !res.body) throw await refusal(res);
   const thread = res.headers.get("x-thread-id");

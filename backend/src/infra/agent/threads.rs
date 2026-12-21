@@ -181,6 +181,16 @@ fn fit(turns: Vec<Earlier>) -> Vec<(String, String)> {
     shown
 }
 
+/// The conversation a run is a turn of.
+pub async fn thread_of(pool: &PgPool, run: Uuid) -> Result<Option<Uuid>, AppError> {
+    Ok(
+        sqlx::query_scalar("select thread_id from agent_thread_turns where run_id = $1")
+            .bind(run)
+            .fetch_optional(pool)
+            .await?,
+    )
+}
+
 pub async fn begin_turn(
     pool: &PgPool,
     thread: Uuid,

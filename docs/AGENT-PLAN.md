@@ -1045,7 +1045,8 @@ registry entry complete; renderer function; board section approved; parity case;
 - [ ] P3 W13 Code-project and import path with the verbatim-snippet check; P5 GitHub read-only token, repo allowlist, scrubber on diffs
 - [x] P3 W14 Diagram spec type, layered layout in Rust, SVG emitter on tokens, all-theme verifier (the editor's "Add a diagram for it" card)
 - [ ] P3 W14 Leftovers: the bench, groups (a box round nodes), and `propose_diagram` for the assistant page
-- [ ] P3 W15 Choreography spec, compiler to CSS and WAAPI and `diagram-sequence`, reduced-motion generator, scrubber board
+- [x] P3 W15 Choreography spec, compiler to CSS and `diagram-sequence`, reduced-motion generator, scrubber (WAAPI in the card's preview)
+- [ ] P3 W15 Leftovers: `propose_choreography` for the assistant page, a place for the CSS in a post, grouped steps
 - [x] P3 W16 Cleaner (a bounded reader of its own instead of quick-xml, allowlist sanitizer, token mapping, semantic ids, targets list) (2026-12-21, lane H, ADR 2026-12-21-svg-cleaner-and-sanitizer: `render::svg`, WASM `clean_svg`, tool `clean-svg` and its AI-tab card; checked in a browser against the real WASM: a Figma-style paste became tokens, `node-producer`/`node-queue`/`edge-producer-queue`, an accepted title, and replaced only the `<svg>` in its `:::svg` block)
 - [ ] P3 W16 The sanitizer used by W14's emitter and by the renderer's `:::svg` (today a passthrough: publishing sanitized output changes published posts, the owner's call), and the model route that names parts and writes `<desc>` (`name_svg_parts`, `propose_svg`)
 - [ ] P4 W17 Board addition and owner approval first; then narration linking
@@ -2628,7 +2629,7 @@ Hooks around tools (built; model hooks §62 C3), prompt registry and typed promp
 
 ### 63.4 Checklist
 
-- [ ] H1 request key on run start; test that a repeated start returns the same run
+- [x] H1 request key on run start; test that a repeated start returns the same run (2026-12-21: `Idempotency-Key` on the owner's start, claimed in `agent_run_requests`; the claim race is tested against a real database, the client retry in Vitest; the route glue and the guest start have no key test yet)
 - [ ] H2 run notes tools in the step log; test they survive resume
 - [ ] H3 failure clusters as an insight, each proposing an eval case
 - [ ] H4 offline prompt and skill drafts scored in shadow mode, owner turns them on

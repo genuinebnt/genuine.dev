@@ -1,0 +1,3 @@
+## 2026-12-21 — Page columns follow the room the page has, not the window
+- `.ly-page` is now a size container (`page`), and the shared frame's column rules (`.ly-lay`, `.k-g3/.k-g4`, `.k-strip`) use `@container page` at 1020px and 868px instead of window breakpoints at 1100px and 900px. Without a docked assistant the page is the window less its gutters, so nothing moves; with the assistant docked, Graph and the other panel pages drop their right rail when the room left is narrow instead of squeezing three columns into it.
+- Not yet converted: pages with their own window breakpoints (Library, Home, Topic, Post, Settings). The dock still only pushes the page from a 1400px window, below that it lies over the page.

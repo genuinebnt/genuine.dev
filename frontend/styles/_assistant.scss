@@ -140,18 +140,21 @@ main.page:has(.ag-page) { padding-block: 0; }
 .hd-ib.ag-ask.is-open { background: color-mix(in oklab, var(--vio) 14%, transparent); }
 .hd-ib.ag-jobs.is-open { box-shadow: 0 0 0 2px var(--fnc); }
 
-// The page makes room for the panel instead of sitting under it, where what is left (1020px) still holds the pages' wide layouts.
-// Their breakpoints follow the window, not the room left, so on a narrower window the panel lies over the page's edge with a shadow.
-// The header is fixed and stays the full width.
-@media (min-width: 1400px) {
-  html[data-ag-dock="open"] body { padding-inline-end: 380px; }
+// The page makes room for the panel instead of sitting under it. Page layouts follow the room left (`@container room`, `.ly-page`'s
+// `page` container), so from 1200px what is left still lays itself out; on a narrower window the panel lies over the page's edge
+// with a shadow. The header is fixed and stays the full width.
+@media (min-width: 1200px) {
+  html[data-ag-dock="open"] body { padding-inline-end: var(--ag-dock-w, 340px); }
 }
-@media (max-width: 1399px) {
+@media (max-width: 1199px) {
   .ag-dk { box-shadow: -18px 0 40px -24px var(--shadow); }
 }
 
-.ag-dk { position: fixed; z-index: 20; top: var(--nav-h); bottom: 0; inset-inline-end: 0; width: 380px; display: flex; flex-direction: column; min-height: 0; border-inline-start: 1px solid var(--line2); background: var(--panel); }
+.ag-dk { position: fixed; z-index: 20; top: var(--nav-h); bottom: 0; inset-inline-end: 0; width: var(--ag-dock-w, 340px); display: flex; flex-direction: column; min-height: 0; border-inline-start: 1px solid var(--line2); background: var(--panel); }
 // The Float button joined the header, so the gap is 6px to keep all four buttons inside 380px.
+.ag-dk-rz { position: absolute; top: 0; bottom: 0; inset-inline-start: -4px; width: 9px; z-index: 6; cursor: ew-resize; touch-action: none; }
+.ag-dk-rz::after { content: ""; position: absolute; top: 50%; inset-inline-start: 3px; width: 3px; height: 44px; margin-top: -22px; border-radius: 2px; background: color-mix(in oklab, var(--mut) 45%, transparent); transition: background var(--dur-fast) var(--ease); }
+.ag-dk-rz:hover::after, .ag-dk-rz:active::after { background: var(--vio); }
 .ag-dk .ph { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border-bottom: 1px solid var(--line2); font: 600 13.5px var(--sans); color: var(--fg); flex: none; }
 .ag-dk .ph .sp { flex: 1; }
 .ag-dk .ph .k-chip { cursor: pointer; background: none; text-decoration: none; }

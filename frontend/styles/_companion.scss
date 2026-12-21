@@ -92,7 +92,7 @@ html[data-motion="reduce"] {
 @media print { .cmp { display: none !important; } }
 
 /* "Ask this post" at the end of a post (board 28, M287). Enter sends; a phone also gets a button. */
-.cmp-askcard { display: grid; gap: 8px; margin-block: 24px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--raise); max-inline-size: 640px; }
+.cmp-askcard { display: grid; gap: 8px; margin-block: 24px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--raise); }
 .cmp-askcard .k { font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--acc); }
 .cmp-askcard .f { display: flex; align-items: center; gap: 8px; block-size: 30px; padding-inline: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 .cmp-askcard .f:focus-within { border-color: var(--acc); }
