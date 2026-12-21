@@ -67,11 +67,10 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
   const [today, setToday] = useState<Date | null>(null);
   useEffect(() => setToday(new Date()), []);
   const latestAgo = today && posts[0]?.date ? agoLabel(posts[0].date, today) : null;
-  const others = rail.filter((entry) => entry.key !== topic.key);
   const writingHref = `/writing?topic=${encodeURIComponent(topic.key)}`;
 
   return (
-    <div className="ly-page" style={{ "--c": topic.color } as CSSProperties}>
+    <div className="ly-page topic-page" style={{ "--c": topic.color } as CSSProperties}>
       <HeaderPlace tab="Topics" here={topic.label} />
 
       <section className="hero-pn topic-hero">
@@ -107,12 +106,12 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
         </div>
       </section>
 
-      {others.length > 0 && (
-        <nav className="k-kbar topic-switch" aria-label="Other topics">
+      {rail.length > 1 && (
+        <nav className="k-kbar topic-switch" aria-label="Topics">
           <span className="lab">Topics</span>
           <div className="k-chips">
-            {others.map((entry) => (
-              <TopicChip key={entry.key} label={entry.label} color={entry.color} count={entry.count} href={`/topics/${entry.key}`} />
+            {rail.map((entry) => (
+              <TopicChip key={entry.key} label={entry.label} color={entry.color} count={entry.count} selected={entry.key === topic.key} href={`/topics/${entry.key}`} />
             ))}
           </div>
         </nav>

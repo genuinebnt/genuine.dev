@@ -1,25 +1,28 @@
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 import { getPosts } from "../../lib/api";
+import { fetchSeriesList } from "../../lib/series";
 import { fetchTopics } from "../../lib/topic";
-import { buildTopicRail, tagQuery, topicForTag } from "../../lib/topicPage";
+import { buildTopicRail, parseTopicSort, tagQuery, topicCards, topicForTag } from "../../lib/topicPage";
+import TopicIndex from "../../components/topic/TopicIndex";
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = Promise<{ tag?: string | string[] }>;
+type SearchParams = Promise<{ tag?: string | string[]; sort?: string | string[] }>;
+
+export const metadata: Metadata = { title: "Topics", description: "Every topic, with what it holds and where to start." };
 
 /**
- * The way into topics, with no page of its own: the board opens on a topic with the
- * rail beside it, so this sends readers to the biggest one. An old `/tags/{tag}` link
- * arrives here as `?tag=` and lands on the topic with the most posts carrying it, with
- * that tag selected.
+ * Every topic on one page (board 44). An old `/tags/{tag}` link arrives here as `?tag=` and lands on the topic with the
+ * most posts carrying that tag, with that tag selected. With no topic at all there is nothing to list, so it goes to Articles.
  */
-export default async function TopicsEntry({ searchParams }: { searchParams: SearchParams }) {
-  const { tag } = await searchParams;
+export default async function TopicsIndex({ searchParams }: { searchParams: SearchParams }) {
+  const { tag, sort } = await searchParams;
   const requested = (Array.isArray(tag) ? tag[0] : tag)?.toLowerCase();
-  const [posts, topics] = await Promise.all([getPosts(), fetchTopics()]);
+  const [posts, topics, series] = await Promise.all([getPosts(), fetchTopics(), fetchSeriesList()]);
   const rail = buildTopicRail(posts, topics);
   const tagged = requested ? topicForTag(rail, posts, requested) : null;
   if (tagged && requested) redirect(`/topics/${tagged}${tagQuery([requested])}`);
   if (rail.length === 0) redirect("/writing");
-  redirect(`/topics/${rail[0].key}`);
+  return <TopicIndex cards={topicCards(posts, series, rail, parseTopicSort(sort))} sort={parseTopicSort(sort)} postCount={posts.length} seriesCount={series.length} />;
 }

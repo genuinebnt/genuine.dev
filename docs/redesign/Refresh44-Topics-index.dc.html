@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Topics index</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+.mx44-pg{display:grid;gap:16px;padding:22px 28px}
+.mx44-ey{font:500 11px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--acc)}
+.mx44-t{margin:2px 0 0;font:800 40px var(--sans);letter-spacing:-.03em;color:var(--fg)}.mx44-t em{font-style:normal;color:var(--grn)}
+.mx44-sub{margin:0;font:400 15px/1.55 var(--sans);color:var(--mut);max-width:620px}
+.mx44-bar0{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mx44-sort{margin-left:auto;display:flex;gap:4px;padding:3px;border:1px solid var(--line2);border-radius:10px;font:600 12px var(--mono);color:var(--mut)}.mx44-sort span{padding:5px 10px;border-radius:7px}.mx44-sort b{background:color-mix(in oklab,var(--acc) 18%,transparent);color:var(--fg);padding:5px 10px;border-radius:7px}
+.mx44-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mx44-c{display:grid;gap:8px;align-content:start;padding:16px 18px;border:1px solid var(--line2);border-radius:14px;background:var(--panel);position:relative}
+.mx44-c::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;border-radius:14px 14px 0 0;background:var(--c)}
+.mx44-h{display:flex;align-items:center;gap:9px}.mx44-h i{width:10px;height:10px;border-radius:50%;background:var(--c)}.mx44-h b{font:800 20px var(--sans);letter-spacing:-.02em;color:var(--fg)}.mx44-h span{margin-left:auto;font:500 11px var(--mono);color:var(--dim)}
+.mx44-c p{margin:0;font:400 13.5px/1.5 var(--sans);color:var(--mut)}
+.mx44-m{font:600 11.5px var(--mono);color:var(--dim)}
+.mx44-tgs{display:flex;gap:6px;flex-wrap:wrap}.mx44-tg{padding:2px 8px;border:1px solid var(--line2);border-radius:999px;font:500 11px var(--mono);color:var(--mut)}
+.mx44-l{font:400 12.5px var(--sans);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mx44-l b{color:var(--fg);font-weight:600}.mx44-l span{font:500 11px var(--mono);color:var(--dim);margin-left:4px;white-space:nowrap}
+.mx44-bar{height:3px;border-radius:2px;background:var(--line2)}.mx44-bar u{display:block;height:100%;background:var(--c);border-radius:2px}
+.mx44-ch{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border:1px solid var(--line2);border-radius:999px;font:600 12.5px var(--mono);color:var(--mut);white-space:nowrap;flex:none}.mx44-ch i{width:7px;height:7px;border-radius:50%;background:var(--c)}.mx44-ch em{font-style:normal;color:var(--dim)}.mx44-ch.on{border-color:var(--c);background:color-mix(in oklab,var(--c) 14%,transparent);color:var(--fg)}
+.mx44-row{display:flex;gap:7px;overflow:hidden;padding:2px 14px}
+.mx44-pr{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
+.mx44-pr .tag{display:block;margin:0 0 8px;font:500 10.5px var(--mono);letter-spacing:.08em;color:#c9ced8;text-transform:uppercase}
+.mx44-rg{display:grid;grid-template-columns:repeat(2,700px);gap:12px}
+.mx44-rl{display:grid;gap:5px;align-content:start;padding:13px 16px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}.mx44-rl b{font:700 14px var(--sans);color:var(--fg)}.mx44-rl span{font:400 13px/1.55 var(--sans);color:var(--mut)}
+.mx44-hd{display:flex;align-items:center;gap:10px;height:56px;padding:0 20px;border-bottom:1px solid var(--line2);font:600 12.5px var(--mono);color:var(--mut)}.mx44-hd b{color:var(--fg)}.mx44-hd .on{padding:5px 10px;border-radius:8px;border:1px solid color-mix(in oklab,var(--acc) 50%,var(--line2));background:color-mix(in oklab,var(--acc) 18%,transparent);color:var(--fg)}
+.mx44-ph{display:grid;gap:12px;padding:14px;align-content:start}
+.mx44-hero{display:grid;gap:8px;padding:16px;border:1px solid var(--line2);border-radius:16px;background:var(--panel)}.mx44-hero b{font:800 30px var(--sans);letter-spacing:-.03em;color:var(--fg)}.mx44-hero p{margin:0;font:400 14px/1.5 var(--sans);color:var(--mut)}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1500px;box-sizing:border-box">
+  <h1>44 · A real Topics index, and topics on a phone (M464–M469)</h1>
+  <p class="mx-note">Today <code>/topics</code> sends the reader to the biggest topic, so there is no page that shows every topic at once (L-18), and on a phone the topic chips sit below the hero (L-8). This board draws the index, the phone index, and the phone topic page with the chip row first. It uses the cards, mono labels and topic colours already on the site. Nothing new is invented: every number on a card is one the Topic page already shows.</p>
+
+  <div class="mx-lab" style="justify-items:start"><b>1 · The index, desktop · dark</b><div class="fx t-dark" style="width:1400px"><div class="mx44-hd"><span class="on">Articles 0/28</span><span>Series 0/3</span><span>Wiki</span><span style="flex:1"></span><span>All articles 28</span><span class="on">Topics 5</span><span>Discover</span></div><div class="mx44-pg"><div><div class="mx44-ey">Articles / Topics</div><h2 class="mx44-t">Five topics<em>.</em></h2></div><p class="mx44-sub">Every post sits in one topic. Pick one to read it from the start, with its tags and series beside it.</p><div class="mx44-bar0"><span class="mx44-ch" style="--c:var(--acc)">28 posts</span><span class="mx44-ch" style="--c:var(--acc)">3 series</span><div class="mx44-sort"><b>Most posts</b><span>Newest</span><span>A–Z</span></div></div><div class="mx44-g"><div class="mx44-c" style="--c:#e8833a"><div class="mx44-h"><i></i><b>Rust</b><span>0 of 8 read</span></div><p>Ownership, concurrency and lock-free code, written from the mechanics up.</p><div class="mx44-m">8 posts · 2 series · 41 min</div><div class="mx44-tgs"><span class="mx44-tg">#concurrency</span><span class="mx44-tg">#async</span><span class="mx44-tg">#data-structures</span></div><div class="mx44-l">Latest · <b>Writing a lock-free queue from scratch</b> <span>21 Dec</span></div><div class="mx44-bar"><u style="width:0%"></u></div></div><div class="mx44-c" style="--c:#4cc38a"><div class="mx44-h"><i></i><b>Compilers</b><span>0 of 8 read</span></div><p>Lexers, parsers and the trees between them.</p><div class="mx44-m">8 posts · 1 series · 36 min</div><div class="mx44-tgs"><span class="mx44-tg">#parsing</span><span class="mx44-tg">#ir</span><span class="mx44-tg">#llvm</span></div><div class="mx44-l">Latest · <b>Lexing without a regex engine</b> <span>18 Dec</span></div><div class="mx44-bar"><u style="width:0%"></u></div></div><div class="mx44-c" style="--c:#58a6ff"><div class="mx44-h"><i></i><b>Systems</b><span>0 of 5 read</span></div><p>Schedulers, allocators and the machine under the runtime.</p><div class="mx44-m">5 posts · 1 series · 22 min</div><div class="mx44-tgs"><span class="mx44-tg">#scheduling</span><span class="mx44-tg">#memory</span></div><div class="mx44-l">Latest · <b>Why a slab beats malloc here</b> <span>12 Dec</span></div><div class="mx44-bar"><u style="width:0%"></u></div></div><div class="mx44-c" style="--c:#a78bfa"><div class="mx44-h"><i></i><b>Distributed</b><span>0 of 4 read</span></div><p>Consensus, clocks and what breaks when a node stops answering.</p><div class="mx44-m">4 posts · 19 min</div><div class="mx44-tgs"><span class="mx44-tg">#raft</span><span class="mx44-tg">#clocks</span></div><div class="mx44-l">Latest · <b>Hybrid logical clocks, drawn</b> <span>9 Dec</span></div><div class="mx44-bar"><u style="width:0%"></u></div></div><div class="mx44-c" style="--c:#ef6b6b"><div class="mx44-h"><i></i><b>Security</b><span>0 of 3 read</span></div><p>Bugs that come from trusting something the author never checked.</p><div class="mx44-m">3 posts · 11 min</div><div class="mx44-tgs"><span class="mx44-tg">#auth</span><span class="mx44-tg">#idor</span></div><div class="mx44-l">Latest · <b>IDOR via predictable IDs</b> <span>30 Nov</span></div><div class="mx44-bar"><u style="width:0%"></u></div></div></div></div></div></div>
+
+  <div class="mx-lab" style="justify-items:start"><b>2 · Phone · the index, and a topic with its chip row first</b><div class="mx44-pr"><div><span class="tag">/topics</span><div class="phone" style="height:700px"><div class="fx t-dark" style="height:100%;overflow:hidden"><div class="mx2-hdr"><span class="t">Topics</span><span class="sp"></span><span class="mx2-ib" style="width:34px;height:34px">⌕</span><span class="mx2-ib" style="width:34px;height:34px">☾</span></div><div class="mx44-ph"><div class="mx44-ey">Articles / Topics</div><div class="mx44-hero" style="padding:0;border:0;background:none"><b>Five topics.</b></div><div class="mx44-c" style="--c:#e8833a"><div class="mx44-h"><i></i><b>Rust</b><span>0 of 8 read</span></div><p>Ownership, concurrency and lock-free code, written from the mechanics up.</p><div class="mx44-m">8 posts · 2 series · 41 min</div><div class="mx44-tgs"><span class="mx44-tg">#concurrency</span><span class="mx44-tg">#async</span><span class="mx44-tg">#data-structures</span></div><div class="mx44-l">Latest · <b>Writing a lock-free queue from scratch</b> <span>21 Dec</span></div><div class="mx44-bar"><u style="width:0%"></u></div></div><div class="mx44-c" style="--c:#4cc38a"><div class="mx44-h"><i></i><b>Compilers</b><span>0 of 8 read</span></div><p>Lexers, parsers and the trees between them.</p><div class="mx44-m">8 posts · 1 series · 36 min</div><div class="mx44-tgs"><span class="mx44-tg">#parsing</span><span class="mx44-tg">#ir</span><span class="mx44-tg">#llvm</span></div><div class="mx44-l">Latest · <b>Lexing without a regex engine</b> <span>18 Dec</span></div><div class="mx44-bar"><u style="width:0%"></u></div></div><div class="mx44-c" style="--c:#58a6ff"><div class="mx44-h"><i></i><b>Systems</b><span>0 of 5 read</span></div><p>Schedulers, allocators and the machine under the runtime.</p><div class="mx44-m">5 posts · 1 series · 22 min</div><div class="mx44-tgs"><span class="mx44-tg">#scheduling</span><span class="mx44-tg">#memory</span></div><div class="mx44-l">Latest · <b>Why a slab beats malloc here</b> <span>12 Dec</span></div><div class="mx44-bar"><u style="width:0%"></u></div></div></div></div></div></div><div><span class="tag">/topics/rust · chip row first (M44)</span><div class="phone" style="height:700px"><div class="fx t-dark" style="height:100%;overflow:hidden"><div class="mx2-hdr"><span class="t">Rust</span><span class="sp"></span><span class="mx2-ib" style="width:34px;height:34px">⌕</span><span class="mx2-ib" style="width:34px;height:34px">☾</span></div><div class="mx44-ph"><div class="mx44-row" style="margin:0 -14px"><span class="mx44-ch on" style="--c:#e8833a"><i></i>Rust <em>8</em></span><span class="mx44-ch" style="--c:#4cc38a"><i></i><em>8</em></span><span class="mx44-ch" style="--c:#58a6ff"><i></i><em>5</em></span><span class="mx44-ch" style="--c:#a78bfa"><i></i><em>4</em></span><span class="mx44-ch" style="--c:#ef6b6b"><i></i><em>3</em></span></div><div class="mx44-hero"><div class="mx44-ey">Topics / Rust</div><b>Rust.</b><p>Ownership, concurrency and lock-free code, written from the mechanics up.</p><span class="mx44-ch on" style="--c:var(--grn);justify-self:start">Start with Writing a lock-free queue…</span></div></div></div></div></div></div>
+
+  <div class="mx-lab" style="justify-items:start"><b>3 · How it behaves</b><div class="mx44-rg">
+    <div class="mx44-rl fx t-dark"><b>M464 · /topics is a page</b><span>It lists every topic that has a published post, as cards. The "Topics 5" tab in the Articles bar opens it. A topic with no post is not listed. An old <code>/tags/…</code> link still lands on its topic with the tag selected, as today.</span></div>
+    <div class="mx44-rl fx t-dark"><b>M465 · What a card shows</b><span>The topic's colour, name and one-line description; posts, series and reading time; its three most-used tags; "n of m read" for this reader; the newest post; and a thin bar for how much is read. The whole card opens the topic.</span></div>
+    <div class="mx44-rl fx t-dark"><b>M466 · Sort</b><span>Most posts (default), Newest, A–Z. Kept in the address (<code>?sort=</code>) so a link keeps its order. No filter box: five to twenty topics fit on a screen.</span></div>
+    <div class="mx44-rl fx t-dark"><b>M467 · Phone: chip row first</b><span>On a topic page the chip row of all topics is the first thing under the header and scrolls sideways with the edge fade. Each chip is a dot and its count, as board 42 draws them; the current topic is filled in its colour and shows its name. It leaves the spot below the hero.</span></div>
+    <div class="mx44-rl fx t-dark"><b>M468 · Dates never wrap (M35)</b><span>On topic pages a date is one line (<code>white-space: nowrap</code>), and a series part reads "Part 1 · From source to tokens".</span></div>
+    <div class="mx44-rl fx t-dark"><b>M469 · Empty and one-topic sites</b><span>With one topic the index still shows its card (a link back from a post needs a place to land). With none, <code>/topics</code> goes to Articles as it does now.</span></div>
+  </div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1500,"height":2300}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
