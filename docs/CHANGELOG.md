@@ -4,6 +4,15 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Calendar extras, part 3: push back, spread a series, newsletter days, empty month, phone, editor due date (board 32; ADR-171)
+- Push later ones back (M339): on the day card, "Push this and later posts back…" by 1 day, 1 week or 2 weeks, lists exactly what moves (old time → new time) first; one Undo reverts all, and a failure part-way puts the moved ones back.
+- Spread a series (M338): a series with two or more drafts offers "Spread “name”…": one part a week on that week's best slot (off a day with a post), plan shown first, one Undo.
+- Newsletter days (M330): the digest's send days (weekly or monthly, from Settings → Newsletter) show as ✉ Digest on the month and as a block in the week; scheduled posts that email subscribers carry a ✉; the day card says when the digest goes out.
+- Empty month (M337): a future month with nothing in it offers "Plan <month>" (the Plan the month rule) and "New idea".
+- Phone (M336): the month is dots, the day card under it is the agenda; the week is a day strip with the picked day's hours; "Schedule here" on each draft replaces dragging.
+- The editor's Document tab has a Due date for a draft (M321), stored in `metadata.due` and kept or cleared on save.
+- Left for the next PR: the private calendar feed (M331), which needs a backend route and a token setting.
+
 ## 2026-12-20 — Claim extractor, link syntax and own-site link checks (W3 P2; lane E; ADR-170)
 - `render::claims`: a deterministic extractor finds the sentences that state a figure (percent, multiplier, unit, money), a date, a version, a "studies show" appeal, a quotation of five words or more, or an absolute, with the addresses each one cites. It runs on every render in the editor (WASM `RenderOut.claims`) and will run on the server for the claim index. Table tests per kind; a half-typed-Markdown test proves it never loops or panics.
 - `render::claims::evidence`: compares a claim with the plain text of the page it cites and answers supported / unsupported / contradicted / unverifiable with the page's own sentence; login walls, paywalls and script-only pages are unverifiable. An eval set of known claims (`crates/render/tests/fixtures/claim_eval.json`) runs in CI. Not wired to a route yet.

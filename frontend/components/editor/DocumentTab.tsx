@@ -1,6 +1,7 @@
 "use client";
 
 import { POST_LEVELS } from "../../lib/metadata";
+import { DateTimeField } from "@/components/ui/DateTimeField";
 import { NumberField } from "@/components/ui/NumberField";
 import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
 import { failureReason, uploadImage } from "../../lib/admin/client";
@@ -382,6 +383,13 @@ export function DocumentTab({ session }: { session: EditorSession }) {
               options={[{ value: "", label: "Not set" }, ...POST_LEVELS.map((level) => ({ value: level, label: level[0].toUpperCase() + level.slice(1) }))]}
             />
           </div>
+          {fields.status === "draft" && (
+            <div className="k-fld">
+              <label htmlFor="ed-f-due">Due date</label>
+              <DateTimeField dateOnly ariaLabel="Due date" value={fields.due} onChange={(due) => setField("due", due)} />
+              <span className="k-help">Your own deadline, shown on the Calendar. Nothing is published on it.</span>
+            </div>
+          )}
         </>
       )}
 
