@@ -114,6 +114,7 @@ pub fn tools() -> (Vec<Arc<dyn Tool>>, Proposals) {
                 new_artifact: true,
                 proposal_range: Some(1),
                 outside_text: false,
+                spent: Default::default(),
             })
         },
     ));

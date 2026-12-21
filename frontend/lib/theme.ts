@@ -1,6 +1,7 @@
 import { customAccent } from "./accentCustom";
 import { COMFORT_PREFS_KEY } from "./comfort";
 import { MOTION_PREFS_KEY, applyMotion, readMotionPrefs } from "./motion";
+import { BROWSER_COLOR_META_ID, FALLBACK_BROWSER_COLOR } from "./browserColor";
 import { saveSiteTheme } from "./siteTheme";
 import { CODE_FONTS, DEFAULT_FONT_SETTINGS, UI_FONTS, fontFamilyStack, type FontSettings } from "./fonts";
 import { DEFAULT_SITE_LAYOUT, layoutProperties, type SiteLayout } from "./siteLayout";
@@ -317,7 +318,9 @@ var __fam=${scriptSafeJson(families)};
 window.__siteTheme=__site;
 var __sr=${scriptSafeJson(readerDefaults)};
 window.__siteReading=__sr;
-function __setTheme(t){var r=document.documentElement;r.setAttribute('data-theme',t);r.dataset.scheme=/light$/.test(t)?'light':'dark';}
+function __setTheme(t){var r=document.documentElement;r.setAttribute('data-theme',t);var l=/light$/.test(t);r.dataset.scheme=l?'light':'dark';__browserBar(l);}
+// The browser bar before the stylesheet can be read; components/BrowserColor swaps in the page's real colour.
+function __browserBar(l){var h=document.head;if(!h)return;var m=document.getElementById('${BROWSER_COLOR_META_ID}');if(!m){m=document.createElement('meta');m.id='${BROWSER_COLOR_META_ID}';m.name='theme-color';h.appendChild(m);}m.content=l?'${FALLBACK_BROWSER_COLOR.light}':'${FALLBACK_BROWSER_COLOR.dark}';var i=document.getElementById('${BROWSER_COLOR_META_ID}-ios');if(!i){i=document.createElement('meta');i.id='${BROWSER_COLOR_META_ID}-ios';i.name='apple-mobile-web-app-status-bar-style';h.appendChild(i);}i.content=l?'default':'black-translucent';}
 var __presets=${JSON.stringify(ACCENT_PRESETS)};
 function __applyRouteTheme(){
   // Mirrors resolveTheme: the reader's family else the owner's, in the reader's mode

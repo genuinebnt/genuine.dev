@@ -75,6 +75,7 @@ export default function SocialCardPanel({ item }: { item: AdminItem | null }) {
     readingMin: item.reading_min,
     siteUrl: SITE_URL,
     coverUrl: doc?.cover_image ?? null,
+    coverFocus: doc?.metadata?.coverFocus,
   });
   const fits = shareFits(card.title ?? item.title);
   const changed = JSON.stringify(card) !== JSON.stringify(saved);

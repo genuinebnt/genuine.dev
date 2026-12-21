@@ -49,6 +49,19 @@ describe("splitLastWord", () => {
   });
 });
 
+describe("cardModel cover crop", () => {
+  const diagram = { ...base, settings: { layout: "diagram" as const }, coverUrl: "/uploads/c.png" };
+
+  it("crops the cover around the focal point", () => {
+    expect(cardModel({ ...diagram, coverFocus: { x: 62, y: 42 } }).imagePosition).toBe("62% 42%");
+  });
+
+  it("crops around the middle when no point is stored or it is malformed", () => {
+    expect(cardModel(diagram).imagePosition).toBe("50% 50%");
+    expect(cardModel({ ...diagram, coverFocus: "left" }).imagePosition).toBe("50% 50%");
+  });
+});
+
 describe("shareFits", () => {
   it("checks the title against where X and LinkedIn cut it", () => {
     expect(shareFits("Writing a lock-free queue.")).toEqual({ x: true, linkedin: true });
@@ -63,6 +76,8 @@ describe("socialImagePath", () => {
     expect(socialImagePath("raft", doc)).toBe(same);
     const relaid = socialImagePath("raft", { ...doc, metadata: { topic: "dist", social: { layout: "quote" } } });
     expect(relaid).not.toBe(same);
+    const refocused = socialImagePath("raft", { ...doc, metadata: { topic: "dist", coverFocus: { x: 10, y: 80 } } });
+    expect(refocused).not.toBe(same);
   });
 });
 

@@ -91,12 +91,14 @@ fn result_of(outcome: ToolOutcome, content: Value) -> Result<ToolOutput, ToolErr
             new_artifact,
             proposal_range,
             outside_text,
+            spent,
             ..
         } => Ok(ToolOutput {
             content,
             new_artifact,
             proposal_range,
             outside_text,
+            spent,
         }),
         ToolOutcome::Err { class } => Err(ToolError {
             class,

@@ -141,3 +141,32 @@ async fn trimming_deletes_the_steps_of_old_finished_runs_and_nothing_a_restart_c
     assert!(left.contains(&new_done) && left.contains(&old_running));
     assert_eq!(left.len(), 2);
 }
+
+#[tokio::test]
+async fn a_child_run_remembers_its_parent_and_is_never_carried_on_by_a_restart() {
+    let pool = fresh_database().await;
+    let (parent, child) = (Uuid::now_v7(), Uuid::now_v7());
+    run_index::register(&pool, parent, Audience::Admin, Some(Uuid::now_v7()), None)
+        .await
+        .expect("register");
+    run_index::register_child(&pool, child, parent)
+        .await
+        .expect("register child");
+    step(&pool, parent).await;
+    step(&pool, child).await;
+
+    let found = run_index::unfinished(&pool).await.expect("unfinished");
+
+    assert_eq!(
+        found.iter().map(|run| run.id).collect::<Vec<_>>(),
+        vec![parent]
+    );
+    assert_eq!(state(&pool, child).await, "interrupted");
+    let recorded: Option<Uuid> =
+        sqlx::query_scalar("select parent_run_id from agent_runs where id = $1")
+            .bind(child)
+            .fetch_one(&pool)
+            .await
+            .expect("parent");
+    assert_eq!(recorded, Some(parent));
+}
