@@ -4,12 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
-## 2026-12-20 — Claim extractor, link syntax and own-site link checks (W3 P2; lane E; ADR-166)
+## 2026-12-20 — Claim extractor, link syntax and own-site link checks (W3 P2; lane E; ADR-170)
 - `render::claims`: a deterministic extractor finds the sentences that state a figure (percent, multiplier, unit, money), a date, a version, a "studies show" appeal, a quotation of five words or more, or an absolute, with the addresses each one cites. It runs on every render in the editor (WASM `RenderOut.claims`) and will run on the server for the claim index. Table tests per kind; a half-typed-Markdown test proves it never loops or panics.
 - `render::claims::evidence`: compares a claim with the plain text of the page it cites and answers supported / unsupported / contradicted / unverifiable with the page's own sentence; login walls, paywalls and script-only pages are unverifiable. An eval set of known claims (`crates/render/tests/fixtures/claim_eval.json`) runs in CI. Not wired to a route yet.
 - Checks tab: the unsourced-claim note now names the kind (figure, date, version, study, quote) and the old `claimIn` regex is deleted; new warnings for a link that never parsed (`[text] (url)`, a space in the address, a missing `)`), an address with no scheme (`www.example.com`), and a link to your own page that does not exist (error) or is still a draft.
 - Board: `EditorAssist.dc.html` sections 8 and 9 draw the claims card, the code-block results and Test all blocks, the fix card, the report and inbox rows, and the empty, reading, failed, off and phone states for what follows.
-## 2026-12-21 — Reader lane, board 33 part 2: reading fonts in Aa (M345; ADR-166)
+## 2026-12-21 — Reader lane, board 33 part 2: reading fonts in Aa (M345; ADR-170)
 - Aa > Font is four cards (Sans, Serif, Mono, Clear) as the board draws them, with Letters and Words as two small 0 / + / ++ switches under them. Clear is Atkinson Hyperlegible (already self-hosted for Comfort > readable font); Serif is now Source Serif 4 instead of Georgia (self-hosted woff2, `public/fonts`, OFL licence beside it).
 - Letter spacing steps are 0, 0.02em, 0.05em; word spacing 0, 0.08em, 0.16em (under WCAG 1.4.12's 0.12em and 0.16em). They apply to prose (`.px`) and the editor's writing surface; code keeps its own spacing. The choice joins the reading presets; a preset saved before this gets the defaults for the two new settings, so it still matches.
 - Nothing loads for readers who do not pick a face: the `@font-face` rules cost nothing until text uses them, `font-display: swap` never holds the text back, and the Aa cards are drawn in stand-in faces (Georgia, Verdana as the board does), so opening Aa fetches nothing either. Mono stays the site's mono (JetBrains Mono), so no new file.
