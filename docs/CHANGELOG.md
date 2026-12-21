@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — ⌘K: typed modes, settings by value, publishing by typing, pins, phone sheet (board 45)
+- `@` lists series, `/` lists Settings (owner), `!` sends the rest as a question to the assistant (owner); each shows what it read under the box. `parseIntent` takes `owner` so readers type `/` and `!` as plain text.
+- Settings rows show what the section holds now (`lib/admin/settingsFacts.ts`, moved out of the Settings rail and shared) and match it: "comments off" finds Analytics and comments. Asked when the owner opens the palette, again once a minute old.
+- `publish`, `unpublish` and `schedule <title> friday 9am` (also tomorrow, in 3 days, in 2 hours) put the matching posts under a Publishing group above the results; the same request and Undo toast as the Library (`lib/search/lifecycle.ts`).
+- Pins: a star on every document and command row, ⌘D on the selected row; Pinned heads the opening list. Kept in this browser (`lib/search/pins.ts`).
+- Phone: the palette is the bottom sheet (78% of the visible height, on the keyboard, grip pulled down closes, same `shouldClose` as the assistant sheet). Drawn in `docs/redesign/Refresh45-Search-more.dc.html` first.
+
 ## 2026-12-21 — ⌘K: reader actions, focus timer, and it follows Settings → Navigation
 - Reading a post: Save this post / Remove from saved, Next part and Previous part (series order from `/api/nav`), Open the reading companion. Go to: saved posts (`/writing?state=saved`).
 - Start or pause the timer, Reset the timer (only while the header shows the timer).

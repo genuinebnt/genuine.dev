@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import { SuggestTopic } from "./SuggestTopic";
+import { shouldClose } from "../../lib/agent/sheetDrag";
 import { useLayer } from "../../hooks/useLayer";
 import { getSearchIndex, searchSite, type SearchIndex, type SearchResponse } from "../../lib/api";
 import { useSignedIn } from "../../lib/auth/useSignedIn";
@@ -29,6 +30,7 @@ import {
   type Scope,
 } from "../../lib/search/palette";
 import { readRecentSearches, rememberSearch } from "../../lib/search/recent";
+import { readPins, withPinToggled, writePins } from "../../lib/search/pins";
 import { useSiteShape } from "../../lib/search/useSiteShape";
 import { useSettingsFacts } from "../../lib/search/useSettingsFacts";
 import { useLifecycleItems } from "../../lib/search/useLifecycleItems";
@@ -119,6 +121,13 @@ function MarkedRuns({ text, at }: { text: string; at: number[] }) {
 const FRECENCY_WEIGHT = 40;
 
 /** What a row shows: icon, title, the line under it, the match pill and the meta at the end. */
+/** What a row is pinned as, or null for a row that is not a place (an answer, a tool result, a heading, a publishing action). */
+function pinIdOf(item: PaletteItem): string | null {
+  if (item.type === "doc") return `doc:${item.doc.slug}`;
+  if (item.type !== "command") return null;
+  return ["ask", "change", "headings"].includes(item.command.section) ? null : `cmd:${item.command.id}`;
+}
+
 function rowOf(item: PaletteItem): { icon: string; color: string; title: string; sub: string; meta: string } {
   switch (item.type) {
     case "doc":
@@ -251,6 +260,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   const [topicChoice, setTopicChoice] = useState<string | null>(null);
   // Read when the palette opens, with that moment, so ranking does not shift while it is open.
   const [usage, setUsage] = useState<{ entries: UsageEntry[]; now: number }>({ entries: [], now: 0 });
+  const [pins, setPins] = useState<string[]>([]);
   // Read from the page when the palette opens, so the list matches what is on screen.
   const [headings, setHeadings] = useState<PageHeading[]>([]);
   const [question, setQuestion] = useState<AskQuestion | null>(null);
@@ -260,6 +270,9 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   // The type-ahead runs in the keystroke handler, where it can be timed.
   const [ahead, setAhead] = useState<{ query: string; hits: TypeaheadHit[]; ms: number }>({ query: "", hits: [], ms: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
+  // A phone's sheet follows the finger while its grip is pulled down.
+  const pull = useRef<{ y: number; at: number } | null>(null);
+  const [pulling, setPulling] = useState(false);
 
   const intent = useMemo(() => parseIntent(state.query, new Date(), signedIn), [state.query, signedIn]);
   const query = intent.text;
@@ -313,6 +326,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     if (!state.open) return;
     setRecent(readRecentSearches());
     setUsage({ entries: readUsage(), now: Date.now() });
+    setPins(readPins());
     setQuestion(null);
     setHeadings(readableSlug(pathname) ? readPageHeadings() : []);
     getSearchIndex().then(setIndex, () => undefined);
@@ -417,6 +431,8 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
       filter: { kind: intent.kind, tag: intent.tag, since: intent.since },
       recentDocs: topUsed(entries, "doc:", now, 4).map((id) => id.slice(4)),
       recentCommands: topUsed(entries, "cmd:", now, 3).map((id) => id.slice(4)),
+      pinned: pins,
+      pinnable: commands,
       documents,
       // The index can arrive after a keystroke; then the hits are worked out here.
       typeahead: ahead.query === query ? ahead.hits : query ? typeahead.search(query) : [],
@@ -426,7 +442,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
       tools: scope === "all" ? toolAnswer : null,
     });
     return result;
-  }, [query, scope, intent, usage, documents, typeahead, ahead, tags, tagIndex, server, found, askRow, lifecycleRows, toolAnswer]);
+  }, [query, scope, intent, usage, pins, commands, documents, typeahead, ahead, tags, tagIndex, server, found, askRow, lifecycleRows, toolAnswer]);
 
   // The topic row (board 42, M451): under a typed query, the topics the results belong to; a chosen one narrows the list to its documents.
   const topicHitList = useMemo(() => (query ? topicHits(allGroups, topicOf) : []), [query, allGroups]);
@@ -446,6 +462,25 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     const started = performance.now();
     const hits = q ? typeahead.search(q) : [];
     setAhead({ query: q, hits, ms: performance.now() - started });
+  }
+
+  function startPull(event: React.PointerEvent<HTMLElement>) {
+    if (event.button !== 0) return;
+    pull.current = { y: event.clientY, at: event.timeStamp };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setPulling(true);
+  }
+  function movePull(event: React.PointerEvent<HTMLElement>) {
+    const start = pull.current;
+    if (start && paletteRef.current) paletteRef.current.style.transform = `translateY(${Math.max(0, event.clientY - start.y)}px)`;
+  }
+  function endPull(event: React.PointerEvent<HTMLElement>) {
+    const start = pull.current;
+    pull.current = null;
+    setPulling(false);
+    if (!start || !paletteRef.current) return;
+    paletteRef.current.style.transform = "";
+    if (shouldClose(event.clientY - start.y, event.timeStamp - start.at)) close();
   }
 
   function close() {
@@ -529,9 +564,21 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     else void dismiss().then(() => router.push(href));
   }
 
+  /** Pins or unpins the place a row opens. */
+  function togglePin(id: string) {
+    const next = withPinToggled(pins, id);
+    setPins(next);
+    writePins(next);
+  }
+
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (onResizeKey(e)) {
       e.preventDefault();
+      return;
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "d" && selected && pinIdOf(selected)) {
+      e.preventDefault();
+      togglePin(pinIdOf(selected) as string);
       return;
     }
     switch (e.key) {
@@ -590,13 +637,16 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     <div className="sp-veil" onMouseDown={close}>
       <div
         ref={paletteRef}
-        className="sp-pal"
+        className={`sp-pal${pulling ? " dragging" : ""}`}
         style={paletteStyle}
         role="dialog"
         aria-modal="true"
         aria-label="Search"
         onMouseDown={(e) => e.stopPropagation()}
       >
+        <div className="sp-gh" onPointerDown={startPull} onPointerMove={movePull} onPointerUp={endPull} onPointerCancel={endPull}>
+          <div className="sp-grab" />
+        </div>
         <div className="sp-in">
           <SearchIcon />
           <input {...fieldProps("search")}
@@ -715,8 +765,10 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
                       const [before, match, after] = marked(row.title, query);
                       const commandMarks = item.type === "command" ? found.marks.get(item.command.id) : undefined;
                       const how = item.type === "doc" ? item.match : null;
+                      const pinId = pinIdOf(item);
+                      const isPinned = pinId !== null && pins.includes(pinId);
                       return (
-                        <li key={at} id={`sp-opt-${at}`} role="option" aria-selected={at === selectedIndex}>
+                        <li key={at} id={`sp-opt-${at}`} role="option" aria-selected={at === selectedIndex} className={pinId ? "sp-pinnable" : undefined}>
                           <button
                             type="button"
                             tabIndex={-1}
@@ -743,6 +795,21 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
                             {how && <span className={`k-pill${how === "meaning" ? " c" : ""}`} style={how === "meaning" ? ({ "--c": "var(--fnc)" } as CSSProperties) : undefined}>{how}</span>}
                             {row.meta && <small>{row.meta}</small>}
                           </button>
+                          {pinId && (
+                            <button
+                              type="button"
+                              tabIndex={-1}
+                              className={`sp-pin${isPinned ? " on" : ""}`}
+                              aria-pressed={isPinned}
+                              aria-label={isPinned ? `Unpin ${row.title}` : `Pin ${row.title}`}
+                              data-tip={isPinned ? "Unpin" : "Pin to the top"}
+                              onClick={() => togglePin(pinId)}
+                            >
+                              <svg viewBox="0 0 16 16" fill={isPinned ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+                                <path d="M8 1.6l1.9 4.1 4.5.5-3.3 3.1.9 4.4L8 11.4l-4 2.3.9-4.4L1.6 6.2l4.5-.5z" />
+                              </svg>
+                            </button>
+                          )}
                         </li>
                       );
                     })}
@@ -796,6 +863,11 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
           <KeyHint as="span">
             <KeyHint>↵</KeyHint> {asking ? "ask" : "open"}
           </KeyHint>
+          {!asking && (
+            <KeyHint as="span">
+              <KeyHint>⌘D</KeyHint> pin
+            </KeyHint>
+          )}
           <KeyHint as="span">
             <KeyHint>⇥</KeyHint> {panelThread && !asking ? "open in panel" : "scope"}
           </KeyHint>
