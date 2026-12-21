@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Most read in the Articles side panel: big rank, bar that names its unit, same height cards (board 42, M457; owner "this too")
+- The panel's cards were a faint "#1" and a 2 px line, and their height followed the title. Each card is now `RankNumber` (big mono "01" in the topic colour) beside a title clamped to two lines (reserved height) and a `Meter` reading "2,201 reads"; the Topic page's series cards use the same `Meter` ("1 of 3 parts"). `Meter` (`components/ui/Meter.tsx`) is the static form of the one progress bar (`.k-rdbar`). The 2 px `.ly-itb` line is deleted.
+
 ## 2026-12-21 — Explore folded into Wiki and Articles on every screen; the nav pill lands without a stutter
 - No Explore area on the header or the dock: Graph is a tab of Wiki and Discover a tab of Articles on desktop and phone; /graph lights Wiki and /discover lights Articles; the crumbs read Wiki / Graph and Articles / Discover. Settings > Navigation keeps one row that switches the two tabs.
 - Dropping the pressed-and-dragged nav pill: it settles on `transform` alone (no width animation), the page changes after it has landed, and the tabs' thumb stays put instead of sliding again.

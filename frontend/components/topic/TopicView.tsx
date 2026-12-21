@@ -18,6 +18,7 @@ import {
   type TopicRailEntry,
   type TopicSeries,
 } from "../../lib/topicPage";
+import Meter from "../ui/Meter";
 import TopicChip from "../ui/TopicChip";
 import TopicNeighbourhood from "./TopicNeighbourhood";
 
@@ -150,14 +151,10 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
               <div className="topic-series">
                 {series.map((entry) => {
                   const read = entry.slugs.filter((slug) => readState(history, slug) === "read").length;
-                  const width = entry.slugs.length === 0 ? 0 : Math.round((read / entry.slugs.length) * 100);
                   return (
-                    <Link key={entry.slug} className="ly-it topic-serie" href={`/series/${entry.slug}`} style={{ "--c": "var(--vio)", "--w": `${width}%` } as CSSProperties}>
-                      <div className="ly-itt">
-                        <h5>{entry.name}</h5>
-                        <span>{read}/{entry.slugs.length}</span>
-                      </div>
-                      <span className="ly-itb"></span>
+                    <Link key={entry.slug} className="ly-it topic-serie" href={`/series/${entry.slug}`} style={{ "--c": "var(--vio)" } as CSSProperties}>
+                      <h5>{entry.name}</h5>
+                      <Meter label={`${read} of ${entry.slugs.length} ${entry.slugs.length === 1 ? "part" : "parts"}`} fraction={entry.slugs.length === 0 ? 0 : read / entry.slugs.length} />
                     </Link>
                   );
                 })}
