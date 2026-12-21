@@ -127,11 +127,11 @@ pub async fn undo(
     }
     let reversal = match entry.tool.as_str() {
         docs_pack::TOOL_NAME => docs_pack::reverse(dispatch, entry, key).await?,
-        ideas_pack::ADD | ideas_pack::UPDATE => ideas_pack::reverse(dispatch, entry).await?,
+        ideas_pack::ADD | ideas_pack::UPDATE => ideas_pack::reverse(dispatch, entry, key).await?,
         glossary_pack::ADD | glossary_pack::UPDATE => {
-            glossary_pack::reverse(dispatch, entry).await?
+            glossary_pack::reverse(dispatch, entry, key).await?
         }
-        redirects_pack::SET => redirects_pack::reverse(dispatch, entry).await?,
+        redirects_pack::SET => redirects_pack::reverse(dispatch, entry, key).await?,
         series_pack::CREATE | series_pack::UPDATE | series_pack::SET_PARTS => {
             series_pack::reverse(dispatch, entry, key).await?
         }
@@ -150,9 +150,9 @@ pub async fn undo(
         reply_pack::REPLY => reply_pack::reverse(dispatch, entry).await?,
         notifications_pack::MARK_READ => notifications_pack::reverse(dispatch, entry).await?,
         lifecycle_pack::DELETE => lifecycle_pack::reverse_delete(dispatch, entry).await?,
-        removals_pack::IDEAS => ideas_pack::reverse(dispatch, entry).await?,
-        removals_pack::GLOSSARY => glossary_pack::reverse(dispatch, entry).await?,
-        removals_pack::REDIRECTS => redirects_pack::reverse(dispatch, entry).await?,
+        removals_pack::IDEAS => ideas_pack::reverse(dispatch, entry, key).await?,
+        removals_pack::GLOSSARY => glossary_pack::reverse(dispatch, entry, key).await?,
+        removals_pack::REDIRECTS => redirects_pack::reverse(dispatch, entry, key).await?,
         removals_pack::SERIES => series_pack::reverse(dispatch, entry, key).await?,
         resolve_pack::RESOLVE => resolve_pack::reverse(dispatch, entry).await?,
         sample_pack::SET_SHOWN => sample_pack::reverse(dispatch, entry).await?,

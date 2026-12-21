@@ -1,0 +1,6 @@
+## Changelog entries, ADRs and migrations stop colliding (ADR 2026-12-21-collision-free-entries)
+- New `scripts/entries.py`: `new changelog|adr|migration <slug>` creates `docs/changelog/YYYY-MM-DD-<slug>.md`, `docs/adr/YYYY-MM-DD-<slug>.md` or `backend/migrations/YYYYMMDDHHMMSS_<slug>.sql`; `build-changelog` assembles the log; `check` validates names and shapes and fails a duplicate id. Parallel threads were fighting over the top of `docs/CHANGELOG.md`, the next ADR number and the next migration number.
+- `docs/CHANGELOG.md` is now a frozen archive up to this date; CI (`.github/workflows/entries.yml`, which also runs for Markdown-only changes) fails a new dated section in it or a new row in the ARCHITECTURE.md ADR table.
+- The 16 duplicated ADR numbers in ARCHITECTURE.md §5 got letters (`172b`, `172c`): the bare number is the earlier decision. References in AGENT-PLAN.md, ARCHITECTURE.md and the archive that pointed at the later one were updated.
+- New migrations use a UTC timestamp name after 0109. sqlx applies a migration it has not seen whatever its position, so one merged late still runs; `check` also fails a numbered new file or two files with the same version.
+- CLAUDE.md and AGENTS.md carry the new rules.

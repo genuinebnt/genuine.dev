@@ -178,15 +178,27 @@ State briefly what was reviewed and any trade-offs taken.
 
 ## Documentation discipline (keep `docs/` a complete handoff package)
 The owner must be able to pick this repo up cold and run/understand it from `docs/`.
-- **Log every addition** in `docs/CHANGELOG.md` — dated entry (newest first),
-  one line per meaningful change (what + why). Use the real date.
+- **Log every addition** as its own file: `python3 scripts/entries.py new changelog <slug>`
+  creates `docs/changelog/YYYY-MM-DD-<slug>.md` (a `## title` line, then one line per meaningful
+  change: what + why). Never edit `docs/CHANGELOG.md`: it is the frozen archive up to 2026-12-21 and
+  CI fails a new entry in it. `scripts/entries.py build-changelog` assembles the whole log.
 - **Keep `docs/INDEX.md` current** — the entry point: doc map, project status,
   and the "when you pick this up" setup/run/deploy guide. Update it as the build
   progresses (fill the Setup/Run/Deploy sections during Phases 0 and 3).
 - **Keep `docs/ARCHITECTURE.md` in sync** — any change to structure, boundaries,
   ports, or the **database schema** updates its diagrams (system / layer / flow /
   ER, in Mermaid) and **decision log** in the *same* change. Diagrams must never
-  drift from the code. New architectural decisions = a new dated ADR row (mark the
-  superseded one ⛔, don't rewrite history).
+  drift from the code. New architectural decisions = a new file, never a numbered row:
+  `python3 scripts/entries.py new adr <slug>` creates `docs/adr/YYYY-MM-DD-<slug>.md`, and its id
+  (what code and docs cite) is the file name, e.g. `ADR 2026-12-21-collision-free-entries`. The
+  numbered table in ARCHITECTURE.md §5 ends at 209 and is history: CI fails a new row. To supersede
+  an old decision mark its row ⛔ (a one-cell edit) and say which ADR replaces it; don't rewrite history.
+- **Migrations are timestamped, never numbered.** `python3 scripts/entries.py new migration <slug>`
+  creates `backend/migrations/YYYYMMDDHHMMSS_<slug>.sql`. Numbered files stop at 0109 (history; never
+  rename or edit a merged one). Two threads can no longer pick the same number, and sqlx applies a
+  migration it has not seen whatever its position. Additive only; `scripts/check-migrations.py` still
+  fails edits to merged ones and data loss without `-- allow-data-loss: <why>`.
+- Run `python3 scripts/entries.py check` (or `just check-docs`) before pushing: it validates these names
+  and shapes and fails a duplicate id.
 - New subsystems get a short doc in `docs/` when they're non-obvious; link it
   from `docs/INDEX.md`.

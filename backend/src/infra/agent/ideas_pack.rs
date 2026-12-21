@@ -9,7 +9,6 @@ use agent_core::{EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolNa
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::PgPool;
 use time::format_description::well_known::Iso8601;
 use uuid::Uuid;
 
@@ -18,6 +17,7 @@ use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::{self, Record, Request};
 use super::undo::Reversal;
+use super::writes::{send, with_note};
 use crate::domain::IdeaDraft;
 
 pub const ADD: &str = "ideas.add";
@@ -47,8 +47,9 @@ fn fields_of(idea: &Value) -> Value {
     })
 }
 
-/// Checks the words the way the route will, so a request that would be refused never reaches an Allow card.
-fn check(fields: &Value) -> Result<(), ToolError> {
+/// The idea as the route will store it, or why it would be refused: the words go through the same `IdeaDraft` the route
+/// uses, so the journal row says exactly what the lane will hold and a request the lane would refuse never reaches an Allow card.
+fn normalized(fields: &Value) -> Result<Value, ToolError> {
     let text = |key: &str| fields.get(key).and_then(Value::as_str);
     let date = match text("target_date").filter(|raw| !raw.trim().is_empty()) {
         Some(raw) => Some(
@@ -57,14 +58,19 @@ fn check(fields: &Value) -> Result<(), ToolError> {
         ),
         None => None,
     };
-    IdeaDraft::new(
+    let draft = IdeaDraft::new(
         text("title").unwrap_or(""),
         text("topic"),
         date,
         text("note").unwrap_or(""),
     )
-    .map(|_| ())
-    .map_err(|error| invalid(error.to_string()))
+    .map_err(|error| invalid(error.to_string()))?;
+    Ok(json!({
+        "title": draft.title,
+        "topic": draft.topic,
+        "target_date": draft.target_date.map(|date| date.to_string()),
+        "note": draft.note,
+    }))
 }
 
 /// The request body for the route, from an idea's fields.
@@ -96,40 +102,21 @@ async fn fetch(dispatch: &dyn AdminDispatch, id: &str) -> Result<Option<Value>, 
         .map(fields_of))
 }
 
-fn refused(answer: Value) -> ToolError {
-    invalid(format!(
-        "the ideas lane refused it: {}",
-        super::admin_pack::fit(answer, 300)
-    ))
-}
-
-/// An idea saved by the route: its id and fields, from the route's answer.
-fn saved(answer: &Value) -> Result<(String, Value), ToolError> {
-    let id = answer
-        .get("id")
-        .and_then(Value::as_str)
-        .ok_or_else(|| failed("the ideas lane answered without the idea's id"))?;
-    Ok((id.to_owned(), fields_of(answer)))
-}
-
 struct Add {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 /// What the new idea would be, from the call's arguments.
 fn new_idea(args: &Value) -> Result<Value, ToolError> {
     let fields: Fields =
         serde_json::from_value(args.clone()).map_err(|error| invalid(error.to_string()))?;
-    let idea = json!({
-        "title": fields.title.unwrap_or_default().trim(),
-        "topic": fields.topic.filter(|topic| !topic.trim().is_empty()),
-        "target_date": fields.target_date.filter(|date| !date.trim().is_empty()),
+    normalized(&json!({
+        "title": fields.title.unwrap_or_default(),
+        "topic": fields.topic,
+        "target_date": fields.target_date,
         "note": fields.note.unwrap_or_default(),
-    });
-    check(&idea)?;
-    Ok(idea)
+    }))
 }
 
 impl Tool for Add {
@@ -148,29 +135,21 @@ impl Tool for Add {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let idea = new_idea(&args)?;
-            let (status, answer) = self
-                .dispatch
-                .write(
-                    WriteVerb::Post,
-                    IDEAS.to_owned(),
-                    Some(body_of(&idea)),
-                    context.run.0.to_string(),
-                )
-                .await
-                .map_err(failed)?;
-            match status {
-                200..=299 => {}
-                400 | 409 | 422 => return Err(refused(answer)),
-                _ => {
-                    return Err(failed(format!(
-                        "adding the idea failed with status {status}"
-                    )));
-                }
-            }
-            let (id, stored) = saved(&answer)?;
-            let entry =
-                records::journaled(&self.pool, &context, ADD, &Ideas, &id, Value::Null, stored)
-                    .await;
+            // The idea's id is chosen here, so the route can write the journal row with it in the same transaction.
+            let id = Uuid::now_v7().to_string();
+            let entry = Uuid::now_v7();
+            let request = with_note(
+                Ideas.restore(&id, &idea),
+                records::made_note_for(&Ideas, entry, ADD, &id, &Value::Null, &idea),
+            );
+            send(
+                &*self.dispatch,
+                &context,
+                request,
+                "adding the idea",
+                "the ideas lane could not be found",
+            )
+            .await?;
             Ok(ToolOutput::content(
                 json!({ "added": true, "id": id, "journal": entry }),
             ))
@@ -181,7 +160,6 @@ impl Tool for Add {
 struct Update {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 #[derive(Deserialize)]
@@ -210,13 +188,12 @@ async fn plan_update(
         Some(text) if text.trim().is_empty() => Value::Null,
         _ => value,
     };
-    let next = json!({
+    let next = normalized(&json!({
         "title": pick(args.fields.title, "title"),
         "topic": empty_clears(pick(args.fields.topic, "topic")),
         "target_date": empty_clears(pick(args.fields.target_date, "target_date")),
         "note": pick(args.fields.note, "note"),
-    });
-    check(&next)?;
+    }))?;
     if next == current {
         return Err(invalid(
             "that leaves the idea as it is; there is nothing to change",
@@ -241,30 +218,19 @@ impl Tool for Update {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let (id, current, next) = plan_update(&*self.dispatch, &args).await?;
-            let (status, answer) = self
-                .dispatch
-                .write(
-                    WriteVerb::Put,
-                    format!("{IDEAS}/{id}"),
-                    Some(body_of(&next)),
-                    context.run.0.to_string(),
-                )
-                .await
-                .map_err(failed)?;
-            match status {
-                200..=299 => {}
-                404 => return Err(invalid(format!("there is no idea `{id}` on the lane"))),
-                400 | 409 | 422 => return Err(refused(answer)),
-                _ => {
-                    return Err(failed(format!(
-                        "changing the idea failed with status {status}"
-                    )));
-                }
-            }
-            let (_, stored) = saved(&answer)?;
-            let entry =
-                records::journaled(&self.pool, &context, UPDATE, &Ideas, &id, current, stored)
-                    .await;
+            let entry = Uuid::now_v7();
+            let request = with_note(
+                Ideas.update(&id, &next),
+                records::made_note_for(&Ideas, entry, UPDATE, &id, &current, &next),
+            );
+            send(
+                &*self.dispatch,
+                &context,
+                request,
+                "changing the idea",
+                &format!("there is no idea `{id}` on the lane"),
+            )
+            .await?;
             Ok(ToolOutput::content(
                 json!({ "changed": true, "id": id, "journal": entry }),
             ))
@@ -312,8 +278,13 @@ impl Record for Ideas {
         }
     }
 
-    fn key_in(&self, answer: &Value) -> Option<String> {
-        saved(answer).ok().map(|(id, _)| id)
+    /// A removed idea comes back under the id it had.
+    fn restore(&self, key: &str, fields: &Value) -> Request {
+        let mut request = self.create(fields);
+        if let Some(body) = request.body.as_mut().and_then(Value::as_object_mut) {
+            body.insert("id".to_owned(), json!(key));
+        }
+        request
     }
 }
 
@@ -321,8 +292,9 @@ impl Record for Ideas {
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
-    records::reverse(dispatch, &Ideas, entry).await
+    records::reverse_noted(dispatch, &Ideas, entry, key).await
 }
 
 fn descriptor(
@@ -345,10 +317,7 @@ fn descriptor(
 }
 
 /// The pack's tools, ready to register.
-pub fn tools(
-    dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
-) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     let fields = |extra: Option<(&str, Value)>| {
         let mut properties = json!({
             "title": { "type": "string", "description": "The idea in a few words" },
@@ -370,7 +339,6 @@ pub fn tools(
                 json!({ "type": "object", "properties": fields(None), "required": ["title"] }),
             )?,
             dispatch: dispatch.clone(),
-            pool: pool.clone(),
         }),
         Arc::new(Update {
             descriptor: descriptor(
@@ -384,7 +352,6 @@ pub fn tools(
                 }),
             )?,
             dispatch,
-            pool,
         }),
     ])
 }

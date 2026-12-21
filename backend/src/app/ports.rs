@@ -150,6 +150,8 @@ pub enum ChangeNote {
         entry: uuid::Uuid,
         /// The caller's idempotency key for this press, kept on the inverse row.
         key: Option<String>,
+        /// The thing's new address when putting it back gave it one (a series renamed back); the inverse row is about that.
+        target: Option<String>,
     },
 }
 

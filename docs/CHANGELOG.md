@@ -1,9 +1,20 @@
 # Changelog — genuine.dev
 
+<!-- frozen-note -->
+**Frozen archive: everything up to 2026-12-21.** Newer entries are one file each in
+[`changelog/`](changelog/README.md) (`python3 scripts/entries.py build-changelog` assembles the whole log, newest
+first). Do not add entries here.
+<!-- /frozen-note -->
+
 Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Ideas, glossary terms and redirects are journaled in their own transaction (AGENT-PLAN §56, §60; ADR-211)
+- `ideas.add/update/delete`, `glossary.add/update/delete` and `redirects.set/delete` (and their Undo and Redo) now write the assistant's journal row in the same transaction as the change: the routes take the shared `JournalNote` (`Noted<T>`), the repositories (`PgIdeaRepository`, `PgGlossary`, `PgRedirectRepository`) end their transaction with `journal::commit_noted`. A change whose row cannot be written is not made, and a second Undo press finds the row claimed and writes nothing.
+- The note travels under `journal`, not `note` (an idea has a `note` of its own); a `DELETE` carries it in a body. A new idea or term takes the id the tool chose (`id` on the create body) so the row can name it; a removed one is put back under the id it had, so Redo no longer moves a chain to a new id. `ChangeNote::TakenBack` also carries the thing's new address (`target`) for the series rename coming next.
+- `records::reverse_noted` and `records::made_note_for` are the shared pieces; `records::reverse` and `journaled` stay for the records whose routes do not take a note yet (series, saved views, media, moderation).
+- Tests: real-repository tests that a change and its row stand or fall together, a missing target leaves no row, a second Undo is refused (`tests/assistant_save_note.rs`); the tool tests' fakes call `support::save_note`.
 ## 2026-12-21 — Directive registry: fallbacks, typed arguments, manifest, block schema, describe_directive (AGENT-PLAN §34.0, W19, W9 part, lane H)
 - Each `render::catalogue` entry now carries `since`, `fallback`, typed `args` (word, number, quoted, choice, flag; required or not), an `a11y` note and `animates`. New `catalogue::manifest` writes them all to `frontend/lib/editor/directives.generated.json`; a test fails when it is stale (`UPDATE_GENERATED=1 cargo test -p genuine-render catalogue`).
 - `render::fallback::plain_markdown` writes every directive as plain Markdown with no `:::` left: a callout as a labelled quote, tabs as sequential headings, a figure as one italic line from its caption, `<title>` and `<desc>`, mermaid and math as fences, line lists as bullets, a matrix as its table. Exposed to the editor as the WASM `plain_markdown`. Feeds and the `.md` export now use it (the owner's rule: sane defaults, so no site markup or raw `:::` reaches a reader): RSS, Atom and JSON Feed carry the plain fallback rendered to HTML for a post that uses blocks (a post with none keeps its stored HTML), and `/writing/<slug>.md` and "Copy post as Markdown" give the plain text. Before, feeds embedded the site's block markup without its CSS and the `.md` kept the `:::` source.
@@ -14,7 +25,7 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — Extra models: other providers and tiers beside the main one (plan §69, ADR-209)
 - `GET`/`PUT /admin/ai/models` keep a list of extra models (provider, tier, key, optional name; Anthropic needs no name). They become routes next to `balanced` and `fast`, plus a `deep` route; each tier route has the main model behind it, a model named directly has none. Their keys are scrubbed from tool results. With none set nothing changes. New plan section §69 for the panel and swarm size.
 
-## 2026-12-21 — Assistant capacity: run classes, memory budget, model-call limit, typing pause, stall monitor, Capacity page (plan §37, §57, §23; board 23; ADR-207)
+## 2026-12-21 — Assistant capacity: run classes, memory budget, model-call limit, typing pause, stall monitor, Capacity page (plan §37, §57, §23; board 23; ADR-207b)
 - **Run classes.** The hub admits a run by class (`interactive`, `edit`, `check`, `background`): a cap per class and one slot only interactive may take, so a routine can never use the last slot. A refusal says why (`Full` or `Memory`) and the API answers 429 with `Retry-After` (`ApiError::AssistantBusy`). Consumers: the owner's chat and guests are interactive, routines (workflows) background (a resumed routine goes on as background: `run_index::unfinished` now says whether a workflow slot owns the run), a research helper interactive because its parent waits for it. Measured (B12): with one cap of four, 4 background runs refused **20 of 20** interactive launches; now 32 background launches take 1 slot and **0 of 20** interactive launches are refused.
 - **Background holds still while the owner types.** `OwnerActivity` pauses a background run at its next model call (a step boundary, nothing is cancelled) until the owner has been quiet for 4 s, at most 120 s (aging). The draft editor reports typing at most every 2 s and only while a run is going (`POST /api/admin/agent/typing`, `lib/agent/typing.ts`).
 - **Memory budget.** The hub counts the bytes of every live and just-ended run's frames (owner 64 MB, guests 32 MB, a live run counted at no less than 512 KB) and refuses a launch that would pass it. B15: 32 runs of 0.59 MB each grew resident memory by 18.8 MB, the hub counted 18.0 MB; under an 8 MB budget 16 of 32 are admitted and resident growth is 9.3 MB (was 18.8 MB, all admitted).
@@ -67,7 +78,7 @@ code changes both go here so the history is complete.
 - Phone: the palette is the bottom sheet (78% of the visible height, on the keyboard, grip pulled down closes, same `shouldClose` as the assistant sheet). Drawn in `docs/redesign/Refresh45-Search-more.dc.html` first.
 
 ## 2026-12-21 — Checklist sync, batch 2: §31 to §66 of the agent plan ticked against the code
-- Lane S pass over the later sections of `docs/AGENT-PLAN.md`. Ticked (7): `arc-swap` for the live domain, `documents.version` (built as the `updated_at` version, no migration; ADR-172), the conversation migration and old-chat removal, ⌘K Ask as a thread, the worker lease with drain and auto-resume, and hot reload of a contract (§66).
+- Lane S pass over the later sections of `docs/AGENT-PLAN.md`. Ticked (7): `arc-swap` for the live domain, `documents.version` (built as the `updated_at` version, no migration; ADR-172c), the conversation migration and old-chat removal, ⌘K Ask as a thread, the worker lease with drain and auto-resume, and hot reload of a contract (§66).
 - Eight lines that are only partly built got a dated "partial, not ticked" note naming what exists and what is missing (kill switches, revision provenance, text-quote anchors, the panel shell, stream events, the tool-result seam, skill format, `grammar.check`, the CI half of the host wiring).
 - Docs only; no code changed.
 

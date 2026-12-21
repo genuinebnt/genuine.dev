@@ -2,8 +2,19 @@
   "format": "agent-domain/1.2",
   "domain": "grammar",
   "version": 1,
-  "description": "Change the writing checker's dictionary and rules when the owner allows it",
+  "description": "Run the writing checker on a passage, and change its dictionary and rules when the owner allows it",
   "tools": [
+    {
+      "name": "grammar.check",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
     {
       "name": "grammar.add_word",
       "tier": "T2",
