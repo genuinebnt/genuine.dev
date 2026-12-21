@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AgentRefused, cancelRun, decideCall, flagAnswer, sendToolResult, startRun } from "../../../lib/agent/client";
+import { AgentRefused, cancelRun, decideCall, flagAnswer, sayToRun, sendToolResult, startRun } from "../../../lib/agent/client";
 import { MODE_KEY, parseMode, type ChatMode } from "../../../lib/agent/composer";
 import { answerCall, type ActionContext } from "../../../lib/agent/clientActions";
 import { readPageContent } from "../../../lib/agent/pageContent";
@@ -122,6 +122,27 @@ export function useAssistant() {
     else abort.current?.abort();
   }, []);
 
+  /** Adds the owner's words to the run that is going, taken at its next step. False when it cannot be added now (no run id yet, or the run just ended). */
+  const steer = useCallback(
+    async (text: string): Promise<boolean> => {
+      const current = active.current;
+      if (!current?.run) return false;
+      try {
+        await sayToRun(current.run, text);
+      } catch {
+        return false;
+      }
+      apply(current.turn, { t: "steered", text });
+      return true;
+    },
+    [apply],
+  );
+
+  /** The owner chose to wait: the run's silence is counted again from now. */
+  const keepWaiting = useCallback(() => {
+    if (active.current) apply(active.current.turn, { t: "keep_waiting" });
+  }, [apply]);
+
   const decide = useCallback(
     (turn: number, call: string, approve: boolean) => {
       const run = active.current?.run;
@@ -214,5 +235,5 @@ export function useAssistant() {
   }, [thread?.pinned]);
 
   const busy = turns.some((turn) => turn.role === "bot" && turn.view.status === "streaming");
-  return { turns, busy, send, stop, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, markWrong, togglePin, rename };
+  return { turns, busy, send, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, markWrong, togglePin, rename };
 }

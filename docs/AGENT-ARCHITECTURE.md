@@ -354,6 +354,13 @@ erDiagram
     text version
     bool on_for_owner
   }
+  agent_run_frames {
+    bigint id
+    uuid run_id
+    timestamptz at
+    text kind
+    jsonb frame
+  }
   agent_run_skills {
     uuid run_id
     text skill
