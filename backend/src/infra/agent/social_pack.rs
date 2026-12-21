@@ -9,7 +9,7 @@ use agent_core::{EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolNa
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use uuid::Uuid;
 
 use super::admin_ops::safe_segment;
 use super::admin_pack::{AdminDispatch, WriteVerb};
@@ -17,7 +17,7 @@ use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::Request;
 use super::undo::Reversal;
-use super::writes::{journal_change, send};
+use super::writes::{made_note, send, take_back, with_note};
 use crate::domain::{SocialCard, SocialLayout};
 
 pub const SET: &str = "docs.set_social";
@@ -83,30 +83,19 @@ async fn plan(
     Ok((args.slug, before, next))
 }
 
-async fn put(
-    dispatch: &dyn AdminDispatch,
-    context: &ToolContext,
-    slug: &str,
-    card: &SocialCard,
-) -> Result<Value, ToolError> {
-    send(
-        dispatch,
-        context,
-        Request {
-            verb: WriteVerb::Put,
-            uri: format!("/api/admin/docs/{slug}/social"),
-            body: Some(as_json(card)),
-        },
-        "setting the card",
-        "there is no such document",
-    )
-    .await
+fn put_request(slug: &str, card: &SocialCard) -> Request {
+    Request {
+        verb: WriteVerb::Put,
+        uri: format!("/api/admin/docs/{slug}/social"),
+        body: Some(as_json(card)),
+    }
 }
 
 /// Puts the card back as it was, unless it was changed since.
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
     let parse = |side: &Value| -> Option<SocialCard> {
         serde_json::from_value(side.get(SIDE)?.clone()).ok()
@@ -126,29 +115,19 @@ pub async fn reverse(
             "the card was changed since, so it was left as it is. Nothing was changed".to_owned(),
         ));
     }
-    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
-    let (status, _) = dispatch
-        .write(
-            WriteVerb::Put,
-            format!("/api/admin/docs/{slug}/social"),
-            Some(as_json(&then)),
-            run,
-        )
-        .await
-        .map_err(failed)?;
-    Ok(if (200..300).contains(&status) {
-        Reversal::Reversed { target: None }
-    } else {
-        Reversal::Refused(format!(
-            "the card could not be put back ({status}). Nothing was changed"
-        ))
-    })
+    take_back(
+        dispatch,
+        entry,
+        key,
+        put_request(slug, &then),
+        "the card could not be put back",
+    )
+    .await
 }
 
 struct SetCard {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 impl Tool for SetCard {
@@ -167,16 +146,22 @@ impl Tool for SetCard {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let (slug, before, next) = plan(&*self.dispatch, &args).await?;
-            put(&*self.dispatch, &context, &slug, &next).await?;
-            let entry = journal_change(
-                &self.pool,
-                &context,
+            let entry = Uuid::now_v7();
+            let note = made_note(
+                entry,
                 SET,
                 (SIDE, &slug),
                 &json!({ SIDE: as_json(&before) }),
                 &json!({ SIDE: as_json(&next) }),
+            );
+            send(
+                &*self.dispatch,
+                &context,
+                with_note(put_request(&slug, &next), note),
+                "setting the card",
+                "there is no such document",
             )
-            .await;
+            .await?;
             Ok(ToolOutput::content(
                 json!({ "set": true, "slug": slug, "journal": entry }),
             ))
@@ -185,10 +170,7 @@ impl Tool for SetCard {
 }
 
 /// The pack's tool, ready to register.
-pub fn tools(
-    dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
-) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     Ok(vec![Arc::new(SetCard {
         descriptor: ToolDescriptor {
             name: ToolName::new(SET)?,
@@ -216,6 +198,5 @@ pub fn tools(
             owner_when_tainted: false,
         },
         dispatch,
-        pool,
     })])
 }

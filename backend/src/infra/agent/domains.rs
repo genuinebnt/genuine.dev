@@ -530,10 +530,7 @@ fn host_bindings(
         notes_pack::tools(port.clone(), pool.clone())
             .map_err(|error| config_error("tools", error))?,
     );
-    docs.extend(
-        social_pack::tools(port.clone(), pool.clone())
-            .map_err(|error| config_error("tools", error))?,
-    );
+    docs.extend(social_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     let drafts = drafts_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
     let reviews = reviews_pack::tools(port.clone(), pool.clone())
