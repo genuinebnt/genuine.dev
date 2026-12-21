@@ -71,6 +71,7 @@ const AUTHOR_PAGES: [label: string, href: string, keywords: string[], keys?: str
   ["Assistant", "/admin/assistant", ["ai", "chat", "agent", "ask"]],
   ["Author tools", "/admin/tools", ["import", "export", "maintenance"]],
   ["Extend", "/admin/extend", ["ladder", "change brief", "pull request", "workflow", "skill", "tool"]],
+  ["Screens", "/admin/screens", ["review", "screenshots", "layout", "findings", "overflow"]],
   ["Comments queue", "/admin/comments", ["moderation", "replies", "spam"]],
   ["Site health", "/admin/health", ["status", "errors", "uptime", "checks"]],
 ];

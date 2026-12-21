@@ -2,17 +2,16 @@
 
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useState } from "react";
-import { adminCheckBrief, EMPTY_BRIEF, KINDS, testsFromText, type Brief, type BriefReport } from "../../../lib/admin/extend";
+import { adminCheckBrief, BRIEF_KEY, EMPTY_BRIEF, KINDS, testsFromText, type Brief, type BriefReport } from "../../../lib/admin/extend";
 import { fetchDeployOverview } from "../../../lib/admin/deploy";
 import { Select } from "../../ui/Select";
 import { PrepareDialog } from "./PrepareDialog";
 
-const KEY = "extend-brief";
 const CHECK_DELAY_MS = 300;
 
 function savedBrief(): Brief {
   try {
-    return { ...EMPTY_BRIEF, ...(JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Brief> | null) };
+    return { ...EMPTY_BRIEF, ...(JSON.parse(localStorage.getItem(BRIEF_KEY) ?? "null") as Partial<Brief> | null) };
   } catch {
     return EMPTY_BRIEF;
   }
@@ -41,7 +40,7 @@ export function BriefForm() {
 
   useEffect(() => {
     if (!loaded) return;
-    localStorage.setItem(KEY, JSON.stringify(brief));
+    localStorage.setItem(BRIEF_KEY, JSON.stringify(brief));
     let current = true;
     const timer = window.setTimeout(() => {
       adminCheckBrief(brief).then(

@@ -112,6 +112,9 @@ export interface Brief {
   safety: string;
 }
 
+/** Where the brief form keeps its draft in this browser. */
+export const BRIEF_KEY = "extend-brief";
+
 export const EMPTY_BRIEF: Brief = { kind: null, name: "", purpose: "", contract: "", effect: "", bump: null, board: "", tests: [], safety: "" };
 
 export interface BriefCheck {

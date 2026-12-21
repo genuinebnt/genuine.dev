@@ -2203,6 +2203,7 @@ Asked on 2026-12-18: an agent that reviews screenshots and fixes coding and layo
 - [ ] P5 Nightly workflow and inbox report; Screens page in the Library
   - Board A10 (later 2026-12-21): accept and reject of text-diff proposals are recorded (`ai_outcomes`) and Settings → AI → Quality shows accepted rate per kind against the 30% bar; cost per accepted, a switch-off button and non-diff proposals are not covered.
   - Board A10, 2026-12-21: only the spend-by-feature tile is built (Settings → AI usage panel, month, from `ai_calls`). Not built: the Screens page, the nightly screenshot reviewer, eval A/B and shadow runs, kill-criteria table (no per-feature accepted record exists to compute it from).
+  - Update 2026-12-21 (ADR 2026-12-21-screens-page): the kill-criteria table is built (#582). Library → Screens is built over the existing reviewer (`npm run review -- --upload`): findings kept across runs, new/fixed/back, filters, evidence, Prepare a fix (a prefilled change brief), Not a bug. Still not built: the nightly schedule and the inbox line (nothing runs the reviewer on a timer), the vision look, "Add to evals" (no golden set), "Run now" (a server cannot launch a browser run), crops (stay on the machine that ran it), the three-round re-check. Eval A/B and shadow week are not built.
 - [ ] P6 Run against the preview service so live routes are covered, not only the board
 
 ## 56. Durable undo and redo, resume, retry, messages, and the assistant throughout the app
