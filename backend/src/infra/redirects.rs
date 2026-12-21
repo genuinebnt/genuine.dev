@@ -5,8 +5,10 @@ use serde_json::Value as JsonValue;
 use sqlx::PgPool;
 use time::OffsetDateTime;
 
+use crate::app::ports::ChangeNote;
 use crate::domain::{Kind, RedirectKind, RedirectRule, find_loop, public_path};
 use crate::error::AppError;
+use crate::infra::agent::journal;
 
 #[derive(sqlx::FromRow)]
 struct RuleRow {
@@ -52,7 +54,11 @@ impl PgRedirectRepository {
     }
 
     /// Adds or replaces the rule for `rule.from_path`, refusing one that would bounce readers in a circle.
-    pub async fn save(&self, rule: &RedirectRule) -> Result<(), AppError> {
+    pub async fn save(
+        &self,
+        rule: &RedirectRule,
+        note: Option<&ChangeNote>,
+    ) -> Result<(), AppError> {
         let mut tx = self.pool.begin().await?;
         // Two simultaneous saves could each look safe alone and loop together.
         sqlx::query("lock table redirects in share row exclusive mode")
@@ -70,17 +76,26 @@ impl PgRedirectRepository {
             )));
         }
         upsert_rule(&mut tx, rule).await?;
-        tx.commit().await?;
-        Ok(())
+        journal::commit_noted(tx, note).await
     }
 
-    /// Whether a rule for `from_path` existed.
-    pub async fn delete(&self, from_path: &str) -> Result<bool, AppError> {
-        let result = sqlx::query("delete from redirects where from_path = $1")
+    /// Whether a rule for `from_path` existed; when none did, nothing is written, the journal row included.
+    pub async fn delete(
+        &self,
+        from_path: &str,
+        note: Option<&ChangeNote>,
+    ) -> Result<bool, AppError> {
+        let mut tx = self.pool.begin().await?;
+        let removed = sqlx::query("delete from redirects where from_path = $1")
             .bind(from_path)
-            .execute(&self.pool)
-            .await?;
-        Ok(result.rows_affected() > 0)
+            .execute(&mut *tx)
+            .await?
+            .rows_affected()
+            > 0;
+        if removed {
+            journal::commit_noted(tx, note).await?;
+        }
+        Ok(removed)
     }
 
     /// Moves a document to a new slug in one transaction and leaves a redirect from its old

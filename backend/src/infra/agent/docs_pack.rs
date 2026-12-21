@@ -211,7 +211,7 @@ pub async fn change_draft(
         Plan::Save { request } => request,
     };
     if let (Some(note), Some(fields)) = (note, request.as_object_mut()) {
-        fields.insert("note".to_owned(), note);
+        fields.insert("journal".to_owned(), note);
     }
     let (status, answer) = dispatch
         .post("/api/admin/docs".to_owned(), request, run)

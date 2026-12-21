@@ -11,13 +11,14 @@ use agent_core::{EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolNa
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use uuid::Uuid;
 
 use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::{self, Record, Request};
 use super::undo::Reversal;
+use super::writes::{send, with_note};
 use crate::domain::{RedirectKind, RedirectRule};
 
 pub const SET: &str = "redirects.set";
@@ -93,17 +94,14 @@ impl Record for Redirects {
             body: None,
         }
     }
-
-    fn key_in(&self, _answer: &Value) -> Option<String> {
-        None
-    }
 }
 
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
-    records::reverse(dispatch, &Redirects, entry).await
+    records::reverse_noted(dispatch, &Redirects, entry, key).await
 }
 
 #[derive(Deserialize)]
@@ -139,7 +137,6 @@ async fn plan(
 struct Set {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 impl Tool for Set {
@@ -158,41 +155,26 @@ impl Tool for Set {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let (from, current, next) = plan(&*self.dispatch, &args).await?;
-            let request = Redirects.create(&next);
-            let (status, answer) = self
-                .dispatch
-                .write(
-                    request.verb,
-                    request.uri,
-                    request.body,
-                    context.run.0.to_string(),
-                )
-                .await
-                .map_err(failed)?;
-            match status {
-                200..=299 => {}
-                400 | 409 | 422 => {
-                    return Err(invalid(format!(
-                        "the redirects refused it: {}",
-                        super::admin_pack::fit(answer, 300)
-                    )));
-                }
-                _ => {
-                    return Err(failed(format!(
-                        "setting the redirect failed with status {status}"
-                    )));
-                }
-            }
-            let entry = records::journaled(
-                &self.pool,
+            let entry = Uuid::now_v7();
+            let request = with_note(
+                Redirects.create(&next),
+                records::made_note_for(
+                    &Redirects,
+                    entry,
+                    SET,
+                    &from,
+                    &current.unwrap_or(Value::Null),
+                    &next,
+                ),
+            );
+            send(
+                &*self.dispatch,
                 &context,
-                SET,
-                &Redirects,
-                &from,
-                current.unwrap_or(Value::Null),
-                next,
+                request,
+                "setting the redirect",
+                "the redirects could not be found",
             )
-            .await;
+            .await?;
             Ok(ToolOutput::content(
                 json!({ "set": true, "from": from, "journal": entry }),
             ))
@@ -201,10 +183,7 @@ impl Tool for Set {
 }
 
 /// The pack's tool, ready to register.
-pub fn tools(
-    dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
-) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     Ok(vec![Arc::new(Set {
         descriptor: ToolDescriptor {
             name: ToolName::new(SET)?,
@@ -229,6 +208,5 @@ pub fn tools(
             owner_when_tainted: false,
         },
         dispatch,
-        pool,
     })])
 }
