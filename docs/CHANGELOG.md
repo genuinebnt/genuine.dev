@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Board 41: options for Home's Most read, Series, Topics and the insight card actions (lane A, owner ask, not built)
+- `docs/redesign/Refresh41-Home-lower-redesign.dc.html` draws three directions each, desktop and phone, in the same place Home has the sections today: Most read (lead and two, leaderboard, big numerals), Series (track, cover shelf, continue first), Topics (tabs and panel, proportional tiles, index) and the agent insight card actions (button and icons, footer bar, button and overflow menu). Nothing is built until the owner picks one per row; plan items M437 to M445.
+
 ## 2026-12-21 — Smart quotes, spellcheck language and Slow motion ×5 (board 27 M213, board 29 M173/M206)
 - Settings → Writing defaults: **Smart quotes** (straight quotes become curly as you type; `components/editor/extensions/smartQuotes.ts`, code blocks keep straight ones) and **Spellcheck language** (Off, English US/UK/India, Deutsch, Français, Español). Both are fields on the `writing_defaults` blob with serde defaults, so a blob saved before them reads as off. The editor reads them when it opens: the browser spellchecks only in the chosen `lang`, and stays off by default as before.
 - Appearance popover → Comfort: **Slow motion ×5** (per browser, `data-slow-motion` on `<html>`, before first paint) sets `--motion-scale: 5`, so every token-driven motion runs five times as long for review. It beats Calm.
