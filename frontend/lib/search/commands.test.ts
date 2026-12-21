@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { defaultNavigation } from "../navigation";
 import { paletteCommands } from "./commands";
 
 const ids = (over: { signedIn?: boolean; pathname?: string }) =>
@@ -42,5 +43,28 @@ describe("paletteCommands", () => {
   it("offers the Library tabs to the owner only", () => {
     expect(ids({ signedIn: true })).toContain("library-posts");
     expect(ids({})).not.toContain("library-posts");
+  });
+
+  it("follows the owner's navigation: renamed areas keep their name, switched-off areas are left out", () => {
+    const navigation = { ...defaultNavigation(), areas: defaultNavigation().areas.map((a) => (a.area === "wiki" ? { ...a, enabled: false } : a.area === "series" ? { ...a, label: "Courses" } : a)) };
+    const commands = paletteCommands({ signedIn: false, pathname: "/", topics: [], run: () => {}, navigate: () => {}, navigation });
+    expect(commands.map((c) => c.id)).not.toContain("go-wiki");
+    expect(commands.find((c) => c.id === "go-series")?.label).toBe("Go to Courses");
+  });
+
+  it("offers the focus timer only while the header shows it", () => {
+    const withTimer = ids({});
+    expect(withTimer).toContain("timer-toggle");
+    const navigation = { ...defaultNavigation(), widgets: { ...defaultNavigation().widgets, pomodoro: false } };
+    const without = paletteCommands({ signedIn: false, pathname: "/", topics: [], run: () => {}, navigate: () => {}, navigation }).map((c) => c.id);
+    expect(without).not.toContain("timer-toggle");
+  });
+
+  it("offers the neighbours a post has in its series, and Save or Remove by whether it is saved", () => {
+    const summary = { writing: [], series: [{ slug: "s", name: "Series", slugs: ["a", "b", "c"] }], wiki: [], new_this_week: 0, topics: 0 };
+    const at = (slug: string, saved: string[]) => paletteCommands({ signedIn: false, pathname: `/writing/${slug}`, topics: [], run: () => {}, navigate: () => {}, summary, saved: new Set(saved) });
+    expect(at("b", []).map((c) => c.id)).toEqual(expect.arrayContaining(["series-next", "series-previous"]));
+    expect(at("a", []).map((c) => c.id)).not.toContain("series-previous");
+    expect(at("b", ["b"]).find((c) => c.id === "toggle-saved")?.label).toBe("Remove from saved");
   });
 });
