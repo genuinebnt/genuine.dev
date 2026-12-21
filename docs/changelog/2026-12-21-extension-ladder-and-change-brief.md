@@ -1,0 +1,6 @@
+## Extension ladder and change brief (board A8)
+- Library → Extend (`/admin/extend`, a fifth Library tool): the nine-rung ladder with what is approved and how to undo each, and a state column read from this site (saved workflows, agents, added packs, mounted servers). A rung with no list to read, or no screen yet, says so instead of showing a number.
+- Change brief (rung 7, plan §58.2): `agent-pack::brief` holds the type and the validator, as code with tests: kind and purpose, name, contract, named tests, safety notes, a reserved verb (publish, schedule, delete, send, deploy) in the name, a tool's effect, a wire field's version bump, and a screen without a board. `POST /api/admin/agent/briefs/check` runs it; the form shows the same checks live and keeps its draft in the browser.
+- Prepare a pull request: copy the brief as Markdown, open a prefilled GitHub issue (needs the repository connected in Settings → Deploy), or copy a branch name. Prepare only; nothing is built or pushed.
+- A server whose tools changed shows on the page and points to Settings → Packs and agents.
+- Not built: the assistant drafting a brief, places-it-will-change search, web vetting (rung 8) screens, the sandboxed tool review screen (rung 9), approving a changed tool list.

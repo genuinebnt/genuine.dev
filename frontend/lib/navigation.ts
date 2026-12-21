@@ -5,7 +5,7 @@
  * Mirrors `backend/src/domain/navigation.rs` (settings and the `/api/nav` summary).
  */
 
-import { AUTHOR_TOOLS_HREF, CALENDAR_HREF, COLLECTIONS, COLLECTION_ORDER, type Collection } from "./library";
+import { AUTHOR_TOOLS_HREF, CALENDAR_HREF, EXTEND_HREF, COLLECTIONS, COLLECTION_ORDER, type Collection } from "./library";
 import { shelfViewHref } from "./wiki";
 import { word } from "./words";
 
@@ -152,8 +152,8 @@ export function areaProgress(summary: NavSummary, read: Set<string>): Record<Pub
   };
 }
 
-/** The four Library tools: they sit after the collections, each with its own small icon (M319). */
-export type ToolIcon = "calendar" | "glossary" | "guestbook" | "authoring";
+/** The five Library tools: they sit after the collections, each with its own small icon (M319; Extend is board A8). */
+export type ToolIcon = "calendar" | "glossary" | "guestbook" | "authoring" | "extend";
 
 /** `tool` marks a Library tool; `waiting` is a number that only shows when something needs the owner (M301). */
 export type HeaderTab = { label: string; href: string; count?: number; tool?: ToolIcon; waiting?: number };
@@ -204,6 +204,7 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
         { label: word("guestbook"), href: "/admin/guestbook", tool: "guestbook", waiting: guestbookWaiting || undefined },
         // Comments queue hidden while native comments are off (see PostPage).
         { label: "Author tools", href: AUTHOR_TOOLS_HREF, tool: "authoring" },
+        { label: "Extend", href: EXTEND_HREF, tool: "extend" },
       ];
     case "analytics":
       return [
