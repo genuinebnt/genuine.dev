@@ -9,8 +9,11 @@ use crate::text::{self, BlockError};
 
 /// The most a skill's text may weigh, so one cannot crowd out the conversation.
 pub const MAX_SKILL_BYTES: usize = 16 * 1024;
-/// The longest description, which is what the prompt lists for every skill.
-pub const MAX_DESCRIPTION_CHARS: usize = 300;
+/// The longest description. The agentskills.io format allows this many; the prompt lists only the first
+/// [`LISTED_DESCRIPTION_CHARS`] of it for every skill.
+pub const MAX_DESCRIPTION_CHARS: usize = 1024;
+/// How much of a description the prompt lists, so many skills do not crowd the conversation.
+pub const LISTED_DESCRIPTION_CHARS: usize = 300;
 /// The longest name.
 pub const MAX_NAME_CHARS: usize = 64;
 /// The section every skill must have, so it says how to tell the work is right.
@@ -173,6 +176,19 @@ impl Skill {
             body,
             version: text::version_of(text),
         })
+    }
+
+    /// The line the prompt lists for this skill: its description, cut where it runs long.
+    pub fn listed_description(&self) -> String {
+        if self.description.chars().count() <= LISTED_DESCRIPTION_CHARS {
+            return self.description.clone();
+        }
+        let cut: String = self
+            .description
+            .chars()
+            .take(LISTED_DESCRIPTION_CHARS - 1)
+            .collect();
+        format!("{}…", cut.trim_end())
     }
 
     /// This skill as an agentskills.io `SKILL.md`, which other tools that read that format can open. What it says is the
@@ -389,6 +405,18 @@ mod tests {
             skill.check_tools(&registered),
             [SkillIssue::UnknownTool("site.list_recent".into())],
             "a tool the host does not have is reported, never granted"
+        );
+    }
+
+    #[test]
+    fn a_long_description_is_kept_whole_but_listed_cut() {
+        let long = "x".repeat(900);
+        let text = format!("---\nname: a\ndescription: {long}\n---\n## Verification\nok\n");
+        let skill = Skill::parse(&text).expect("within the format's limit");
+        assert_eq!(skill.description.len(), 900);
+        assert_eq!(
+            skill.listed_description().chars().count(),
+            LISTED_DESCRIPTION_CHARS
         );
     }
 }

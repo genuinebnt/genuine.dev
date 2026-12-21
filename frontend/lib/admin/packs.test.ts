@@ -42,3 +42,15 @@ describe("tool usage", () => {
     expect(usageWords(counts.get("memory.remember"))).toBe("not used in 30 days");
   });
 });
+
+describe("importLines", () => {
+  it("says a kept skill passes and names why another was not kept", async () => {
+    const { importLines } = await import("./packs");
+    const lines = importLines([
+      { folder: "a", name: "a", problems: [], kept: true },
+      { folder: "b", name: null, problems: ["the skill has no description", "the skill has no body"], kept: false },
+    ]);
+    expect(lines[0]).toMatchObject({ label: "a", ok: true });
+    expect(lines[1]).toMatchObject({ label: "b", ok: false, why: "the skill has no description; the skill has no body" });
+  });
+});

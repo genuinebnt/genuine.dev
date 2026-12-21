@@ -1168,6 +1168,45 @@ Cite sections as [§ Heading].</textarea>
     </div>
   </section>
 
+  <!-- 22c. skills import and export -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · Packs and agents · Skills</div>
+    <h3>Bring a skill in, check it, then turn it on</h3>
+    <p class="why"><b>A skill is words the model reads. It can never add a tool or a permission.</b> Choose a <code>SKILL.md</code> or a zip with one folder per skill (the agentskills.io layout). Each skill is checked and kept switched off; nothing changes for your assistant until you press Turn on. A skill that names a tool this app does not have is refused and says which.</p>
+    <div class="ag-pk">
+      <div class="ag-tbl" role="table" aria-label="Skills">
+        <div class="ag-tr th" style="grid-template-columns: minmax(0,1fr) 90px 150px"><span>Skill</span><span>From</span><span></span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 90px 150px"><span><b>voice</b><br><span class="m">Keep the owner's voice: plain, concrete, no filler.</span></span><span class="m">built in</span><span class="acts"><button class="btn xs ghost" type="button">Export</button></span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 90px 150px"><span><b>pdf-processing</b><br><span class="m">Extract text from PDFs and fill forms.</span></span><span class="m">imported</span><span class="acts"><span class="sw on"><span class="tr0"></span>On</span><button class="btn xs ghost" type="button">Export</button></span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 90px 150px;opacity:.8"><span><b>release-notes</b><br><span class="m">Checked, kept off until you turn it on.</span></span><span class="m">imported</span><span class="acts"><span class="sw"><span class="tr0"></span>Off</span><button class="btn xs ghost bad" type="button">Remove</button></span></div>
+      </div>
+      <div class="ag-cr">
+        <div class="ag-pkc"><b>Import</b><button class="btn xs go" type="button">Choose a file</button>
+          <span class="m"><span class="tp" style="--c: var(--grn)">✓ release-notes</span><span>passes every check; kept off</span></span>
+          <span class="m"><span class="tp" style="--c: var(--bad)">✕ shell-helper</span><span>names tool <code>shell.run</code>, which is not registered</span></span>
+          <span class="m"><span class="tp" style="--c: var(--bad)">✕ voice</span><span>a built-in skill already has this name</span></span>
+        </div>
+        <div class="ag-pkc"><b>Export</b><button class="btn xs" type="button">Download all (zip)</button><span class="m"><span>One folder per skill, each holding its SKILL.md.</span></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 22d. steer or queue, stalled choices -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assistant · while a run is going</div>
+    <h3>Steer it, queue after it, or decide what to do when it goes quiet</h3>
+    <p class="why"><b>Typing while the assistant works never throws your words away.</b> With text in the box and a run going, the send button splits in two. Steer adds your message at the run&rsquo;s next step; Queue sends it after the run ends. Stop is always there and does not take your text.</p>
+    <div class="ag-fl2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="ag-det"><b style="color:var(--fg)">Composer, run going, text typed</b>
+        <div class="ag-tw"><span class="m" style="flex:1">Also skip the code blocks</span><button class="btn xs go" type="button">Steer</button><button class="btn xs" type="button">Queue</button><button class="btn xs ghost" type="button">Stop</button></div>
+        <span class="ag-cnt">Steer: applied at the next step. Queue: sent after this run. Esc stops.</span></div>
+      <div class="ag-det"><b style="color:var(--fg)">Run line, nothing heard for 30 s</b>
+        <div class="ag-run" style="margin:0"><div class="rh"><b style="color:var(--warn)">Stalled</b><span class="what">No progress for 38 s</span></div></div>
+        <div class="ag-tw"><button class="btn xs" type="button">Keep waiting</button><button class="btn xs" type="button">Retry this step</button><button class="btn xs ghost" type="button">See the trace</button><button class="btn xs ghost" type="button">Stop</button></div>
+        <span class="ag-cnt">The words never claim it is working. Keep waiting hides this line for another 30 s. Retry stops the run and sends the same message again.</span></div>
+    </div>
+  </section>
+
   <!-- 23. capacity -->
   <section class="w3">
     <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · Capacity</div>

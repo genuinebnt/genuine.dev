@@ -58,7 +58,7 @@ impl SkillShelf {
         }
         let mut lines: Vec<String> = shelf
             .iter()
-            .map(|skill| format!("- {}: {}", skill.name, skill.description))
+            .map(|skill| format!("- {}: {}", skill.name, skill.listed_description()))
             .collect();
         lines.sort();
         Some(format!(

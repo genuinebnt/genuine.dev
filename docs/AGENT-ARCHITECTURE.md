@@ -348,6 +348,12 @@ erDiagram
     bytea content
     text content_hash
   }
+  agent_imported_skills {
+    text name
+    text text
+    text version
+    bool on_for_owner
+  }
   agent_run_skills {
     uuid run_id
     text skill

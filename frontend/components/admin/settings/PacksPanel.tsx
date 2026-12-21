@@ -4,6 +4,7 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useEffect, useState } from "react";
 import { failureReason } from "../../../lib/admin/client";
 import ReachPanel from "./ReachPanel";
+import { SkillsPanel } from "./SkillsPanel";
 import { Switch } from "./controls";
 import {
   adminPacks,
@@ -140,6 +141,8 @@ export default function PacksPanel() {
           </div>
         </section>
       )}
+
+      {catalogue && <SkillsPanel />}
 
       {catalogue && <ReachPanel />}
 
