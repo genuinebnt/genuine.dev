@@ -12,6 +12,7 @@ import { AudiencesPanel } from "../../../../components/admin/settings/AudiencesP
 import { ProactivePanel } from "../../../../components/admin/settings/ProactivePanel";
 import { StylePanel } from "../../../../components/admin/settings/StylePanel";
 import { VoicePanel } from "../../../../components/admin/settings/VoicePanel";
+import { QualityPanel } from "../../../../components/admin/settings/QualityPanel";
 import { spendBars } from "../../../../lib/admin/aiSpend";
 import { ChangesPanel } from "../../../../components/admin/settings/ChangesPanel";
 import { CapacityPanel } from "../../../../components/admin/settings/CapacityPanel";
@@ -657,6 +658,7 @@ function UsageAside({ usage, cap }: { usage: AiUsageSummary | null; cap: number 
         </div>
         {usage && usage.recent.length === 0 && <EmptyState title="No recent calls" text="The last calls to the model are listed here." />}
       </section>
+      <QualityPanel />
     </>
   );
 }

@@ -615,6 +615,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ),
     (
         "POST",
+        "/admin/ai/outcomes",
+        "the owner's own accept or reject press on a proposal card, written down by the editor; a tool for it would let the assistant mark its own proposals accepted",
+    ),
+    (
+        "GET",
+        "/admin/ai/outcomes",
+        "the Quality table of accepted rates per proposal kind; it judges the assistant's own work, so the owner reads it, not the assistant",
+    ),
+    (
+        "POST",
         "/admin/ai/start/facts",
         "sorts material pasted into the Start a post panel into facts, each with a quote found in it; it proposes to the panel the owner has open and writes nothing, and what is kept is a section the owner accepts",
     ),
