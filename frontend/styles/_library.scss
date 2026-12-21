@@ -164,7 +164,7 @@
 // Columns follow the table's own width, not the viewport: the board is drawn with an
 // 840 px centre column, and between the rail and the aside it is often narrower.
 .lb-tbl { container: lb-tbl / inline-size; }
-.lb-tr { grid-template-columns: 24px 116px minmax(0, 1fr) 112px 92px 80px 110px 28px; }
+.lb-tr { grid-template-columns: 24px 116px minmax(0, 1fr) 132px 92px 80px 110px 28px; }
 .rd5 {
   display: flex; align-items: center; gap: 8px; font: 500 11px var(--mono); color: var(--mut);
   i { display: block; width: 54px; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; flex: none; }

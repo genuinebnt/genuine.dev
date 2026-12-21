@@ -5,6 +5,8 @@ import Link from "next/link";
 import type { DocStatus } from "../../../lib/lifecycle";
 import { BOARD_COLUMNS, formatCount, slotLabel, topicOf, type LibraryRow } from "../../../lib/library";
 import { topicColor } from "../../../lib/topic";
+import { useTopicLooks } from "../../../lib/useTopicLooks";
+import TopicPill from "../../ui/TopicPill";
 import SchedulePrompt from "./SchedulePrompt";
 import ItemAssist from "../assistant/ItemAssist";
 
@@ -28,6 +30,7 @@ export default function LibraryKanban({
   onShowList: (status: DocStatus) => void;
 }) {
   const [dragging, setDragging] = useState<string | null>(null);
+  const topicLooks = useTopicLooks();
   const [over, setOver] = useState<DocStatus | null>(null);
   const [scheduling, setScheduling] = useState<LibraryRow | null>(null);
 
@@ -83,11 +86,7 @@ export default function LibraryKanban({
                   >
                     <b>{row.title}</b>
                     <span className="m">
-                      {topic && (
-                        <span className="k-tp" style={{ "--c": topicColor(topic) } as CSSProperties}>
-                          {topic}
-                        </span>
-                      )}
+                      {topic && <TopicPill label={topicLooks[topic]?.label ?? topic} color={topicColor(topic)} />}
                       {row.status === "scheduled" && row.scheduled_at && <span>{slotLabel(row.scheduled_at, now)}</span>}
                       {row.status === "published" && <span>{formatCount(row.views)} views</span>}
                       {row.status === "draft" && <span>{row.reading_min} min</span>}
