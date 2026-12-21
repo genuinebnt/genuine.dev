@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Edit with AI on admin lists, part 3: many at once (lane C, AGENT-PLAN §65.3 E2)
+- Select rows and give one instruction: `BulkEditWithAi` + `useBulkEdit` make one call per item to `POST /admin/ai/edit-fields` (three at a time, at most 20, on the fast model; the card says "3 calls · fast-model"), show a diff per row, and each row is Accepted or Skipped; "Accept N, save" writes only the ticked rows. A failed row offers Try again; a row the model left alone says "unchanged"; a refused field says why and stays as it is.
+- Wired into Tags (a rename: one preview and one confirm, then each change goes through the existing tag change), Glossary, Redirects, the Ideas lane on the calendar, Settings → Topics (accepted rows go into the draft, kept with the Save bar) and the References fold of the editor (accepted rows go into the draft; "Edit all with AI").
+- The row state machine is a pure reducer (`lib/admin/bulkEditState.ts`, 9 tests: partial acceptance, skipped rows never saved, stale rows counted, retry).
+- Checked in a real browser (model route mocked): Tags, Glossary (desktop and phone), Topics, Redirects, Ideas, References.
+- New board section for this lane: "5b. Admin · Edit with AI · every state" in `docs/redesign/EditorAssist.dc.html` (waiting, applied with Undo, nothing to change, refused field, no key, failed, rows arriving, phone), added with part 1.
 ## 2026-12-21 — Workflows settings screen (agent runtime, board 28)
 - **Settings → Workflows** (`/admin/settings/workflows`, `WorkflowsPanel`, `lib/admin/workflows.ts`): list of saved routines with an on/off switch, Run once now, Edit, Delete, the auto-disabled banner and a run history that opens the thread. The editor takes a name and description, a trigger (manual, schedule with an IANA zone and a live "next five" preview from the preview route, or event), missed-run and overlap choices, agent and notify steps, and per-run and per-month dollar caps; the server's problem list shows after a failed save.
 - The "routine turned itself off" notification now links to the new page (`/admin/settings/workflows`).
