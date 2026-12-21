@@ -3,11 +3,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
 import { TextSelection } from "@tiptap/pm/state";
-import { AI_ACTIONS } from "./FormatStrip";
-import { requestRewrite } from "./aiTasks";
+import { editSpecFor, requestEdit, requestRewrite } from "./aiTasks";
 import { MAKE_BLOCK_OPTIONS, makeBlockInstruction } from "../../lib/editor/compose";
 import { caretKind } from "../../lib/editor/composeTargets";
 import { toolsFor } from "../../lib/editor/tools";
+import { AI_ACTIONS } from "./FormatStrip";
 import { runTool } from "./runTool";
 import { TouchAsk } from "./TouchAsk";
 import { usePhoneEditor } from "./usePhoneEditor";
@@ -26,6 +26,10 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   const [mode, setMode] = useState<"bar" | "ask" | "make" | "tools">("bar");
   const [question, setQuestion] = useState("");
   const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
+  // ⌘I opens the bar from the keyboard; while it is open the focus is inside it, not in the text.
+  const [pinned, setPinned] = useState(false);
+  // Esc closes the bar for this selection; a new selection brings it back.
+  const [hidden, setHidden] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
   const phone = usePhoneEditor();
 
@@ -61,7 +65,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     };
   }, [editor]);
 
-  const open = Boolean(selection) && !dragging && composer.state.phase === "idle" && Boolean(aiModel) && (selection?.focused || mode !== "bar");
+  const open = Boolean(selection) && !dragging && composer.state.phase === "idle" && Boolean(aiModel) && !hidden && (selection?.focused || mode !== "bar" || pinned);
 
   // A new selection starts from the bar again.
   const from = selection?.from;
@@ -69,7 +73,33 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   useEffect(() => {
     setMode("bar");
     setQuestion("");
+    setPinned(false);
+    setHidden(false);
   }, [from, to]);
+
+  // ⌘I over a selection takes the focus into the bar. Capturing at the window beats the editor's own ⌘I (italic), which
+  // stays on the strip's button and on `*text*`; with no selection, or no assistant, the key is left alone.
+  const hasSelection = Boolean(selection);
+  useEffect(() => {
+    if (!editor || !hasSelection || !aiModel || phone) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "i" || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
+      if (!editor.isFocused && !barRef.current?.contains(document.activeElement)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setMode("bar");
+      setPinned(true);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [editor, hasSelection, aiModel, phone]);
+
+  // The first action takes the focus when the bar was opened from the keyboard.
+  useEffect(() => {
+    if (!pinned || !place) return;
+    const first = barRef.current?.querySelector<HTMLElement>("button:not(:disabled)");
+    if (first && !barRef.current?.contains(document.activeElement)) first.focus();
+  }, [pinned, place]);
 
   // The bar is drawn hidden first so its real size, which wraps on a phone, decides where it goes.
   useLayoutEffect(() => {
@@ -88,9 +118,30 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   const target = { mode: "replace" as const, from: selection.from, to: selection.to };
   const ask = () => {
     if (!question.trim()) return;
-    void composer.run(question, target);
+    void requestEdit(session, { kind: "Ask", instruction: `${question.trim()}. Keep any Markdown in the text. Answer with the new text only.` }, selection.from, selection.to).catch(session.aiFailed);
   };
   const keepSelection = (event: React.MouseEvent) => event.preventDefault();
+  const closeBar = () => {
+    setPinned(false);
+    setHidden(true);
+    setMode("bar");
+    editor.commands.focus();
+  };
+  // Tab and Shift+Tab go round the actions; Esc gives the focus back to the text with the selection kept.
+  const onBarKey = (event: React.KeyboardEvent) => {
+    if (event.key === "Escape" && mode !== "ask") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (mode === "bar") closeBar();
+      else setMode("bar");
+    } else if (event.key === "Tab" && mode !== "ask") {
+      const buttons = Array.from(barRef.current?.querySelectorAll<HTMLElement>(":scope > button:not(:disabled), :scope > .ag-menu button") ?? []);
+      const at = buttons.indexOf(document.activeElement as HTMLElement);
+      if (at < 0 || buttons.length === 0) return;
+      event.preventDefault();
+      buttons[(at + (event.shiftKey ? buttons.length - 1 : 1)) % buttons.length].focus();
+    }
+  };
 
   return (
     <div
@@ -100,6 +151,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
       role="toolbar"
       aria-label="Assistant actions for the selection"
       onMouseDown={mode === "ask" ? undefined : keepSelection}
+      onKeyDown={onBarKey}
     >
       {mode === "ask" ? (
         <>
@@ -118,8 +170,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
                 ask();
               } else if (event.key === "Escape") {
                 event.preventDefault();
-                setMode("bar");
-                editor.commands.focus();
+                closeBar();
               }
             }}
           />

@@ -4,6 +4,19 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Select anything, part 1: every tooltip edit is a block diff, ⌘I opens the bar (lane A, AGENT-PLAN §64 S1, S9)
+- The tooltip's Ask (free-form change) now shows a word-level diff per block with Accept, Reject and Tweak instead of the composer card, like Rewrite, Shorten, Expand and Fix tone; every one of them can be tweaked. An answer that is a list or a block (not text for the paragraph) falls back to the composer card; before, only its first paragraph was kept, so Accept dropped words.
+- A suggestion whose answer carries a broken `:::` block (the renderer's linter) is no longer shown.
+- The four rewrites are entries in `lib/editor/tools.ts` (`REWRITES`), read by the strip, the tooltip, the phone sheet and the tweak; the AI tab's three chat chips are `CHAT_PROMPTS` there. Deleted the strip's own list, `REWRITE_INSTRUCTIONS` and `inlineFrom`.
+- ⌘I over a selection moves the focus into the tooltip, Tab and Shift+Tab go round its actions, Esc closes it and keeps the selection. Italic stays on the strip's button and on `*text*`. Listed in ⌘/.
+- Board `EditorAssist.dc.html` gains "Editor · select anything, states and places" (Suggest working, Mix and failed, image alt text proposal, the code project bubble and its result, Fix this error, the Markdown view, Ask about this in the panel, the proactive chip and its Settings panel, the phone sheet): the states the first section did not draw.
+## 2026-12-21 — Reader: code never wraps, and the next-part bar steps aside while reading
+- Code lines no longer wrap anywhere: a long line scrolls sideways inside its block (the owner: no fitting, no option to fit). The "Wrap" button in every code block's header, the reader's `codeWrap` preference, the Settings → Reading "Wrap code lines" row and the site default `code_wrap` (a field of the `site_reading` settings blob, so no migration; an old blob's extra key is ignored) are removed, with the phone's wrapped-by-default rule. The block's rows are one grid column as wide as the longest line, so a highlighted or added line's band reaches the end when scrolled. An author's own per-block "Wrap long lines" in the editor stays.
+- The phone's "Next · Part n of N" bar (`.pbar`) floated over the text and sat on callouts and headings. It now leaves the way the header does once you scroll down (`html[data-chrome="away"]`) and returns on the way up.
+
+## 2026-12-21 — Refresh plan: review notes for M340–M358
+- `REFRESH-PLAN.md` gains the corrections found when the owner asked for every new item to be checked: the browser colour follows the site's own light/dark switch, Back closes only modal layers on touch, pull to refresh needs a visible Refresh button, container queries go on the wrapper, the date picker never guesses, the health board has severities, "Stay signed in" needs a renew endpoint, and a stale save is a 409 on the server. No code changes.
+
 ## 2026-12-20 — Editor tools: the registry carries skill, output, checks and cost, and the assistant runs it (lane F, ADR-157)
 - Every entry of `lib/editor/tools.ts` now says which skill it is (name and version), what it gives back (a diff, an insert, a note or a panel), the checks its answer passes (a closed list) and what it costs (local, cheap or model). The Tools tab shows the cost instead of "cheap" on every row.
 - The strip's four buttons (Rewrite, Shorten, Expand, Fix tone) are registry tools; the list in `FormatStrip.tsx` and the instruction table in `aiTasks.ts` are deleted. The paragraph tool called Expand is now "Expand the paragraph" so the two do not share a name.

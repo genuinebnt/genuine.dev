@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom";
 import { useEditorState } from "@tiptap/react";
 import { aiSuggestion, type DiffLayout, type Rewrite } from "./extensions/aiSuggestion";
-import { AI_ACTIONS } from "./FormatStrip";
 import { tweakRewrite } from "./aiTasks";
 import type { DiffOp } from "../../lib/editor/wordDiff";
 import { wordDelta } from "../../lib/editor/wordDiff";
@@ -130,7 +129,7 @@ function PartCard({
   const [busy, setBusy] = useState(false);
   const [tweak, setTweak] = useState("");
   const delta = wordDelta(rewrite.ops);
-  const tweakable = AI_ACTIONS.some((action) => action === rewrite.kind);
+  const tweakable = Boolean(rewrite.instruction);
 
   if (!editor) return null;
   const doTweak = () => {
@@ -265,7 +264,7 @@ export function PhoneRewriteBar({ session }: { session: EditorSession }) {
       .catch(session.aiFailed)
       .finally(() => setBusy(false));
   };
-  const tweakable = AI_ACTIONS.some((action) => action === first.kind);
+  const tweakable = Boolean(first.instruction);
   return (
     <div className="ed-mrbar" role="group" aria-label="Proposed change">
       <button type="button" className="go" onClick={() => editor.chain().focus().acceptRewrite(first.id).run()}>
