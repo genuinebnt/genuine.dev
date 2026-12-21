@@ -181,8 +181,18 @@ pub const READS: &[ReadOp] = &[
     ReadOp {
         name: "insights.list",
         path: "/admin/insights",
-        summary: "The few things the site's checks think are worth a look now (stale draft, backup age, AI spend), each with the facts behind it.",
-        query: &[("surface", "articles")],
+        summary: "The few things the site's checks think are worth a look now (stale draft, traffic spike, dead link, backup age, AI spend), each with the facts behind it and a prepared question. Narrow it to one post with subject_kind post and subject_id its slug, to see what is known about a post before editing it.",
+        query: &[
+            (
+                "surface",
+                "articles, library, home, analytics, editor, graph, calendar, settings or palette",
+            ),
+            (
+                "subject_kind",
+                "post, day, series, source, path or search; with subject_id",
+            ),
+            ("subject_id", "the slug, date or name"),
+        ],
     },
     ReadOp {
         name: "insights.checks",
@@ -409,11 +419,18 @@ pub const READS: &[ReadOp] = &[
         summary: "Recent Content-Security-Policy violation reports.",
         query: &[],
     },
+    ReadOp {
+        name: "code.status",
+        path: "/admin/code/status",
+        summary: "Whether the site has a sandbox runner, so a draft's code blocks can be tested; says why not when it has none.",
+        query: &[],
+    },
 ];
 
 /// Writes that get tools in later batches of plan §60, with the tier each will have. Not callable yet.
 pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/docs", "T1"),
+    ("POST", "/admin/docs/{slug}/staged", "T1"),
     ("POST", "/admin/preview", "T0"),
     ("POST", "/admin/grammar-check", "T0"),
     ("POST", "/admin/grammar/words", "T2"),
@@ -492,6 +509,8 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/references/suggest", "T0"),
     ("POST", "/admin/references/health", "T0"),
     ("POST", "/admin/claims/verify", "T0"),
+    ("POST", "/admin/code/test", "T0"),
+    ("POST", "/admin/code/fix", "T0"),
     ("PUT", "/admin/docs/{slug}/social", "T1"),
     ("PUT", "/admin/docs/{slug}/due", "T1"),
     ("DELETE", "/admin/comments/{id}", "T3"),
@@ -508,6 +527,16 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
 
 /// Operations the assistant never gets, with the reason.
 pub const EXCLUDED: &[(&str, &str, &str)] = &[
+    (
+        "GET",
+        "/admin/docs/{slug}/staged",
+        "what the assistant staged for a live post, read by the editor when it opens that post; the assistant's own staging is the answer of docs.replace_text",
+    ),
+    (
+        "DELETE",
+        "/admin/docs/{slug}/staged/{id}",
+        "the editor drops a staged edit when the owner applies or dismisses its card; the owner's press, not the assistant's",
+    ),
     (
         "GET",
         "/admin/docs/{slug}/version",
@@ -685,6 +714,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "POST",
         "/admin/ai/test",
         "sends the stored key to the provider",
+    ),
+    (
+        "GET",
+        "/admin/references/search-provider",
+        "carries the web-search provider key, even masked",
+    ),
+    (
+        "PUT",
+        "/admin/references/search-provider",
+        "sets the web-search provider key",
     ),
     (
         "PUT",

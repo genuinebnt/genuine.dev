@@ -9,6 +9,7 @@ mod codebase;
 mod comment;
 pub mod directive;
 pub mod editor;
+pub mod fallback;
 mod highlight;
 mod html;
 pub mod lint;
@@ -17,8 +18,8 @@ mod types;
 pub mod uploads;
 
 pub use html::{
-    MarkdownRenderer, RENDERER_VERSION, RunnableProject, RunnableSource, code_blocks,
-    runnable_sources,
+    MarkdownRenderer, RENDERER_VERSION, RunnableEntry, RunnableProject, RunnableSource,
+    code_blocks, runnable_entries, runnable_sources,
 };
 pub use types::{
     CodeBlock, Diagnostic, LinkTarget, LinkTargets, NoLinkTargets, Rendered, Renderer, WikiLinkRef,

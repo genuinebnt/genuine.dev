@@ -58,6 +58,24 @@
 }
 
 // Recent AI calls: time, what, cost.
+.set-bars { display: grid; gap: 10px; margin-top: 16px; }
+.cap-bar {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; align-items: center;
+  font: 500 11.5px var(--mono); color: var(--mut);
+  span { text-transform: capitalize; color: var(--fg); }
+  small { color: var(--dim); font: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+.set-sub-h { margin: 18px 0 6px; font: 600 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.cap-log {
+  display: grid; font: 400 11px/1 var(--mono-code);
+  div {
+    display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1.2fr); gap: 10px; align-items: center;
+    height: 28px; padding: 0 6px; border-radius: 5px; color: var(--mut); white-space: nowrap;
+    &:hover { background: var(--raise); }
+  }
+  span { overflow: hidden; text-overflow: ellipsis; }
+  span:nth-child(2) { color: var(--fg); }
+}
 .set-log {
   display: grid; font: 400 11px/1 var(--mono-code);
   div {
@@ -430,6 +448,13 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
 .wf-step { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel); }
 .wf-step-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 700 11px var(--mono); color: var(--dim); }
 .wf-rule { display: grid; gap: 8px; }
+.wf-dry { display: grid; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); overflow: hidden; }
+.wf-dry-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 9px 12px; font: 500 11.5px var(--mono); color: var(--dim); }
+.wf-dry-h b { color: var(--fg); font-weight: 600; }
+.wf-dry-step { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 28px; padding: 4px 12px; border-top: 1px solid var(--line2); font-size: 12.5px; color: var(--mut); overflow-wrap: anywhere; }
+.wf-dry-step i { width: 14px; height: 14px; border-radius: 50%; display: grid; place-items: center; font: 700 8px var(--mono); font-style: normal; color: var(--on-acc); background: var(--grn); }
+.wf-dry-step small { font: 500 11px var(--mono); color: var(--dim); }
+.wf-dry .wf-why { padding: 8px 12px 10px; border-top: 1px solid var(--line2); }
 .wf-money { display: flex; flex-wrap: wrap; gap: 12px; }
 .wf-next {
   display: grid; gap: 2px; margin: 0; padding: 8px 10px; list-style: none; border-radius: 8px; background: var(--panel);

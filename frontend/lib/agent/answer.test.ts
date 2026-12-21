@@ -50,6 +50,13 @@ describe("answerHtml", () => {
     expect(root.querySelector(".tx .hljs-keyword")?.textContent).toBe("let");
   });
 
+  it("keeps Copy working for an XML listing that contains a closing title tag", () => {
+    const code = "<svg><title>flow</title><rect/></svg>";
+    const escaped = code.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const listing = CODE.replace('data-copy="let x = 1;"', `data-copy="${escaped}"`).replace(">rust<", ">xml<");
+    expect(parse(answerHtml(listing)).querySelector(".cb-cp")?.getAttribute("data-copy")).toBe(code);
+  });
+
   it("keeps a callout and its icon", () => {
     const root = parse(answerHtml(`<aside class="callout note"><svg viewBox="0 0 16 16"><path d="M1 1"></path></svg><p>Note</p></aside>`));
     expect(root.querySelector("aside.callout svg path")).not.toBeNull();

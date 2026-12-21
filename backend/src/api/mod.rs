@@ -7,6 +7,7 @@ pub mod journal_note;
 pub use agent::resume_unfinished;
 pub use agent_workflows::spawn_worker as spawn_workflow_worker;
 pub use pins::spawn_refresh_worker as spawn_pinned_cards_worker;
+mod agent_capacity;
 mod agent_guest;
 mod ai;
 mod analytics;
@@ -15,6 +16,7 @@ pub mod auth;
 mod calendar_feed;
 mod changes;
 mod claims;
+mod code;
 mod content;
 mod content_backup;
 mod deploy;
@@ -57,6 +59,7 @@ mod settings_reset;
 mod site_blob;
 mod site_health;
 pub(crate) mod site_notice;
+mod staged;
 mod state;
 mod status;
 mod suggestions;
@@ -255,6 +258,10 @@ fn api_routes() -> Router<AppState> {
         .route(
             "/admin/ai/settings",
             get(ai::get_settings).put(ai::put_settings),
+        )
+        .route(
+            "/admin/ai/models",
+            get(ai::get_extra_models).put(ai::put_extra_models),
         )
         .route(
             "/admin/ai/embedding-settings",
@@ -495,8 +502,15 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/links/check", post(health::check_links))
         .route("/admin/references/lookup", post(references::lookup))
         .route("/admin/references/suggest", post(references::suggest))
+        .route(
+            "/admin/references/search-provider",
+            get(references::get_search_provider).put(references::put_search_provider),
+        )
         .route("/admin/references/health", post(references::health))
         .route("/admin/claims/verify", post(claims::verify))
+        .route("/admin/code/status", get(code::status))
+        .route("/admin/code/test", post(code::test))
+        .route("/admin/code/fix", post(code::fix))
         // A notebook carries its figures inline as base64, so it can outgrow the
         // default 2 MB body; the use case still caps each figure at 5 MB.
         .route(
@@ -506,6 +520,11 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/import/github-zip", post(import::repo_zip))
         .route("/admin/docs/{slug}/social", put(library::set_social_card))
         .route("/admin/docs/{slug}/due", put(library::set_due_date))
+        .route(
+            "/admin/docs/{slug}/staged",
+            get(staged::list).post(staged::add),
+        )
+        .route("/admin/docs/{slug}/staged/{id}", delete(staged::remove))
         .merge(
             Router::new()
                 .route("/review/{token}", get(reviews::open_review))
@@ -560,5 +579,6 @@ fn api_routes() -> Router<AppState> {
         )
         .merge(agent::routes())
         .merge(agent_workflows::routes())
+        .merge(agent_capacity::routes())
         .merge(agent_guest::routes())
 }

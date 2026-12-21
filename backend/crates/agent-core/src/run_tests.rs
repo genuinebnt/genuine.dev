@@ -905,7 +905,8 @@ fn arbitrary_event() -> impl Strategy<Value = Event> {
         now.clone().prop_map(|now_ms| Event::Tick { now_ms }),
         now.clone().prop_map(|now_ms| Event::Cancel { now_ms }),
         now.clone().prop_map(|now_ms| Event::Pause { now_ms }),
-        now.prop_map(|now_ms| Event::Resume { now_ms }),
+        now.clone().prop_map(|now_ms| Event::Resume { now_ms }),
+        now.prop_map(|now_ms| Event::OwnerSaid { now_ms }),
     ]
 }
 

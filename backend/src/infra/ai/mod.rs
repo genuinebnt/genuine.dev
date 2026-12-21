@@ -22,7 +22,7 @@ use rig_core::providers::{anthropic, gemini, openai};
 use url::Url;
 
 use crate::app::ports::{AiRequest, AiUsage, Role};
-use crate::domain::{AiProviderKind, AiSettings, is_disallowed_ip};
+use crate::domain::{AiProviderKind, AiSettings, ExtraModel, is_disallowed_ip};
 use crate::error::AppError;
 
 /// Where the provider settings are kept in `site_settings`.
@@ -43,6 +43,50 @@ pub async fn load_settings(pool: &sqlx::PgPool) -> Result<AiSettings, AppError> 
         );
         AiSettings::default_unconfigured()
     }))
+}
+
+/// Where the extra models are kept in `site_settings`.
+pub const EXTRA_MODELS_KEY: &str = "ai_extra_models";
+
+/// The extra models the owner has set up; none when there are none or the stored value cannot be read.
+pub async fn load_extra_models(pool: &sqlx::PgPool) -> Result<Vec<ExtraModel>, AppError> {
+    use crate::app::ports::SiteSettingsRepository;
+    let stored = crate::infra::repo::PgSiteSettingsRepository::new(pool.clone())
+        .get(EXTRA_MODELS_KEY)
+        .await?;
+    let Some(value) = stored else {
+        return Ok(Vec::new());
+    };
+    Ok(serde_json::from_value(value).unwrap_or_else(|err| {
+        tracing::warn!(
+            "stored {EXTRA_MODELS_KEY} did not match the expected shape, using none: {err}"
+        );
+        Vec::new()
+    }))
+}
+
+/// The key an extra model is called with: its provider's environment variable when set, as for the main model, else the
+/// one stored with it.
+pub fn resolve_extra_key(model: &ExtraModel) -> Option<String> {
+    let shaped = AiSettings {
+        provider: model.provider,
+        model: model.model_name().unwrap_or_default(),
+        fast_model: None,
+        api_key: model.api_key.clone(),
+        base_url: model.base_url.clone(),
+    };
+    resolve_api_key(&shaped)
+}
+
+/// An extra model as the settings the provider adapters take.
+pub fn extra_as_settings(model: &ExtraModel) -> AiSettings {
+    AiSettings {
+        provider: model.provider,
+        model: model.model_name().unwrap_or_default(),
+        fast_model: None,
+        api_key: resolve_extra_key(model),
+        base_url: model.base_url.clone(),
+    }
 }
 
 /// Resolves the API key actually used for a live request. An env var

@@ -1618,19 +1618,44 @@ pub struct RunnableProject {
 /// of these by its position (the Run button's `data-run`), so a reader can only ever run what the
 /// author published.
 pub fn runnable_sources(markdown: &str) -> Vec<RunnableSource> {
+    runnable_entries(markdown)
+        .into_iter()
+        .map(|entry| entry.source)
+        .collect()
+}
+
+/// A runnable block or project and the fence that follows it in the document, so a caller that tests code can
+/// find the expected output the author wrote under it. The following fence is only the next one in the page: what
+/// it means (an `output` fence, a sibling file of a project, another example) is the caller's to decide.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunnableEntry {
+    pub source: RunnableSource,
+    pub next_fence: Option<CodeBlock>,
+}
+
+/// Like [`runnable_sources`] (same order, same numbering), with the next fence of each.
+pub fn runnable_entries(markdown: &str) -> Vec<RunnableEntry> {
     let (nodes, _) = directive::parse(markdown);
-    document_code(&nodes)
+    let fences = document_code(&nodes);
+    fences
         .iter()
-        .filter(|f| f.run_index.is_some())
-        .filter_map(|f| match f.project {
-            None => Some(RunnableSource::Block(f.code_block())),
-            Some(block) => crate::codebase::project_run(block).map(|run| {
-                RunnableSource::Project(RunnableProject {
-                    language: run.language,
-                    entry: run.entry,
-                    files: run.files,
-                })
-            }),
+        .enumerate()
+        .filter(|(_, f)| f.run_index.is_some())
+        .filter_map(|(at, f)| {
+            let source = match f.project {
+                None => RunnableSource::Block(f.code_block()),
+                Some(block) => crate::codebase::project_run(block).map(|run| {
+                    RunnableSource::Project(RunnableProject {
+                        language: run.language,
+                        entry: run.entry,
+                        files: run.files,
+                    })
+                })?,
+            };
+            Some(RunnableEntry {
+                source,
+                next_fence: fences.get(at + 1).map(DocumentFence::code_block),
+            })
         })
         .collect()
 }
@@ -2103,6 +2128,22 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
             ("sh", "echo first")
         );
         assert_eq!(block_code(&blocks[1]), "print('second')");
+    }
+
+    #[test]
+    fn a_runnable_entry_carries_the_fence_that_follows_it() {
+        let md = "```py run=\"true\"\nprint(1)\n```\n\nIt prints:\n\n```output\n1\n```\n\n```py run=\"true\"\nprint(2)\n```";
+        let entries = runnable_entries(md);
+        assert_eq!(entries.len(), 2);
+        let next = entries[0]
+            .next_fence
+            .as_ref()
+            .expect("an output fence follows");
+        assert_eq!(
+            (next.language.as_str(), next.code.as_str()),
+            ("output", "1")
+        );
+        assert_eq!(entries[1].next_fence, None);
     }
 
     #[test]

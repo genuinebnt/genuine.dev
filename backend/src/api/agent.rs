@@ -3,9 +3,11 @@
 //! the whole route list to keep it that way.
 
 use std::convert::Infallible;
+use std::time::Duration;
 
 use agent_core::{CallId, Frame, RunId, ToolErrorClass};
 use agent_ports::{Inbound, RunStore, ToolError, ToolOutput};
+use agent_runtime::capacity::{Class, Refusal};
 use agent_runtime::hub::{DeliverError, Hub, LaunchError, Watch};
 use axum::Json;
 use axum::Router;
@@ -28,11 +30,11 @@ use crate::infra::agent::findings;
 use crate::infra::agent::inbox::{self, Waiting};
 use crate::infra::agent::jobs;
 use crate::infra::agent::journal;
-use crate::infra::agent::memory;
 use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
 use crate::infra::agent::threads::{self, Ending, Patch};
 use crate::infra::agent::undo::{self, Undo};
+use crate::infra::agent::{memory, memory_cleanup};
 use crate::infra::ai_usage;
 
 /// Long enough for a pasted section or brief (the editor's own instruction limit is the same);
@@ -45,6 +47,7 @@ const START: &str = "/admin/agent/runs";
 const CANCEL: &str = "/admin/agent/runs/{id}/cancel";
 const PAUSE: &str = "/admin/agent/runs/{id}/pause";
 const RESUME: &str = "/admin/agent/runs/{id}/resume";
+const SAY: &str = "/admin/agent/runs/{id}/say";
 const DECISION: &str = "/admin/agent/runs/{id}/decision";
 const TOOL_RESULT: &str = "/admin/agent/runs/{id}/tool_result";
 const EVENTS: &str = "/admin/agent/runs/{id}/events";
@@ -52,6 +55,7 @@ const THREADS: &str = "/admin/agent/threads";
 const THREAD: &str = "/admin/agent/threads/{id}";
 const MEMORIES: &str = "/admin/agent/memories";
 const MEMORY: &str = "/admin/agent/memories/{id}";
+const MEMORY_REVIEW: &str = "/admin/agent/memories/review";
 const JOURNAL: &str = "/admin/agent/journal";
 const EDITED: &str = "/admin/agent/edited";
 const JOURNAL_UNDO: &str = "/admin/agent/journal/{id}/undo";
@@ -67,12 +71,14 @@ pub fn routes() -> Router<AppState> {
         .route(CANCEL, post(cancel))
         .route(PAUSE, post(pause))
         .route(RESUME, post(resume))
+        .route(SAY, post(say))
         .route(DECISION, post(decision))
         .route(TOOL_RESULT, post(tool_result))
         .route(EVENTS, get(events))
         .route(THREADS, get(list_threads))
         .route(THREAD, get(show_thread).patch(update_thread))
         .route(MEMORIES, get(list_memories).post(add_memory))
+        .route(MEMORY_REVIEW, get(review_memories))
         .route(MEMORY, axum::routing::patch(update_memory))
         .route(JOURNAL, get(list_journal))
         .route(EDITED, get(edited))
@@ -195,7 +201,15 @@ pub async fn start(
         cardless,
     )?;
     quota::admit_start(&pool, Audience::Admin, &roster.quota).await?;
-    let assistant = assistant::assemble(&pool, &settings, Audience::Admin, roster).await?;
+    let assistant = assistant::assemble(
+        &pool,
+        &settings,
+        Audience::Admin,
+        roster,
+        Class::Interactive,
+        domains.governor(),
+    )
+    .await?;
 
     let (thread, earlier) = match req.thread {
         Some(thread) => {
@@ -209,9 +223,12 @@ pub async fn start(
             Vec::new(),
         ),
     };
-    let notes = memory::as_notes(
-        &memory::recall(&pool, super::ai::leading_chars(prompt, 1_000), &[]).await?,
-    );
+    let asked = super::ai::leading_chars(prompt, 1_000);
+    let by_meaning = memory::embed_question(&pool, asked).await;
+    let notes =
+        memory::as_notes(&memory::recall_by_meaning(&pool, asked, &[], by_meaning.as_ref()).await?);
+    // Memories kept since the last run get their vector now, for the next one.
+    memory::embed_in_background(pool.clone());
     let run = RunId(Uuid::now_v7());
     run_index::register(
         &pool,
@@ -224,6 +241,7 @@ pub async fn start(
     threads::begin_turn(&pool, thread, run.0, prompt).await?;
     let watch = hub
         .launch(
+            assistant.class,
             assistant.runtime.clone(),
             run,
             assistant.opening(
@@ -241,10 +259,13 @@ pub async fn start(
             },
         )
         .map_err(|error| match error {
-            LaunchError::Busy => ApiError::AiRateLimited(format!(
-                "The assistant is already working on {} requests. Try again when one finishes.",
-                hub.live_runs()
-            )),
+            LaunchError::Refused { reason, .. } => assistant_busy(
+                reason,
+                format!(
+                    "The assistant is already working on {} requests. Try again when one finishes.",
+                    hub.live_runs()
+                ),
+            ),
             LaunchError::Draining => {
                 ApiError::Unavailable("The server is restarting. Try again in a minute.".into())
             }
@@ -258,6 +279,21 @@ pub async fn start(
         response.headers_mut().insert(THREAD_HEADER, value);
     }
     Ok(response)
+}
+
+/// The refusal of a run the hub would not take: what to tell the person and when to try again.
+pub(super) fn assistant_busy(reason: Refusal, when_full: String) -> ApiError {
+    let message = match reason {
+        Refusal::Full => when_full,
+        Refusal::Memory => {
+            "The assistant is holding a lot of conversation in memory right now. Try again in half a minute."
+                .to_owned()
+        }
+    };
+    ApiError::AssistantBusy {
+        message,
+        retry_after: Duration::from_secs(reason.retry_after_secs()),
+    }
 }
 
 /// Keeps the turn's answer and the run index's ending, each from its own watch so neither depends on a browser.
@@ -317,10 +353,23 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
                 run.agent.as_deref(),
                 cardless,
             )?;
-            let assistant = assistant::assemble(pool, &settings, Audience::Admin, roster).await?;
+            let class = if run.background {
+                Class::Background
+            } else {
+                Class::Interactive
+            };
+            let assistant = assistant::assemble(
+                pool,
+                &settings,
+                Audience::Admin,
+                roster,
+                class,
+                domains.governor(),
+            )
+            .await?;
             state
                 .agent_hub
-                .resume(assistant.runtime, RunId(id), assistant.config, |fault| {
+                .resume(class, assistant.runtime, RunId(id), assistant.config, |fault| {
                     tracing::error!(error = %fault, "a resumed assistant run could not be driven");
                 })
                 .map_err(|_| ApiError::Internal)?;
@@ -476,6 +525,14 @@ pub async fn list_memories(
     Ok(Json(
         memory::list(&pool, query.q.as_deref(), query.trashed).await?,
     ))
+}
+
+/// What looks worth tidying among the memories (duplicates, unused for 90 days); nothing is changed.
+pub async fn review_memories(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<memory_cleanup::Review>, ApiError> {
+    Ok(Json(memory_cleanup::review(&pool).await?))
 }
 
 #[derive(Deserialize)]
@@ -725,6 +782,30 @@ pub async fn resume(
 }
 
 #[derive(Deserialize)]
+pub struct SayReq {
+    text: String,
+}
+
+/// The owner typed another message while the run is working. The run adds it at its next step boundary.
+pub async fn say(
+    _user: AuthUser,
+    State(hub): State<Hub>,
+    Path(run): Path<Uuid>,
+    Json(req): Json<SayReq>,
+) -> Result<StatusCode, ApiError> {
+    let text = req.text.trim();
+    if text.is_empty() {
+        return Err(ApiError::BadRequest("text: write something to send".into()));
+    }
+    if text.chars().count() > MAX_PROMPT_CHARS {
+        return Err(ApiError::BadRequest(format!(
+            "text: at most {MAX_PROMPT_CHARS} characters"
+        )));
+    }
+    delivered(hub.deliver(RunId(run), Inbound::Say(text.to_owned())))
+}
+
+#[derive(Deserialize)]
 pub struct DecisionReq {
     call: String,
     approve: bool,
@@ -839,6 +920,7 @@ mod tests {
             CANCEL,
             PAUSE,
             RESUME,
+            SAY,
             DECISION,
             TOOL_RESULT,
             JOURNAL_UNDO,
@@ -853,6 +935,7 @@ mod tests {
             (Method::GET, INBOX),
             (Method::GET, JOBS),
             (Method::GET, EDITED),
+            (Method::GET, MEMORY_REVIEW),
         ];
         posts
             .into_iter()

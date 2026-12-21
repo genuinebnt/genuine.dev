@@ -5,8 +5,11 @@ import type { CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
 import { toFix, type Check } from "../../lib/editor/checks";
 import { isMovable, isZen, rightViews, type RightTab } from "../../lib/editor/layout";
+import { activeVoiceSample, usual } from "../../lib/editor/voice";
 import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
-import type { StyleKind } from "../../lib/editor/styleChecks";
+import { MODEL_FIXED_KINDS, type StyleKind } from "../../lib/editor/styleChecks";
+import { runCheckAction } from "./aiTasks";
+import { runStylePass } from "./passTools";
 import { AiTab } from "./AiTab";
 import { mendDirectives } from "./aiTasks";
 import { BlockTab } from "./BlockTab";
@@ -49,12 +52,17 @@ const STYLE_TONE: Record<StyleKind, string> = {
   consistency: "var(--warn)",
 };
 
+/** The style rows' buttons act on the document only, so they need none of the layout hooks a check's button can ask for. */
+const noUi = { focusField: () => {}, showLine: () => {} };
+
 const SEVERITY_CLASS: Record<Check["severity"], string> = { error: "e", warning: "w", note: "i" };
 
 /** The Checks tab: how ready the document is, each problem with its fix, and its numbers. */
 export function ChecksTab({ session, onAction }: { session: EditorSession; onAction: (check: Check) => void }) {
-  const { checks, stats, grammarOn, grammarIssues, styleCounts, editor, rendered } = session;
+  const { checks, stats, grammarOn, grammarIssues, styleCounts, editor, rendered, drift } = session;
   const styleTotal = Object.values(styleCounts ?? {}).reduce((sum, n) => sum + n, 0);
+  const modelSentences = MODEL_FIXED_KINDS.reduce((sum, kind) => sum + (styleCounts?.[kind] ?? 0), 0);
+  const voiceSample = activeVoiceSample();
   const blocking = toFix(checks);
   const mendable = checks.filter((check) => check.action?.run.kind === "mendDirective").length;
   const notes = checks.length - blocking;
@@ -131,12 +139,50 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
               </div>
             );
           })}
+          {voiceSample && (
+            <div className="ed-cat">
+              <i style={{ "--c": drift.length ? "var(--vio)" : "var(--grn)" } as CSSProperties} />
+              <span>
+                <b>Drift from your voice</b>
+                <small>{drift.length ? `¶ ${drift[0].paragraph} ${drift[0].message}` : `no paragraph strays from ${usual(voiceSample)}`}</small>
+              </span>
+              <em>{drift.length}</em>
+              {drift.length ? (
+                <button type="button" className="chip sm" style={{ "--c": "var(--vio)" } as CSSProperties} onClick={() => runCheckAction(session, { kind: "rewriteToVoice", from: drift[0].from, to: drift[0].to, usualLength: drift[0].usualLength, usualGrade: drift[0].usualGrade }, true, noUi)}>
+                  Rewrite it
+                </button>
+              ) : (
+                <span className="cap">✓ clean</span>
+              )}
+            </div>
+          )}
+          <div className="ed-cat">
+            <i style={{ "--c": modelSentences ? "var(--vio)" : "var(--grn)" } as CSSProperties} />
+            <span>
+              <b>Whole-post style pass</b>
+              <small>{modelSentences ? `asked once: only the ${modelSentences} flagged sentence${modelSentences === 1 ? " is" : "s are"} sent` : "no sentence needs a model"}</small>
+            </span>
+            <em>{modelSentences}</em>
+            {modelSentences ? (
+              <button type="button" className="chip sm" onClick={() => void runStylePass(session).catch(session.aiFailed)}>
+                Run
+              </button>
+            ) : (
+              <span className="cap">✓ clean</span>
+            )}
+          </div>
           {stats.grade !== null && (
             <div className="ly-kv" style={{ fontSize: 12.5 }}>
               <div>
                 <span>Read at</span>
                 <b>grade {Math.round(stats.grade)}</b>
               </div>
+              {voiceSample && (
+                <div>
+                  <span>Your usual</span>
+                  <b>grade {Math.round(voiceSample.grade.mean)} ± {Math.max(1, Math.round(voiceSample.grade.spread))}</b>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -210,14 +256,55 @@ export function PanelRail({ session }: { session: EditorSession }) {
 }
 
 /** The right panel: Block, Document, Checks, AI and Tools, one at a time (Editor board, right pane). */
-export function RightPanel({ session, width, onResize, onResizing, onCheckAction, onPublish }: { session: EditorSession; width: number; onResize: (side: "left" | "right", width: number | null, final?: boolean) => void; onResizing: (on: boolean) => void; onCheckAction: (check: Check) => void; onPublish: () => void }) {
+export function RightPanel({
+  session,
+  width,
+  onResize,
+  onResizing,
+  onCheckAction,
+  onPublish,
+  wide,
+  onToggleWide,
+  aiPopped,
+  onPopOut,
+  onBringBack,
+}: {
+  session: EditorSession;
+  width: number;
+  onResize: (side: "left" | "right", width: number | null, final?: boolean) => void;
+  onResizing: (on: boolean) => void;
+  onCheckAction: (check: Check) => void;
+  onPublish: () => void;
+  /** Whether the panel is at its wide width, and the button that widens it or puts it back. */
+  wide: boolean;
+  onToggleWide: () => void;
+  /** The AI tab is floating over the page; `onPopOut` is missing where it cannot (a phone). */
+  aiPopped: boolean;
+  onPopOut?: () => void;
+  onBringBack: () => void;
+}) {
   const { layout, dispatchLayout } = session;
   const counts = useTabCounts(session);
   const viewSource = useViewSources();
   return (
     <section className={`pane r${layout.rightOpen ? "" : " gone"}`} style={{ "--pw": `${width}px` } as CSSProperties} aria-label="Inspector" aria-hidden={!layout.rightOpen}>
       <div className="inner">
-        <PanelHeader session={session} side="right">
+        <PanelHeader
+          session={session}
+          side="right"
+          actions={
+            <>
+              {layout.right === "ai" && onPopOut && !aiPopped && (
+                <button type="button" className="x" aria-label="Pop the AI chat out" data-tip="Pop out as a floating panel" onClick={onPopOut}>
+                  ⧉
+                </button>
+              )}
+              <button type="button" className="x" aria-pressed={wide} aria-label={wide ? "Narrow the panel" : "Widen the panel"} data-tip={wide ? "Narrow" : "Widen (hides the left panel if the page needs the room)"} onClick={onToggleWide}>
+                {wide ? "⤡" : "⤢"}
+              </button>
+            </>
+          }
+        >
           <div className="ed-pts" role="tablist">
             {rightViews(layout).map((id, index) => {
               const on = layout.right === id;
@@ -248,7 +335,15 @@ export function RightPanel({ session, width, onResize, onResizing, onCheckAction
           {layout.right === "block" && <BlockTab session={session} />}
           {layout.right === "document" && <DocumentTab session={session} />}
           {layout.right === "checks" && <ChecksTab session={session} onAction={onCheckAction} />}
-          {layout.right === "ai" && <AiTab session={session} onAction={onCheckAction} onPublish={onPublish} />}
+          {layout.right === "ai" && !aiPopped && <AiTab session={session} onAction={onCheckAction} onPublish={onPublish} />}
+          {layout.right === "ai" && aiPopped && (
+            <div className="ed-ai-away">
+              <p>The AI chat is floating over the page.</p>
+              <button type="button" className="k-chip sm" onClick={onBringBack}>
+                Bring it back here
+              </button>
+            </div>
+          )}
           {layout.right === "tools" && <ToolsTab session={session} />}
           {layout.right === "outline" && <Outline session={session} />}
         </div>

@@ -250,6 +250,14 @@ export function areaColor(area: HeaderArea): string {
   return PUBLIC_AREAS[area as PublicArea].color;
 }
 
+/** The parts either side of `slug` in the series it belongs to, or null for a post that is in no series. */
+export function seriesNeighbours(summary: NavSummary, slug: string): { name: string; previous: string | null; next: string | null } | null {
+  const series = summary.series.find((candidate) => candidate.slugs.includes(slug));
+  if (!series) return null;
+  const at = series.slugs.indexOf(slug);
+  return { name: series.name, previous: series.slugs[at - 1] ?? null, next: series.slugs[at + 1] ?? null };
+}
+
 /** The slug of a single readable document on this route, if it is one. */
 export function readableSlug(pathname: string): string | null {
   const blog = /^\/writing\/([^/]+)$/.exec(pathname);

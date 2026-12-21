@@ -26,6 +26,7 @@ use super::admin_ops;
 use super::admin_pack;
 use super::assistant::Audience;
 use super::dir_files::DirFiles;
+use super::governor::Governor;
 use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
 use super::router_port::{LateRouter, RouterPort};
 use super::{
@@ -144,6 +145,8 @@ pub struct AgentDomains {
     /// The packs the owner switched off for their own assistant: their tools are not given to its runs. Visitors' runs are
     /// not affected, and a pack that holds an agent cannot be switched off.
     off: RwLock<BTreeSet<String>>,
+    /// What every run shares to keep the host responsive: the model-call limit and the owner's typing.
+    governor: Arc<Governor>,
 }
 
 /// The `site_settings` key the switched-off packs are kept under.
@@ -256,12 +259,14 @@ impl AgentDomains {
             Whose::new(Audience::Guest),
         )
         .map_err(|error| config_error("contracts", error))?;
+        let governor = Arc::new(Governor::new());
         shared
             .researcher
             .attach(Researcher::new(
                 pool.clone(),
                 Hub::with_limit(LIVE_HELPERS),
                 guest.clone(),
+                governor.clone(),
             ))
             .map_err(|why| AppError::Config(why.to_owned()))?;
         shared
@@ -281,6 +286,7 @@ impl AgentDomains {
             refused,
             built_in: BUILT_IN.len(),
             off: RwLock::new(BTreeSet::new()),
+            governor,
         })
     }
 
@@ -289,6 +295,11 @@ impl AgentDomains {
         self.router
             .attach(router)
             .map_err(|why| AppError::Config(why.to_owned()))
+    }
+
+    /// What every run shares to keep the host responsive.
+    pub fn governor(&self) -> &Arc<Governor> {
+        &self.governor
     }
 
     /// The hub the helper runs of `research.ask` live in, for the shutdown to drain with the others.
@@ -685,6 +696,7 @@ fn host_bindings(
     };
     let site = site_pack::tools(pool).map_err(|error| config_error("tools", error))?;
     let memory = memory_pack::tools(pool).map_err(|error| config_error("tools", error))?;
+    let recall = memory_pack::read_tools(pool).map_err(|error| config_error("tools", error))?;
     let mut docs = docs_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     docs.extend(
         notes_pack::tools(port.clone(), pool.clone())
@@ -755,6 +767,7 @@ fn host_bindings(
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),
         coded(memory, Tier::T1, &["admin"]),
+        coded(recall, Tier::T0, &["admin"]),
         coded(admin, Tier::T0, &["admin"]),
         coded(editor, Tier::T1, &["admin"]),
         coded(research, Tier::T0, &["admin"]),
@@ -904,6 +917,7 @@ mod tests {
                 "docs.replace_text",
                 "docs.set_social",
                 "docs.set_status",
+                "editor.describe_directive",
                 "editor.run_tool",
                 "github.sync",
                 "glossary.add",
@@ -921,6 +935,8 @@ mod tests {
                 "library.save_view",
                 "media.delete",
                 "memory.remember",
+                "memory.review",
+                "memory.search_conversations",
                 "newsletter.send_test",
                 "notifications.mark_read",
                 "redirects.delete",
@@ -966,7 +982,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 60);
+        assert_eq!(registered(&admin).len(), 63);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 

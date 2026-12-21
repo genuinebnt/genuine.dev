@@ -1,6 +1,7 @@
 //! Pure domain types — entities, value objects, invariants. No I/O.
 
 mod ai_features;
+mod ai_models;
 mod ai_settings;
 mod analytics;
 pub mod analytics_rules;
@@ -36,6 +37,8 @@ mod projection;
 mod publishing;
 mod reading;
 mod redirects;
+mod reference_search;
+mod reference_suggestion;
 mod references;
 mod related;
 mod retirement;
@@ -65,6 +68,10 @@ pub use ai_features::{
     DEFAULT_JOURNAL_KEEP_DAYS, DEFAULT_REFERENCE_SEARCHES_PER_DAY, DEFAULT_SETTING_CHANGES_PER_DAY,
     MAX_GUEST_PER_HOUR, MAX_JOURNAL_KEEP_DAYS, MAX_MONTHLY_CAP_CENTS,
     MAX_REFERENCE_SEARCHES_PER_DAY, MAX_SETTING_CHANGES_PER_DAY,
+};
+pub use ai_models::{
+    ExtraModel, ExtraModelView, MAX_EXTRA_MODELS, ModelTier, RESERVED_ROUTES, default_model,
+    validate_extra_models,
 };
 pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView, is_disallowed_ip};
 pub use analytics::{
@@ -115,6 +122,8 @@ pub use projection::project_to_plane;
 pub use publishing::{BestSlot, HourlyViews, MIN_VIEWS_FOR_SLOTS, best_slots};
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
 pub use redirects::{RedirectKind, RedirectRule, find_loop};
+pub use reference_search::{ReferenceSearchSettings, ReferenceSearchView, SearchProviderKind};
+pub use reference_suggestion::{Suggested, Verification};
 pub use references::{
     MAX_REFERENCES, Reference, ReferenceKind, TextQuote, canonical_address,
     markdown_item as reference_markdown_item, normalize_metadata as normalize_references,

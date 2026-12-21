@@ -126,3 +126,33 @@ async fn a_change_a_saved_routine_asked_for_says_which_routine_it_came_from() {
     assert_eq!(of(routine_run).routine.as_deref(), Some("Monday check"));
     assert_eq!(of(chat_run).routine, None);
 }
+
+#[tokio::test]
+async fn an_edit_to_a_post_that_is_live_is_marked_as_staged_rather_than_saved() {
+    let pool = fresh_database().await;
+    let run = Uuid::now_v7();
+    log(
+        &pool,
+        run,
+        "running",
+        &[Event::Start { now_ms: 0 }, asks("a", "docs.replace_text")],
+    )
+    .await;
+    let insert = "insert into documents (id, slug, kind, title, summary, body_markdown, body_html, status, published_at) values ($1, 'wal', 'post', 'WAL', '', 'x', '<p>x</p>', $2, now())";
+    sqlx::query(insert)
+        .bind(Uuid::now_v7())
+        .bind("published")
+        .execute(&pool)
+        .await
+        .expect("live post");
+
+    let live = waiting(&pool, |_| true).await.expect("inbox");
+    assert!(live[0].stages);
+
+    sqlx::query("update documents set status = 'draft' where slug = 'wal'")
+        .execute(&pool)
+        .await
+        .expect("back to draft");
+    let draft = waiting(&pool, |_| true).await.expect("inbox");
+    assert!(!draft[0].stages, "a draft is saved, not staged");
+}

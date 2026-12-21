@@ -993,7 +993,7 @@ flowchart TB
     T5["Chained"]
   end
   T2 --> CALC["Schedule maths (pure)<br/>DST, missed and overlap policy"]
-  CALC --> SLOT[("workflow_slots<br/>unique key = workflow + due time")]
+  CALC --> SLOT[("agent_workflow_slots<br/>unique key = workflow + due time")]
   T3 --> EVK["Run key = event id"]
   T4 --> EVK
   T1 --> RUNQ
@@ -1011,7 +1011,7 @@ flowchart TB
     S4 --> S6["prepare (T3)<br/>or notify"]
     S5 --> S6
   end
-  TIM[("workflow_timers<br/>durable")] -.-> S5
+  TIM[("agent_workflow_timers<br/>durable, position as JSON")] -.-> S5
   STEPS --> OUT["Proposals, insights, drafts,<br/>digest, prepared dialog"]
   OUT --> INBOX["Inbox, notifications"]
   INBOX --> YOU["You accept, or press the final button"]

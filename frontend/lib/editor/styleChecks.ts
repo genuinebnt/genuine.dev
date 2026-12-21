@@ -34,7 +34,10 @@ export interface StyleOptions {
 
 export const LONG_SENTENCE_WORDS = 30;
 
-const HEDGES = ["just", "simply", "obviously", "clearly", "of course", "basically", "actually", "really", "very", "quite", "trivially", "merely"];
+/** The rules whose fix needs wording from a model: the whole-post pass sends only sentences flagged by these. */
+export const MODEL_FIXED_KINDS: StyleKind[] = ["vague-claim", "long-sentence", "passive-chain", "repeated-opening"];
+
+export const HEDGES = ["just", "simply", "obviously", "clearly", "of course", "basically", "actually", "really", "very", "quite", "trivially", "merely"];
 /** "not just", "just in time" and "just as" are ordinary English, not padding. */
 const HEDGE_EXCEPTION = /^(?:just in time|just-in-time|just as)\b/i;
 const NOT_JUST = /\bnot\s+$/i;

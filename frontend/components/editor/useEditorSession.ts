@@ -56,7 +56,11 @@ import { fetchTopics, type Topic } from "../../lib/topic";
 import type { SeriesRecord } from "../../lib/series";
 import { isNetworkError, markConnectionDown } from "../../lib/connection";
 import type { StyleKind } from "../../lib/editor/styleChecks";
+import { reportTyping } from "../../lib/agent/typing";
 import { editorExtensions } from "./extensions";
+import type { CodeHandler } from "../../lib/editor/tools";
+import { activeVoiceSample } from "../../lib/editor/voice";
+import { driftInDoc } from "../../lib/editor/voiceDrift";
 import type { TypedTrigger } from "./extensions/suggestions";
 
 declare global {
@@ -77,7 +81,15 @@ export type Toast = {
 };
 
 /** A card a tool opens in the AI tab; each card runs its own request when it mounts, so a new `run` starts it again. */
-export type ToolCardState = { run: number } & ({ kind: "define"; term: string; after: number } | { kind: "title-lab" } | { kind: "tldr" });
+export type ToolCardState = { run: number } & (
+  | { kind: "define"; term: string; after: number }
+  | { kind: "title-lab" }
+  | { kind: "tldr" }
+  | { kind: "code-tool"; tool: CodeHandler; code: CodeContext }
+);
+
+/** The code a code tool works on: the selection (or the whole block), its language, where the block sits and where its answer goes. */
+export type CodeContext = { source: string; language: string | null; block: { from: number; to: number }; after: number };
 
 /** What a tool asks for: the card without the run number the session stamps on it. */
 export type ToolCardRequest = ToolCardState extends infer Card ? (Card extends { run: number } ? Omit<Card, "run"> : never) : never;
@@ -203,6 +215,7 @@ export function useEditorSession(initial: EditDoc) {
     },
     onUpdate: ({ editor: changed, transaction }) => {
       if (!transaction.docChanged) return;
+      reportTyping();
       dispatchSave({ type: "edited" });
       scheduleRender(() => renderer.serialize(changed.state.doc));
     },
@@ -640,6 +653,13 @@ export function useEditorSession(initial: EditDoc) {
     () => Boolean(fields.slug && fields.slug !== initial.slug && docs.some((doc) => doc.slug === fields.slug)),
     [fields.slug, initial.slug, docs],
   );
+  // Paragraphs that drift from the author's voice; the rule is off until the author has a usable sample and turns it on.
+  const drift = useMemo(() => {
+    const sample = activeVoiceSample();
+    return editor && sample ? driftInDoc(editor.state.doc, sample) : [];
+    // The document changes on every keystroke; the render settling is the debounce, as for the checks below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, rendered]);
   // The document changes on every keystroke; checks follow the debounced render instead.
   const checks: Check[] = useMemo(
     () =>
@@ -666,9 +686,10 @@ export function useEditorSession(initial: EditDoc) {
             }),
             origin: window.location.origin,
             claimVerdicts,
+            style: { counts: styleCounts, drift },
           })
         : [],
-    [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts],
+    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts],
   );
 
   // Ask the server about outbound links a moment after the render settles, only the ones not
@@ -727,6 +748,7 @@ export function useEditorSession(initial: EditDoc) {
     toggleGrammar,
     grammarIssues,
     styleCounts,
+    drift,
     slash,
     wikilink,
     toasts,

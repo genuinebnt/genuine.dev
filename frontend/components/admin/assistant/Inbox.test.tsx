@@ -22,4 +22,12 @@ describe("the inbox rows", () => {
     ]);
     expect(row.out_of_date).toBe("the passage is no longer in the draft");
   });
+
+  it("carries that an edit to a live post is staged, not saved, so the button says so", () => {
+    const [row] = rowsOf([
+      { run: "r1", call: "c1", tool: "docs.replace_text", args: { slug: "wal" }, asked_at: "2026-12-20T03:00:00Z", stages: true, routine: "Monday check" },
+    ]);
+    expect(row.stages).toBe(true);
+    expect(row.routine).toBe("Monday check");
+  });
 });

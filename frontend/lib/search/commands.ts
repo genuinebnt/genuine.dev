@@ -4,13 +4,23 @@
  * Which commands exist depends on where the reader is and whether they are signed in.
  */
 
+import { SETTINGS_SECTIONS, type SettingsSection } from "../admin/settingsSections";
+import type { RailFacts } from "../admin/settingsFacts";
 import type { AgentAction } from "../agent/actions";
+import { dockAvailable, openAssistant } from "../agent/dock";
+import { setTrayOpen } from "../agent/jobsStore";
 import { INSERT_ITEMS } from "../editor/blocks";
+import { COLLECTION_ORDER, COLLECTIONS } from "../library";
 import { insertIntoEditor, sendEditorCommand } from "../editor/commands";
-import { editHref, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT, readableSlug } from "../navigation";
+import { toggleTimer, resetTimer } from "../focusTimer";
+import { areaLabel, defaultNavigation, editHref, OPEN_COMPANION_EVENT, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT, readableSlug, seriesNeighbours, type NavSummary, type NavigationSettings, type PublicArea } from "../navigation";
+import { postPath } from "../cmsPages";
+import { toggleSaved } from "../savedPosts";
 import type { ShortcutAction } from "../shortcuts";
+import { featureIsOn } from "../siteFeatures";
 import { FONT_FAMILIES, FONT_SCALES, readReadingPrefs, writeReadingPrefs } from "../siteExtras";
 import { setSessionFamily, THEME_FAMILIES } from "../theme";
+import { word } from "../words";
 import type { Command } from "./palette";
 
 export type CommandContext = {
@@ -20,28 +30,48 @@ export type CommandContext = {
   topics: string[];
   run: (action: ShortcutAction) => void;
   navigate: (href: string) => void;
+  /** The owner's areas and header widgets: which pages are on, what they are called, whether the timer is shown. */
+  navigation?: NavigationSettings;
+  /** The series order, for next and previous part. */
+  summary?: NavSummary | null;
+  /** What each settings section holds right now, once asked: shown under it and searchable ("comments off"). */
+  settingsFacts?: RailFacts | null;
+  /** Slugs of the posts this reader saved. */
+  saved?: ReadonlySet<string>;
   /** What the assistant can be asked to do here, when it is switched on for the owner; `open` hands it to the assistant panel. */
   agent?: { actions: AgentAction[]; open: (action: AgentAction) => void } | null;
 };
 
-const SETTINGS_SECTIONS: [label: string, href: string, keywords: string[]][] = [
-  ["Site", "/admin/settings/site", ["title", "domain", "about"]],
-  ["Appearance", "/admin/settings/appearance", ["theme", "fonts", "layout", "colour", "color"]],
-  ["Navigation", "/admin/settings/navigation", ["header", "menu", "tabs", "widgets"]],
-  ["Topics", "/admin/settings/topics", ["tags", "colours", "covers"]],
-  ["Comments", "/admin/settings/comments", ["discussions", "moderation"]],
-  ["AI", "/admin/settings/ai", ["ask", "model", "embeddings"]],
-  ["Newsletter", "/admin/settings/newsletter", ["subscribers", "email"]],
-];
+/** Words a settings section is also called, beyond its title and description. */
+const SETTINGS_ALIASES: Partial<Record<SettingsSection, string[]>> = {
+  site: ["title", "domain", "about", "profile", "seo"],
+  appearance: ["theme", "colour", "color", "dark", "layout"],
+  navigation: ["menu", "tabs", "widgets"],
+  topics: ["tags", "colours", "covers"],
+  comments: ["discussions", "moderation", "analytics"],
+  ai: ["ask", "model", "assistant", "agent"],
+  newsletter: ["subscribers", "email"],
+  account: ["password", "passphrase", "sign out", "logout"],
+  backup: ["export", "github", "restore"],
+  deploy: ["release", "rollback", "ship"],
+  device: ["density", "compact", "this browser"],
+  features: ["guestbook", "glossary", "words", "rename", "til"],
+  workflows: ["schedule", "automation", "routines"],
+  packs: ["tools", "mcp", "agents"],
+};
+
+/** Shown before anything is typed: the six tabs the header's Settings area has. The rest appear once searched for. */
+const SETTINGS_IN_OPENING_LIST = new Set<SettingsSection>(["site", "appearance", "navigation", "topics", "ai", "newsletter"]);
 
 const AUTHOR_PAGES: [label: string, href: string, keywords: string[], keys?: string][] = [
   ["Library", "/admin", ["posts", "drafts", "all documents"], "G L"],
   ["Analytics", "/admin/analytics", ["views", "traffic", "stats"], "G A"],
+  ["Server analytics", "/admin/analytics/server", ["load", "cpu", "memory", "vps", "requests"]],
   ["Calendar", "/admin/calendar", ["schedule", "publishing"]],
   ["Assistant", "/admin/assistant", ["ai", "chat", "agent", "ask"]],
   ["Author tools", "/admin/tools", ["import", "export", "maintenance"]],
-  ["Glossary", "/admin/glossary", ["terms", "definitions"]],
-  ["Guestbook", "/admin/guestbook", ["notes", "moderation", "hello"]],
+  ["Comments queue", "/admin/comments", ["moderation", "replies", "spam"]],
+  ["Site health", "/admin/health", ["status", "errors", "uptime", "checks"]],
 ];
 
 export function isEditor(pathname: string): boolean {
@@ -70,7 +100,33 @@ function copy(text: string) {
   void navigator.clipboard.writeText(text);
 }
 
-export function paletteCommands({ signedIn, pathname, topics, run, navigate, agent }: CommandContext): Command[] {
+/** Save or unsave the post being read, and step through its series. */
+function postCommands(slug: string, saved: ReadonlySet<string>, summary: NavSummary | null, navigate: (href: string) => void): Command[] {
+  const commands: Command[] = [
+    {
+      id: "toggle-saved",
+      section: "page",
+      label: saved.has(slug) ? "Remove from saved" : "Save this post",
+      keywords: ["bookmark", "read later", "favourite"],
+      run: () => toggleSaved(slug),
+    },
+  ];
+  const neighbours = summary ? seriesNeighbours(summary, slug) : null;
+  if (neighbours?.next) commands.push({ id: "series-next", section: "page", label: "Next part", sub: neighbours.name, keywords: ["series", "continue", "following"], run: () => navigate(postPath(neighbours.next as string)) });
+  if (neighbours?.previous) commands.push({ id: "series-previous", section: "page", label: "Previous part", sub: neighbours.name, keywords: ["series", "back", "earlier"], run: () => navigate(postPath(neighbours.previous as string)) });
+  return commands;
+}
+
+/** The header's focus timer, offered only while the owner shows it. */
+function timerCommands(navigation: NavigationSettings): Command[] {
+  if (!navigation.widgets.pomodoro) return [];
+  return [
+    { id: "timer-toggle", section: "read", label: "Start or pause the timer", sub: "the header's focus timer", keywords: ["pomodoro", "focus", "stopwatch", "countdown"], run: toggleTimer },
+    { id: "timer-reset", section: "read", label: "Reset the timer", keywords: ["pomodoro", "focus", "stopwatch", "countdown", "clear"], typedOnly: true, run: resetTimer },
+  ];
+}
+
+export function paletteCommands({ signedIn, pathname, topics, run, navigate, agent, navigation = defaultNavigation(), summary = null, saved = new Set(), settingsFacts = null }: CommandContext): Command[] {
   const go = (id: string, label: string, href: string, keys?: string, keywords?: string[]): Command => ({
     id,
     section: "go",
@@ -114,7 +170,9 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
       },
       { id: "contents", section: "page", label: "Show contents", sub: "headings of this page", keywords: ["outline", "toc", "sections"], run: () => window.dispatchEvent(new Event(OPEN_CONTENTS_EVENT)) },
       { id: "reading-settings", section: "page", label: "Reading settings", sub: "size · width · spacing", keywords: ["typography", "font", "width"], run: () => window.dispatchEvent(new Event(OPEN_READING_SETTINGS_EVENT)) },
+      { id: "companion", section: "page", label: "Open the reading companion", sub: "ask about this page", keywords: ["ai", "assistant", "explain", "summarise", "ask"], run: () => window.dispatchEvent(new Event(OPEN_COMPANION_EVENT)) },
     );
+    if (pathname.startsWith("/writing/")) commands.push(...postCommands(readableSlug(pathname) ?? "", saved, summary, navigate));
   } else if (!editing) {
     commands.push({ id: "copy-link", section: "page", label: "Copy link to this page", keywords: ["share", "url"], run: () => copy(window.location.href) });
   }
@@ -141,23 +199,62 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
     }
   }
 
+  const areaOn = (area: PublicArea) => navigation.areas.find((setting) => setting.area === area)?.enabled ?? true;
+  commands.push(go("go-home", "Home", "/", "G H"));
+  // An area the owner switched off in Settings → Navigation has no tab, so the palette does not send readers there either.
+  if (areaOn("writing")) commands.push(go("go-writing", areaLabel("writing", navigation), "/writing", "G W", ["posts", "blog", "articles"]));
+  if (areaOn("series")) commands.push(go("go-series", areaLabel("series", navigation), "/series", "G S", ["collections", "courses"]));
+  if (areaOn("wiki")) commands.push(go("go-wiki", areaLabel("wiki", navigation), "/wiki", "G K", ["notes", "reference", "books"]));
+  if (areaOn("explore")) {
+    commands.push(
+      go("go-graph", "Graph", "/graph", "G G", ["links", "map", "network"]),
+      go("go-discover", "Explore", "/discover", "G D", ["discover", "explore", "find new", "similar"]),
+    );
+  }
   commands.push(
-    go("go-home", "Home", "/", "G H"),
-    go("go-writing", "Articles", "/writing", "G W", ["posts", "blog", "articles"]),
-    go("go-series", "Series", "/series", "G S", ["collections", "courses"]),
-    go("go-wiki", "Wiki", "/wiki", "G K", ["notes", "reference", "books"]),
-    go("go-graph", "Graph", "/graph", "G G", ["links", "map", "network"]),
-    go("go-discover", "Explore", "/discover", "G D", ["discover", "explore", "find new", "similar"]),
     go("go-topics", "Topics", "/topics", undefined, ["tags", "subjects"]),
+    { id: "go-saved", section: "go", label: "Go to saved posts", keywords: ["bookmarks", "read later", "favourites"], run: () => run({ kind: "go", href: "/writing?state=saved" }) },
+    go("go-changelog", "Changelog", "/changelog", undefined, ["what's new", "updates", "releases"]),
+    go("go-feeds", "Feeds", "/feeds", undefined, ["rss", "atom", "subscribe"]),
+    go("go-status", "Status", "/status", undefined, ["uptime", "health", "down"]),
   );
+  if (featureIsOn("til")) commands.push(go("go-til", word("til"), "/til", undefined, ["short notes", "today i learned", "notes"]));
+  if (featureIsOn("glossary")) commands.push(go("go-glossary", "Glossary", "/glossary", undefined, ["terms", "definitions"]));
+  if (featureIsOn("guestbook")) commands.push(go("go-guestbook", word("guestbook"), "/guestbook", undefined, ["notes", "say hello", "sign"]));
+  if (featureIsOn("newsletter")) commands.push(go("go-newsletter", "Newsletter archive", "/newsletter", undefined, ["issues", "emails", "past"]));
 
   if (signedIn) {
     commands.push({ id: "new-post", section: "author", label: "New post", sub: "start writing", keys: "N", keywords: ["write", "create", "draft", "compose"], run: () => run({ kind: "new-post" }) });
     for (const [label, href, keywords, keys] of AUTHOR_PAGES) {
       commands.push({ ...go(`go-${href}`, label, href, keys, keywords), section: "author", label });
     }
-    for (const [label, href, keywords] of SETTINGS_SECTIONS) {
-      commands.push({ ...go(`settings-${href}`, label, href, undefined, ["preferences", ...keywords]), section: "settings", label: `Settings · ${label}` });
+    // The Library tabs the header shows, minus "Everything" (the Library itself). Rare enough to wait for a search.
+    for (const id of COLLECTION_ORDER) {
+      const collection = COLLECTIONS[id];
+      if (id === "everything" || (id === "til" && !featureIsOn("til"))) continue;
+      commands.push({ ...go(`library-${id}`, collection.label, collection.href, undefined, [collection.why, "library"]), section: "author", label: `Library · ${collection.label}`, typedOnly: true });
+    }
+    if (featureIsOn("guestbook")) commands.push({ ...go("go-/admin/guestbook", word("guestbook"), "/admin/guestbook", undefined, ["notes", "moderation", "hello"]), section: "author", label: `${word("guestbook")} notes` });
+    if (featureIsOn("glossary")) commands.push({ ...go("go-/admin/glossary", "Glossary", "/admin/glossary", undefined, ["terms", "definitions", "edit"]), section: "author", label: "Edit glossary" });
+    if (agent) {
+      commands.push(
+        ...(dockAvailable(pathname)
+          ? [{ id: "assistant-open", section: "author" as const, label: "Open the assistant", sub: "beside this page", keywords: ["ai", "chat", "agent", "panel", "ask"], run: () => openAssistant() }]
+          : []),
+        { id: "assistant-jobs", section: "author", label: "Show background jobs", sub: "the assistant's tray", keywords: ["runs", "tray", "tasks", "agent", "running"], run: () => setTrayOpen(true) },
+        { ...go("go-/admin/assistant/inbox", "Assistant inbox", "/admin/assistant/inbox", undefined, ["waiting", "approve", "proposals", "review"]), section: "author", label: "Assistant inbox" },
+        { ...go("go-/admin/assistant/memory", "Assistant memory", "/admin/assistant/memory", undefined, ["remembers", "notes", "context"]), section: "author", label: "Assistant memory" },
+      );
+    }
+    for (const section of SETTINGS_SECTIONS) {
+      const status = settingsFacts?.meta[section.id];
+      commands.push({
+        ...go(`settings-${section.id}`, section.title, `/admin/settings/${section.id}`, undefined, ["preferences", section.id.replace("-", " "), section.why, ...(SETTINGS_ALIASES[section.id] ?? []), ...(settingsFacts?.values[section.id] ?? []), ...(status ? [status] : [])]),
+        section: "settings",
+        label: `Settings · ${section.title}`,
+        sub: status || undefined,
+        typedOnly: !SETTINGS_IN_OPENING_LIST.has(section.id),
+      });
     }
   } else {
     commands.push({ id: "sign-in", section: "site", label: "Sign in", sub: "the writing desk", keywords: ["login", "admin", "author"], run: () => navigate("/admin/login") });
@@ -168,6 +265,7 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
     { id: "zen", section: "read", label: "Zen mode", sub: "hide everything but the words", keys: "Z", keywords: ["focus", "distraction free", "reader"], run: () => run({ kind: "toggle-zen" }) },
     { id: "font-larger", section: "read", label: "Larger text", keywords: ["font size", "bigger", "zoom in"], run: () => stepFontScale(1) },
     { id: "font-smaller", section: "read", label: "Smaller text", keywords: ["font size", "zoom out"], run: () => stepFontScale(-1) },
+    ...timerCommands(navigation),
     { id: "subscribe", section: "site", label: "Subscribe to the newsletter", sub: "new posts by email", keywords: ["email", "follow", "updates"], run: () => subscribe(navigate) },
     { id: "rss", section: "site", label: "Open the RSS feed", keywords: ["atom", "feed", "follow", "reader"], run: () => window.open("/feed.xml", "_blank", "noopener") },
     { id: "shortcuts", section: "site", label: "Keyboard shortcuts", keys: "?", keywords: ["keys", "help", "hotkeys"], run: () => run({ kind: "help" }) },
@@ -179,6 +277,9 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
   }
   for (const family of THEME_FAMILIES) {
     commands.push({ id: `family-${family.key}`, section: "read", label: `Theme: ${family.name}`, keywords: [family.mood, "colours", "palette"], typedOnly: true, run: () => setSessionFamily(family.key) });
+  }
+  for (const series of summary?.series ?? []) {
+    commands.push({ ...go(`series-${series.slug}`, `series ${series.name}`, `/series/${series.slug}`, undefined, ["course", "parts"]), typedOnly: true });
   }
   for (const topic of topics) {
     commands.push({ ...go(`topic-${topic}`, `topic ${topic}`, `/topics/${encodeURIComponent(topic)}`), typedOnly: true });

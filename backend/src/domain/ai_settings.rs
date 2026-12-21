@@ -87,7 +87,7 @@ impl AiSettings {
 /// (e.g. a cloud metadata endpoint), with the response partially reflected
 /// back via `ApiError::AiProvider`. This is a literal-address check, not DNS
 /// resolution — it stops the obvious direct-IP case, not rebinding attacks.
-fn validate_base_url(raw: &str) -> Result<(), DomainError> {
+pub(super) fn validate_base_url(raw: &str) -> Result<(), DomainError> {
     let url = Url::parse(raw)
         .map_err(|_| DomainError::Validation("base_url must be a valid URL".into()))?;
 
@@ -158,7 +158,7 @@ impl From<&AiSettings> for AiSettingsView {
 
 /// Keeps only the last 4 characters — enough for the owner to recognize *which*
 /// key is stored without the response ever carrying anything usable.
-fn mask_key(key: &str) -> String {
+pub(crate) fn mask_key(key: &str) -> String {
     let tail: String = key
         .chars()
         .rev()

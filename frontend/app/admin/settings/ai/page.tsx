@@ -11,18 +11,22 @@ import EmptyState from "../../../../components/ui/EmptyState";
 import { AudiencesPanel } from "../../../../components/admin/settings/AudiencesPanel";
 import { ProactivePanel } from "../../../../components/admin/settings/ProactivePanel";
 import { StylePanel } from "../../../../components/admin/settings/StylePanel";
+import { VoicePanel } from "../../../../components/admin/settings/VoicePanel";
 import { ChangesPanel } from "../../../../components/admin/settings/ChangesPanel";
+import { CapacityPanel } from "../../../../components/admin/settings/CapacityPanel";
 import { Segmented, SecretField, Switch } from "../../../../components/admin/settings/controls";
 import {
   adminGetAiFeatures,
   adminGetAiSettings,
   adminGetAiUsage,
   adminGetEmbeddingSettings,
+  adminGetReferenceSearch,
   adminIndexStatus,
   adminPauseReindex,
   adminPutAiFeatures,
   adminPutAiSettings,
   adminPutEmbeddingSettings,
+  adminPutReferenceSearch,
   adminReindex,
   adminTestAi,
   type AiFeature,
@@ -33,6 +37,8 @@ import {
   type EmbeddingProviderKind,
   type EmbeddingSettingsView,
   type IndexStatus,
+  type ReferenceSearchProvider,
+  type ReferenceSearchView,
 } from "../../../../lib/admin/client";
 import { refreshAiGate } from "../../../../lib/ai/useAiGate";
 import { FEATURE_COPY, MAX_REFERENCE_SEARCHES_PER_DAY, formatCost, monthName, parseWholeIn, testFailureReason } from "../../../../lib/admin/aiSettings";
@@ -59,12 +65,19 @@ const EMBEDDING_DEFAULTS: Record<EmbeddingProviderKind, { model: string; keyHint
   gemini: { model: "gemini-embedding-001", keyHint: "AIza…" },
 };
 
+const SEARCH_PROVIDERS: { value: ReferenceSearchProvider; label: string }[] = [
+  { value: "off", label: "Off" },
+  { value: "brave", label: "Brave Search" },
+  { value: "tavily", label: "Tavily" },
+];
+
 const VIOLET = { "--c": "var(--vio)" } as CSSProperties;
 
 export default function AiSettingsPage() {
   const [features, setFeatures] = useState<AiFeaturesView | null>(null);
   const [usage, setUsage] = useState<AiUsageSummary | null>(null);
   const [connected, setConnected] = useState<boolean>(false);
+  const [voiceVersion, setVoiceVersion] = useState(0);
 
   const refreshUsage = useCallback(() => void adminGetAiUsage().then(setUsage).catch(() => {}), []);
 
@@ -101,12 +114,15 @@ export default function AiSettingsPage() {
     >
       <ModelPanel onConnected={setConnected} onCall={refreshUsage} />
       <EmbeddingsPanel onCall={refreshUsage} />
+      <ReferenceSearchPanel />
       {features && <FeaturesPanel features={features} onChange={setFeatures} />}
       {features && <AudiencesPanel features={features} onChange={setFeatures} />}
-      <StylePanel />
+      <StylePanel key={voiceVersion} />
+      <VoicePanel onChange={() => setVoiceVersion((n) => n + 1)} />
       <ProactivePanel />
       {features && <ChangesPanel features={features} onChange={setFeatures} />}
       {features && <BudgetPanel features={features} onChange={setFeatures} />}
+      <CapacityPanel />
     </SettingsFrame>
   );
 }
@@ -390,6 +406,66 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
           Reindex changed only
         </button>
       </SettingField>
+    </section>
+  );
+}
+
+/** The optional web-search provider for "Suggest more": official documentation and talks that the public indexes do not list. Off until a provider and its key are saved; the key never comes back. */
+function ReferenceSearchPanel() {
+  const [saved, setSaved] = useState<ReferenceSearchView | null>(null);
+  const [provider, setProvider] = useState<ReferenceSearchProvider>("off");
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const view = await adminGetReferenceSearch();
+    setSaved(view);
+    setProvider(view.provider);
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function save(next: ReferenceSearchProvider, apiKey?: string) {
+    setError(null);
+    try {
+      await adminPutReferenceSearch({ provider: next, ...(apiKey !== undefined ? { api_key: apiKey } : {}) });
+      await load();
+    } catch {
+      setError("Couldn't save. A provider needs its key.");
+      throw new Error("save failed");
+    }
+  }
+
+  function choose(next: ReferenceSearchProvider) {
+    setProvider(next);
+    // Without a stored key a provider cannot be switched on yet: the key field below saves both.
+    if (next === "off" || saved?.api_key_masked) void save(next).catch(() => {});
+  }
+
+  return (
+    <section className="ly-pn set-pn">
+      <h5 className="ly-pnh">
+        <span>Web search for references</span>
+        <span className="set-sub">{saved?.provider && saved.provider !== "off" ? "On" : "Off"}</span>
+      </h5>
+      <SettingField
+        id="ref-search-provider"
+        label="Provider"
+        help="Suggest more already searches papers, RFCs, MDN, docs.rs and conference talks without a key. A provider adds other documentation and talks (YouTube has no keyless search). Results are still opened and checked."
+        error={error}
+      >
+        <Segmented label="Search provider" value={provider} options={SEARCH_PROVIDERS} onChange={choose} color="var(--vio)" />
+      </SettingField>
+      {saved && provider !== "off" && (
+        <SecretField
+          id="ref-search-key"
+          label="API key"
+          masked={saved.api_key_masked}
+          placeholder={provider === "brave" ? "BSA…" : "tvly-…"}
+          onSave={(key) => save(provider, key)}
+        />
+      )}
     </section>
   );
 }
