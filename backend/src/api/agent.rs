@@ -29,6 +29,7 @@ use crate::infra::agent::inbox::{self, Waiting};
 use crate::infra::agent::jobs;
 use crate::infra::agent::journal;
 use crate::infra::agent::memory;
+use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
 use crate::infra::agent::threads::{self, Ending, Patch};
 use crate::infra::agent::undo::{self, Undo};
@@ -189,6 +190,7 @@ pub async fn start(
         req.agent.as_deref(),
         cardless,
     )?;
+    quota::admit_start(&pool, Audience::Admin, &roster.quota).await?;
     let assistant = assistant::assemble(&pool, &settings, Audience::Admin, roster).await?;
 
     let (thread, earlier) = match req.thread {

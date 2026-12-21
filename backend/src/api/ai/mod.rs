@@ -12,6 +12,7 @@ mod analytics;
 mod brief;
 mod budget;
 mod compose;
+mod edit_fields;
 mod reply;
 mod review;
 mod settings;
@@ -20,6 +21,7 @@ pub use analytics::ask as ask_analytics;
 pub use brief::brief;
 pub use budget::{availability, get_features, put_features, test_connection, usage};
 pub use compose::compose;
+pub use edit_fields::edit_fields;
 pub use reply::draft as draft_reply;
 pub use review::{review, sections as review_sections};
 pub use settings::{

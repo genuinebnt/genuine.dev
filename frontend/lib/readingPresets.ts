@@ -1,4 +1,4 @@
-import type { ReadingPrefs } from "./siteExtras";
+import { DEFAULT_READING_PREFS, type ReadingPrefs } from "./siteExtras";
 
 /**
  * Reading presets (M296): an Aa combination saved under a name ("Night code", "Long read") and switched to in
@@ -8,6 +8,8 @@ export const PRESET_KEYS = [
   "proseWidth",
   "fontScale",
   "fontFamily",
+  "letterSpacing",
+  "wordSpacing",
   "lineSpacing",
   "paragraphSpacing",
   "notes",
@@ -49,6 +51,13 @@ export function withoutPreset(presets: ReadingPreset[], name: string): ReadingPr
   return presets.filter((p) => p.name !== name);
 }
 
+/** What a preset saved before a setting existed says about it: the setting's default, so the preset still matches and applies. */
+function withDefaults(preset: ReadingPreset): ReadingPreset {
+  const values = { ...preset.values } as Record<string, unknown>;
+  for (const key of PRESET_KEYS) values[key] ??= DEFAULT_READING_PREFS[key];
+  return { ...preset, values: values as PresetValues };
+}
+
 /** Stored presets from an older build or edited by hand: anything unreadable is dropped. */
 export function parsePresets(raw: string | null): ReadingPreset[] {
   try {
@@ -56,7 +65,8 @@ export function parsePresets(raw: string | null): ReadingPreset[] {
     if (!Array.isArray(parsed)) return [];
     return parsed
       .filter((p): p is ReadingPreset => !!p && typeof p.name === "string" && !!p.values && typeof p.values === "object")
-      .slice(0, MAX_PRESETS);
+      .slice(0, MAX_PRESETS)
+      .map(withDefaults);
   } catch {
     return [];
   }
