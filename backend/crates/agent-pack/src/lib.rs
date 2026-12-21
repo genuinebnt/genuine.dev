@@ -8,6 +8,7 @@
 #![deny(missing_docs)]
 
 pub mod brief;
+pub mod spec_check;
 
 use std::collections::{BTreeMap, BTreeSet};
 

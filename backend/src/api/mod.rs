@@ -12,6 +12,7 @@ pub use pins::spawn_refresh_worker as spawn_pinned_cards_worker;
 mod agent_briefs;
 mod agent_capacity;
 mod agent_guest;
+mod agent_specs;
 mod ai;
 mod analytics;
 mod analytics_live;
@@ -614,6 +615,7 @@ fn api_routes() -> Router<AppState> {
         .merge(agent_proposals::routes())
         .merge(agent_workflows::routes())
         .merge(agent_briefs::routes())
+        .merge(agent_specs::routes())
         .merge(agent_capacity::routes())
         .merge(agent_guest::routes())
 }

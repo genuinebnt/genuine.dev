@@ -102,3 +102,10 @@ fn a_tool_name_in_tools_extra_must_be_a_valid_tool_name() {
 fn tiers_are_ordered_so_a_ceiling_can_be_compared() {
     assert!(Tier::T0 < Tier::T1 && Tier::T2 < Tier::T3);
 }
+
+#[test]
+fn a_spec_written_back_as_toml_reads_as_the_same_spec() {
+    let spec = AgentSpec::from_toml(WRITER).expect("valid");
+    let text = spec.to_toml().expect("written");
+    assert_eq!(AgentSpec::from_toml(&text).expect("read back"), spec);
+}

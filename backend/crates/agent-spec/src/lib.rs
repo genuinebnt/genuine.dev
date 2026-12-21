@@ -231,6 +231,11 @@ impl AgentSpec {
         Ok(spec)
     }
 
+    /// The spec as TOML, in the order and shape `from_toml` reads, so a form can edit the spec and show its text.
+    pub fn to_toml(&self) -> Result<String, SpecError> {
+        toml::to_string_pretty(self).map_err(|error| SpecError::Parse(error.to_string()))
+    }
+
     /// Checks everything that can be checked without the packs or the host's caps.
     pub fn validate(&self) -> Result<(), SpecError> {
         check_label("name", &self.name)?;
