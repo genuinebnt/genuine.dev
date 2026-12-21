@@ -84,25 +84,26 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
     );
   };
 
-  const row = (doc: AdminItem, mark: string, badge: string, badgeColour?: string, indent = false) => {
+  const row = (doc: AdminItem, badge: string, indent = false) => {
     const current = doc.slug === tab;
+    const unsaved = current && dirty;
     return (
       <div key={doc.slug} className="ed-fr">
         <Link href={`/admin/edit/${encodeURIComponent(doc.slug)}`} data-tip={`${doc.title}\n/${doc.slug}`} className={`it${current ? " on" : ""}${indent ? " ind1" : ""}`} draggable onDragStart={(event) => dragLink(event, doc)}>
-          <span className="k" style={{ color: doc.kind === "post" ? topicColor(deriveTopic(doc.metadata)) : doc.kind === "wiki" ? "var(--grn)" : undefined }}>
-            {mark}
-          </span>
+          <span className="dot" style={{ background: doc.kind === "post" ? topicColor(deriveTopic(doc.metadata)) : doc.kind === "wiki" ? "var(--grn)" : "var(--dim)" }} aria-hidden="true" />
           <span className="t">{doc.slug}</span>
-          <span className="b" style={current && dirty ? { color: "var(--warn)" } : badgeColour ? { color: badgeColour } : undefined}>
-            {current && dirty ? "M" : current ? "open" : badge}
-          </span>
+          {unsaved ? (
+            <span className="un">Unsaved</span>
+          ) : (
+            <span className="b">{current ? "open" : badge}</span>
+          )}
         </Link>
         {pinButton(doc)}
       </div>
     );
   };
 
-  /** A pinned or recent document: its title, and its status as the one status label. Words and last edit are on hover. */
+  /** A pinned or recent document: its title over its status label and last edit; the star has a column of its own. */
   const card = (doc: AdminItem) => (
     <div key={doc.slug} className="ed-fr">
       <Link
@@ -114,8 +115,9 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
         onDragStart={(event) => dragLink(event, doc)}
       >
         <span className="t">{doc.title}</span>
-        <span className="b">
+        <span className="m">
           <StatusLabel kind={STATUS_KIND[doc.status]} detail={doc.status === "scheduled" ? when(doc.scheduled_at, now) : undefined} />
+          <i>edited {since(doc.updated_at, now)} ago</i>
         </span>
       </Link>
       {pinButton(doc)}
@@ -130,30 +132,43 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
   const live = posts("published");
   return (
     <>
-      <Typeahead className="k-inp" placeholder="Filter files…" aria-label="Filter files" style={{ height: 34, marginBottom: 8 }} value={filter} onChange={setFilter} items={suggestions} recentScope="editor-files" data-page-filter="" />
+      <div className="ed-fx">
+        <Typeahead className="k-inp" placeholder="Filter files…" aria-label="Filter files" value={filter} onChange={setFilter} items={suggestions} recentScope="editor-files" data-page-filter="" />
+        {docs.length > 0 && <span className="meta">{query ? `${shown.length} of ${docs.length}` : `${docs.length} files`}</span>}
+      </div>
       <div className="tree" onKeyDown={walkTree}>
         {!query && (pinned.length > 0 || recents.length > 0) && (
           <div className="ed-fcards">
-            {pinned.length > 0 && <span className="ed-fk">Pinned</span>}
+            {pinned.length > 0 && (
+              <span className="ed-fh">
+                Pinned<b>{pinned.length}</b>
+              </span>
+            )}
             {pinned.map(card)}
-            {recents.length > 0 && <span className="ed-fk">Recent</span>}
+            {recents.length > 0 && (
+              <span className="ed-fh">
+                Recent<b>{recents.length}</b>
+              </span>
+            )}
             {recents.map(card)}
-            <p className="ed-fhint">drag a row onto the page → inserts a link</p>
+            <p className="ed-fhint">
+              <span aria-hidden="true">⠿</span>Drag a row onto the page to link it
+            </p>
           </div>
         )}
         {drafts.length > 0 && (
           <Group id="drafts" label="Posts · drafts" count={drafts.length} searching={Boolean(query)}>
-            {drafts.map((doc) => row(doc, "●", since(doc.updated_at, now)))}
+            {drafts.map((doc) => row(doc, since(doc.updated_at, now)))}
           </Group>
         )}
         {scheduled.length > 0 && (
           <Group id="scheduled" label="Posts · scheduled" count={scheduled.length} searching={Boolean(query)}>
-            {scheduled.map((doc) => row(doc, "◷", when(doc.scheduled_at, now), "var(--vio)"))}
+            {scheduled.map((doc) => row(doc, when(doc.scheduled_at, now)))}
           </Group>
         )}
         {live.length > 0 && (
           <Group id="live" label="Posts · live" count={live.length} searching={Boolean(query)}>
-            {live.map((doc) => row(doc, "●", since(doc.published_at, now)))}
+            {live.map((doc) => row(doc, since(doc.published_at, now)))}
           </Group>
         )}
         {books.length > 0 && (
@@ -179,8 +194,8 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
                 <span className="t">{book.title}</span>
                 <span className="b">{chapters.length}</span>
               </button>
-              {open && row(book, "●", "book", undefined, true)}
-              {open && chapters.map((chapter) => row(chapter, "●", since(chapter.updated_at, now), undefined, true))}
+              {open && row(book, "book", true)}
+              {open && chapters.map((chapter) => row(chapter, since(chapter.updated_at, now), true))}
             </div>
           );
         })}
@@ -188,7 +203,7 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
         )}
         {pages.length > 0 && (
           <Group id="pages" label="Pages" count={pages.length} searching={Boolean(query)}>
-            {pages.map((doc) => row(doc, "●", ""))}
+            {pages.map((doc) => row(doc, ""))}
           </Group>
         )}
         {shown.length === 0 && (

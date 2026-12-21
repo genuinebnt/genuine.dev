@@ -8,6 +8,11 @@ code changes both go here so the history is complete.
 - Editor Explorer pinned and recent cards: `.ed-ws .tree .it.pr` now grows to the pill (36 px minimum) and keeps 30 px at the end for the pin star, so a Live pill never overlaps it.
 - Library table, wiki chapters and series parts: the status column is 116 px (was 94) so Scheduled fits the new pill.
 
+## 2026-12-21 — Editor left panel (Explorer) upgraded; "More" shows only when something is inside (board 42 section 16, M470; owner "That editor left panel can also be improved", "Remove the more if nothing inside more")
+- Explorer: Pinned and Recent are two-line cards (title over two lines, status pill, "edited 2h ago") with the star in its own 28 px column; section labels carry a count badge and a hairline; file rows use the topic-colour dot, the open file an accent bar, unsaved changes a warn "Unsaved" pill (was "M"); a hovered row trades its time for the star in the same slot; one quiet drag hint (was a boxed note); the filter shows "41 files" and "2 of 41" while searching. Group headers get the count badge for every `.tree` panel.
+- The Library bar's "More ▾" is only drawn while a tab is folded into it (it used to show with "Everything fits in the bar."); the editor's proposed-change "⋯" only shows when it has Tweak or Accept/Reject all inside. M300 in the plan updated.
+- Board 42 section 16 and plan item M470 added.
+
 ## 2026-12-21 — Nav group is Articles, Series, Wiki, Explore; Wiki and Articles pages untouched (owner "So its articles series wiki and explore", ADR 196)
 - Reverts the tab folding of ADR 195 (#433): Graph and Discover are Explore's own tabs again, Explore is the fourth pill in the same capsule (desktop) and dock (phone), last, labelled "Explore". The Wiki and Articles tab rows, header crumbs and Settings > Navigation row are as they were. The phone-only Graph/Discover tabs from #353 are gone (`phoneExploreTab`, `dockArea`).
 - Kept from #433: the nav pill drop settles by transform and navigates on `transitionend`, so there is no stutter.
