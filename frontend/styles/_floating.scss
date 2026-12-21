@@ -31,6 +31,18 @@
 .fl-rz.ne { top: 0; right: 0; cursor: nesw-resize; } .fl-rz.sw { bottom: 0; left: 0; cursor: nesw-resize; }
 .fl-rz.nw { top: 0; left: 0; cursor: nwse-resize; } .fl-rz.se { bottom: 0; right: 0; cursor: nwse-resize; }
 
+// The handles are drawn, not only hit areas: a touch screen has no hover cursor to say the edge moves. A pill on each side's middle
+// and a diagonal grip in the two bottom corners; they turn violet under the pointer and while held.
+.fl-rz::after { content: ""; position: absolute; transition: background var(--dur-fast) var(--ease); }
+.fl-rz.e::after, .fl-rz.w::after { top: 50%; width: 4px; height: 44px; margin-top: -22px; border-radius: 2px; background: color-mix(in oklab, var(--mut) 55%, transparent); }
+.fl-rz.n::after, .fl-rz.s::after { left: 50%; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px; background: color-mix(in oklab, var(--mut) 55%, transparent); }
+.fl-rz.e::after { right: 3px; } .fl-rz.w::after { left: 3px; } .fl-rz.n::after { top: 3px; } .fl-rz.s::after { bottom: 3px; }
+.fl-rz.se::after, .fl-rz.sw::after { bottom: 5px; width: 12px; height: 12px; background: linear-gradient(135deg, transparent 0 46%, var(--grip, var(--mut)) 46% 56%, transparent 56% 70%, var(--grip, var(--mut)) 70% 80%, transparent 80%); }
+.fl-rz.se::after { right: 5px; } .fl-rz.sw::after { left: 5px; transform: scaleX(-1); }
+.fl-rz:hover, .fl-rz:active { --grip: var(--vio); }
+.fl-rz:hover::after, .fl-rz:active::after { background-color: var(--vio); }
+.fl-rz.se:hover::after, .fl-rz.sw:hover::after, .fl-rz.se:active::after, .fl-rz.sw:active::after { background-color: transparent; }
+
 // The layout menu opens over the chat, inside the frame, so the frame's clipping never cuts it.
 .fl-menu { position: absolute; z-index: 8; top: 52px; inset-inline-end: 8px; width: min(340px, calc(100% - 16px)); display: grid; gap: 4px; padding: 8px; box-sizing: border-box; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); box-shadow: 0 18px 40px -18px var(--shadow); animation: fl-pop var(--dur) var(--ease) both; }
 @keyframes fl-pop { from { opacity: 0; transform: translateY(-4px); } }
@@ -55,6 +67,8 @@
   .fl-rz.n, .fl-rz.s { left: 30px; right: 30px; height: 20px; }
   .fl-rz.e, .fl-rz.w { top: 30px; bottom: 30px; width: 20px; }
   .fl-rz.ne, .fl-rz.nw, .fl-rz.se, .fl-rz.sw { width: 34px; height: 34px; }
+  .fl-rz.se::after, .fl-rz.sw::after { bottom: 9px; width: 16px; height: 16px; }
+  .fl-rz.se::after { right: 9px; } .fl-rz.sw::after { left: 9px; }
   .fl-h { height: 52px; }
   .fl-h .k-chip, .fl-x { min-width: 36px; height: 36px; display: inline-grid; place-items: center; }
 }
