@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { focusFromTap, nudgeFocus, objectPosition, parseCoverFocus, visibleWindow } from "./focus";
+import { focusFromTap, nudgeFocus, objectPosition, parseCoverFocus } from "./focus";
 
 describe("cover focal point", () => {
   it("turns a tap into whole percentages of the image", () => {
@@ -27,17 +27,5 @@ describe("cover focal point", () => {
   it("writes the point as object-position and centres without one", () => {
     expect(objectPosition({ x: 62, y: 42 })).toBe("62% 42%");
     expect(objectPosition(null)).toBe("50% 50%");
-  });
-
-  it("shows a 1:1 crop of a wide image from the focal point's side", () => {
-    // 2:1 image, square frame: half the width is visible; at x=100% the crop sits on the right edge.
-    expect(visibleWindow(2, 1, { x: 100, y: 50 })).toEqual({ left: 0.5, top: 0, width: 0.5, height: 1 });
-    expect(visibleWindow(2, 1, { x: 0, y: 50 }).left).toBe(0);
-  });
-
-  it("shows a wide crop of a tall image from the focal point's height", () => {
-    // 1:2 image, square frame: half the height is visible.
-    const window = visibleWindow(0.5, 1, { x: 50, y: 100 });
-    expect(window).toEqual({ left: 0, top: 0.5, width: 1, height: 0.5 });
   });
 });

@@ -326,6 +326,35 @@
 .ed-ws .ed-meta .k-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
 .ed-ws .ed-meta input.ed-tag { height: 24px; width: 110px; padding: 0 9px; border: 1px dashed var(--line); border-radius: 9px; background: none; font: 500 11px var(--mono); color: var(--fg); outline: 0; }
 .ed-ws .ed-cover { position: relative; margin-bottom: 18px; img { display: block; width: 100%; max-height: 280px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line2); } button { position: absolute; top: 8px; right: 8px; } }
+/* M357: the cover with its focal point, and each crop drawn from it (board 33). */
+.ed-ws .ed-focus {
+  container-type: inline-size; display: grid; gap: 8px;
+  @container (min-width: 320px) { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+.ed-ws .ed-focus-main {
+  position: relative; display: block; padding: 0; border: 1px solid var(--line2); border-radius: 8px; background: none; overflow: hidden; line-height: 0; cursor: crosshair;
+  img { display: block; inline-size: 100%; block-size: auto; }
+  &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
+}
+.ed-ws .ed-focus-dot {
+  position: absolute; inline-size: 18px; block-size: 18px; margin: -9px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 2px var(--acc);
+  pointer-events: none; transition: inset-inline-start var(--dur-fast) ease-out, inset-block-start var(--dur-fast) ease-out;
+}
+.ed-ws .ed-focus-hint {
+  position: absolute; inset-inline-start: 6px; inset-block-end: 4px; padding: 1px 6px; border-radius: 4px; line-height: 1.4;
+  font: 500 10.5px var(--mono); color: #fff; background: color-mix(in oklab, black 55%, transparent); pointer-events: none;
+}
+.ed-ws .ed-focus-crops { display: grid; gap: 5px; align-content: start; justify-items: start; }
+.ed-ws .ed-focus-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 5px; }
+.ed-ws .ed-focus-crop {
+  display: block; block-size: 34px; object-fit: cover; border-radius: 5px; border: 1px solid var(--line2);
+  &.card { aspect-ratio: 16 / 9; }
+  &.tile { aspect-ratio: 1; }
+  &.tall { aspect-ratio: 3 / 5; block-size: 40px; }
+  &.share { aspect-ratio: 1200 / 630; }
+}
+.ed-ws .ed-focus-cap { font: 500 10.5px var(--mono); color: var(--dim); }
+@media (prefers-reduced-motion: reduce) { .ed-ws .ed-focus-dot { transition: none; } }
 .ed-ws .ed-title {
   display: block; width: 100%; font: 800 42px/1.08 var(--sans); letter-spacing: -0.035em; color: var(--fg); outline: 0; text-wrap: balance;
   border: 0; background: none; resize: none; padding: 0; overflow: hidden;

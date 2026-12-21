@@ -9,6 +9,7 @@ import { adminMetadata, docWiki, postTags, CTF_DIFFICULTIES } from "../../lib/me
 import { topicColor } from "../../lib/topic";
 import { SITE_URL } from "../../lib/site";
 import { CARD_TITLE_MAX } from "../../lib/socialCard";
+import { CoverFocusPicker } from "./CoverFocusPicker";
 import { CoverSelector } from "../cover/CoverSelector";
 import { Fold, FoldFilter, foldMatches, openFold, type FoldEntry } from "./Fold";
 import { FOLD_OF_FIELD, missingBeforePublish, type Missing } from "../../lib/editor/readiness";
@@ -130,6 +131,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
     setCoverBusy(true);
     try {
       setField("coverImage", await uploadImage(file));
+      setField("coverFocus", null);
     } catch (failure) {
       session.notify({ icon: "!", tone: "var(--bad)", text: failureReason(failure, "Couldn't upload the cover") });
     } finally {
@@ -303,18 +305,14 @@ export function DocumentTab({ session }: { session: EditorSession }) {
       <div className="k-fld">
         <span className="k-fld-l">Cover</span>
         {fields.coverImage && (
-          // An uploaded or pasted URL of unknown size: next/image can't size it.
-          <div className="ed-cover" style={{ marginBottom: 0 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={fields.coverImage} alt={fields.coverAlt} />
-          </div>
+          <CoverFocusPicker src={fields.coverImage} alt={fields.coverAlt} focus={fields.coverFocus} onChange={(next) => setField("coverFocus", next)} />
         )}
         <div className="chips">
           <button id={fieldId("cover")} type="button" className="k-btn xs" disabled={coverBusy} onClick={() => coverInput.current?.click()}>
             {coverBusy ? "Uploading…" : fields.coverImage ? "Replace" : "Upload"}
           </button>
           {fields.coverImage && (
-            <button type="button" className="k-btn xs ghost" onClick={() => setField("coverImage", null)}>
+            <button type="button" className="k-btn xs ghost" onClick={() => { setField("coverImage", null); setField("coverFocus", null); }}>
               Remove
             </button>
           )}

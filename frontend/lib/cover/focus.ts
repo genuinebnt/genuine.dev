@@ -41,26 +41,12 @@ export function nudgeFocus(focus: CoverFocus, dx: number, dy: number): CoverFocu
   return { x: clampPercent(focus.x + dx), y: clampPercent(focus.y + dy) };
 }
 
-/** The `object-position` value that keeps `focus` in frame, for an image drawn with `object-fit: cover`. */
+/**
+ * The `object-position` value that keeps `focus` in frame, for an image drawn with `object-fit: cover`.
+ * A point at x% of the image lands at x% of the frame, so it stays inside every crop whatever the
+ * frame's shape; that needs no image size, which a card on a list page does not have.
+ */
 export function objectPosition(focus: CoverFocus | null): string {
   const point = focus ?? CENTER_FOCUS;
   return `${point.x}% ${point.y}%`;
-}
-
-/**
- * The part of an image of `imageRatio` (width over height) that a `cropRatio` frame shows
- * under `object-fit: cover` and `object-position` at `focus`, as fractions of the image.
- * The editor draws this on the full cover so each crop's edges are visible before saving.
- */
-export function visibleWindow(imageRatio: number, cropRatio: number, focus: CoverFocus | null) {
-  const point = focus ?? CENTER_FOCUS;
-  const wider = imageRatio > cropRatio;
-  const width = wider ? cropRatio / imageRatio : 1;
-  const height = wider ? 1 : imageRatio / cropRatio;
-  return {
-    left: ((1 - width) * point.x) / 100,
-    top: ((1 - height) * point.y) / 100,
-    width,
-    height,
-  };
 }
