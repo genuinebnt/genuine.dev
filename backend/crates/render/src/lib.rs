@@ -7,6 +7,7 @@ pub mod catalogue;
 pub mod claims;
 mod codebase;
 mod comment;
+pub mod diagram;
 pub mod directive;
 pub mod editor;
 pub mod fallback;

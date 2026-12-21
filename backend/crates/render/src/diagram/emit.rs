@@ -1,0 +1,95 @@
+//! Draws a layout as an SVG in the site's tokens: nodes and edges are groups with ids a post can animate, and every colour is a
+//! theme variable, so the picture follows the light and dark themes.
+
+use super::Spec;
+use super::layout::Layout;
+
+fn escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+fn number(value: f64) -> String {
+    let text = format!("{:.1}", (value * 10.0).round() / 10.0);
+    text.trim_end_matches('0').trim_end_matches('.').to_owned()
+}
+
+pub(super) fn svg(spec: &Spec, placed: &Layout) -> String {
+    let title = spec
+        .title
+        .as_deref()
+        .map(str::trim)
+        .filter(|text| !text.is_empty());
+    let desc = spec
+        .desc
+        .as_deref()
+        .map(str::trim)
+        .filter(|text| !text.is_empty());
+    let mut labelled = Vec::new();
+    if title.is_some() {
+        labelled.push("svg-title");
+    }
+    if desc.is_some() {
+        labelled.push("svg-desc");
+    }
+    let mut out = format!(
+        "<svg viewBox=\"0 0 {} {}\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\"",
+        placed.width, placed.height
+    );
+    if !labelled.is_empty() {
+        out.push_str(&format!(" aria-labelledby=\"{}\"", labelled.join(" ")));
+    }
+    out.push_str(">\n");
+    if let Some(title) = title {
+        out.push_str(&format!(
+            "  <title id=\"svg-title\">{}</title>\n",
+            escape(title)
+        ));
+    }
+    if let Some(desc) = desc {
+        out.push_str(&format!(
+            "  <desc id=\"svg-desc\">{}</desc>\n",
+            escape(desc)
+        ));
+    }
+    out.push_str("  <defs>\n    <marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">\n      <path d=\"M0 1L9 5L0 9z\" fill=\"var(--dim)\"/>\n    </marker>\n  </defs>\n");
+    for edge in &placed.edges {
+        out.push_str(&format!("  <g id=\"{}\">\n", edge.id));
+        out.push_str(&format!(
+            "    <path d=\"{}\" fill=\"none\" stroke=\"var(--dim)\" stroke-width=\"1.5\"{} marker-end=\"url(#arrow)\"/>\n",
+            edge.path,
+            if edge.dashed { " stroke-dasharray=\"5 4\"" } else { "" }
+        ));
+        if let Some(label) = &edge.label {
+            out.push_str(&format!(
+                "    <text x=\"{}\" y=\"{}\" text-anchor=\"middle\" dy=\".35em\" font-family=\"var(--mono)\" font-size=\"11\" fill=\"var(--mut)\" stroke=\"var(--bg)\" stroke-width=\"4\" stroke-linejoin=\"round\" paint-order=\"stroke\">{}</text>\n",
+                number(edge.label_at.0),
+                number(edge.label_at.1),
+                escape(label.trim())
+            ));
+        }
+        out.push_str("  </g>\n");
+    }
+    for node in &placed.nodes {
+        out.push_str(&format!("  <g id=\"node-{}\">\n", node.id));
+        out.push_str(&format!(
+            "    <rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"8\" fill=\"var(--panel)\" stroke=\"var(--{})\" stroke-width=\"1.5\"/>\n",
+            number(node.x),
+            number(node.y),
+            number(node.width),
+            number(node.height),
+            node.tone.token()
+        ));
+        out.push_str(&format!(
+            "    <text x=\"{}\" y=\"{}\" text-anchor=\"middle\" dy=\".35em\" font-family=\"var(--mono)\" font-size=\"12\" fill=\"var(--fg)\">{}</text>\n",
+            number(node.x + node.width / 2.0),
+            number(node.y + node.height / 2.0),
+            escape(&node.label)
+        ));
+        out.push_str("  </g>\n");
+    }
+    out.push_str("</svg>");
+    out
+}

@@ -496,4 +496,10 @@
   .ag-cnt.bad { color: var(--bad); }
   button { block-size: 26px; padding-inline: 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--fg); font: 600 11.5px var(--sans); cursor: pointer; }
 }
+// A compiled diagram shown as the post would show it; a wide one scrolls inside its own box.
+.ed-ws .ag-cardx .ag-diag {
+  padding: 8px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);
+  max-block-size: 320px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
 .ed-ws .ag-cardx .nt { margin: 0; padding-inline-start: 18px; font-size: 12.5px; line-height: 1.55; color: var(--mut); }

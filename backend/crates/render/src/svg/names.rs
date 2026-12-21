@@ -258,6 +258,21 @@ impl Plan<'_> {
         false
     }
 
+    /// A line inside a group the owner (or an earlier clean) already named as an edge is that edge's drawing, not a second edge.
+    fn inside_edge_group(&self, index: usize) -> bool {
+        let mut at = index;
+        while let Some(parent) = self.flat[at].parent {
+            if self
+                .human_id(parent)
+                .is_some_and(|id| id.starts_with("edge-"))
+            {
+                return true;
+            }
+            at = parent;
+        }
+        false
+    }
+
     fn inside_node(&self, index: usize) -> bool {
         let mut at = index;
         while let Some(parent) = self.flat[at].parent {
@@ -387,7 +402,11 @@ impl Plan<'_> {
             .collect();
         for index in 0..self.flat.len() {
             let item = &self.flat[index];
-            if item.in_defs || !item.open_stroke || self.inside_node(index) {
+            if item.in_defs
+                || !item.open_stroke
+                || self.inside_node(index)
+                || self.inside_edge_group(index)
+            {
                 continue;
             }
             let Some((start, end)) = item.ends else {
