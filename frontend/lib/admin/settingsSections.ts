@@ -3,7 +3,7 @@
  * palette, so a section added here is found in both.
  */
 
-export type SettingsSection = "site" | "appearance" | "home" | "reading" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "feeds" | "history" | "writing" | "search" | "media" | "features" | "device" | "notice" | "time" | "insights" | "ai" | "newsletter" | "publish" | "deploy" | "comments" | "account" | "notifications" | "security" | "sample-content" | "backup" | "workflows" | "packs";
+export type SettingsSection = "site" | "appearance" | "home" | "reading" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "feeds" | "history" | "writing" | "search" | "media" | "features" | "device" | "notice" | "time" | "insights" | "ai" | "newsletter" | "publish" | "deploy" | "comments" | "account" | "notifications" | "security" | "sample-content" | "backup" | "workflows" | "packs" | "agents";
 
 export type SectionDef = { id: SettingsSection; group: "Site" | "Content" | "Services"; title: string; why: string; color: string };
 
@@ -31,6 +31,7 @@ export const SETTINGS_SECTIONS: SectionDef[] = [
   { id: "backup", group: "Content", title: "Backup", why: "Copy all writing to a private GitHub repository.", color: "var(--grn)" },
   { id: "ai", group: "Services", title: "AI", why: "Provider, embeddings and where AI shows up.", color: "var(--vio)" },
   { id: "packs", group: "Services", title: "Packs and agents", why: "What the assistant is built from: its tools, agents and outside servers.", color: "var(--vio)" },
+  { id: "agents", group: "Services", title: "Agent specs", why: "Write an agent as a spec, with the checks it must pass before anything turns it on.", color: "var(--vio)" },
   { id: "workflows", group: "Services", title: "Workflows", why: "Routines the assistant runs on a schedule or when something happens.", color: "var(--vio)" },
   { id: "newsletter", group: "Services", title: "Newsletter", why: "Sender, double opt-in copy, notify on publish.", color: "var(--grn)" },
   { id: "publish", group: "Services", title: "Publish", why: "Mirror published posts and their code to a public repo.", color: "var(--grn)" },
