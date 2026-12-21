@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import type { PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
 import { plural, shortDate, type LeadStats } from "../../lib/home";
@@ -24,15 +23,12 @@ export function Featured({
   series,
   looks,
   stats,
-  rail,
 }: {
   lead: PostItem;
   side: PostItem[];
   series: SeriesRecord[];
   looks: TopicLooks;
   stats: LeadStats | null;
-  /** Shown as a third column on a wide screen. */
-  rail?: ReactNode;
 }) {
   const look = lookOf(lead, looks);
   const glyph = postGlyph(lead.metadata);
@@ -114,7 +110,6 @@ export function Featured({
           })}
         </div>
       )}
-      {rail}
     </section>
   );
 }
