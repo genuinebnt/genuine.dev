@@ -5,6 +5,7 @@ pub mod admin_ops;
 pub mod admin_pack;
 pub mod assistant;
 pub mod calendar_pack;
+pub mod catalogue;
 pub mod dir_files;
 pub mod docs_pack;
 pub mod domains;
