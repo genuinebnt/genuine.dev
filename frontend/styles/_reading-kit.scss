@@ -709,6 +709,11 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   border-top: 1px solid var(--line2); background: var(--panel); outline-offset: -2px;
   .pl-say { margin: 12px 16px 0; }
   [data-cp-say] { min-width: 0; overflow-wrap: anywhere; }
+  // Activation lays every step's text (and "where" line) over the visible one, hidden, so the box is as tall as the longest.
+  .cp-say-stack { display: grid; min-width: 0; > * { grid-area: 1 / 1; } }
+  .cp-say-ghost { visibility: hidden; pointer-events: none; overflow-wrap: anywhere; }
+  .pl-say > .cp-say-stack:has(> .where) { margin-inline-start: auto; flex: none; > .where { margin-inline-start: 0; justify-self: end; } }
+  [data-act="play"] { min-width: 84px; justify-content: center; }
   .where { margin-left: auto; flex: none; font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; }
   .where[data-away] { color: var(--acc); cursor: pointer; }
   .where[data-away]:focus-visible { outline: 2px solid var(--c); outline-offset: 3px; border-radius: 4px; }
@@ -903,6 +908,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   .cp-narr {
     .pl-say { flex-wrap: wrap; margin: 10px 12px 0; }
     .where { flex-basis: 100%; margin-left: 0; text-align: left; }
+    .pl-say > .cp-say-stack:has(> .where) { flex-basis: 100%; margin-inline-start: 0; > .where { justify-self: start; } }
     .pl-ctl { padding: 10px 12px 4px; gap: 6px; button { height: 40px; padding: 0 12px; } }
     .pl-keys { display: none; }
     .pl-ticks { padding: 2px 12px 12px; }

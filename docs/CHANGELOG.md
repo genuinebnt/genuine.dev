@@ -4,6 +4,15 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Board 39: Ask answers with room to open (M417–M436)
+- New board `docs/redesign/Refresh39-Ask-answers.dc.html` (desktop and phone, light and dark): lists every Ask slot, and proposes one rule for all of them, a card that keeps its size (question, two-line preview, Open) with the full answer in the assistant dock, a reader answer drawer, or a phone bottom sheet. Why: the analytics card's answer ran down a 300 px rail. The owner approved it; the board gains a rich-replies section (Markdown, highlighted code, `:::` directives in every AI reply, light and dark, M432–M436), drops the allowance pill (the API reports no count) and matches the dock's overlay rule below 1400 px.
+
+## 2026-12-21 — Code project block: edit-mode fixes (owner's screenshots)
+- The block's form keeps the explorer beside the code down to a 480px block (a 176px column from 640px); only a phone-width block stacks it, at most 160px tall. It used to stack at 640px and the code got a few lines. The reader's phone rules (single column, explorer hidden) are overridden in `_editor.scss`, since editing has no files sheet.
+- The pink bands over the code were the browser painting the code area's text as selected when the block is selected as a whole (a node selection puts it inside the page's selection range). An unfocused code area now paints no selection.
+- Step chips: the label and "+ Step" stay put, only the chips scroll, with a fade at the edges and the picked chip scrolled into view; a chip's text is cut by CSS (ellipsis), not at 18 characters. The header's Commands, Replace and Delete sit in one group.
+- Unselected, the block's own buttons (Back, Next, Play, Restart, ticks, files, tabs) work in place in the editor (`Rendered interactive`); a click on anything else still selects the block into the form. Before, every click on the preview only selected it.
+- The narration box keeps one height for the whole walkthrough, in the editor and on published posts: activation lays each step's text and "where" line over the visible one, hidden, in one grid cell (`reserveSpaceFor`, `.cp-say-stack`), so Back, Next and Play no longer move when a step has more text. The Play button keeps its width when it says Pause.
 ## 2026-12-21 — Time and dates (lane F, board 27 M209)
 - One module writes every date and time (`frontend/lib/dates.ts`): `formatDay`, `formatTime`, `formatDateTime`, `formatWeekday`, `formatMonth`, `formatWallTime`, plus `weekOrder`/`weekColumn` for the first day of the week. About 75 places that each had their own `Intl.DateTimeFormat` or `toLocaleDateString` now ask it; days read "20 Dec 2026" or "2026-12-20", times on the 24-hour or 12-hour clock.
 - Settings → Time and dates: time zone, how a day is written, clock, first day of the week (Monday, Sunday or Saturday), with a preview that runs the real formatter on the unsaved choice, Reset, and an entry in Settings history. Blob `time_settings` (no migration), public `GET /time-settings`, owner `PUT /admin/time-settings`.
@@ -17,9 +26,6 @@ code changes both go here so the history is complete.
 - The end-of-post "Get the next one" card (`PostSubscribe`) is no longer in the page until the post is finished (the same 90% line as the Finished moment), so a reader who skimmed to the foot never sees it. It rises in with the next step after the Finished moment.
 - New `lib/subscribePrompt.ts` (tested): "Not now" hides the card for 30 days instead of for ever; a sign-up, a confirmation link opened in this browser or an "already subscribed" answer hides it for good; the unsubscribe page clears the answer. The old plain `"hidden"` value is ignored, so a reader who tapped Not now before is asked once more after finishing a post.
 - Removed the `.nlp-pv` preview box (M88) and its style; the series line "Next up: …" now sits in the paragraph.
-
-## 2026-12-21 — Board 39: Ask answers with room to open (M417–M426), proposed
-- New board `docs/redesign/Refresh39-Ask-answers.dc.html` (desktop and phone, light and dark): lists every Ask slot, and proposes one rule for all of them, a card that keeps its size (question, two-line preview, Open) with the full answer in the assistant dock, a reader answer drawer, or a phone bottom sheet. Why: the analytics card's answer ran down a 300 px rail. Nothing is built; it waits for the owner's keep or change.
 
 ## 2026-12-21 — Check the pages a draft cites (AGENT-PLAN §34 W3, partly)
 - New route `POST /admin/claims/verify` (T0, 40 a minute): takes the draft and one claim id, reads the pages that claim cites (own posts from the database, other sites through the hardened link checker, 1 MiB cap) and answers supported / unsupported / contradicted / cannot tell, with the page's own sentence shown. Never "verified" without that sentence; a paywalled or script-built page is "could not read it" (ADR-191).

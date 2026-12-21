@@ -7,8 +7,9 @@ import { CodebaseForm } from "./CodebaseForm";
 import { useCodebase } from "./useCodebase";
 
 /**
- * A `:::codebase` block in the editor. Unselected it is the block as readers see it; selected it is the
- * form (title, files, code, steps). A block the form cannot represent without losing something is left to
+ * A `:::codebase` block in the editor. Unselected it is the block as readers see it, its buttons (Back, Next,
+ * Play, files, tabs) working in place; clicking anything else selects it, and selected it is the form (title,
+ * files, code, steps). A block the form cannot represent without losing something is left to
  * the source editor, with the reasons, so opening it can never change it.
  */
 export function CodebaseBlock(props: NodeViewProps & { fallback: (notice: ReactNode) => ReactNode }) {
@@ -36,7 +37,7 @@ export function CodebaseBlock(props: NodeViewProps & { fallback: (notice: ReactN
     return (
       <NodeViewWrapper className="nv-dir" data-drag-handle="">
         <div contentEditable={false}>
-          <Rendered markdown={source} />
+          <Rendered markdown={source} interactive />
         </div>
       </NodeViewWrapper>
     );
