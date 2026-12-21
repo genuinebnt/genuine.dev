@@ -10,11 +10,32 @@ use super::DomainError;
 
 const MAX_TAG_LENGTH: usize = 40;
 
+/// The longest description a tag can carry, the same as a topic's.
+pub const MAX_TAG_DESCRIPTION: usize = 280;
+
 /// A tag as used across the documents that carry it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct TagUse {
     pub tag: String,
     pub documents: usize,
+}
+
+/// A tag with the sentence readers see for it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TagNote {
+    pub tag: String,
+    pub description: String,
+}
+
+/// A tag description as stored: trimmed, at most [`MAX_TAG_DESCRIPTION`] characters. Empty means none.
+pub fn parse_tag_description(raw: &str) -> Result<String, DomainError> {
+    let description = raw.trim();
+    if description.chars().count() > MAX_TAG_DESCRIPTION {
+        return Err(DomainError::Validation(format!(
+            "a tag description is at most {MAX_TAG_DESCRIPTION} characters"
+        )));
+    }
+    Ok(description.to_owned())
 }
 
 /// A tag name as stored: trimmed and lower-cased, matching how readers see tags.
@@ -145,6 +166,21 @@ impl TagRewrite {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tag_description_is_trimmed_and_may_be_empty() {
+        assert_eq!(
+            parse_tag_description("  Ownership and borrowing.  ").unwrap(),
+            "Ownership and borrowing."
+        );
+        assert_eq!(parse_tag_description("   ").unwrap(), "");
+    }
+
+    #[test]
+    fn tag_description_over_the_limit_is_refused() {
+        assert!(parse_tag_description(&"a".repeat(MAX_TAG_DESCRIPTION)).is_ok());
+        assert!(parse_tag_description(&"a".repeat(MAX_TAG_DESCRIPTION + 1)).is_err());
+    }
 
     fn used(tag: &str, documents: usize) -> TagUse {
         TagUse {

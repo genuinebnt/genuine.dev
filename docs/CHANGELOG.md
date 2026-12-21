@@ -60,6 +60,14 @@ code changes both go here so the history is complete.
 - Still two steps (change, then row, with the retry from ADR-168): the assistant's tools for records, series, settings, drafts made and status changes. Each saves through its own repository, so each needs its own noted save to follow.
 
 
+## 2026-12-21 — Edit with AI, the surfaces that had no screen, part 1: tag descriptions and an idea edit form (lane C, AGENT-PLAN §65.3 E1; ADR-190)
+- Tags can have a description (migration 0102 `tag_descriptions`, additive; at most 280 characters; empty means none). Settings → Tags shows it under each tag with Add/Edit, an in-place editor with "Edit with AI" and Save; selected tags can be described in bulk (one call each, "Accept N, save"; a rename in the same run still asks first). A rename or merge keeps the description with the surviving tag.
+- Readers see it as the lede under the Articles list when it is filtered by that tag (`/writing?tag=`); `GET /tags/descriptions` is public, `PUT /admin/tags/description` is the owner's.
+- `EditKind::Tag` now allows `name` and `description` (backend test: the tag fields and limits).
+- The Calendar's ideas lane has an Edit button per idea: an in-place form for title, topic, target date and note with "Edit with AI" on title and note (no backend change; `PUT /admin/ideas/{id}` already existed).
+- Board: new section "5c. Admin · Edit with AI · surfaces that had no screen" in `docs/redesign/EditorAssist.dc.html` (5c-1 tags, 5c-2 ideas; the digest note and the cover brief are drawn when they are built).
+- Checked in a real browser (model route mocked, real backend and DB): described a tag, described two in bulk, read the sentence on `/writing?tag=`, edited an idea's note and date.
+
 ## 2026-12-21 — Edit with AI on admin lists, part 3: many at once (lane C, AGENT-PLAN §65.3 E2)
 - Select rows and give one instruction: `BulkEditWithAi` + `useBulkEdit` make one call per item to `POST /admin/ai/edit-fields` (three at a time, at most 20, on the fast model; the card says "3 calls · fast-model"), show a diff per row, and each row is Accepted or Skipped; "Accept N, save" writes only the ticked rows. A failed row offers Try again; a row the model left alone says "unchanged"; a refused field says why and stays as it is.
 - Wired into Tags (a rename: one preview and one confirm, then each change goes through the existing tag change), Glossary, Redirects, the Ideas lane on the calendar, Settings → Topics (accepted rows go into the draft, kept with the Save bar) and the References fold of the editor (accepted rows go into the draft; "Edit all with AI").

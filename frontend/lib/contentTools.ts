@@ -16,12 +16,18 @@ export const adminDeleteRedirect = (from: string) =>
 
 export type TagUse = { tag: string; documents: number };
 export type TagAlias = { alias: string; tag: string };
-export type TagOverview = { tags: TagUse[]; near_duplicates: TagUse[][]; aliases: TagAlias[] };
+/** The sentence readers see for a tag. */
+export type TagNote = { tag: string; description: string };
+export type TagOverview = { tags: TagUse[]; descriptions: TagNote[]; near_duplicates: TagUse[][]; aliases: TagAlias[] };
 /** Fold `from` into `into` (merge, or rename when `from` is one tag); no `into` deletes `from`. */
 export type TagChange = { from: string[]; into: string | null };
 export type AffectedDocument = { slug: string; title: string; status: string };
 
 export const adminTags = async (): Promise<TagOverview> => (await authed("/api/admin/tags")).json();
+
+/** Sets a tag's description; empty text clears it. */
+export const adminSetTagDescription = (tag: string, description: string) =>
+  authed("/api/admin/tags/description", { method: "PUT", body: JSON.stringify({ tag, description }) });
 
 export const adminPreviewTagChange = async (change: TagChange): Promise<AffectedDocument[]> =>
   ((await (await authed("/api/admin/tags/preview", { method: "POST", body: JSON.stringify(change) })).json()) as { documents: AffectedDocument[] }).documents;

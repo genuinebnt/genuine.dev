@@ -27,7 +27,7 @@ pub enum EditKind {
     Redirect,
     /// The site's tagline.
     SiteText,
-    /// A tag's name, as the Tags page renames it.
+    /// A tag: its name (a rename) and the sentence readers see for it.
     Tag,
 }
 
@@ -165,11 +165,14 @@ const REDIRECT: &[FieldSpec] = &[FieldSpec {
 
 const SITE_TEXT: &[FieldSpec] = &[line("tagline", "Tagline", 140)];
 
-const TAG: &[FieldSpec] = &[FieldSpec {
-    name: "name",
-    label: "Name",
-    shape: FieldShape::Tag,
-}];
+const TAG: &[FieldSpec] = &[
+    FieldSpec {
+        name: "name",
+        label: "Name",
+        shape: FieldShape::Tag,
+    },
+    paragraph("description", "Description", 280),
+];
 
 impl EditKind {
     pub const ALL: [EditKind; 9] = [
@@ -453,6 +456,25 @@ mod tests {
     fn a_listed_field_of_another_kind_is_refused_too() {
         let sent = BTreeMap::from([("definition".to_owned(), "x".to_owned())]);
         assert!(check_current_values(EditKind::Series, &sent).is_err());
+    }
+
+    #[test]
+    fn a_tag_can_have_its_name_and_description_edited() {
+        let names: Vec<_> = EditKind::Tag
+            .fields()
+            .iter()
+            .map(|field| field.name)
+            .collect();
+        assert_eq!(names, ["name", "description"]);
+        assert!(normalise_proposal(spec(EditKind::Tag, "description"), &"a".repeat(281)).is_err());
+        assert_eq!(
+            normalise_proposal(
+                spec(EditKind::Tag, "description"),
+                "  Ownership, borrowing and lifetimes.  "
+            )
+            .unwrap(),
+            "Ownership, borrowing and lifetimes."
+        );
     }
 
     #[test]

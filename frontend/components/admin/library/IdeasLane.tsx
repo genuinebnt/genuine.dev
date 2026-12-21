@@ -4,6 +4,7 @@ import { fieldProps } from "@/lib/fieldKinds";
 import ItemAssist from "../assistant/ItemAssist";
 import BulkEditWithAi, { BulkBar } from "../editAi/BulkEditWithAi";
 import { Checkbox } from "@/components/ui/Checkbox";
+import IdeaEditor from "./IdeaEditor";
 import GhostCard from "../../ai/GhostCard";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useState, type CSSProperties } from "react";
@@ -55,6 +56,7 @@ export default function IdeasLane({
   const [busy, setBusy] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [aiOpen, setAiOpen] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const { suggestions, refresh: refreshSuggestions } = useSuggestions();
   const ghost = suggestions.ideas[0];
 
@@ -125,7 +127,12 @@ export default function IdeasLane({
           onClose={() => setAiOpen(false)}
         />
       )}
-      {lane.ideas.map((idea) => (
+      {lane.ideas.map((idea) =>
+        editing === idea.id ? (
+          <div key={idea.id} className="ct-idea ct-idea-edit">
+            <IdeaEditor idea={idea} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onChanged(); }} />
+          </div>
+        ) : (
         <div
           key={idea.id}
           className="ct-idea ag-host"
@@ -151,13 +158,17 @@ export default function IdeasLane({
               </span>
             )}
             <span>{idea.target_date ? `target ${dateLabel(idea.target_date)}` : "no date"}</span>
+            <button type="button" className="k-btn xs" aria-label={`Edit the idea ${idea.title}`} onClick={() => setEditing(idea.id)}>
+              Edit
+            </button>
             <button type="button" className="x" aria-label={`Delete the idea ${idea.title}`} onClick={() => void remove(idea.id, idea.title)}>
               ✕
             </button>
           </div>
           <ItemAssist item={{ kind: "idea", id: idea.id }} title={idea.title} />
         </div>
-      ))}
+        ),
+      )}
       {ghost && <GhostCard title={ghost.title} source={ideaSource(ghost)} busy={busy} onTake={() => void takeSuggestion()} />}
       <div className="ct-pair">
         <div className="k-fld">
