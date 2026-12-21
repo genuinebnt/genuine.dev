@@ -46,6 +46,8 @@ import { HeaderPlace } from "../header/HeaderPlace";
 import { PostCover } from "../cover/PostCover";
 import EmptyState from "../ui/EmptyState";
 import ReadPips from "../ui/ReadPips";
+import Meter from "../ui/Meter";
+import RankNumber from "../ui/RankNumber";
 import SeenGlyph from "../ui/SeenGlyph";
 import TileBars from "../ui/TileBars";
 import TopicPill from "../ui/TopicPill";
@@ -897,17 +899,12 @@ function MostRead({ popular }: { popular: PopularPost[] }) {
       </h5>
       <div className="ly-cards">
         {popular.map((item) => (
-          <Link
-            key={item.slug}
-            className="ly-it"
-            href={item.href}
-            style={{ "--c": topicColor(item.topic ?? undefined), "--w": `${Math.round(item.share * 100)}%` } as CSSProperties}
-          >
-            <div className="ly-itt">
+          <Link key={item.slug} className="wri-mr" href={item.href} style={{ "--c": topicColor(item.topic ?? undefined) } as CSSProperties}>
+            <RankNumber rank={item.rank} large />
+            <span className="wri-mr-b">
               <h5>{item.title}</h5>
-              <span>#{item.rank}</span>
-            </div>
-            <span className="ly-itb" />
+              <Meter label={`${item.views.toLocaleString("en")} ${item.views === 1 ? "read" : "reads"}`} fraction={item.share} />
+            </span>
           </Link>
         ))}
       </div>

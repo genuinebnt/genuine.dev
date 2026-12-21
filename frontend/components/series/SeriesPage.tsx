@@ -44,7 +44,7 @@ export function SeriesPage({
                 <SeriesParts series={current} />
               </div>
               <SeriesDownload series={current} />
-              <SeriesOutcomes outcomes={current.outcomes} />
+              <SeriesOutcomes outcomes={current.outcomes} parts={current.parts} />
               <AskSeriesCard series={current.slug} />
             </>
           ) : (
