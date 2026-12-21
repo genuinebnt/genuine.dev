@@ -168,6 +168,7 @@ export const SCREENS = [
   { board: "States", route: "/offline" },
   { board: "Mobile", route: "/", viewport: { width: 390, height: 844 }, phoneFrame: true },
   { board: "Mobile2", route: "/graph", viewport: { width: 390, height: 844 }, phoneFrame: true },
+  { board: "GraphList", route: "/graph?view=list" },
 ];
 
 /** Boards that are not a page of their own. Listed so the audit covers every file. */
