@@ -264,10 +264,15 @@ pub async fn assemble(
         .map_err(|error| config_error("packs", error))?;
     let quota = roster.quota;
     let compiled = roster.agent;
+    // The owner's own agents may have been given other limits in Settings; visitors' agents keep what their contract says.
+    let limits = match audience {
+        Audience::Admin => super::run_limits::load(pool).await.over(compiled.limits),
+        Audience::Guest => compiled.limits,
+    };
 
     let config = Config {
         role: compiled.role.clone(),
-        limits: compiled.limits,
+        limits,
         policy: Policy::new().with_role(compiled.role.clone(), compiled.role_policy.clone()),
         registry: tools.registry().clone(),
         detectors: DetectorConfig::default(),

@@ -85,6 +85,7 @@ const TOOL_USAGE: &str = "/admin/agent/tools/usage";
 const PACK_SWITCH: &str = "/admin/agent/packs/{name}/switch";
 const SWARM: &str = "/admin/agent/swarm";
 const AGENT_ROUTES: &str = "/admin/agent/routes";
+const RUN_LIMITS: &str = "/admin/agent/limits";
 
 /// The assistant's routes.
 pub fn routes() -> Router<AppState> {
@@ -124,6 +125,7 @@ pub fn routes() -> Router<AppState> {
         .route(PACK_SWITCH, post(switch_pack))
         .route(SWARM, get(get_swarm).put(put_swarm))
         .route(AGENT_ROUTES, get(get_routes).put(put_routes))
+        .route(RUN_LIMITS, get(get_run_limits).put(put_run_limits))
 }
 
 #[derive(Deserialize)]
@@ -1437,6 +1439,31 @@ pub async fn put_routes(
     Ok(Json(routes_view(&state).await?))
 }
 
+/// The limits the owner set for one run of their agents; a blank number is the agent's own.
+pub async fn get_run_limits(
+    _user: AuthUser,
+    State(state): State<AppState>,
+) -> Result<Json<crate::infra::agent::run_limits::RunLimits>, ApiError> {
+    Ok(Json(
+        crate::infra::agent::run_limits::load(&state.pool).await,
+    ))
+}
+
+/// Replaces the limits. A number a run could not sensibly have is refused with a sentence saying which. Applies from the next run.
+pub async fn put_run_limits(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Json(limits): Json<crate::infra::agent::run_limits::RunLimits>,
+) -> Result<Json<crate::infra::agent::run_limits::RunLimits>, ApiError> {
+    if let Some(problem) = limits.problem() {
+        return Err(ApiError::BadRequest(problem));
+    }
+    crate::infra::agent::run_limits::save(&state.pool, &limits)
+        .await
+        .map_err(crate::error::AppError::from)?;
+    Ok(Json(limits))
+}
+
 #[cfg(test)]
 mod tests {
     use super::{MAX_PROMPT_CHARS, checked_prompt};
@@ -1474,6 +1501,8 @@ mod tests {
             (Method::PUT, SWARM),
             (Method::GET, AGENT_ROUTES),
             (Method::PUT, AGENT_ROUTES),
+            (Method::GET, RUN_LIMITS),
+            (Method::PUT, RUN_LIMITS),
             (Method::GET, THREADS),
             (Method::GET, THREAD),
             (Method::PATCH, THREAD),
