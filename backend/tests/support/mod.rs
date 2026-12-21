@@ -119,20 +119,15 @@ async fn migrate_template(server_url: &str, template: &str) {
     pool.close().await;
 }
 
-/// What the document save route does with a journal note, for tests that stand in for the route with a draft held in
-/// memory: the note is written the way the route's transaction writes it, and a note that cannot be written is the
-/// refusal the route would answer (the caller must then leave its draft as it was).
+/// The journal note a request body carries, as the routes read it (`api::journal_note`): the change to write in the same
+/// transaction as the request's own, and the id of the row it makes.
 #[allow(dead_code)]
-pub async fn save_note(
-    pool: &PgPool,
+pub fn change_note(
     run: &str,
     request: &serde_json::Value,
-) -> (u16, serde_json::Value) {
+) -> Option<(genuine_dev::app::ports::ChangeNote, Option<Uuid>)> {
     use genuine_dev::app::ports::{ChangeNote, MadeChange};
-    use serde_json::json;
-    let Some(note) = request.get("journal") else {
-        return (200, json!({}));
-    };
+    let note = request.get("journal")?;
     let text = |value: &serde_json::Value, key: &str| {
         value
             .get(key)
@@ -141,7 +136,7 @@ pub async fn save_note(
             .to_owned()
     };
     let run = Uuid::parse_str(run).expect("the run header names a run");
-    let (change, id) = if let Some(made) = note.get("made") {
+    Some(if let Some(made) = note.get("made") {
         let id = made
             .get("id")
             .and_then(|v| v.as_str())
@@ -166,6 +161,21 @@ pub async fn save_note(
             .and_then(|v| v.as_str())
             .map(str::to_owned);
         (ChangeNote::TakenBack { entry, key, target }, None)
+    })
+}
+
+/// What the document save route does with a journal note, for tests that stand in for the route with a draft held in
+/// memory: the note is written the way the route's transaction writes it, and a note that cannot be written is the
+/// refusal the route would answer (the caller must then leave its draft as it was).
+#[allow(dead_code)]
+pub async fn save_note(
+    pool: &PgPool,
+    run: &str,
+    request: &serde_json::Value,
+) -> (u16, serde_json::Value) {
+    use serde_json::json;
+    let Some((change, id)) = change_note(run, request) else {
+        return (200, json!({}));
     };
     let mut tx = pool.begin().await.expect("begin");
     match genuine_dev::infra::agent::journal::note_in(&mut tx, &change).await {

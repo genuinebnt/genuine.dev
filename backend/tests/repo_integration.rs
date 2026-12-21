@@ -1305,7 +1305,7 @@ async fn setting_parts_moves_posts_between_series_and_renumbers_both() {
         repo.upsert(&part_of(slug, series, part)).await.unwrap();
     }
 
-    set_series_parts(&pool, &slug("two"), &["b".to_owned(), "x".to_owned()])
+    set_series_parts(&pool, &slug("two"), &["b".to_owned(), "x".to_owned()], None)
         .await
         .unwrap();
 
@@ -1317,7 +1317,7 @@ async fn setting_parts_moves_posts_between_series_and_renumbers_both() {
         parts_of(&pool, "two").await,
         [(1, "b".to_owned()), (2, "x".to_owned())]
     );
-    let err = set_series_parts(&pool, &slug("two"), &["nope".to_owned()]).await;
+    let err = set_series_parts(&pool, &slug("two"), &["nope".to_owned()], None).await;
     assert!(
         err.is_err(),
         "an unknown post is rejected and nothing changes"
@@ -1560,7 +1560,7 @@ async fn series_outcomes_round_trip_through_the_record() {
     )
     .unwrap();
     let repo = PgSeriesRepository::new(pool.clone());
-    repo.create(&series).await.unwrap();
+    repo.create(&series, None).await.unwrap();
 
     let stored = repo
         .get(&slug("lock-free"), PartVisibility::PublishedOnly)

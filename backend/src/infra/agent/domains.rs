@@ -746,10 +746,7 @@ fn host_bindings(
     );
     let mut hard = lifecycle_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
-    hard.extend(
-        removals_pack::tools(port.clone(), pool.clone())
-            .map_err(|error| config_error("tools", error))?,
-    );
+    hard.extend(removals_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     hard.extend(
         moderation_pack::tools(port.clone(), pool.clone())
             .map_err(|error| config_error("tools", error))?,

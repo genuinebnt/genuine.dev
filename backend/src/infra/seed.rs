@@ -1013,7 +1013,7 @@ async fn seed_series(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
             series_repo.create(&series, None).await?;
             seed_control::mark_series_as_seed(pool, series.slug.as_str()).await?;
         } else if matches!(mode, SeedMode::Upsert) {
-            series_repo.update(&series.slug, &series).await?;
+            series_repo.update(&series.slug, &series, None).await?;
         }
         if !exists || matches!(mode, SeedMode::Upsert) {
             let parts: Vec<String> = seed
