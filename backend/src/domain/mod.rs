@@ -95,6 +95,7 @@ pub use graph::{
     CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, MissingTarget,
     build_graph,
 };
+pub(crate) use guestbook::is_plausible_email;
 pub use guestbook::{GuestbookNote, parse_reply as parse_guestbook_reply};
 pub use health::{LinkHealth, PinnedCrate, is_outdated, pinned_crates};
 pub use history::{Change, HistoryEntry, Version, page_history};

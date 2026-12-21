@@ -9,6 +9,7 @@ export type {
 } from "./admin/types";
 
 export {
+  adminApproveComment,
   adminComments,
   adminDelete,
   adminDeleteComment,
@@ -16,6 +17,7 @@ export {
   adminGet,
   adminList,
   adminPreview,
+  adminReplyToComment,
   adminReorderBook,
   adminRevision,
   adminRevisions,

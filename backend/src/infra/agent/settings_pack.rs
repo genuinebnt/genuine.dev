@@ -190,6 +190,7 @@ static SETTINGS: [Setting; 9] = [
                 "twitter_url": { "type": ["string", "null"] },
                 "twitter_enabled": { "type": "boolean" },
                 "comments_enabled": { "type": "boolean" },
+                "comments_hold": { "type": "boolean", "description": "a new comment waits for approval" },
                 "discussions_repo": { "type": ["string", "null"], "description": "owner/name" }
             })
         },

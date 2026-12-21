@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Refresh lane F: comment tiles (board 31, M246–M250)
+- Replies one level deep: a reply to a reply lands under the thread's root. Migration `0104_comment_threads.sql` is additive (`parent_id`, `held`, `by_owner`, reply-alert columns).
+- Comments are Markdown with a Write/Preview tab. `render_comment` in the render crate escapes raw HTML, drops images and directives, marks links `nofollow ugc` and highlights fenced code like a post (ADR-193).
+- New comments wait for the owner (Settings → Comments, "New comments wait for my approval", on by default). The reader sees "Thanks. It shows once I've read it."; the owner sees a "waiting" cell in the bell's queue and Approve and Reply on `/admin/comments`.
+- Optional "Email me when someone replies": double opt-in confirm mail, a reply mail per confirmed follower, and `/comments/confirm/{token}` and `/comments/stop/{token}` pages (stop erases the address).
+- Loading skeleton and an empty state with "Write a comment". The block is still behind `NATIVE_COMMENTS_ON` in `PostPage.tsx` (comments are off until Discussions or this returns); flip it to show them.
+
 ## 2026-12-21 — Board 39: Ask answers with room to open (M417–M436)
 - New board `docs/redesign/Refresh39-Ask-answers.dc.html` (desktop and phone, light and dark): lists every Ask slot, and proposes one rule for all of them, a card that keeps its size (question, two-line preview, Open) with the full answer in the assistant dock, a reader answer drawer, or a phone bottom sheet. Why: the analytics card's answer ran down a 300 px rail. The owner approved it; the board gains a rich-replies section (Markdown, highlighted code, `:::` directives in every AI reply, light and dark, M432–M436), drops the allowance pill (the API reports no count) and matches the dock's overlay rule below 1400 px.
 

@@ -5,6 +5,7 @@
 pub mod catalogue;
 pub mod claims;
 mod codebase;
+mod comment;
 pub mod directive;
 pub mod editor;
 mod highlight;

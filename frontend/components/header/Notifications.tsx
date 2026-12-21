@@ -167,8 +167,16 @@ export default function Notifications() {
                 <b>{list?.comments_this_week ?? 0}</b>
                 <span>comments</span>
               </div>
-              {budgetUsed !== null && (
+              {(list?.comments_waiting ?? 0) > 0 && (
                 <div style={{ "--i": 3 } as CSSProperties}>
+                  <Link href="/admin/comments" onClick={() => setOpen(false)}>
+                    <b>{list?.comments_waiting}</b>
+                    <span>waiting</span>
+                  </Link>
+                </div>
+              )}
+              {budgetUsed !== null && (
+                <div style={{ "--i": 4 } as CSSProperties}>
                   <b>{budgetUsed}%</b>
                   <span>AI budget</span>
                 </div>

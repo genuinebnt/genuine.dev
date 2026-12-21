@@ -210,7 +210,15 @@ export type CommentOut = {
   id: string;
   name: string;
   body: string;
+  /** The body as safe HTML, written by the server (Markdown, highlighted code). */
+  html: string;
   date: string;
+  /** The top-level comment this answers; `null` for a top-level comment. */
+  parent_id: string | null;
+  /** Written by the site's owner. */
+  by_owner: boolean;
+  /** Saved but waiting for the owner's approval; readers do not see it yet. */
+  held: boolean;
 };
 
 export const getComments = (slug: string) =>
@@ -248,19 +256,49 @@ export async function toggleReaction(
   return res.json();
 }
 
-export async function submitComment(
-  slug: string,
-  name: string,
-  body: string,
-  website = "",
-): Promise<CommentOut> {
+export type NewComment = {
+  name: string;
+  body: string;
+  website?: string;
+  /** The comment this answers. */
+  parentId?: string | null;
+  /** Asks for an email when someone replies; the address is asked to confirm first. */
+  notifyEmail?: string;
+};
+
+export async function submitComment(slug: string, comment: NewComment): Promise<CommentOut> {
   const res = await fetch(`${API}/api/posts/${slug}/comments`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, body, website })
+    body: JSON.stringify({
+      name: comment.name,
+      body: comment.body,
+      website: comment.website ?? "",
+      parent_id: comment.parentId ?? null,
+      notify_email: comment.notifyEmail || null,
+    }),
   });
   if (!res.ok) throw new Error(`POST /api/posts/${slug}/comments → ${res.status}`);
   return res.json();
+}
+
+/** The comment as the page will show it, for the form's Preview tab. */
+export async function previewComment(body: string): Promise<string> {
+  const res = await fetch(`${API}/api/comments/preview`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ body }),
+  });
+  if (!res.ok) throw new Error(`POST /api/comments/preview → ${res.status}`);
+  return ((await res.json()) as { html: string }).html;
+}
+
+/** The link in a reply-alert mail: `confirm` turns the alert on, `stop` turns it off. `false` for a link that is no longer known. */
+export async function answerCommentAlert(token: string, action: "confirm" | "stop"): Promise<boolean> {
+  const res = await fetch(`${API}/api/comments/alerts/${encodeURIComponent(token)}/${action}`, { method: "POST" });
+  if (res.status === 404) return false;
+  if (!res.ok) throw new Error(`POST /api/comments/alerts/${action} → ${res.status}`);
+  return true;
 }
 
 // ── Graph + Discover (ADR-032 / ADR-033) ──────────────────────────────────────
