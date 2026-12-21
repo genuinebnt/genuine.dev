@@ -318,6 +318,17 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-mem .add .tb .sp,.ag-mem .meta .sp{flex:1}
 .ag-mem .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .ag-mem .bar > :first-child{flex:1;min-width:200px}
+.ag-mem .clean{display:grid;gap:10px;padding:14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);font-size:12.5px;color:var(--mut)}
+.ag-mem .clean > b{color:var(--fg);font-size:13.5px}
+.ag-cl{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);font-size:12.5px;color:var(--mut);line-height:1.5}
+.ag-cl b{color:var(--fg);font-weight:600}
+.ag-cl .a{display:flex;gap:6px;flex-wrap:wrap}
+.ag-cl .rv{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:260px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.ag-cl .rv::-webkit-scrollbar{display:none}
+.ag-cl .rv li{display:grid;gap:4px;padding-top:8px;border-top:1px solid var(--line2)}
+.ag-cl .rv p{margin:0;display:flex;gap:10px;align-items:baseline;justify-content:space-between;color:var(--fg);overflow-wrap:anywhere}
+.ag-cl .rv button{flex:none;border:0;background:transparent;font:600 11.5px var(--sans);color:var(--mut);cursor:pointer}
+.ag-cl .rv button:hover{color:var(--fg)}
 .ag-mem .tabs{display:flex;gap:4px}
 .ag-mem .tabs button{height:28px;padding:0 12px;border:0;border-radius:6px;background:transparent;font:600 11.5px var(--mono);color:var(--dim);cursor:pointer}
 .ag-mem .tabs button.on{background:color-mix(in oklab,var(--vio) 12%,transparent);color:var(--vio)}
