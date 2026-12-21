@@ -198,6 +198,7 @@ async fn trash_hides_a_memory_from_the_list_until_it_is_restored_and_an_edit_is_
             trashed: Some(false),
             body: Some(" Prefers  long posts ".into()),
             always: Some(true),
+            ..Patch::default()
         },
     )
     .await
@@ -657,5 +658,59 @@ async fn a_forgotten_scope_is_counted_trashed_without_its_vector_and_never_recal
             .await
             .expect("recall")
             .is_empty()
+    );
+}
+
+#[tokio::test]
+async fn a_proposed_memory_waits_for_a_decision_and_a_rejected_one_is_never_listed_or_recalled() {
+    let pool = fresh_database().await;
+    let mut ids = Vec::new();
+    for body in [
+        "Avoid rhetorical questions in intros",
+        "Use the tag for the counter",
+    ] {
+        let id = Uuid::now_v7();
+        sqlx::query("insert into agent_memories (id, body, state) values ($1, $2, 'proposed')")
+            .bind(id)
+            .bind(body)
+            .execute(&pool)
+            .await
+            .expect("proposal");
+        ids.push(id);
+    }
+
+    let waiting = memory::recall(&pool, "intros", &[]).await.expect("recall");
+    let listed = memory::list(&pool, None, false).await.expect("list");
+    memory::update(
+        &pool,
+        ids[0],
+        Patch {
+            decision: Some(memory::Decision::Approved),
+            ..Patch::default()
+        },
+    )
+    .await
+    .expect("db")
+    .expect("accepted");
+    memory::update(
+        &pool,
+        ids[1],
+        Patch {
+            decision: Some(memory::Decision::Rejected),
+            ..Patch::default()
+        },
+    )
+    .await
+    .expect("db")
+    .expect("accepted");
+
+    assert!(waiting.is_empty());
+    assert_eq!(listed.len(), 2, "a proposal is listed so it can be decided");
+    let after = memory::list(&pool, None, false).await.expect("list");
+    assert_eq!(bodies(&after), vec!["Avoid rhetorical questions in intros"]);
+    let recalled = memory::recall(&pool, "intros", &[]).await.expect("recall");
+    assert_eq!(
+        bodies(&recalled),
+        vec!["Avoid rhetorical questions in intros"]
     );
 }

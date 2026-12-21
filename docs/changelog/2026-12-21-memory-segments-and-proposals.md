@@ -1,0 +1,4 @@
+## Memory page: segments, scope filter and approve/reject (plan §54, board Agent.dc.html "Settings · AI · Memory")
+- Above the list: All / Proposed / Always with their counts, and a scope row (Any, Everywhere, Series, Posts) when more than one scope is present. Each row's meta line shows its state (approved, proposed), where it applies and its use; a proposed note has Approve and Reject.
+- `PATCH /admin/agent/memories/{id}` takes `decision: "approved" | "rejected"`. A proposed note is listed so it can be decided, never recalled until approved; a rejected one is no longer listed and never recalled. Tested on Postgres (`tests/agent_memory.rs`).
+- Nothing creates a proposed note yet (the assistant's own `memory.remember` still asks for Allow in the chat and writes an approved one), so the Proposed segment is empty until first-run seeding or background proposals exist. Not run in a browser. Not drawn here: "why was this recalled? see runs".
