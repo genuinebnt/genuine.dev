@@ -23,7 +23,6 @@ export type SiteReading = {
   line_spacing: LineSpacingChoice;
   footnotes: FootnoteChoice;
   code_lines: CodeChoice;
-  code_wrap: CodeChoice;
   motion: MotionLevel;
   moments: Moments;
   /** Single-key shortcuts for readers who are not signed in. */
@@ -35,7 +34,6 @@ export const DEFAULT_SITE_READING: SiteReading = {
   line_spacing: "default",
   footnotes: "side",
   code_lines: "auto",
-  code_wrap: "auto",
   motion: "full",
   moments: { finish: true, covers: true },
   reader_shortcuts: true,
@@ -44,7 +42,7 @@ export const DEFAULT_SITE_READING: SiteReading = {
 export { CODE_CHOICES };
 
 /** The reading prefs the owner's defaults stand in for. */
-export type ReadingDefaults = Pick<ReadingPrefs, "fontScale" | "lineSpacing" | "notes" | "codeLines" | "codeWrap">;
+export type ReadingDefaults = Pick<ReadingPrefs, "fontScale" | "lineSpacing" | "notes" | "codeLines">;
 
 export function readingDefaults(reading: SiteReading): ReadingDefaults {
   return {
@@ -52,7 +50,6 @@ export function readingDefaults(reading: SiteReading): ReadingDefaults {
     lineSpacing: reading.line_spacing,
     notes: reading.footnotes,
     codeLines: reading.code_lines,
-    codeWrap: reading.code_wrap,
   };
 }
 

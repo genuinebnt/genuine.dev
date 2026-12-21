@@ -4,12 +4,12 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use agent_core::{Config, DetectorConfig, Message, Policy, Role};
-use agent_model_rig::RigModel;
 use agent_ports::{
     Admission, Admit, BoxFuture, ChunkSink, Clock, ModelError, ModelPort, ModelRequest,
     ModelResponse,
 };
 use agent_runtime::hooks::{Hooks, Scrubber};
+use agent_runtime::router::Chain;
 use agent_runtime::{Runtime, Tools};
 use agent_store_postgres::PgRunStore;
 use sqlx::PgPool;
@@ -126,7 +126,7 @@ impl<M: ModelPort> ModelPort for MeteredModel<M> {
 
 /// The runtime type the app drives.
 pub type AssistantRuntime =
-    Runtime<MeteredModel<RigModel>, Arc<PgRunStore>, HostAdmission, MonotonicClock>;
+    Runtime<MeteredModel<Chain>, Arc<PgRunStore>, HostAdmission, MonotonicClock>;
 
 /// Everything one run needs.
 pub struct Assistant {
@@ -186,7 +186,11 @@ pub async fn assemble(
     audience: Audience,
     roster: Roster,
 ) -> Result<Assistant, AppError> {
-    let model = super::model_from_settings(settings).await?;
+    let route = &roster.agent.route;
+    let model = super::models_from_settings(settings)
+        .await?
+        .chain(&route.primary, &route.fallback)
+        .map_err(|error| config_error("model route", error))?;
     let tools = Tools::new(roster.tools, RESERVED_VERBS)
         .map_err(|error| config_error("tools", error))?
         .with_ledger(Arc::new(super::ledger(pool.clone())))

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useEditor, type JSONContent } from "@tiptap/react";
+import { useEditor } from "@tiptap/react";
 import {
   adminAiCompose,
   adminChangeLifecycle,
@@ -38,6 +38,7 @@ import { loadedRenderer, type Rendered } from "../../lib/editor/renderWasm";
 import { INITIAL_SAVE_STATE, hasUnsavedChanges, saveReducer, type SaveState } from "../../lib/editor/saveState";
 import { lifecycleRequest, type DocStatus } from "../../lib/lifecycle";
 import { publicDocPath } from "../../lib/cmsPages";
+import { fetchMediaSettings } from "../../lib/mediaSettings";
 import { autosaveMs, fetchWritingDefaults } from "../../lib/writingDefaults";
 import { clearEditorAutosave, readEditorAutosave, writeEditorAutosave, type EditorAutosavePayload } from "../../lib/siteExtras";
 import { fetchTopics, type Topic } from "../../lib/topic";
@@ -375,6 +376,13 @@ export function useEditorSession(initial: EditDoc) {
   // waits for Update, because saving it changes what readers get.
   const autosaves = Boolean(initial.slug) && fields.status === "draft";
   const [autosaveDelay, setAutosaveDelay] = useState(AUTOSAVE_DELAY_MS);
+  const [altRequired, setAltRequired] = useState(false);
+  useEffect(() => {
+    void fetchMediaSettings().then(
+      (media) => setAltRequired(media.alt_required),
+      () => undefined,
+    );
+  }, []);
   useEffect(() => {
     void fetchWritingDefaults().then(
       (defaults) => setAutosaveDelay(autosaveMs(defaults.autosave)),
@@ -512,16 +520,6 @@ export function useEditorSession(initial: EditDoc) {
     editor.storage.grammar.fixSentence = (range, message) =>
       void runComposer(`Rewrite this sentence to fix a style problem: ${message}. Keep every fact and any Markdown in it. Answer with the new sentence only.`, { mode: "replace", ...range });
   }, [editor, runComposer]);
-  /** The inline content of a Markdown answer, for replacing text inside a paragraph. */
-  const inlineFrom = useCallback(
-    (answer: string): JSONContent[] => {
-      const blocks = renderer.parse(answer).content ?? [];
-      const first = blocks[0];
-      return first?.type === "paragraph" ? (first.content ?? []) : [{ type: "text", text: answer }];
-    },
-    [renderer],
-  );
-
   /** Asks the AI tab's conversation; `shown` is what the thread shows for a long prompt. */
   const sendChat = useCallback(
     async (message: string, shown: string = message) => {
@@ -564,9 +562,10 @@ export function useEditorSession(initial: EditDoc) {
             linkStates,
             linkable: docs.filter((doc) => doc.status === "published").map((doc) => ({ slug: doc.slug, title: doc.title })),
             ownSlug: initial.slug,
+            altRequired,
           })
         : [],
-    [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug],
+    [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired],
   );
 
   // Ask the server about outbound links a moment after the render settles, only the ones not
@@ -641,7 +640,6 @@ export function useEditorSession(initial: EditDoc) {
     ask,
     composer,
     aiFailed,
-    inlineFrom,
     chat,
     chatBusy,
     sendChat,

@@ -111,6 +111,7 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
   const [saved, setSaved] = useState<AiSettingsView | null>(null);
   const [provider, setProvider] = useState<AiProviderKind>("anthropic");
   const [model, setModel] = useState("");
+  const [fastModel, setFastModel] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -120,6 +121,7 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
     setSaved(view);
     setProvider(view.provider);
     setModel(view.model);
+    setFastModel(view.fast_model ?? "");
     setBaseUrl(view.base_url ?? "");
     onConnected(Boolean(view.api_key_masked));
   }, [onConnected]);
@@ -135,6 +137,7 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
       await adminPutAiSettings({
         provider,
         model,
+        fast_model: fastModel.trim() || null,
         base_url: provider === "openai-compatible" ? baseUrl : null,
         ...(apiKey !== undefined ? { api_key: apiKey } : {}),
       });
@@ -150,8 +153,10 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
 
   // A Base URL typed under another provider is hidden, so it is not a change the owner can see or reset.
   const showsBaseUrl = provider === "openai-compatible";
-  const draft = { provider, model, baseUrl: showsBaseUrl ? baseUrl : "" };
-  const savedDraft = saved ? { provider: saved.provider, model: saved.model, baseUrl: showsBaseUrl ? (saved.base_url ?? "") : "" } : draft;
+  const draft = { provider, model, fastModel: fastModel.trim(), baseUrl: showsBaseUrl ? baseUrl : "" };
+  const savedDraft = saved
+    ? { provider: saved.provider, model: saved.model, fastModel: saved.fast_model ?? "", baseUrl: showsBaseUrl ? (saved.base_url ?? "") : "" }
+    : draft;
   const field = <K extends keyof typeof draft>(key: K, restore: () => void) => ({ changed: isChanged(savedDraft, draft, key), onReset: restore });
 
   useSettingsDraft({
@@ -163,6 +168,7 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
       if (!saved) return;
       setProvider(saved.provider);
       setModel(saved.model);
+      setFastModel(saved.fast_model ?? "");
       setBaseUrl(saved.base_url ?? "");
     },
   });
@@ -177,6 +183,16 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
       </SettingField>
       <SettingField id="ai-model" label="Model" labelFor="ai-model-input" wide {...field("model", () => saved && setModel(saved.model))}>
         <input id="ai-model-input" className="k-inp mono" value={model} onChange={(e) => setModel(e.target.value)} />
+      </SettingField>
+      <SettingField
+        id="ai-fast-model"
+        label="Fast model"
+        labelFor="ai-fast-model-input"
+        help="A smaller model of the same provider for visitors' questions. If it is down, the main model answers. Leave it empty to use the main model for everything."
+        wide
+        {...field("fastModel", () => saved && setFastModel(saved.fast_model ?? ""))}
+      >
+        <input id="ai-fast-model-input" className="k-inp mono" value={fastModel} placeholder="Same as Model" onChange={(e) => setFastModel(e.target.value)} />
       </SettingField>
       {showsBaseUrl && (
         <SettingField id="ai-base" label="Base URL" labelFor="ai-base-input" wide {...field("baseUrl", () => saved && setBaseUrl(saved.base_url ?? ""))}>

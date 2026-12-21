@@ -36,6 +36,7 @@ import { useAssistantOn } from "../../lib/agent/available";
 import { openAssistant } from "../../lib/agent/dock";
 import { KeyHint } from "../KeyHint";
 import { useVisualViewport } from "../../lib/useVisualViewport";
+import EmptyState from "../ui/EmptyState";
 
 /** Long enough to skip the keystrokes of a word being typed, short enough to feel live. */
 const SERVER_DEBOUNCE_MS = 140;
@@ -624,18 +625,21 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
               )}
               {query && items.length === 0 && (
                 <li role="presentation">
-                  <div className="k-empty sp-none">
-                    <h4>Nothing on that yet</h4>
-                    <p>{askGate.ready ? "Try a broader word, or ask: the assistant searches your posts to answer." : "Try a broader word."}</p>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      {askGate.ready && (
-                        <button type="button" className="k-btn" style={{ color: "var(--vio)" }} onClick={() => dispatch({ type: "scope", scope: "ask" })}>
-                          ✦ Ask instead
-                        </button>
-                      )}
-                      <SuggestTopic query={query} />
-                    </div>
-                  </div>
+                  <EmptyState
+                    className="sp-none"
+                    title="Nothing on that yet"
+                    text={askGate.ready ? "Try a broader word, or ask: the assistant searches your posts to answer." : "Try a broader word."}
+                    action={
+                      <div style={{ display: "flex", gap: 8 }}>
+                        {askGate.ready && (
+                          <button type="button" className="k-btn" style={{ color: "var(--vio)" }} onClick={() => dispatch({ type: "scope", scope: "ask" })}>
+                            ✦ Ask instead
+                          </button>
+                        )}
+                        <SuggestTopic query={query} />
+                      </div>
+                    }
+                  />
                 </li>
               )}
             </ul>

@@ -34,6 +34,10 @@ export type JournalSide = {
   view?: { name: string; status: string; query: string; sort: string } | null;
   /** A reviewer's comment and whether it is resolved. */
   review_comment?: { slug: string; resolved: boolean } | null;
+  /** The owner's reply under a reviewer's comment (`null` before it was posted or once withdrawn). */
+  reply?: { slug: string; parent: string; anchor: string; body: string } | null;
+  /** Notifications the owner's inbox changed: which ones, and whether they are read now. */
+  notifications?: { ids: string[]; read: boolean };
   /** Whether the built-in sample content is shown. */
   sample?: { shown: boolean } | null;
   /** An upload removed from the media library, as it was (`null` once it is gone). */
@@ -209,6 +213,7 @@ function grammarLabel(root: JournalEntry): string {
 const WHEN = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
 function lifecycleLabel(root: JournalEntry): string {
+  if (root.tool === "calendar.move_post" && root.after.lifecycle?.scheduled_at) return `Moved ${root.target_id} to ${WHEN.format(new Date(root.after.lifecycle.scheduled_at))} UTC`;
   if (root.tool === "docs.delete") return `Deleted the document “${shorten(root.before.document?.title ?? root.target_id)}”`;
   const now = root.after.lifecycle;
   if (now?.status === "published") return `Published ${root.target_id}`;
@@ -235,12 +240,17 @@ const OPERATIONS = ["newsletter.send_test", "backup.run", "github.sync"];
 
 function labelFor(root: JournalEntry): string {
   if (root.tool === "reviews.resolve_comment") return `${root.after.review_comment?.resolved ? "Resolved" : "Reopened"} a review comment on ${root.after.review_comment?.slug ?? "a draft"}`;
+  if (root.tool === "reviews.reply") return `Replied to a reviewer on ${root.after.reply?.slug ?? "a draft"}: “${shorten(root.after.reply?.body ?? "")}”`;
+  if (root.tool === "notifications.mark_read") {
+    const count = root.after.notifications?.ids.length ?? 0;
+    return `Marked ${count} ${count === 1 ? "notification" : "notifications"} read`;
+  }
   if (root.tool === "sample.set_shown") return root.after.sample?.shown ? "Showed the sample content" : "Hid the sample content";
   if (root.tool === "library.save_view") return viewLabel(root);
   if (root.tool === "media.delete") return `Removed the file “${shorten(root.before.media?.original_name ?? root.target_id)}”`;
   if (OPERATIONS.includes(root.tool)) return root.after.operation?.said ?? "Ran an operation";
   if (["guestbook.approve", "guestbook.delete", "comments.delete", "docs.remove_change_note", "reviews.revoke_link"].includes(root.tool)) return moderationLabel(root);
-  if (root.tool === "docs.set_status" || root.tool === "docs.delete") return lifecycleLabel(root);
+  if (root.tool === "docs.set_status" || root.tool === "docs.delete" || root.tool === "calendar.move_post") return lifecycleLabel(root);
   if (root.tool.startsWith("grammar.")) return grammarLabel(root);
   if (root.tool.startsWith("settings.")) return settingLabel(root);
   if (root.tool === "docs.duplicate" || root.tool === "ideas.make_draft" || root.tool === "series.from_template") return draftsLabel(root);

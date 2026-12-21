@@ -74,6 +74,39 @@ pub async fn full_text(pool: &PgPool, tsquery: &str) -> Result<Vec<TextHit>, App
     Ok(hits)
 }
 
+/// The published documents with these slugs, as hits that matched nothing in particular, in the
+/// order the slugs are given. A slug with no published document is skipped.
+pub async fn by_slugs(pool: &PgPool, slugs: &[&str]) -> Result<Vec<TextHit>, AppError> {
+    let owned: Vec<String> = slugs.iter().map(|slug| (*slug).to_owned()).collect();
+    let mut hits = sqlx::query_as::<_, TextHit>(
+        "select slug, kind, title, summary, reading_min, metadata, published_at, \
+                (select s.name from series s where s.id = documents.series_id) as series_name, \
+                true as title_match, null::text as snippet \
+         from documents where status = 'published' and slug = any($1)",
+    )
+    .bind(&owned)
+    .fetch_all(pool)
+    .await?;
+    hits.sort_by_key(|hit| slugs.iter().position(|slug| *slug == hit.slug));
+    Ok(hits)
+}
+
+/// Of these slugs, the ones whose document is not of a kind in `left_out`.
+pub async fn slugs_in_scope(
+    pool: &PgPool,
+    slugs: &[String],
+    left_out: &[&str],
+) -> Result<Vec<String>, AppError> {
+    let left_out: Vec<String> = left_out.iter().map(|kind| (*kind).to_owned()).collect();
+    Ok(sqlx::query_scalar(
+        "select slug from documents where slug = any($1) and not (kind = any($2))",
+    )
+    .bind(slugs)
+    .bind(&left_out)
+    .fetch_all(pool)
+    .await?)
+}
+
 /// Below this word similarity a "close match" is a different word, not a typo.
 const CLOSE_MATCH_MIN_SIMILARITY: f32 = 0.4;
 

@@ -46,6 +46,11 @@ describe("notificationLook", () => {
     expect(notificationLook("reindex_failed")).toMatchObject({ tone: "warn", outcome: "er" });
     expect(notificationLook("scheduled_published").outcome).toBe("ok");
   });
+
+  it("shows a run that waits for the owner as something to act on and a failed run as a warning", () => {
+    expect(notificationLook("agent_waiting")).toMatchObject({ tone: "due", outcome: "" });
+    expect(notificationLook("agent_run_failed")).toMatchObject({ tone: "warn", outcome: "er" });
+  });
 });
 
 describe("timeAgo", () => {

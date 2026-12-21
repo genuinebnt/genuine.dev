@@ -414,6 +414,8 @@ export const GraphCanvas = forwardRef<
         const cy = body.y + (body.s / 2 + 6) * px + fontSize;
         const box = { l: body.x - tw / 2 - 7 * px, r: body.x + tw / 2 + 7 * px, t: cy - fontSize * 0.75, b: cy + fontSize * 0.75 };
         if (!always && placed.some((o) => box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t)) continue;
+        // A label that would sit on another page's shape hides the shape; the page is labelled once there is room (zoomed in).
+        if (!always && bodies.some((o) => o !== body && o.x + (o.s / 2 + 2) * px > box.l && o.x - (o.s / 2 + 2) * px < box.r && o.y + (o.s / 2 + 2) * px > box.t && o.y - (o.s / 2 + 2) * px < box.b)) continue;
         placed.push(box);
         ctx.fillStyle = selected ? colour("var(--panel)") : `color-mix(in oklab, ${bg} 72%, transparent)`;
         ctx.beginPath();
@@ -541,13 +543,14 @@ export const GraphCanvas = forwardRef<
       const bodies = bodiesRef.current.filter((b) => !paintRef.current.hidden(b) && (!slugs || slugs.has(b.slug)));
       if (bodies.length === 0) return;
       const { w, h } = size();
-      const pad = 80;
+      const pad = w < 600 ? 28 : 80;
       const xs = bodies.map((b) => b.x);
       const ys = bodies.map((b) => b.y);
       const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
       const free = Math.max(w, 200);
       // The legend and the control bar cover strips of the canvas.
-      const top = 24;
+      // On a phone the legend wraps to two rows, so it covers more.
+      const top = w < 600 ? 84 : 24;
       const bottom = 64;
       const k = Math.min(
         MAX_ZOOM,
