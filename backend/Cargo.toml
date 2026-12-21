@@ -7,9 +7,9 @@ default-run = "genuine-dev"
 [workspace]
 # The renderer is its own crate so the editor can run it as WASM (crates/render-wasm); the
 # API links the same crate natively.
-members = [".", "crates/render", "crates/render-wasm", "crates/runner", "crates/agent-connect", "crates/agent-core", "crates/agent-domain", "crates/agent-example-host", "crates/agent-insights", "crates/agent-model-rig", "crates/agent-pack", "crates/agent-ports", "crates/agent-runtime", "crates/agent-spec", "crates/agent-store-postgres", "crates/agent-testkit", "crates/agent-workflow"]
+members = [".", "crates/render", "crates/render-wasm", "crates/runner", "crates/agent-connect", "crates/agent-core", "crates/agent-domain", "crates/agent-example-host", "crates/agent-insights", "crates/agent-model-rig", "crates/agent-pack", "crates/agent-ports", "crates/agent-runtime", "crates/agent-spec", "crates/agent-store-postgres", "crates/agent-testkit", "crates/agent-wasm", "crates/agent-workflow"]
 # The WASM crate is built for wasm32 only (`just render-wasm`); a plain `cargo build` skips it.
-default-members = [".", "crates/render", "crates/runner", "crates/agent-connect", "crates/agent-core", "crates/agent-domain", "crates/agent-example-host", "crates/agent-insights", "crates/agent-model-rig", "crates/agent-pack", "crates/agent-ports", "crates/agent-runtime", "crates/agent-spec", "crates/agent-store-postgres", "crates/agent-testkit", "crates/agent-workflow"]
+default-members = [".", "crates/render", "crates/runner", "crates/agent-connect", "crates/agent-core", "crates/agent-domain", "crates/agent-example-host", "crates/agent-insights", "crates/agent-model-rig", "crates/agent-pack", "crates/agent-ports", "crates/agent-runtime", "crates/agent-spec", "crates/agent-store-postgres", "crates/agent-testkit", "crates/agent-wasm", "crates/agent-workflow"]
 
 [lib]
 path = "src/lib.rs"
@@ -28,7 +28,7 @@ path = "src/bin/healthcheck.rs"
 
 [dependencies]
 genuine-render = { path = "crates/render" }
-genuine-runner = { path = "crates/runner" }
+genuine-runner = { path = "crates/runner", default-features = false }
 agent-connect = { path = "crates/agent-connect" }
 agent-core = { path = "crates/agent-core" }
 agent-domain = { path = "crates/agent-domain" }

@@ -11,7 +11,15 @@ name = "runner"
 name = "runner"
 path = "src/main.rs"
 
+[features]
+# The sandboxed WebAssembly tools of the assistant's contracts (docs/AGENT-WASM.md). Off for the API, which links this crate
+# only for the request types and must never carry the interpreter.
+default = ["wasm"]
+wasm = ["dep:agent-wasm", "dep:agent-domain"]
+
 [dependencies]
+agent-domain = { path = "../agent-domain", optional = true }
+agent-wasm = { path = "../agent-wasm", optional = true }
 axum = "0.8"
 bytes = "1"
 serde = { version = "1", features = ["derive"] }

@@ -33,6 +33,9 @@ ALLOWED = {
     "agent-domain": ("application", {"agent-core", "agent-pack", "agent-ports", "agent-spec"}),
     # The one place that talks to servers outside the app; it answers `agent-domain`'s dispatch port for connector targets.
     "agent-connect": ("connector-adapter", {"agent-core", "agent-domain", "agent-ports"}),
+    # Runs sandboxed WebAssembly tools (plan §58 rung 9); answers the dispatch port for `wasm` targets. Linked by the runner
+    # service, never by the API.
+    "agent-wasm": ("sandbox-adapter", {"agent-core", "agent-domain", "agent-ports"}),
     "agent-runtime": ("application", {"agent-core", "agent-ports", "agent-spec"}),
     "agent-testkit": ("support", {"agent-core", "agent-ports"}),
     "agent-store-postgres": ("store-adapter", {"agent-core", "agent-ports"}),
@@ -53,6 +56,7 @@ BANNED = {
     "store-adapter": {"axum", "rig-core", "rig-agent", "reqwest"},
     "model-adapter": {"sqlx", "axum", "rig-agent"},
     "connector-adapter": {"sqlx", "axum", "rig-core", "rig-agent"},
+    "sandbox-adapter": {"sqlx", "axum", "hyper", "reqwest", "rig-core", "rig-agent"},
 }
 
 HOST_CRATES = {"genuine-dev", "genuine-render", "genuine-render-wasm", "genuine-runner"}

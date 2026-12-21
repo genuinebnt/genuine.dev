@@ -15,6 +15,7 @@ mod bind;
 mod cache;
 mod connect;
 mod files;
+mod modules;
 mod reload;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -30,21 +31,21 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub use assemble::CompiledAgent;
-pub use bind::{Binding, Dispatch, Request, Response, Target, Verb};
+pub use bind::{Binding, Dispatch, Request, Response, Target, Verb, WasmCall};
 pub use cache::{CacheStats, MonotonicClock};
 pub use files::{FileText, Files, Grant, InMemoryFiles, Include, Loaded};
 pub use reload::{Changes, DomainDiff, DomainHandle};
 
 /// The contract format this crate writes and reads: `agent-domain/<major>.<minor>`. A contract that leaves the minor out
 /// is `<major>.0`.
-pub const FORMAT: &str = "agent-domain/1.2";
+pub const FORMAT: &str = "agent-domain/1.3";
 
 /// The newest format version this reader understands, as `(major, minor)`.
 ///
 /// A minor version only adds optional parts, so a reader accepts every minor of its major up to its own and an older
 /// contract needs no change. A new major breaks the shape; the change that makes it adds a migration from the major
 /// before, in `from_json`, so contracts written for that one keep loading. There is none yet: major 1 is the first.
-pub const FORMAT_VERSION: (u32, u32) = (1, 2);
+pub const FORMAT_VERSION: (u32, u32) = (1, 3);
 
 /// Splits `agent-domain/1.1` (or `agent-domain/1`) into its major and minor.
 fn parse_format(format: &str) -> Result<(u32, u32), String> {
@@ -242,6 +243,136 @@ impl PinnedTool {
     pub fn approves(&self, server_schema: &Value) -> bool {
         self.schema_sha256 == schema_sha256(server_schema)
     }
+}
+
+/// What one call of a sandboxed module may use. A field left out takes the default; the host's ceiling still applies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct WasmLimits {
+    /// The most instructions one call may run, in the sandbox's fuel units. A module that loops runs out, so a call always
+    /// ends.
+    #[serde(default = "WasmLimits::default_fuel")]
+    pub fuel: u64,
+    /// The most memory the module may hold, in KiB. A module that asks for more, at the start or later, is stopped.
+    #[serde(default = "WasmLimits::default_memory_kib")]
+    pub memory_kib: u32,
+    /// The longest argument text it is given, in bytes.
+    #[serde(default = "WasmLimits::default_input_bytes")]
+    pub input_bytes: u32,
+    /// The longest answer it may give, in bytes.
+    #[serde(default = "WasmLimits::default_output_bytes")]
+    pub output_bytes: u32,
+}
+
+impl WasmLimits {
+    fn default_fuel() -> u64 {
+        10_000_000
+    }
+    fn default_memory_kib() -> u32 {
+        1024
+    }
+    fn default_input_bytes() -> u32 {
+        64 * 1024
+    }
+    fn default_output_bytes() -> u32 {
+        16 * 1024
+    }
+
+    /// Names of the fields where `self` asks for more than `ceiling` or for nothing at all.
+    pub(crate) fn problems(&self, ceiling: &Self) -> Vec<String> {
+        let mut found = Vec::new();
+        for (name, own, most) in [
+            ("fuel", self.fuel, ceiling.fuel),
+            (
+                "memory_kib",
+                self.memory_kib.into(),
+                ceiling.memory_kib.into(),
+            ),
+            (
+                "input_bytes",
+                self.input_bytes.into(),
+                ceiling.input_bytes.into(),
+            ),
+            (
+                "output_bytes",
+                self.output_bytes.into(),
+                ceiling.output_bytes.into(),
+            ),
+        ] {
+            if own == 0 {
+                found.push(format!("limit `{name}` must be above zero"));
+            } else if own > most {
+                found.push(format!("limit `{name}` is {own}, above the host's {most}"));
+            }
+        }
+        found
+    }
+}
+
+impl Default for WasmLimits {
+    fn default() -> Self {
+        Self {
+            fuel: Self::default_fuel(),
+            memory_kib: Self::default_memory_kib(),
+            input_bytes: Self::default_input_bytes(),
+            output_bytes: Self::default_output_bytes(),
+        }
+    }
+}
+
+/// One example call a module must answer as written before the owner turns it on.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ModuleTest {
+    /// What it checks, in a few words.
+    pub name: String,
+    /// The export to call; `run` when left out.
+    #[serde(default)]
+    pub export: Option<String>,
+    /// The arguments.
+    pub input: Value,
+    /// The answer it must give, exactly.
+    pub expect: Value,
+}
+
+/// A sandboxed WebAssembly module the domain's tools may call (plan §58 rung 9, format 1.3). The contract pins the module by
+/// the hash of its bytes, the way an MCP tool is pinned by its schema: the host runs those bytes or none.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ModuleDecl {
+    /// Its name, which `wasm` bindings use.
+    pub name: String,
+    /// What it does, in a sentence the owner reads before turning it on.
+    pub description: String,
+    /// SHA-256 of the module's bytes, as 64 lower-case hex digits.
+    pub sha256: String,
+    /// The audiences whose tools may call it. A module is code the assistant may have written, so a host grants it to the
+    /// owner's audience only.
+    pub audiences: Vec<String>,
+    /// The host functions it may import (`log`). It gets nothing else: no network, no files, no clock.
+    #[serde(default)]
+    pub capabilities: Vec<String>,
+    /// What one call may use.
+    #[serde(default)]
+    pub limits: WasmLimits,
+    /// Calls it must answer as written. The sandbox service runs them before the module is offered.
+    #[serde(default)]
+    pub tests: Vec<ModuleTest>,
+}
+
+/// What a host lets sandboxed modules do. The default allows none, so a contract with modules is refused by a host that
+/// has not set up a sandbox.
+#[derive(Debug, Clone, Default)]
+pub struct WasmHost {
+    /// The audiences whose tools may call a module.
+    pub audiences: BTreeSet<String>,
+    /// The host functions a module may import, each with the audiences whose modules may have it.
+    pub capabilities: BTreeMap<String, BTreeSet<String>>,
+    /// The largest limits any module may ask for.
+    pub ceiling: WasmLimits,
 }
 
 /// An outside server a domain may reach. A tool bound to it can use only this server, within these limits, and only for
@@ -486,6 +617,9 @@ pub struct DomainContract {
     /// Outside servers the domain may reach: web APIs and MCP servers.
     #[serde(default)]
     pub connectors: Vec<ConnectorDecl>,
+    /// Sandboxed WebAssembly modules the domain's tools may call (format 1.3).
+    #[serde(default)]
+    pub modules: Vec<ModuleDecl>,
     /// Memory scopes.
     #[serde(default)]
     pub memory: MemoryDecl,
@@ -635,6 +769,8 @@ pub struct HostBindings {
     /// The model routes the host defines, each with the audiences whose agents may use it, so a visitor's agent is never
     /// put on the owner's most expensive model by naming it.
     pub routes: BTreeMap<String, BTreeSet<String>>,
+    /// What sandboxed modules may do. Nothing, until the host sets it.
+    pub wasm: WasmHost,
 }
 
 impl HostBindings {
@@ -655,6 +791,7 @@ impl HostBindings {
             secrets: BTreeMap::new(),
             memory_scopes: BTreeMap::new(),
             routes: BTreeMap::new(),
+            wasm: WasmHost::default(),
             clock: Arc::new(MonotonicClock::new()),
         }
     }
@@ -695,6 +832,8 @@ pub struct Domain {
     pub(crate) quotas: BTreeMap<String, Quota>,
     /// The connectors, as accepted.
     pub connectors: Vec<ConnectorDecl>,
+    /// The sandboxed modules, as accepted.
+    pub modules: Vec<ModuleDecl>,
     /// The memory scopes the domain declared.
     pub memory: MemoryDecl,
     /// How its runs are kept.

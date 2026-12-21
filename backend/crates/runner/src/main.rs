@@ -13,6 +13,8 @@ use tokio::sync::Semaphore;
 const DEFAULT_ADDRESS: &str = "0.0.0.0:3002";
 const DEFAULT_CONCURRENT_RUNS: usize = 2;
 const DEFAULT_DAILY_RUNS: u32 = 500;
+#[cfg(feature = "wasm")]
+const DEFAULT_CONCURRENT_WASM: usize = 4;
 
 #[tokio::main]
 async fn main() -> std::process::ExitCode {
@@ -52,6 +54,8 @@ async fn main() -> std::process::ExitCode {
         .and_then(|value| value.parse().ok())
         .unwrap_or(DEFAULT_DAILY_RUNS);
 
+    #[cfg(feature = "wasm")]
+    let token_for_wasm = token.clone();
     DockerSandbox::remove_leftovers().await;
     let limits = Limits::default();
     let state = Arc::new(RunnerState {
@@ -62,6 +66,13 @@ async fn main() -> std::process::ExitCode {
         daily_budget: DailyBudget::new(daily_runs),
     });
 
+    let app = router(state);
+    // Sandboxed tools of the assistant's contracts: on only when the owner installed a folder of reviewed modules.
+    #[cfg(feature = "wasm")]
+    let app = match wasm_state(&token_for_wasm) {
+        Some(wasm) => app.merge(runner::wasm::router(wasm)),
+        None => app,
+    };
     let listener = match tokio::net::TcpListener::bind(&address).await {
         Ok(listener) => listener,
         Err(error) => {
@@ -70,7 +81,7 @@ async fn main() -> std::process::ExitCode {
         }
     };
     tracing::info!(%address, concurrent_runs, daily_runs, "runner listening");
-    let served = axum::serve(listener, router(state))
+    let served = axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await;
     if let Err(error) = served {
@@ -104,4 +115,24 @@ async fn healthcheck(address: &str) -> std::process::ExitCode {
         Ok(Some(())) => std::process::ExitCode::SUCCESS,
         _ => std::process::ExitCode::FAILURE,
     }
+}
+
+#[cfg(feature = "wasm")]
+/// The wasm endpoint's state, when `RUNNER_WASM_DIR` names the folder of installed modules (`<sha256>.wasm` files).
+fn wasm_state(token: &str) -> Option<Arc<runner::wasm::WasmState>> {
+    let folder = std::env::var("RUNNER_WASM_DIR")
+        .ok()
+        .filter(|dir| !dir.is_empty())?;
+    let concurrent = std::env::var("RUNNER_WASM_CONCURRENT")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(DEFAULT_CONCURRENT_WASM);
+    tracing::info!(%folder, concurrent, "sandboxed wasm tools enabled");
+    Some(Arc::new(runner::wasm::WasmState {
+        modules: Arc::new(agent_wasm::Modules::new(agent_wasm::ModuleStore::new(
+            folder,
+        ))),
+        token: token.to_owned(),
+        slots: Arc::new(Semaphore::new(concurrent)),
+    }))
 }

@@ -1,0 +1,39 @@
+{
+  "format": "agent-domain/1.3",
+  "domain": "calc",
+  "version": 1,
+  "description": "Adds up whole numbers in a sandboxed WebAssembly module: the smallest example of a tool the assistant could have written",
+  "modules": [
+    {
+      "name": "sum_numbers",
+      "description": "Adds up the whole numbers in a list. Pure computation: no network, no files, no host functions.",
+      "sha256": "3cd9dc48a0ce079e686c69701603e741af3a356843c1de2a9792ca0119a26e65",
+      "audiences": ["admin"],
+      "limits": { "fuel": 1000000, "memory_kib": 128, "input_bytes": 4096, "output_bytes": 256 },
+      "tests": [
+        { "name": "adds a short list", "input": { "numbers": [3, 4, 5] }, "expect": { "sum": 12 } },
+        { "name": "an empty list is zero", "input": { "numbers": [] }, "expect": { "sum": 0 } },
+        { "name": "carries into more digits", "input": { "numbers": [999, 1] }, "expect": { "sum": 1000 } }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "calc.sum_numbers",
+      "title": "Add up numbers",
+      "description": "Adds up a list of whole numbers (0 to 1000000 each) and returns {\"sum\": total}.",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": ["admin"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "numbers": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 1000000 }, "maxItems": 500 }
+        },
+        "required": ["numbers"],
+        "additionalProperties": false
+      },
+      "bind": { "kind": "wasm", "module": "sum_numbers" }
+    }
+  ]
+}

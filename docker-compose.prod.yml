@@ -133,6 +133,9 @@ services:
       RUNNER_IMAGE_JAVASCRIPT: ${RUNNER_IMAGE_JAVASCRIPT:-}
       RUNNER_IMAGE_GO: ${RUNNER_IMAGE_GO:-}
       RUNNER_IMAGE_SHELL: ${RUNNER_IMAGE_SHELL:-}
+      # Sandboxed WebAssembly tools of the assistant's contracts (docs/AGENT-WASM.md): set to /wasm to turn the routes on; the
+      # reviewed modules are the `<sha256>.wasm` files in ./agent-wasm on the host. Blank leaves them off.
+      RUNNER_WASM_DIR: ${RUNNER_WASM_DIR:-}
       RUST_LOG: info
       # The runner talks to Docker only through the filtering proxy below, never the socket itself.
       DOCKER_HOST: tcp://docker-proxy:2375
@@ -140,6 +143,8 @@ services:
       - docker-proxy
     networks:
       - runner
+    volumes:
+      - ./agent-wasm:/wasm:ro
     read_only: true
     cap_drop:
       - ALL

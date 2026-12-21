@@ -212,6 +212,9 @@ impl Dispatch for Connectors {
                 Target::Host => {
                     Err("the app's own routes are not reached through a connector".to_owned())
                 }
+                Target::Wasm(_) => {
+                    Err("a sandboxed module is not reached through a connector".to_owned())
+                }
                 Target::Connector { domain, connector } => {
                     match self.entry(&domain, &connector)? {
                         Entry::Http(http) => http.send(&self.client, request).await,

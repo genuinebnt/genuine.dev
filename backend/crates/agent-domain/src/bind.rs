@@ -65,6 +65,20 @@ pub enum Binding {
         /// The action in the client's registry.
         action: String,
     },
+    /// A function of a sandboxed WebAssembly module the contract declares in `modules` (plan §58 rung 9). The arguments
+    /// go in as JSON and the function's JSON answer comes back; the module has no network, no files and only the host
+    /// functions its declaration names. The host runs it in its sandbox service, never in the app's own process.
+    Wasm {
+        /// The module's name in `modules`.
+        module: String,
+        /// The exported function to call; `run` when left out.
+        #[serde(default = "default_export")]
+        export: String,
+    },
+}
+
+fn default_export() -> String {
+    "run".to_owned()
 }
 
 /// Who a request is for.
@@ -79,6 +93,9 @@ pub enum Target {
         /// The connector's name.
         connector: String,
     },
+    /// A function of a sandboxed module, with everything the sandbox needs to run it: the host's sandbox keeps no table of
+    /// contracts, so a request is complete in itself.
+    Wasm(Box<WasmCall>),
     /// A tool of a declared MCP server.
     Mcp {
         /// The domain that declared it.
@@ -88,6 +105,22 @@ pub enum Target {
         /// The tool on the server; the request's body holds its arguments.
         tool: String,
     },
+}
+
+/// One call of a sandboxed module, as the sandbox receives it. The module is named by the hash the contract pinned, never by
+/// a path, so a file swapped on disk is never run.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WasmCall {
+    /// The module's name in its contract, for messages.
+    pub module: String,
+    /// SHA-256 of the module's bytes, as 64 lower-case hex digits.
+    pub sha256: String,
+    /// The exported function to call.
+    pub export: String,
+    /// The host functions the module may import. Anything else it imports stops it before it runs.
+    pub capabilities: BTreeSet<String>,
+    /// What one call may use.
+    pub limits: crate::WasmLimits,
 }
 
 /// One request, as the host receives it.
@@ -302,6 +335,14 @@ impl Tool for EndpointTool {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let request = match &self.target {
+                Target::Wasm(call) => Request {
+                    audience: self.audience.clone(),
+                    target: self.target.clone(),
+                    verb: Verb::Read,
+                    path: format!("/{}/{}", call.module, call.export),
+                    query: Vec::new(),
+                    body: Some(args),
+                },
                 Target::Mcp { .. } => Request {
                     audience: self.audience.clone(),
                     target: self.target.clone(),
@@ -319,7 +360,10 @@ impl Tool for EndpointTool {
                     args,
                 )?,
             };
-            let outside = request.target != Target::Host;
+            let outside = matches!(
+                request.target,
+                Target::Connector { .. } | Target::Mcp { .. }
+            );
             let proposes = request.verb == Verb::Write;
             let response = self
                 .dispatch

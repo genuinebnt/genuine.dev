@@ -55,6 +55,14 @@
       "additionalProperties": true,
       "default": {}
     },
+    "modules": {
+      "description": "Sandboxed WebAssembly modules the domain's tools may call (format 1.3).",
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ModuleDecl"
+      }
+    },
     "needs": {
       "description": "What the host must provide (a store, a fetcher, an embedder).",
       "type": "array",
@@ -479,6 +487,30 @@
             "kind",
             "action"
           ]
+        },
+        {
+          "description": "A function of a sandboxed WebAssembly module the contract declares in `modules` (plan §58 rung 9). The arguments\ngo in as JSON and the function's JSON answer comes back; the module has no network, no files and only the host\nfunctions its declaration names. The host runs it in its sandbox service, never in the app's own process.",
+          "type": "object",
+          "properties": {
+            "export": {
+              "description": "The exported function to call; `run` when left out.",
+              "type": "string",
+              "default": "run"
+            },
+            "kind": {
+              "type": "string",
+              "const": "wasm"
+            },
+            "module": {
+              "description": "The module's name in `modules`.",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "module"
+          ]
         }
       ]
     },
@@ -795,6 +827,94 @@
         "name",
         "description",
         "read"
+      ]
+    },
+    "ModuleDecl": {
+      "description": "A sandboxed WebAssembly module the domain's tools may call (plan §58 rung 9, format 1.3). The contract pins the module by\nthe hash of its bytes, the way an MCP tool is pinned by its schema: the host runs those bytes or none.",
+      "type": "object",
+      "properties": {
+        "audiences": {
+          "description": "The audiences whose tools may call it. A module is code the assistant may have written, so a host grants it to the\nowner's audience only.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "capabilities": {
+          "description": "The host functions it may import (`log`). It gets nothing else: no network, no files, no clock.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "description": "What it does, in a sentence the owner reads before turning it on.",
+          "type": "string"
+        },
+        "limits": {
+          "description": "What one call may use.",
+          "$ref": "#/$defs/WasmLimits",
+          "default": {
+            "fuel": 10000000,
+            "input_bytes": 65536,
+            "memory_kib": 1024,
+            "output_bytes": 16384
+          }
+        },
+        "name": {
+          "description": "Its name, which `wasm` bindings use.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "SHA-256 of the module's bytes, as 64 lower-case hex digits.",
+          "type": "string"
+        },
+        "tests": {
+          "description": "Calls it must answer as written. The sandbox service runs them before the module is offered.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ModuleTest"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "description",
+        "sha256",
+        "audiences"
+      ]
+    },
+    "ModuleTest": {
+      "description": "One example call a module must answer as written before the owner turns it on.",
+      "type": "object",
+      "properties": {
+        "expect": {
+          "description": "The answer it must give, exactly."
+        },
+        "export": {
+          "description": "The export to call; `run` when left out.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "input": {
+          "description": "The arguments."
+        },
+        "name": {
+          "description": "What it checks, in a few words.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "input",
+        "expect"
       ]
     },
     "PinnedTool": {
@@ -1252,6 +1372,41 @@
           "const": "write"
         }
       ]
+    },
+    "WasmLimits": {
+      "description": "What one call of a sandboxed module may use. A field left out takes the default; the host's ceiling still applies.",
+      "type": "object",
+      "properties": {
+        "fuel": {
+          "description": "The most instructions one call may run, in the sandbox's fuel units. A module that loops runs out, so a call always\nends.",
+          "type": "integer",
+          "format": "uint64",
+          "default": 10000000,
+          "minimum": 0
+        },
+        "input_bytes": {
+          "description": "The longest argument text it is given, in bytes.",
+          "type": "integer",
+          "format": "uint32",
+          "default": 65536,
+          "minimum": 0
+        },
+        "memory_kib": {
+          "description": "The most memory the module may hold, in KiB. A module that asks for more, at the start or later, is stopped.",
+          "type": "integer",
+          "format": "uint32",
+          "default": 1024,
+          "minimum": 0
+        },
+        "output_bytes": {
+          "description": "The longest answer it may give, in bytes.",
+          "type": "integer",
+          "format": "uint32",
+          "default": 16384,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

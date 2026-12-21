@@ -21,7 +21,7 @@ use crate::{
     AgentDecl, Binding, ConnectorKind, DEFAULT_OUTPUT_CAP, DEFAULT_TIMEOUT_MS, Domain,
     DomainContract, DomainError, HostBindings, HostTool, Loaded, ToolDecl,
     bind::{ClientTool, EndpointTool, Target, template_params},
-    check_endpoint,
+    check_endpoint, modules,
 };
 
 /// A tool as built, before it is handed to each audience that may use it.
@@ -135,6 +135,7 @@ impl DomainContract {
 
         // Connectors, memory and runs.
         let connectors = connect::check_connectors(self, host, &limits, &mut problems);
+        let modules = modules::check_modules(self, host, &limits, &mut problems);
         let scopes = connect::check_memory(self, host, &limits, &mut problems);
         connect::check_runs(self, &limits, &mut problems);
 
@@ -325,6 +326,18 @@ impl DomainContract {
                         },
                     ))))
                 }
+                Binding::Wasm { module, export } => {
+                    let declared = modules.get(module.as_str()).copied();
+                    modules::check_wasm_tool(decl, declared, module, export, &mut problems);
+                    declared.map(|declared| {
+                        Built::PerAudience(Box::new(endpoint(
+                            bind::Verb::Read,
+                            "",
+                            &[],
+                            Target::Wasm(Box::new(modules::call_for(declared, export))),
+                        )))
+                    })
+                }
                 Binding::Client { action } => {
                     if action.is_empty()
                         || action
@@ -372,9 +385,13 @@ impl DomainContract {
                     tier: decl.tier,
                     effect: decl.effect,
                 });
+                let module = match &decl.bind {
+                    Binding::Wasm { module, .. } => modules.get(module.as_str()).copied(),
+                    _ => None,
+                };
                 fingerprints
                     .tools
-                    .insert(name.clone(), reload::fingerprint(&(decl, &open)));
+                    .insert(name.clone(), reload::fingerprint(&(decl, &open, module)));
                 tool_audiences.insert(decl.name.clone(), open);
             }
         }
@@ -607,6 +624,7 @@ impl DomainContract {
                 skills,
                 prompts,
                 connectors: self.connectors.clone(),
+                modules: self.modules.clone(),
                 memory: self.memory.clone(),
                 runs: self.runs.clone(),
                 limits,

@@ -69,7 +69,7 @@ pub fn upload_dir() -> String {
 /// What the owner set for the assistants' contracts (docs/AGENT-PLAN.md §66): `AGENT_DOMAINS_DIR`, a folder of extra
 /// contracts (one subfolder each, read at startup); `AGENT_ALLOWED_ORIGINS`, the comma-separated origins a connector may
 /// point at (none by default, so no connector loads); and one secret per `AGENT_SECRET_<NAME>` variable, which a contract
-/// names as `<NAME>`.
+/// names as `<NAME>`. The runner service (`RUNNER_URL`) is where a contract's sandboxed WebAssembly tools run.
 pub fn agent_domain_settings() -> crate::infra::agent::domains::DomainSettings {
     let present = |name: &str| {
         std::env::var(name)
@@ -93,6 +93,7 @@ pub fn agent_domain_settings() -> crate::infra::agent::domains::DomainSettings {
             })
             .collect(),
         allow_plain_http: false,
+        sandbox: crate::infra::runner::RunnerClient::from_env(),
     }
 }
 

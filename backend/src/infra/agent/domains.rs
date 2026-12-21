@@ -102,12 +102,16 @@ pub struct DomainSettings {
     pub secrets: std::collections::BTreeMap<String, String>,
     /// Lets a connector use plain `http`; for tests against a local server only.
     pub allow_plain_http: bool,
+    /// The runner service, where a contract's sandboxed WebAssembly tools run. `None` without `RUNNER_URL`: such tools then
+    /// answer that no sandbox is set up.
+    pub sandbox: Option<crate::infra::runner::RunnerClient>,
 }
 
 /// What every build of a roster shares: the clients that reach outside servers, and what the owner allowed them.
 #[derive(Clone)]
 struct Shared {
     outside: Arc<Connectors>,
+    sandbox: Option<Arc<crate::infra::runner::RunnerClient>>,
     origins: Vec<String>,
     secret_names: BTreeSet<String>,
     /// Starts the helper runs of `research.ask`; attached once the visitors' roster exists.
@@ -118,12 +122,30 @@ struct Shared {
 struct HostDispatch {
     router: Arc<RouterPort>,
     outside: Arc<Connectors>,
+    sandbox: Option<Arc<crate::infra::runner::RunnerClient>>,
 }
 
 impl Dispatch for HostDispatch {
     fn send(&self, request: Request) -> BoxFuture<'_, Result<Response, String>> {
         match request.target {
             Target::Host => self.router.send(request),
+            Target::Wasm(call) => {
+                let sandbox = self.sandbox.clone();
+                Box::pin(async move {
+                    // Module code is the owner's own (a contract pins it, an admin installs it): a visitor's run never reaches it.
+                    if request.audience != "admin" {
+                        return Err("sandboxed tools are for the owner's runs only".to_owned());
+                    }
+                    let Some(sandbox) = sandbox else {
+                        return Err(
+                            "no sandbox runner is set up (RUNNER_URL and RUNNER_TOKEN)".to_owned()
+                        );
+                    };
+                    sandbox
+                        .call_wasm(&call, request.body.unwrap_or(serde_json::Value::Null))
+                        .await
+                })
+            }
             _ => self.outside.send(request),
         }
     }
@@ -203,6 +225,7 @@ impl AgentDomains {
                 )
                 .map_err(|error| config_error("connectors", error))?,
             ),
+            sandbox: settings.sandbox.clone().map(Arc::new),
             origins: settings.allowed_origins.clone(),
             secret_names: secrets.names().map(str::to_owned).collect(),
             researcher: Arc::new(LateResearcher::default()),
@@ -637,8 +660,21 @@ fn host_bindings(
     let dispatch = Arc::new(HostDispatch {
         router: port.clone(),
         outside: shared.outside.clone(),
+        sandbox: shared.sandbox.clone(),
     });
     let mut host = HostBindings::new(dispatch, Audience::all_caps());
+    // Sandboxed modules are code the assistant may have written: only the owner's audience may have them, and only the
+    // host function `log`. The runner service applies its own, higher ceiling besides.
+    host.wasm = agent_domain::WasmHost {
+        audiences: audiences(&["admin"]),
+        capabilities: [("log".to_owned(), audiences(&["admin"]))].into(),
+        ceiling: agent_domain::WasmLimits {
+            fuel: 50_000_000,
+            memory_kib: 8 * 1024,
+            input_bytes: 256 * 1024,
+            output_bytes: 64 * 1024,
+        },
+    };
     host.allowed_origins = shared.origins.clone();
     // A secret is the owner's: a visitor's connector can never spend one.
     host.secrets = shared
@@ -1092,6 +1128,7 @@ mod tests {
             outside: Arc::new(
                 Connectors::new(Secrets::default(), Options::default()).expect("clients"),
             ),
+            sandbox: None,
             origins: Vec::new(),
             secret_names: BTreeSet::new(),
             researcher: Arc::new(LateResearcher::default()),
@@ -1126,6 +1163,34 @@ mod tests {
                     .map_err(|error| error.problems)
             })
             .collect()
+    }
+
+    /// The example module's contract, as the host would load it from the owner's folder.
+    fn sandboxed_contract(audience: &str) -> DomainContract {
+        let mut contract: Value = serde_json::from_str(include_str!(
+            "../../../crates/agent-wasm/examples/sum-numbers/domain.json"
+        ))
+        .expect("json");
+        contract["modules"][0]["audiences"] = json!([audience]);
+        contract["tools"][0]["audiences"] = json!([audience]);
+        DomainContract::from_json(&contract.to_string()).expect("reads")
+    }
+
+    #[tokio::test]
+    async fn a_sandboxed_tool_is_accepted_for_the_owner_and_refused_for_visitors() {
+        let host = test_host();
+        assert!(sandboxed_contract("admin").assemble(&host).is_ok());
+        let Err(refused) = sandboxed_contract("guest").assemble(&host) else {
+            panic!("visitors run no module code");
+        };
+        assert!(
+            refused
+                .problems
+                .iter()
+                .any(|problem| problem.contains("runs no sandboxed modules for `guest`")),
+            "{:?}",
+            refused.problems
+        );
     }
 
     #[tokio::test]

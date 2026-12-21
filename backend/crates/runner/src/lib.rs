@@ -12,6 +12,8 @@ pub mod project;
 pub mod sandbox;
 pub mod service;
 mod utf8;
+#[cfg(feature = "wasm")]
+pub mod wasm;
 
 pub use event::{RunEvent, RunRequest};
 pub use language::Language;
