@@ -52,6 +52,7 @@ pub(crate) mod series;
 mod settings_history;
 mod settings_reset;
 mod site_blob;
+mod site_health;
 pub(crate) mod site_notice;
 mod state;
 mod status;
@@ -74,6 +75,7 @@ use crate::domain::home_layout::HomeLayout;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::search_settings::SearchSettings;
+use crate::domain::site_health::SiteHealthSettings;
 use crate::domain::site_notice::SiteNotice;
 use crate::domain::writing_defaults::WritingDefaults;
 
@@ -460,6 +462,11 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/writing/stats", get(writing::stats))
         .route("/admin/health", get(health::report))
+        .route("/admin/site-health", get(site_health::board))
+        .route(
+            "/admin/site-health/settings",
+            put(site_blob::put::<SiteHealthSettings>),
+        )
         .route("/admin/links/check", post(health::check_links))
         .route("/admin/references/lookup", post(references::lookup))
         .route("/admin/references/suggest", post(references::suggest))

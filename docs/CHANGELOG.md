@@ -10,6 +10,21 @@ code changes both go here so the history is complete.
 - The row state machine is a pure reducer (`lib/admin/bulkEditState.ts`, 9 tests: partial acceptance, skipped rows never saved, stale rows counted, retry).
 - Checked in a real browser (model route mocked): Tags, Glossary (desktop and phone), Topics, Redirects, Ideas, References.
 - New board section for this lane: "5b. Admin · Edit with AI · every state" in `docs/redesign/EditorAssist.dc.html` (waiting, applied with Undo, nothing to change, refused field, no key, failed, rows arriving, phone), added with part 1.
+## 2026-12-21 — Workflows settings screen (agent runtime, board 28)
+- **Settings → Workflows** (`/admin/settings/workflows`, `WorkflowsPanel`, `lib/admin/workflows.ts`): list of saved routines with an on/off switch, Run once now, Edit, Delete, the auto-disabled banner and a run history that opens the thread. The editor takes a name and description, a trigger (manual, schedule with an IANA zone and a live "next five" preview from the preview route, or event), missed-run and overlap choices, agent and notify steps, and per-run and per-month dollar caps; the server's problem list shows after a failed save.
+- The "routine turned itself off" notification now links to the new page (`/admin/settings/workflows`).
+- Not built yet (still unticked in AGENT-PLAN §45): canvas, dry run, runs calendar on the Calendar, starter library.
+
+## 2026-12-21 — Site health board (admin lane, ADR-184, M354)
+- **M354.** `/admin/health` (Library › Site health): one list of what needs care, each row with its fix button: broken links (Fix), missing alt text (✦ Suggest), series gap (Open), untouched for N months (Review), no cover (Add cover) and no backlinks (Link). A row with one page behind it goes straight to that page; otherwise it opens the pages, each with Ignore. Linked from the Library aside's Site health panel and the Author tools content-health card.
+- Rules are `domain/site_health.rs` (pure, 10 unit tests); `GET /api/admin/site-health` gathers the facts and applies the owner's settings. Severities: error (broken links), warning (alt, series gap, untouched, no cover), info (no backlinks, hidden behind "Show suggestions"). The threshold (3 to 36 months, 12 by default) and the per-page ignores are one `site_health` settings blob: no migration; ignores stay until restored ("Ignored (n)" › Restore). Registered for the assistant: `health.site` read, `PUT /admin/site-health/settings` planned T2.
+- Ignoring answers at once on `useOptimisticAction` (M358) and comes back with "Couldn't save. Try again" if the server refuses.
+- ✦ Suggest (per row for alt text, and "Suggest fixes" for everything showing) opens the assistant with the batch as its prompt; the assistant's proposals land in the Inbox deck (M279). The deck can only answer what the assistant proposes, and the assistant has no write tool for body text or alt text yet (T1 writes are planned), so today it proposes in words and for fields it can edit; nothing on the board writes a page itself.
+- Deviations: rows are in severity order (errors first), not the tile's sample order; a series gap is "a part not published while a later one is", since series part numbers are always gap-free in the database; no-cover/untouched/no-backlinks judge posts only.
+- Fixed M351's field-keyboard test on master: the calendar feed address and the editor's sign-in passphrase now use `fieldProps`.
+- Fixed a merge slip in `parity/refresh/specs.mjs` that had folded the M353 tile spec into M347's.
+- Tile spec M354 passes (dark, light).
+
 ## 2026-12-21 — Editor tools: Clarity pass, Style pass, Consistency, Define this term, Transition (lane F, AGENT-PLAN §64.3, §65.2 G2)
 - Clarity pass and the whole-post Style pass: local rules flag long sentences, passive chains, undefined acronyms and jargon (`lib/editor/clarity.ts`, `styleChecks.ts`); one structured request carries only the flagged paragraphs; `lib/editor/flaggedPass.ts` rejects an answer that loses a number, a code span or a link target (or grows past 2.5x) and the rest appear as W1 block diffs. The toast says grade before and after, facts kept and how many were rejected.
 - Consistency is deterministic (no model): the same thing written two ways becomes small diffs, the glossary spelling wins.
@@ -17,7 +32,9 @@ code changes both go here so the history is complete.
 - The Harper ignore list moved to `lib/editor/ignoredIssues.ts` so Harper, the style checks and the passes share one list.
 - The assistant's `editor.run_tool` no longer takes a whole-post shortcut for tools that need a quote.
 - Board `EditorAssist.dc.html` gains four sections: "Editor · title and hook lab", "Document · share preview", "Editor · tool results" and "Settings · AI · voice, and Checks · missing arguments". Their code lands in the next lane F changes.
+
 ## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-158)
+
 ## 2026-12-21 — Select anything, part 3: code actions in fences and code projects (AGENT-PLAN §64.1 S4)
 - Selecting code shows a code bar: Explain, Add comments, Add a test, Tighten, Convert ▾ (eight languages) and Fix this error, plus Suggest and Ask about this. Selection kinds (text, code, image, table, directive) come from one pure function, `lib/editor/selectionActions.ts`, which the next parts extend.
 - Edits in a fence are W1 diffs (text content, not rich text). Add comments is checked: if the code lines changed besides comments the card says so. Explain and the other prose-about-code tools are checked against the selection: a quoted snippet that is not in the code is listed on the card ("Quoted but not in your code", W13).
@@ -26,6 +43,7 @@ code changes both go here so the history is complete.
 - `useComposer.run` takes an optional `verify` that adds notes to the card; `runTool` takes an explicit range.
 
 ## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-158)
+
 ## 2026-12-21 — Refresh lane F, part 19: passkeys (board 31: M256 with M207; ADR-182)
 
 ## 2026-12-21 — Refresh lane F, part 19: passkeys (board 31: M256 with M207; ADR-183)
@@ -33,6 +51,13 @@ code changes both go here so the history is complete.
 - Settings → Your account: "Add a passkey" (asks for the passphrase, then the device's own prompt), the list of passkeys with when each was added and last used, and Remove.
 - Sign-in: "Use a passkey" under the passphrase button on browsers that support it; failures count against the same lock-out. The form also carries a hidden username field so a password manager files the passphrase under this site.
 - Backend: a pure WebAuthn verifier (ES256, one relying party, attestation none) with nine tests, a `passkeys` table (migration 0099) and `/auth/passkey*` and `/admin/passkeys*` routes, all classified for the assistant as not its to call.
+- Backend: a pure WebAuthn verifier (ES256, one relying party, attestation none) with nine tests, a `passkeys` table (migration 0098) and `/auth/passkey*` and `/admin/passkeys*` routes, all classified for the assistant as not its to call.
+## 2026-12-21 — References: "Suggest more" is verified, explained and budgeted (R2; lane B; ADR-182)
+- `infra::reference_suggest`: arXiv/OpenAlex candidates are fetched through the hardened fetch and kept only when the page's title matches the index's; a 401/402/403 page is kept and marked paywalled ("Add anyway" / "Skip"). A `TextModel` port (real `ConfiguredModel`, scripted fake in tests) writes the relevance line, quote and paragraph for each candidate; it can drop candidates but never adds one, and a quote that is not verbatim in its paragraph is discarded. No key or a failed call: verified results come back bare with a note.
+- Daily search budget: kind `reference-search` rows in `ai_calls`, counted per UTC day and recorded before the search runs; limit `reference_searches_per_day` in `ai_features` (default 20, Settings → AI "Reference searches per day"); refused with the reason (403 `AiPaused`). DB test for the gate.
+- Suggest more card: header line "Searched arXiv, OpenAlex · 10 results kept of 10 · budget 1 of 20 searches today", "Supports “quote” (¶ N): why", Add / Add and tie to ¶ N / Not relevant (remembered per post in the browser, "Show N hidden", "Forget what I hid").
+- Checked in a browser with the real network (no model key: results, header line and the no-model note; Not relevant; Add).
+- Not done: official docs, RFCs and talks as sources (no general web-search backend; the owner picks a search API).
 
 ## 2026-12-21 — One selection menu in the reader (reader lane, ADR-181, M346)
 - **M346.** Selecting text opens one menu, `components/ui/SelectionMenu.tsx`: Highlight · Note · Ask ✦ · Quote, and "⋯" for Copy link, the Violet and Green highlights and Define (when the selection is a glossary term). It replaces the separate bubble (three swatches, Note, Define, Copy link, Share quote; `.ed-bub` deleted). Highlight is yellow and `H` still does it; Note highlights and opens the note; Quote opens the quote card as before.
@@ -49,6 +74,7 @@ code changes both go here so the history is complete.
 - Optional wording by the model behind `AiFeature::Brief`, after each run, for the three top cards only; kept when the verifier passes, and a 429 on the free key is waited out (20, 45, 70 s) instead of failing.
 - Articles: the Insights panel shows the owner's cards (severity colour, state, Why with each fact and the query behind it, Snooze, Dismiss, Refresh, "Not enough data yet", "Nothing to point out"). Visitors keep the reading insights from their own history. Board `Refresh38-Insights.dc.html` draws it.
 - Home: removed a leftover `max-width: 1100px` rule that restyled the series cards (M350 says cards follow their container); `containerCards.test.ts` passes again.
+
 ## 2026-12-21 — The session never eats a draft (board 33 M355; ADR-176)
 - `POST /auth/renew`: a still-valid token for a fresh one (an ended or signed-out-everywhere token is refused as before). The token comment no longer says there is no refresh flow.
 - The editor warns five minutes ahead ("Signed in for 5 more minutes · Stay signed in", which renews), and when the session ends, or a save is answered 401, a "Sign in again" dialog opens over the editor with "Your draft is kept: N words, saved HH:MM". Nothing navigates; autosave pauses; after sign-in the refused save is retried.
@@ -103,6 +129,7 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — Edit with AI on admin forms, part 2: topic, glossary and site text (lane C, AGENT-PLAN §65.3 E1)
 - The same card (`components/admin/editAi/EditWithAi`) on Settings → Topics (an open topic's label and description), the Glossary form (term and definition, for a new term and an edit) and Settings → Site (tagline, which stays a draft until the Save bar). Each hands only the ticked fields to the page's own setter; the page's Save keeps them.
 - The card is not a `<form>`: it sits inside the series and glossary forms and Enter in its field would otherwise submit them.
+
 ## 2026-12-21 — Calendar extras, part 4: private calendar feed (board 32, M331; ADR-177)
 - `GET /api/calendar/{token}.ics` serves what is live, scheduled and due as an iCalendar file a phone calendar subscribes to. Only the current token reads it (anything else is a 404); replies are private and noindex.
 - `GET /api/admin/calendar/feed` makes the link on first use; `POST /api/admin/calendar/feed/token` replaces it and the old one stops at once. The token is kept in `site_settings` under `calendar_feed`, so no migration.
@@ -158,6 +185,7 @@ code changes both go here so the history is complete.
 - Letter spacing steps are 0, 0.02em, 0.05em; word spacing 0, 0.08em, 0.16em (under WCAG 1.4.12's 0.12em and 0.16em). They apply to prose (`.px`) and the editor's writing surface; code keeps its own spacing. The choice joins the reading presets; a preset saved before this gets the defaults for the two new settings, so it still matches.
 - Nothing loads for readers who do not pick a face: the `@font-face` rules cost nothing until text uses them, `font-display: swap` never holds the text back, and the Aa cards are drawn in stand-in faces (Georgia, Verdana as the board does), so opening Aa fetches nothing either. Mono stays the site's mono (JetBrains Mono), so no new file.
 - Tile spec M345 (`frontend/parity/refresh/specs.mjs`) with a wide tolerance: the board's stage lets a long caption widen a card, the app's panel column wraps it.
+
 ## 2026-12-21 — Graph as a list (board 33 M352; lane C, ADR-174)
 
 ## 2026-12-21 — Graph as a list (board 33 M352; lane C, ADR-166)

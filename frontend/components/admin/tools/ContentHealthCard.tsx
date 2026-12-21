@@ -38,6 +38,9 @@ export default function ContentHealthCard() {
         Content health
       </div>
       <h3>What&apos;s gone stale, broken or lonely.</h3>
+      <Link className="at-inline" href="/admin/health">
+        Open the site health board →
+      </Link>
       {error && <p className="k-help err">{error}</p>}
       <div className="at-health">
         {rows.map((row) => (

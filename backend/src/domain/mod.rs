@@ -45,6 +45,7 @@ pub mod search;
 pub mod search_settings;
 mod series;
 mod series_template;
+pub mod site_health;
 pub mod site_layout;
 pub mod site_notice;
 pub mod site_reading;
@@ -59,8 +60,9 @@ pub mod writing_defaults;
 
 pub use ai_features::{
     AiAvailability, AiFeature, AiFeatures, AiRefusal, DEFAULT_GUEST_PER_HOUR,
-    DEFAULT_JOURNAL_KEEP_DAYS, DEFAULT_SETTING_CHANGES_PER_DAY, MAX_GUEST_PER_HOUR,
-    MAX_JOURNAL_KEEP_DAYS, MAX_MONTHLY_CAP_CENTS, MAX_SETTING_CHANGES_PER_DAY,
+    DEFAULT_JOURNAL_KEEP_DAYS, DEFAULT_REFERENCE_SEARCHES_PER_DAY, DEFAULT_SETTING_CHANGES_PER_DAY,
+    MAX_GUEST_PER_HOUR, MAX_JOURNAL_KEEP_DAYS, MAX_MONTHLY_CAP_CENTS,
+    MAX_REFERENCE_SEARCHES_PER_DAY, MAX_SETTING_CHANGES_PER_DAY,
 };
 pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView, is_disallowed_ip};
 pub use analytics::{
