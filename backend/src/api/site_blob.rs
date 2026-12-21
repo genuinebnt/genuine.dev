@@ -17,6 +17,7 @@ use crate::domain::home_layout::HomeLayout;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::search_settings::SearchSettings;
+use crate::domain::site_health::SiteHealthSettings;
 use crate::domain::site_notice::SiteNotice;
 use crate::domain::writing_defaults::WritingDefaults;
 use crate::domain::{DomainError, SiteReading};
@@ -77,6 +78,14 @@ impl SiteBlob for WritingDefaults {
 
     fn validate(&self) -> Result<(), DomainError> {
         WritingDefaults::validate(self)
+    }
+}
+
+impl SiteBlob for SiteHealthSettings {
+    const KEY: &'static str = SiteHealthSettings::SETTINGS_KEY;
+
+    fn validate(&self) -> Result<(), DomainError> {
+        SiteHealthSettings::validate(self)
     }
 }
 

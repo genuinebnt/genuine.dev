@@ -423,7 +423,7 @@ export const TILES = [
     },
     // The board draws the bar over the fields behind it; the part under test is the bar.
     board_setup: async (page) => { await page.addStyleTag({ content: ".mx8-save{position:static!important;width:320px;box-sizing:border-box}.mx8-in{display:none!important}" }); },
-    ignoreStyle: ["textAlign"], // button vs span defaults; nothing visible
+    ignoreStyle: ["textAlign"], // the board draws the fix as a span, the app as a button // button vs span defaults; nothing visible
     ignoreExtra: true, // the app adds a visually hidden copy of the count for screen readers
     tolerancePx: 2,
     maxPixelRatio: 0.02, // the black shadow's edge blends differently over the light page
@@ -802,6 +802,76 @@ export const TILES = [
     text: "ignore",
   },
   {
+    id: "M354",
+    name: "Site health board: the rows and their fix buttons",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M354')) .mx8-in",
+    viewport: DESKTOP,
+    // The board lists its sample rows in a sample order; the app puts what is broken first, then what is merely old.
+    board_setup: async (page) => {
+      await page.evaluate(() => {
+        const tile = [...document.querySelectorAll(".mx3-t")].find((candidate) => candidate.offsetParent !== null && candidate.querySelector(".tag")?.textContent?.includes("M354"));
+        const stage = tile.querySelector(".mx8-in");
+        // The tile clips its fifth row; the list in the app does not.
+        stage.style.bottom = "auto";
+        const rows = [...stage.children];
+        const order = ["Broken links", "Missing alt text", "Series gap", "Untouched for 12 months", "No backlinks"];
+        order.forEach((title) => stage.append(rows.find((row) => row.textContent.startsWith(title))));
+        // The board draws the title as a text node and the fix as a span; the app's are buttons inside a wrapper per row.
+        for (const row of stage.children) {
+          const label = document.createElement("button");
+          label.textContent = row.firstChild.textContent;
+          label.setAttribute("style", "padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start");
+          row.firstChild.replaceWith(label);
+          for (const fix of row.querySelectorAll(".mx8-btn")) {
+            // A row with one page behind it links straight to that page.
+            const control = document.createElement(row.textContent.startsWith("Series gap") ? "a" : "button");
+            control.className = fix.className; control.setAttribute("style", fix.getAttribute("style") ?? ""); control.textContent = fix.textContent;
+            if (control.tagName === "A") control.setAttribute("href", "/admin/series");
+            fix.replaceWith(control);
+          }
+        }
+        for (const row of [...stage.children]) {
+          const wrapper = document.createElement("div");
+          row.replaceWith(wrapper); wrapper.append(row);
+        }
+      });
+    },
+    app: {
+      route: "/admin/health",
+      auth: true,
+      root: "[data-tile=site-health-rows]",
+      setup: async (page) => {
+        const post = (slug, extra = {}) => ({ slug, title: slug, ...extra });
+        const finding = (check, severity, items) => ({ check, severity, items, ignored: [] });
+        const board = {
+          settings: { untouched_months: 12, ignored: [] },
+          links_checked_at: new Date().toISOString(),
+          findings: [
+            finding("broken_links", "error", [post("a", { count: 3 }), post("b", { count: 2 })]),
+            finding("missing_alt", "warning", [post("a", { count: 4 })]),
+            finding("series_gap", "warning", [post("raft", { missing_parts: [3] })]),
+            finding("untouched", "warning", [post("a"), post("b"), post("c")]),
+            finding("no_backlinks", "info", [post("a"), post("b")]),
+          ],
+        };
+        await page.route("**/api/admin/site-health", (route) => route.fulfill({ json: board }));
+        await page.route("**/api/admin/ai/availability", (route) =>
+          route.fulfill({ json: { model: "test", monthly_cap_cents: 1000, spent_cents: 0, features: [{ feature: "agent", state: "ready" }] } }));
+        await page.reload({ waitUntil: "load" });
+        await page.click("text=Show suggestions");
+        await page.waitForSelector("[data-tile=site-health-rows] .sh-row");
+        // The board's stage is 284px wide and 170px tall; the app's list fills the page.
+        await page.addStyleTag({ content: "[data-tile=site-health-rows]{width:284px;margin:0;box-sizing:border-box}" });
+      },
+    },
+    // The sample's text is illustrative ("Part 3 missing", counts); the geometry of the rows and buttons is what is compared.
+    text: "ignore",
+    ignoreExtra: true,
+    ignoreStyle: ["textAlign"], // the board draws the fix as a span, the app as a button
+    maxPixelRatio: 0.08,
+  },
+  {
     id: "M345",
     name: "Reading fonts in Aa",
     board: "Refresh33-More-components",
@@ -875,6 +945,8 @@ export const TILES = [
     text: "ignore",
     maxPixelRatio: 0.7,
     tolerancePx: 40,
+  },
+  {
     id: "M347",
     name: "Cite this post: the menu in the end bar",
     board: "Refresh33-More-components",

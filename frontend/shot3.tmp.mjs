@@ -1,0 +1,25 @@
+import { chromium } from "playwright";
+const base="http://localhost:3203", api="http://127.0.0.1:3213";
+const token=(await (await fetch(`${api}/api/auth/login`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({passphrase:"admin12345"})})).json()).token;
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+await ctx.addInitScript((t)=>localStorage.setItem("folio_token",t),token);
+const page=await ctx.newPage();
+page.on("pageerror",e=>console.log("ERR",e.message));
+let list=0; page.on("request",r=>{ if(r.url().includes("/api/admin/documents")||r.url().endsWith("/api/admin/library")) list++; });
+await page.goto(`${base}/admin`,{waitUntil:"networkidle"});
+await page.waitForTimeout(1200);
+const before=list;
+const cdp=await ctx.newCDPSession(page);
+const touch=(type,y)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x:200,y}]});
+await touch("touchStart",200);
+for (let y=200;y<=330;y+=10){ await touch("touchMove",y); await page.waitForTimeout(16); }
+console.log("phase while pulled", await page.locator(".k-ptr").first().getAttribute("data-phase"));
+await page.screenshot({path:"/tmp/claude-0/shots/ptr-pulled.png"});
+await touch("touchEnd",330);
+await page.waitForTimeout(150);
+console.log("phase after release", await page.locator(".k-ptr").first().getAttribute("data-phase"));
+await page.screenshot({path:"/tmp/claude-0/shots/ptr-refreshing.png"});
+await page.waitForTimeout(1500);
+console.log("phase end", await page.locator(".k-ptr").first().getAttribute("data-phase"), "requests", list-before);
+await browser.close();
