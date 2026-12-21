@@ -39,6 +39,12 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — Edit with AI on admin forms, part 2: topic, glossary and site text (lane C, AGENT-PLAN §65.3 E1)
 - The same card (`components/admin/editAi/EditWithAi`) on Settings → Topics (an open topic's label and description), the Glossary form (term and definition, for a new term and an edit) and Settings → Site (tagline, which stays a draft until the Save bar). Each hands only the ticked fields to the page's own setter; the page's Save keeps them.
 - The card is not a `<form>`: it sits inside the series and glossary forms and Enter in its field would otherwise submit them.
+## 2026-12-21 — Calendar extras, part 4: private calendar feed (board 32, M331; ADR-176)
+- `GET /api/calendar/{token}.ics` serves what is live, scheduled and due as an iCalendar file a phone calendar subscribes to. Only the current token reads it (anything else is a 404); replies are private and noindex.
+- `GET /api/admin/calendar/feed` makes the link on first use; `POST /api/admin/calendar/feed/token` replaces it and the old one stops at once. The token is kept in `site_settings` under `calendar_feed`, so no migration.
+- The Calendar's header has "Subscribe": the `webcal://` address, Copy link, Open in Calendar and New link (asks first, since calendars on the old link stop updating).
+- Both admin routes are excluded from the assistant's tools (`admin_ops::EXCLUDED`): the link is a bearer secret.
+- Checked against the real backend and database: the file lists live posts with their address, a scheduled post, and a due draft as an all-day event; a wrong token and a missing `.ics` suffix are 404; the same link comes back on every read; a new link kills the old one.
 
 ## 2026-12-21 — Calendar extras, part 3: push back, spread a series, newsletter days, empty month, phone, editor due date (board 32; ADR-171)
 - Push later ones back (M339): on the day card, "Push this and later posts back…" by 1 day, 1 week or 2 weeks, lists exactly what moves (old time → new time) first; one Undo reverts all, and a failure part-way puts the moved ones back.

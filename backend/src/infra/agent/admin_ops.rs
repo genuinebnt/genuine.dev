@@ -600,6 +600,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ),
     (
         "GET",
+        "/admin/calendar/feed",
+        "carries the private calendar link, a bearer secret",
+    ),
+    (
+        "POST",
+        "/admin/calendar/feed/token",
+        "replaces the private calendar link, which breaks every calendar subscribed to the old one",
+    ),
+    (
+        "GET",
         "/admin/ai/settings",
         "carries the AI provider key, even masked",
     ),
