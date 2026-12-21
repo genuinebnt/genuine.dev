@@ -1,0 +1,2 @@
+## A run has a ceiling of 30 model calls, retries included
+- The driver counts every call it makes to the model port. A retry after a provider hiccup or a rate limit is skipped once the run has made 30 calls, and the count is in the warning logged on each retry and when the ceiling stops one (plan §59 D2). Before, only each step's own retries were limited, so a long run with a retry in every step could multiply its calls.
