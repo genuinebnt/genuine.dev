@@ -1,6 +1,8 @@
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import { CAPTION_INSTRUCTION, isIdentity, sortOrder, type SortDirection } from "../../lib/editor/blockActions";
-import { insertTargetAt } from "../../lib/editor/composeTargets";
+import { blockRangeAt, insertTargetAt } from "../../lib/editor/composeTargets";
+import { runnableIndex } from "../../lib/editor/selectionActions";
+import { lastFailure } from "../../lib/runnerReport";
 import { planDirectiveFix, repairInstruction } from "../../lib/editor/directiveFix";
 import { imageContext } from "./aiTasks";
 import { blockSource } from "./ConvertField";
@@ -75,4 +77,14 @@ export function fixDirectiveArguments(session: EditorSession, pos: number): void
     const after = editor.state.doc.nodeAt(pos);
     void session.composer.run(repairInstruction(plan.problems), { mode: "replace", from: pos, to: pos + (after?.nodeSize ?? node.nodeSize) });
   }
+}
+
+/** The error the sandbox last reported for the runnable code block holding `pos`, or `null` (not runnable, never failed, too old). */
+export function runnerErrorAt(session: EditorSession, pos: number): string | null {
+  const { editor } = session;
+  if (!editor) return null;
+  const block = blockRangeAt(editor.state.doc, pos);
+  const node = block && editor.state.doc.nodeAt(block.from);
+  const index = block ? runnableIndex(editor.state.doc, block.from) : null;
+  return node && index !== null ? (lastFailure(session.initial.slug, index, node.textContent)?.error ?? null) : null;
 }
