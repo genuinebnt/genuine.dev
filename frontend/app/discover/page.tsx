@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDiscoverMap, getDiscovery, getGraph, getReadingPath, getSurprise } from "../../lib/api";
 import { DISCOVER_MODES, K_CHOICES, discoverHref, parseDiscoverParams } from "../../lib/discover";
+import { closeBy, surpriseCandidates, topicMap } from "../../lib/discoverFallback";
 import DiscoverRail from "../../components/discover/DiscoverRail";
 import OneRailLayout from "@/components/ui/OneRailLayout";
 import { CountQuestion } from "../../components/discover/CountQuestion";
@@ -45,6 +46,14 @@ export default async function DiscoverPage({
     state.mode === "surprise" && anchor ? getSurprise(anchor, state.turn) : null,
   ]);
   const internals = discovery?.internals;
+
+  // Nothing embedded yet: the same views, built from topics and shared tags.
+  const pages = graph?.nodes ?? [];
+  const anchorNode = pages.find((page) => page.slug === anchor);
+  const topics = map ?? (state.mode === "map" && graph ? topicMap(graph.nodes) : null);
+  const surpriseFallback = anchorNode
+    ? { source: anchorNode, candidates: surpriseCandidates(anchorNode, pages), close: closeBy(anchorNode, pages), turn: state.turn }
+    : null;
 
   return (
     <ReadFilterProvider>
@@ -151,16 +160,18 @@ export default async function DiscoverPage({
                   semantic={discovery.internals.signal === "embeddings"}
                 />
               )}
-              {state.mode === "path" && <ReadingPathView path={path} />}
+              {state.mode === "path" && (
+                <ReadingPathView path={path} anchor={anchorNode} results={discovery.results} pages={pages} count={state.k} />
+              )}
               {state.mode === "map" && (
                 <MeaningMap
-                  map={map}
+                  map={topics}
                   source={discovery.source?.slug}
                   neighbours={discovery.results.map((result) => result.slug)}
                 />
               )}
               {state.mode === "surprise" && (
-                <SurpriseView surprise={surprise} anotherHref={discoverHref(state, { turn: state.turn + 1 })} />
+                <SurpriseView surprise={surprise} fallback={surpriseFallback} anotherHref={discoverHref(state, { turn: state.turn + 1 })} />
               )}
             </div>
             <DiscoverFacts discovery={discovery} state={state} />

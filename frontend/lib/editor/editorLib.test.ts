@@ -90,7 +90,7 @@ describe("runChecks", () => {
     tagCount: 1,
     kind: "post",
     slugTaken: false,
-    rendered: { html: "", reading_min: 1, diagnostics: [], directives: [], links: [] },
+    rendered: { html: "", reading_min: 1, diagnostics: [], directives: [], claims: [], links: [] },
   };
 
   it("warns about an image without alt text, and makes it an error when the owner requires alt text", () => {
@@ -136,6 +136,42 @@ describe("runChecks", () => {
     expect(checks.map((c) => c.id.split("-")[0])).toEqual(["insecure", "wall", "vague", "readability"]);
   });
 
+  it("notes a claim that cites nothing, with the claim's own wording, and stays quiet when it links a source", () => {
+    const sentence = "The queue handled 40% more writes under load.";
+    const claim = { kind: "number" as const, text: sentence, figures: ["40%"], cited: [] as string[], paragraph: 0, line: 1 };
+    const doc = testDoc([p(text(sentence))]);
+    const noted = runChecks({ ...base, doc, rendered: { ...base.rendered!, claims: [claim] } });
+    expect(noted.map((check) => [check.id.split("-")[0], check.area, check.title])).toContainEqual(["claim", "claims", "Claim without a source"]);
+    const sourced = runChecks({ ...base, doc, rendered: { ...base.rendered!, claims: [{ ...claim, cited: ["https://example.com/bench"] }] } });
+    expect(sourced.some((check) => check.area === "claims")).toBe(false);
+  });
+
+  it("warns on a link that never parsed, an address with no scheme, and a link to an unpublished page of its own", () => {
+    const link = (href: string) => ({ type: "text", text: "the post", marks: [{ type: "link", attrs: { href } }] });
+    const doc = testDoc([
+      p(text("See [the paper] (https://example.com/p) for more.")),
+      p(link("www.example.com/page")),
+      p(link("/writing/draft-post")),
+      p(link("/writing/gone")),
+      p(link("/writing/live-post")),
+    ]);
+    const checks = runChecks({
+      ...base,
+      doc,
+      ownPages: [
+        { path: "/writing/draft-post", published: false },
+        { path: "/writing/live-post", published: true },
+      ],
+    });
+    const found = checks.map((check) => [check.id.split("-")[0], check.severity, check.title]);
+    expect(found).toContainEqual(["syntax", "warning", "Space between the link text and its address"]);
+    expect(found).toContainEqual(["scheme", "warning", "Link address has no https://"]);
+    expect(found).toContainEqual(["own", "warning", "Link to a page that is not published"]);
+    expect(found).toContainEqual(["own", "error", "Link to a page that does not exist"]);
+    expect(checks.filter((check) => check.id.startsWith("own-")).length).toBe(2);
+    expect(checks.every((check) => check.area === "links" || check.area === "prose" || check.area === "structure")).toBe(true);
+  });
+
   it("reports a link the server found gone as an error, and a silent one as a distinct warning", () => {
     const link = (href: string) => ({ type: "text", text: "the paper", marks: [{ type: "link", attrs: { href } }] });
     const doc = testDoc([p(link("https://a.dev/gone")), p(link("https://b.dev/slow")), p(link("https://c.dev/fine"))]);
@@ -173,7 +209,7 @@ describe("runChecks", () => {
         html: "",
         reading_min: 1,
         diagnostics: [],
-        directives: [],
+        directives: [], claims: [],
         links: [
           { target: "hazard-pointers", label: "", resolved: false },
           { target: "hazard-pointers", label: "", resolved: false },
@@ -201,7 +237,7 @@ describe("runChecks", () => {
         html: "",
         reading_min: 1,
         diagnostics: [{ line: 3, message: "`[[hazard-pointers]]` links to a page that doesn't exist yet" }],
-        directives: [],
+        directives: [], claims: [],
         links: [{ target: "hazard-pointers", label: "", resolved: false }],
       },
     });
@@ -215,6 +251,7 @@ describe("runChecks", () => {
         html: "",
         reading_min: 1,
         diagnostics: [],
+        claims: [],
         directives: [
           { line: 84, severity: "error", title: "Unclosed `:::callout` fence", detail: "line 84 · fix: close after line 91", remedy: "mend" },
           { line: 112, severity: "warn", title: "Tabs has no child tabs", detail: "line 112 · needs an assistant repair", remedy: "assist" },

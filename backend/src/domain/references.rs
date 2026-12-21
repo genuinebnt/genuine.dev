@@ -12,6 +12,8 @@ const TITLE_MAX: usize = 200;
 const AUTHOR_MAX: usize = 120;
 const NOTE_MAX: usize = 400;
 const URL_MAX: usize = 2000;
+const QUOTE_MAX: usize = 300;
+const QUOTE_CONTEXT_MAX: usize = 80;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -20,6 +22,36 @@ pub enum ReferenceKind {
     Blog,
     Article,
     Video,
+}
+
+/// A passage of the post a reference supports, found again by its text rather than its position
+/// (a text-quote anchor, AGENT-PLAN §39): the exact words and a little text either side to tell
+/// repeats apart. If the words are rewritten the anchor stops matching and the reader shows no mark.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TextQuote {
+    pub quote: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prefix: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suffix: Option<String>,
+}
+
+impl TextQuote {
+    fn parse(raw: TextQuote) -> Result<Self, DomainError> {
+        Ok(Self {
+            quote: bounded(&raw.quote, "a cited passage", QUOTE_MAX, true)?,
+            prefix: optional(
+                raw.prefix,
+                "the text before a cited passage",
+                QUOTE_CONTEXT_MAX,
+            )?,
+            suffix: optional(
+                raw.suffix,
+                "the text after a cited passage",
+                QUOTE_CONTEXT_MAX,
+            )?,
+        })
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -33,6 +65,9 @@ pub struct Reference {
     /// Why it is listed: what the reader will find there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// The sentence this reference supports; the reader marks it with the reference's number.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cite: Option<TextQuote>,
 }
 
 impl Reference {
@@ -56,6 +91,7 @@ impl Reference {
             ),
             author: optional(raw.author, "an author", AUTHOR_MAX)?,
             note: optional(raw.note, "a note", NOTE_MAX)?,
+            cite: raw.cite.map(TextQuote::parse).transpose()?,
         })
     }
 }
@@ -111,6 +147,71 @@ pub fn references_from_metadata(metadata: &JsonValue) -> Vec<Reference> {
         .flatten()
         .filter_map(|row| serde_json::from_value::<Reference>(row.clone()).ok())
         .collect()
+}
+
+/// The address with what does not change the page it points at removed, so two spellings compare equal:
+/// `www.`, a trailing slash, tracking parameters, a fragment, an arXiv version or PDF address, a YouTube
+/// share link, an arXiv paper's own DOI. Mirrors `canonicalAddress` in `frontend/lib/referenceDetect.ts`,
+/// and both are tested against the same cases.
+pub fn canonical_address(value: &str) -> String {
+    let value = value.trim();
+    let Ok(url) = Url::parse(value) else {
+        return value.to_lowercase();
+    };
+    if let Some(video) = youtube_video_id(&url) {
+        return format!("youtube.com/watch?v={video}");
+    }
+    let host = url
+        .host_str()
+        .unwrap_or_default()
+        .trim_start_matches("www.")
+        .to_lowercase();
+    let mut path = url.path().trim_end_matches('/').to_owned();
+    if host == "arxiv.org" {
+        path = path.replacen("/pdf/", "/abs/", 1);
+        path = path.strip_suffix(".pdf").unwrap_or(&path).to_owned();
+        path = strip_version(&path);
+    }
+    if host == "doi.org" || host == "dx.doi.org" {
+        let lower = path.to_lowercase();
+        if let Some(id) = lower.strip_prefix("/10.48550/arxiv.") {
+            return format!("arxiv.org/abs/{}", strip_version(id));
+        }
+        return format!("doi.org{lower}");
+    }
+    let kept: Vec<(String, String)> = url
+        .query_pairs()
+        .filter(|(name, _)| {
+            !(name.starts_with("utm_")
+                || name.starts_with("fbclid")
+                || name.starts_with("gclid")
+                || name == "ref")
+        })
+        .map(|(name, value)| (name.into_owned(), value.into_owned()))
+        .collect();
+    let search = if kept.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "?{}",
+            url::form_urlencoded::Serializer::new(String::new())
+                .extend_pairs(kept)
+                .finish()
+        )
+    };
+    format!("{host}{path}{search}")
+}
+
+/// `…/1706.03762v7` without its `v7`.
+fn strip_version(text: &str) -> String {
+    match text.rsplit_once('v') {
+        Some((base, version))
+            if !version.is_empty() && version.chars().all(|c| c.is_ascii_digit()) =>
+        {
+            base.to_owned()
+        }
+        _ => text.to_owned(),
+    }
 }
 
 /// A reference as a Markdown list item, for places that carry the body as plain Markdown (the
@@ -209,6 +310,7 @@ mod tests {
             url: url.to_owned(),
             author: Some("  ".to_owned()),
             note: None,
+            cite: None,
         }
     }
 
@@ -307,6 +409,70 @@ mod tests {
     }
 
     #[test]
+    fn a_cited_passage_is_folded_bounded_and_kept_through_normalizing() {
+        let mut metadata = json!({ "references": [{
+            "kind": "paper", "title": "Hazard Pointers", "url": "https://e.com/hp",
+            "cite": { "quote": "a recycled  address\nlooks identical", "prefix": " so ", "suffix": "" }
+        }]});
+        normalize_metadata(&mut metadata).unwrap();
+        let cite = &metadata["references"][0]["cite"];
+        assert_eq!(cite["quote"], "a recycled address looks identical");
+        assert_eq!(cite["prefix"], "so");
+        assert!(cite.get("suffix").is_none());
+    }
+
+    #[test]
+    fn a_cited_passage_must_have_words_and_a_sane_length() {
+        for quote in ["   ".to_owned(), "x".repeat(QUOTE_MAX + 1)] {
+            let mut metadata = json!({ "references": [{
+                "kind": "paper", "title": "T", "url": "https://e.com/a", "cite": { "quote": quote }
+            }]});
+            assert!(normalize_metadata(&mut metadata).is_err());
+        }
+    }
+
+    #[test]
+    fn spellings_of_one_address_compare_equal() {
+        let same = [
+            (
+                "https://www.Example.com/a/?utm_source=x#top",
+                "https://example.com/a",
+            ),
+            (
+                "https://arxiv.org/pdf/1706.03762v7",
+                "https://arxiv.org/abs/1706.03762",
+            ),
+            (
+                "https://arxiv.org/abs/1706.03762v2.pdf",
+                "https://arxiv.org/abs/1706.03762",
+            ),
+            (
+                "https://doi.org/10.48550/arxiv.2511.09410",
+                "https://arxiv.org/abs/2511.09410v2",
+            ),
+            (
+                "https://youtu.be/dQw4w9WgXcQ",
+                "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3",
+            ),
+            (
+                "https://doi.org/10.1109/TPDS.2004.8",
+                "https://dx.doi.org/10.1109/tpds.2004.8/",
+            ),
+        ];
+        for (a, b) in same {
+            assert_eq!(canonical_address(a), canonical_address(b), "{a} / {b}");
+        }
+    }
+
+    #[test]
+    fn a_parameter_that_changes_the_page_makes_a_different_address() {
+        assert_ne!(
+            canonical_address("https://example.com/a?id=1"),
+            canonical_address("https://example.com/a?id=2")
+        );
+    }
+
+    #[test]
     fn markdown_item_escapes_what_would_break_the_link() {
         let item = markdown_item(&Reference {
             kind: ReferenceKind::Paper,
@@ -314,6 +480,7 @@ mod tests {
             url: "https://e.com/a_(b)".to_owned(),
             author: Some("Michael, Scott".to_owned()),
             note: Some("The original algorithm".to_owned()),
+            cite: None,
         });
         assert_eq!(
             item,
