@@ -169,8 +169,10 @@ def legacy_adr_ids(text):
 
 def check_frozen_files(base, problems):
     """CHANGELOG.md and the ADR table are archives: edits to existing lines are fine, new entries are not."""
-    added = git("diff", "-U0", base, "HEAD", "--", "docs/CHANGELOG.md")
-    if any(line.startswith("+## 20") for line in added.splitlines()):
+    def dated_sections(text):
+        return sum(line.startswith("## 20") for line in text.splitlines())
+
+    if dated_sections(CHANGELOG_ARCHIVE.read_text()) > dated_sections(git("show", f"{base}:docs/CHANGELOG.md")):
         problems.append("docs/CHANGELOG.md is a frozen archive; add docs/changelog/YYYY-MM-DD-<slug>.md instead")
     before = legacy_adr_ids(git("show", f"{base}:docs/ARCHITECTURE.md"))
     new_ids = legacy_adr_ids(ARCHITECTURE.read_text()) - before
