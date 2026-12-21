@@ -4,6 +4,7 @@
  * from and words what is missing. Whether a claim is true is checked against the page it cites (`claimVerdicts.ts`).
  */
 
+import type { Node } from "@tiptap/pm/model";
 import type { ClaimKind, ExtractedClaim } from "./renderWasm";
 
 /** The reader's name for each kind, as the notes and the claims card say it. */
@@ -44,13 +45,13 @@ export function unsourcedNote(claim: ExtractedClaim): { title: string; detail: s
   }
 }
 
-/** A short, stable key for a claim: the sentence and its kind, so a verdict stays with it while the draft changes around it. */
-export function claimKey(claim: ExtractedClaim): string {
-  let hash = 0x811c9dc5;
-  const text = `${claim.kind}|${squash(claim.text).toLowerCase().replace(/[^\p{L}\p{N}%]+/gu, " ").trim()}`;
-  for (let index = 0; index < text.length; index += 1) {
-    hash ^= text.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash.toString(16).padStart(8, "0");
+/** The top-level block a claim's sentence is in: its position in the document and its number (1-based). */
+export function blockOfClaim(doc: Node, claim: ExtractedClaim): { pos: number; block: number } | null {
+  let found: { pos: number; block: number } | null = null;
+  let block = 0;
+  doc.forEach((node, pos) => {
+    block += 1;
+    if (!found && squash(node.textContent).includes(squash(claim.text))) found = { pos, block };
+  });
+  return found;
 }

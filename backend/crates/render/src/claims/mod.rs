@@ -32,6 +32,8 @@ pub enum ClaimKind {
 /// One sentence that makes a claim.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Claim {
+    /// A short stable name for the claim, see [`Claim::name`].
+    pub id: String,
     pub kind: ClaimKind,
     /// The sentence as the reader sees it (links and emphasis removed).
     pub text: String,
@@ -47,9 +49,9 @@ pub struct Claim {
 
 impl Claim {
     /// A short stable name: the same sentence of the same kind has the same id after the post is edited elsewhere.
-    pub fn id(&self) -> String {
+    pub fn name(kind: ClaimKind, text: &str) -> String {
         let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-        let normalised = format!("{:?}|{}", self.kind, normalise(&self.text));
+        let normalised = format!("{kind:?}|{}", normalise(text));
         for byte in normalised.bytes() {
             hash ^= u64::from(byte);
             hash = hash.wrapping_mul(0x0100_0000_01b3);
@@ -82,6 +84,16 @@ pub(crate) fn normalise(text: &str) -> String {
         .join(" ")
 }
 
+/// The prose of `markdown` as plain text, paragraph by paragraph: what a reader would read, with code, headings and
+/// tables left out. Used to read one of the author's own posts as a source.
+pub fn plain_text(markdown: &str) -> String {
+    prose::paragraphs(markdown)
+        .into_iter()
+        .map(|paragraph| paragraph.text)
+        .collect::<Vec<_>>()
+        .join("\n\n")
+}
+
 /// Every claim in `markdown`, in reading order.
 pub fn extract(markdown: &str) -> Vec<Claim> {
     let mut claims = Vec::new();
@@ -112,6 +124,7 @@ pub fn extract(markdown: &str) -> Vec<Claim> {
             }
             cited.dedup();
             claims.push(Claim {
+                id: Claim::name(detected.kind, sentence),
                 kind: detected.kind,
                 text: sentence.to_owned(),
                 figures: detected.figures,
@@ -169,7 +182,7 @@ mod tests {
         let before = extract("Intro one.\n\nIt is 40% faster than before.");
         let after =
             extract("A different intro.\n\nAnother paragraph.\n\nIt is 40%  Faster than before.");
-        assert_eq!(before[0].id(), after[0].id());
+        assert_eq!(before[0].id, after[0].id);
         assert_eq!(after[0].paragraph, 2);
     }
 

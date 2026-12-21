@@ -1,0 +1,60 @@
+//! `POST /api/admin/claims/verify`: checks one claim of a draft against the pages it cites.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use axum::Json;
+use axum::extract::State;
+use axum::http::HeaderMap;
+use serde::Deserialize;
+use sqlx::PgPool;
+
+use super::ai::{check_ai_rate_limit, check_max_len, load};
+use crate::api::ApiError;
+use crate::api::auth::AuthUser;
+use crate::app::claim_check::{ClaimVerdict, verify_claim};
+use crate::domain::AiFeature;
+use crate::infra::ai::model::ConfiguredModel;
+use crate::infra::claims_sources::SiteSources;
+use crate::infra::linkcheck::LinkChecker;
+use crate::infra::ratelimit::RateLimiter;
+
+/// A long post is well under this; more is a sign of a bug, not a post.
+const MAX_DRAFT_CHARS: usize = 200_000;
+/// Each claim costs up to two page fetches and a model call, so a runaway tab is stopped.
+const VERIFIES_PER_MINUTE: usize = 40;
+
+#[derive(Deserialize)]
+pub struct VerifyRequest {
+    /// The draft's Markdown. The addresses read are the ones this text cites for the claim, never ones the client names.
+    document: String,
+    /// `Claim::id` from the editor's claim list.
+    claim: String,
+}
+
+pub async fn verify(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(checker): State<Arc<LinkChecker>>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(request): Json<VerifyRequest>,
+) -> Result<Json<ClaimVerdict>, ApiError> {
+    check_ai_rate_limit(
+        &limiter,
+        &headers,
+        "claims",
+        VERIFIES_PER_MINUTE,
+        Duration::from_secs(60),
+    )?;
+    check_max_len("document", &request.document, MAX_DRAFT_CHARS)?;
+    let claim = render::claims::extract(&request.document)
+        .into_iter()
+        .find(|claim| claim.id == request.claim)
+        .ok_or_else(|| ApiError::BadRequest("that claim is no longer in the draft".to_owned()))?;
+    let settings = Arc::new(load(&pool).await?);
+    let model =
+        ConfiguredModel::admitted(&pool, settings, AiFeature::Rewrite, "verify claim").await;
+    let sources = SiteSources::new(checker, pool, crate::config::site_url());
+    Ok(Json(verify_claim(&claim, &sources, model.as_ref()).await))
+}

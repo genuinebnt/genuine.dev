@@ -839,3 +839,24 @@ pub trait AnalyticsRepository {
     async fn recent_requests(&self, limit: i64) -> Result<Vec<LogRow>, AppError>;
     async fn database_stats(&self) -> Result<DatabaseStats, AppError>;
 }
+
+/// Why a cited page could not be read; the words are shown to the author under "could not read it".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceUnreadable(pub String);
+
+/// Reads the plain text of a page a claim cites: a web page, or one of the author's own posts (`[[slug]]`).
+#[allow(async_fn_in_trait)]
+pub trait SourceReader: Send + Sync {
+    async fn read(&self, address: &str) -> Result<String, SourceUnreadable>;
+}
+
+/// One completion from the configured model, for roles that need a fresh context of their own (a verifier, a judge).
+#[allow(async_fn_in_trait)]
+pub trait TextModel: Send + Sync {
+    async fn complete(
+        &self,
+        system: String,
+        user: String,
+        max_tokens: u32,
+    ) -> Result<String, AppError>;
+}

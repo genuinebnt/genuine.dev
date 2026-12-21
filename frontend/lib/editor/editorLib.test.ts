@@ -138,12 +138,23 @@ describe("runChecks", () => {
 
   it("notes a claim that cites nothing, with the claim's own wording, and stays quiet when it links a source", () => {
     const sentence = "The queue handled 40% more writes under load.";
-    const claim = { kind: "number" as const, text: sentence, figures: ["40%"], cited: [] as string[], paragraph: 0, line: 1 };
+    const claim = { id: "c1", kind: "number" as const, text: sentence, figures: ["40%"], cited: [] as string[], paragraph: 0, line: 1 };
     const doc = testDoc([p(text(sentence))]);
     const noted = runChecks({ ...base, doc, rendered: { ...base.rendered!, claims: [claim] } });
     expect(noted.map((check) => [check.id.split("-")[0], check.area, check.title])).toContainEqual(["claim", "claims", "Claim without a source"]);
     const sourced = runChecks({ ...base, doc, rendered: { ...base.rendered!, claims: [{ ...claim, cited: ["https://example.com/bench"] }] } });
     expect(sourced.some((check) => check.area === "claims")).toBe(false);
+    const cited = { ...claim, cited: ["https://example.com/bench"] };
+    const differs = runChecks({
+      ...base,
+      doc,
+      rendered: { ...base.rendered!, claims: [cited] },
+      claimVerdicts: { c1: { claim: "c1", verdict: "contradicted", reason: { why: "figure_differs" }, excerpt: "It handled 25 percent more writes.", source: "https://example.com/bench", by: "rules" } },
+    });
+    const note = differs.find((check) => check.area === "claims");
+    expect(note?.title).toBe("The cited page says something different");
+    expect(note?.detail).toContain("25 percent");
+    expect(note?.severity).toBe("warning");
   });
 
   it("warns on a link that never parsed, an address with no scheme, and a link to an unpublished page of its own", () => {
