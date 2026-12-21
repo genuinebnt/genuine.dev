@@ -1,0 +1,30 @@
+@use "tokens" as *;
+
+// A phone turned sideways (board 33, M342). The header is slimmed in `_header.scss`; this is the rest: the notch, and the
+// bottom sheets that a 844px-wide screen still draws would cover most of its 390px height, so they become panels on the right
+// edge. One file on purpose: the sheets of every area change together, and a new sheet has one place to be listed.
+@media #{$landscape-phone} {
+  // Content keeps clear of the notch; the fixed header and the pill add the same insets themselves.
+  body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+  .rdl { left: max(16px, env(safe-area-inset-left, 0px)); }
+
+  // The contents sheet and the Graph's selected page: the two bottom sheets that are drawn at this width. The Filters and assistant
+  // sheets are phone-width only (`usePhone`), and a landscape phone gets their desktop forms.
+  .rdl-sheet, .gr-lay > .ly-rp {
+    inset: 0 0 0 auto; width: min(380px, 46vw); max-height: none; height: auto;
+    border: 0; border-inline-start: 1px solid var(--line); border-radius: 18px 0 0 18px;
+    padding-block: 12px; padding-inline-end: max(16px, env(safe-area-inset-right, 0px));
+    box-shadow: -24px 0 50px -20px #000; overflow-y: auto; overscroll-behavior: contain;
+    animation: lsc-in var(--dur-slow) var(--ease) both;
+  }
+  // The Graph's panel is always in the page and slides by a transform; the others mount when opened.
+  .gr-lay > .ly-rp { transform: translateX(calc(100% + 24px)); box-shadow: none; animation: none; transition: transform var(--dur-slow) var(--ease); }
+  .gr-lay.sheet > .ly-rp { transform: none; box-shadow: -24px 0 50px -20px #000; }
+  // The canvas fills the short screen instead of the portrait height it is given at this width.
+  .gr-wrap { height: calc(100dvh - var(--nav-h) - 24px); }
+}
+@keyframes lsc-in { from { translate: 100% 0; } }
+@media #{$landscape-phone} and (prefers-reduced-motion: reduce) {
+  .rdl-sheet { animation: none; }
+  .gr-lay > .ly-rp { transition: none; }
+}

@@ -4,6 +4,9 @@
 
 // The widest screen that gets the phone layout (the dock, the reading bar, a full-width assistant). TypeScript reads it from lib/phone.ts.
 $phone-max: 760px;
+// A phone turned sideways (844 x 390): wide enough for the desktop layouts, too short for their chrome. `pointer: coarse` keeps a
+// short desktop window out. TypeScript reads it from lib/phone.ts.
+$landscape-phone: "(orientation: landscape) and (max-height: 500px) and (pointer: coarse)";
 
 @function a($c, $alpha) {
   @return color.change($c, $alpha: $alpha);
