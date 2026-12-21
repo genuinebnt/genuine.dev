@@ -23,6 +23,7 @@ export default function MonthGrid({
   label,
   weeks,
   dropHint,
+  digest,
   checks,
   onHover,
   onLeave,
@@ -42,6 +43,8 @@ export default function MonthGrid({
   weeks: CalendarWeek[];
   /** What dropping on the highlighted day would do (its time and lift), shown on that day. */
   dropHint: string | null;
+  /** The days the newsletter digest goes out (M330), by day, with the send time. */
+  digest: Map<string, string>;
   /** What a scheduled post still lacks before it goes out (M334). */
   checks: (slug: string) => unknown[];
   /** The pointer rests on a day's post (M333); `onLeave` when it goes. */
@@ -113,6 +116,7 @@ export default function MonthGrid({
               selected={day.key === selected}
               dropTarget={day.key === dropTarget}
               dropHint={day.key === dropTarget ? dropHint : null}
+              digest={digest.get(day.key) ?? null}
               draggingSlug={draggingSlug}
               draggingIdea={draggingIdea}
               faded={topic !== null && !!day.events[0] && day.events[0].kind !== "slot" && day.events[0].topic !== topic}
@@ -137,6 +141,7 @@ function DayCell({
   selected,
   dropTarget,
   dropHint,
+  digest,
   draggingSlug,
   draggingIdea,
   faded,
@@ -153,6 +158,7 @@ function DayCell({
   selected: boolean;
   dropTarget: boolean;
   dropHint: string | null;
+  digest: string | null;
   draggingSlug: string | undefined;
   draggingIdea: string | null;
   faded: boolean;
@@ -213,7 +219,7 @@ function DayCell({
         <span>{day.date.getDate()}</span>
         {time && (
           <em className="pin">
-            ◷ {pad(time.getHours())}:{pad(time.getMinutes())}
+            ◷ {pad(time.getHours())}:{pad(time.getMinutes())}{event?.notify ? " ✉" : ""}
           </em>
         )}
       </span>
@@ -229,7 +235,17 @@ function DayCell({
           {event.topic}
         </span>
       )}
+      {digest && <span className="c-mail">✉ Digest {pad(new Date(digest).getHours())}:{pad(new Date(digest).getMinutes())}</span>}
       {missing > 0 && event?.kind === "scheduled" && <span className="c-chk">⚠ {missing} to fix</span>}
+      <span className="c-dots" aria-hidden="true">
+        {day.events
+          .filter((e) => e.kind !== "slot")
+          .slice(0, 3)
+          .map((e, i) => (
+            <i key={i} className={e.kind} />
+          ))}
+        {digest && <i className="mail" />}
+      </span>
       {dropHint && <span className="c-drophint">{dropHint}</span>}
       {day.events.length > 1 && <span className="flag">+{day.events.length - 1} more</span>}
       {showQuiet && (

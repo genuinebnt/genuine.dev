@@ -2,6 +2,8 @@
 
 import { useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
 import type { PublishingSlot } from "../../../../lib/admin/types";
+import { usePhone } from "../../../../lib/phone";
+import WeekAgenda from "./WeekAgenda";
 import {
   HOUR_PX,
   BLOCK_MINUTES,
@@ -39,6 +41,7 @@ export default function WeekView({
   topic,
   now,
   externalDrag,
+  digest,
   checks,
   onHover,
   onLeave,
@@ -53,6 +56,8 @@ export default function WeekView({
   now: Date;
   /** A draft or idea from the day card or the ideas lane is being dragged over the week. */
   externalDrag: boolean;
+  /** The days the newsletter digest goes out, with the send time. */
+  digest: Map<string, string>;
   checks: (slug: string) => unknown[];
   onHover: (slug: string, element: HTMLElement) => void;
   onLeave: () => void;
@@ -62,6 +67,7 @@ export default function WeekView({
   /** A draft or idea was dropped on a day; `minutes` is the time under the pointer. */
   onDropExternal: (key: string, minutes: number) => void;
 }) {
+  const phone = usePhone();
   const columnsRef = useRef<HTMLDivElement>(null);
   const press = useRef<{ x: number; y: number; started: boolean } | null>(null);
   const [moving, setMoving] = useState<Moving | null>(null);
@@ -150,6 +156,8 @@ export default function WeekView({
 
   /** The preview of where a drop would land: the block being dragged here, or the pointer's time for a draft. */
   const preview = moving ?? (externalDrag && hover ? { ...hover, slug: "", title: "", fromKey: "", valid: !isPast(hover.key, hover.minutes) } : null);
+
+  if (phone) return <WeekAgenda days={days} slots={slots} selected={selected} digest={digest} checks={checks} onPick={onPick} />;
 
   return (
     <div className="c-wkgrid" role="group" aria-label="Week with hours">
@@ -258,7 +266,7 @@ export default function WeekView({
                   onKeyDown={(e) => (movable ? onBlockKey(e, event, day.key) : undefined)}
                 >
                   <span>
-                    ◷ {clock(minutes)}
+                    ◷ {clock(minutes)}{event.notify ? " · ✉" : ""}
                     {event.slug && checks(event.slug).length > 0 && <i className="c-blk-chk" data-tip="Still needs something before it goes out"> ⚠</i>}
                   </span>
                   <b>{event.title}</b>
@@ -266,6 +274,20 @@ export default function WeekView({
                 </div>
               );
             });
+          })}
+          {days.map((day, column) => {
+            const sendAt = digest.get(day.key);
+            if (!sendAt) return null;
+            return (
+              <div
+                key={`digest-${day.key}`}
+                className="c-blk mail"
+                style={{ left: `calc(${column} * (100% / 7) + 3px)`, width: "calc(100% / 7 - 6px)", top: offsetOf(minutesOf(sendAt)), height: HOUR_PX }}
+              >
+                <span>✉ {clock(minutesOf(sendAt))}</span>
+                <b>Digest goes out</b>
+              </div>
+            );
           })}
           {preview && (
             <div

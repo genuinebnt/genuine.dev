@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Calendar extras, part 3: push back, spread a series, newsletter days, empty month, phone, editor due date (board 32; ADR-171)
+- Push later ones back (M339): on the day card, "Push this and later posts back…" by 1 day, 1 week or 2 weeks, lists exactly what moves (old time → new time) first; one Undo reverts all, and a failure part-way puts the moved ones back.
+- Spread a series (M338): a series with two or more drafts offers "Spread “name”…": one part a week on that week's best slot (off a day with a post), plan shown first, one Undo.
+- Newsletter days (M330): the digest's send days (weekly or monthly, from Settings → Newsletter) show as ✉ Digest on the month and as a block in the week; scheduled posts that email subscribers carry a ✉; the day card says when the digest goes out.
+- Empty month (M337): a future month with nothing in it offers "Plan <month>" (the Plan the month rule) and "New idea".
+- Phone (M336): the month is dots, the day card under it is the agenda; the week is a day strip with the picked day's hours; "Schedule here" on each draft replaces dragging.
+- The editor's Document tab has a Due date for a draft (M321), stored in `metadata.due` and kept or cleared on save.
+- Left for the next PR: the private calendar feed (M331), which needs a backend route and a token setting.
 ## 2026-12-21 — Assistant: undo keys, remembered notes in the journal, due dates (plan §56; ADR-168)
 - Undo and Redo send an `Idempotency-Key` (new `action_journal.undo_key`, migration 0095): pressing again with the same key after a lost answer returns the first press's row instead of undoing twice or saying "already taken back"; a key is never accepted for another change. The page repeats the same key once on a network failure.
 - A crash between putting the words back and writing the journal is covered by a test: asking again finishes the undo.

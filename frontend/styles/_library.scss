@@ -348,11 +348,11 @@
   .c-card { flex: none; overflow: visible; }
   .c-wrap { padding-inline: 20px; }
 }
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .c-sum { grid-template-columns: 1fr; }
   .c-row { grid-template-columns: 30px repeat(7, minmax(0, 1fr)); gap: 3px; }
   .c-wk span { display: none; }
-  .c-day { min-height: 60px; padding: 4px; .k, .t, .tg, .flag { display: none; } }
+  .c-day { min-height: 54px; padding: 4px; .k, .t, .tg, .flag, .pin, .c-gap, .c-fill, .c-mail, .c-chk, .c-drophint { display: none; } .c-dots { display: flex; } }
   .c-grid { padding: 8px; }
   .c-wrap { padding-inline: 12px; }
   .c-key { grid-template-columns: repeat(2, 34px auto); }
@@ -510,3 +510,46 @@
 .c-chk { font: 700 11px var(--mono); color: var(--warn); background: var(--warn-bg); border-radius: 4px; padding: 1px 5px; align-self: flex-start; white-space: nowrap; }
 .c-blk .c-blk-chk { color: var(--warn); }
 .c-checks { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 10px; background: var(--warn-bg); font-size: 12.5px; color: var(--fg); .k-btn { justify-self: start; } }
+
+// Board 32 M330: newsletter days.
+.c-mail { font: 700 11px var(--mono); color: var(--grn); }
+.c-blk.mail { background: var(--grn-bg); border: 1px solid var(--grn); span { color: var(--grn); } }
+
+// Board 32 M338/M339: moving several posts at once.
+.c-bulk { display: grid; gap: 8px; }
+.c-bulk-panel { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--inset); }
+.c-bulk-list {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 180px; overflow-y: auto; overscroll-behavior: contain;
+  li { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } em { font: 500 11px var(--mono); font-style: normal; color: var(--dim); white-space: nowrap; } }
+}
+.c-empty {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 16px; border: 1px dashed var(--line); border-radius: 12px; background: var(--panel);
+  b { font: 700 14px var(--sans); color: var(--fg); } span { color: var(--mut); font-size: 13px; } .sp { flex: 1; }
+}
+
+// Board 32 M336: dots on the month and the week as a day strip on a phone.
+.c-dots {
+  display: none; gap: 3px; margin-top: auto; justify-content: center;
+  i { width: 6px; height: 6px; border-radius: 50%; background: var(--grn); }
+  i.scheduled { background: var(--vio); }
+  i.due { background: var(--warn); }
+  i.idea { background: transparent; border: 1px dashed var(--mut); }
+  i.mail { background: transparent; border: 1px solid var(--grn); }
+}
+.c-wkagenda { border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); padding: 10px; display: grid; gap: 6px; }
+.c-strip {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px;
+  button { padding: 8px 0; border: 0; border-radius: 8px; background: none; font: 600 11px var(--mono); color: var(--mut); cursor: pointer; &.on { background: var(--acc-bg); color: var(--acc); } }
+}
+.c-ag-row {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px; align-items: start; min-height: 30px; border-top: 1px solid var(--line2); padding-top: 4px;
+  > span { font: 500 10px var(--mono); color: var(--dim); padding-top: 4px; }
+  > div { display: grid; gap: 4px; min-width: 0; }
+}
+.c-ag-post {
+  display: grid; gap: 1px; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--vio); border-left-width: 3px; background: color-mix(in oklab, var(--vio) 14%, var(--panel)); cursor: pointer; color: var(--fg); font: inherit;
+  b { font: 600 12.5px var(--sans); } em { font: 500 10.5px var(--mono); font-style: normal; color: var(--dim); }
+  &.published { border-color: var(--grn); background: color-mix(in oklab, var(--grn) 12%, var(--panel)); }
+}
+.c-ag-band { border: 1px dashed var(--grn); background: var(--grn-bg); color: var(--grn); border-radius: 7px; font: 700 10px var(--mono); padding: 6px 8px; }
+.c-ag-mail { border: 1px solid var(--grn); background: var(--grn-bg); color: var(--grn); border-radius: 7px; font: 700 10.5px var(--mono); padding: 6px 8px; }
