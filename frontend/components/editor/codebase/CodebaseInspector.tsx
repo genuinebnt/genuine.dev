@@ -9,7 +9,7 @@ import { checkProject } from "../../../lib/codeProject/problems";
 import { canRunFile, runBlocker, suggestedEntry } from "../../../lib/codeProject/runnable";
 import { parseRanges, rangesLabel, type LineRange } from "../../../lib/codeProject/ranges";
 import { indexAfterMove, stepFromLines, stepIdAt } from "../../../lib/codeProject/steps";
-import { fileKind } from "../../../lib/codeProject/tree";
+import { iconKey } from "../../../lib/codeProject/tree";
 import { TitleField } from "./TitleField";
 import { useCodebase } from "./useCodebase";
 
@@ -154,7 +154,7 @@ export function CodebaseInspector({ source, commit }: { source: string; commit: 
           {project.files.map((file) => (
             <li key={file.path}>
               <button type="button" className={file.path === ui.activePath ? "on" : undefined} onClick={() => setCodebaseUi({ activePath: file.path })}>
-                <span className="k">{fileKind(file.path)}</span>
+                <span className="fi" data-ext={iconKey(file.path)} aria-hidden="true" />
                 <span className="t">{file.path}</span>
                 <span className="n">{size(byteLength(file.code))}</span>
               </button>
