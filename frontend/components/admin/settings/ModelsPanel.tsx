@@ -3,13 +3,14 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { fieldProps } from "@/lib/fieldKinds";
 import SettingField from "./SettingField";
-import { Segmented } from "./controls";
+import { Segmented, Switch } from "./controls";
 import {
   adminAgentRoutes,
   adminExtraModels,
   adminPutAgentRoutes,
   adminPutExtraModels,
   adminPutSwarm,
+  adminSwitchRoute,
   adminSwarm,
   defaultModel,
   keepAll,
@@ -87,6 +88,8 @@ export function ModelsPanel() {
   const chooseFallback = (agent: string, route: string | null) =>
     run(async () => void (await adminPutAgentRoutes(agentRoutes?.choices ?? {}, withChoice(agentRoutes?.fallbacks ?? {}, agent, route))), "That choice couldn't be saved.");
 
+  const switchRoute = (route: string, on: boolean) => run(() => adminSwitchRoute(route, on), "That switch couldn't be saved.");
+
   const chooseSize = (size: number) => run(async () => void (await adminPutSwarm(size)), "The panel size couldn't be saved.");
 
   return (
@@ -143,6 +146,21 @@ export function ModelsPanel() {
                 />
               </SettingField>
             </Fragment>
+          ))}
+        </>
+      )}
+      {agentRoutes && (
+        <>
+          <h6 className="set-sub-h">Switch a model off</h6>
+          {agentRoutes.routes.map((route) => (
+            <SettingField
+              key={route}
+              id={`route-switch-${route}`}
+              label={route}
+              help={agentRoutes.off.includes(route) ? "Off for every agent. Each uses the next model behind it; one with none left cannot start." : "On. Turn it off if this model is misbehaving; no deploy needed."}
+            >
+              <Switch on={!agentRoutes.off.includes(route)} label={`Allow agents to use ${route}`} disabled={busy} onChange={(on) => void switchRoute(route, on)} />
+            </SettingField>
           ))}
         </>
       )}

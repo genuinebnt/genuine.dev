@@ -13,6 +13,7 @@ import {
   adminApproveTool,
   adminSwitchPack,
   shortHash,
+  adminSwitchTool,
   agentsFor,
   connectorWords,
   effectWords,
@@ -80,6 +81,19 @@ export default function PacksPanel() {
     }
   }
 
+  async function switchTool(name: string, on: boolean) {
+    setBusy(name);
+    setError(null);
+    try {
+      await adminSwitchTool(name, on);
+      await load();
+    } catch (err) {
+      setError(failureReason(err, "The switch was not saved."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <>
       <section className="ly-pn set-pn">
@@ -121,7 +135,7 @@ export default function PacksPanel() {
           </h5>
           <div className="pk-grid">
             {catalogue.packs.map((pack) => (
-              <PackCard key={pack.name} pack={pack} usage={usage} busy={busy === pack.name} onSwitch={(on) => switchPack(pack.name, on)} />
+              <PackCard key={pack.name} pack={pack} usage={usage} busy={busy === pack.name} busyTool={busy} onSwitch={(on) => switchPack(pack.name, on)} onSwitchTool={switchTool} />
             ))}
           </div>
         </section>
@@ -209,7 +223,21 @@ export default function PacksPanel() {
   );
 }
 
-function PackCard({ pack, usage, busy, onSwitch }: { pack: Pack; usage: Map<string, number>; busy: boolean; onSwitch: (on: boolean) => void }) {
+function PackCard({
+  pack,
+  usage,
+  busy,
+  busyTool,
+  onSwitch,
+  onSwitchTool,
+}: {
+  pack: Pack;
+  usage: Map<string, number>;
+  busy: boolean;
+  busyTool: string | null;
+  onSwitch: (on: boolean) => void;
+  onSwitchTool: (name: string, on: boolean) => void;
+}) {
   const [open, setOpen] = useState(false);
   const limits = quotaWords(pack.quota);
   const effect = effectWords(pack.tools);
@@ -280,7 +308,9 @@ function PackCard({ pack, usage, busy, onSwitch }: { pack: Pack; usage: Map<stri
                 {tool.tier} · {tool.effect}
                 {tool.requires_owner ? " · asks you first" : ""}
                 {usage.get(tool.name) ? ` · ${usage.get(tool.name)}×` : ""}
+                {tool.on ? "" : " · off for everyone"}
               </span>
+              <Switch on={tool.on} label={`Allow calls to ${tool.name}`} disabled={busyTool === tool.name} onChange={(on) => onSwitchTool(tool.name, on)} />
             </li>
           ))}
         </ul>

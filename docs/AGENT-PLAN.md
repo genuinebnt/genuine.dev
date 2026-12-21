@@ -1075,7 +1075,7 @@ Extra engineering that a reusable harness earns, beyond §2 to §32. Each is che
 
 - [ ] P1 Seeded fault-injection scheduler and the five invariants as property tests
 - [ ] P1 Event schema version and an upcaster test against a frozen log
-- [ ] P1 Per-tool and per-route kill switches in host config — partial, not ticked (2026-12-21: the owner can switch a whole pack off (Settings → Packs and agents, ADR-198, `tests/agent_pack_switches.rs`) and it takes hold at once; no per-tool or per-route switch, no percentage rollout and no host-config file)
+- [x] P1 Per-tool and per-route kill switches in host config (2026-12-21: set in Settings, not a config file, so no deploy is needed; a tool switch refuses at the call for the owner's and visitors' runs, even in a run already going, a model switch drops the route from every agent (`agent_runtime::switches`, `infra::agent::kill_switches`, `route_choice::without_switched_off`, ADR kill-switches-refuse-at-the-call; tests `agent-runtime/tests/switches.rs`, `tests/agent_kill_switches.rs`); no percentage rollout (not built, on or off only); packs keep their own switch, ADR-198)
 - [ ] P2 Hash-chained steps and `agentctl verify`
 - [ ] P2 Cost attribution fields on every call and a per-feature spend view
 - [ ] P4 Prompt registry with content hashes and eval gating
