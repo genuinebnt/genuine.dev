@@ -32,9 +32,13 @@ import { deriveTopic, topicColor } from "../../lib/topic";
 import { useRunAction } from "../../lib/useRunAction";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { AskPanel, type AskQuestion } from "./AskPanel";
+import { InlineAnswer, type InlineAsk } from "./InlineAnswer";
 import { actionsFor, type AgentAction } from "../../lib/agent/actions";
 import { useAssistantOn } from "../../lib/agent/available";
-import { openAssistant } from "../../lib/agent/dock";
+import { askAssistant } from "../../lib/agent/ask";
+import { dockAvailable, openAssistant } from "../../lib/agent/dock";
+import { sourcesOf } from "../../lib/agent/sources";
+import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { KeyHint } from "../KeyHint";
 import { useVisualViewport } from "../../lib/useVisualViewport";
 import { usePaletteResize } from "../../hooks/usePaletteResize";
@@ -237,6 +241,9 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   // Read from the page when the palette opens, so the list matches what is on screen.
   const [headings, setHeadings] = useState<PageHeading[]>([]);
   const [question, setQuestion] = useState<AskQuestion | null>(null);
+  // A question asked from the Ask row of All: its answer sits under that row, and the results stay below it.
+  const [inline, setInline] = useState<InlineAsk | null>(null);
+  const inlineRun = useRef<AbortController | null>(null);
   // The type-ahead runs in the keystroke handler, where it can be timed.
   const [ahead, setAhead] = useState<{ query: string; hits: TypeaheadHit[]; ms: number }>({ query: "", hits: [], ms: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
@@ -409,7 +416,40 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   }
 
   function close() {
+    inlineRun.current?.abort();
+    setInline(null);
     dispatch({ type: "close" });
+  }
+
+  /** Asks the assistant what was typed and shows the answer under the Ask row, with the pages it used as sources. */
+  function askInline(text: string) {
+    const asked = text.trim();
+    if (!asked || (inline?.phase === "asking" && inline.query === asked)) return;
+    inlineRun.current?.abort();
+    const run = new AbortController();
+    inlineRun.current = run;
+    const id = (inline?.id ?? 0) + 1;
+    setInline({ id, query: asked, phase: "asking" });
+    const open = window.__getEditorDoc?.();
+    askAssistant(asked, { thread: null, context: open ? `Title: ${open.title}\n\n${open.body}` : undefined, signal: run.signal })
+      .then((answer) => {
+        if (run.signal.aborted) return;
+        const pages = documents.map((doc) => ({ title: doc.title, href: doc.href }));
+        setInline({ id, query: asked, phase: "done", text: answer.text, thread: answer.thread, sources: sourcesOf(answer.text, pages) });
+      })
+      .catch((error: unknown) => {
+        if (run.signal.aborted) return;
+        setInline({ id, query: asked, phase: "failed", error: aiErrorMessage(error) });
+      });
+  }
+
+  /** The answer shown for what is typed now: typing something else puts it away. */
+  const inlineShown = inline && inline.query === state.query.trim() && scope === "all" ? inline : null;
+  const panelThread = inlineShown?.phase === "done" && inlineShown.thread && dockAvailable(pathname) ? inlineShown.thread : null;
+  function openInPanel() {
+    if (!panelThread) return;
+    close();
+    openAssistant({ thread: panelThread });
   }
   const { dismiss } = useLayer(state.open, close);
 
@@ -429,10 +469,8 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
       return;
     }
     if (item.type === "command" && item.command.section === "ask") {
-      // Asking stays in the palette: the question moves to the ✦ Ask tab, where the answer arrives.
-      dispatch({ type: "scope", scope: "ask" });
-      setQuestion((q) => ({ id: (q?.id ?? 0) + 1, text: state.query }));
-      typeQuery("");
+      // Asking stays in the palette: the answer arrives under the Ask row, and ✦ Ask is still one ⇥ away for a conversation.
+      askInline(state.query);
       return;
     }
     if (item.type === "command") {
@@ -475,7 +513,9 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
         break;
       case "Tab":
         e.preventDefault();
-        dispatch({ type: "cycle", scopes, by: e.shiftKey ? -1 : 1 });
+        // With an answer showing, ⇥ carries it to the panel (board 20); otherwise it moves between scopes.
+        if (panelThread && !e.shiftKey) openInPanel();
+        else dispatch({ type: "cycle", scopes, by: e.shiftKey ? -1 : 1 });
         break;
       case "Escape":
         e.preventDefault();
@@ -593,6 +633,16 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
                   <span className="sp-grp">
                     {group.label} · {group.items.length}
                   </span>
+                  {group.key === "cmd-ask" && inlineShown && (
+                    <InlineAnswer
+                      ask={inlineShown}
+                      onOpenPanel={panelThread ? openInPanel : null}
+                      onOpen={(href) => {
+                        close();
+                        void dismiss().then(() => router.push(href));
+                      }}
+                    />
+                  )}
                   <ul role="group" aria-label={group.label}>
                     {group.items.map((item) => {
                       position += 1;
@@ -673,7 +723,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
             <KeyHint>↵</KeyHint> {asking ? "ask" : "open"}
           </KeyHint>
           <KeyHint as="span">
-            <KeyHint>⇥</KeyHint> scope
+            <KeyHint>⇥</KeyHint> {panelThread && !asking ? "open in panel" : "scope"}
           </KeyHint>
           {!asking && (
             <KeyHint as="span">

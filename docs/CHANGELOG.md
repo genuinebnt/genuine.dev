@@ -4,12 +4,36 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — ⌘K answers under the Ask row; the Library tells the assistant what is selected (plan §67, board 20)
+- ↵ on "Ask: …" in All no longer moves to the ✦ Ask tab: the answer appears under the row with the pages it used as chips and "Open in panel →"; ordinary results stay below. ⇥ opens that conversation in the docked panel while an answer shows (otherwise it still cycles scopes; the footer says which). Sources come from the answer itself, matched to the site's search index (`lib/agent/sources.ts`): pages it links to, then pages whose full title it quotes; a name that is not a page is never shown.
+- The Library puts its selection in the assistant's "Looking at" chip ("2 selected: “A”, “B”"), and clears it with the selection or when the page closes.
+- Not done: nothing here has been run in a browser yet (unit tests and type checks only).
+
+## 2026-12-21 — Reader lane, board 33 part 3: Cite this post and copy it as Markdown (M347, M348; ADR-175)
+- End bar: **Cite ▾**, one button with a small menu: Copy link, Copy as BibTeX, Copy as APA, Copy Markdown link, Copy post as Markdown. The last choice is remembered per browser and marked "last used". Formatters are `lib/citation.ts` (tested): the site is the group author, the address is the canonical one (never the page's `#section`), BibTeX escapes `& % $ # _`, APA uses "n.d." for an undated post.
+- `/writing/<slug>.md` serves the post's own Markdown (its title as `#`, then the body as written): API route `GET /api/posts/{slug}/markdown` (`content::get_post_markdown`) and a Next rewrite, so it works the same behind Caddy (which already sends `/writing/*` to Next). Published posts only: a draft, a page, a wiki page or an unknown slug is a 404; a retired post is 410. It sends `X-Robots-Tag: noindex` and `Link: <post>; rel="canonical"`. "Copy post as Markdown" fetches that URL, so the file and the button never differ.
+- "Copy as Markdown" is also a tool in the reading pill and a row in the phone's contents sheet (the reader has no "⋯" menu; its tools live there).
+- Deviation: master's References has no BibTeX/APA formatters to mirror (references are plain links), so these are new in `lib/citation.ts` and can be reused for references later.
+
+## 2026-12-21 — Editor assist lane D, part 1: conversion matrix in the catalogue, meaning check on the composer card (AGENT-PLAN §65.4 C1, C4; ADR-173)
+- The conversion matrix moved from `convert.ts` into the render crate's directive catalogue (`catalogue/conversions.rs`): shapes, which conversions are exact and which need the model, what each gives up, and the colour and tone vocabularies. `frontend/lib/editor/catalogue.generated.json` is generated from it and a test fails when it is stale (`UPDATE_GENERATED=1 cargo test -p genuine-render catalogue`); `convert.ts` reads it and its own copy is deleted. A code fence and a one-file code project now convert both ways with no model.
+- "Turn into" in the Block tab is the board's menu (Exact · no wait, Asks the assistant, a line on what each conversion gives up) and now also covers paragraphs and code blocks.
+- The composer card checks every replace result against the text it replaces: dropped and added sentences are listed, "Keep it" puts one back, "Try again, keep every sentence" asks again, "Accept anyway" takes it. Accept is off until the renderer reports nothing and `lib/editor/audit.ts` (alt text, motion without `prefers-reduced-motion`, colour literals; only what the answer adds) is clean. The old "Insert anyway" on a renderer problem is gone.
+- `render::catalogue::choice_problems` and `page_only_directives` (used by Make it visual next) reject an invented card colour or callout tone and a page-only directive in a post.
+- Board `EditorAssist.dc.html` section 7: visual pass in Checks, split into a series (proposal, made, too short), and the working, failed and nothing-to-do states with phone frames.
+
 ## 2026-12-21 — Assistant inbox: an "out of date" mark (plan §21)
 - The Inbox asks each waiting change's tool whether it can still be made (the tool's own `preflight`, the check run before the Allow card). A change that cannot (the passage was edited since the assistant read it, the post is gone) is greyed, tagged "Out of date" with the reason, and offers only Discard; it is left out of the one-by-one deck. The jobs tray does not run the check (it is read every few seconds). Not built: items from background runs or Claude Desktop, "Stage in editor" for a published post.
+
+## 2026-12-21 — Phone in landscape and the tablet tier (board 33 M342, M343; lane C, ADR-173)
+- Landscape phone (844 × 390, `$landscape-phone`): the header is 36px (35 + its rule) with tier two at 32px; a reading page drops tier two and the header slides away on scroll as on a portrait phone; content, the header and the reading pill keep clear of the left and right safe areas; the Contents sheet and the Graph's selected page are panels on the right edge instead of bottom sheets; the Graph canvas fills the short screen. The reader keeps its 680px measure (it is one column at this width).
+- Tablet tier (761–1100px, `$tablet`, `TABLET_QUERY`): the reading body is 18px (was 19px); Discover's rail is a 70px strip that opens one 300px column and closes again (`OneRailLayout`); Home's Latest and the other card grids were already two a row at these widths (M350's container cards), nothing to change.
+- Deviations: the M343 tile draws a strip of three icons (⌕ ≡ ▤) without saying what they open; the strip is a single "Pages" button that opens the page's rails stacked in one column, on Discover only. Graph, Wiki, Series and Writing keep their present tablet layouts until each is asked to use `OneRailLayout`. Both tiles are layout diagrams, so there is no `parity:tiles` spec; checked at 844 × 390 (touch) and 820/1000 wide in a browser run and with `npm run review` on Discover.
 
 ## 2026-12-21 — Edit with AI on admin forms, part 2: topic, glossary and site text (lane C, AGENT-PLAN §65.3 E1)
 - The same card (`components/admin/editAi/EditWithAi`) on Settings → Topics (an open topic's label and description), the Glossary form (term and definition, for a new term and an edit) and Settings → Site (tagline, which stays a draft until the Save bar). Each hands only the ticked fields to the page's own setter; the page's Save keeps them.
 - The card is not a `<form>`: it sits inside the series and glossary forms and Enter in its field would otherwise submit them.
+
 ## 2026-12-21 — Calendar extras, part 3: push back, spread a series, newsletter days, empty month, phone, editor due date (board 32; ADR-171)
 - Push later ones back (M339): on the day card, "Push this and later posts back…" by 1 day, 1 week or 2 weeks, lists exactly what moves (old time → new time) first; one Undo reverts all, and a failure part-way puts the moved ones back.
 - Spread a series (M338): a series with two or more drafts offers "Spread “name”…": one part a week on that week's best slot (off a day with a post), plan shown first, one Undo.
@@ -18,6 +42,7 @@ code changes both go here so the history is complete.
 - Phone (M336): the month is dots, the day card under it is the agenda; the week is a day strip with the picked day's hours; "Schedule here" on each draft replaces dragging.
 - The editor's Document tab has a Due date for a draft (M321), stored in `metadata.due` and kept or cleared on save.
 - Left for the next PR: the private calendar feed (M331), which needs a backend route and a token setting.
+
 ## 2026-12-21 — Assistant: undo keys, remembered notes in the journal, due dates (plan §56; ADR-168)
 - Undo and Redo send an `Idempotency-Key` (new `action_journal.undo_key`, migration 0095): pressing again with the same key after a lost answer returns the first press's row instead of undoing twice or saying "already taken back"; a key is never accepted for another change. The page repeats the same key once on a network failure.
 - A crash between putting the words back and writing the journal is covered by a test: asking again finishes the undo.
@@ -31,6 +56,7 @@ code changes both go here so the history is complete.
 - `render::claims::evidence`: compares a claim with the plain text of the page it cites and answers supported / unsupported / contradicted / unverifiable with the page's own sentence; login walls, paywalls and script-only pages are unverifiable. An eval set of known claims (`crates/render/tests/fixtures/claim_eval.json`) runs in CI. Not wired to a route yet.
 - Checks tab: the unsourced-claim note now names the kind (figure, date, version, study, quote) and the old `claimIn` regex is deleted; new warnings for a link that never parsed (`[text] (url)`, a space in the address, a missing `)`), an address with no scheme (`www.example.com`), and a link to your own page that does not exist (error) or is still a draft.
 - Board: `EditorAssist.dc.html` sections 8 and 9 draw the claims card, the code-block results and Test all blocks, the fix card, the report and inbox rows, and the empty, reading, failed, off and phone states for what follows.
+
 ## 2026-12-21 — Reader lane, board 33 part 2: reading fonts in Aa (M345; ADR-170)
 
 ## 2026-12-21 — Refresh lane F, part 17: board 31 first batch (M251, M252, M254, M255; ADR-172)
@@ -56,7 +82,10 @@ code changes both go here so the history is complete.
 - Letter spacing steps are 0, 0.02em, 0.05em; word spacing 0, 0.08em, 0.16em (under WCAG 1.4.12's 0.12em and 0.16em). They apply to prose (`.px`) and the editor's writing surface; code keeps its own spacing. The choice joins the reading presets; a preset saved before this gets the defaults for the two new settings, so it still matches.
 - Nothing loads for readers who do not pick a face: the `@font-face` rules cost nothing until text uses them, `font-display: swap` never holds the text back, and the Aa cards are drawn in stand-in faces (Georgia, Verdana as the board does), so opening Aa fetches nothing either. Mono stays the site's mono (JetBrains Mono), so no new file.
 - Tile spec M345 (`frontend/parity/refresh/specs.mjs`) with a wide tolerance: the board's stage lets a long caption widen a card, the app's panel column wraps it.
+
 ## 2026-12-21 — Graph as a list (board 33 M352; lane C, ADR-166)
+
+## 2026-12-21 — Graph as a list (board 33 M352; lane C, ADR-172)
 - A Graph | List switch above the centre column (`?view=list` in the address): the pages the canvas would draw, grouped by topic ("Rust · 6"), each row with its link count, sorted by links, title or newest. The find box, topic and link-kind filters and Hide read apply to both views; an empty result offers "Clear filters".
 - Keyboard and screen readers: rows are buttons with one tab stop and arrow, Home and End movement; each filter or sort change is announced ("30 pages in 4 topics, sorted by links"). A row opens the same inspector as a node does; on a phone that is the bottom sheet and Back closes it.
 - Phone: rows are 44 px tall and titles wrap; the small switch and sort get a 44 px hit area. The topic and link filters (hidden on a phone's legend) are a "filters" disclosure in the list.
@@ -151,6 +180,7 @@ code changes both go here so the history is complete.
 - Every entry of `lib/editor/tools.ts` now says which skill it is (name and version), what it gives back (a diff, an insert, a note or a panel), the checks its answer passes (a closed list) and what it costs (local, cheap or model). The Tools tab shows the cost instead of "cheap" on every row.
 - The strip's four buttons (Rewrite, Shorten, Expand, Fix tone) are registry tools; the list in `FormatStrip.tsx` and the instruction table in `aiTasks.ts` are deleted. The paragraph tool called Expand is now "Expand the paragraph" so the two do not share a name.
 - `backend/src/infra/agent/domains/editor/tools.json` is the registry as data and a Vitest test fails when it differs (`UPDATE_TOOLS_JSON=1 npx vitest run lib/editor/tools.test.ts` writes it). New assistant tool `editor.run_tool` (pack `editor_pack.rs`, contract `domains/editor`, tier T1, a read): it runs a tool on a passage through the compose route (same budget gate and renderer check) and answers with the exact `quote` and `replacement`, which the assistant then proposes with `docs.replace_text`. Why: the assistant could reach none of the editor's tools, and a second list would drift.
+
 ## 2026-12-21 — Explore round 2: Graph panel and Path, Discover views that are never empty, resizable ⌘K, smooth nav scroll, three-item dock
 - Board 37 (M409 to M416) added to `docs/redesign` and `REFRESH.md`.
 - Graph's left panel, Discover's rail and a Path's stops share one card (`explore/PageRow`). Path mode is rebuilt: two stops and a swap, a summary, a numbered route with the way each page is reached; a long result wraps inside the left column and no longer runs under the canvas.

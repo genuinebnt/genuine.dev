@@ -19,3 +19,8 @@ export function useMediaQuery(query: string): boolean {
 }
 
 export const usePhone = (): boolean => useMediaQuery(PHONE_QUERY);
+
+/** The widest screen of the tablet tier; the stylesheet's `$tablet-max` (`styles/_tokens.scss`) is the same number. */
+export const TABLET_MAX_WIDTH = 1100;
+
+export const TABLET_QUERY = `(min-width: ${PHONE_MAX_WIDTH + 1}px) and (max-width: ${TABLET_MAX_WIDTH}px)`;

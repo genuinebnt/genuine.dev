@@ -548,3 +548,23 @@ html[data-motion="reduce"] .ft-ring.ft-run::after { animation: none; }
 .ft-len { display: flex; align-items: center; gap: 8px; margin-top: 10px; font: 500 12px var(--mono); color: var(--dim); span { flex: 1; } b { min-width: 58px; text-align: center; color: var(--fg); font-variant-numeric: tabular-nums; } }
 .ft-chk { margin-top: 12px; font: 500 11px var(--mono); color: var(--mut); }
 .ft-sum { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line2); display: flex; justify-content: space-between; gap: 10px; font: 500 11px var(--mono); color: var(--dim); b { color: var(--fg); } }
+
+// ── phone in landscape (board 33, M342) ─────────────────────────────────────────────────────────
+// 844 x 390 keeps the desktop header (`$phone-max` is 760), which would take a quarter of the screen: tier one slims to 36px and
+// tier two to 32px, the reading header drops tier two and slides away on scroll as it does on a phone, and everything keeps clear of
+// the notch (the safe areas left and right).
+@media #{$landscape-phone} {
+  :root { --nav-h: calc(36px + var(--safe-top)); --dock-h: 0px; }
+  :root:has(.hdr:not(.reading)) { --nav-h: calc(69px + var(--safe-top)); }
+  .hdr { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+  .hd-t1 { height: 35px; gap: 10px; padding-inline: 14px; }
+  .hd-t2 { height: 32px; padding-inline: 14px; }
+  .hdr.reading .hd-t2 { display: none; }
+  .hd-areas { gap: 6px; }
+  .hd-ag { padding: 2px; border-radius: 10px; }
+  .hd-areas a { height: 24px; padding: 0 10px 0 8px; gap: 6px; }
+  .hd-thumb { top: 3px; height: 24px; }
+  .hd-srch { height: 28px; }
+  .hd-cta { height: 28px; padding-inline: 12px; }
+  .hd-tabs a { height: 24px; }
+}
