@@ -22,6 +22,8 @@ export type GraphPaint = {
   semantic: [string, string][];
   /** Pages marked with a pulsing halo (the "where to start" picks). */
   halos: Set<string>;
+  /** Pages an insight is about, by the severity colour variable their ring is drawn in (owner only, "Show insights"). */
+  rings: Map<string, string>;
   labelsAll: boolean;
   clusters: boolean;
 };
@@ -370,6 +372,14 @@ export const GraphCanvas = forwardRef<
           ctx.arc(body.x, body.y, (body.s / 2 + 7) * (0.85 + pulse * 0.65) * px, 0, Math.PI * 2);
           ctx.stroke();
           ctx.globalAlpha = base;
+        }
+        const insightRing = p.rings.get(body.slug);
+        if (insightRing && !dim) {
+          ctx.strokeStyle = colour(insightRing);
+          ctx.lineWidth = 2 * px;
+          ctx.beginPath();
+          ctx.arc(body.x, body.y, (body.s / 2 + 9) * px, 0, Math.PI * 2);
+          ctx.stroke();
         }
         const ring = body.slug === p.selected ? fill : onPath ? colour("var(--fnc)") : null;
         if (ring) {

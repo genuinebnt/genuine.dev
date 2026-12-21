@@ -3,6 +3,7 @@
 import { SmoothFill } from "../SmoothFill";
 import type { CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
+import { EditorInsights } from "./EditorInsights";
 import { toFix, type Check } from "../../lib/editor/checks";
 import { isMovable, isZen, rightViews, type RightTab } from "../../lib/editor/layout";
 import { activeVoiceSample, usual } from "../../lib/editor/voice";
@@ -93,6 +94,7 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
           <SmoothFill percent={checks.length ? ready : 100} />
         </i>
       </div>
+      {session.fields.slug && <EditorInsights slug={session.fields.slug} />}
       {mendable > 0 && (
         <div className="k-ai-acts">
           <button type="button" className="go" onClick={() => mendDirectives(session)}>

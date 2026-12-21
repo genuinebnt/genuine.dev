@@ -3,7 +3,7 @@
  * in a column, which times snap to, and where the readers' best slots are.
  */
 import type { PublishingSlot } from "./admin/types";
-import { localSlot, parseDayKey } from "./publishingCalendar";
+import { dayKey, localSlot, parseDayKey } from "./publishingCalendar";
 import { formatWallTime, weekColumn } from "./dates";
 
 export const FIRST_HOUR = 7;
@@ -96,4 +96,25 @@ export function laneLayout(starts: number[]): Lane[] {
   }
   if (cluster.length) flush();
   return result;
+}
+
+/** A suggested time the week draws as a dashed ghost: the engine's calendar finding, placed on this week's grid. */
+export type GhostSlot = { key: string; minutes: number; headline: string };
+
+/**
+ * The engine names a slot by its UTC hour (`2026-12-29T18:00`); the grid is in local time, so the hour is converted
+ * before it is matched to a day. Slots outside the shown week or the grid's hours are not drawn.
+ */
+export function ghostSlots(findings: { subject: { kind: string; id: string }; headline: string }[], dayKeys: string[]): GhostSlot[] {
+  const placed: GhostSlot[] = [];
+  for (const finding of findings) {
+    if (finding.subject.kind !== "slot") continue;
+    const at = new Date(`${finding.subject.id}:00Z`);
+    if (Number.isNaN(at.getTime())) continue;
+    const key = dayKey(at);
+    const hour = at.getHours();
+    if (!dayKeys.includes(key) || hour < FIRST_HOUR || hour > LAST_HOUR) continue;
+    placed.push({ key, minutes: hour * 60 + at.getMinutes(), headline: finding.headline });
+  }
+  return placed;
 }

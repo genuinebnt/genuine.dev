@@ -58,6 +58,7 @@ pub struct DetectorUse {
     pub detector: String,
     pub shown: i64,
     pub acted: i64,
+    pub dismissed: i64,
 }
 
 /// The insight tables over one pool.
@@ -258,7 +259,8 @@ impl PgInsightStore {
         Ok(sqlx::query_as::<_, DetectorUse>(
             "select detector, \
                     count(*) filter (where event = 'shown') as shown, \
-                    count(*) filter (where event in ('acted', 'done')) as acted \
+                    count(*) filter (where event in ('acted', 'done')) as acted, \
+                    count(*) filter (where event = 'dismissed') as dismissed \
              from insight_events where at >= $1 group by detector",
         )
         .bind(since)

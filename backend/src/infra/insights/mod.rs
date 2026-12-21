@@ -3,8 +3,14 @@
 //! ([`phrase`]).
 
 pub mod analytics;
+pub mod assistant;
+pub mod calendar;
+pub mod community;
 pub mod gather_analytics;
+pub mod graph;
+pub mod operations;
 pub mod pack;
 pub mod phrase;
 pub mod run;
+pub mod shape;
 pub mod store;

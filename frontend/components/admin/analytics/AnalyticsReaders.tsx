@@ -36,7 +36,7 @@ import { getPosts } from "../../../lib/api";
 import { postPath } from "../../../lib/cmsPages";
 import AnalyticsHead from "./AnalyticsHead";
 import { Kpi, RowSpark, VisitorsChart } from "./charts";
-import { InsightChips } from "./InsightChips";
+import { InsightLines } from "../InsightLines";
 import { markedSteps } from "../../../lib/admin/insights";
 import { useAgentInsights } from "../../../lib/admin/useAgentInsights";
 import PostPerformancePanel from "./PostPerformancePanel";
@@ -192,7 +192,7 @@ export default function AnalyticsReaders() {
                     )}
                   </span>
                 </h5>
-                <InsightChips insights={insights} />
+                <InsightLines insights={insights} />
                 <VisitorsChart
                   key={`${data.range}-${data.compare}`}
                   marks={insights.state.mode === "agent" ? markedSteps(insights.state.data.insights, data.visitors.map((v) => v.at)) : []}

@@ -54,6 +54,9 @@ import FeedPanel from "./calendar/FeedPanel";
 import HoverPreview, { PREVIEW_DELAY_MS, type PreviewTarget } from "./calendar/HoverPreview";
 import QuickAdd from "./calendar/QuickAdd";
 import WeekView from "./calendar/WeekView";
+import { InsightLines } from "../InsightLines";
+import { useAgentInsights } from "../../../lib/admin/useAgentInsights";
+import { ghostSlots } from "../../../lib/calendarWeek";
 import { useDocs } from "./calendar/useDocs";
 import { YearStrip, YearView } from "./calendar/YearViews";
 import { SHORT_DATE, ZONE_NAME, type Dragged } from "./calendar/constants";
@@ -87,6 +90,7 @@ export default function PublishingCalendar() {
   const router = useRouter();
   const [items, setItems] = useState<AdminItem[] | null>(null);
   const [slots, setSlots] = useState<PublishingSlot[]>([]);
+  const insights = useAgentInsights("calendar");
   const [goal, setGoal] = useState<number | null>(null);
   const [month, setMonth] = useState(() => {
     const now = new Date();
@@ -481,6 +485,7 @@ export default function PublishingCalendar() {
         )}
 
         {error && <p className="lb-err" role="alert">{error}</p>}
+        <InsightLines insights={insights} />
 
         <div className="c-layout">
           <div className="c-main">
@@ -506,6 +511,7 @@ export default function PublishingCalendar() {
                 externalDrag={(!!dragged && !dragged.scheduledAt) || draggedIdea !== null}
                 digest={digestOn}
                 checks={missingFor}
+                ghosts={ghostSlots(insights.state.mode === "agent" ? insights.state.data.insights : [], weekDays.map((day) => day.key))}
                 onHover={showPreview}
                 onLeave={hidePreview}
                 onPick={pickDay}

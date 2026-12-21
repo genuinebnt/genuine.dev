@@ -5,6 +5,12 @@ use agent_insights::{Action, Detector, Fact, Finding, Severity, Subject};
 use time::OffsetDateTime;
 
 use super::analytics::{self, AnalyticsFacts};
+use super::assistant::{self, AssistantFacts};
+use super::calendar::{self, CalendarFacts};
+use super::community::{self, CommunityFacts};
+use super::graph::{self, LinkFacts};
+use super::operations::{self, OperationsFacts};
+use super::shape::Shape;
 use crate::domain::Status;
 
 /// A post or page reduced to what the detectors ask about it.
@@ -20,6 +26,11 @@ pub struct DocFact {
     pub has_cover: bool,
     pub has_summary: bool,
     pub images_without_alt: usize,
+    /// When a scheduled post goes out.
+    pub scheduled_at: Option<OffsetDateTime>,
+    /// Whether going live emails subscribers.
+    pub notifies: bool,
+    pub shape: Shape,
 }
 
 /// Everything the detectors read, gathered once per run so each stays a pure function.
@@ -35,6 +46,11 @@ pub struct InsightInput {
     /// Zero when no cap is set.
     pub ai_cap_usd: f64,
     pub analytics: AnalyticsFacts,
+    pub links: LinkFacts,
+    pub operations: OperationsFacts,
+    pub community: CommunityFacts,
+    pub assistant: AssistantFacts,
+    pub calendar: CalendarFacts,
 }
 
 /// Published posts needed before a publishing rhythm means anything.
@@ -47,7 +63,7 @@ fn on(screens: &[&str]) -> Vec<String> {
 }
 
 const WRITING: [&str; 2] = ["articles", "library"];
-const HEALTH: [&str; 2] = ["articles", "home"];
+const HEALTH: [&str; 3] = ["articles", "home", "settings"];
 /// Reader numbers: the Articles panel and the chip on the Analytics chart.
 pub const ANALYTICS: [&str; 2] = ["articles", "analytics"];
 
@@ -64,7 +80,7 @@ fn days_between(earlier: OffsetDateTime, later: OffsetDateTime) -> i64 {
     (later - earlier).whole_days().max(0)
 }
 
-fn posts(input: &InsightInput, status: Status) -> impl Iterator<Item = &DocFact> {
+pub(super) fn posts(input: &InsightInput, status: Status) -> impl Iterator<Item = &DocFact> {
     input
         .documents
         .iter()
@@ -92,6 +108,11 @@ pub fn detectors() -> Vec<Box<dyn Detector<InsightInput>>> {
         Box::new(AiSpend),
     ];
     all.extend(analytics::detectors());
+    all.extend(graph::detectors());
+    all.extend(operations::detectors());
+    all.extend(community::detectors());
+    all.extend(assistant::detectors());
+    all.extend(calendar::detectors());
     all
 }
 
@@ -673,6 +694,9 @@ mod tests {
             has_cover: true,
             has_summary: true,
             images_without_alt: 0,
+            scheduled_at: None,
+            notifies: true,
+            shape: Shape::default(),
         }
     }
 

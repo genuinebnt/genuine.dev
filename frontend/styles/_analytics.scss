@@ -66,18 +66,6 @@
   }
 }
 
-// The chips above the visitors chart: one line per analytics insight.
-.ax-chips { display: grid; gap: 8px; margin-block-end: 10px; }
-.ax-chip {
-  display: grid; gap: 8px; padding: 9px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg);
-  .what { display: flex; align-items: baseline; gap: 10px; min-inline-size: 0; font: 500 12.5px/18px var(--sans); color: var(--mut); }
-  .what i { flex: none; inline-size: 7px; block-size: 7px; border-radius: 50%; align-self: center; background: var(--c, var(--acc)); }
-  .what b { font-weight: 700; color: var(--fg); }
-  &.warn { --c: var(--warn); }
-  &.act { --c: var(--bad); }
-  .ins-acts { margin-block-start: 0; }
-  .why-facts { margin: 0; display: grid; gap: 4px; font: 500 11px/16px var(--mono); color: var(--mut); dt { color: var(--fg); } dd { margin: 0; color: var(--dim); } }
-}
 @keyframes ax-draw { to { stroke-dashoffset: 0; } }
 .ax-ch .a { animation: ax-fade 0.8s var(--ease) 0.3s both; }
 @keyframes ax-fade { from { opacity: 0; } }

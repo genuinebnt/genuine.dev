@@ -715,6 +715,18 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   &.bad:hover { color: var(--bad); }
   &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
 }
+// Insights as one line each (analytics chips, the editor's Checks tab): headline and numbers, then the card controls.
+.ins-lines { display: grid; gap: 8px; margin-block-end: 10px; }
+.ins-line {
+  display: grid; gap: 8px; padding: 9px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg);
+  .what { display: flex; align-items: baseline; gap: 10px; min-inline-size: 0; font: 500 12.5px/18px var(--sans); color: var(--mut); }
+  .what i { flex: none; inline-size: 7px; block-size: 7px; border-radius: 50%; align-self: center; background: var(--c, var(--acc)); }
+  .what b { font-weight: 700; color: var(--fg); }
+  &.warn { --c: var(--warn); }
+  &.act { --c: var(--bad); }
+  .ins-acts { margin-block-start: 0; flex-wrap: wrap; }
+  .why-facts { margin: 0; display: grid; gap: 4px; font: 500 11px/16px var(--mono); color: var(--mut); dt { color: var(--fg); } dd { margin: 0; color: var(--dim); } }
+}
 // A touch screen gets the 44 px hit area around the same drawing.
 @media (pointer: coarse) {
   .ins-ib::before { content: ""; position: absolute; inset: -5px; }

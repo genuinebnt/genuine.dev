@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getToken } from "../auth/session";
 import {
   actedOnInsight,
@@ -11,6 +11,7 @@ import {
   snoozeInsight,
   type AgentInsight,
   type AgentInsights,
+  type InsightSubject,
 } from "./insights";
 
 /** How long a snooze or dismiss waits before it is sent, which is how long Undo works. */
@@ -27,25 +28,31 @@ export type AgentInsightsState =
 
 /**
  * The owner's insights for one surface (docs/AGENT-PLAN.md §38). A visitor has no token, so nothing is requested and
- * the page keeps its reader insights; the same happens if the request fails.
+ * the page keeps its reader insights; the same happens if the request fails. `enabled` false holds the request back
+ * (the palette asks only while it is open).
  */
-export function useAgentInsights(surface: string) {
+export function useAgentInsights(surface: string, subject?: InsightSubject, enabled = true) {
+  // Compared by value: callers build the subject inline, and a new object every render must not refetch.
+  const subjectKind = subject?.kind;
+  const subjectId = subject?.id;
+  const narrowed = useMemo(() => (subjectKind && subjectId ? { kind: subjectKind, id: subjectId } : undefined), [subjectKind, subjectId]);
   const [state, setState] = useState<AgentInsightsState>({ mode: "checking" });
 
   useEffect(() => {
+    if (!enabled) return;
     if (!getToken()) {
       setState({ mode: "reader" });
       return;
     }
     let live = true;
-    adminInsights(surface).then(
+    adminInsights(surface, narrowed).then(
       (data) => live && setState({ mode: "agent", data, fetchedAt: Date.now(), busy: false }),
       () => live && setState({ mode: "reader" }),
     );
     return () => {
       live = false;
     };
-  }, [surface]);
+  }, [surface, narrowed, enabled]);
 
   // A card counts as shown once it is on screen; the engine hears it once per card.
   useEffect(() => {
@@ -57,13 +64,13 @@ export function useAgentInsights(surface: string) {
     async (rerun: boolean) => {
       setState((now) => (now.mode === "agent" ? { ...now, busy: true } : now));
       try {
-        const data = await (rerun ? refreshInsights(surface) : adminInsights(surface));
+        const data = await (rerun ? refreshInsights(surface, narrowed) : adminInsights(surface, narrowed));
         setState({ mode: "agent", data, fetchedAt: Date.now(), busy: false });
       } catch {
         setState((now) => (now.mode === "agent" ? { ...now, busy: false } : now));
       }
     },
-    [surface],
+    [surface, narrowed],
   );
 
   /** Snooze, dismiss or note an acted-on card, then pull the next-best one into its place. */

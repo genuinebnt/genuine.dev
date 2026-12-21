@@ -3,7 +3,10 @@
 
 use std::collections::HashMap;
 
-use agent_insights::{Fact, Severity, State, Subject, acted_on_rate, rank, snooze_until, top};
+use agent_insights::{
+    Fact, Severity, State, Subject, acted_on_rate, dismissal_weight, mostly_dismissed, rank,
+    snooze_until, top,
+};
 use axum::Json;
 use axum::extract::{Path, Query, State as AxumState};
 use serde::{Deserialize, Serialize};
@@ -16,6 +19,7 @@ use crate::infra::cache::SharedContentRepo;
 use crate::infra::insights::pack::{RHYTHM_MIN_POSTS, detectors};
 use crate::infra::insights::run;
 use crate::infra::insights::store::{InsightRow, PgInsightStore};
+use crate::infra::system_metrics::SystemMetrics;
 
 /// Cards one surface shows at once: quiet by design.
 const SHOWN: usize = 3;
@@ -132,19 +136,47 @@ fn out(row: &InsightRow) -> InsightOut {
     }
 }
 
+/// How much each detector's cards were dismissed over the window, as the factor its rank is multiplied by.
+async fn learned_weights(
+    store: &PgInsightStore,
+    now: OffsetDateTime,
+) -> Result<HashMap<String, f32>, ApiError> {
+    Ok(store
+        .usage_since(now - Duration::days(RATE_WINDOW_DAYS))
+        .await?
+        .into_iter()
+        .map(|row| {
+            let weight = dismissal_weight(
+                u32::try_from(row.shown).unwrap_or(u32::MAX),
+                u32::try_from(row.dismissed).unwrap_or(u32::MAX),
+                RATE_MIN_SHOWN,
+            );
+            (row.detector, weight)
+        })
+        .collect())
+}
+
 /// The best card of each detector first, so one noisy detector cannot fill the slot, then the best of the rest.
-fn pick(rows: Vec<InsightRow>, limit: usize, now: OffsetDateTime) -> Vec<InsightRow> {
+/// `weights` lowers the rank of kinds the owner keeps dismissing (a detector missing from it counts as 1).
+fn pick(
+    rows: Vec<InsightRow>,
+    limit: usize,
+    now: OffsetDateTime,
+    weights: &HashMap<String, f32>,
+) -> Vec<InsightRow> {
     let mut scored: Vec<(f32, InsightRow)> = rows
         .into_iter()
         .map(|row| {
+            let learned = weights.get(&row.detector).copied().unwrap_or(1.0);
             (
-                rank(
-                    Severity::from_word(&row.severity),
-                    row.value,
-                    row.confidence,
-                    row.first_seen,
-                    now,
-                ),
+                learned
+                    * rank(
+                        Severity::from_word(&row.severity),
+                        row.value,
+                        row.confidence,
+                        row.first_seen,
+                        now,
+                    ),
                 row,
             )
         })
@@ -166,12 +198,14 @@ pub async fn list(
 ) -> Result<Json<InsightsOut>, ApiError> {
     let store = PgInsightStore::new(pool);
     let now = OffsetDateTime::now_utc();
+    let weights = learned_weights(&store, now).await?;
     let shown = pick(
         store
             .live(&query.surface, query.subject().as_ref(), now)
             .await?,
         shown_on(&query.surface),
         now,
+        &weights,
     );
     let quiet = if shown.is_empty() {
         Some("nothing")
@@ -189,18 +223,21 @@ pub async fn refresh(
     _user: AuthUser,
     AxumState(pool): AxumState<PgPool>,
     AxumState(content): AxumState<SharedContentRepo>,
+    AxumState(metrics): AxumState<SystemMetrics>,
     Query(query): Query<SurfaceQuery>,
 ) -> Result<Json<InsightsOut>, ApiError> {
-    let input = run::gather(&pool, &content).await?;
+    let input = run::gather(&pool, &content, &metrics).await?;
     let store = PgInsightStore::new(pool.clone());
     let now = OffsetDateTime::now_utc();
     run::detect_and_store(&store, &input, now).await?;
+    let weights = learned_weights(&store, now).await?;
     let shown = pick(
         store
             .live(&query.surface, query.subject().as_ref(), now)
             .await?,
         shown_on(&query.surface),
         now,
+        &weights,
     );
     let published = input
         .documents
@@ -268,6 +305,7 @@ pub struct DetectorOut {
     enabled: bool,
     shown: i64,
     acted: i64,
+    dismissed: i64,
     /// The share acted on, once enough cards were shown to say.
     acted_on_rate: Option<f32>,
     /// True when the rate is low enough that switching the detector off is worth offering.
@@ -280,18 +318,19 @@ pub async fn prefs(
 ) -> Result<Json<Vec<DetectorOut>>, ApiError> {
     let store = PgInsightStore::new(pool);
     let off = store.disabled().await?;
-    let usage: HashMap<String, (i64, i64)> = store
+    let usage: HashMap<String, (i64, i64, i64)> = store
         .usage_since(OffsetDateTime::now_utc() - Duration::days(RATE_WINDOW_DAYS))
         .await?
         .into_iter()
-        .map(|row| (row.detector, (row.shown, row.acted)))
+        .map(|row| (row.detector, (row.shown, row.acted, row.dismissed)))
         .collect();
     let list = detectors()
         .iter()
         .map(|detector| {
-            let (shown, acted) = usage.get(detector.id()).copied().unwrap_or((0, 0));
+            let (shown, acted, dismissed) = usage.get(detector.id()).copied().unwrap_or((0, 0, 0));
+            let shown_count = u32::try_from(shown).unwrap_or(u32::MAX);
             let rate = acted_on_rate(
-                u32::try_from(shown).unwrap_or(u32::MAX),
+                shown_count,
                 u32::try_from(acted).unwrap_or(u32::MAX),
                 RATE_MIN_SHOWN,
             );
@@ -301,8 +340,14 @@ pub async fn prefs(
                 enabled: !off.contains(detector.id()),
                 shown,
                 acted,
+                dismissed,
                 acted_on_rate: rate,
-                suggest_off: rate.is_some_and(|rate| rate < DEMOTE_BELOW),
+                suggest_off: rate.is_some_and(|rate| rate < DEMOTE_BELOW)
+                    || mostly_dismissed(
+                        shown_count,
+                        u32::try_from(dismissed).unwrap_or(u32::MAX),
+                        RATE_MIN_SHOWN,
+                    ),
             }
         })
         .collect();
@@ -371,10 +416,21 @@ mod tests {
             row("b1", "backup_age", 0.4),
             row("c1", "orphan_post", 0.3),
         ];
-        let keys: Vec<String> = pick(rows, SHOWN, NOW)
+        let keys: Vec<String> = pick(rows, SHOWN, NOW, &HashMap::new())
             .into_iter()
             .map(|row| row.key)
             .collect();
         assert_eq!(keys, ["a1", "b1", "c1"]);
+    }
+
+    #[test]
+    fn a_kind_the_owner_keeps_dismissing_ranks_below_one_they_do_not() {
+        let rows = vec![row("a1", "stale_draft", 0.6), row("b1", "orphan_post", 0.5)];
+        let weights = HashMap::from([("stale_draft".to_owned(), 0.5)]);
+        let keys: Vec<String> = pick(rows, SHOWN, NOW, &weights)
+            .into_iter()
+            .map(|row| row.key)
+            .collect();
+        assert_eq!(keys, ["b1", "a1"]);
     }
 }
