@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — The audit log names the assistant's run in its detail (§39)
+- A change the assistant makes for the owner now carries `detail.run` (its run id) as well as "via assistant run" in the actor, so the log entry can be followed to the run's own log (`infra/audit.rs`). Documents saved by the assistant were already logged; nothing new is audited.
+
 ## 2026-12-21 — Fix the "Needs a look" strip layout (board 38 F)
 
 - The admin home strip is one row again: label, then each item as dot, headline, action button and its icon buttons together. The old grid capped items at 420 px and parked the controls under the headline, which left the snooze and dismiss buttons floating mid-strip. The superseded grid rules are deleted.
