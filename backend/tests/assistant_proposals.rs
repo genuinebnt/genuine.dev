@@ -202,3 +202,51 @@ async fn a_passage_that_moved_makes_the_proposal_stale_and_a_live_post_is_staged
             .is_some_and(|reason| reason.contains("editor"))
     );
 }
+
+async fn ask(
+    pool: &PgPool,
+    source: Source,
+    quote: &str,
+) -> Result<proposals::Proposal, genuine_dev::error::AppError> {
+    proposals::submit_replace_text(
+        pool,
+        None,
+        source,
+        &ReplaceText {
+            slug: "wal",
+            quote,
+            replacement: "r",
+            why: None,
+        },
+    )
+    .await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_owners_switches_and_cap_decide_who_may_leave_a_suggestion_and_how_many_wait() {
+    use genuine_dev::infra::agent::inbox_settings::{self, InboxSettings};
+    let pool = fresh_database().await;
+    inbox_settings::save(
+        &pool,
+        &InboxSettings {
+            cap: 1,
+            routines: false,
+            outside: true,
+        },
+    )
+    .await
+    .unwrap();
+
+    assert!(
+        ask(&pool, Source::Background, "a").await.is_err(),
+        "routines are switched off"
+    );
+    assert!(
+        ask(&pool, Source::Chat, "b").await.is_ok(),
+        "a conversation is never held back"
+    );
+    assert!(
+        ask(&pool, Source::Mcp, "c").await.is_err(),
+        "the cap of one is full"
+    );
+}

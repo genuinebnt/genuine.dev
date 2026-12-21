@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { fieldProps } from "@/lib/fieldKinds";
+import { Select } from "@/components/ui/Select";
 import { ago } from "../../../lib/agent/time";
 import { adminMakeMcpToken, adminMcpTokens, adminRevokeMcpToken, daysLeft, desktopSetting, tokenState, type McpScope, type McpToken } from "../../../lib/admin/mcpTokens";
 import { showToast } from "../../../lib/toast";
@@ -104,10 +105,15 @@ export function McpPanel() {
           Name
         </label>
         <input {...fieldProps("text")} id="mcp-label" className="k-inp" maxLength={80} placeholder="Claude Desktop" value={label} onChange={(event) => setLabel(event.target.value)} />
-        <select className="k-inp" aria-label="What it may do" value={scope} onChange={(event) => setScope(event.target.value as McpScope)}>
-          <option value="propose">Read and suggest</option>
-          <option value="read">Read only</option>
-        </select>
+        <Select
+          ariaLabel="What it may do"
+          value={scope}
+          options={[
+            { value: "propose", label: "Read and suggest" },
+            { value: "read", label: "Read only" },
+          ]}
+          onChange={(next) => setScope(next as McpScope)}
+        />
         <label className="ab-k" htmlFor="mcp-days">
           Days
         </label>

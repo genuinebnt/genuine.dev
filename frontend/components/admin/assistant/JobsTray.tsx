@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
 import { cancelRun, pauseRun, resumeRun } from "../../../lib/agent/client";
 import { openAssistant } from "../../../lib/agent/dock";
@@ -96,6 +97,7 @@ function Recent({ job }: { job: RecentJob }) {
  * Review button, and what finished lately. Closing is the owner's: Esc, a click elsewhere, or the button that opened it.
  */
 export default function JobsTray({ jobs, failed, loaded, onClose, anchor }: { jobs: Jobs; failed: boolean; loaded: boolean; onClose: () => void; anchor: React.RefObject<HTMLElement | null> }) {
+  const router = useRouter();
   useEffect(() => {
     // Captured and stopped, so Esc puts the tray away and leaves the panel under it open.
     const onKey = (event: KeyboardEvent) => {
@@ -130,7 +132,9 @@ export default function JobsTray({ jobs, failed, loaded, onClose, anchor }: { jo
           key={job.call}
           job={job}
           onReview={() => {
-            openAssistant({ thread: job.thread ?? undefined });
+            // A stored proposal has no conversation to open; the inbox is where it is answered.
+            if (job.proposal) router.push("/admin/assistant/inbox");
+            else openAssistant({ thread: job.thread ?? undefined });
             onClose();
           }}
         />

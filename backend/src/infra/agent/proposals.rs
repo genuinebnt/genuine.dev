@@ -16,7 +16,7 @@ use super::docs_pack::{self, Applied};
 use super::journal;
 use crate::error::AppError;
 
-/// The most proposals waiting at once, so a routine that loops cannot bury the inbox. The owner clears some to allow more.
+/// The most proposals waiting at once unless the owner set another number, so a routine that loops cannot bury the inbox.
 pub const MAX_PENDING: i64 = 50;
 
 /// Where a proposal came from.
@@ -155,13 +155,18 @@ pub async fn submit_replace_text(
     {
         return Ok(waiting);
     }
+    let settings = super::inbox_settings::load(pool).await;
+    if let Some(reason) = settings.refusal(source) {
+        return Err(AppError::Validation(reason.to_owned()));
+    }
     let waiting: i64 =
         sqlx::query_scalar("select count(*) from agent_proposals where state = 'pending'")
             .fetch_one(pool)
             .await?;
-    if waiting >= MAX_PENDING {
+    if waiting >= settings.cap {
         return Err(AppError::Validation(format!(
-            "{MAX_PENDING} proposals are already waiting; the owner needs to answer some first"
+            "{} proposals are already waiting; the owner needs to answer some first",
+            settings.cap
         )));
     }
     let created = sqlx::query_as::<_, Proposal>(concat!(

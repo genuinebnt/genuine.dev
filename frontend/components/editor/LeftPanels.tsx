@@ -160,7 +160,7 @@ function History({ session, history, onCompare }: { session: EditorSession; hist
             onClick={() => setSelected({ id: revision.id, detail: null })}
           >
             <i />
-            {revision.name ? <b className="nm">{revision.name}</b> : <b>{revision.author === "assistant" ? `✦ Assistant · v${number(index)}` : `You · ${ago(revision.created_at).replace(" ago", "")}`}</b>}
+            {revision.name ? <b className="nm">{revision.name}</b> : <b>{revision.author === "assistant" ? `✦ Assistant · v${number(index)}` : `${revision.source === "restore" ? "↺ Restored · " : "You · "}${ago(revision.created_at).replace(" ago", "")}`}</b>}
             {revision.name ? <em className="named">named</em> : <small>{revision.author === "assistant" ? ago(revision.created_at).replace(" ago", "") : wordsChange(index)}</small>}
           </button>
         ))}
