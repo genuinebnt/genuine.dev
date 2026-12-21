@@ -62,8 +62,8 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
         <span className="sp" />
         {state.phase === "ready" && (
           <>
-            <span className="tp" style={{ "--c": state.verdict.kind === "verified" && state.audit.length === 0 ? "var(--grn)" : "var(--warn)" } as React.CSSProperties}>
-              {state.verdict.kind !== "verified" ? "needs a look" : state.audit.length > 0 ? "accessibility" : "verified"}
+            <span className="tp" style={{ "--c": state.verdict.kind === "verified" && state.audit.length === 0 && state.notes.length === 0 ? "var(--grn)" : "var(--warn)" } as React.CSSProperties}>
+              {state.verdict.kind !== "verified" || state.notes.length > 0 ? "needs a look" : state.audit.length > 0 ? "accessibility" : "verified"}
             </span>
             {state.meaning && (
               <span className="tp" style={{ "--c": state.meaning.dropped.length === 0 ? "var(--grn)" : "var(--warn)" } as React.CSSProperties}>
@@ -116,6 +116,13 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
                 <span key={problem}>{problem}</span>
               ))}
               <span>It was shown {state.verdict.problems.length === 1 ? "this" : "these"} and asked to fix {state.verdict.problems.length === 1 ? "it" : "them"}; this is what is left.</span>
+            </div>
+          )}
+          {state.notes.length > 0 && (
+            <div className="issue" role="alert">
+              {state.notes.map((note) => (
+                <span key={note}>{note}</span>
+              ))}
             </div>
           )}
           {state.audit.length > 0 && (
