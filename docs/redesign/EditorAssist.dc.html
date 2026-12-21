@@ -567,6 +567,61 @@
         <ul class="nt"><li>Saving writes the whole idea (title, topic, date, note); the lane never schedules anything. The rail is narrow, so the form is one column; on a phone its buttons are 44px tall and the fields 16px.</li></ul>
       </div>
     </div>
+    <div class="mono cap">5c-3 · Settings → Newsletter · a note on the next digest</div>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">The panel · under Digest, above the preview</div>
+        <div class="ag-cardx" style="background:var(--panel);border-color:var(--line2)">
+          <div class="ph"><span>Next digest</span><span class="sp"></span><span class="cap">goes out Mon 28 Dec, 09:00</span></div>
+          <div class="ea-ins"><span class="ai-spark" style="width:13px;height:13px;color:var(--vio)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span><input value="shorter, and mention the queue series" aria-label="Edit the next digest's note with AI"><kbd>↵</kbd></div>
+          <div class="k-fld-l">Subject</div><div class="k-inp">Three new posts, starting with lock-free queues</div><p class="sub">47 of 120 · replaces “This week on genuine: 3 new posts”</p>
+          <div class="k-fld-l">Intro</div><div class="k-inp" style="min-height:72px">Quiet week on the blog, loud week in my head: the queue series is finally done. Start with part 3.</div><p class="sub">98 of 600 · shown above the posts</p>
+          <div class="ai-acts"><button class="go" type="button">Save</button><button type="button">Discard changes</button><button type="button">Clear note</button></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Edit with AI · the card fills the two fields, Save keeps them</div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Edit the note</span><span class="sp"></span><span class="cap">fast model</span></div>
+          <div class="ag-rv"><div class="grp">Subject</div><div class="row"><div class="ch"><del>Three new posts, starting with lock-free queues</del><ins>Three new posts: the queue series is done</ins></div><div class="acts"><button class="go" type="button">Apply</button><button type="button">Skip</button></div></div>
+          <div class="grp">Intro</div><div class="row"><div class="ch"><del>Quiet week on the blog, loud week in my head: the queue series is finally done. Start with part 3.</del><ins>The queue series is finally done. Start with part 3.</ins></div><div class="acts"><button class="go" type="button">Apply</button><button type="button">Skip</button></div></div></div>
+          <div class="ai-acts"><button class="go" type="button">Apply 2</button><button type="button">Try again</button><button type="button">Discard</button></div>
+          <p class="sub">Applied to the form only. Press Save to keep it.</p>
+        </div>
+        <div class="mono cap">Preview · the same email below picks it up after Save</div>
+        <div class="ag-cardx" style="background:var(--panel);border-color:var(--line2)"><div class="mono cap">Subject · Three new posts: the queue series is done</div><p class="sub" style="color:var(--fg)">The queue series is finally done. Start with part 3.</p><p class="sub">then the posts, most read and the footer, as today</p></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Nothing written · the digest is unchanged</div>
+        <div class="ag-cardx" style="background:var(--panel);border-color:var(--line2)"><div class="ph"><span>Next digest</span></div><p class="sub">Add a subject or a few lines and they go out with the next digest, once. Leave both empty and it uses its usual subject and just lists the posts.</p><div class="k-fld-l">Subject</div><div class="k-inp" style="color:var(--mut)">usual subject</div><div class="k-fld-l">Intro</div><div class="k-inp" style="min-height:54px;color:var(--mut)"></div></div>
+        <div class="mono cap">After it went out</div>
+        <div class="ag-cardx" style="background:var(--panel);border-color:var(--line2)"><div class="ph"><span>Next digest</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">sent 21 Dec</span></div><p class="sub">This note went out with the 21 Dec digest and will not go out again. Change either field and Save to write the next one.</p></div>
+        <div class="mono cap">A save that fails</div>
+        <div class="ag-cardx" style="background:var(--panel);border-color:var(--line2)"><div class="k-fld-l">Subject</div><div class="k-inp" style="border-color:var(--bad)">…</div><p class="sub" style="color:var(--bad)" role="alert">The note wasn’t saved. A subject is one line of at most 120 characters.</p></div>
+        <ul class="nt"><li>Only the subject and the intro are ever sent to the model; the subscriber list and addresses are not part of this form. The note is plain text (no Markdown, no links); line breaks in the intro become paragraphs.</li><li>On a phone the fields are full width, 16px, and the buttons 44px tall.</li></ul>
+      </div>
+    </div>
+    <div class="mono cap">5c-4 · Document tab → Cover animation · a brief for the proposal</div>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">Default · the field sits above the generate button</div>
+        <div class="ag-cardx" style="background:var(--panel);border-color:var(--line2)"><div class="k-fld-l">Cover animation</div>
+          <div class="ea-ins"><span class="ai-spark" style="width:13px;height:13px;color:var(--vio)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span><input value="something about queues" aria-label="What the cover should show"><kbd>↵</kbd></div>
+          <p class="sub">Optional. Say what the picture should be about; the choice is still made from the catalogue below.</p>
+          <div class="ai-acts"><button class="go" type="button">✦ Generate from the article</button></div></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">A proposal that followed the brief</div>
+        <div class="ag-cardx" style="background:var(--panel);border-color:var(--line2)"><div class="ea-ins"><span class="ai-spark" style="width:13px;height:13px;color:var(--vio)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span><input value="something about queues" aria-label="What the cover should show"><kbd>↵</kbd></div>
+          <div class="ag-rv"><div class="grp">Ring buffer · matches “queues”</div><div class="row"><div class="ch">✦ A fixed ring of slots with a head and a tail chasing each other, which is the queue this post builds.</div><div class="acts"><button class="go" type="button">Use this</button><button type="button">Regenerate</button></div></div></div></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">The answer must be an animation in the catalogue</div>
+        <div class="ag-cardx" style="background:var(--panel);border-color:var(--line2)"><p class="sub" style="color:var(--bad)" role="alert">The assistant did not name an animation the site has. Nothing was changed; try again or pick one below.</p></div>
+        <div class="mono cap">No model set up</div>
+        <div class="ag-cardx" style="background:var(--panel);border-color:var(--line2)"><p class="sub">No AI provider is set up; pick from the suggestions or the catalogue below. (No brief field.)</p></div>
+        <ul class="nt"><li>The brief is only text for the model; the field is cleared by emptying it and is not saved with the post. Regenerate keeps it; the automatic first proposal for a long article is made without one.</li><li>The model chooses a catalogue id; the id is checked against the catalogue before the tile is shown, as today.</li></ul>
+      </div>
+    </div>
   </section>
 
   <!-- 6. convert and make it visual -->

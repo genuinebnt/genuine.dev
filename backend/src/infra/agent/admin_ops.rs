@@ -283,6 +283,12 @@ pub const READS: &[ReadOp] = &[
         query: &[],
     },
     ReadOp {
+        name: "newsletter.digest_note",
+        path: "/admin/newsletter/digest/note",
+        summary: "The owner's note on the next digest (subject and intro) and whether it has gone out.",
+        query: &[],
+    },
+    ReadOp {
         name: "notifications.list",
         path: "/admin/notifications",
         summary: "The owner's notifications, newest first.",
@@ -546,6 +552,7 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("PUT", "/admin/site-notice", "T2"),
     ("POST", "/admin/newsletter/test", "T3"),
     ("PUT", "/admin/newsletter/digest", "T2"),
+    ("PUT", "/admin/newsletter/digest/note", "T2"),
     ("PUT", "/admin/navigation", "T2"),
     ("PUT", "/admin/profile", "T2"),
     ("PUT", "/admin/sample-content", "T3"),
