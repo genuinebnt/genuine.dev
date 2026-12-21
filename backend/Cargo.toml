@@ -111,6 +111,8 @@ rig-agent = "0.46"
 futures-util = "0.3"
 sysinfo = "0.40.1"
 similar = "3"
+aws-lc-rs = "1"
+ciborium = "0.2.2"
 
 [dev-dependencies]
 divan = "0.1.21"
