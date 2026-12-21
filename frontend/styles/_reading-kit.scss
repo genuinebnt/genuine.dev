@@ -213,6 +213,9 @@ a.ly-ps:hover { background: color-mix(in oklab, var(--acc) 5%, transparent); }
 // A selected row tints its background, so the tag text borrows the foreground to stay legible.
 .rail-row.on .rail-tp { color: color-mix(in oklab, var(--c) 65%, var(--fg)); }
 .rail-k { font: 500 11px var(--mono); color: var(--dim); }
+.rail-tail { margin-inline-start: auto; font: 700 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+// A row is a button where it selects a page on the Graph; it keeps the link's box.
+button.rail-row { display: block; }
 // A book card in the rail can hold its chapters.
 .rail-ch {
   margin: 12px -6px 0; padding: 8px 0 0; border-top: 1px solid var(--line2); display: grid; gap: 1px; list-style: none;

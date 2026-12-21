@@ -544,6 +544,8 @@ export const GraphCanvas = forwardRef<
       if (bodies.length === 0) return;
       const { w, h } = size();
       const pad = w < 600 ? 28 : 80;
+      // A label hangs about 70px either side of its node, so the edge nodes need that room on a phone.
+      const padX = w < 600 ? 76 : pad;
       const xs = bodies.map((b) => b.x);
       const ys = bodies.map((b) => b.y);
       const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -556,7 +558,7 @@ export const GraphCanvas = forwardRef<
         MAX_ZOOM,
         Math.max(
           MIN_ZOOM,
-          Math.min((free - pad * 2) / Math.max(maxX - minX, 1), (h - top - bottom - pad) / Math.max(maxY - minY, 1)),
+          Math.min((free - padX * 2) / Math.max(maxX - minX, 1), (h - top - bottom - pad) / Math.max(maxY - minY, 1)),
         ),
       );
       // Centre the content in the uncovered area, not the whole canvas.

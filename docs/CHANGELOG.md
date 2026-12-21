@@ -106,6 +106,15 @@ code changes both go here so the history is complete.
 - Every entry of `lib/editor/tools.ts` now says which skill it is (name and version), what it gives back (a diff, an insert, a note or a panel), the checks its answer passes (a closed list) and what it costs (local, cheap or model). The Tools tab shows the cost instead of "cheap" on every row.
 - The strip's four buttons (Rewrite, Shorten, Expand, Fix tone) are registry tools; the list in `FormatStrip.tsx` and the instruction table in `aiTasks.ts` are deleted. The paragraph tool called Expand is now "Expand the paragraph" so the two do not share a name.
 - `backend/src/infra/agent/domains/editor/tools.json` is the registry as data and a Vitest test fails when it differs (`UPDATE_TOOLS_JSON=1 npx vitest run lib/editor/tools.test.ts` writes it). New assistant tool `editor.run_tool` (pack `editor_pack.rs`, contract `domains/editor`, tier T1, a read): it runs a tool on a passage through the compose route (same budget gate and renderer check) and answers with the exact `quote` and `replacement`, which the assistant then proposes with `docs.replace_text`. Why: the assistant could reach none of the editor's tools, and a second list would drift.
+## 2026-12-21 — Explore round 2: Graph panel and Path, Discover views that are never empty, resizable ⌘K, smooth nav scroll, three-item dock
+- Board 37 (M409 to M416) added to `docs/redesign` and `REFRESH.md`.
+- Graph's left panel, Discover's rail and a Path's stops share one card (`explore/PageRow`). Path mode is rebuilt: two stops and a swap, a summary, a numbered route with the way each page is reached; a long result wraps inside the left column and no longer runs under the canvas.
+- Discover's Reading path, Map and Surprise me are built from topics and shared tags when nothing is embedded (`lib/discoverFallback.ts`), so none shows an empty state; the map has a legend with counts and a caption that says how it was placed. Phone map shows one label.
+- Graph fit keeps the edge nodes' labels inside the phone canvas.
+- ⌘K can be resized by its edges and bottom corners (Alt+arrows from the keyboard, Alt+0 or a double-click to reset); the size is remembered (`lib/search/paletteSize.ts`, `hooks/usePaletteResize.ts`).
+- The header and the phone dock hide on scroll down and return on scroll up on every page, on `transform` only, ignoring iOS's rubber-band and always shown at the ends of the page; `will-change` only while they move.
+- Phone dock: Articles, Series and Wiki; Graph is a tab of Wiki and Discover a tab of Articles (option C on board 37, until the owner picks).
+- Removed the dead `.gr-fromto`, `.gr-pick*` styles and the old Discover rail card markup.
 
 ## 2026-12-20 — Fix Home on a phone: small cover captions and the holes around the ticker
 - Ranked rows 02 and 03 print their cover's code caption ("in<&mut self>", "SELECT … FOR UPDATE") over a 56px drawing; board 1 draws none, so the caption is hidden on the small cover.
