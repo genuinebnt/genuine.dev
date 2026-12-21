@@ -30,7 +30,7 @@ export function SeriesPage({
   return (
     <div className={`ly-page sr-page${index ? " sr-index" : ""}`} style={{ "--c": "var(--vio)" } as React.CSSProperties}>
       <OneRailLayout className="two" label="Pages">
-        <SeriesRail list={list} currentSlug={current?.slug} topics={topics} />
+        <SeriesRail list={list} currentSlug={current?.slug} />
         <div className="ly-cp">
           {index && <SeriesPhoneIndex list={list} />}
           {current ? (

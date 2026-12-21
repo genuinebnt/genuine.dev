@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Left panel cards without the 3 px bar (board 42, M446; owner "use suggested")
+- The bar is gone from every `.rail-row` (Writing topics and series, Series, Wiki books, Discover and Graph pages, the footer's Latest, the newsletter outcome page, Settings, Library collections) and the description no longer reserves two lines, so a card is as tall as its content.
+- What the bar said moved to something that names it: `ReadPips` (one square per post, filled read, half started, "2 of 5 read"; `lib/readPips.ts` buckets more than 18 posts) on the Writing, Series and Wiki rails; the live, draft and scheduled counts on the Library collection cards (zeros are not printed); one to three current values on Settings cards (the site name and links, the AI provider and embedding model). The Library table and its filter are untouched.
+- Deleted with it: the topic tag and "topic · 2 read" footer on Writing cards (and `commonestTag`), the series topic chip on the Series rail (its `topics` prop), `PageRow`'s `weight` bar, the Settings per-section bar colour, the whole unused `.k-rail-*` copy of the rail in `_kit.scss`, and the unstyled `disc-rail-*` classes on the newsletter outcome page (now a normal rail card).
+
 ## 2026-12-21 — The assistant button in the public navbar for the signed-in owner (board 43, M458–M463; owner ask)
 - `docs/redesign/Refresh43-Assistant-in-navbar.dc.html` draws who sees it, the desktop header, the docked panel beside a post, and two phone options; `REFRESH.md` and `REFRESH-PLAN.md` list M458–M463. Built: option A (✦ in the phone header, and in the reader bar before Share on a reading page).
 - The public header shows the admin header's ✦ (`AssistantButtons tray={false}`, no jobs tray) when the owner is signed in and Settings → AI has the assistant on; a visitor's header is unchanged.

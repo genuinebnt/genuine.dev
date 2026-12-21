@@ -66,7 +66,8 @@ const PROVIDER_LABEL: Record<AiProviderKind, string> = {
 /** The short status each rail row carries on its right. */
 type RailFacts = {
   meta: Partial<Record<SettingsSection, string>>;
-  aiTags: [string, string] | null;
+  /** The few values a section is most often opened to check, as quiet chips under its description. */
+  values: Partial<Record<SettingsSection, string[]>>;
 };
 
 async function loadRailFacts(): Promise<RailFacts> {
@@ -81,6 +82,7 @@ async function loadRailFacts(): Promise<RailFacts> {
     getSampleContent().catch(() => null),
     getBackup().catch(() => null),
   ]);
+  const socialLinks = [profile.github_enabled, profile.linkedin_enabled, profile.twitter_enabled].filter(Boolean).length;
   return {
     meta: {
       site: "site",
@@ -95,7 +97,10 @@ async function loadRailFacts(): Promise<RailFacts> {
       "sample-content": sample ? (sample.enabled ? "shown" : "hidden") : "",
       backup: backup ? (backup.repo ? (backup.schedule === "off" ? "manual" : backup.schedule) : "off") : "",
     },
-    aiTags: ai && embeddings ? [PROVIDER_LABEL[ai.provider], embeddings.model] : null,
+    values: {
+      site: [profile.brand, ...(socialLinks ? [`${socialLinks} link${socialLinks === 1 ? "" : "s"}`] : [])],
+      ai: ai && embeddings ? [PROVIDER_LABEL[ai.provider], embeddings.model] : [],
+    },
   };
 }
 
@@ -117,7 +122,7 @@ export default function SettingsFrame({
   aside?: ReactNode;
   children: ReactNode;
 }) {
-  const [facts, setFacts] = useState<RailFacts>({ meta: {}, aiTags: null });
+  const [facts, setFacts] = useState<RailFacts>({ meta: {}, values: {} });
   const [query, setQuery] = useState("");
   const router = useRouter();
   const confirm = useConfirm();
@@ -228,7 +233,6 @@ export default function SettingsFrame({
                     key={row.id}
                     href={`/admin/settings/${row.id}`}
                     className={`rail-row${row.id === section ? " on" : ""}`}
-                    style={{ "--c": row.color } as CSSProperties}
                     aria-current={row.id === section ? "page" : undefined}
                     onClick={(event) => void leaveFor(event, `/admin/settings/${row.id}`)}
                   >
@@ -236,14 +240,14 @@ export default function SettingsFrame({
                       <span className="rail-t">{row.title}</span>
                       <span className="rail-m">{facts.meta[row.id] ?? ""}</span>
                     </span>
-                    <span className="rail-bar">
-                      <u />
-                    </span>
                     <span className="rail-why">{row.why}</span>
-                    {row.id === "ai" && facts.aiTags && (
-                      <span className="rail-tags">
-                        <span className="rail-tp">{facts.aiTags[0]}</span>
-                        <span className="rail-k">{facts.aiTags[1]}</span>
+                    {(facts.values[row.id]?.length ?? 0) > 0 && (
+                      <span className="rail-vals">
+                        {facts.values[row.id]?.map((value) => (
+                          <span key={value} className="rail-val">
+                            {value}
+                          </span>
+                        ))}
                       </span>
                     )}
                   </Link>

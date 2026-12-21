@@ -43,6 +43,7 @@ html[data-accent-words="off"] .rgb { animation: none; }
 // A staggered group: set `--i` on each child. The delay stops growing after the eighth item so a long list does not crawl in (M171; `staggerDelayMs` in lib/motionTokens.ts).
 .k-stag > * { animation: k-cat-rise var(--dur-slow) var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * var(--stagger)); }
 @keyframes k-cat-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes k-pip-in { from { opacity: 0; transform: scale(0.4); } }
 
 // ── Loops pause when nobody can see them (M172) ─────────────────────────────
 // `useLoopPause` sets the attribute while the element is off screen or the tab is hidden.

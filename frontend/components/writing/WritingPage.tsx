@@ -13,13 +13,12 @@ import { postPath } from "../../lib/cmsPages";
 import type { PopularPost } from "../../lib/popular";
 import { READ_PERCENT, useReadHistory, type ReadHistory } from "../../lib/readHistory";
 import { toggleSaved, useSavedPosts } from "../../lib/savedPosts";
-import { seriesTopic, type SeriesRecord } from "../../lib/series";
+import type { SeriesRecord } from "../../lib/series";
 import { isTyping } from "../../lib/shortcuts";
 import { deriveTopic, topicColor, type Topic } from "../../lib/topic";
 import {
   activityGrid,
   activityTotal,
-  commonestTag,
   groupByMonth,
   groupByYear,
   monthCounts,
@@ -45,6 +44,8 @@ import {
 import { HeaderPlace } from "../header/HeaderPlace";
 import { PostCover } from "../cover/PostCover";
 import EmptyState from "../ui/EmptyState";
+import ReadPips from "../ui/ReadPips";
+import { pipState, type PipState } from "../../lib/readPips";
 import StatusLabel from "../ui/StatusLabel";
 import { ArticlesPhone, FilterSheet } from "./WritingPhone";
 import { articleInsights, type ArticleInsight } from "../../lib/articleInsights";
@@ -326,12 +327,8 @@ function WritingHead({ posts, reader }: { posts: PostItem[]; reader: ReaderState
   );
 }
 
-function readCount(slugs: string[], history: ReadHistory): number {
-  return slugs.filter((slug) => readPercent(history, slug) >= READ_PERCENT).length;
-}
-
-function share(done: number, total: number): string {
-  return `${total ? Math.round((done / total) * 100) : 0}%`;
+function readStates(slugs: string[], history: ReadHistory): PipState[] {
+  return slugs.map((slug) => pipState(readPercent(history, slug)));
 }
 
 function WritingRail({
@@ -365,7 +362,6 @@ function WritingRail({
   }
   const description = new Map(topics.map((t) => [t.key, t.description]));
   const topicRows = [...postsByTopic.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
-  const allRead = readCount(posts.map((p) => p.slug), history);
   const shownSeries = series.filter((s) => s.parts.length > 0);
 
   return (
@@ -395,44 +391,30 @@ function WritingRail({
           <Link
             className={`rail-row${query.topic ? "" : " on"}`}
             href={writingHref(query, { topic: null })}
-            style={{ "--c": "var(--fg)", "--w": share(allRead, posts.length), "--i": 0 } as CSSProperties}
+            style={{ "--c": "var(--acc)", "--i": 0 } as CSSProperties}
           >
             <span className="rail-top">
               <span className="rail-t">All articles</span>
               <span className="rail-m">{posts.length}</span>
             </span>
-            <span className="rail-bar">
-              <u />
-            </span>
             <span className="rail-why">Every post and series part, newest first.</span>
-            <span className="rail-tags">
-              <span className="rail-tp">{allRead} read</span>
-              <span className="rail-k">all</span>
-            </span>
+            <ReadPips states={readStates(posts.map((p) => p.slug), history)} />
           </Link>
           {topicRows.map(([key, topicPosts], i) => {
             const topic = lookup(key);
-            const done = readCount(topicPosts.map((p) => p.slug), history);
-            const tag = commonestTag(topicPosts);
             return (
               <Link
                 key={key}
                 className={`rail-row${query.topic === key ? " on" : ""}`}
                 href={writingHref(query, { topic: key })}
-                style={{ "--c": topic.color, "--w": share(done, topicPosts.length), "--i": i + 1 } as CSSProperties}
+                style={{ "--c": topic.color, "--i": i + 1 } as CSSProperties}
               >
                 <span className="rail-top">
                   <span className="rail-t">{topic.label}</span>
                   <span className="rail-m">{topicPosts.length}</span>
                 </span>
-                <span className="rail-bar">
-                  <u />
-                </span>
                 {description.get(key) && <span className="rail-why">{description.get(key)}</span>}
-                <span className="rail-tags">
-                  {tag && <span className="rail-tp">#{tag}</span>}
-                  <span className="rail-k">topic · {done} read</span>
-                </span>
+                <ReadPips states={readStates(topicPosts.map((p) => p.slug), history)} />
               </Link>
             );
           })}
@@ -444,30 +426,20 @@ function WritingRail({
               <span>{shownSeries.length}</span>
             </div>
             {shownSeries.map((s) => {
-              const done = readCount(s.parts.map((p) => p.slug), history);
-              const topicKey = seriesTopic(s);
-              const status = done === s.parts.length ? "read" : s.status === "complete" ? "complete" : "in progress";
+              const states = readStates(s.parts.map((p) => p.slug), history);
               return (
                 <Link
                   key={s.slug}
                   className="rail-row"
                   href={`/series/${s.slug}`}
-                  style={{ "--c": "var(--vio)", "--w": share(done, s.parts.length) } as CSSProperties}
+                  style={{ "--c": "var(--vio)" } as CSSProperties}
                 >
                   <span className="rail-top">
                     <span className="rail-t">{s.name}</span>
-                    <span className="rail-m">
-                      {done}/{s.parts.length}
-                    </span>
-                  </span>
-                  <span className="rail-bar">
-                    <u />
+                    <span className="rail-m">{s.parts.length}</span>
                   </span>
                   {s.description && <span className="rail-why">{s.description}</span>}
-                  <span className="rail-tags">
-                    {topicKey && <span className="rail-tp">{lookup(topicKey).label}</span>}
-                    <span className="rail-k">series · {status}</span>
-                  </span>
+                  <ReadPips states={states} />
                 </Link>
               );
             })}
