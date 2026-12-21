@@ -294,7 +294,8 @@ function activateOne(figure: HTMLElement): () => void {
     const first = code.querySelector<HTMLElement>(`.ln[data-line="${ranges[0][0]}"]`);
     const last = code.querySelector<HTMLElement>(`.ln[data-line="${ranges[ranges.length - 1][1]}"]`);
     if (!first || !last) return;
-    const top = first.offsetTop;
+    const flagRow = first.previousElementSibling?.classList.contains("cp-flag") ? (first.previousElementSibling as HTMLElement) : first;
+    const top = flagRow.offsetTop;
     const bottom = last.offsetTop + last.offsetHeight;
     if (top >= code.scrollTop && bottom <= code.scrollTop + code.clientHeight - 16) return;
     // A third of the way down, so the lines before them stay in sight; time-based, and a jump under reduced motion.
@@ -331,7 +332,10 @@ function activateOne(figure: HTMLElement): () => void {
     applyStepMarks(next);
   }
 
-  /** The step's colour (lit lines, scrubber, flag) and the flag on its first line, so the lit block is never anonymous. */
+  /**
+   * The step's colour (lit lines, scrubber, flag) and the flag that names the step, so the lit block is never anonymous. The flag is a
+   * row of its own above the first lit line: on the line itself it covered the end of any line longer than the room left of it.
+   */
   let flag: HTMLElement | null = null;
   function applyStepMarks(next: ReaderState) {
     const at = next.step;
@@ -343,8 +347,8 @@ function activateOne(figure: HTMLElement): () => void {
     if (at === null || !focus || focus.ranges.length === 0) return;
     const row = linesOf(focus.file)[focus.ranges[0][0] - 1];
     if (!row) return;
-    flag = el("span", { class: "cp-flag", "aria-hidden": "true" }, `▸ step ${at + 1} · ${stepTitle(project.stepText[at])}`);
-    row.append(flag);
+    flag = el("div", { class: "cp-flag", "aria-hidden": "true" }, el("span", {}, `▸ step ${at + 1} · ${stepTitle(project.stepText[at])}`));
+    row.before(flag);
   }
 
   // The scrubber: the ticks are a 22px track with a thumb. Dragging previews the step under the pointer in a small tip,
