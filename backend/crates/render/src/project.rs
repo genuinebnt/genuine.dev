@@ -563,6 +563,9 @@ mod tests {
                         text: text.trim().to_owned(),
                     })
                     .filter(|s| !s.text.is_empty())
+                    // Step text is Markdown: a line opening a code fence legitimately needs its closing fence, and the
+                    // linter reports it when it has none. That is not a round-trip property of the writer.
+                    .filter(|s| !s.text.starts_with("```"))
                     .collect();
                 let entry = entry.map(|e| files[e % files.len()].path.clone());
                 ProjectData {

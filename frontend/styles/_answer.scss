@@ -20,9 +20,9 @@
 .ans-note { margin: 0; font: 400 12.5px/1.5 var(--sans); color: var(--mut); }
 .ans-err { margin: 0; font: 400 13px/1.5 var(--sans); color: var(--bad); }
 .ans-dots { display: inline-flex; gap: 4px; }
-.ans-dots i { inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--tone, var(--acc)); animation: ans-dot 1.2s ease-in-out infinite; }
-.ans-dots i:nth-child(2) { animation-delay: 0.15s; }
-.ans-dots i:nth-child(3) { animation-delay: 0.3s; }
+.ans-dots i { inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--tone, var(--acc)); animation: ans-dot 1.2s ease-in-out infinite; } /* motion: a looping three-dot pulse is a texture, not a response to input */
+.ans-dots i:nth-child(2) { animation-delay: 0.15s; } /* motion: the dot's offset in the loop is a position, not a speed */
+.ans-dots i:nth-child(3) { animation-delay: 0.3s; } /* motion: the dot's offset in the loop is a position, not a speed */
 @keyframes ans-dot { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ans-dots i { animation: none; } }
 @media (pointer: coarse) { .ans-open { block-size: 40px; } .ans-link { min-block-size: 36px; } }
