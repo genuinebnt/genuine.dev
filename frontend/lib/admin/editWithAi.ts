@@ -30,7 +30,7 @@ export const FIELD_LABEL: Record<EditKind, Record<string, string>> = {
   reference: { title: "Title", author: "Author, channel or site", note: "Why it is listed" },
   redirect: { to: "Target" },
   site_text: { tagline: "Tagline" },
-  tag: { name: "Name" },
+  tag: { name: "Name", description: "Description" },
 };
 
 export interface FieldProposal {

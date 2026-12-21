@@ -48,6 +48,18 @@ export async function fetchTopics(): Promise<Topic[]> {
   }
 }
 
+/** The description of each tag that has one, by tag: shown above the Articles list when a reader filters by it. */
+export async function fetchTagDescriptions(): Promise<Record<string, string>> {
+  try {
+    const res = await fetch(`${API}/api/tags/descriptions`, { cache: "no-store" });
+    if (!res.ok) return {};
+    const notes = (await res.json()) as { tag: string; description: string }[];
+    return Object.fromEntries(notes.map((note) => [note.tag, note.description]));
+  } catch {
+    return {};
+  }
+}
+
 /** Replace the whole topic list; topics left out are deleted. */
 export async function saveTopics(topics: Topic[]): Promise<void> {
   await authed("/api/admin/topics", { method: "PUT", body: JSON.stringify(topics) });

@@ -150,6 +150,7 @@ erDiagram
     tags ||--o{ document_tags : "labels"
     redirects }o--o| documents : "old address of a renamed document (ADR-096)"
     tag_aliases }o--o{ documents : "old spelling of a tag in metadata.tags (ADR-096)"
+    tag_descriptions }o--o{ documents : "a sentence for a tag in metadata.tags (ADR-189)"
     content_ideas |o--o| documents : "became this draft (ADR-096)"
     documents |o--o| github_post_discussions : "its GitHub Discussion, by slug, no FK (ADR-100)"
     documents ||--o{ comments : "receives"
@@ -239,6 +240,11 @@ erDiagram
         text alias PK
         text tag "surviving tag"
         timestamptz created_at
+    }
+    tag_descriptions {
+        text tag PK "as spelled in metadata.tags"
+        text description "empty means none, at most 280"
+        timestamptz updated_at
     }
     library_saved_views {
         uuid user_id PK "one per owner and name, any case"
