@@ -24,6 +24,8 @@ import { useReadAloud } from "./post/useReadAloud";
 import { useArticleSelection } from "./companion/useArticleSelection";
 import { usePlacement } from "./companion/usePlacement";
 import { Slider } from "./ui/Slider";
+import { copyPostMarkdown } from "../lib/postMarkdown";
+import { COPIED_MS } from "../lib/copyCheck";
 
 const WIDTHS: { id: ReadingPrefs["proseWidth"]; label: string }[] = [
   { id: "narrow", label: "Narrow" },
@@ -474,6 +476,13 @@ export function ReadingTools({
     return () => document.removeEventListener("mousedown", onPointer);
   }, [panel]);
 
+  const [markdown, setMarkdown] = useState<"copied" | "failed" | null>(null);
+  async function copyMarkdown() {
+    setMarkdown((await copyPostMarkdown(slug)) ? "copied" : "failed");
+    window.setTimeout(() => setMarkdown(null), COPIED_MS * 2);
+  }
+  const markdownLabel = markdown === "copied" ? "Markdown copied" : markdown === "failed" ? "Couldn't copy" : "Copy as Markdown";
+
   async function copyLink() {
     await navigator.clipboard.writeText(window.location.href.split("#")[0]);
     setCopied(true);
@@ -492,6 +501,7 @@ export function ReadingTools({
     ...(listen.supported ? [{ id: "listen", label: "Listen", icon: "M3 10V8a5 5 0 0 1 10 0v2M3 10h2v3H3zM11 10h2v3h-2z", run: () => openPanel("listen") }] : []),
     { id: "companion", label: "Reading companion", icon: "M8 2.5 9.4 6.6 13.5 8 9.4 9.4 8 13.5 6.6 9.4 2.5 8 6.6 6.6z", run: () => openPanel("companion") },
     { id: "link", label: copied ? "Link copied" : "Copy link", icon: "M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1", run: () => void copyLink() },
+    { id: "markdown", label: markdownLabel, icon: "M2.5 12V4l2.5 3 2.5-3v8M10.5 4v8M8.5 10l2 2 2-2", run: () => void copyMarkdown() },
   ];
 
   return (
@@ -515,6 +525,12 @@ export function ReadingTools({
                 <path d="M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1" />
               </svg>
               <span className="tl">{copied ? "Copied" : "Copy link"}</span>
+            </button>
+            <button className={`rdl-b${markdown === "copied" ? " on" : ""}`} type="button" aria-label="Copy as Markdown" onClick={() => void copyMarkdown()}>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M2.5 12V4l2.5 3 2.5-3v8M10.5 4v8M8.5 10l2 2 2-2" />
+              </svg>
+              <span className="tl">{markdownLabel}</span>
             </button>
             <button className="rdl-b" type="button" aria-label="Print" onClick={() => window.print()}>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
