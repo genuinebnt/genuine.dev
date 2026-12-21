@@ -97,6 +97,26 @@ export function activateCodeProjects(root: ParentNode): () => void {
   return () => cleanups.forEach((cleanup) => cleanup());
 }
 
+/**
+ * Makes `target` as big as the biggest thing it will ever show, so swapping its text from step to step
+ * never moves what is below it. Every variant is laid over the visible text in the same grid cell,
+ * hidden: the cell takes the tallest, and the browser re-measures it whenever the width changes.
+ * Returns the undo that puts the server's markup back.
+ */
+function reserveSpaceFor(target: HTMLElement, variants: Array<(ghost: HTMLElement) => void>): () => void {
+  const stack = el("span", { class: "cp-say-stack" });
+  target.replaceWith(stack);
+  stack.append(target);
+  for (const fill of variants) {
+    const ghost = el("span", { class: target.className, "aria-hidden": "true" });
+    ghost.classList.add("cp-say-ghost");
+    ghost.setAttribute("inert", "");
+    fill(ghost);
+    stack.append(ghost);
+  }
+  return () => stack.replaceWith(target);
+}
+
 function activateOne(figure: HTMLElement): () => void {
   const project = readProject(figure);
   const byPath = new Map(project.files.map((f) => [f.path, f]));
@@ -107,6 +127,17 @@ function activateOne(figure: HTMLElement): () => void {
   const live = figure.querySelector<HTMLElement>(".cp-live");
   const title = figure.dataset.title ?? "project";
   const slug = figure.id;
+  const releaseNarrationSpace: Array<() => void> = [];
+  const sayTarget = figure.querySelector<HTMLElement>("[data-cp-say]");
+  const whereTarget = figure.querySelector<HTMLElement>("[data-cp-where]");
+  if (sayTarget) {
+    releaseNarrationSpace.push(reserveSpaceFor(sayTarget, project.stepHtml.map((html) => (ghost) => (ghost.innerHTML = html))));
+  }
+  if (whereTarget) {
+    // A step in another file than the open one shows "↩ file · lines", so both forms are reserved.
+    const variants = project.stepWhere.flatMap((where) => [where, `↩ ${where}`]);
+    releaseNarrationSpace.push(reserveSpaceFor(whereTarget, variants.map((text) => (ghost) => (ghost.textContent = text))));
+  }
 
   const openAtStart = Array.from(figure.querySelectorAll<HTMLElement>(".cp-tab:not([hidden])")).map((t) => t.dataset.path ?? "");
   let state: ReaderState = initialState({
@@ -933,6 +964,7 @@ function activateOne(figure: HTMLElement): () => void {
     closeSideMenu();
     clearMatch();
     // Hand back the server's markup as it was, so a block activated again starts clean.
+    releaseNarrationSpace.forEach((release) => release());
     for (const added of [quickOpen.element, find.element, viewMenu.element, chip]) added.remove();
     figure.querySelectorAll(".fo, .fc, .cp-sidex").forEach((node) => node.remove());
     figure.querySelectorAll<HTMLElement>(".ln[hidden]").forEach((row) => (row.hidden = false));

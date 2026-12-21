@@ -496,7 +496,7 @@
 }
 .ed-ws .nv-dir {
   position: relative; margin: 22px 0;
-  .nv-render { pointer-events: none; > :first-child { margin-top: 0; } > :last-child { margin-bottom: 0; } }
+  .nv-render { pointer-events: none; &.live { pointer-events: auto; } > :first-child { margin-top: 0; } > :last-child { margin-bottom: 0; } }
   .nv-render.empty { padding: 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--dim); font: 500 12px var(--mono); }
   textarea {
     display: block; width: 100%; min-height: 120px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--inset);
@@ -862,7 +862,9 @@
   > .cp-body { overflow: hidden; }
   > .cpe-status { border-end-start-radius: 14px; border-end-end-radius: 14px; }
   .cpe-title { inline-size: min(220px, 40%); block-size: 30px; font: 600 13px var(--mono); }
-  .cp-h .k-switch { font: 500 12px var(--mono); color: var(--dim); }
+  .cp-h .k-switch { flex: none; font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; }
+  .cp-h { gap: 10px; }
+  .cpe-acts { flex: none; display: flex; align-items: center; gap: 2px; margin-inline-start: 2px; }
   textarea.cpe-ta {
     display: block; flex: 1; min-inline-size: 0; min-block-size: 0; margin: 0; padding-block: 2px 14px; padding-inline: 0 20px; border: 0; border-radius: 0;
     background: none; outline: 0; resize: none; font: inherit; color: var(--fg); white-space: pre; tab-size: 4; caret-color: var(--acc);
@@ -911,16 +913,21 @@
 .ed-ws .nv-codebase .cpe-add-row { display: flex; gap: 6px; .cpe-add { flex: 1; inline-size: auto; min-inline-size: 0; } }
 .ed-ws .cpe-import { margin-block-start: 8px; }
 .ed-ws .nv-codebase .cpe-hint { margin: 10px 2px 0; font: 400 11.5px/1.5 var(--sans); color: var(--dim); code { font: 500 11px var(--mono); color: var(--mut); } }
+// The label and "+ Step" stay put; only the chips scroll, fading at the edges so a cut-off chip reads as "more this way".
 .ed-ws .nv-codebase .cpe-steps {
   flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-block-start: 1px solid var(--line2); background: var(--panel);
-  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
-  &::-webkit-scrollbar { display: none; }
   .lab { flex: none; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  .cpe-chips {
+    position: relative; flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    padding-inline: 2px 24px; mask-image: linear-gradient(to right, transparent, #000 6px, #000 calc(100% - 28px), transparent);
+    &::-webkit-scrollbar { display: none; }
+  }
 }
 .ed-ws .nv-codebase .cpe-chip {
-  flex: none; block-size: 26px; display: inline-flex; align-items: center; gap: 6px; padding-inline: 10px; border: 1px solid var(--line); border-radius: 13px; background: none;
+  flex: none; max-inline-size: 220px; block-size: 26px; display: inline-flex; align-items: center; gap: 6px; padding-inline: 10px; border: 1px solid var(--line); border-radius: 13px; background: none;
   font: 500 11px var(--mono); color: var(--mut); white-space: nowrap; cursor: pointer; transition: color 0.15s, border-color 0.15s, background 0.15s;
-  i { font-style: normal; color: var(--dim); }
+  i { flex: none; font-style: normal; color: var(--dim); }
+  span { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
   &:hover { color: var(--fg); }
   &.on { color: var(--fg); border-color: var(--vio); background: color-mix(in oklab, var(--vio) 14%, transparent); i { color: var(--vio); } }
   &.add { border-style: dashed; }
@@ -945,13 +952,23 @@
   .b { margin-inline-start: auto; }
   &.dirit .k { font-size: 11px; color: var(--mut); }
 }
-// A narrow block (a phone, a side panel) keeps the explorer, stacked above the code: editing has no files sheet.
+// A narrower block keeps the explorer beside the code with a slimmer column; only a phone-width block stacks it above (editing has no files sheet).
 @container cp (max-width: 640px) {
   .ed-ws .nv-codebase .cpe {
-    > .cp-body { block-size: auto; }
-    .cp-tree { display: block; max-block-size: 220px; border-inline-end: 0; border-block-end: 1px solid var(--line2); }
+    // Overrides the reader's phone rules (single column, explorer hidden behind a files sheet), which editing has no use for.
+    > .cp-body { --tw: 176px; grid-template-columns: var(--tw) minmax(0, 1fr); block-size: var(--h, 440px); }
+    .cp-tree { display: block; }
+    &.finding { > .cp-body { --tw: 240px; } .cp-tree { display: none; } .cp-main { display: flex; } }
+    .cp-h { gap: 8px; padding-inline-start: 12px; }
+    .cpe-pill.run { display: none; }
+    .cpe-status { gap: 12px; }
+  }
+}
+@container cp (max-width: 480px) {
+  .ed-ws .nv-codebase .cpe {
+    > .cp-body, &.finding > .cp-body { block-size: auto; grid-template-columns: minmax(0, 1fr); }
+    .cp-tree { max-block-size: 160px; border-inline-end: 0; border-block-end: 1px solid var(--line2); }
     // Find and replace takes the explorer's place here too, above the code, at a height that leaves the code in view.
-    &.finding .cp-tree { display: none; }
     .cpe-rep { max-block-size: 340px; border-inline-end: 0; border-block-end: 1px solid var(--line2); }
     .cp-main { min-block-size: 300px; }
     .cp-tabs, .cpe-status { display: flex !important; }
@@ -1043,7 +1060,9 @@
   }
   textarea.cpe-ta {
     position: relative; padding-inline-start: 12px; color: transparent; -webkit-text-fill-color: transparent; background: none;
-    &::selection { background: color-mix(in oklab, var(--acc) 35%, transparent); -webkit-text-fill-color: var(--fg); }
+    // Selecting the block as a whole puts this text inside the page's selection range, and the browser would paint it; only a focused area shows one.
+    &::selection { background: transparent; -webkit-text-fill-color: transparent; }
+    &:focus::selection { background: color-mix(in oklab, var(--acc) 35%, transparent); -webkit-text-fill-color: var(--fg); }
   }
 }
 .ed-ws .cpe-steps-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; .k-btn { text-transform: none; letter-spacing: 0; } }
