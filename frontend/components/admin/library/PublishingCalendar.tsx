@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   adminChangeLifecycle,
+  adminDocumentViews,
   adminList,
   adminPublishingSlots,
   adminSetDueDate,
@@ -15,7 +16,9 @@ import { writingStats } from "../../../lib/admin/authorTools";
 import { getToken } from "../../../lib/auth";
 import type { DocStatus } from "../../../lib/lifecycle";
 import { shiftDate, shiftMonth as shiftIsoMonth } from "../../../lib/dateTime";
+import { clock, liftAt, minutesOf, slotBands, timeOnDayAt } from "../../../lib/calendarWeek";
 import { topicOf, upNext } from "../../../lib/library";
+import { listMissing, missingOfDoc } from "../../../lib/calendarChecks";
 import { planTheMonth, postsPerMonth } from "../../../lib/calendarPlan";
 import {
   dayKey,
@@ -43,8 +46,12 @@ import DayCard from "./calendar/DayCard";
 import MonthGrid from "./calendar/MonthGrid";
 import MonthList from "./calendar/MonthList";
 import SummaryTiles from "./calendar/SummaryTiles";
+import HoverPreview, { PREVIEW_DELAY_MS, type PreviewTarget } from "./calendar/HoverPreview";
+import QuickAdd from "./calendar/QuickAdd";
+import WeekView from "./calendar/WeekView";
+import { useDocs } from "./calendar/useDocs";
 import { YearStrip, YearView } from "./calendar/YearViews";
-import { SHORT_DATE, pad, type Dragged } from "./calendar/constants";
+import { SHORT_DATE, ZONE_NAME, pad, type Dragged } from "./calendar/constants";
 
 type View = "month" | "week" | "year" | "list";
 
@@ -84,6 +91,11 @@ export default function PublishingCalendar() {
   const [dismissedPlans, setDismissedPlans] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [quick, setQuick] = useState<{ key: string; at: DOMRect } | null>(null);
+  const [preview, setPreview] = useState<PreviewTarget | null>(null);
+  const [reach, setReach] = useState<Map<string, number> | null>(null);
+  const previewTimer = useRef<number | undefined>(undefined);
+  const { docOf, ensure } = useDocs(items);
 
   const load = useCallback(() => {
     adminList().then(setItems, () => router.push("/admin/login"));
@@ -129,14 +141,30 @@ export default function PublishingCalendar() {
     }
   }
 
-  const reschedule = (slug: string, title: string, next: DocStatus, at: string | null, before: { status: DocStatus; at: string | null }) =>
-    run(() => adminChangeLifecycle(slug, next, at), "That didn't work. Try again.", {
-      text: next === "scheduled" && at ? `Moved “${title}” to ${TIME_OF_DAY(at)}` : next === "draft" ? `Moved “${title}” back to drafts` : `Published “${title}”`,
+  /** What a post still lacks before it goes out, from its stored document; empty while that is being read. */
+  const missingFor = (slug: string) => {
+    const doc = docOf(items?.find((row) => row.slug === slug));
+    return doc ? missingOfDoc(doc) : [];
+  };
+
+  /** Moving a post onto a day says what it still needs before then (M334); the move itself is never held back. */
+  async function reschedule(slug: string, title: string, next: DocStatus, at: string | null, before: { status: DocStatus; at: string | null }) {
+    let note = "";
+    const row = items?.find((candidate) => candidate.slug === slug);
+    if (next === "scheduled" && before.status !== "scheduled" && row) {
+      const doc = await ensure(row);
+      const missing = doc ? missingOfDoc(doc) : missingFor(slug);
+      if (missing.length) note = `. Still needs ${listMissing(missing).toLowerCase()}`;
+    }
+    return run(() => adminChangeLifecycle(slug, next, at), "That didn't work. Try again.", {
+      text:
+        (next === "scheduled" && at ? `Moved “${title}” to ${TIME_OF_DAY(at)}` : next === "draft" ? `Moved “${title}” back to drafts` : `Published “${title}”`) + note,
       undo: () => adminChangeLifecycle(slug, before.status, before.at),
     });
+  }
 
-  function dropOnDay(key: string) {
-    const what = dragged;
+  function dropOnDay(key: string, minutes?: number, draftSlug?: string) {
+    const what = draftSlug ? { slug: draftSlug, scheduledAt: null } : dragged;
     const idea = lane.ideas.find((candidate) => candidate.id === draggedIdea);
     setDragged(null);
     setDraggedIdea(null);
@@ -152,11 +180,50 @@ export default function PublishingCalendar() {
     }
     if (!what) return;
     const row = items?.find((candidate) => candidate.slug === what.slug);
-    const at = what.scheduledAt ? moveToDay(what.scheduledAt, key) : slotTimeOn(key, slots);
+    const at = minutes !== undefined ? timeOnDayAt(key, minutes) : what.scheduledAt ? moveToDay(what.scheduledAt, key) : slotTimeOn(key, slots);
     void reschedule(what.slug, row?.title ?? what.slug, "scheduled", at, {
       status: what.scheduledAt ? "scheduled" : "draft",
       at: what.scheduledAt,
     });
+  }
+
+  /** What a drop on `key` would do, said on the day before the pointer lets go (M328). */
+  function dropHint(key: string): string | null {
+    if (draggedIdea) return "Date the idea";
+    if (!dragged) return null;
+    const at = dragged.scheduledAt ? moveToDay(dragged.scheduledAt, key) : slotTimeOn(key, slots);
+    const minutes = minutesOf(at);
+    const lift = liftAt(key, minutes, slots);
+    return `${clock(minutes)}${lift !== null ? ` · +${lift}%` : ""}`;
+  }
+
+  function showPreview(slug: string, element: HTMLElement) {
+    window.clearTimeout(previewTimer.current);
+    previewTimer.current = window.setTimeout(() => {
+      const row = items?.find((candidate) => candidate.slug === slug);
+      if (!row) return;
+      void ensure(row);
+      if (row.status === "published" && reach === null) {
+        adminDocumentViews().then(
+          (views) => setReach(new Map(views.documents.map((entry) => [entry.slug, entry.views_30d]))),
+          () => setReach(new Map()),
+        );
+      }
+      setPreview({ row, at: element.getBoundingClientRect() });
+    }, PREVIEW_DELAY_MS);
+  }
+
+  function hidePreview() {
+    window.clearTimeout(previewTimer.current);
+    setPreview(null);
+  }
+
+  function pickDay(key: string, at: DOMRect) {
+    setSelected(key);
+    hidePreview();
+    const day = weeks.flatMap((w) => w.days).find((candidate) => candidate.key === key);
+    const open = !!day && !day.isPast && !day.events.some((event) => event.kind !== "slot");
+    setQuick(open ? { key, at } : null);
   }
 
   function applyPlan() {
@@ -174,6 +241,7 @@ export default function PublishingCalendar() {
     },
     setDue: (slug: string, due: string | null) =>
       run(() => adminSetDueDate(slug, due), "The due date wasn't saved."),
+    checks: missingFor,
     addIdea: (title: string, targetDate: string) =>
       run(() => adminCreateIdea({ title, topic: null, target_date: targetDate, note: "" }), "That idea wasn't saved."),
     startDraft: (ideaId: string) =>
@@ -206,6 +274,10 @@ export default function PublishingCalendar() {
   }
 
   function shiftMonth(delta: number) {
+    if (view === "week") {
+      show(shiftDate(selected, delta * 7));
+      return;
+    }
     const step = view === "year" ? 12 : 1;
     const d = new Date(month.year, month.month + delta * step, 1);
     setMonth({ year: d.getFullYear(), month: d.getMonth() });
@@ -253,7 +325,17 @@ export default function PublishingCalendar() {
     .flatMap(([, list]) => list);
   const byTopic = new Map<string, number>();
   for (const event of inThisMonth) if (event.topic) byTopic.set(event.topic, (byTopic.get(event.topic) ?? 0) + 1);
-  const title = view === "year" ? String(month.year) : MONTH_YEAR.format(monthStart);
+  const weekDays = view === "week" ? (shownWeeks[0]?.days ?? []) : [];
+  const title =
+    view === "year"
+      ? String(month.year)
+      : view === "week" && weekDays.length
+        ? `Week ${shownWeeks[0].number} · ${weekDays[0].date.getDate()}–${weekDays[6].date.getDate()} ${new Intl.DateTimeFormat("en-GB", { month: "short" }).format(weekDays[6].date)}`
+        : MONTH_YEAR.format(monthStart);
+  const peaks = slotBands(slots)
+    .sort((a, b) => b.lift - a.lift)
+    .slice(0, 2)
+    .map((band) => `${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][band.column]} ${pad(band.hour)}:00`);
 
   return (
     <div className="c-page">
@@ -279,13 +361,13 @@ export default function PublishingCalendar() {
         <div className="c-top">
           <h2>{title}</h2>
           <div className="c-nav">
-            <button className="c-nb" type="button" aria-label={view === "year" ? "Previous year" : "Previous month"} onClick={() => shiftMonth(-1)}>
+            <button className="c-nb" type="button" aria-label={view === "year" ? "Previous year" : view === "week" ? "Previous week" : "Previous month"} onClick={() => shiftMonth(-1)}>
               ‹
             </button>
             <button className="c-tb" type="button" onClick={goToday}>
               Today
             </button>
-            <button className="c-nb" type="button" aria-label={view === "year" ? "Next year" : "Next month"} onClick={() => shiftMonth(1)}>
+            <button className="c-nb" type="button" aria-label={view === "year" ? "Next year" : view === "week" ? "Next week" : "Next month"} onClick={() => shiftMonth(1)}>
               ›
             </button>
           </div>
@@ -299,6 +381,12 @@ export default function PublishingCalendar() {
             }}
           />
           <span className="sp" />
+          {view === "week" && (
+            <span className="c-meta">
+              Times in {ZONE_NAME}
+              {peaks.length > 0 && ` · readers peak ${peaks.join(" and ")}`}
+            </span>
+          )}
           <div className="c-views">
             {(["month", "week", "year", "list"] as View[]).map((v) => (
               <button key={v} type="button" className={view === v ? "on" : ""} aria-pressed={view === v} onClick={() => setView(v)}>
@@ -345,19 +433,41 @@ export default function PublishingCalendar() {
                   setView("month");
                 }}
               />
+            ) : view === "week" ? (
+              <WeekView
+                days={weekDays}
+                slots={slots}
+                selected={selected}
+                topic={topic}
+                now={today}
+                externalDrag={(!!dragged && !dragged.scheduledAt) || draggedIdea !== null}
+                checks={missingFor}
+                onHover={showPreview}
+                onLeave={hidePreview}
+                onPick={pickDay}
+                onReschedule={(slug, title, at) => {
+                  const row = items.find((candidate) => candidate.slug === slug);
+                  void reschedule(slug, title, "scheduled", at, { status: "scheduled", at: row?.scheduled_at ?? null });
+                }}
+                onDropExternal={(key, minutes) => dropOnDay(key, minutes)}
+              />
             ) : (
               <MonthGrid
                 label={MONTH_YEAR.format(monthStart)}
                 weeks={shownWeeks}
-                tall={view === "week"}
+                dropHint={dropOn ? dropHint(dropOn) : null}
+                checks={missingFor}
+                onHover={showPreview}
+                onLeave={hidePreview}
                 selected={selected}
                 dropTarget={dropOn}
                 draggingSlug={dragged?.slug}
                 draggingIdea={draggedIdea}
                 topic={topic}
-                onPick={setSelected}
+                onPick={pickDay}
                 onMove={moveSelection}
                 onDragStart={(event: DayEvent) => {
+                  hidePreview();
                   if (event.kind === "idea" && event.ideaId) setDraggedIdea(event.ideaId);
                   else if (event.slug) setDragged({ slug: event.slug, scheduledAt: event.at ?? null });
                 }}
@@ -417,6 +527,25 @@ export default function PublishingCalendar() {
           </div>
         </div>
       </div>
+      {quick && (
+        <QuickAdd
+          dayKeyValue={quick.key}
+          at={quick.at}
+          drafts={drafts}
+          busy={busy}
+          onClose={() => setQuick(null)}
+          onSchedule={(slug) => {
+            setQuick(null);
+            dropOnDay(quick.key, undefined, slug);
+          }}
+          onIdea={(ideaTitle) => {
+            setQuick(null);
+            void dayActions.addIdea(ideaTitle, quick.key);
+          }}
+          onNewPost={() => router.push(`/admin/new?due=${quick.key}`)}
+        />
+      )}
+      {preview && <HoverPreview target={preview} doc={docOf(preview.row)} reach={preview.row.status === "published" ? (reach === null ? undefined : (reach.get(preview.row.slug) ?? null)) : undefined} />}
     </div>
   );
 }

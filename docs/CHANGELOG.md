@@ -10,10 +10,25 @@ code changes both go here so the history is complete.
 - Checks tab: the unsourced-claim note now names the kind (figure, date, version, study, quote) and the old `claimIn` regex is deleted; new warnings for a link that never parsed (`[text] (url)`, a space in the address, a missing `)`), an address with no scheme (`www.example.com`), and a link to your own page that does not exist (error) or is still a draft.
 - Board: `EditorAssist.dc.html` sections 8 and 9 draw the claims card, the code-block results and Test all blocks, the fix card, the report and inbox rows, and the empty, reading, failed, off and phone states for what follows.
 ## 2026-12-21 — Reader lane, board 33 part 2: reading fonts in Aa (M345; ADR-170)
+## 2026-12-21 — Calendar extras, part 2: week with hours, drag feedback, quick add, hover preview, checks, list search (board 32; ADR-167)
+- Week view is a time grid (M329): seven columns from 07:00 to 20:00, the readers' best slots as green bands with their lift, posts as time blocks (overlapping ones side by side), ideas and due drafts in an all-day row, a line for now. A scheduled block drags up, down and across days, snapping to 15 minutes; Up/Down move a focused block by 15 minutes (Shift an hour), Left/Right by a day. The old tall one-row week is removed.
+- Drag feedback (M328): the pointer shows the time and the slot's lift before you let go, in the week ("Thu 10:00 · best slot +18%", amber "Already past" where a drop is refused) and on the target day in the month ("10:00 · +18%"). Undo stays on the toast.
+- Quick add (M327): click an empty day to schedule a draft there (typeahead), note an idea, or start a post due that day (`/admin/new?due=YYYY-MM-DD` now sets `metadata.due`). In the week, click an empty spot.
+- Hover preview (M333): rest on a post for 400 ms for its cover, time, checks and, once live, its reads in 30 days. It opens beside the day, never over it.
+- Checks before it goes out (M334): a scheduled post that lacks a summary, topic, tags or cover alt text gets an amber "⚠ n to fix" on its day, a "Fix in the editor" note on the day card, and scheduling one says what it still needs on the Undo toast. It uses the editor's own `missingBeforePublish`.
+- List view (M335): grouped by week with the shared search field and chips for Scheduled, Live, Draft due and Ideas.
+
+## 2026-12-21 — Reader lane, board 33 part 2: reading fonts in Aa (M345; ADR-166)
 - Aa > Font is four cards (Sans, Serif, Mono, Clear) as the board draws them, with Letters and Words as two small 0 / + / ++ switches under them. Clear is Atkinson Hyperlegible (already self-hosted for Comfort > readable font); Serif is now Source Serif 4 instead of Georgia (self-hosted woff2, `public/fonts`, OFL licence beside it).
 - Letter spacing steps are 0, 0.02em, 0.05em; word spacing 0, 0.08em, 0.16em (under WCAG 1.4.12's 0.12em and 0.16em). They apply to prose (`.px`) and the editor's writing surface; code keeps its own spacing. The choice joins the reading presets; a preset saved before this gets the defaults for the two new settings, so it still matches.
 - Nothing loads for readers who do not pick a face: the `@font-face` rules cost nothing until text uses them, `font-display: swap` never holds the text back, and the Aa cards are drawn in stand-in faces (Georgia, Verdana as the board does), so opening Aa fetches nothing either. Mono stays the site's mono (JetBrains Mono), so no new file.
 - Tile spec M345 (`frontend/parity/refresh/specs.mjs`) with a wide tolerance: the board's stage lets a long caption widen a card, the app's panel column wraps it.
+## 2026-12-21 — Graph as a list (board 33 M352; lane C, ADR-166)
+- A Graph | List switch above the centre column (`?view=list` in the address): the pages the canvas would draw, grouped by topic ("Rust · 6"), each row with its link count, sorted by links, title or newest. The find box, topic and link-kind filters and Hide read apply to both views; an empty result offers "Clear filters".
+- Keyboard and screen readers: rows are buttons with one tab stop and arrow, Home and End movement; each filter or sort change is announced ("30 pages in 4 topics, sorted by links"). A row opens the same inspector as a node does; on a phone that is the bottom sheet and Back closes it.
+- Phone: rows are 44 px tall and titles wrap; the small switch and sort get a 44 px hit area. The topic and link filters (hidden on a phone's legend) are a "filters" disclosure in the list.
+- Deviations: the board draws the sort as one span "sort: links ▾"; the app's is the site's Select (a button and a chevron), so `parity:tiles` reports that one item (all other boxes, styles, copy and pixels match, dark and light). The "filters" control is not on the tile. Rows are 44 px tall on a coarse pointer instead of 28.
+- `parity/screens.mjs` gained a `GraphList` screen for `npm run review`.
 
 ## 2026-12-21 — Edit with AI on admin forms, part 1: the endpoint, the shared card, Series and Document (lane C, AGENT-PLAN §65.3 E1)
 - `POST /admin/ai/edit-fields` (`api/ai/edit_fields.rs`): one generic endpoint typed by the closed `EditKind` enum (`domain/field_edit.rs`: document, series, topic, glossary term, idea, reference, redirect, site text, tag), each kind with its own list of editable fields and a shape per field (line, paragraph, lines, tags, one tag, site path) with the length and format limits. Fields outside the kind's list are refused on the way in and ignored on the way out, so a password, key or token cannot be sent or returned; a test serialises the AI and embedding settings with their keys set and asserts every secret field name is outside every kind.
@@ -28,6 +43,12 @@ code changes both go here so the history is complete.
 - Board 27 gains the M214 tile; Settings → Site notice builds it: a slim bar under the header of every public page with a message (200 characters), a tone (info or warning) and an end date after which it leaves by itself. A reader can close it and it returns only when the wording changes. `GET /api/site-notice` (public, only what is showing), `GET/PUT /api/admin/site-notice`, tracked in Settings history, Reset panel.
 - "Read-only while a deploy runs": with the switch on and the deploy agent reporting a running deploy, admin changes answer 503 with a plain message; readers, the deploy routes and the notice switch stay open, and an unreachable agent holds nothing.
 - Settings history now names writing defaults, search, media and the notice.
+
+## 2026-12-21 — A day's use of the assistant is counted against its quota (plan §66 review 5, ADR-166)
+- `infra/agent/quota.rs`: counts an audience's runs and spend over the last 24 hours and its tool calls over the last minute, and says which limit is reached. Only the limits a quota sets are counted. Migration 0094 adds two indexes.
+- Both start routes refuse a spent day with a 429 and a plain sentence; `HostAdmission` checks the quota before every model call (a day's limit ends the run, a tool-call rate is waited out for up to 20 s first).
+- `Roster.quota` is the tightest quota across the contracts. The host's ceilings for visitors are 500 runs, $3 and 120 tool calls a minute a day (the owner is not limited: the monthly cap is theirs).
+- Tests: the pure rule (4), the counts against real Postgres (3), and the roster quotas (1).
 
 ## 2026-12-21 — Home and Articles go back to their original layouts (owner), with Insights on Articles
 - Home: the third column at 1512 (`HomeRail`) is deleted. The featured row is two columns at every width, and Continue reading, Most read and Series show as the full-width sections they are on a narrower screen. Board 18 carries a note.
@@ -91,6 +112,15 @@ code changes both go here so the history is complete.
 - Every entry of `lib/editor/tools.ts` now says which skill it is (name and version), what it gives back (a diff, an insert, a note or a panel), the checks its answer passes (a closed list) and what it costs (local, cheap or model). The Tools tab shows the cost instead of "cheap" on every row.
 - The strip's four buttons (Rewrite, Shorten, Expand, Fix tone) are registry tools; the list in `FormatStrip.tsx` and the instruction table in `aiTasks.ts` are deleted. The paragraph tool called Expand is now "Expand the paragraph" so the two do not share a name.
 - `backend/src/infra/agent/domains/editor/tools.json` is the registry as data and a Vitest test fails when it differs (`UPDATE_TOOLS_JSON=1 npx vitest run lib/editor/tools.test.ts` writes it). New assistant tool `editor.run_tool` (pack `editor_pack.rs`, contract `domains/editor`, tier T1, a read): it runs a tool on a passage through the compose route (same budget gate and renderer check) and answers with the exact `quote` and `replacement`, which the assistant then proposes with `docs.replace_text`. Why: the assistant could reach none of the editor's tools, and a second list would drift.
+## 2026-12-21 — Explore round 2: Graph panel and Path, Discover views that are never empty, resizable ⌘K, smooth nav scroll, three-item dock
+- Board 37 (M409 to M416) added to `docs/redesign` and `REFRESH.md`.
+- Graph's left panel, Discover's rail and a Path's stops share one card (`explore/PageRow`). Path mode is rebuilt: two stops and a swap, a summary, a numbered route with the way each page is reached; a long result wraps inside the left column and no longer runs under the canvas.
+- Discover's Reading path, Map and Surprise me are built from topics and shared tags when nothing is embedded (`lib/discoverFallback.ts`), so none shows an empty state; the map has a legend with counts and a caption that says how it was placed. Phone map shows one label.
+- Graph fit keeps the edge nodes' labels inside the phone canvas.
+- ⌘K can be resized by its edges and bottom corners (Alt+arrows from the keyboard, Alt+0 or a double-click to reset); the size is remembered (`lib/search/paletteSize.ts`, `hooks/usePaletteResize.ts`).
+- The header and the phone dock hide on scroll down and return on scroll up on every page, on `transform` only, ignoring iOS's rubber-band and always shown at the ends of the page; `will-change` only while they move.
+- Phone dock: Articles, Series and Wiki; Graph is a tab of Wiki and Discover a tab of Articles (option C on board 37, until the owner picks).
+- Removed the dead `.gr-fromto`, `.gr-pick*` styles and the old Discover rail card markup.
 
 ## 2026-12-20 — Fix Home on a phone: small cover captions and the holes around the ticker
 - Ranked rows 02 and 03 print their cover's code caption ("in<&mut self>", "SELECT … FOR UPDATE") over a 56px drawing; board 1 draws none, so the caption is hidden on the small cover.

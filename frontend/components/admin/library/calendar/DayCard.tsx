@@ -21,6 +21,8 @@ export type DayCardActions = {
   addIdea: (title: string, targetDate: string) => Promise<void>;
   startDraft: (ideaId: string) => Promise<void>;
   clearIdeaDate: (ideaId: string) => Promise<void>;
+  /** What a scheduled post still lacks before it goes out; empty when it is ready or still being read. */
+  checks: (slug: string) => { id: string; label: string }[];
   applyPlan: () => Promise<void>;
   dismissPlan: () => void;
 };
@@ -93,6 +95,14 @@ export default function DayCard({
           <span style={{ fontSize: 15, fontWeight: 600 }}>{event.title}</span>
           {event.kind === "published" && <span className="c-note">Live. Stats are in Analytics.</span>}
           {event.kind === "scheduled" && <span className="c-note">Goes out automatically, then emails subscribers.</span>}
+          {event.kind === "scheduled" && event.slug && actions.checks(event.slug).length > 0 && (
+            <div className="c-checks" role="status">
+              <span>Before it goes out: {actions.checks(event.slug).map((item) => item.label.toLowerCase()).join(", ")}.</span>
+              <Link className="k-btn xs go" href={`/admin/edit/${event.slug}`}>
+                Fix in the editor
+              </Link>
+            </div>
+          )}
           {event.kind === "due" && <span className="c-note">Your own due date for this draft.</span>}
           {event.kind === "idea" && <span className="c-note">An idea for this day. Nothing is planned until it becomes a draft.</span>}
 
