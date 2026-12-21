@@ -6,6 +6,7 @@ import type { CheckAction, EditableField } from "../../lib/editor/checks";
 import { placePhraseLinks, type PhraseLink } from "../../lib/editor/linkSuggestions";
 import { slugFrom } from "../../lib/editor/metadata";
 import { CARD_TITLE_MAX } from "../../lib/socialCard";
+import { captionFigure, putColoursOnTokens } from "./accessFixes";
 import { blockAtLine } from "../../lib/editor/blockLines";
 import { ALT_INSTRUCTION } from "../../lib/editor/blockActions";
 import { codeFromAnswer, commentsOnlyWarning } from "../../lib/editor/codeActions";
@@ -192,6 +193,14 @@ export function runCheckAction(
       return;
     case "showLine":
       ui.showLine(action.line);
+      return;
+    case "themeColours":
+      if (!putColoursOnTokens(session, action.line)) ui.showLine(action.line);
+      return;
+    case "captionFigure":
+      captionFigure(session, action.line)
+        .then((done) => !done && ui.showLine(action.line))
+        .catch(session.aiFailed);
       return;
     case "mendDirective":
       mendDirectives(session, action.line);
