@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { Range } from "@tiptap/core";
 import type { AdminItem } from "../../lib/admin/types";
@@ -406,7 +407,7 @@ export function LinkPopover({ session, anchor, onClose }: { session: EditorSessi
 
   return (
     <Popover anchor={anchor} onClose={onClose} className="ed-link">
-      <input
+      <input {...fieldProps("url")}
         className="k-inp"
         autoFocus
         aria-label="Link"

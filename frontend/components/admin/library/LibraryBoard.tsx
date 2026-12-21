@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
@@ -60,6 +61,9 @@ import WikiChapters from "./WikiChapters";
 import SeriesCollection from "./SeriesCollection";
 import SchedulePrompt from "./SchedulePrompt";
 import { Select } from "@/components/ui/Select";
+import { DateTimeField } from "@/components/ui/DateTimeField";
+import PullToRefresh from "@/components/ui/PullToRefresh";
+import RefreshButton from "@/components/ui/RefreshButton";
 import { Typeahead } from "@/components/ui/Typeahead";
 
 const PAGE_SIZE = 10;
@@ -92,6 +96,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const [health, setHealth] = useState<HealthReport | null>(null);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");
+  const [since, setSince] = useState("");
   const [sort, setSort] = useState<SortKey>("updated");
   const [view, setView] = useState<View>("list");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -103,14 +108,19 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const [bulkScheduling, setBulkScheduling] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => {
-    adminList().then(setItems, () => router.push("/admin/login"));
-    adminDocumentViews().then(setViews, () => setViews(null));
-    adminListSeries().then(setSeries, () => setSeries([]));
-    adminNewsletterStats().then(setNewsletter, () => setNewsletter(null));
-    adminLibraryDiscussions().then(setDiscussions, () => setDiscussions("unreachable"));
-    contentHealth().then(setHealth, () => setHealth(null));
-  }, [router]);
+  /** Reads everything again; resolves when the last answer is in, which is what pull to refresh waits for. */
+  const load = useCallback(
+    () =>
+      Promise.all([
+        adminList().then(setItems, () => router.push("/admin/login")),
+        adminDocumentViews().then(setViews, () => setViews(null)),
+        adminListSeries().then(setSeries, () => setSeries([])),
+        adminNewsletterStats().then(setNewsletter, () => setNewsletter(null)),
+        adminLibraryDiscussions().then(setDiscussions, () => setDiscussions("unreachable")),
+        contentHealth().then(setHealth, () => setHealth(null)),
+      ]),
+    [router],
+  );
 
   useEffect(() => {
     if (!getToken()) {
@@ -127,13 +137,13 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   useEffect(() => {
     setPage(1);
     setSelected(new Set());
-  }, [collection, status, query, sort]);
+  }, [collection, status, query, since, sort]);
 
   const now = new Date();
   const rows = useMemo(() => withViews(items ?? [], views), [items, views]);
   const inThis = useMemo(() => inCollection(rows, collection), [rows, collection]);
   const suggestions = useMemo(() => rows.map((row) => ({ value: row.title, detail: row.kind, keywords: [row.slug] })), [rows]);
-  const visible = useMemo(() => sortRows(filterRows(inThis, status, query), sort), [inThis, status, query, sort]);
+  const visible = useMemo(() => sortRows(filterRows(inThis, status, query, since), sort), [inThis, status, query, since, sort]);
   const pageRows = paginateSlice(visible, clampPage(page, visible.length, PAGE_SIZE), PAGE_SIZE);
   const bookTitles = useMemo(
     () => new Map(rows.filter((r) => r.kind === "wiki").map((r) => [r.slug, r.title])),
@@ -235,9 +245,11 @@ export default function LibraryBoard({ collection }: { collection: Collection })
 
   if (phone) {
     return (
+      <PullToRefresh onRefresh={load}>
       <div className="ly-page lb-phone">
         <LibraryChips items={items} collection={collection} status={status} onStatus={setStatus} />
         <LibrarySearch query={query} onQuery={setQuery} suggestions={suggestions} />
+        <DateTimeField compact dateOnly clearable className="lb-since" label="Changed since" ariaLabel="Changed since" example="10 dec" looking="back" value={since} onChange={setSince} />
         <WeekCard rows={rows} now={now} />
         <LibrarySuggestion />
         {error && <p className="lb-err" role="alert">{error}</p>}
@@ -247,7 +259,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
           <SeriesCollection
             series={series}
             posts={inCollection(rows, "posts")}
-            shown={(group) => seriesMatches(group.series.name, group.parts, status, query)}
+            shown={(group) => seriesMatches(group.series.name, group.parts, status, query, since)}
             onError={setError}
             onSaved={load}
           />
@@ -265,10 +277,12 @@ export default function LibraryBoard({ collection }: { collection: Collection })
           </>
         )}
       </div>
+      </PullToRefresh>
     );
   }
 
   return (
+    <PullToRefresh onRefresh={load}>
     <div className="ly-page">
       <div className="ly-head">
         <div className="ly-ttl">
@@ -357,7 +371,9 @@ export default function LibraryBoard({ collection }: { collection: Collection })
                 </button>
               ))}
             </div>
+            <DateTimeField compact dateOnly clearable className="lb-since" label="Changed since" ariaLabel="Changed since" example="10 dec" looking="back" value={since} onChange={setSince} />
             <span style={{ flex: 1 }} />
+            <RefreshButton onRefresh={load} />
             <Select
               className="lb-sort"
               ariaLabel="Sort by"
@@ -394,7 +410,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
                   saveView();
                 }}
               >
-                <input autoFocus value={viewName} onChange={(e) => setViewName(e.target.value)} placeholder="Name this view" aria-label="View name" maxLength={24} />
+                <input {...fieldProps("text")} autoFocus value={viewName} onChange={(e) => setViewName(e.target.value)} placeholder="Name this view" aria-label="View name" maxLength={24} />
                 <button className="k-btn xs" type="submit">Save</button>
               </form>
             ) : (
@@ -456,7 +472,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
             <SeriesCollection
               series={series}
               posts={inCollection(rows, "posts")}
-              shown={(group) => seriesMatches(group.series.name, group.parts, status, query)}
+              shown={(group) => seriesMatches(group.series.name, group.parts, status, query, since)}
               onError={setError}
               onSaved={load}
             />
@@ -488,6 +504,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
         <LibraryAside rows={items} newsletter={newsletter} health={health} discussions={discussions} now={now} onShowStatus={setStatus} />
       </div>
     </div>
+    </PullToRefresh>
   );
 }
 

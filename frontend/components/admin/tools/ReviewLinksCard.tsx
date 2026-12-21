@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import {
   REVIEW_EXPIRIES,
@@ -102,7 +103,7 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
         <div className="k-fld">
           <span className="k-fld-l">Link</span>
           <div className="k-inpw" style={{ "--pr": link ? "148px" : "96px" } as CSSProperties}>
-            <input
+            <input {...fieldProps("url")}
               className="k-inp mono"
               readOnly
               aria-label="Review link"
@@ -262,7 +263,7 @@ function CommentThread({
                 if (draft.trim()) void send(comment.anchor);
               }}
             >
-              <input
+              <input {...fieldProps("text")}
                 className="k-inp"
                 autoFocus
                 value={draft}

@@ -1,3 +1,4 @@
+import { fieldProps } from "@/lib/fieldKinds";
 import type { DiscoverState } from "../../lib/discover";
 
 /**
@@ -11,14 +12,13 @@ export function QuestionBox({ state }: { state: DiscoverState }) {
         <circle cx="7" cy="7" r="4.5" />
         <path d="M10.5 10.5 14 14" />
       </svg>
-      <input
+      <input {...fieldProps("chat")}
         name="q"
         className="dsc-q"
         defaultValue={state.question ?? ""}
         placeholder="Ask a question, or pick a page"
         aria-label="Ask or pick a page"
         maxLength={300}
-        autoComplete="off"
       />
       {state.k !== 5 && <input type="hidden" name="k" value={state.k} />}
       {state.mode !== "passages" && <input type="hidden" name="mode" value={state.mode} />}

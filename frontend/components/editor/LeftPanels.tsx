@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
 import EmptyState from "../ui/EmptyState";
@@ -213,7 +214,7 @@ function VersionName({ revision, onName }: { revision: RevisionItem | undefined;
   };
   return (
     <div className="ed-vname" data-tile="editor-version-name">
-      <input
+      <input {...fieldProps("text")}
         className="k-inp"
         aria-label="Version name"
         placeholder="Name this version"

@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
@@ -202,12 +203,11 @@ export default function BackupSettingsPage() {
         >
           <div className="k-inpw" style={{ "--pl": "88px" } as CSSProperties}>
             <span className="pre">github.com/</span>
-            <input
+            <input {...fieldProps("code")}
               id="backup-repo-input"
               className="k-inp mono"
               value={repo}
               placeholder="owner/name"
-              spellCheck={false}
               onChange={(event) => setRepo(event.target.value)}
             />
           </div>

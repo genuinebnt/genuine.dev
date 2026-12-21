@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps } from "@/lib/fieldKinds";
 import ReplyDraft from "../../../components/ai/ReplyDraft";
 import { MAX_REPLY } from "../../../lib/guestbook";
 import Link from "next/link";
@@ -168,7 +169,7 @@ function PublicReply({ note, onSaved, onProblem }: { note: OwnerGuestbookNote; o
   }
   return (
     <div className="gb-owner-reply">
-      <textarea className="k-inp set-area" rows={3} maxLength={MAX_REPLY} aria-label={`Reply to ${note.name}`} value={text} onChange={(event) => setText(event.target.value)} />
+      <textarea {...areaProps("text")} className="k-inp set-area" rows={3} maxLength={MAX_REPLY} aria-label={`Reply to ${note.name}`} value={text} onChange={(event) => setText(event.target.value)} />
       <div className="k-acts">
         <button type="button" className="k-btn xs go" disabled={busy || !text.trim()} onClick={() => void save(text)}>
           {busy ? "Saving…" : "Show reply"}

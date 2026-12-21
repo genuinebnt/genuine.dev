@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
@@ -142,7 +143,7 @@ function NotePopover({ highlight, anchor, onClose }: { highlight: Highlight; anc
   return (
     <div ref={ref} className="ed-pop note-pop" style={style} role="dialog" aria-label="Note on your highlight">
       <div className="k-lab">Note on your highlight</div>
-      <textarea className="k-inp" aria-label="Note" value={note} autoFocus onChange={(e) => setNote(e.target.value)} />
+      <textarea {...areaProps("text")} className="k-inp" aria-label="Note" value={note} autoFocus onChange={(e) => setNote(e.target.value)} />
       <div className="hl-note-acts">
         <button
           className="k-btn ghost xs"

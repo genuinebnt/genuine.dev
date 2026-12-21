@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useState } from "react";
 import { leaveGuestbookNote, leaveNoteProblem } from "../../lib/guestbook";
 
@@ -32,18 +33,18 @@ export function GuestbookForm() {
     <form className="ly-pn gb-form" onSubmit={onSubmit}>
       <div className="k-fld">
         <label htmlFor="gb-name">Name</label>
-        <input id="gb-name" className="k-inp" name="name" type="text" maxLength={80} placeholder="Ada" required />
+        <input {...fieldProps("name")} id="gb-name" className="k-inp" name="name" type="text" maxLength={80} placeholder="Ada" required />
       </div>
       <div className="k-fld">
         <label htmlFor="gb-email">Email · optional</label>
-        <input id="gb-email" className="k-inp" name="email" type="email" placeholder="you@company.com" />
+        <input {...fieldProps("email")} id="gb-email" className="k-inp" name="email" type="email" placeholder="you@company.com" />
         <span className="k-help">Never shown. Only so I can reply.</span>
       </div>
       <div className="k-fld">
         <label htmlFor="gb-body">Note</label>
-        <textarea id="gb-body" className="k-inp" name="body" rows={4} maxLength={600} placeholder="What brought you here?" required />
+        <textarea {...areaProps("text")} id="gb-body" className="k-inp" name="body" rows={4} maxLength={600} placeholder="What brought you here?" required />
       </div>
-      <input className="gb-hp" name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden />
+      <input {...fieldProps("honeypot")} className="gb-hp" name="website" type="text" tabIndex={-1} aria-hidden />
       <div className="gb-acts">
         <button className="k-btn go" type="submit" disabled={sending}>
           Send note

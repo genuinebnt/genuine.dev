@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupThreads, viewFromStored, type StoredTurn, type ThreadSummary } from "./threads";
+import { afterPatch, beforePatch, groupThreads, viewFromStored, type StoredTurn, type ThreadSummary } from "./threads";
 
 const thread = (id: string, updated_at: string, pinned = false): ThreadSummary => ({ id, title: id, pinned, archived: false, turns: 1, updated_at });
 
@@ -46,5 +46,21 @@ describe("viewFromStored", () => {
 
   it("says a failed turn failed", () => {
     expect(viewFromStored(stored("failed", "")).status).toBe("failed");
+  });
+});
+
+describe("archiving a thread in the list", () => {
+  const rows = [thread("a", "2026-12-18T09:00:00Z"), thread("b", "2026-12-17T09:00:00Z"), thread("c", "2026-12-16T09:00:00Z")];
+
+  it("takes the thread out at once and puts it back in its place when the server refuses", () => {
+    const archived = afterPatch(rows, "b", { archived: true });
+    expect(archived.map((row) => row.id)).toEqual(["a", "c"]);
+    expect(beforePatch(archived, rows[1], 1)).toEqual(rows);
+  });
+
+  it("restores a pin to its old value without moving the thread", () => {
+    const pinned = afterPatch(rows, "b", { pinned: true });
+    expect(pinned[1].pinned).toBe(true);
+    expect(beforePatch(pinned, rows[1], 1)).toEqual(rows);
   });
 });

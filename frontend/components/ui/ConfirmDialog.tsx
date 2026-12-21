@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { failureReason } from "../../lib/admin/client";
@@ -130,12 +131,11 @@ function ConfirmDialog({ request, onAnswer }: { request: ConfirmRequest; onAnswe
                 }}
               >
                 <label htmlFor="confirm-proof">{request.strength === "name" ? `Type ${request.typeName} to confirm` : "Your passphrase"}</label>
-                <input
+                <input {...fieldProps("secret", { autoComplete: request.strength === "passphrase" ? "current-password" : "off" })}
                   id="confirm-proof"
                   ref={proofRef}
                   className={`k-inp mono${refusal ? " err" : ""}`}
                   type={request.strength === "passphrase" ? "password" : "text"}
-                  autoComplete={request.strength === "passphrase" ? "current-password" : "off"}
                   value={proof}
                   placeholder={request.strength === "name" ? request.typeName : undefined}
                   onChange={(event) => setProof(event.target.value)}

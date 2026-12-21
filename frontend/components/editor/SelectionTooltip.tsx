@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
 import { TextSelection } from "@tiptap/pm/state";
@@ -180,7 +181,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
           <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
           </svg>
-          <input
+          <input {...fieldProps("chat")}
             autoFocus
             value={question}
             onChange={(event) => setQuestion(event.target.value)}

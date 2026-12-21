@@ -3,7 +3,19 @@ import { authed } from "./client";
 // ── Payloads (GET /api/admin/analytics/readers and /server) ──────────────────
 
 export const READER_RANGES = ["24h", "7d", "30d", "90d"] as const;
-export type ReaderRange = (typeof READER_RANGES)[number];
+/** The four fixed windows, or "since a date" as that many days (`45d`). */
+export type ReaderRange = (typeof READER_RANGES)[number] | `${number}d`;
+
+/** The longest "since" the server accepts (`MAX_CUSTOM_DAYS`). */
+const LONGEST_SINCE_DAYS = 730;
+
+/** The window that reaches back to the start of `since` (a `YYYY-MM-DD` date), or `null` when that is today, in the future, or too far back. */
+export function rangeSince(since: string, now: Date): ReaderRange | null {
+  const start = new Date(`${since}T00:00`);
+  if (Number.isNaN(start.getTime())) return null;
+  const days = Math.ceil((now.getTime() - start.getTime()) / 86_400_000);
+  return days >= 2 && days <= LONGEST_SINCE_DAYS ? `${days}d` : null;
+}
 export const SERVER_RANGES = ["1h", "6h", "24h"] as const;
 export type ServerRange = (typeof SERVER_RANGES)[number];
 
