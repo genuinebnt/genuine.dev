@@ -1357,17 +1357,17 @@ the hardened fetcher with per-domain limits and run rarely.
 
 - [ ] P0 Verify which data exists: scroll depth, search queries and zero-result counts, referrers, newsletter opens, 404s; note what each detector can use
 - [ ] P0 Read `ai/brief.rs`, `ai/analytics.rs`, `health.rs` and `ideas.rs` to list what the engine replaces or reuses
-- [ ] P1 `agent-insights` crate: `Detector` trait, `InsightStore` port, ranking, suppression, lifecycle, number verifier; table tests
-- [ ] P1 Migration for `insights`, `insight_events`, `insight_prefs`; Postgres adapter
-- [ ] P1 Detectors on data we have today: stale draft, nearly done, missing cover, summary or alt, orphan post, calendar gap, backup age, AI spend against cap
-- [ ] P1 Library "This week" card becomes a surface of the engine; delete the bespoke brief logic; admin home strip
-- [ ] P1 Templates for every detector so insights work with AI off; model phrasing behind `AiFeature::Brief`
-- [ ] P1 Board approved: the Insights board sections (anatomy, in-context scenes, settings and quality)
+- [x] P1 `agent-insights` crate: `Detector` trait, ranking, suppression, lifecycle, number verifier; table tests (2026-12-21, ADR-178; the store is a host adapter in `infra/insights/store.rs`, not a port in the crate, until a second host needs one)
+- [x] P1 Migration for `insights`, `insight_events`, `insight_prefs`; Postgres adapter (2026-12-21, migration 0097)
+- [x] P1 Detectors on data we have today: stale draft, missing cover, summary or alt, orphan post, publishing gap, backup age, AI spend against cap (2026-12-21; "nearly done" and the calendar gap on the grid are not built, the gap detector reads the published rhythm instead)
+- [ ] P1 Library "This week" card becomes a surface of the engine; delete the bespoke brief logic; admin home strip (partial 2026-12-21: the Articles slot is the first surface, `GET /admin/insights?surface=articles`; `brief.rs` and the admin home strip are still to move)
+- [x] P1 Templates for every detector so insights work with AI off; model phrasing behind `AiFeature::Brief` (2026-12-21: fixed sentences always shown; the model rewords the top three after each hourly run, kept only if `verify` passes, a 429 is waited out 20, 45 and 70 s)
+- [ ] P1 Board approved: the Insights board sections (anatomy, in-context scenes, settings and quality) (drawn 2026-12-21 as `Refresh38-Insights.dc.html`: the Articles slot, Why, states, quiet rules and the detector table; waiting for the owner)
 - [ ] P2 Analytics detectors (spike, drop, decay, referrer, best slot, series drop-off, no-result searches, 404s) with minimum-sample rules and tests on recorded series
 - [ ] P2 Annotated chart chip; editor Insights list; Graph switch; Calendar ghost slots; Settings banners; ⌘K "What next"
 - [ ] P2 Discover gaps from reader questions; graph detectors; overlap detector from embeddings
 - [ ] P2 Prepared actions open assistant proposals; `list_insights` tool in the writer spec
-- [ ] P3 Notifications grouping and the digest rule; per-detector settings screen with acted-on rate and demotion prompt
+- [ ] P3 Notifications grouping and the digest rule; per-detector settings screen with acted-on rate and demotion prompt (partial 2026-12-21: `GET /admin/insights/prefs` and `PUT /admin/insights/prefs/{detector}` return and set the switch, shown, acted and the rate; the screen is not drawn into Settings yet)
 - [ ] P4 Contradiction and outdated-mention detectors from the claim index (§34 W5); dead-link checker with the hardened fetcher
 - [ ] P4 Learning from state events: lower rank for kinds you dismiss; suggest turning a detector off
 - [ ] P5 MCP resource `insights` (read only); optional weekly email to the owner's own address (owner decision)
@@ -1857,14 +1857,14 @@ genuine.dev supplies the recipes and triggers (§33). Diagram: AGENT-ARCHITECTUR
 possible; the design is at-least-once starts with idempotent slots and a ledger, which is the safe failure. A workflow cannot be smarter than its
 steps: an agent step can still be wrong, which is why its output is a proposal.
 
-- [ ] P0 Read `infra/scheduler.rs`, `outbox.rs` and `api/calendar` to reuse the claim pattern and list what the Calendar shows today
+- [ ] P0 Read `infra/scheduler.rs`, `outbox.rs` and `api/calendar` to reuse the claim pattern and list what the Calendar shows today (done 2026-12-21: the slot claim follows the outbox's `for update skip locked`)
 - [ ] P1 Board: schedule picker with next five run times, runs calendar, dry-run result, run history, failure and auto-disabled states (light, dark, 390 px)
-- [ ] P1 `agent-workflow` crate: definition types, validation (DAG, caps, tier ceilings, cycle check), predicate language, next-step reducer, table tests
-- [ ] P1 Schedule maths: cron plus IANA zone, DST spring and autumn cases, missed-slot, overlap and jitter policies, property tests against a fake clock
-- [ ] P2 Migration: `workflows`, `workflow_versions`, `workflow_slots`, `workflow_timers`, `workflow_runs`; slot claim with `SKIP LOCKED` and a unique key; durable timers; restart and duplicate-claim tests
-- [ ] P2 Manual and schedule triggers, `agent`, `tool`, `check`, `notify` and `wait` steps, results to the inbox; pause all; background class with yield-on-typing
+- [ ] P1 `agent-workflow` crate: definition types, validation (DAG, caps, tier ceilings, cycle check), predicate language, next-step reducer, table tests (partial 2026-12-21: the crate has the definition types, validation, placeholder checks, hash and policies with table tests; the DAG, predicate language and next-step reducer wait for the `branch` and `map` steps)
+- [ ] P1 Schedule maths: cron plus IANA zone, DST spring and autumn cases, missed-slot, overlap and jitter policies, property tests against a fake clock (partial 2026-12-21: five-field cron in an IANA zone, spring-forward and fall-back tested, missed and overlap policies tested; jitter and property tests not built)
+- [ ] P2 Migration: `workflows`, `workflow_versions`, `workflow_slots`, `workflow_timers`, `workflow_runs`; slot claim with `SKIP LOCKED` and a unique key; durable timers; restart and duplicate-claim tests (partial 2026-12-21: migration 0098 has `agent_workflows`, `agent_workflow_versions`, `agent_workflow_slots`, claimed with `for update skip locked` and a unique key, and 9 database tests; durable timers wait for the `wait` step)
+- [ ] P2 Manual and schedule triggers, `agent`, `tool`, `check`, `notify` and `wait` steps, results to the inbox; pause all; background class with yield-on-typing (partial 2026-12-21: manual, schedule and event triggers, `agent` and `notify` steps, results in the conversation list and the tray; `tool`, `check` and `wait` steps, pause all and background class are not built)
 - [ ] P2 Dry run on recorded responses with a cost estimate; version history, diff and rollback
-- [ ] P3 Event, state and idle triggers from `domain_events` and insights; `branch`, `map` and `retry`; failure policy with auto-disable; per-workflow caps
+- [ ] P3 Event, state and idle triggers from `domain_events` and insights; `branch`, `map` and `retry`; failure policy with auto-disable; per-workflow caps (partial 2026-12-21: event trigger from `domain_events` for post published and comment created, failure policy with auto-disable after three, per-run and per-month cost caps; state and idle triggers, `branch`, `map` and `retry` not built)
 - [ ] P3 Workflows page and canvas, runs calendar on the Calendar, Settings → AI → Workflows, `/run` and ⌘K
 - [ ] P3 `prepare` step for the schedule and publish dialogs (T3, prepare only); test that no workflow can hold an apply, publish, delete or send tool
 - [ ] P3 Starter library: weekly review, after you publish, stale draft nudge, pre-publish gate, comments triage, ops digest
@@ -2221,7 +2221,7 @@ Live regions are polite for status and assertive only for failures that need you
 **Budgets.** Undo of a typical run applies in under 300 ms and is one transaction; resume after a restart begins within 10 s of the API being healthy; the journal adds under 1 ms to an accepted edit; a notification appears within 1 s of its event.
 
 **Checklist**
-- [ ] (partial 2026-12-20: migration 0087, one tool (`docs.replace_text`), undo/redo as inverse rows with compare-and-set, a later edit blocks the overwrite, tested on Postgres and live; 2026-12-21: an idempotency key on Undo and Redo (migration 0095) and a crash-mid-undo test are built, and every assistant tool that changes something now writes a journal row (`memory.remember` was the last); NOT yet: the write inside the same transaction as the save, which needs the save use case on a unit of work first, so `journal::record` retries instead, ADR-168) P1 `action_journal` migration and write path inside the accept transaction; undo as an inverse entry with compare-and-set and idempotency key; tests: undo then redo restores bytes, a later edit blocks the overwrite, a crash mid-undo is safe
+- [ ] (partial 2026-12-20: migration 0087, one tool (`docs.replace_text`), undo/redo as inverse rows with compare-and-set, a later edit blocks the overwrite, tested on Postgres and live; 2026-12-21: an idempotency key on Undo and Redo (migration 0095) and a crash-mid-undo test are built, and every assistant tool that changes something now writes a journal row (`memory.remember` was the last); 2026-12-21 later: for a DOCUMENT the journal row is now written in the same transaction as the save, and an Undo claims its row in the same transaction as the words it puts back (`ContentRepository::upsert_noted`, `ChangeNote`, `SaveNote` on `POST /admin/docs`, ADR-183; tested on Postgres incl. a refused row leaving the draft as it was and a second press changing nothing); NOT yet for the other tools (records, series, settings, drafts made, status changes), whose routes each save in their own repository: they still journal after the save and `journal::record` retries, ADR-168) P1 `action_journal` migration and write path inside the accept transaction; undo as an inverse entry with compare-and-set and idempotency key; tests: undo then redo restores bytes, a later edit blocks the overwrite, a crash mid-undo is safe
 - [ ] P1 Message catalogue type, the first entries and the three-part test; toast, inline, banner components on the `k-*` kit
 - [ ] P1 Worker lease, drain on deploy, `interrupted` state and auto-resume (max 3); test: kill the API mid-step, restart, the step is not repeated
 - [ ] P1 Retry policy per layer, circuit breaker, "same failure three times" stop; tests for what is never retried

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useLayer } from "../hooks/useLayer";
 import { useFocusTrap } from "./ui/useFocusTrap";
 import type { Heading, PostNavItem } from "../lib/api";
-import { OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
+import { OPEN_COMPANION_EVENT, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
 import { minutesLeft, sectionStates } from "../lib/postOutline";
 import { measureSectionWords, sectionMinutes } from "../lib/sectionTimes";
 import { CODE_THEMES, FONT_SCALES, readReadingPrefs, SPACING_STEPS, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
@@ -442,6 +442,15 @@ export function ReadingTools({
     };
     window.addEventListener(OPEN_READING_SETTINGS_EVENT, openSettings);
     return () => window.removeEventListener(OPEN_READING_SETTINGS_EVENT, openSettings);
+  }, []);
+
+  useEffect(() => {
+    const openCompanion = () => {
+      setOpen(true);
+      setPanel("companion");
+    };
+    window.addEventListener(OPEN_COMPANION_EVENT, openCompanion);
+    return () => window.removeEventListener(OPEN_COMPANION_EVENT, openCompanion);
   }, []);
 
   // A post without headings still opens the sheet from the bar: its tools live there on a phone.

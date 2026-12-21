@@ -257,7 +257,7 @@ pub async fn start(
 }
 
 /// Keeps the turn's answer and the run index's ending, each from its own watch so neither depends on a browser.
-fn follow_run(hub: &Hub, pool: &PgPool, run: RunId) {
+pub(super) fn follow_run(hub: &Hub, pool: &PgPool, run: RunId) {
     if let Some(tap) = hub.watch(run, 0) {
         tokio::spawn(record_turn(tap, pool.clone(), run.0));
     }

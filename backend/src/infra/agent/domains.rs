@@ -299,6 +299,16 @@ impl AgentDomains {
         })
     }
 
+    /// The names of `audience`'s agents, which a saved routine may ask to run.
+    pub fn agent_names(&self, audience: Audience) -> Vec<String> {
+        self.contracts
+            .iter()
+            .flat_map(|loaded| loaded.contract.agents.iter())
+            .filter(|decl| decl.audience == audience.name())
+            .map(|decl| decl.spec.name.clone())
+            .collect()
+    }
+
     /// The contracts that were found but not accepted, with why.
     pub fn refused(&self) -> &[(String, String)] {
         &self.refused

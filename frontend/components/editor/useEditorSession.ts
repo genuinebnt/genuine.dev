@@ -13,6 +13,7 @@ import {
   adminListSeries,
   adminGet,
   adminSave,
+  ApiRequestError,
   editedElsewhere,
   failureReason,
   uploadImage,
@@ -22,6 +23,7 @@ import type { AdminItem, EditDoc } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { useComposer } from "./useComposer";
 import { useSavedElsewhere } from "./useSavedElsewhere";
+import { useSessionGuard } from "./useSessionGuard";
 import { useSuggest } from "./useSuggest";
 import { askAssistant } from "../../lib/agent/ask";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
@@ -322,6 +324,8 @@ export function useEditorSession(initial: EditDoc) {
 
   // ── saving ──
   const saving = useRef(false);
+  const guard = useSessionGuard();
+  const { markRefused } = guard;
   const { held: heldVersion, elsewhere, adopt: adoptVersion, flag: flagElsewhere } = useSavedElsewhere(initial.slug, initial.version);
   /** The metadata keys the form does not manage, as the server last had them: another device's save may have changed them. */
   const metadataBase = useRef(initial.metadata ?? {});
@@ -373,13 +377,16 @@ export function useEditorSession(initial: EditDoc) {
         if (isNetworkError(error)) markConnectionDown();
         const other = editedElsewhere(error);
         if (other) flagElsewhere(other);
-        dispatchSave({ type: "saveFailed", message: other ? "Edited on another device" : failureReason(error, "Save failed") });
+        // The sign-in ended: the sheet opens over the draft and the save is retried once it is back.
+        const signedOut = error instanceof ApiRequestError && error.status === 401;
+        if (signedOut) markRefused();
+        dispatchSave({ type: "saveFailed", message: other ? "Edited on another device" : signedOut ? "Signed out" : failureReason(error, "Save failed") });
         return false;
       } finally {
         saving.current = false;
       }
     },
-    [markdown, initial.slug, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere],
+    [markdown, initial.slug, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere, markRefused],
   );
 
   /** Puts a document the server holds into the editor: its fields, its body, and the version the next save is compared against. */
@@ -421,6 +428,7 @@ export function useEditorSession(initial: EditDoc) {
   // slug comes from the title, and half a title makes a poor slug), and a live or scheduled one
   // waits for Update, because saving it changes what readers get.
   const autosaves = Boolean(initial.slug) && fields.status === "draft";
+  const signedOut = guard.phase.kind === "ended";
   const [autosaveDelay, setAutosaveDelay] = useState(AUTOSAVE_DELAY_MS);
   const [altRequired, setAltRequired] = useState(false);
   useEffect(() => {
@@ -437,10 +445,24 @@ export function useEditorSession(initial: EditDoc) {
   }, []);
   useEffect(() => {
     // A save on top of another device's would be refused; the banner's choice comes first.
-    if (!autosaves || save.kind !== "dirty" || elsewhere) return;
+    // Nor while signed out: the request would only be refused.
+    if (!autosaves || save.kind !== "dirty" || elsewhere || signedOut) return;
     const timer = window.setTimeout(() => void persist(), autosaveDelay);
     return () => window.clearTimeout(timer);
-  }, [autosaves, save, persist, autosaveDelay, elsewhere]);
+  }, [autosaves, save, persist, autosaveDelay, elsewhere, signedOut]);
+
+  // Signed in again from the sheet: the save that was refused goes through now.
+  const wasSignedOut = useRef(false);
+  useEffect(() => {
+    if (signedOut) wasSignedOut.current = true;
+    else if (wasSignedOut.current) {
+      wasSignedOut.current = false;
+      // A refused save is retried; typed-but-unsaved text only for a draft, whose autosave would have saved it,
+      // so signing in never publishes an edit to a live post the author had not yet chosen to update.
+      const pending = saveRef.current.kind === "failed" || (saveRef.current.kind === "dirty" && autosaves);
+      if (pending) void persist();
+    }
+  }, [signedOut, persist, autosaves]);
 
   // A local copy every few seconds while changed, for the "unsaved changes" restore.
   useEffect(() => {
@@ -700,6 +722,7 @@ export function useEditorSession(initial: EditDoc) {
     chatBusy,
     sendChat,
     dispatchSave,
+    guard,
     elsewhere,
     takeTheirs,
     keepMine,

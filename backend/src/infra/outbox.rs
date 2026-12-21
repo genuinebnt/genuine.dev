@@ -18,7 +18,7 @@ use uuid::Uuid;
 
 use crate::app::ports::{Email, Mailer};
 use crate::error::AppError;
-use crate::infra::email_templates::{self, DigestMail, NewPostMail, Scheme, Site};
+use crate::infra::email_templates::{self, AlsoNew, DigestMail, NewPostMail, Scheme, Site};
 
 const TICK_SECS: u64 = 10;
 /// Rows claimed per pass. Small because each one is an SMTP round trip.
@@ -31,6 +31,8 @@ const MAX_ATTEMPTS: i32 = 6;
 pub const CONFIRM: &str = "newsletter.confirm";
 pub const NEW_POST: &str = "newsletter.new_post";
 pub const DIGEST: &str = "newsletter.digest";
+/// Sent once, when a subscriber confirms.
+pub const WELCOME: &str = "newsletter.welcome";
 /// A notification the owner routed to email: `{to, subject, text}`, no subscriber token.
 pub const OWNER_ALERT: &str = "owner.alert";
 
@@ -194,6 +196,24 @@ fn compose(site: &Site, event_type: &str, payload: &Value) -> Result<Email, AppE
                 text: rendered.text,
                 html: Some(rendered.html),
                 unsubscribe_url: None,
+            })
+        }
+        WELCOME => {
+            let posts = payload
+                .get("posts")
+                .cloned()
+                .ok_or_else(|| AppError::Mail("outbox payload missing posts".to_owned()))
+                .and_then(|value| {
+                    serde_json::from_value::<Vec<AlsoNew>>(value)
+                        .map_err(|e| AppError::Mail(format!("outbox welcome payload: {e}")))
+                })?;
+            let rendered = email_templates::welcome(site, &posts, &token, Scheme::Auto);
+            Ok(Email {
+                to,
+                subject: rendered.subject,
+                text: rendered.text,
+                html: Some(rendered.html),
+                unsubscribe_url: Some(email_templates::one_click_unsubscribe_url(site, &token)),
             })
         }
         NEW_POST => {

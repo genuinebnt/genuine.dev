@@ -74,20 +74,29 @@ async fn publish_one(
     };
     // Matching on the stored time too means a reschedule that lands between
     // the due query and this update leaves the document scheduled.
-    let updated = sqlx::query(
+    let mut tx = pool.begin().await?;
+    let updated: Option<uuid::Uuid> = sqlx::query_scalar(
         "update documents set \
            status = 'published', published_at = $3, scheduled_at = null, updated_at = now() \
-         where slug = $1 and status = 'scheduled' and scheduled_at = $2",
+         where slug = $1 and status = 'scheduled' and scheduled_at = $2 returning id",
     )
     .bind(&draft.slug)
     .bind(draft.scheduled_at)
     .bind(published.published_at())
-    .execute(pool)
+    .fetch_optional(&mut *tx)
     .await?;
 
-    if updated.rows_affected() == 0 {
+    let Some(id) = updated else {
         return Ok(());
-    }
+    };
+    crate::infra::events::append(
+        &mut *tx,
+        crate::infra::agent::workflows::POST_PUBLISHED,
+        Some(id),
+        serde_json::json!({ "slug": draft.slug, "title": draft.title, "kind": draft.kind }),
+    )
+    .await?;
+    tx.commit().await?;
     // This update went straight to SQL rather than through
     // `ContentRepository::upsert`, so the cache doesn't get invalidated for
     // free — without this, a scheduled post could stay missing from the

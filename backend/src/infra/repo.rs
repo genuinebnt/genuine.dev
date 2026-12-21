@@ -190,6 +190,12 @@ async fn write_document(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     doc: &Document,
 ) -> Result<(), AppError> {
+    let was_published: bool = sqlx::query_scalar(
+        "select exists (select 1 from documents where slug = $1 and status = 'published')",
+    )
+    .bind(&doc.slug)
+    .fetch_one(&mut **tx)
+    .await?;
     // `returning id`: on a slug conflict the row keeps its own id, which is
     // the one the series placement has to update.
     let id: Uuid = sqlx::query_scalar(
@@ -225,6 +231,9 @@ async fn write_document(
     .fetch_one(&mut **tx)
     .await?;
     place_in_series(tx, id, doc.series.as_ref()).await?;
+    if !was_published && doc.status().as_str() == "published" {
+        announce_published(tx, id, doc).await?;
+    }
     Ok(())
 }
 
@@ -255,6 +264,9 @@ impl ContentRepository for PgContentRepository {
         .execute(&mut *tx)
         .await?;
         place_in_series(&mut tx, doc.id, doc.series.as_ref()).await?;
+        if doc.status().as_str() == "published" {
+            announce_published(&mut tx, doc.id, doc).await?;
+        }
         tx.commit().await?;
         Ok(())
     }
@@ -1007,6 +1019,7 @@ impl CommentRepository for PgCommentRepository {
     async fn insert(&self, document_id: Uuid, name: &str, body: &str) -> Result<Comment, AppError> {
         let id = Uuid::now_v7();
         let now = OffsetDateTime::now_utc();
+        let mut tx = self.pool.begin().await?;
         sqlx::query(
             "insert into comments (id, document_id, name, body, created_at) \
              values ($1, $2, $3, $4, $5)",
@@ -1016,8 +1029,16 @@ impl CommentRepository for PgCommentRepository {
         .bind(name)
         .bind(body)
         .bind(now)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
+        crate::infra::events::append(
+            &mut *tx,
+            crate::infra::agent::workflows::COMMENT_CREATED,
+            Some(id),
+            serde_json::json!({ "document_id": document_id, "name": name, "body": body }),
+        )
+        .await?;
+        tx.commit().await?;
         Ok(Comment {
             id,
             name: name.to_owned(),
@@ -1429,4 +1450,20 @@ impl ReactionRepository for PgReactionRepository {
         .await?;
         Ok((counts, mine))
     }
+}
+
+/// Records, in the same commit as the change, that a document became public, so what reacts to it (the routines the owner
+/// saved) hears of it once however it was published.
+pub(crate) async fn announce_published(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    id: Uuid,
+    doc: &Document,
+) -> Result<(), AppError> {
+    crate::infra::events::append(
+        &mut **tx,
+        crate::infra::agent::workflows::POST_PUBLISHED,
+        Some(id),
+        serde_json::json!({ "slug": doc.slug, "title": doc.title, "kind": doc.kind.as_str() }),
+    )
+    .await
 }

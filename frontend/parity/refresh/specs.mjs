@@ -177,6 +177,18 @@ async function uploadCover(page) {
   await page.mouse.click(box.x + box.width * 0.62, box.y + box.height * 0.42);
 }
 
+/** Gives the open editor a token that ends `inMs` from now (the page only reads its `exp`), so the session strip or sheet shows. */
+function endSessionIn(inMs) {
+  return async (page) => {
+    await editorReady(page);
+    await page.evaluate((ms) => {
+      const encode = (value) => btoa(JSON.stringify(value)).replace(/=+$/, "");
+      localStorage.setItem("folio_token", `${encode({ alg: "HS256" })}.${encode({ sub: "parity", exp: Math.floor((Date.now() + ms) / 1000) })}.x`);
+      window.dispatchEvent(new Event("auth-change"));
+    }, inMs);
+  };
+}
+
 const REFRESH30 = "Refresh30-Editor-panels";
 const EDITOR_DESKTOP = { width: 1440, height: 900 };
 const editorReady = async (page) => page.waitForSelector(".ed-ws .ProseMirror", { timeout: 60_000 });
@@ -886,6 +898,45 @@ export const TILES = [
     maxPixelRatio: 0.15, // the same accent tints the marked row
   },
   {
+    id: "M346",
+    name: "One selection menu: Highlight, Note, Ask, Quote and the overflow",
+    board: "Refresh33-More-components",
+    boardStage: ".mx3-t:has(.tag:text('M346')) .mx12-menu",
+    viewport: DESKTOP,
+    app: {
+      route: READER_POST,
+      root: ".sel-menu",
+      setup: async (page) => {
+        // Ask shows only when the companion is on; the board draws it, so the app is asked with it on.
+        await page.route("**/api/agent/guest/status", (route) => route.fulfill({ json: { state: "ready" } }));
+        await page.reload({ waitUntil: "load" });
+        await page.waitForSelector(".px-body p", { timeout: 60_000 });
+        await page.waitForTimeout(900);
+        await page.evaluate(() => {
+          const paragraph = [...document.querySelectorAll(".px-body p")].find((candidate) => (candidate.textContent ?? "").length > 120);
+          if (!paragraph) return;
+          paragraph.scrollIntoView({ block: "center" });
+          const text = paragraph.firstChild?.nodeType === 3 ? paragraph.firstChild : paragraph.querySelector("*")?.firstChild;
+          if (!text) return;
+          const range = document.createRange();
+          range.setStart(text, 2);
+          range.setEnd(text, Math.min(40, (text.textContent ?? "").length));
+          const selection = getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+          document.querySelector(".px-body")?.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+        });
+        await page.waitForSelector(".sel-menu", { timeout: 10_000 });
+        // The board draws Ask lit, which is the app's hover state.
+        await page.locator(".sel-menu button", { hasText: "Ask" }).hover();
+        await page.waitForTimeout(500);
+      },
+    },
+    ignoreExtra: true, // the app's items are buttons with toolbar roles; the board draws divs
+    ignoreStyle: ["backgroundColor"], // the lit row is the page's accent (the post's topic violet); the board's accent is orange
+    maxPixelRatio: 0.2,
+  },
+  {
     id: "M356",
     name: "Editor: edited on another device, with Compare, Take theirs and Keep mine",
     board: REFRESH33,
@@ -959,5 +1010,37 @@ export const TILES = [
     text: "exact",
     ignoreExtra: true,
     maxPixelRatio: 0.2,
+  },
+  {
+    id: "M355-strip",
+    name: "Editor: Signed in for 5 more minutes, with Stay signed in",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M355')) .mx12-strip",
+    viewport: EDITOR_DESKTOP,
+    // The board's link is an anchor; the app's is a button that renews the token.
+    board_setup: async (page) => {
+      await page.evaluate(() => document.querySelectorAll(".mx12-strip a").forEach((link) => {
+        const button = document.createElement("button");
+        button.innerHTML = link.innerHTML;
+        link.replaceWith(button);
+      }));
+    },
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-session-strip] .ed-strip", setup: endSessionIn(5 * 60_000 - 1_000) },
+    // The strip spans the canvas; the tile is a 312 px stage.
+    text: "ignore",
+    maxPixelRatio: 0.7,
+    tolerancePx: 40,
+  },
+  {
+    id: "M355-sheet",
+    name: "Editor: Sign in again over the draft",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M355')) .mx8-card",
+    viewport: EDITOR_DESKTOP,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-session-sheet]", setup: endSessionIn(-1_000) },
+    // The sheet is a dialog with its own header and the draft's real word count and save time.
+    text: "ignore",
+    maxPixelRatio: 0.7,
+    tolerancePx: 40,
   },
 ];
