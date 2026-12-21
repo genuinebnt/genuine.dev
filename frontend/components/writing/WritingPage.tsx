@@ -53,6 +53,7 @@ import { useAgentInsights } from "../../lib/admin/useAgentInsights";
 import { isNewPost } from "../../lib/home";
 import { postStatus } from "../../lib/statusLabel";
 import { Select } from "@/components/ui/Select";
+import OneRailLayout from "@/components/ui/OneRailLayout";
 import { formatDay, formatMonth } from "../../lib/dates";
 
 const STATE_LABELS: [ReadState, string][] = [
@@ -211,7 +212,7 @@ export default function WritingPage({
       <WritingHead posts={posts} reader={reader} />
       <InsightsPanel posts={posts} series={series} history={history} lookup={lookup} />
 
-      <div className="ly-lay">
+      <OneRailLayout label="Pages">
         <WritingRail
           posts={posts}
           shown={selected.length}
@@ -265,7 +266,7 @@ export default function WritingPage({
           {popular.length > 0 && <MostRead popular={popular} />}
           <Follow current={current} />
         </aside>
-      </div>
+      </OneRailLayout>
 
       <ActivityHeatmap posts={posts} query={query} lookup={lookup} shown={selected.length} go={go} />
       {sheet && <FilterSheet query={query} shown={selected.length} onFilter={go} onClose={() => setSheet(false)} />}
@@ -384,24 +385,6 @@ function WritingRail({
         <div className="cap" role="status">
           {shown} {shown === 1 ? "post" : "posts"}
         </div>
-      </div>
-      {/* At tablet width the rail's cards are too tall to put before the list: the topics become one row of chips (board 4, M40). */}
-      <div className="wri-topic-row" role="group" aria-label="Topic">
-        <Link className={`wri-chip${query.topic ? "" : " on"}`} href={writingHref(query, { topic: null })} aria-current={query.topic ? undefined : "true"}>
-          All {posts.length}
-        </Link>
-        {topicRows.map(([key, topicPosts]) => (
-          <Link
-            key={key}
-            className={`wri-chip${query.topic === key ? " on" : ""}`}
-            href={writingHref(query, { topic: key })}
-            aria-current={query.topic === key ? "true" : undefined}
-            style={{ "--c": lookup(key).color } as CSSProperties}
-          >
-            <i />
-            {lookup(key).label} {topicPosts.length}
-          </Link>
-        ))}
       </div>
       <div className="rail-list">
         <div className="rail-g">

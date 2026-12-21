@@ -9,6 +9,7 @@ import AskSeriesCard from "../companion/AskSeriesCard";
 import { SeriesParts } from "./SeriesParts";
 import { SeriesPhoneDetail, SeriesPhoneIndex } from "./SeriesPhone";
 import { SeriesRail } from "./SeriesRail";
+import OneRailLayout from "@/components/ui/OneRailLayout";
 
 /**
  * The Series board: every series in the rail, the open one beside it. `/series` and `/series/[slug]` both render this.
@@ -28,7 +29,7 @@ export function SeriesPage({
 }) {
   return (
     <div className={`ly-page sr-page${index ? " sr-index" : ""}`} style={{ "--c": "var(--vio)" } as React.CSSProperties}>
-      <div className="ly-lay two">
+      <OneRailLayout className="two" label="Pages">
         <SeriesRail list={list} currentSlug={current?.slug} topics={topics} />
         <div className="ly-cp">
           {index && <SeriesPhoneIndex list={list} />}
@@ -50,7 +51,7 @@ export function SeriesPage({
             <EmptyState title="No series yet" text="Multi-part deep dives show up here once their first part is out." />
           )}
         </div>
-      </div>
+      </OneRailLayout>
     </div>
   );
 }

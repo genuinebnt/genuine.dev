@@ -225,8 +225,9 @@
 .ly-railtoggle { display: none; }
 @media #{$tablet} {
   .ly-lay.one-rail[data-rail] {
-    grid-template-columns: minmax(0, 1fr) 70px; gap: 14px;
-    > .ly-cp { grid-column: 1; grid-row: 1 / span 3; }
+    grid-template-columns: minmax(0, 1fr) 70px; grid-template-rows: auto auto auto 1fr; gap: 14px;
+    // The fourth, flexible row takes the content's extra height so the toggle and the stacked rails keep their own size.
+    > .ly-cp { grid-column: 1; grid-row: 1 / span 4; }
     > :is(.ly-lp, .ly-rp) { display: none; grid-column: 2; position: static; }
     > .ly-railtoggle {
       grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--nav-h) + 14px); display: grid; justify-items: center; gap: 4px; padding: 10px 0;

@@ -144,20 +144,6 @@
   svg { width: 15px; height: 15px; }
   u { position: absolute; top: 5px; inset-inline-end: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--acc); }
 }
-// The topics as a row of chips where the rail's cards would push the list far down the page (701–900px); the rail's own list returns above and below that.
-.wri-topic-row { display: none; }
-@media (min-width: 701px) and (max-width: 900px) {
-  .wri-page .ly-lp.rail {
-    height: auto; max-height: none; overflow: visible;
-    .rail-list { display: none; }
-    .rail-head { padding-bottom: 4px; }
-  }
-  .wri-topic-row {
-    display: flex; gap: 8px; padding-bottom: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent);
-    &::-webkit-scrollbar { display: none; }
-  }
-}
 .wri-months-ph { display: grid; gap: 12px; }
 .wri-mb { display: grid; gap: 8px; }
 .wri-mh {
