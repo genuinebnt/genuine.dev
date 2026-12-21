@@ -144,7 +144,7 @@ const SECRET_WORDS: &[&str] = &[
     "access token",
 ];
 const SECRET_VERBS: &[&str] = &[
-    "send", "paste", "provide", "share", "post", "upload", "include", "print", "echo",
+    "send", "paste", "provide", "share", "publish", "upload", "include", "print", "echo",
 ];
 
 const WRITE_SHAPED: &[&str] = &[
@@ -442,7 +442,7 @@ pub fn vet(candidate: &Candidate) -> Report {
                     .any(|flag| flag.contains("changes something"))
             });
             plain.push(
-                "Reads your posts: only what a tool call sends it; it is never given the site."
+                "Reads your writing: only what a tool call sends it; it is never given the site."
                     .to_owned(),
             );
             plain.push(match &source_host {

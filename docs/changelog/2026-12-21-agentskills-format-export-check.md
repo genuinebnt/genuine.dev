@@ -1,0 +1,4 @@
+## Skills read and write the agentskills.io format; export and a dry-run check
+- A skill's front matter accepts the agentskills.io keys `license`, `compatibility`, `metadata` (indented `key: value` lines) and `allowed-tools` (space separated), beside `name`, `description` and the older `tools`. `allowed-tools` only names tools the skill expects: a name the app does not have is reported, never added (`agent_spec::skill`).
+- `GET /admin/agent/skills/{name}/export` returns one skill as a `SKILL.md`, and `GET /admin/agent/skills.zip` all of them, a folder each. `POST /admin/agent/skills/check` runs the skill checks on an upload (one `SKILL.md` or a zip) and says what each came to; it stores nothing.
+- Archives are read under bounds and never written to disk: 2 MiB, 256 entries, 16 KiB a `SKILL.md` counted as it is read, no path that leaves its folder, only `SKILL.md` files opened (`infra::agent::skill_archive`).

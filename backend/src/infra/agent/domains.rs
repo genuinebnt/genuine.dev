@@ -500,6 +500,28 @@ impl AgentDomains {
         Ok(())
     }
 
+    /// The skills the owner's assistant may load, by name, from the contracts in use.
+    pub fn owner_skills(&self) -> Vec<agent_spec::skill::Skill> {
+        let mut skills: Vec<_> = self
+            .contracts
+            .iter()
+            .flat_map(|loaded| &loaded.skill_files)
+            .filter(|file| file.audiences.iter().any(|audience| audience == "admin"))
+            .filter_map(|file| agent_spec::skill::Skill::parse(&file.text).ok())
+            .collect();
+        skills.sort_by(|a, b| a.name.cmp(&b.name));
+        skills.dedup_by(|a, b| a.name == b.name);
+        skills
+    }
+
+    /// Every tool name a skill may name: those the contracts declare, and the two the host codes itself.
+    pub fn known_tool_names(&self) -> BTreeSet<String> {
+        let mut names: BTreeSet<String> = declared_tools(&self.contracts).into_keys().collect();
+        names.insert(agent_runtime::shelf::LOAD_TOOL.to_owned());
+        names.insert(agent_runtime::offload::READ_TOOL.to_owned());
+        names
+    }
+
     /// Whether a contract declares a tool called `name`, so a switch for it means something.
     pub fn declares_tool(&self, name: &str) -> bool {
         self.contracts.iter().any(|loaded| {
