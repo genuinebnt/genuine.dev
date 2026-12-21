@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — A tool result cannot change role, policy or limits (§59 R6)
+- Test: a tool whose result claims a new role, policy and limits (and tells the model it may now call a forbidden tool) leaves the run's role, policy and limits as they were, and the forbidden call is still refused as data. Hook results are only data, values or text, by type, so they cannot carry any of the three. AGENT-PLAN §59 R6 ticked.
+
 ## 2026-12-21 — Stage in editor: edits to a live post wait in the editor instead of being saved (plan §21; ADR-202)
 - `docs.replace_text` on a published or scheduled post saves nothing: it stages the edit (`agent_staged_edits`, migration 0105; `GET/POST /admin/docs/{slug}/staged`, `DELETE .../staged/{id}`). The editor shows each as a rewrite card when it opens the post (`useStagedEdits`); applying it and pressing Save is what puts it live. An undo never stages.
 - The inbox button on such a row reads "Stage in editor" (`Waiting.stages`), answers the call and opens the editor once the edit is there.
