@@ -909,11 +909,13 @@ impl AdminDispatch for Library {
         verb: WriteVerb,
         uri: String,
         request: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
         Box::pin(async move {
             let repo = PgSeriesRepository::new(self.pool.clone());
             let body = request.unwrap_or_default();
+            let note = support::change_note(&run, &body).map(|(note, _)| note);
+            let note = note.as_ref();
             let text = |key: &str| body[key].as_str().unwrap_or("").to_owned();
             let series = || -> Result<Series, String> {
                 Series::new(
@@ -930,7 +932,7 @@ impl AdminDispatch for Library {
             match (verb, uri.as_str(), tail) {
                 (WriteVerb::Post, "/api/admin/series", _) => {
                     let created = series()?;
-                    match repo.create(&created).await {
+                    match repo.create(&created, note).await {
                         Ok(()) => Ok((201, json!({ "slug": created.slug.as_str() }))),
                         Err(error) => Ok((400, json!({ "error": error.to_string() }))),
                     }
@@ -942,7 +944,7 @@ impl AdminDispatch for Library {
                     let set: Vec<genuine_dev::domain::Placement> =
                         serde_json::from_value(body["set"].clone()).map_err(|e| e.to_string())?;
                     match repo
-                        .restore_placements(&expect, &set)
+                        .restore_placements(&expect, &set, note)
                         .await
                         .map_err(|e| e.to_string())?
                     {
@@ -956,6 +958,7 @@ impl AdminDispatch for Library {
                         serde_json::from_value(body["slugs"].clone()).map_err(|e| e.to_string())?;
                     let ordering = PgContentOrderingRepository::new(self.pool.clone());
                     genuine_dev::app::content_ordering::SetSeriesParts::new(&ordering)
+                        .noting(note.cloned())
                         .execute(genuine_dev::app::content_ordering::SetSeriesPartsInput {
                             series: Slug::parse(slug).map_err(|e| e.to_string())?,
                             slugs,
@@ -966,13 +969,17 @@ impl AdminDispatch for Library {
                 }
                 (WriteVerb::Put, _, Some(slug)) => {
                     let updated = repo
-                        .update(&Slug::parse(slug).map_err(|e| e.to_string())?, &series()?)
+                        .update(
+                            &Slug::parse(slug).map_err(|e| e.to_string())?,
+                            &series()?,
+                            note,
+                        )
                         .await
                         .map_err(|e| e.to_string())?;
                     Ok((if updated { 200 } else { 404 }, json!({})))
                 }
                 (WriteVerb::Delete, _, Some(slug)) => {
-                    repo.delete(&Slug::parse(slug).map_err(|e| e.to_string())?)
+                    repo.delete(&Slug::parse(slug).map_err(|e| e.to_string())?, note)
                         .await
                         .map_err(|e| e.to_string())?;
                     Ok((204, Value::Null))
@@ -1001,7 +1008,7 @@ async fn a_series_is_made_renamed_and_taken_back_and_removed_only_while_it_has_n
     let pool = fresh_database().await;
     let library = Arc::new(Library { pool: pool.clone() });
     let run = Uuid::now_v7();
-    let tools = series_pack::tools(library.clone(), pool.clone()).expect("tools");
+    let tools = series_pack::tools(library.clone()).expect("tools");
 
     tools[0]
         .call(
@@ -1116,9 +1123,12 @@ async fn moving_posts_between_series_is_taken_back_with_every_position_and_label
     let library = Arc::new(Library { pool: pool.clone() });
     let repo = PgSeriesRepository::new(pool.clone());
     for name in ["Alpha", "Beta"] {
-        repo.create(&Series::new(name, "", SeriesStatus::InProgress, vec![], vec![]).unwrap())
-            .await
-            .expect("series");
+        repo.create(
+            &Series::new(name, "", SeriesStatus::InProgress, vec![], vec![]).unwrap(),
+            None,
+        )
+        .await
+        .expect("series");
     }
     for slug in ["a1", "a2", "a3", "b1"] {
         tagged(&pool, slug, json!([])).await;
@@ -1129,11 +1139,12 @@ async fn moving_posts_between_series_is_taken_back_with_every_position_and_label
         .set_series_parts(
             &Slug::parse("alpha").unwrap(),
             &["a1".into(), "a2".into(), "a3".into()],
+            None,
         )
         .await
         .expect("alpha");
     ordering
-        .set_series_parts(&Slug::parse("beta").unwrap(), &["b1".into()])
+        .set_series_parts(&Slug::parse("beta").unwrap(), &["b1".into()], None)
         .await
         .expect("beta");
     sqlx::query("update documents set series_label = 'second' where slug = 'a2'")
@@ -1141,7 +1152,7 @@ async fn moving_posts_between_series_is_taken_back_with_every_position_and_label
         .await
         .expect("label");
     let run = Uuid::now_v7();
-    let tools = series_pack::tools(library.clone(), pool.clone()).expect("tools");
+    let tools = series_pack::tools(library.clone()).expect("tools");
 
     assert!(
         tools[2]
@@ -2189,7 +2200,7 @@ async fn deleting_an_idea_a_term_and_a_redirect_is_taken_back_and_done_again_by_
     // An idea: removed by id, put back under a new id, removed again.
     let lane = Lane::new(&pool);
     let idea = hard_tool(
-        removals_pack::tools(lane.clone(), pool.clone()).expect("tools"),
+        removals_pack::tools(lane.clone()).expect("tools"),
         removals_pack::IDEAS,
     );
     assert!(idea.descriptor().requires_owner && !idea.descriptor().owner_when_tainted);
@@ -2231,7 +2242,7 @@ async fn deleting_an_idea_a_term_and_a_redirect_is_taken_back_and_done_again_by_
         .await
         .expect("added");
     let term = hard_tool(
-        removals_pack::tools(book.clone(), pool.clone()).expect("tools"),
+        removals_pack::tools(book.clone()).expect("tools"),
         removals_pack::GLOSSARY,
     );
     assert!(term.preflight(&json!({ "term": "Unknown" })).await.is_err());
@@ -2259,7 +2270,7 @@ async fn deleting_an_idea_a_term_and_a_redirect_is_taken_back_and_done_again_by_
     });
     let run = Uuid::now_v7();
     let redirect = hard_tool(
-        removals_pack::tools(rules.clone(), pool.clone()).expect("tools"),
+        removals_pack::tools(rules.clone()).expect("tools"),
         removals_pack::REDIRECTS,
     );
     assert!(
@@ -2285,7 +2296,7 @@ async fn a_series_is_deleted_only_when_it_has_no_parts_and_comes_back_on_undo() 
     let pool = fresh_database().await;
     let library = Arc::new(Library { pool: pool.clone() });
     let run = Uuid::now_v7();
-    series_pack::tools(library.clone(), pool.clone()).expect("tools")[0]
+    series_pack::tools(library.clone()).expect("tools")[0]
         .call(
             ctx(run),
             json!({ "name": "Inside Postgres", "description": "How it works" }),
@@ -2293,7 +2304,7 @@ async fn a_series_is_deleted_only_when_it_has_no_parts_and_comes_back_on_undo() 
         .await
         .expect("created");
     let remove = hard_tool(
-        removals_pack::tools(library.clone(), pool.clone()).expect("tools"),
+        removals_pack::tools(library.clone()).expect("tools"),
         removals_pack::SERIES,
     );
     remove

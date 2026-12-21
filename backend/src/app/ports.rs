@@ -282,11 +282,15 @@ pub struct BookNode {
 pub trait ContentOrderingRepository {
     /// Makes `ordered_slugs` the series' parts 1..n, atomically: listed posts
     /// leave any other series, current parts not listed leave this one.
-    /// `Validation` for an unknown series or post.
+    /// `Validation` for an unknown series or post. `note` is the assistant's
+    /// journal row, written in the same transaction; a `Made` note's before and
+    /// after are replaced by the placements the write moved, which only the
+    /// write can know (posts leave other series, and those are renumbered).
     async fn set_series_parts(
         &self,
         series: &crate::domain::Slug,
         ordered_slugs: &[String],
+        note: Option<&ChangeNote>,
     ) -> Result<(), AppError>;
     /// Atomically (re)assigns book/parent/order for every node in `nodes` —
     /// chapters omitted keep whatever wiki metadata they already had.
