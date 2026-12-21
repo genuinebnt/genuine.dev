@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SeriesRecord } from "./series";
-import { completionSummary, heroTitle, matchesFilter, plannedLabel, plannedRows, railGroups, seriesAfter, seriesCardView, seriesReading, seriesTags } from "./seriesView";
+import { completionSummary, endsFinishedSeries, heroTitle, matchesFilter, plannedLabel, plannedRows, railGroups, seriesAfter, seriesCardView, seriesReading, seriesTags } from "./seriesView";
 
 function series(overrides: Partial<SeriesRecord> = {}): SeriesRecord {
   return {
@@ -167,5 +167,19 @@ describe("plannedRows", () => {
   it("has nothing to fold for one planned part, nor any when none is planned", () => {
     expect(plannedRows(series({ planned_parts: ["ARC"] })).folded).toBeNull();
     expect(plannedRows(series())).toEqual({ next: null, folded: null });
+  });
+});
+
+describe("endsFinishedSeries", () => {
+  it("is true on the last part once every part is read", () => {
+    expect(endsFinishedSeries(series(), "ordering", () => 100)).toBe(true);
+  });
+
+  it("is false on the last part while an earlier part is unread, so the post still says it is finished", () => {
+    expect(endsFinishedSeries(series(), "ordering", (slug) => (slug === "queue" ? 0 : 100))).toBe(false);
+  });
+
+  it("is false on an earlier part even when the whole series is read", () => {
+    expect(endsFinishedSeries(series(), "queue", () => 100)).toBe(false);
   });
 });
