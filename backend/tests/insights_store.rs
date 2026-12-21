@@ -6,8 +6,10 @@
 mod support;
 
 use agent_insights::{Action, Ask, Fact, Finding, Plan, Severity, Subject};
-use genuine_dev::infra::insights::{assistant, calendar, community, gather_analytics, graph, operations};
 use genuine_dev::infra::insights::store::PgInsightStore;
+use genuine_dev::infra::insights::{
+    assistant, calendar, community, gather_analytics, graph, operations,
+};
 use genuine_dev::infra::system_metrics::SystemMetrics;
 use time::{Duration, OffsetDateTime};
 

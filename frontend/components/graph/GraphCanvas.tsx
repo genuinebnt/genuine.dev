@@ -374,12 +374,15 @@ export const GraphCanvas = forwardRef<
           ctx.globalAlpha = base;
         }
         const insightRing = p.rings.get(body.slug);
-        if (insightRing && !dim) {
+        if (insightRing) {
+          // A ring is the point of the switch, so a page that recedes keeps a visible one.
+          ctx.globalAlpha = Math.max(base, 0.7 * arrival);
           ctx.strokeStyle = colour(insightRing);
           ctx.lineWidth = 2 * px;
           ctx.beginPath();
           ctx.arc(body.x, body.y, (body.s / 2 + 9) * px, 0, Math.PI * 2);
           ctx.stroke();
+          ctx.globalAlpha = base;
         }
         const ring = body.slug === p.selected ? fill : onPath ? colour("var(--fnc)") : null;
         if (ring) {
