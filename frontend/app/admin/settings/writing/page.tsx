@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
@@ -96,12 +97,11 @@ export default function WritingSettingsPage() {
           changed={isChanged(saved, draft, "new_post_template")}
           onReset={() => reset("new_post_template")}
         >
-          <textarea
+          <textarea {...areaProps("code")}
             id="writing-template-input"
             className="k-inp mono set-area"
             rows={6}
             maxLength={TEMPLATE_LIMIT}
-            spellCheck={false}
             value={draft.new_post_template}
             placeholder={"## Context\n\n## What I tried\n"}
             onChange={(event) => setDraft((current) => ({ ...current, new_post_template: event.target.value }))}

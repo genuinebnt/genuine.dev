@@ -7,9 +7,9 @@ default-run = "genuine-dev"
 [workspace]
 # The renderer is its own crate so the editor can run it as WASM (crates/render-wasm); the
 # API links the same crate natively.
-members = [".", "crates/render", "crates/render-wasm", "crates/runner", "crates/agent-connect", "crates/agent-core", "crates/agent-domain", "crates/agent-example-host", "crates/agent-model-rig", "crates/agent-pack", "crates/agent-ports", "crates/agent-runtime", "crates/agent-spec", "crates/agent-store-postgres", "crates/agent-testkit"]
+members = [".", "crates/render", "crates/render-wasm", "crates/runner", "crates/agent-connect", "crates/agent-core", "crates/agent-domain", "crates/agent-example-host", "crates/agent-insights", "crates/agent-model-rig", "crates/agent-pack", "crates/agent-ports", "crates/agent-runtime", "crates/agent-spec", "crates/agent-store-postgres", "crates/agent-testkit", "crates/agent-workflow"]
 # The WASM crate is built for wasm32 only (`just render-wasm`); a plain `cargo build` skips it.
-default-members = [".", "crates/render", "crates/runner", "crates/agent-connect", "crates/agent-core", "crates/agent-domain", "crates/agent-example-host", "crates/agent-model-rig", "crates/agent-pack", "crates/agent-ports", "crates/agent-runtime", "crates/agent-spec", "crates/agent-store-postgres", "crates/agent-testkit"]
+default-members = [".", "crates/render", "crates/runner", "crates/agent-connect", "crates/agent-core", "crates/agent-domain", "crates/agent-example-host", "crates/agent-insights", "crates/agent-model-rig", "crates/agent-pack", "crates/agent-ports", "crates/agent-runtime", "crates/agent-spec", "crates/agent-store-postgres", "crates/agent-testkit", "crates/agent-workflow"]
 
 [lib]
 path = "src/lib.rs"
@@ -32,6 +32,8 @@ genuine-runner = { path = "crates/runner" }
 agent-connect = { path = "crates/agent-connect" }
 agent-core = { path = "crates/agent-core" }
 agent-domain = { path = "crates/agent-domain" }
+agent-insights = { path = "crates/agent-insights" }
+agent-workflow = { path = "crates/agent-workflow" }
 agent-model-rig = { path = "crates/agent-model-rig" }
 agent-pack = { path = "crates/agent-pack" }
 agent-ports = { path = "crates/agent-ports" }
@@ -111,6 +113,8 @@ rig-agent = "0.46"
 futures-util = "0.3"
 sysinfo = "0.40.1"
 similar = "3"
+aws-lc-rs = "1"
+ciborium = "0.2.2"
 
 [dev-dependencies]
 divan = "0.1.21"

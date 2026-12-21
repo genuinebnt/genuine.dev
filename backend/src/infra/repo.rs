@@ -212,12 +212,21 @@ impl ContentRepository for PgContentRepository {
         .execute(&mut *tx)
         .await?;
         place_in_series(&mut tx, doc.id, doc.series.as_ref()).await?;
+        if doc.status().as_str() == "published" {
+            announce_published(&mut tx, doc.id, doc).await?;
+        }
         tx.commit().await?;
         Ok(())
     }
 
     async fn upsert(&self, doc: &Document) -> Result<(), AppError> {
         let mut tx = self.pool.begin().await?;
+        let was_published: bool = sqlx::query_scalar(
+            "select exists (select 1 from documents where slug = $1 and status = 'published')",
+        )
+        .bind(&doc.slug)
+        .fetch_one(&mut *tx)
+        .await?;
         // `returning id`: on a slug conflict the row keeps its own id, which is
         // the one the series placement has to update.
         let id: Uuid = sqlx::query_scalar(
@@ -253,6 +262,9 @@ impl ContentRepository for PgContentRepository {
         .fetch_one(&mut *tx)
         .await?;
         place_in_series(&mut tx, id, doc.series.as_ref()).await?;
+        if !was_published && doc.status().as_str() == "published" {
+            announce_published(&mut tx, id, doc).await?;
+        }
         tx.commit().await?;
         Ok(())
     }
@@ -564,6 +576,27 @@ pub async fn get_backlinks(pool: &PgPool, slug: &str) -> Result<Vec<Backlink>, A
                 kind,
             })
         })
+        .collect())
+}
+
+/// For each of `slugs`, the earliest published post that links to it with `[[slug]]`: a note that
+/// grew into a post. A slug no post links to is absent from the map.
+pub async fn first_post_linking_to(
+    pool: &PgPool,
+    slugs: &[String],
+) -> Result<std::collections::HashMap<String, (String, String)>, AppError> {
+    let rows: Vec<(String, String, String)> = sqlx::query_as(
+        "select distinct on (l.to_slug) l.to_slug, d.slug, d.title from document_links l \
+         join documents d on d.id = l.from_document_id \
+         where l.to_slug = any($1) and d.kind = 'post' and d.status = 'published' \
+         order by l.to_slug, d.published_at asc nulls last, d.slug",
+    )
+    .bind(slugs)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(note, slug, title)| (note, (slug, title)))
         .collect())
 }
 
@@ -969,6 +1002,7 @@ impl CommentRepository for PgCommentRepository {
     async fn insert(&self, document_id: Uuid, name: &str, body: &str) -> Result<Comment, AppError> {
         let id = Uuid::now_v7();
         let now = OffsetDateTime::now_utc();
+        let mut tx = self.pool.begin().await?;
         sqlx::query(
             "insert into comments (id, document_id, name, body, created_at) \
              values ($1, $2, $3, $4, $5)",
@@ -978,8 +1012,16 @@ impl CommentRepository for PgCommentRepository {
         .bind(name)
         .bind(body)
         .bind(now)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
+        crate::infra::events::append(
+            &mut *tx,
+            crate::infra::agent::workflows::COMMENT_CREATED,
+            Some(id),
+            serde_json::json!({ "document_id": document_id, "name": name, "body": body }),
+        )
+        .await?;
+        tx.commit().await?;
         Ok(Comment {
             id,
             name: name.to_owned(),
@@ -1391,4 +1433,20 @@ impl ReactionRepository for PgReactionRepository {
         .await?;
         Ok((counts, mine))
     }
+}
+
+/// Records, in the same commit as the change, that a document became public, so what reacts to it (the routines the owner
+/// saved) hears of it once however it was published.
+pub(crate) async fn announce_published(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    id: Uuid,
+    doc: &Document,
+) -> Result<(), AppError> {
+    crate::infra::events::append(
+        &mut **tx,
+        crate::infra::agent::workflows::POST_PUBLISHED,
+        Some(id),
+        serde_json::json!({ "slug": doc.slug, "title": doc.title, "kind": doc.kind.as_str() }),
+    )
+    .await
 }

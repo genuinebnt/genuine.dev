@@ -35,6 +35,22 @@ export async function patchThread(id: string, patch: { title?: string; pinned?: 
   await check(await fetch(`${API}/api/admin/agent/threads/${id}`, { method: "PATCH", headers: headers(), body: JSON.stringify(patch) }));
 }
 
+export type ThreadPatch = { title?: string; pinned?: boolean; archived?: boolean };
+
+/** The list as it reads once `patch` is applied: a thread that is archived or restored leaves the tab it is in. */
+export function afterPatch(rows: ThreadSummary[], id: string, patch: ThreadPatch): ThreadSummary[] {
+  if (patch.archived !== undefined) return rows.filter((row) => row.id !== id);
+  return rows.map((row) => (row.id === id ? { ...row, ...patch } : row));
+}
+
+/** Puts a thread back as it was before `afterPatch`, at its old place when it had left the list. */
+export function beforePatch(rows: ThreadSummary[], original: ThreadSummary, index: number): ThreadSummary[] {
+  if (rows.some((row) => row.id === original.id)) return rows.map((row) => (row.id === original.id ? original : row));
+  const restored = [...rows];
+  restored.splice(Math.min(index, restored.length), 0, original);
+  return restored;
+}
+
 export type Group = { label: string; threads: ThreadSummary[] };
 
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();

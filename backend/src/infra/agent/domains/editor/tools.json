@@ -158,6 +158,67 @@
   {
     "output": "diff",
     "skill": {
+      "name": "clarity-pass",
+      "version": 1
+    },
+    "checks": [
+      "readability",
+      "facts-kept",
+      "word-diff"
+    ],
+    "cost": "local",
+    "id": "clarity-pass",
+    "label": "Clarity pass",
+    "hint": "jargon, undefined acronyms, long and passive sentences",
+    "group": "Clarity",
+    "places": "document",
+    "instruction": "Clarify this text for a newcomer: replace jargon with plain words, spell out each initialism once, split sentences over 30 words and turn passive chains into active sentences. Keep every fact, number, name and code span.",
+    "scope": "selection",
+    "handler": "clarity"
+  },
+  {
+    "output": "diff",
+    "skill": {
+      "name": "style-pass",
+      "version": 1
+    },
+    "checks": [
+      "facts-kept",
+      "word-diff"
+    ],
+    "cost": "local",
+    "id": "style-pass",
+    "label": "Style pass",
+    "hint": "every flagged sentence at once, only those go to the model",
+    "group": "Clarity",
+    "places": "document",
+    "instruction": "Fix the style problems in this text: padding words, claims with no number, sentences over 30 words, passive chains and sentences that all open the same way. Keep every fact, number, name and code span.",
+    "scope": "selection",
+    "handler": "style-pass"
+  },
+  {
+    "output": "diff",
+    "skill": {
+      "name": "consistency",
+      "version": 1
+    },
+    "checks": [
+      "glossary",
+      "word-diff"
+    ],
+    "cost": "local",
+    "id": "consistency",
+    "label": "Consistency",
+    "hint": "the same thing written two ways, in this post",
+    "group": "Clarity",
+    "places": "document",
+    "instruction": "Find the same thing written two ways in this text (casing such as GitHub and Github, spelling variants, ms and milliseconds) and rewrite it using the more common form. Change nothing else.",
+    "scope": "selection",
+    "handler": "consistency"
+  },
+  {
+    "output": "diff",
+    "skill": {
       "name": "tighten",
       "version": 1
     },
@@ -233,6 +294,7 @@
       "paragraph"
     ],
     "instruction": "Turn this paragraph into the :::callout directive that fits it best (pick the tone), keeping its meaning.",
+    "keepsWords": true,
     "scope": "block"
   },
   {
@@ -262,19 +324,21 @@
       "version": 1
     },
     "checks": [
+      "glossary",
       "renderer"
     ],
     "cost": "cheap",
     "id": "define-term",
     "label": "Define this term",
-    "hint": "an aside after the paragraph",
+    "hint": "your glossary first, else an aside",
     "group": "Clarity",
     "places": [
       "paragraph"
     ],
     "needsSelection": true,
     "instruction": "Write a one or two sentence definition of the selected term as an :::aside placed after this paragraph. Define only what the draft and the site already say it means.",
-    "scope": "after"
+    "scope": "after",
+    "handler": "define"
   },
   {
     "output": "insert",
@@ -327,14 +391,16 @@
     ],
     "cost": "cheap",
     "id": "transition",
-    "label": "Write the bridge into it",
-    "hint": "from the section before",
+    "label": "Transition",
+    "hint": "the bridge between two selected sections",
     "group": "Clarity",
     "places": [
-      "heading"
+      "heading",
+      "paragraph"
     ],
-    "instruction": "Write one or two sentences that bridge from the end of the previous section into this heading's section. Insert nothing else.",
-    "scope": "after"
+    "instruction": "Write one or two sentences that bridge from the end of the previous section into the next section's heading. Insert nothing else.",
+    "scope": "after",
+    "handler": "transition"
   },
   {
     "output": "insert",
@@ -498,6 +564,7 @@
       "list"
     ],
     "instruction": "Turn this list into a numbered procedure, one clear step each, keeping every item.",
+    "keepsWords": true,
     "scope": "block"
   },
   {
@@ -518,6 +585,7 @@
       "list"
     ],
     "instruction": "Turn this list into a :::matrix table with sensible columns.",
+    "keepsWords": true,
     "scope": "block"
   },
   {
@@ -538,6 +606,7 @@
       "list"
     ],
     "instruction": "Turn this list into a :::cards block, one card per item.",
+    "keepsWords": true,
     "scope": "block"
   },
   {
@@ -578,6 +647,7 @@
       "table"
     ],
     "instruction": "Wrap this table in the :::matrix directive, unchanged.",
+    "keepsWords": true,
     "scope": "block"
   },
   {

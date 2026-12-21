@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { addMemory, listMemories, MAX_MEMORY_CHARS, patchMemory, usage, type MemoryItem } from "../../../lib/agent/memory";
@@ -78,7 +79,7 @@ export default function MemoryPanel() {
       </div>
 
       <div className="add">
-        <textarea
+        <textarea {...areaProps("text")}
           aria-label="New memory"
           placeholder="Add a note, for example: I prefer short posts with one diagram"
           maxLength={MAX_MEMORY_CHARS}
@@ -126,7 +127,7 @@ export default function MemoryPanel() {
         {rows?.map((item) => (
           <li key={item.id} className={item.always ? "pin" : ""}>
             {editing === item.id ? (
-              <textarea
+              <textarea {...areaProps("text")}
                 className="edit"
                 aria-label="Edit memory"
                 defaultValue={item.body}

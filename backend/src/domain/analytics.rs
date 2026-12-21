@@ -124,14 +124,19 @@ pub fn visible_referrers(referrers: Vec<(String, i64)>) -> Vec<(String, i64)> {
         .collect()
 }
 
-/// The Readers view's ranges.
+/// The Readers view's ranges: four fixed windows ending now, and "since a date" as that many whole days.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReaderRange {
     Day,
     Week,
     Month,
     Quarter,
+    /// A window of this many days, from a start date the owner picked (`2..=MAX_CUSTOM_DAYS`).
+    Days(u16),
 }
+
+/// The longest "since a date" window: two years, which is further back than any view is kept useful.
+pub const MAX_CUSTOM_DAYS: u16 = 730;
 
 impl ReaderRange {
     pub const ALL: [ReaderRange; 4] = [
@@ -141,16 +146,24 @@ impl ReaderRange {
         ReaderRange::Quarter,
     ];
 
+    /// `24h`, `7d`, `30d`, `90d`, or any other `Nd` for a window of N days.
     pub fn parse(value: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|range| range.key() == value)
+        if let Some(range) = Self::ALL.into_iter().find(|range| range.key() == value) {
+            return Some(range);
+        }
+        let days: u16 = value.strip_suffix('d')?.parse().ok()?;
+        (2..=MAX_CUSTOM_DAYS)
+            .contains(&days)
+            .then_some(ReaderRange::Days(days))
     }
 
-    pub fn key(self) -> &'static str {
+    pub fn key(self) -> String {
         match self {
-            ReaderRange::Day => "24h",
-            ReaderRange::Week => "7d",
-            ReaderRange::Month => "30d",
-            ReaderRange::Quarter => "90d",
+            ReaderRange::Day => "24h".to_owned(),
+            ReaderRange::Week => "7d".to_owned(),
+            ReaderRange::Month => "30d".to_owned(),
+            ReaderRange::Quarter => "90d".to_owned(),
+            ReaderRange::Days(days) => format!("{days}d"),
         }
     }
 
@@ -160,6 +173,7 @@ impl ReaderRange {
             ReaderRange::Week => Duration::days(7),
             ReaderRange::Month => Duration::days(30),
             ReaderRange::Quarter => Duration::days(90),
+            ReaderRange::Days(days) => Duration::days(i64::from(days)),
         }
     }
 
@@ -293,6 +307,22 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn reader_range_keeps_the_four_fixed_windows_and_reads_a_day_count() {
+        assert_eq!(ReaderRange::parse("30d"), Some(ReaderRange::Month));
+        assert_eq!(ReaderRange::parse("24h"), Some(ReaderRange::Day));
+        assert_eq!(ReaderRange::parse("45d"), Some(ReaderRange::Days(45)));
+        assert_eq!(ReaderRange::Days(45).key(), "45d");
+        assert_eq!(ReaderRange::Days(45).span(), Duration::days(45));
+    }
+
+    #[test]
+    fn reader_range_refuses_a_window_that_is_too_short_too_long_or_not_a_count() {
+        for refused in ["1d", "0d", "731d", "d", "-5d", "5w", ""] {
+            assert_eq!(ReaderRange::parse(refused), None, "{refused}");
+        }
+    }
+
+    #[test]
     fn read_depth_accepts_only_whole_quarters() {
         assert_eq!(ReadDepth::try_from(75), Ok(ReadDepth::ThreeQuarters));
         assert!(ReadDepth::try_from(60).is_err());
@@ -317,7 +347,7 @@ mod tests {
     #[test]
     fn ranges_parse_their_own_keys_and_nothing_else() {
         for range in ReaderRange::ALL {
-            assert_eq!(ReaderRange::parse(range.key()), Some(range));
+            assert_eq!(ReaderRange::parse(&range.key()), Some(range));
         }
         assert_eq!(ReaderRange::parse("1y"), None);
         assert_eq!(ServerRange::parse("6h"), Some(ServerRange::SixHours));

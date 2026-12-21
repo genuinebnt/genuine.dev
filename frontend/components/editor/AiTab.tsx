@@ -1,11 +1,13 @@
 "use client";
 
+import { areaProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Node } from "@tiptap/pm/model";
 import type { Check } from "../../lib/editor/checks";
 import { tabHref } from "../../lib/editor/openTabs";
 import { CHAT_PROMPTS } from "../../lib/editor/tools";
 import { continueWriting, draftSummary } from "./aiTasks";
+import { DefineCard } from "./DefineCard";
 import { LinksCard } from "./LinksCard";
 import { MetadataCard } from "./MetadataCard";
 import { PendingProposals } from "./PendingProposals";
@@ -255,6 +257,8 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
         {card?.kind === "links" && <LinksCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "reader" && <ReviewCard key={card.run} session={session} reader={card.reader} onClose={() => setCard(null)} />}
 
+        {session.toolCard?.kind === "define" && <DefineCard key={session.toolCard.run} session={session} term={session.toolCard.term} after={session.toolCard.after} onClose={() => session.showToolCard(null)} />}
+
         {(chatBusy || busy) && (
           <div className="k-msg ai" style={{ justifySelf: "start" }}>
             <span className="k-typing">
@@ -267,7 +271,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
       </div>
 
       <div className="ask">
-        <textarea
+        <textarea {...areaProps("chat")}
           className="k-inp"
           placeholder="Ask about this draft…"
           aria-label="Ask AI"

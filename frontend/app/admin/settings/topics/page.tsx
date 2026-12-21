@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ColorField } from "@/components/ui/ColorField";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
@@ -235,7 +236,7 @@ export default function TopicSettingsPage() {
           error={addError}
           wide
         >
-          <input
+          <input {...fieldProps("slug")}
             id="topic-new-input"
             className={`k-inp mono${addError ? " err" : ""}`}
             placeholder="web-security"
@@ -267,7 +268,7 @@ function TopicDetails({
     <div className="set-topic-details">
       <EditWithAi kind="topic" values={{ label: topic.label, description: topic.description }} onChange={({ label, description }) => onChange({ ...(label !== undefined && { label }), ...(description !== undefined && { description }) })} />
       <SettingField id={`${id}-label`} label="Label" labelFor={`${id}-label-input`} help={<>Posts use the key <code>{topic.key}</code>.</>} wide>
-        <input id={`${id}-label-input`} className="k-inp" value={topic.label} maxLength={40} onChange={(e) => onChange({ label: e.target.value })} />
+        <input {...fieldProps("text")} id={`${id}-label-input`} className="k-inp" value={topic.label} maxLength={40} onChange={(e) => onChange({ label: e.target.value })} />
       </SettingField>
       <TopicColourField topic={topic} onChange={onChange} />
       <SettingField id={`${id}-cover`} label="Cover" labelFor={`${id}-cover-input`}>
@@ -279,7 +280,7 @@ function TopicDetails({
         />
       </SettingField>
       <SettingField id={`${id}-description`} label="Description" labelFor={`${id}-description-input`} wide>
-        <textarea
+        <textarea {...areaProps("text")}
           id={`${id}-description-input`}
           className="k-inp set-area"
           rows={2}

@@ -1,32 +1,56 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
-import { TextSelection } from "@tiptap/pm/state";
-import { editSpecFor, requestEdit, requestRewrite } from "./aiTasks";
-import { MAKE_BLOCK_OPTIONS, makeBlockInstruction } from "../../lib/editor/compose";
-import { caretKind } from "../../lib/editor/composeTargets";
-import { toolsFor } from "../../lib/editor/tools";
 import { AI_ACTIONS } from "./FormatStrip";
-import { runTool } from "./runTool";
+import { requestEdit, requestRewrite } from "./aiTasks";
+import { MAKE_BLOCK_OPTIONS, makeBlockInstruction } from "../../lib/editor/compose";
+import { CODE_EDITS, CONVERT_LANGUAGES, convertInstruction, fixErrorInstruction } from "../../lib/editor/codeActions";
+import { blockRangeAt, caretKind } from "../../lib/editor/composeTargets";
+import { locateQuote } from "../../lib/editor/rewriteTargets";
+import { runnableIndex, selectionInfo, type SelectionKind } from "../../lib/editor/selectionActions";
+import { lastFailure } from "../../lib/runnerReport";
+import { toolById, toolsFor } from "../../lib/editor/tools";
 import { attachSelection } from "../../lib/agent/attached";
 import { openAssistant } from "../../lib/agent/dock";
-import { locateQuote } from "../../lib/editor/rewriteTargets";
+import { runTool } from "./runTool";
 import { TouchAsk } from "./TouchAsk";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
 
 const GAP = 10;
 
+type Mode = "bar" | "ask" | "about" | "error" | "make" | "tools" | "convert";
+/** The modes whose bar is one input row. */
+const INPUT_MODES: Mode[] = ["ask", "about", "error"];
+
+const Spark = () => (
+  <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+    <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
+  </svg>
+);
+
+/** The words the quote of "Ask about this" is labelled with: "¶ 4 · 2 sentences". */
+function quoteLabel(paragraph: number, quote: string): string {
+  const sentences = Math.max(1, (quote.match(/[.!?]+(\s|$)/g) ?? []).length);
+  return `¶ ${paragraph} · ${sentences} sentence${sentences === 1 ? "" : "s"}`;
+}
+
+/** The last lines of an error, where the cause is, for the "Fix this error" box. */
+const errorTail = (error: string) => error.trim().split("\n").slice(-4).join("\n");
+
 /**
- * The tooltip that floats above a text selection (Agent board, "Editor · selection tooltip and block
- * composer"): Ask, the strip's four rewrites, Make block, and the Tools the registry has for what is selected (board "Editor assistant tools"). It only appears once the mouse is up, while
- * the editor has the focus, and never while the assistant already has a card open.
+ * The tooltip that floats over a selection (Agent board "Editor · selection tooltip and block composer", EditorAssist
+ * "select anything"). What it offers follows what is selected: words get Ask, the strip's four rewrites, Suggest, Ask about
+ * this, Make block and Tools; code gets Explain, Add comments, Add a test, Tighten, Convert and Fix this error. It only
+ * appears once the mouse is up, while the editor has the focus, and never while the assistant already has a card open.
+ * ⌘I opens it from the keyboard.
  */
 export function SelectionTooltip({ session, column }: { session: EditorSession; column: HTMLElement | null }) {
   const { editor, aiModel, composer, suggest } = session;
   const [dragging, setDragging] = useState(false);
-  const [mode, setMode] = useState<"bar" | "ask" | "about" | "make" | "tools">("bar");
+  const [mode, setMode] = useState<Mode>("bar");
   const [question, setQuestion] = useState("");
   const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
   // ⌘I opens the bar from the keyboard; while it is open the focus is inside it, not in the text.
@@ -40,11 +64,8 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     editor,
     selector: ({ editor: e }) => {
       if (!e) return null;
-      const { from, to, empty } = e.state.selection;
-      // A selected diagram, table cell range or other block has its own toolbar; the words tooltip would sit on top of it.
-      if (!(e.state.selection instanceof TextSelection)) return null;
-      const inCode = e.isActive("codeBlock");
-      return empty ? null : { from, to, inCode, focused: e.isFocused, kind: caretKind(e.state.doc, from) };
+      const info = selectionInfo(e.state.doc, e.state.selection);
+      return info && { ...info, focused: e.isFocused, place: caretKind(e.state.doc, info.from) };
     },
   });
 
@@ -115,27 +136,50 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     setPlace({ top: start.top - columnBox.top - bar.offsetHeight - GAP, left });
   }, [open, editor, column, from, to, mode]);
 
-  if (!open || !editor || !selection) return null;
-  if (phone) return <TouchAsk session={session} column={column} selection={selection} sheetOpen={mode === "ask"} onSheet={(on) => setMode(on ? "ask" : "bar")} />;
+  // The error the sandbox last reported for the code block the selection is in, when it is one the reader can run.
+  const kindNow = selection?.kind;
+  const reportAt = (pos: number) => {
+    if (!editor) return null;
+    const block = blockRangeAt(editor.state.doc, pos);
+    const node = block && editor.state.doc.nodeAt(block.from);
+    const index = block ? runnableIndex(editor.state.doc, block.from) : null;
+    return node && index !== null ? lastFailure(session.initial.slug, index, node.textContent) : null;
+  };
+  const report = kindNow === "code" && from !== undefined ? reportAt(from) : null;
 
-  const target = { mode: "replace" as const, from: selection.from, to: selection.to };
+  // Opening the error box fills it with what the runner reported, so the fix is one key away.
+  const reported = report?.error;
+  useEffect(() => {
+    if (mode === "error" && reported) setQuestion(errorTail(reported));
+  }, [mode, reported]);
+
+  if (!open || !editor || !selection) return null;
+  if (phone) {
+    const touch = { from: selection.from, to: selection.to, inCode: selection.kind === "code", kind: selection.place };
+    return <TouchAsk session={session} column={column} selection={touch} sheetOpen={mode === "ask"} onSheet={(on) => setMode(on ? "ask" : "bar")} />;
+  }
+
+  const kind: SelectionKind = selection.kind;
+  const range = { from: selection.from, to: selection.to };
+  const target = { mode: "replace" as const, ...range };
+  const edit = (spec: { kind: string; instruction: string }) => void requestEdit(session, spec, range.from, range.to).catch(session.aiFailed);
   const ask = () => {
     if (!question.trim()) return;
-    void requestEdit(session, { kind: "Ask", instruction: `${question.trim()}. Keep any Markdown in the text. Answer with the new text only.` }, selection.from, selection.to).catch(session.aiFailed);
+    const format = kind === "code" ? "Answer with the new code only, no fence." : "Keep any Markdown in the text. Answer with the new text only.";
+    edit({ kind: "Ask", instruction: `${question.trim()}. ${format}` });
   };
   // Asking about the selection keeps the words in the assistant panel and sends them with each question (S3); an edit it proposes comes back as a block diff.
   const askAbout = (asked: string) => {
-    const quote = editor.state.doc.textBetween(selection.from, selection.to, "\n");
-    const at = { from: selection.from, to: selection.to };
-    const sentences = Math.max(1, (quote.match(/[.!?]+(\s|$)/g) ?? []).length);
+    const quote = editor.state.doc.textBetween(range.from, range.to, "\n");
     attachSelection({
       quote,
-      label: `¶ ${editor.state.doc.resolve(selection.from).index(0) + 1} · ${sentences} sentence${sentences === 1 ? "" : "s"}`,
+      label: quoteLabel(editor.state.doc.resolve(range.from).index(0) + 1, quote),
       document: session.fields.title,
       suggestFix: (answer) => {
-        const found = locateQuote(editor.state.doc, quote, at);
+        const found = locateQuote(editor.state.doc, quote, range);
         if (!found) return session.notify({ icon: "!", tone: "var(--warn)", text: "The text moved or changed", detail: "select it again to ask for the fix" });
-        void requestEdit(session, { kind: "Fix", instruction: `An assistant said this about the text: """${answer.slice(0, 2000)}""". Change the text so that is fixed, keeping everything else. Keep any Markdown in it. Answer with the new text only.` }, found.from, found.to).catch(session.aiFailed);
+        const format = kind === "code" ? "Answer with the new code only, no fence." : "Keep any Markdown in it. Answer with the new text only.";
+        void requestEdit(session, { kind: "Fix", instruction: `An assistant said this about the text: """${answer.slice(0, 2000)}""". Change the text so that is fixed, keeping everything else. ${format}` }, found.from, found.to).catch(session.aiFailed);
       },
     });
     openAssistant(asked.trim() ? { prompt: asked.trim() } : { draft: "" });
@@ -149,14 +193,21 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     setMode("bar");
     editor.commands.focus();
   };
+  const submit = () => {
+    if (mode === "about") askAbout(question);
+    else if (mode === "error") {
+      if (question.trim()) edit({ kind: "Fix this error", instruction: fixErrorInstruction(question) });
+    } else ask();
+  };
   // Tab and Shift+Tab go round the actions; Esc gives the focus back to the text with the selection kept.
   const onBarKey = (event: React.KeyboardEvent) => {
-    if (event.key === "Escape" && mode !== "ask") {
+    if (INPUT_MODES.includes(mode)) return;
+    if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
       if (mode === "bar") closeBar();
       else setMode("bar");
-    } else if (event.key === "Tab" && mode !== "ask") {
+    } else if (event.key === "Tab") {
       const buttons = Array.from(barRef.current?.querySelectorAll<HTMLElement>(":scope > button:not(:disabled), :scope > .ag-menu button") ?? []);
       const at = buttons.indexOf(document.activeElement as HTMLElement);
       if (at < 0 || buttons.length === 0) return;
@@ -164,33 +215,62 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
       buttons[(at + (event.shiftKey ? buttons.length - 1 : 1)) % buttons.length].focus();
     }
   };
+  const toggle = (next: Mode) => setMode(mode === next ? "bar" : next);
+  const menuButton = (id: Mode, label: string) => (
+    <button type="button" className={mode === id ? "on" : undefined} aria-haspopup="menu" aria-expanded={mode === id} onClick={() => toggle(id)}>
+      {label} ▾
+    </button>
+  );
+  const commonButtons = (
+    <>
+      <button type="button" onClick={() => void suggest.run(range)}>
+        Suggest
+      </button>
+      <button type="button" onClick={() => setMode("about")}>
+        Ask about this
+      </button>
+    </>
+  );
+  const codeEditButton = (id: string) => {
+    const codeEdit = CODE_EDITS.find((entry) => entry.id === id);
+    return codeEdit ? (
+      <button key={id} type="button" onClick={() => edit({ kind: codeEdit.label, instruction: codeEdit.instruction })}>
+        {codeEdit.label}
+      </button>
+    ) : null;
+  };
+  const registryButton = (id: string, label: string) => {
+    const tool = toolById(id);
+    return tool ? (
+      <button key={id} type="button" onClick={() => runTool(session, tool, range)}>
+        {label}
+      </button>
+    ) : null;
+  };
 
   return (
     <div
       ref={barRef}
-      className={`ag-tip${mode === "ask" || mode === "about" ? " ask" : ""}`}
+      className={`ag-tip${INPUT_MODES.includes(mode) ? " ask" : ""}`}
       style={{ position: "absolute", zIndex: 7, top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" } as CSSProperties}
       role="toolbar"
       aria-label="Assistant actions for the selection"
-      onMouseDown={mode === "ask" || mode === "about" ? undefined : keepSelection}
+      onMouseDown={INPUT_MODES.includes(mode) ? undefined : keepSelection}
       onKeyDown={onBarKey}
     >
-      {mode === "ask" || mode === "about" ? (
+      {INPUT_MODES.includes(mode) ? (
         <>
-          <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-            <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
-          </svg>
-          <input
+          <Spark />
+          <input {...fieldProps("chat")}
             autoFocus
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
-            placeholder={mode === "about" ? "Ask about this, without changing it…" : "Tell it what to change…"}
-            aria-label={mode === "about" ? "Ask the assistant about the selection" : "Tell the assistant what to do with the selection"}
+            placeholder={mode === "about" ? "Ask about this, without changing it…" : mode === "error" ? "Paste the compiler or runtime error" : "Tell it what to change…"}
+            aria-label={mode === "about" ? "Ask the assistant about the selection" : mode === "error" ? "The error to fix" : "Tell the assistant what to do with the selection"}
             onKeyDown={(event) => {
-              if (event.key === "Enter") {
+              if (event.key === "Enter" && !(mode === "error" && event.shiftKey)) {
                 event.preventDefault();
-                if (mode === "about") askAbout(question);
-                else ask();
+                submit();
               } else if (event.key === "Escape") {
                 event.preventDefault();
                 closeBar();
@@ -203,36 +283,42 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
       ) : (
         <>
           <button type="button" className="ai" onClick={() => setMode("ask")}>
-            <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-              <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
-            </svg>
+            <Spark />
             Ask
           </button>
           <i className="vr" />
-          {AI_ACTIONS.map((action) => (
-            <button key={action} type="button" disabled={selection.inCode} onClick={() => void requestRewrite(session, action, selection.from, selection.to).catch(session.aiFailed)}>
-              {action}
-            </button>
-          ))}
-          <i className="vr" />
-          <button type="button" onClick={() => void suggest.run({ from: selection.from, to: selection.to })}>
-            Suggest
-          </button>
-          <button type="button" onClick={() => setMode("about")}>
-            Ask about this
-          </button>
-          <i className="vr" />
-          <button type="button" className={mode === "make" ? "on" : undefined} aria-haspopup="menu" aria-expanded={mode === "make"} onClick={() => setMode(mode === "make" ? "bar" : "make")}>
-            Make block ▾
-          </button>
-          <button type="button" className={mode === "tools" ? "on" : undefined} aria-haspopup="menu" aria-expanded={mode === "tools"} onClick={() => setMode(mode === "tools" ? "bar" : "tools")}>
-            Tools ▾
-          </button>
+          {kind === "code" ? (
+            <>
+              {registryButton("explain-code", "Explain")}
+              {codeEditButton("add-comments")}
+              {registryButton("add-test", "Add a test")}
+              {codeEditButton("tighten-code")}
+              {menuButton("convert", "Convert")}
+              <button type="button" className={report ? "on" : undefined} onClick={() => setMode("error")}>
+                Fix this error
+              </button>
+              <i className="vr" />
+              {commonButtons}
+            </>
+          ) : (
+            <>
+              {AI_ACTIONS.map((action) => (
+                <button key={action} type="button" onClick={() => void requestRewrite(session, action, range.from, range.to).catch(session.aiFailed)}>
+                  {action}
+                </button>
+              ))}
+              <i className="vr" />
+              {commonButtons}
+              <i className="vr" />
+              {menuButton("make", "Make block")}
+              {menuButton("tools", "Tools")}
+            </>
+          )}
         </>
       )}
       {mode === "tools" && (
         <div className="ag-menu mk" role="menu" aria-label="Tools for this selection">
-          {toolsFor(selection.kind, true).filter((tool) => !tool.strip).map((tool, index, list) => (
+          {toolsFor(selection.place, true).map((tool, index, list) => (
             <div key={tool.id}>
               {(index === 0 || list[index - 1].group !== tool.group) && <div className="mg">{tool.group}</div>}
               <button
@@ -241,7 +327,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
                 className="mi"
                 onClick={() => {
                   setMode("bar");
-                  runTool(session, tool);
+                  runTool(session, tool, range);
                 }}
               >
                 <i>✦</i>
@@ -252,12 +338,32 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
           ))}
         </div>
       )}
+      {mode === "convert" && (
+        <div className="ag-menu mk" role="menu" aria-label="Convert the code to another language">
+          {CONVERT_LANGUAGES.map((language) => (
+            <button
+              key={language}
+              type="button"
+              role="menuitem"
+              className="mi"
+              onClick={() => {
+                setMode("bar");
+                edit({ kind: `Convert to ${language}`, instruction: convertInstruction(language) });
+              }}
+            >
+              <i>✦</i>
+              <span>{language}</span>
+              <small />
+            </button>
+          ))}
+        </div>
+      )}
       {mode === "make" && (
         <div className="ag-menu mk" role="menu" aria-label="Make the selection a block">
           {MAKE_BLOCK_OPTIONS.map((option, index) => (
             <div key={option.item.id}>
               {(index === 0 || MAKE_BLOCK_OPTIONS[index - 1].item.group !== option.item.group) && <div className="mg">{option.item.group}</div>}
-              <button type="button" role="menuitem" className="mi" onClick={() => void composer.run(makeBlockInstruction(option), target)}>
+              <button type="button" role="menuitem" className="mi" onClick={() => void composer.run(makeBlockInstruction(option), target, { keepsWords: true })}>
                 <i style={{ "--c": option.item.tone ?? "var(--vio)" } as CSSProperties}>{option.item.icon}</i>
                 <span>{option.item.label}</span>
                 <small>{option.item.hint.split(",")[0]}</small>

@@ -338,12 +338,15 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-inbox .mh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .ag-inbox .mh h2{margin:0;font-size:26px;font-weight:800;letter-spacing:-.03em;color:var(--fg)}
 .ag-inbox .mh p{margin:4px 0 0;color:var(--mut);font-size:13.5px}
+.ag-inbox .ag-inbox-acts{display:flex;gap:8px;flex:none}
 .ag-inbox .err{margin:0;color:var(--bad);font-size:13px}
 .ag-inbox .list{list-style:none;margin:0;padding:0;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--bg)}
 .ag-inbox .list li{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 12px;border-block-start:1px solid var(--line2);font-size:13px;color:var(--mut)}
 .ag-inbox .list li:first-child{border-block-start:0}
 .ag-inbox .list li.none{display:block;padding:18px 12px;text-align:center}
 .ag-inbox .list li.on{background:var(--inset)}
+.ag-inbox .list li.stale>.tp,.ag-inbox .list li.stale .what b{color:var(--dim)}
+.ag-inbox .what .old{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--warn)}
 .ag-inbox .tp{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--vio)}
 .ag-inbox .what{display:grid;gap:2px;min-inline-size:0}
 .ag-inbox .what b{color:var(--fg);font-weight:600;overflow-wrap:anywhere}

@@ -19,6 +19,7 @@ import { DEFAULT_SITE_PROFILE, fetchSiteProfile } from "../../../../lib/siteProf
 const TEMPLATES: { value: EmailTemplate; label: string }[] = [
   { value: "new-post", label: "New post" },
   { value: "confirm", label: "Confirm" },
+  { value: "welcome", label: "Welcome" },
   { value: "digest", label: "Digest" },
 ];
 

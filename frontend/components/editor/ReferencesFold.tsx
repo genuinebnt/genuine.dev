@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Select } from "@/components/ui/Select";
 import BulkEditWithAi from "../admin/editAi/BulkEditWithAi";
@@ -111,8 +112,8 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
                   ×
                 </button>
               </div>
-              <input className="k-inp" placeholder="Title" aria-label={`Reference ${index + 1} title`} maxLength={REFERENCE_LIMITS.title} value={row.title} onChange={(event) => change(row.key, { title: event.target.value })} />
-              <input
+              <input {...fieldProps("text")} className="k-inp" placeholder="Title" aria-label={`Reference ${index + 1} title`} maxLength={REFERENCE_LIMITS.title} value={row.title} onChange={(event) => change(row.key, { title: event.target.value })} />
+              <input {...fieldProps("url")}
                 className="k-inp mono"
                 placeholder="https://"
                 aria-label={`Reference ${index + 1} address`}
@@ -130,7 +131,7 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
                 onChange={(author) => change(row.key, { author })}
                 items={knownAuthors}
               />
-              <input className="k-inp" placeholder="Why it is listed (optional)" aria-label={`Reference ${index + 1} note`} maxLength={REFERENCE_LIMITS.note} value={row.note} onChange={(event) => change(row.key, { note: event.target.value })} />
+              <input {...fieldProps("text")} className="k-inp" placeholder="Why it is listed (optional)" aria-label={`Reference ${index + 1} note`} maxLength={REFERENCE_LIMITS.note} value={row.note} onChange={(event) => change(row.key, { note: event.target.value })} />
               <ReferenceTie editor={editor} blocks={blocks} cite={row.cite} onChange={(cite) => change(row.key, { cite })} />
               {problem && <span className="k-help err">{problem}: this one is not saved yet.</span>}
             </div>

@@ -51,6 +51,11 @@ describe("notificationLook", () => {
     expect(notificationLook("agent_waiting")).toMatchObject({ tone: "due", outcome: "" });
     expect(notificationLook("agent_run_failed")).toMatchObject({ tone: "warn", outcome: "er" });
   });
+
+  it("shows a routine's notice plainly and a routine that switched itself off as a warning", () => {
+    expect(notificationLook("workflow_notice")).toMatchObject({ tone: "", outcome: "" });
+    expect(notificationLook("workflow_disabled")).toMatchObject({ tone: "warn", outcome: "er" });
+  });
 });
 
 describe("timeAgo", () => {

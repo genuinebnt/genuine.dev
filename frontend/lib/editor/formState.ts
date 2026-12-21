@@ -69,7 +69,7 @@ export type EditorFields = {
   ctfDifficulty: string;
   ctfPlatform: string;
   ctfPoints: string;
-  /** `datetime-local` value; saved only when `status` is `scheduled`. */
+  /** local date-and-time value; saved only when `status` is `scheduled`. */
   scheduleAt: string;
   metaDescription: string;
   ogImage: string;

@@ -59,7 +59,12 @@ pub async fn run() -> Result<(), BoxError> {
             state.notifications.clone(),
         ),
     );
+    crate::infra::events::spawn(
+        state.pool.clone(),
+        crate::infra::agent::workflows::WorkflowEvents::new(state.pool.clone()),
+    );
     crate::infra::events::spawn_trimming(state.pool.clone());
+    crate::infra::insights::run::spawn(state.pool.clone(), state.content_repo.clone());
     crate::infra::health::spawn_health_checks(
         state.pool.clone(),
         state.link_checker.clone(),
@@ -72,6 +77,7 @@ pub async fn run() -> Result<(), BoxError> {
 
     // Runs a stop cut off carry on from their logs (plan §62 B3); the hub refuses nothing yet, so this can start at once.
     tokio::spawn(crate::api::resume_unfinished(state.clone()));
+    crate::api::spawn_workflow_worker(state.clone());
     let hubs = (
         state.agent_hub.clone(),
         state.guest_hub.0.clone(),

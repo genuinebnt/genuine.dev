@@ -335,7 +335,7 @@ struct Engagement {
 pub struct Readers {
     /// False until the first page view ever: the board shows its empty state.
     has_views: bool,
-    range: &'static str,
+    range: String,
     compare: bool,
     topic: Option<String>,
     topics: Vec<TopicViews>,
@@ -724,7 +724,7 @@ pub struct PostPerformance {
     title: String,
     path: String,
     topic: Option<String>,
-    range: &'static str,
+    range: String,
     include_demo: bool,
     views: i64,
     readers: i64,

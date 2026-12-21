@@ -26,17 +26,32 @@ export class ApiRequestError extends Error {
   status: number;
   /** The server's own `{ "error": … }` sentence, when it sent one: safe to show the owner. */
   reason: string | null;
-  constructor(message: string, status: number, reason: string | null = null) {
+  /** The server's machine-readable `code` for a refusal a screen acts on (`edited_elsewhere`), when it sent one. */
+  code: string | null;
+  /** The whole JSON body of the refusal, for the fields a `code` carries. */
+  body: Record<string, unknown> | null;
+  constructor(message: string, status: number, reason: string | null = null, body: Record<string, unknown> | null = null) {
     super(message);
     this.name = "ApiRequestError";
     this.status = status;
     this.reason = reason;
+    this.body = body;
+    this.code = typeof body?.code === "string" ? body.code : null;
   }
 }
 
 /** What to tell the owner when a request failed. */
 export function failureReason(err: unknown, fallback: string): string {
   return err instanceof ApiRequestError && err.reason ? err.reason : fallback;
+}
+
+function jsonBody(text: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return typeof parsed === "object" && parsed !== null ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
 }
 
 function errorField(body: string): string | null {
@@ -83,7 +98,7 @@ export async function authed(path: string, opts: RequestInit = {}): Promise<Resp
   });
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
-    throw new ApiRequestError(`${path} → ${res.status}${detail ? `: ${detail}` : ""}`, res.status, errorField(detail));
+    throw new ApiRequestError(`${path} → ${res.status}${detail ? `: ${detail}` : ""}`, res.status, errorField(detail), jsonBody(detail));
   }
   return res;
 }
@@ -94,8 +109,29 @@ export const adminList = async (): Promise<AdminItem[]> =>
 export const adminGet = async (slug: string): Promise<EditDoc> =>
   (await authed(`/api/admin/docs/${slug}`)).json();
 
-export const adminSave = async (req: SaveReq): Promise<{ slug: string }> =>
-  (await authed("/api/admin/docs", { method: "POST", body: JSON.stringify(req) })).json();
+/**
+ * Saves a document. `version` is the state the editor loaded (`EditDoc.version`, or the last save's):
+ * the server refuses the save with `edited_elsewhere` when another device has saved since.
+ */
+export const adminSave = async (req: SaveReq, version?: string | null): Promise<{ slug: string; version: string }> =>
+  (
+    await authed("/api/admin/docs", {
+      method: "POST",
+      body: JSON.stringify(req),
+      headers: version ? { "if-match": version } : undefined,
+    })
+  ).json();
+
+/** Where a document stands on the server now, without its body. */
+export const adminDocVersion = async (slug: string): Promise<{ version: string; saved_at: number }> =>
+  (await authed(`/api/admin/docs/${encodeURIComponent(slug)}/version`)).json();
+
+/** The refusal a save gets when the document was saved elsewhere since it was opened: who saved and when. */
+export function editedElsewhere(error: unknown): { version: string; savedAt: number } | null {
+  if (!(error instanceof ApiRequestError) || error.status !== 412 || error.code !== "edited_elsewhere") return null;
+  const { version, saved_at: savedAt } = error.body ?? {};
+  return typeof version === "string" && typeof savedAt === "number" ? { version, savedAt } : null;
+}
 
 /** A directive the renderer understood but the author probably mis-typed. */
 export interface RenderDiagnostic {
@@ -428,6 +464,13 @@ export const adminChangeLifecycle = (slug: string, status: DocStatus, scheduledA
 export const adminSetDueDate = (slug: string, due: string | null) =>
   authed(`/api/admin/docs/${slug}/due`, { method: "PUT", body: JSON.stringify({ due }) });
 
+/** The private calendar feed's address (made on first use). Anyone holding it can read the feed. */
+export const adminCalendarFeed = async (): Promise<{ url: string }> => (await authed("/api/admin/calendar/feed")).json();
+
+/** A new feed address; the old one stops working at once. */
+export const adminNewCalendarFeed = async (): Promise<{ url: string }> =>
+  (await authed("/api/admin/calendar/feed/token", { method: "POST" })).json();
+
 /** Views per document (all time and 30 days) plus the site's last two 30-day totals. */
 export const adminDocumentViews = async (): Promise<DocumentViews> =>
   (await authed("/api/admin/docs/views")).json();
@@ -549,7 +592,7 @@ export interface AiDocContext {
 export const adminPutNavigation = (settings: import("../navigation").NavigationSettings) =>
   authed("/api/admin/navigation", { method: "PUT", body: JSON.stringify(settings) });
 
-export type EmailTemplate = "new-post" | "confirm" | "digest";
+export type EmailTemplate = "new-post" | "confirm" | "welcome" | "digest";
 
 /** A newsletter email rendered for the Settings preview, in both mail-client schemes. */
 export interface EmailPreview {
@@ -649,6 +692,9 @@ export const adminBackups = async (): Promise<BackupRun[]> => (await authed("/ap
 export const adminGuestbook = async (): Promise<OwnerGuestbookNote[]> => (await authed("/api/admin/guestbook")).json();
 
 export const adminApproveGuestbookNote = (id: string) => authed(`/api/admin/guestbook/${id}/approve`, { method: "POST" });
+
+/** Answers a note in public under it; an empty reply takes the answer back. */
+export const adminReplyGuestbookNote = (id: string, reply: string) => authed(`/api/admin/guestbook/${id}/reply`, { method: "PUT", body: JSON.stringify({ reply }) });
 
 export const adminRemoveGuestbookNote = (id: string) => authed(`/api/admin/guestbook/${id}`, { method: "DELETE" });
 

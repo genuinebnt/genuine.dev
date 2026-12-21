@@ -7,10 +7,14 @@ import {
   adminAiCompose,
   adminChangeLifecycle,
   adminCheckLinks,
+  adminDocVersion,
   adminDuplicate,
   adminList,
   adminListSeries,
+  adminGet,
   adminSave,
+  ApiRequestError,
+  editedElsewhere,
   failureReason,
   uploadImage,
 } from "../../lib/admin/client";
@@ -18,6 +22,8 @@ import type { AiDocContext, LinkState } from "../../lib/admin/client";
 import type { AdminItem, EditDoc } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { useComposer } from "./useComposer";
+import { useSavedElsewhere } from "./useSavedElsewhere";
+import { useSessionGuard } from "./useSessionGuard";
 import { useSuggest } from "./useSuggest";
 import { askAssistant } from "../../lib/agent/ask";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
@@ -65,6 +71,12 @@ export type Toast = {
   detail?: string;
   action?: { label: string; run: () => void };
 };
+
+/** A card a tool opens in the AI tab; each card runs its own request when it mounts, so a new `run` starts it again. */
+export type ToolCardState = { run: number } & ({ kind: "define"; term: string; after: number });
+
+/** What a tool asks for: the card without the run number the session stamps on it. */
+export type ToolCardRequest = ToolCardState extends infer Card ? (Card extends { run: number } ? Omit<Card, "run"> : never) : never;
 
 /** One message in the AI tab's conversation. */
 export type ChatTurn = { role: "me" | "ai"; text: string; sources?: { title: string; slug: string }[] };
@@ -117,6 +129,7 @@ export function useEditorSession(initial: EditDoc) {
   const [chat, setChat] = useState<ChatTurn[]>([]);
   const [chatBusy, setChatBusy] = useState(false);
   const conversation = useRef<string | null>(null);
+  const [toolCard, setToolCard] = useState<ToolCardState | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
   const tab = initial.slug || NEW_DOCUMENT_TAB;
   const [openTabs, setOpenTabs] = useState<string[]>([tab]);
@@ -318,6 +331,11 @@ export function useEditorSession(initial: EditDoc) {
 
   // ── saving ──
   const saving = useRef(false);
+  const guard = useSessionGuard();
+  const { markRefused } = guard;
+  const { held: heldVersion, elsewhere, adopt: adoptVersion, flag: flagElsewhere } = useSavedElsewhere(initial.slug, initial.version);
+  /** The metadata keys the form does not manage, as the server last had them: another device's save may have changed them. */
+  const metadataBase = useRef(initial.metadata ?? {});
   const persist = useCallback(
     async (lifecycle?: { status: DocStatus; scheduleAt: string }): Promise<boolean> => {
       if (saving.current) return false;
@@ -335,7 +353,7 @@ export function useEditorSession(initial: EditDoc) {
       }
       dispatchSave({ type: "saveStarted" });
       try {
-        const { slug } = await adminSave({
+        const { slug, version } = await adminSave({
           slug: current.slug,
           previous_slug: initial.slug || undefined,
           kind: current.kind,
@@ -345,9 +363,10 @@ export function useEditorSession(initial: EditDoc) {
           body,
           cover_image: current.coverImage,
           series: seriesFromFields(current),
-          metadata: buildDocMetadata(initial.metadata ?? {}, current),
+          metadata: buildDocMetadata(metadataBase.current, current),
           featured: current.featured,
-        });
+        }, heldVersion.current);
+        adoptVersion(version);
         const at = Date.now();
         setFields((latest) => ({ ...latest, slug, status, scheduleAt: status === "scheduled" ? scheduleAt : "", body }));
         dispatchSave({ type: "saveSucceeded", at });
@@ -363,19 +382,60 @@ export function useEditorSession(initial: EditDoc) {
         return true;
       } catch (error) {
         if (isNetworkError(error)) markConnectionDown();
-        dispatchSave({ type: "saveFailed", message: failureReason(error, "Save failed") });
+        const other = editedElsewhere(error);
+        if (other) flagElsewhere(other);
+        // The sign-in ended: the sheet opens over the draft and the save is retried once it is back.
+        const signedOut = error instanceof ApiRequestError && error.status === 401;
+        if (signedOut) markRefused();
+        dispatchSave({ type: "saveFailed", message: other ? "Edited on another device" : signedOut ? "Signed out" : failureReason(error, "Save failed") });
         return false;
       } finally {
         saving.current = false;
       }
     },
-    [markdown, initial.metadata, initial.slug, autosaveKey, tab, router],
+    [markdown, initial.slug, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere, markRefused],
   );
+
+  /** Puts a document the server holds into the editor: its fields, its body, and the version the next save is compared against. */
+  const loadFromServer = useCallback(
+    (doc: EditDoc) => {
+      setFields(fieldsFromDoc(doc));
+      if (layout.view === "markdown") editMarkdown(doc.body_markdown);
+      else editor.commands.setContent(renderer.parse(doc.body_markdown), { emitUpdate: false });
+      metadataBase.current = doc.metadata ?? {};
+      if (doc.version) adoptVersion(doc.version);
+      dispatchSave({ type: "reset" });
+    },
+    [layout.view, editMarkdown, editor, renderer, adoptVersion],
+  );
+
+  /** "Take theirs": what the other device saved replaces this editor's copy. */
+  const takeTheirs = useCallback(async () => {
+    try {
+      loadFromServer(await adminGet(initial.slug));
+      clearEditorAutosave(autosaveKey);
+    } catch (error) {
+      notify({ icon: "!", tone: "var(--bad)", text: "Couldn't load the other version", detail: failureReason(error, "") });
+    }
+  }, [initial.slug, loadFromServer, autosaveKey, notify]);
+
+  /** "Keep mine": the next save replaces theirs, so the editor now holds their version and saves on top of it. */
+  const keepMine = useCallback(async () => {
+    try {
+      const theirs = await adminGet(initial.slug);
+      metadataBase.current = theirs.metadata ?? {};
+      if (theirs.version) adoptVersion(theirs.version);
+      dispatchSave({ type: "edited" });
+    } catch (error) {
+      notify({ icon: "!", tone: "var(--bad)", text: "Couldn't check the other version", detail: failureReason(error, "") });
+    }
+  }, [initial.slug, adoptVersion, notify]);
 
   // Drafts that exist on the server save themselves; a new document waits for its first ⌘S (its
   // slug comes from the title, and half a title makes a poor slug), and a live or scheduled one
   // waits for Update, because saving it changes what readers get.
   const autosaves = Boolean(initial.slug) && fields.status === "draft";
+  const signedOut = guard.phase.kind === "ended";
   const [autosaveDelay, setAutosaveDelay] = useState(AUTOSAVE_DELAY_MS);
   const [altRequired, setAltRequired] = useState(false);
   useEffect(() => {
@@ -391,10 +451,25 @@ export function useEditorSession(initial: EditDoc) {
     );
   }, []);
   useEffect(() => {
-    if (!autosaves || save.kind !== "dirty") return;
+    // A save on top of another device's would be refused; the banner's choice comes first.
+    // Nor while signed out: the request would only be refused.
+    if (!autosaves || save.kind !== "dirty" || elsewhere || signedOut) return;
     const timer = window.setTimeout(() => void persist(), autosaveDelay);
     return () => window.clearTimeout(timer);
-  }, [autosaves, save, persist, autosaveDelay]);
+  }, [autosaves, save, persist, autosaveDelay, elsewhere, signedOut]);
+
+  // Signed in again from the sheet: the save that was refused goes through now.
+  const wasSignedOut = useRef(false);
+  useEffect(() => {
+    if (signedOut) wasSignedOut.current = true;
+    else if (wasSignedOut.current) {
+      wasSignedOut.current = false;
+      // A refused save is retried; typed-but-unsaved text only for a draft, whose autosave would have saved it,
+      // so signing in never publishes an edit to a live post the author had not yet chosen to update.
+      const pending = saveRef.current.kind === "failed" || (saveRef.current.kind === "dirty" && autosaves);
+      if (pending) void persist();
+    }
+  }, [signedOut, persist, autosaves]);
 
   // A local copy every few seconds while changed, for the "unsaved changes" restore.
   useEffect(() => {
@@ -465,12 +540,14 @@ export function useEditorSession(initial: EditDoc) {
     if (!fields.slug) return;
     try {
       await adminChangeLifecycle(fields.slug, "draft");
+      // The change is a save of its own: hold its version, or the next save would look like it came from elsewhere.
+      adoptVersion((await adminDocVersion(fields.slug)).version);
       setFields((current) => ({ ...current, status: "draft", scheduleAt: "" }));
       notify({ icon: "↓", tone: "var(--warn)", text: "Moved back to drafts", detail: "readers no longer see it" });
     } catch (error) {
       notify({ icon: "!", tone: "var(--bad)", text: "Couldn't unpublish", detail: failureReason(error, "") });
     }
-  }, [fields.slug, notify]);
+  }, [fields.slug, notify, adoptVersion]);
 
   /** A draft page for a wikilink that has none yet: in this document's wiki book when it has one. */
   const createStub = useCallback(
@@ -514,6 +591,10 @@ export function useEditorSession(initial: EditDoc) {
     (error: unknown) => notify({ icon: "✦", tone: "var(--bad)", text: "AI request failed", detail: aiErrorMessage(error) }),
     [notify],
   );
+  const showToolCard = useCallback((card: ToolCardRequest | null) => {
+    setToolCard(card && { ...card, run: Date.now() });
+    if (card) dispatchLayout({ type: "openRight", tab: "ai" });
+  }, [dispatchLayout]);
   const composer = useComposer({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
   const suggest = useSuggest({ editor, renderer, ask, aiFailed, notify });
   const runComposer = composer.run;
@@ -646,12 +727,18 @@ export function useEditorSession(initial: EditDoc) {
     createStub,
     ask,
     composer,
+    toolCard,
+    showToolCard,
     suggest,
     aiFailed,
     chat,
     chatBusy,
     sendChat,
     dispatchSave,
+    guard,
+    elsewhere,
+    takeTheirs,
+    keepMine,
   };
 }
 

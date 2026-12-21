@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Typeahead } from "@/components/ui/Typeahead";
 import type { AdminItem } from "../../../../lib/admin/types";
@@ -91,7 +92,7 @@ export default function QuickAdd({
       </label>
       {drafts.length === 0 && <span className="c-note">No drafts to schedule yet.</span>}
       <form className="c-acts" onSubmit={submitIdea}>
-        <input className="k-inp c-idea-in" value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="Or an idea for this day" aria-label={`New idea for ${date}`} />
+        <input {...fieldProps("text")} className="k-inp c-idea-in" value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="Or an idea for this day" aria-label={`New idea for ${date}`} />
         <button className="k-btn xs" type="submit" disabled={!idea.trim() || busy}>
           Add idea
         </button>

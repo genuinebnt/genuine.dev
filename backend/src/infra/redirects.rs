@@ -113,7 +113,9 @@ impl PgRedirectRepository {
             )));
         }
 
-        sqlx::query("update documents set slug = $2, updated_at = now() where slug = $1")
+        // `updated_at` stays: the save that follows a rename stamps it, and bumping it here would make
+        // the version the editor loaded look like someone else's save.
+        sqlx::query("update documents set slug = $2 where slug = $1")
             .bind(old_slug)
             .bind(new_slug)
             .execute(&mut *tx)

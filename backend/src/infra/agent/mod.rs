@@ -47,6 +47,7 @@ pub mod tags_pack;
 pub mod threads;
 pub mod undo;
 pub mod views_pack;
+pub mod workflows;
 mod writes;
 
 pub use router_port::ASSISTANT_RUN_HEADER;

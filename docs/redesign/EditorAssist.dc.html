@@ -156,6 +156,20 @@
 .ea-pchip{display:inline-flex;align-items:center;gap:4px;padding:3px;border:1px solid color-mix(in oklab,var(--vio) 35%,var(--line2));border-radius:100px;background:var(--panel);box-shadow:0 12px 30px -18px var(--shadow)}
 .ea-pchip button{height:26px;padding:0 12px;border:0;border-radius:100px;background:none;font:600 12px var(--sans);color:var(--vio)}.ea-pchip button.x{color:var(--dim);font-weight:500;padding:0 8px}
 .ag-sv.w{background:var(--warn)}.ag-sv.b{background:var(--bad)}.ag-sv.i{background:var(--dim)}
+.ag-tbl{display:grid;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--panel)}
+.ag-tw{display:flex;gap:8px;align-items:center}
+.ag-cnt{font:500 11px var(--mono);color:var(--dim)}
+.ag-serp{display:grid;gap:3px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
+.ag-serp .u{font:500 11.5px var(--mono);color:var(--dim)}
+.ag-serp .t{font-size:16px;font-weight:600;color:var(--acc)}
+.ag-serp .d{font-size:12.5px;line-height:1.5;color:var(--mut)}
+.ea-part{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);font-size:13px;color:var(--fg)}
+.ea-part .n{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:var(--raise);font:700 11px var(--mono);color:var(--vio)}
+.ea-part .t{font-weight:600}.ea-part small{grid-column:2/4;display:block;font:500 11.5px var(--mono);color:var(--dim)}.ea-part em{font:600 11px var(--mono);font-style:normal;color:var(--mut)}
+.ea-part .rc{grid-column:2/4;font-size:12px;color:var(--mut);line-height:1.5}
+.ea-vp{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg)}
+.ea-vp .top{display:flex;align-items:center;gap:8px;font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}.ea-vp .top .sp{flex:1}
+.ea-vp .acts{display:flex;gap:6px;flex-wrap:wrap}
 </style>
 </helmet>
 <div class="fx t-dark">
@@ -712,6 +726,210 @@
       </div>
     </div>
   </section>
+
+  <!-- 7. visual pass, split into a series, and their states -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · visual pass, split into a series, and the states of all three</div>
+    <h3>Three quiet cards that propose and never publish</h3>
+    <p class="why"><b>Visual pass</b> sits in Checks as one quiet card: at most three places where a richer block would help, each a before-and-after you take or skip, then a diagram or cover suggestion. <b>Split into a series</b> shows the parts the post would become, with a title, the heading it starts at, the words it keeps and the recap it opens with; Accept makes drafts and a draft series, publishes nothing, and says how to undo it. Each card has a working, empty and failed state, and on a phone the same card fills the sheet.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">Visual pass · in Checks</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Visual pass</span><span class="sp"></span><span class="tp" style="--c: var(--vio)">2 places</span></div>
+          <p class="sub">Looked at 6 blocks with the editor’s own rules, then asked the assistant about 3. Nothing changes until you accept.</p>
+          <div class="ea-vp">
+            <div class="top"><span>Place 1 · after “Lock options”</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">same words</span></div>
+            <div class="pv"><table class="ea-mx"><thead><tr><th>Lock</th><th>Use</th></tr></thead><tbody><tr><td>Mutex</td><td>guards one value</td></tr><tr><td>RwLock</td><td>many readers</td></tr></tbody></table></div>
+            <p class="sub">A list of pairs reads better as a matrix.</p>
+            <div class="acts"><button class="go" type="button">Use matrix</button><button type="button">Skip</button><button type="button">Never suggest this</button></div>
+          </div>
+          <div class="ea-vp">
+            <div class="top"><span>Place 2 · “The request path”</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">same words</span></div>
+            <p class="sub">Four steps in a paragraph → a timeline. <button class="chip sm" type="button">Show</button></p>
+          </div>
+          <div class="ea-md"><b>Diagram</b><span>Under “The request path”: a flow of client → gateway → worker. <button class="chip sm" type="button">Draft it</button></span><b>Cover</b><span>No cover is chosen yet. <button class="chip sm" type="button">Choose one</button></span></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Split into a series · the proposal</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Split into a series</span><span class="sp"></span><span class="tp" style="--c: var(--vio)">3 parts · drafts</span></div>
+          <p class="sub">“Locks in Rust” is 4,200 words. Cut at headings so each part reads alone. Nothing is published.</p>
+          <div class="ea-part"><span class="n">1</span><span class="t">Why locks exist</span><em>1,350 w</em><small>from the start · to “Mutex”</small><span class="rc">Recap: the problem of shared state, and the two shapes of answer.</span></div>
+          <div class="ea-part"><span class="n">2</span><span class="t">Mutex and RwLock</span><em>1,500 w</em><small>from “Mutex” · to “Atomics”</small><span class="rc">Recap: what part 1 set up, in two sentences.</span></div>
+          <div class="ea-part"><span class="n">3</span><span class="t">Atomics and what to pick</span><em>1,350 w</em><small>from “Atomics” · to the end</small><span class="rc">Recap: the two lock kinds from part 2.</span></div>
+          <p class="sub">Each part links to the one before and after. The series is a draft named “Locks in Rust”.</p>
+          <div class="ai-acts"><button class="go" type="button">Create 3 drafts and the series</button><button type="button">Edit titles</button><button type="button">Close</button></div>
+        </div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Split into a series</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">made</span></div>
+          <p class="sub">3 drafts and the draft series “Locks in Rust” were made. The original post is untouched.</p>
+          <div class="ai-acts"><button type="button">Undo</button><button class="go" type="button">Open the series</button></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">States · working, nothing to do, failed</div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Make it visual</span><span class="sp"></span><span class="cap">gemini</span></div><p class="sub" role="status">Drawing three layouts for “Lock options”…</p><div class="bar"><u></u></div><div class="ai-acts"><button type="button">Stop</button></div></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Make it visual</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">2 of 3 shown</span></div><p class="sub">One layout was left out: it used a directive the site does not have. Say “Try again” for another.</p><div class="ai-acts"><button class="go" type="button">Try again</button><button type="button">Close</button></div></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Visual pass</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">nothing to add</span></div><p class="sub">No block here would read better than it does. Looked at 9 blocks.</p></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Split into a series</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">too short</span></div><p class="sub">This post is 900 words and has two headings. A series needs at least two parts of about 600 words; nothing was proposed.</p></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Make it visual</span><span class="sp"></span><span class="tp" style="--c: var(--bad)">failed</span></div><p class="sub" role="alert">The assistant did not answer in time. Nothing changed.</p><div class="ai-acts"><button class="go" type="button">Try again</button><button type="button">Close</button></div></div>
+      </div>
+    </div>
+    <div class="mono cap">On a phone · the same cards fill the sheet</div>
+    <div class="ag-phones">
+      <div class="ag-phone"><div class="top">✦ Make it visual</div><div class="pg"><p style="margin:0">Mutex guards one value. RwLock allows many readers…</p></div>
+        <div class="sh"><div class="grab"></div>
+          <div class="ea-lay on"><span class="n">1</span><div class="pv"><div class="ea-mini cards"><i></i><i></i><i></i></div></div><span>Cards<small>one per lock</small></span></div>
+          <div class="ea-lay"><span class="n">2</span><div class="pv"><div class="ea-mini tabs"><i></i><i></i><i></i></div></div><span>Tabs<small>one lock per tab</small></span></div>
+          <div class="ai-acts"><button class="go" type="button">Use layout 1</button><button type="button">Preview</button></div></div></div>
+      <div class="ag-phone"><div class="top">✦ Split into a series</div><div class="pg"></div>
+        <div class="sh"><div class="grab"></div>
+          <div class="ea-part"><span class="n">1</span><span class="t">Why locks exist</span><em>1,350 w</em><small>to “Mutex”</small></div>
+          <div class="ea-part"><span class="n">2</span><span class="t">Mutex and RwLock</span><em>1,500 w</em><small>to “Atomics”</small></div>
+          <div class="ai-acts"><button class="go" type="button">Create drafts</button><button type="button">Close</button></div></div></div>
+    </div>
+  </section>
+
+  <!-- 7. title lab, share preview, tool results, voice sample, missing arguments (lane F, 2026-12-21) -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · title and hook lab</div>
+    <h3>Five titles and openings, each with its length measured and how it reads in a search result</h3>
+    <p class="why"><b>Lengths are measured in the browser, not asked of the model.</b> A title over 60 characters or an opening over 155 shows in warm colour and says what a result would cut. Picking a title fills the post's Title (and Share title when you tick it); picking an opening adds it as the first paragraph through the usual block diff. The slug row of the Metadata card follows the picked title while the post is a draft.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">AI tab · Title and hook lab (desktop)</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Title and hook lab · 5 ideas</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">lengths measured</span></div>
+          <div class="ea-v on"><span class="n">1</span><span><b>Writing a lock-free queue in Rust</b><br><span class="m">34 characters · fits a result</span></span><button class="chip sm" type="button" style="--c: var(--vio)">Use</button></div>
+          <div class="ea-v"><span class="n">2</span><span><b>Why my lock-free queue lost items: the ABA bug, found and fixed with tagged pointers</b><br><span class="m" style="color:var(--warn)">79 characters · a result cuts it at “found and…”</span></span><button class="chip sm" type="button">Use</button></div>
+          <div class="ea-v"><span class="n">3</span><span><b>Fixing ABA in a bounded MPMC queue</b><br><span class="m">34 characters</span></span><button class="chip sm" type="button">Use</button></div>
+          <div class="mono cap">Openings</div>
+          <div class="ea-q">A queue that never takes a lock sounds simple until a recycled address looks like the old one. <span class="m" style="font:500 10.5px var(--mono);color:var(--dim)">97 characters</span><div class="ai-acts" style="margin-top:6px"><button class="go" type="button">Add as the first paragraph</button><button type="button">Not this one</button></div></div>
+          <div class="ai-acts"><button class="go" type="button">Ask for five more</button><button type="button">Close</button></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Search result preview, for the picked title</div>
+        <div class="ag-serp"><span class="u">blog.genuinebasil.dev › lock-free-queue-in-rust</span><span class="t">Writing a lock-free queue in Rust</span><span class="d">Build a bounded MPMC queue, find the ABA bug, and fix it with tagged pointers.</span></div>
+        <div class="mono cap">States</div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Title and hook lab</span></div><div class="bar"><u></u></div><p class="sub">Reading the draft and the post's title… titles and openings appear as they arrive.</p></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Title and hook lab</span></div><p class="sub">The draft is too short to suggest from: write the first section, or give a title and a summary.</p></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Title and hook lab</span></div><div class="issue">The model did not answer in time.</div><div class="ai-acts"><button class="go" type="button">Try again</button><button type="button">Close</button></div></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Phone · the same card, one column</div>
+        <div class="ag-phones"><div class="ag-phone" style="width:290px;height:540px"><div class="top">Details · AI</div><div class="pg" style="padding:12px">
+          <div class="ag-cardx"><div class="ph"><span>✦ Title lab · 5</span></div>
+            <div class="ea-v on"><span class="n">1</span><span><b>Writing a lock-free queue in Rust</b><br><span class="m">34 characters</span></span></div>
+            <div class="ea-v"><span class="n">2</span><span><b>Why my lock-free queue lost items</b><br><span class="m">33 characters</span></span></div>
+            <div class="ai-acts"><button class="go" type="button" style="min-height:44px">Use title 1</button></div></div>
+        </div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Document · share preview</div>
+    <h3>The Metadata card shows the link card as a reader will see it, with the share title and description measured</h3>
+    <p class="why"><b>The preview is drawn from the fields, not asked of a model.</b> It uses the share title if there is one, otherwise the title; the summary as the description; the cover as the image (or the generated card when there is none). It never asks for a published post's slug. A field over its limit is cut in the preview the way a network would cut it, and says so.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">Metadata card · Share row</div>
+        <div class="ag-cardx" style="background:var(--panel)">
+          <div class="ph"><span>Share preview</span><span class="sp"></span><span class="cap">social card · 1200×630</span></div>
+          <div style="display:grid;gap:6px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);overflow:hidden"><div class="ea-img" style="height:120px;border-radius:0">cover image</div><div style="padding:8px 12px 10px;display:grid;gap:2px"><small style="font:500 10.5px var(--mono);color:var(--dim)">BLOG.GENUINEBASIL.DEV</small><b>Writing a lock-free queue in Rust</b><span style="font-size:12.5px;color:var(--mut)">Build a bounded MPMC queue, find the ABA bug, and fix it with tagged pointers.</span></div></div>
+          <div class="ea-md"><b>Title</b><span>34 of 60 characters</span><b>Text</b><span>78 of 155 characters</span></div>
+          <div class="ai-acts"><button class="go" type="button">Write a share title</button><button type="button">Open the title lab</button></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Over the limit · no cover · published</div>
+        <div class="ag-cardx" style="background:var(--panel)">
+          <div class="ph"><span>Share preview</span></div>
+          <div style="display:grid;gap:6px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);overflow:hidden"><div class="ea-img" style="height:70px;border-radius:0">generated card</div><div style="padding:8px 12px 10px;display:grid;gap:2px"><b>Why my lock-free queue lost items: the ABA bug, found and fixed with…</b><span style="font-size:12.5px;color:var(--mut)">No summary yet: the card shows the first lines of the post.</span></div></div>
+          <div class="ea-md"><b>Title</b><span style="color:var(--warn)">79 of 60, cut as shown</span><b>Text</b><span style="color:var(--warn)">empty</span></div>
+        </div>
+        <ul class="nt"><li>A published post shows the preview and no slug suggestion; the address people shared stays.</li></ul>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Phone · Details sheet</div>
+        <div class="ag-phones"><div class="ag-phone" style="width:290px;height:420px"><div class="top">Details · Share</div><div class="pg" style="padding:12px"><div style="display:grid;gap:6px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);overflow:hidden"><div class="ea-img" style="height:90px;border-radius:0">cover image</div><div style="padding:8px 12px 10px;display:grid;gap:2px"><b>Writing a lock-free queue in Rust</b><span style="font-size:12.5px;color:var(--mut)">Build a bounded MPMC queue…</span></div></div></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · tool results</div>
+    <h3>What the code and clarity tools show before you accept: what was parsed, what was run, what was kept</h3>
+    <p class="why"><b>A result says how it was made.</b> A parsed result (types to diagram) says “parsed, not guessed”; a regular expression's examples are run against it and shown with a tick or a cross; a complexity note says “model estimate”; a clarity pass says the grade before and after and that every number, name and code span is still there. Anything a check rejects is shown with the reason and cannot be accepted until the owner says so.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">Types to diagram</div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Types to diagram · 3 types</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">parsed, not guessed</span></div>
+          <div class="pv" style="font:500 12px var(--code);white-space:pre">classDiagram
+  class Queue {
+    +head: AtomicPtr~Node~
+    +tail: AtomicPtr~Node~
+  }
+  Queue --> Node</div>
+          <p class="sub">Mermaid checked · 2 fields on Node left out: they are generic parameters</p>
+          <div class="ai-acts"><button class="go" type="button">Insert after the block</button><button type="button">Close</button></div></div>
+        <div class="mono cap">Version stamp</div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Version stamp</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">from the imports</span></div><div class="ea-q">Tested with Rust 1.86, tokio 1.44, crossbeam-epoch 0.9</div><p class="sub">Versions read from the package index; <b>serde</b> is imported but no version was found, so it is left out.</p><div class="ai-acts"><button class="go" type="button">Insert after the block</button></div></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Regex explainer</div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Explain the expression</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">examples run</span></div>
+          <div class="ea-md"><b>^v</b><span>starts with a v</span><b>(\d+)</b><span>one or more digits, captured</span><b>\.</b><span>a literal dot</span></div>
+          <div class="ea-list"><ul><li><code>v1.2</code> matches ✓</li><li><code>v10.0</code> matches ✓</li><li><code>1.2</code> does not match ✓</li><li style="color:var(--bad)"><code>v1.x</code> was claimed to match: it does not. Dropped.</li></ul></div>
+          <div class="ai-acts"><button class="go" type="button">Insert after the block</button></div></div>
+        <div class="mono cap">Complexity note</div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Complexity note</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">model estimate</span></div><div class="ea-q">Pushing is O(1) amortised and uses O(1) extra space. This is an estimate, not a measurement.</div></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Clarity pass · running, nothing to fix, check failed</div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Clarity pass</span></div><div class="bar"><u></u></div><p class="sub">Local readability first: 3 of 41 sentences are flagged; only those go to the model.</p></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Clarity pass</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">clean</span></div><p class="sub">Grade 9, no sentence over 30 words, every acronym defined. Nothing to change.</p></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Clarity pass · 1 rejected</span></div><div class="ag-rv"><div class="row"><div class="top"><span class="tp" style="--c: var(--bad)">a fact was lost</span><span class="sp"></span><span>¶ 14</span></div><div class="ch">The proposed sentence dropped “16 spare high bits”. Left as it was.</div></div></div></div>
+        <div class="mono cap">Define this term</div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Define “ABA”</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">your glossary</span></div><div class="pv">An ABA bug: a value changes from A to B and back to A, so a compare-and-swap cannot tell it changed.</div><p class="sub">The glossary already has this entry; nothing was written.</p><div class="ai-acts"><button class="go" type="button">Open the entry</button><button type="button">Insert it as an aside</button></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · voice, and Checks · missing arguments</div>
+    <h3>A voice sample the drift rule measures against, and directives with missing arguments fixed by rule</h3>
+    <p class="why"><b>The voice is measured, not described.</b> Pick posts you wrote (or paste a sample); the browser measures sentence length, readability grade, how often you write in first person and how many words are hedges, and stores only those numbers and the post addresses. The drift rule flags a paragraph that sits far outside your own spread. <b>Missing arguments</b> are filled with the directive's documented default by rule; the linter already mends names and closing fences.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">Settings · AI · Your voice</div>
+        <div class="ag-cardx" style="background:var(--panel)"><div class="ph"><span>Your voice</span></div>
+          <div class="ea-list"><ul><li>Built from 6 posts you wrote (14,200 words)</li></ul></div>
+          <div class="ly-kv" style="font-size:12.5px"><div><span>Sentence length</span><b>17 ± 6 words</b></div><div><span>Grade</span><b>9 ± 1</b></div><div><span>First person</span><b>2.1 per 100 words</b></div><div><span>Hedges</span><b>0.4 per 100 words</b></div></div>
+          <div class="ai-acts"><button class="go" type="button">Choose posts</button><button type="button">Measure again</button></div>
+          <p class="sub">Empty state: “No sample yet. Choose three or more posts you wrote; drift stays off until then.”</p></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Checks · Writing style · drift</div>
+        <div class="ea-pn"><div class="pbody">
+          <div class="ea-cat"><i style="--c: var(--vio)"></i><span><b>Drift from your voice</b><small>¶ 12 averages 31-word sentences and grade 15; your usual is 17 ± 6 and 9 ± 1</small></span><em>1</em><button class="chip sm" type="button" style="--c: var(--vio)">Rewrite it</button></div>
+          <div class="ea-cat"><i style="--c: var(--vio)"></i><span><b>Whole-post style pass</b><small>asked once, only the 4 flagged sentences were sent</small></span><em>4</em><button class="chip sm" type="button">Review</button></div>
+        </div></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Checks · directives</div>
+        <div class="ag-tbl" style="background:var(--bg)">
+          <div class="ag-ln"><span class="ag-sv w"></span><span><b>:::callout has no tone</b><small>line 42 · will use “note”, the default</small></span></div>
+          <div class="ag-ln"><span class="ag-sv w"></span><span><b>:::tabs has one tab</b><small>line 80 · needs a second; left for you</small></span></div>
+        </div>
+        <div class="ag-tw"><button class="btn sm go" type="button">Fix 3 directives</button><span class="ag-cnt">2 by rule, 1 left for you</span></div>
+      </div>
+    </div>
+  </section>
+
 
 </div>
 </div>

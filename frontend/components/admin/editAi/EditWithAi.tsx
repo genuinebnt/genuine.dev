@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useId, type KeyboardEvent } from "react";
 import { FIELD_LABEL, KIND_NOUN, type EditKind, type FormValues } from "../../../lib/admin/editWithAi";
 import { applyLabel } from "../../../lib/admin/editWithAiState";
@@ -52,12 +53,12 @@ export default function EditWithAi({
           <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
         </svg>
         <input
+          {...fieldProps("chat")}
           id={inputId}
           className="ea-in"
           aria-label={`Edit this ${noun} with AI`}
           placeholder={gate.ready ? `Say what to change, for example “make it shorter”` : (gate.reason ?? "")}
           maxLength={MAX_INSTRUCTION}
-          autoComplete="off"
           value={state.instruction}
           disabled={disabled}
           data-tip={gate.ready ? undefined : (gate.reason ?? undefined)}

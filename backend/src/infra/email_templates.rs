@@ -415,6 +415,61 @@ pub fn confirm(site: &Site, email: &str, token: &str, scheme: Scheme) -> Rendere
     }
 }
 
+/// The welcome email, sent once after a subscriber confirms: a few posts to start with, how often mail
+/// comes, and the one-click way out. `posts` is whatever the site's best three were at confirmation.
+pub fn welcome(site: &Site, posts: &[AlsoNew], token: &str, scheme: Scheme) -> RenderedEmail {
+    let palette = Palette::for_scheme(scheme);
+    let unsubscribe = unsubscribe_url(site, token);
+    let subject = "You're in. Three posts to start with.".to_owned();
+    let preheader = format!("Welcome to {}. Mail comes about twice a month.", site.name);
+    let url_of = |post: &AlsoNew| format!("{}{}", site.base_url, post.path);
+
+    let mut body = heading(palette, "You're in. Three posts to start with.");
+    for (index, post) in posts.iter().enumerate() {
+        body.push_str(&format!(
+            r#"<a class="fg rule" href="{href}" style="display:block;padding:10px 0;color:{fg};text-decoration:none;border-bottom:1px solid {line}"><span class="dim" style="color:{dim};font:12px ui-monospace,Menlo,monospace;margin-right:12px">{number:02}</span>{title}</a>"#,
+            href = escape(&url_of(post)),
+            fg = palette.fg,
+            dim = palette.dim,
+            line = palette.line,
+            number = index + 1,
+            title = escape(&post.title),
+        ));
+    }
+    body.push_str(&dim_paragraph(
+        palette,
+        "Mail comes about twice a month. One click unsubscribes.",
+    ));
+    body.push_str(&rule(palette));
+    body.push_str(&footer(
+        palette,
+        &format!(
+            "You get this once, because you confirmed at {}. {}",
+            escape(site.domain()),
+            footer_link(palette, &unsubscribe, "Unsubscribe in one click"),
+        ),
+    ));
+
+    let mut text = String::from("You're in. Three posts to start with.\n\n");
+    for (index, post) in posts.iter().enumerate() {
+        text.push_str(&format!(
+            "{:02}  {}: {}\n",
+            index + 1,
+            post.title,
+            url_of(post)
+        ));
+    }
+    text.push_str(&format!(
+        "\nMail comes about twice a month. One click unsubscribes.\n\n--\nUnsubscribe: {unsubscribe}\n"
+    ));
+    RenderedEmail {
+        html: document(palette, scheme, &subject, &preheader, &body),
+        subject,
+        preheader,
+        text,
+    }
+}
+
 /// The page a reader lands on from the email's unsubscribe link.
 pub fn unsubscribe_url(site: &Site, token: &str) -> String {
     format!("{}/newsletter/unsubscribe/{token}", site.base_url)
@@ -668,6 +723,30 @@ mod tests {
             most_read: vec![],
             topic: Some("rust".to_owned()),
         }
+    }
+
+    #[test]
+    fn welcome_numbers_the_posts_and_carries_the_way_out() {
+        let posts = [
+            AlsoNew {
+                title: "Epochs <explained>".to_owned(),
+                path: "/writing/epochs".to_owned(),
+                topic: None,
+            },
+            AlsoNew {
+                title: "Hazard pointers".to_owned(),
+                path: "/writing/hazard".to_owned(),
+                topic: None,
+            },
+        ];
+        let mail = welcome(&site(), &posts, "tok", Scheme::Auto);
+        assert!(mail.html.contains("Epochs &lt;explained&gt;"));
+        assert!(mail.html.contains("https://genuine.dev/writing/hazard"));
+        assert!(mail.html.contains("/newsletter/unsubscribe/tok"));
+        assert!(
+            mail.text
+                .contains("02  Hazard pointers: https://genuine.dev/writing/hazard")
+        );
     }
 
     #[test]

@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { fieldProps } from "@/lib/fieldKinds";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
+import RefusedNote from "../../ui/RefusedNote";
 import { Typeahead } from "../../ui/Typeahead";
-import { groupThreads, listThreads, patchThread, type ThreadSummary } from "../../../lib/agent/threads";
+import { afterPatch, beforePatch, groupThreads, listThreads, patchThread, type ThreadPatch, type ThreadSummary } from "../../../lib/agent/threads";
 import { useAssistantThread } from "./AssistantProvider";
 
 function when(iso: string, now: Date): string {
@@ -53,19 +56,22 @@ export default function ThreadList() {
 
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
 
-  const act = async (row: ThreadSummary, patch: { title?: string; pinned?: boolean; archived?: boolean }) => {
-    try {
-      await patchThread(row.id, patch);
+  // Pin, rename and archive answer at once; a refusal puts the thread back and the row says so (M358).
+  const change = useOptimisticAction<{ row: ThreadSummary; patch: ThreadPatch; index: number }>({
+    keyOf: ({ row }) => row.id,
+    apply: ({ row, patch }) => setRows((current) => current && afterPatch(current, row.id, patch)),
+    send: ({ row, patch }) => patchThread(row.id, patch),
+    rollback: ({ row, index }) => setRows((current) => current && beforePatch(current, row, index)),
+    settle: (_, { row, patch }) => {
       changed(row.id, patch.title, patch.archived === true);
       if (patch.archived === true) {
         setUndo(row);
         window.clearTimeout(undoTimer.current);
         undoTimer.current = window.setTimeout(() => setUndo(null), 8000);
       }
-    } catch {
-      setFailed(true);
-    }
-  };
+    },
+  });
+  const act = (row: ThreadSummary, patch: ThreadPatch) => change.run({ row, patch, index: rows?.findIndex((candidate) => candidate.id === row.id) ?? 0 });
 
   const now = new Date();
   const groups = rows ? (archived ? [{ label: "Archived", threads: rows }].filter((g) => g.threads.length) : groupThreads(rows, now)) : [];
@@ -94,7 +100,7 @@ export default function ThreadList() {
             onClick={() => {
               window.clearTimeout(undoTimer.current);
               setUndo(null);
-              void act(undo, { archived: false });
+              void act(undo, { archived: false }).then((kept) => !kept && setUndo(undo));
             }}
           >
             Undo
@@ -111,44 +117,47 @@ export default function ThreadList() {
           <section key={group.label} aria-label={group.label}>
             <h5>{group.label}</h5>
             {group.threads.map((row) => (
-              <div key={row.id} className={`row${thread?.id === row.id ? " cur" : ""}`}>
-                {renaming === row.id ? (
-                  <input
-                    className="ren"
-                    aria-label="Conversation name"
-                    defaultValue={row.title}
-                    autoFocus
-                    onBlur={() => setRenaming(null)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") setRenaming(null);
-                      if (event.key === "Enter" && event.currentTarget.value.trim()) {
-                        void act(row, { title: event.currentTarget.value.trim() });
-                        setRenaming(null);
-                      }
-                    }}
-                  />
-                ) : (
-                  <button type="button" className="open" disabled={busy} onClick={() => void openThread(row.id).catch(() => setFailed(true))}>
-                    <b>{row.title}</b>
-                    <small>
-                      {row.turns} {row.turns === 1 ? "turn" : "turns"} · {when(row.updated_at, now)}
-                    </small>
-                  </button>
-                )}
-                <span className="acts">
-                  {!archived && (
-                    <button type="button" className={row.pinned ? "on" : ""} aria-pressed={row.pinned} aria-label={row.pinned ? "Unpin" : "Pin"} data-tip={row.pinned ? "Unpin" : "Pin"} onClick={() => void act(row, { pinned: !row.pinned })}>
-                      ●
+              <Fragment key={row.id}>
+                <div className={`row${thread?.id === row.id ? " cur" : ""}`}>
+                  {renaming === row.id ? (
+                    <input {...fieldProps("text")}
+                      className="ren"
+                      aria-label="Conversation name"
+                      defaultValue={row.title}
+                      autoFocus
+                      onBlur={() => setRenaming(null)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") setRenaming(null);
+                        if (event.key === "Enter" && event.currentTarget.value.trim()) {
+                          void act(row, { title: event.currentTarget.value.trim() });
+                          setRenaming(null);
+                        }
+                      }}
+                    />
+                  ) : (
+                    <button type="button" className="open" disabled={busy} onClick={() => void openThread(row.id).catch(() => setFailed(true))}>
+                      <b>{row.title}</b>
+                      <small>
+                        {row.turns} {row.turns === 1 ? "turn" : "turns"} · {when(row.updated_at, now)}
+                      </small>
                     </button>
                   )}
-                  <button type="button" aria-label="Rename" data-tip="Rename" onClick={() => setRenaming(row.id)}>
-                    ✎
-                  </button>
-                  <button type="button" aria-label={archived ? "Restore" : "Archive"} data-tip={archived ? "Restore" : "Archive"} onClick={() => void act(row, { archived: !archived })}>
-                    {archived ? "↺" : "▭"}
-                  </button>
-                </span>
-              </div>
+                  <span className="acts">
+                    {!archived && (
+                      <button type="button" className={row.pinned ? "on" : ""} aria-pressed={row.pinned} aria-label={row.pinned ? "Unpin" : "Pin"} data-tip={row.pinned ? "Unpin" : "Pin"} onClick={() => void act(row, { pinned: !row.pinned })}>
+                        ●
+                      </button>
+                    )}
+                    <button type="button" aria-label="Rename" data-tip="Rename" onClick={() => setRenaming(row.id)}>
+                      ✎
+                    </button>
+                    <button type="button" aria-label={archived ? "Restore" : "Archive"} data-tip={archived ? "Restore" : "Archive"} onClick={() => void act(row, { archived: !archived })}>
+                      {archived ? "↺" : "▭"}
+                    </button>
+                  </span>
+                </div>
+              {change.refusalOf(row.id) && <RefusedNote onRetry={() => void change.retry(row.id)} />}
+              </Fragment>
             ))}
           </section>
         ))}

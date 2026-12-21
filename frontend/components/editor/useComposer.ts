@@ -4,7 +4,9 @@ import { useCallback, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
 import { adminAiCompose, type AiComposeOut } from "../../lib/admin/client";
+import { newFindings, type AuditFinding } from "../../lib/editor/audit";
 import { describeAttempt, verdictOf, type Verdict } from "../../lib/editor/compose";
+import { keepSentence, meaningDelta, type MeaningDelta } from "../../lib/editor/convert";
 import type { EditorFields } from "../../lib/editor/formState";
 import type { Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
 import { applyAnswer, blockSpan } from "./applyAnswer";
@@ -12,13 +14,47 @@ import { applyAnswer, blockSpan } from "./applyAnswer";
 /** Where an answer goes. A range with `from === to` inserts; a wider one replaces what it covers. */
 export type ComposeTarget = { mode: "insert" | "replace"; from: number; to: number };
 
-type Asked = { target: ComposeTarget; instruction: string; selection: string; before: string; after: string };
+/** Looks at an answer before it is shown and returns what is wrong with it, in words; none means nothing to say. */
+export type Verify = (answer: string) => string[];
+
+/** What a run asks beyond the instruction: whether the answer must keep the words, and any extra check of it. */
+export type RunOptions = { keepsWords?: boolean; verify?: Verify };
+
+type Asked = { target: ComposeTarget; instruction: string; selection: string; before: string; after: string; keepsWords: boolean; verify?: Verify };
+
+/** What the card checks about an answer before it can be taken (AGENT-PLAN §65.4 C4). */
+export type Checked = {
+  /** The renderer's verdict (the linter, W11). */
+  verdict: Verdict;
+  /** What the answer adds to the draft's accessibility and motion problems (W21). */
+  audit: AuditFinding[];
+  /** The sentences the answer dropped or added against the text it replaces; `null` when it replaces nothing. */
+  meaning: MeaningDelta | null;
+  /** What the run's own `verify` found in the answer (for example a quote that is not in the code); shown, not blocking. */
+  notes: string[];
+};
 
 export type ComposeState =
   | { phase: "idle" }
   | { phase: "working"; asked: Asked }
-  | { phase: "ready"; asked: Asked; result: AiComposeOut; verdict: Verdict; summary: string; stale: boolean; basis: string }
+  | ({ phase: "ready"; asked: Asked; result: AiComposeOut; summary: string; stale: boolean; basis: string } & Checked)
   | { phase: "failed"; asked: Asked; message: string };
+
+/** The three checks on `markdown` as an answer to `asked`. */
+function checkAnswer(asked: Asked, markdown: string, diagnostics: { line: number; message: string }[]): Checked {
+  const replaces = asked.target.mode === "replace" && asked.selection.trim() !== "";
+  return {
+    verdict: verdictOf(diagnostics),
+    audit: newFindings(asked.selection, markdown),
+    meaning: replaces ? meaningDelta(asked.selection, markdown) : null,
+    notes: asked.verify?.(markdown) ?? [],
+  };
+}
+
+/** Whether an answer may be accepted: the renderer found nothing and it added no accessibility or motion problem. */
+export function mayAccept(state: Extract<ComposeState, { phase: "ready" }>): boolean {
+  return state.verdict.kind === "verified" && state.audit.length === 0;
+}
 
 /** How many top-level blocks on each side of the caret the model is shown. */
 const NEIGHBOURS = 2;
@@ -69,12 +105,12 @@ export function useComposer(deps: {
   const latest = useRef(0);
 
   const run = useCallback(
-    async (instruction: string, target: ComposeTarget) => {
+    async (instruction: string, target: ComposeTarget, options: RunOptions = {}) => {
       if (!editor || !instruction.trim()) return;
       const doc = editor.state.doc;
       const { before, after } = blocksAround(doc, renderer, target.from, target.to);
       const selection = target.mode === "replace" ? markdownBetween(doc, renderer, ...blockSpan(doc, target)) || doc.textBetween(target.from, target.to, "\n") : "";
-      const asked: Asked = { target, instruction: instruction.trim(), selection, before, after };
+      const asked: Asked = { target, instruction: instruction.trim(), selection, before, after, keepsWords: options.keepsWords ?? false, verify: options.verify };
       const ticket = ++latest.current;
       setState({ phase: "working", asked });
       const current = fields();
@@ -98,7 +134,7 @@ export function useComposer(deps: {
           phase: "ready",
           asked,
           result,
-          verdict: verdictOf(result.diagnostics),
+          ...checkAnswer(asked, result.markdown, result.diagnostics),
           summary: describeAttempt(result.directives, result.attempts),
           stale: false,
           basis: basisOf(editor.state.doc, target),
@@ -122,13 +158,24 @@ export function useComposer(deps: {
     (extra?: string) => {
       if (state.phase === "idle") return;
       const { asked } = state;
-      void run(extra?.trim() ? `${asked.instruction}. Also: ${extra.trim()}` : asked.instruction, asked.target);
+      void run(extra?.trim() ? `${asked.instruction}. Also: ${extra.trim()}` : asked.instruction, asked.target, { keepsWords: asked.keepsWords, verify: asked.verify });
     },
     [state, run],
   );
 
+  /** Puts a sentence the answer dropped back into it, and checks the answer again. */
+  const keep = useCallback(
+    (sentence: string) => {
+      if (state.phase !== "ready") return;
+      const markdownAnswer = keepSentence(state.result.markdown, sentence);
+      const diagnostics = renderer.render(markdownAnswer).diagnostics;
+      setState({ ...state, result: { ...state.result, markdown: markdownAnswer, diagnostics }, ...checkAnswer(state.asked, markdownAnswer, diagnostics) });
+    },
+    [state, renderer],
+  );
+
   const accept = useCallback((where: "here" | "below" = "here") => {
-    if (!editor || state.phase !== "ready") return;
+    if (!editor || state.phase !== "ready" || !mayAccept(state)) return;
     // The answer was written against the draft as it was. If the text before the target or the
     // selected text itself has changed, the position no longer means what it did.
     if (basisOf(editor.state.doc, state.asked.target) !== state.basis) {
@@ -141,7 +188,7 @@ export function useComposer(deps: {
     notify({ icon: "✦", tone: "var(--vio)", text: target.mode === "replace" && where === "here" ? "Selection replaced" : "Block inserted", detail: "⌘Z undoes it" });
   }, [editor, renderer, state, notify]);
 
-  return { state, run, retry, accept, discard };
+  return { state, run, retry, keep, accept, discard };
 }
 
 /** What must still be true for the target to mean the same thing: the text up to it, and what it covers. */

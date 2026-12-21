@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { MAKE_BLOCK_OPTIONS, makeBlockInstruction } from "../../lib/editor/compose";
@@ -116,7 +117,7 @@ export function TouchAsk({
               </span>
             </div>
             <div className="in">
-              <input
+              <input {...fieldProps("chat")}
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}
                 onKeyDown={(event) => {
@@ -165,7 +166,7 @@ export function TouchAsk({
                     style={{ "--c": option.item.tone ?? "var(--vio)" } as CSSProperties}
                     onClick={() => {
                       close();
-                      void composer.run(makeBlockInstruction(option), target);
+                      void composer.run(makeBlockInstruction(option), target, { keepsWords: true });
                     }}
                   >
                     <b className="ic">{option.item.icon}</b>

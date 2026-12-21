@@ -4,6 +4,7 @@ mod ai_features;
 mod ai_settings;
 mod analytics;
 pub mod analytics_rules;
+pub mod calendar_feed;
 mod change_note;
 mod color;
 mod connect;
@@ -75,8 +76,8 @@ pub use content_planning::{
 };
 pub use digest::{DigestCadence, DigestPost, DigestPreferences, DigestSettings};
 pub use document::{
-    Document, Kind, Lifecycle, Status, WRITING_PATH, emails_subscribers, metadata_tags,
-    metadata_topic, post_path, public_path, public_path_in_book, topic_path,
+    Document, DocumentVersion, Kind, Lifecycle, Status, WRITING_PATH, emails_subscribers,
+    metadata_tags, metadata_topic, post_path, public_path, public_path_in_book, topic_path,
 };
 pub use due_date::DueDate;
 pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};
@@ -91,7 +92,7 @@ pub use graph::{
     CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, MissingTarget,
     build_graph,
 };
-pub use guestbook::GuestbookNote;
+pub use guestbook::{GuestbookNote, parse_reply as parse_guestbook_reply};
 pub use health::{LinkHealth, PinnedCrate, is_outdated, pinned_crates};
 pub use history::{Change, HistoryEntry, Version, page_history};
 pub use import::{

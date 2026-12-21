@@ -1,11 +1,13 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { DEFAULT_BRAND } from "@/lib/pageTitle";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
 import { getSiteStatus, type SiteStatus } from "../../../lib/api";
 import { login } from "../../../lib/auth";
+import { signInWithPasskey, supportsPasskeys, type PasskeyResult } from "../../../lib/passkeys";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 
 const MAX_ATTEMPTS = 5;
@@ -16,7 +18,8 @@ type FormState =
   | { kind: "checking" }
   | { kind: "wrong"; attemptsLeft: number }
   | { kind: "locked"; until: Date }
-  | { kind: "unreachable" };
+  | { kind: "unreachable" }
+  | { kind: "passkey-unknown" };
 
 function changeVersusWeekAgo(today: number, weekAgo: number): string | null {
   if (weekAgo === 0) return null;
@@ -59,6 +62,9 @@ export default function Login() {
     return () => window.clearTimeout(id);
   }, [state]);
 
+  const [passkeys, setPasskeys] = useState(false);
+  useEffect(() => setPasskeys(supportsPasskeys()), []);
+
   const locked = state.kind === "locked";
   const checking = state.kind === "checking";
   const used = state.kind === "wrong" ? MAX_ATTEMPTS - state.attemptsLeft : locked ? MAX_ATTEMPTS : 0;
@@ -76,6 +82,28 @@ export default function Login() {
       case "wrong":
         setState({ kind: "wrong", attemptsLeft: result.attemptsLeft });
         setShakeKey((k) => k + 1);
+        return;
+      case "locked":
+        setState({ kind: "locked", until: new Date(Date.now() + result.retryAfterSecs * 1000) });
+        return;
+      case "unreachable":
+        setState({ kind: "unreachable" });
+    }
+  }
+
+  async function onPasskey() {
+    if (locked || checking) return;
+    setState({ kind: "checking" });
+    const result: PasskeyResult = await signInWithPasskey();
+    switch (result.kind) {
+      case "signed-in":
+        router.replace("/admin");
+        return;
+      case "cancelled":
+        setState({ kind: "idle" });
+        return;
+      case "unknown":
+        setState({ kind: "passkey-unknown" });
         return;
       case "locked":
         setState({ kind: "locked", until: new Date(Date.now() + result.retryAfterSecs * 1000) });
@@ -171,10 +199,12 @@ export default function Login() {
             <p>This area is not for you — unless it is.</p>
           </div>
           <div key={shakeKey} className={state.kind === "wrong" ? "lg-shake" : ""}>
+            {/* Lets a password manager file the passphrase under this site: the account has no username to type. */}
+            <input {...fieldProps("name", { autoComplete: "username" })} type="text" name="username" tabIndex={-1} aria-hidden="true" className="lg-user" />
             <div className="k-fld">
               <label htmlFor="passphrase">Passphrase</label>
               <div className="lg-pw">
-                <input
+                <input {...fieldProps("password", { autoComplete: "current-password" })}
                   id="passphrase"
                   className={`lg-inp${state.kind === "wrong" ? " err" : ""}`}
                   type={show ? "text" : "password"}
@@ -182,7 +212,6 @@ export default function Login() {
                   onChange={(e) => setPassphrase(e.target.value)}
                   onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
                   placeholder="enter passphrase…"
-                  autoComplete="current-password"
                   autoFocus
                   disabled={locked}
                   aria-invalid={state.kind === "wrong"}
@@ -195,6 +224,11 @@ export default function Login() {
               {state.kind === "wrong" && (
                 <span className="lg-help err" role="alert">
                   Wrong passphrase. {state.attemptsLeft} left before a 15-minute lock.
+                </span>
+              )}
+              {state.kind === "passkey-unknown" && (
+                <span className="lg-help err" role="alert">
+                  No passkey for this site was accepted. Use the passphrase, then add one under Settings → Your account.
                 </span>
               )}
               {state.kind === "unreachable" && (
@@ -212,6 +246,11 @@ export default function Login() {
             {checking && <span className="lg-spin" />}
             {locked ? "Locked" : checking ? "Checking…" : "Enter →"}
           </button>
+          {passkeys && (
+            <button className="lg-alt" type="button" onClick={() => void onPasskey()} disabled={locked || checking}>
+              Use a passkey
+            </button>
+          )}
           <div className="lg-foot">
             <Link href="/" className="k-cap">
               ← back to site

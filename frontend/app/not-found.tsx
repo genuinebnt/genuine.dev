@@ -4,7 +4,7 @@ import { pageTitle } from "@/lib/pageTitle";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { OpenSearchButton } from "../components/status/OpenSearchButton";
+import { SiteSearchField } from "../components/status/SiteSearchField";
 import { StatusFrame } from "../components/status/StatusFrame";
 import { Suggestions } from "../components/status/Suggestions";
 
@@ -20,16 +20,12 @@ export default function NotFound() {
       tone="var(--vio)"
       eyebrow="Page not found"
       title={`Nothing lives at ${path}`}
-      lede="It may have moved, or the link has a typo. These are close:"
+      lede="It may have moved, or the link has a typo. Search, or try a close match."
       code="404"
       codeCaption="not found"
-      actions={
-        <>
-          <Link href="/" className="k-btn go">Home</Link>
-          <OpenSearchButton />
-        </>
-      }
+      actions={<Link href="/" className="k-btn go">Home</Link>}
     >
+      <SiteSearchField />
       <Suggestions path={path} />
     </StatusFrame>
   );
