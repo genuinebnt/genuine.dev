@@ -55,7 +55,7 @@ export function rungStates(workflows: WorkflowList | null, packs: Catalogue | nu
       : changed > 0
         ? { text: `${changed} changed · off`, tone: "w" }
         : mounted.length === 0
-          ? { text: "not built · nothing mounted", tone: "" }
+          ? { text: "vet only · nothing mounted", tone: "a" }
           : { text: `${plural(mounted.length, "server")} mounted by hand`, tone: "g" },
     { text: "runner only · no review screen", tone: "" },
   ];
@@ -122,3 +122,75 @@ export function issueUrl(repository: string | null, prepared: Prepared): string 
   const query = new URLSearchParams({ title: prepared.issue_title, body });
   return `https://github.com/${repository}/issues/new?${query.toString()}`;
 }
+
+/** What was pasted to be vetted: a skill's text, or the `tools/list` answer of a server. */
+export type VetKind = "skill" | "server";
+
+export interface VetTool {
+  name: string;
+  description: string;
+  inputSchema: unknown;
+}
+
+export interface VetRequest {
+  name: string;
+  source: string;
+  licence: string;
+  kind: VetKind;
+  text: string;
+}
+
+export type VetState = "pass" | "warn" | "fail" | "skipped";
+
+export interface VetCheck {
+  state: VetState;
+  text: string;
+}
+
+export interface VetToolVerdict {
+  name: string;
+  flags: string[];
+  offered: boolean;
+}
+
+export interface VetReport {
+  checks: VetCheck[];
+  pin: string;
+  plain: string[];
+  tools: VetToolVerdict[];
+  blocked: boolean;
+}
+
+/** The chip tone of each check state. */
+export const VET_TONE: Record<VetState, "g" | "w" | "b" | ""> = { pass: "g", warn: "w", fail: "b", skipped: "" };
+
+/** `tools/list` answers `{ tools: [...] }`; a bare array of tools is accepted too. Anything else is not a tool list. */
+export function parseTools(text: string): VetTool[] | string {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return "That is not JSON. Paste what the server's tools/list returned.";
+  }
+  const list = Array.isArray(value) ? value : (value as { tools?: unknown } | null)?.tools;
+  if (!Array.isArray(list) || list.length === 0) return "No tools in it. Paste an object with a tools list.";
+  const tools: VetTool[] = [];
+  for (const item of list as Record<string, unknown>[]) {
+    if (!item || typeof item.name !== "string" || item.name.trim() === "") return "Every tool needs a name.";
+    tools.push({ name: item.name, description: typeof item.description === "string" ? item.description : "", inputSchema: item.inputSchema ?? {} });
+  }
+  return tools;
+}
+
+/** The request the vet route takes, or the reason the form cannot be sent yet. */
+export function vetBody(request: VetRequest): Record<string, unknown> | string {
+  if (request.name.trim() === "") return "Name it first.";
+  if (request.text.trim() === "") return request.kind === "skill" ? "Paste the skill's text." : "Paste the server's tool list.";
+  const head = { name: request.name.trim(), source: request.source.trim(), licence: request.licence.trim() };
+  if (request.kind === "skill") return { ...head, kind: "skill", text: request.text };
+  const tools = parseTools(request.text);
+  return typeof tools === "string" ? tools : { ...head, kind: "server", tools };
+}
+
+export const adminVet = async (body: Record<string, unknown>): Promise<VetReport> =>
+  (await authed("/api/admin/agent/vet", { method: "POST", body: JSON.stringify(body) })).json();

@@ -6,10 +6,11 @@ import { adminPacks, type Catalogue } from "../../../lib/admin/packs";
 import { LADDER, NEVER, rungStates } from "../../../lib/admin/extend";
 import { adminWorkflows, type WorkflowList } from "../../../lib/admin/workflows";
 import { BriefForm } from "./BriefForm";
+import { VetPanel } from "./VetPanel";
 
 /**
  * Library → Extend (docs/redesign AgentExtensions, board A8; plan §58): one screen that answers "can the assistant build X?".
- * The state column is read from this site; rungs with no list to read, and rungs 8 and 9's screens, say they are not built.
+ * The state column is read from this site; rungs with no list to read, and rung 9's screen, say they are not built.
  */
 export default function ExtendPage() {
   const [workflows, setWorkflows] = useState<WorkflowList | null>(null);
@@ -101,10 +102,22 @@ export default function ExtendPage() {
                 <li>The ladder and briefs: here, Library → Extend.</li>
                 <li>Per-pack and per-tool switches: Settings → Packs and agents.</li>
                 <li>
-                  <b>Not built yet:</b> vetting something found on the web (rung 8), reviewing a tool the assistant wrote (rung 9), the assistant drafting a brief for you, and approving a server&rsquo;s changed tool list.
+                  <b>Not built yet:</b> mounting or running something that passed vetting, the sandbox trial, rewriting a skill as your own, reviewing a tool the assistant wrote (rung 9), and the assistant drafting a brief for you.
                 </li>
               </ul>
             </div>
+          </div>
+        </section>
+
+        <section className="ab-sec">
+          <div className="ab-h">
+            Rung 8 · Vet something found on the web <span>read by code; nothing is fetched, mounted or run</span>
+          </div>
+          <div className="ab-tile">
+            <VetPanel />
+            <small>
+              <b>What is not here:</b> the sandbox trial needs the runner, and rewriting a skill as your own is a model task. The report says &ldquo;skipped&rdquo; for the trial rather than passing it.
+            </small>
           </div>
         </section>
 
