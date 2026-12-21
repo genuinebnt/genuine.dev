@@ -4,13 +4,19 @@
  * Which commands exist depends on where the reader is and whether they are signed in.
  */
 
+import { SETTINGS_SECTIONS, type SettingsSection } from "../admin/settingsSections";
 import type { AgentAction } from "../agent/actions";
+import { dockAvailable, openAssistant } from "../agent/dock";
+import { setTrayOpen } from "../agent/jobsStore";
 import { INSERT_ITEMS } from "../editor/blocks";
+import { COLLECTION_ORDER, COLLECTIONS } from "../library";
 import { insertIntoEditor, sendEditorCommand } from "../editor/commands";
 import { editHref, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT, readableSlug } from "../navigation";
 import type { ShortcutAction } from "../shortcuts";
+import { featureIsOn } from "../siteFeatures";
 import { FONT_FAMILIES, FONT_SCALES, readReadingPrefs, writeReadingPrefs } from "../siteExtras";
 import { setSessionFamily, THEME_FAMILIES } from "../theme";
+import { word } from "../words";
 import type { Command } from "./palette";
 
 export type CommandContext = {
@@ -24,24 +30,36 @@ export type CommandContext = {
   agent?: { actions: AgentAction[]; open: (action: AgentAction) => void } | null;
 };
 
-const SETTINGS_SECTIONS: [label: string, href: string, keywords: string[]][] = [
-  ["Site", "/admin/settings/site", ["title", "domain", "about"]],
-  ["Appearance", "/admin/settings/appearance", ["theme", "fonts", "layout", "colour", "color"]],
-  ["Navigation", "/admin/settings/navigation", ["header", "menu", "tabs", "widgets"]],
-  ["Topics", "/admin/settings/topics", ["tags", "colours", "covers"]],
-  ["Comments", "/admin/settings/comments", ["discussions", "moderation"]],
-  ["AI", "/admin/settings/ai", ["ask", "model", "embeddings"]],
-  ["Newsletter", "/admin/settings/newsletter", ["subscribers", "email"]],
-];
+/** Words a settings section is also called, beyond its title and description. */
+const SETTINGS_ALIASES: Partial<Record<SettingsSection, string[]>> = {
+  site: ["title", "domain", "about", "profile", "seo"],
+  appearance: ["theme", "colour", "color", "dark", "layout"],
+  navigation: ["menu", "tabs", "widgets"],
+  topics: ["tags", "colours", "covers"],
+  comments: ["discussions", "moderation", "analytics"],
+  ai: ["ask", "model", "assistant", "agent"],
+  newsletter: ["subscribers", "email"],
+  account: ["password", "passphrase", "sign out", "logout"],
+  backup: ["export", "github", "restore"],
+  deploy: ["release", "rollback", "ship"],
+  device: ["density", "compact", "this browser"],
+  features: ["guestbook", "glossary", "words", "rename", "til"],
+  workflows: ["schedule", "automation", "routines"],
+  packs: ["tools", "mcp", "agents"],
+};
+
+/** Shown before anything is typed: the six tabs the header's Settings area has. The rest appear once searched for. */
+const SETTINGS_IN_OPENING_LIST = new Set<SettingsSection>(["site", "appearance", "navigation", "topics", "ai", "newsletter"]);
 
 const AUTHOR_PAGES: [label: string, href: string, keywords: string[], keys?: string][] = [
   ["Library", "/admin", ["posts", "drafts", "all documents"], "G L"],
   ["Analytics", "/admin/analytics", ["views", "traffic", "stats"], "G A"],
+  ["Server analytics", "/admin/analytics/server", ["load", "cpu", "memory", "vps", "requests"]],
   ["Calendar", "/admin/calendar", ["schedule", "publishing"]],
   ["Assistant", "/admin/assistant", ["ai", "chat", "agent", "ask"]],
   ["Author tools", "/admin/tools", ["import", "export", "maintenance"]],
-  ["Glossary", "/admin/glossary", ["terms", "definitions"]],
-  ["Guestbook", "/admin/guestbook", ["notes", "moderation", "hello"]],
+  ["Comments queue", "/admin/comments", ["moderation", "replies", "spam"]],
+  ["Site health", "/admin/health", ["status", "errors", "uptime", "checks"]],
 ];
 
 export function isEditor(pathname: string): boolean {
@@ -143,21 +161,51 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
 
   commands.push(
     go("go-home", "Home", "/", "G H"),
-    go("go-writing", "Articles", "/writing", "G W", ["posts", "blog", "articles"]),
+    go("go-writing", word("writing"), "/writing", "G W", ["posts", "blog", "articles"]),
     go("go-series", "Series", "/series", "G S", ["collections", "courses"]),
     go("go-wiki", "Wiki", "/wiki", "G K", ["notes", "reference", "books"]),
     go("go-graph", "Graph", "/graph", "G G", ["links", "map", "network"]),
     go("go-discover", "Explore", "/discover", "G D", ["discover", "explore", "find new", "similar"]),
     go("go-topics", "Topics", "/topics", undefined, ["tags", "subjects"]),
+    go("go-changelog", "Changelog", "/changelog", undefined, ["what's new", "updates", "releases"]),
+    go("go-feeds", "Feeds", "/feeds", undefined, ["rss", "atom", "subscribe"]),
+    go("go-status", "Status", "/status", undefined, ["uptime", "health", "down"]),
   );
+  if (featureIsOn("til")) commands.push(go("go-til", word("til"), "/til", undefined, ["short notes", "today i learned", "notes"]));
+  if (featureIsOn("glossary")) commands.push(go("go-glossary", "Glossary", "/glossary", undefined, ["terms", "definitions"]));
+  if (featureIsOn("guestbook")) commands.push(go("go-guestbook", word("guestbook"), "/guestbook", undefined, ["notes", "say hello", "sign"]));
+  if (featureIsOn("newsletter")) commands.push(go("go-newsletter", "Newsletter archive", "/newsletter", undefined, ["issues", "emails", "past"]));
 
   if (signedIn) {
     commands.push({ id: "new-post", section: "author", label: "New post", sub: "start writing", keys: "N", keywords: ["write", "create", "draft", "compose"], run: () => run({ kind: "new-post" }) });
     for (const [label, href, keywords, keys] of AUTHOR_PAGES) {
       commands.push({ ...go(`go-${href}`, label, href, keys, keywords), section: "author", label });
     }
-    for (const [label, href, keywords] of SETTINGS_SECTIONS) {
-      commands.push({ ...go(`settings-${href}`, label, href, undefined, ["preferences", ...keywords]), section: "settings", label: `Settings · ${label}` });
+    // The Library tabs the header shows, minus "Everything" (the Library itself). Rare enough to wait for a search.
+    for (const id of COLLECTION_ORDER) {
+      const collection = COLLECTIONS[id];
+      if (id === "everything" || (id === "til" && !featureIsOn("til"))) continue;
+      commands.push({ ...go(`library-${id}`, collection.label, collection.href, undefined, [collection.why, "library"]), section: "author", label: `Library · ${collection.label}`, typedOnly: true });
+    }
+    if (featureIsOn("guestbook")) commands.push({ ...go("go-/admin/guestbook", word("guestbook"), "/admin/guestbook", undefined, ["notes", "moderation", "hello"]), section: "author", label: `${word("guestbook")} notes` });
+    if (featureIsOn("glossary")) commands.push({ ...go("go-/admin/glossary", "Glossary", "/admin/glossary", undefined, ["terms", "definitions", "edit"]), section: "author", label: "Edit glossary" });
+    if (agent) {
+      commands.push(
+        ...(dockAvailable(pathname)
+          ? [{ id: "assistant-open", section: "author" as const, label: "Open the assistant", sub: "beside this page", keywords: ["ai", "chat", "agent", "panel", "ask"], run: () => openAssistant() }]
+          : []),
+        { id: "assistant-jobs", section: "author", label: "Show background jobs", sub: "the assistant's tray", keywords: ["runs", "tray", "tasks", "agent", "running"], run: () => setTrayOpen(true) },
+        { ...go("go-/admin/assistant/inbox", "Assistant inbox", "/admin/assistant/inbox", undefined, ["waiting", "approve", "proposals", "review"]), section: "author", label: "Assistant inbox" },
+        { ...go("go-/admin/assistant/memory", "Assistant memory", "/admin/assistant/memory", undefined, ["remembers", "notes", "context"]), section: "author", label: "Assistant memory" },
+      );
+    }
+    for (const section of SETTINGS_SECTIONS) {
+      commands.push({
+        ...go(`settings-${section.id}`, section.title, `/admin/settings/${section.id}`, undefined, ["preferences", section.id.replace("-", " "), section.why, ...(SETTINGS_ALIASES[section.id] ?? [])]),
+        section: "settings",
+        label: `Settings · ${section.title}`,
+        typedOnly: !SETTINGS_IN_OPENING_LIST.has(section.id),
+      });
     }
   } else {
     commands.push({ id: "sign-in", section: "site", label: "Sign in", sub: "the writing desk", keywords: ["login", "admin", "author"], run: () => navigate("/admin/login") });

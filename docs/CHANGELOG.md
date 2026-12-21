@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — ⌘K catches up with the app
+- Settings: the palette now lists all 31 sections (it had 7). The rail's list moved to `lib/admin/settingsSections.ts` and feeds both, and a test fails when a `settings/*` page is missing from it. Only the header's six tabs show before typing.
+- Go to: Library tabs (Posts, Series, Wiki, Pages, short notes), Server analytics, Comments queue, Site health, Changelog, Feeds, Status, short notes, Glossary, Guestbook and Newsletter archive. The ones the owner can switch off (Settings → Features and words) disappear with their switch (`featureIsOn`, now also used by the glossary), and renamed sections use the owner's word (Articles, TIL, Guestbook).
+- Assistant (when switched on): Open the assistant, Show background jobs, Assistant inbox and Assistant memory.
+
 ## 2026-12-21 — The assistant recalls its memories by meaning as well as by words (plan §5, §9; ADR-203)
 - Migration 0106 adds `embedding` and `embedding_model` to `agent_memories`. When an embedding provider is configured, a run's start embeds the question (only when there are more memories than are all shown) and ranks the memories by cosine similarity next to the words ranking; the two are fused with reciprocal rank fusion (`memory::fuse`, `recall_by_meaning`). The scope filter is part of every query, vectors of another model are never compared, and a failed embedding falls back to words.
 - Memories without a vector are embedded in the background when a run starts (`embed_in_background`, 20 at a time); editing a memory clears its vector.
