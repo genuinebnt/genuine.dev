@@ -1,4 +1,4 @@
-//! Where findings live: the `insights`, `insight_events` and `insight_prefs` tables (migration 0094).
+//! Where findings live: the `insights`, `insight_events` and `insight_prefs` tables (migration 0097).
 
 use std::collections::HashSet;
 
