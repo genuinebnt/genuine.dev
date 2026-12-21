@@ -149,51 +149,53 @@ export function LatestPosts({
       <div className="k-cap hm-count">{countLine}</div>
 
       {view === "grid" ? (
-        <div className="k-g3 k-stag">
+        <div className="feat-grid hm-grid k-stag">
           {shown.map((post, i) => {
             const look = lookOf(post, looks);
             const percent = percentOf(post.slug);
             const isSaved = saved.has(post.slug);
             const status = statusOf(post);
             return (
-              <article key={post.slug} className="k-pc k-lift" style={topicStyle(look.color, i)}>
-                <Link className="cv" href={postPath(post.slug)} aria-hidden="true" tabIndex={-1}>
-                  <span className="bdg k-tp">{look.label}</span>
-                  <PostCover metadata={post.metadata} topicCover={look.cover} caption={glyphCaption(postGlyph(post.metadata))} />
-                </Link>
-                <div className="m">
-                  <span className="k-tp">{look.label}</span>
-                  <span>{post.reading_min} min</span>
-                  <span>{shortDate(post.date)}</span>
-                  {status && <StatusLabel {...status} />}
-                </div>
-                <h3>
-                  <Link href={postPath(post.slug)}>{post.title}</Link>
-                </h3>
-                <p>{post.summary}</p>
-                <div className="ft">
-                  <span>
-                    {shortDate(post.date)} · {post.reading_min} min
-                    {post.series && (
-                      <>
-                        {" · "}
-                        <span style={{ color: "var(--vio)" }}>{post.series.name}</span>
-                      </>
-                    )}
-                  </span>
-                  {status && <StatusLabel {...status} />}
-                  <button
-                    className={isSaved ? "save on" : "save"}
-                    type="button"
-                    aria-label={isSaved ? "Remove from saved" : "Save for later"}
-                    aria-pressed={isSaved}
-                    onClick={() => toggleSaved(post.slug)}
-                  >
-                    <SaveIcon />
-                  </button>
-                </div>
-                <span className="prog" style={{ "--w": `${Math.min(100, percent)}%` } as CSSProperties} />
-              </article>
+              <div key={post.slug} className="k-cell" style={topicStyle(look.color, i)}>
+                <article className="k-pc k-lift">
+                  <Link className="cv" href={postPath(post.slug)} aria-hidden="true" tabIndex={-1}>
+                    <span className="bdg k-tp">{look.label}</span>
+                    <PostCover metadata={post.metadata} topicCover={look.cover} caption={glyphCaption(postGlyph(post.metadata))} />
+                  </Link>
+                  <div className="m">
+                    <span className="k-tp">{look.label}</span>
+                    <span>{post.reading_min} min</span>
+                    <span>{shortDate(post.date)}</span>
+                    {status && <StatusLabel {...status} />}
+                  </div>
+                  <h3>
+                    <Link href={postPath(post.slug)}>{post.title}</Link>
+                  </h3>
+                  <p>{post.summary}</p>
+                  <div className="ft">
+                    <span>
+                      {shortDate(post.date)} · {post.reading_min} min
+                      {post.series && (
+                        <>
+                          {" · "}
+                          <span style={{ color: "var(--vio)" }}>{post.series.name}</span>
+                        </>
+                      )}
+                    </span>
+                    {status && <StatusLabel {...status} />}
+                    <button
+                      className={isSaved ? "save on" : "save"}
+                      type="button"
+                      aria-label={isSaved ? "Remove from saved" : "Save for later"}
+                      aria-pressed={isSaved}
+                      onClick={() => toggleSaved(post.slug)}
+                    >
+                      <SaveIcon />
+                    </button>
+                  </div>
+                  <span className="prog" style={{ "--w": `${Math.min(100, percent)}%` } as CSSProperties} />
+                </article>
+              </div>
             );
           })}
         </div>
