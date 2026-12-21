@@ -7,6 +7,7 @@ import { answerCall, type ActionContext } from "../../../lib/agent/clientActions
 import { readPageContent } from "../../../lib/agent/pageContent";
 import { emptyView, reduce, type Action, type RunView } from "../../../lib/agent/reducer";
 import { getThread, viewFromStored } from "../../../lib/agent/threads";
+import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
 
 export type Turn = { id: number; role: "me"; text: string } | { id: number; role: "bot"; prompt: string; view: RunView };
 
@@ -36,6 +37,12 @@ export function useAssistant() {
     async (prompt: string, context?: string, shown?: string) => {
       const text = prompt.trim();
       if (!text || active.current) return;
+      // "/run <name>" is the owner's command, not a question: it never reaches the model.
+      const routine = parseRunCommand(text);
+      if (routine !== null) {
+        void runFromChat(routine);
+        return;
+      }
       const me = nextId.current++;
       const bot = nextId.current++;
       active.current = { turn: bot };

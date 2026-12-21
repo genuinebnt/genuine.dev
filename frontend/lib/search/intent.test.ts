@@ -45,3 +45,16 @@ describe("parseIntent", () => {
     expect(parseIntent("publish", now).lifecycle).toBeNull();
   });
 });
+
+describe("run phrases", () => {
+  it("reads 'run …' as the owner's routines and keeps searching the whole text", () => {
+    const intent = parseIntent("run weekly digest", new Date("2026-12-21T10:00:00Z"));
+    expect(intent.run).toEqual({ text: "weekly digest" });
+    expect(intent.text).toBe("run weekly digest");
+  });
+
+  it("offers every routine for a bare 'run' and nothing to a reader who is not the owner", () => {
+    expect(parseIntent("run").run).toEqual({ text: "" });
+    expect(parseIntent("run weekly digest", new Date(), false).run).toBeNull();
+  });
+});

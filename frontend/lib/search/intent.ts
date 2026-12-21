@@ -19,6 +19,8 @@ export type Intent = {
   ask: boolean;
   /** The owner starts with a publishing verb: documents to apply it to are offered above the search results, which still run on the whole text. */
   lifecycle: { verb: LifecycleVerb; text: string } | null;
+  /** The owner starts with "run": their routines that the words name are offered above the search results. */
+  run: { text: string } | null;
   kind: "post" | "wiki" | "page" | null;
   tag: string | null;
   /** Only documents dated on or after this day (`YYYY-MM-DD`). */
@@ -61,7 +63,7 @@ function timeAt(words: string[], i: number, now: Date): { since: string; reading
 
 /** `owner` is whether the reader is signed in: settings, asking and publishing are the owner's. */
 export function parseIntent(raw: string, now: Date = new Date(), owner = true): Intent {
-  const base: Intent = { text: raw.trim(), commandsOnly: false, commandFilter: null, ask: false, lifecycle: null, kind: null, tag: null, since: null, reading: [] };
+  const base: Intent = { text: raw.trim(), commandsOnly: false, commandFilter: null, ask: false, lifecycle: null, run: null, kind: null, tag: null, since: null, reading: [] };
   const trimmed = raw.trimStart();
 
   if (trimmed.startsWith(">")) return { ...base, text: trimmed.slice(1).trim(), commandsOnly: true };
@@ -74,7 +76,8 @@ export function parseIntent(raw: string, now: Date = new Date(), owner = true): 
   }
 
   const words = raw.toLowerCase().replace(/[?!,.]/g, " ").split(/\s+/).filter(Boolean);
-  if (words.length < 2) return base;
+  const run = owner && words[0] === "run" ? { text: raw.trim().slice(3).trim() } : null;
+  if (words.length < 2) return { ...base, run };
 
   const verb = words[0];
   const lifecycle = owner && LIFECYCLE_VERBS.includes(verb) ? { verb: verb as LifecycleVerb, text: raw.trim().slice(verb.length).trim() } : null;
@@ -96,8 +99,8 @@ export function parseIntent(raw: string, now: Date = new Date(), owner = true): 
       taken.add(i);
     }
   }
-  if (found.reading.length === 0) return { ...base, lifecycle };
+  if (found.reading.length === 0) return { ...base, lifecycle, run };
 
   const rest = words.filter((word, i) => !taken.has(i) && !FILLER.has(word));
-  return { ...found, lifecycle, text: rest.join(" ") };
+  return { ...found, lifecycle, run, text: rest.join(" ") };
 }
