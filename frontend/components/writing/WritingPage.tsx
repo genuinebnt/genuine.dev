@@ -778,15 +778,19 @@ function InsightsPanel({ posts, series, history, lookup }: { posts: PostItem[]; 
       ) : (
         <div className="wri-ins-grid">
           {insights.map((insight) => (
-            <Link key={insight.key} className="wri-ins-card k-lift" href={insight.action.href} style={{ "--c": insight.topic ? topicColor(insight.topic) : "var(--acc)" } as CSSProperties}>
+            <article key={insight.key} className="wri-ins-card" style={{ "--c": insight.topic ? topicColor(insight.topic) : "var(--acc)" } as CSSProperties}>
               <span className="kind">
                 <i aria-hidden="true" />
                 {INSIGHT_KINDS[insight.kind]}
               </span>
               <b>{insight.headline}</b>
               <span className="why">{insight.evidence}</span>
-              <span className="go">{insight.action.label} →</span>
-            </Link>
+              <div className="ins-acts">
+                <Link className="ins-go" href={insight.action.href}>
+                  {insight.action.label}
+                </Link>
+              </div>
+            </article>
           ))}
         </div>
       )}
