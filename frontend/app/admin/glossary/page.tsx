@@ -9,6 +9,8 @@ import { getToken } from "../../../lib/auth";
 import { fetchGlossary, usedInLabel, type GlossaryTerm } from "../../../lib/glossary";
 import EmptyState from "../../../components/ui/EmptyState";
 import EditWithAi from "../../../components/admin/editAi/EditWithAi";
+import BulkEditWithAi, { BulkBar } from "../../../components/admin/editAi/BulkEditWithAi";
+import { Checkbox } from "@/components/ui/Checkbox";
 
 type Draft = { term: string; definition: string };
 const EMPTY: Draft = { term: "", definition: "" };
@@ -21,6 +23,8 @@ export default function AdminGlossaryPage() {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [editing, setEditing] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [aiOpen, setAiOpen] = useState(false);
 
   const load = () => fetchGlossary().then(setTerms);
 
@@ -43,6 +47,14 @@ export default function AdminGlossaryPage() {
     } catch (error) {
       setProblem(failureReason(error, "Couldn't save the term."));
     }
+  };
+
+  const saveAccepted = async (saves: { id: string; changes: Record<string, string> }[]) => {
+    for (const { id, changes } of saves) {
+      const entry = terms?.find((term) => term.id === id);
+      if (entry) await adminUpdateTerm(id, changes.term ?? entry.term, changes.definition ?? entry.definition);
+    }
+    await load();
   };
 
   const remove = async (entry: GlossaryTerm) => {
@@ -113,8 +125,26 @@ export default function AdminGlossaryPage() {
         <EmptyState title="No terms yet" text="Add a word a post leans on; it gets a hovercard wherever it first appears." />
       ) : (
         <section className="ly-pn gl-list">
+          {picked.length > 0 && (
+            <BulkBar count={picked.length}>
+              <button type="button" className="k-chip sm" style={{ "--c": "var(--vio)" } as React.CSSProperties} aria-expanded={aiOpen} onClick={() => setAiOpen(!aiOpen)}>
+                ✦ Edit with AI
+              </button>
+            </BulkBar>
+          )}
+          {aiOpen && picked.length > 0 && (
+            <BulkEditWithAi
+              kind="glossary_term"
+              items={terms.filter((entry) => picked.includes(entry.id)).map((entry) => ({ id: entry.id, label: entry.term, values: { term: entry.term, definition: entry.definition } }))}
+              onSave={saveAccepted}
+              onClose={() => setAiOpen(false)}
+            />
+          )}
           {terms.map((entry) => (
             <div key={entry.id} className="gl-row">
+              <Checkbox checked={picked.includes(entry.id)} onChange={(on) => setPicked((all) => (on ? [...all, entry.id] : all.filter((id) => id !== entry.id)))}>
+                <span className="set-vh">Select {entry.term}</span>
+              </Checkbox>
               <div>
                 <b>{entry.term}</b>
                 <span className="k-cap"> · {usedInLabel(entry.used_in)}</span>

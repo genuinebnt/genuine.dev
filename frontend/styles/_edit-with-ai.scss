@@ -45,3 +45,33 @@
   .ea-in { height: 36px; font-size: 16px; }
   .ea-fd .k-switch { min-height: 36px; }
 }
+
+// Many at once (board "A list · Tags"): the bar over a list while rows are selected, and the card with a diff per row.
+.ea-bulk {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); font-size: 13px; color: var(--fg);
+  .sp { flex: 1; }
+}
+.ea-ph {
+  display: flex; align-items: center; gap: 8px; font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--vio);
+  .sp { flex: 1; }
+  .ea-cap { letter-spacing: 0; text-transform: none; }
+}
+.ea-rows { display: grid; gap: 8px; }
+.ea-grp { padding-block-start: 4px; font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); overflow-wrap: anywhere; }
+.ea-brow {
+  display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); min-width: 0;
+  &.done, &.skipped { opacity: 0.55; }
+  .ea-ch { padding: 0; border: 0; background: none; }
+  .ea-bar { margin-block-start: 2px; }
+}
+.ea-acts {
+  display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  button {
+    height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--mut); font: 600 11.5px var(--sans); cursor: pointer;
+    &.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
+    &.go.on { background: none; color: var(--vio); }
+    &[aria-pressed="true"]:not(.go) { color: var(--fg); border-color: var(--dim); }
+    &:disabled { opacity: 0.45; cursor: not-allowed; }
+  }
+}
+@media (pointer: coarse) { .ea-acts button { min-height: 44px; padding-inline: 14px; } }
