@@ -1,0 +1,19 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "journal",
+  "version": 1,
+  "description": "Say what the assistant changed lately, from the action journal",
+  "tools": [
+    {
+      "name": "journal.recent",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}
