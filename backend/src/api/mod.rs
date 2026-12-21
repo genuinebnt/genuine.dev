@@ -221,6 +221,7 @@ fn api_routes() -> Router<AppState> {
             get(ai::get_embedding_settings).put(ai::put_embedding_settings),
         )
         .route("/admin/ai/compose", post(ai::compose))
+        .route("/admin/ai/edit-fields", post(ai::edit_fields))
         .route("/admin/ai/review/sections", post(ai::review_sections))
         .route("/admin/ai/review", post(ai::review))
         .route("/admin/ai/reindex", get(ai::index_status).post(ai::reindex))

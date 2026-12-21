@@ -40,10 +40,16 @@ html[data-line-spacing="compact"] { #{$reader-prose} { line-height: 1.45; } }
 html[data-line-spacing="relaxed"] { #{$reader-prose} { line-height: 1.9; } }
 html[data-font-family="serif"] {
   #{$reader-prose} {
-    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    font-family: 'Source Serif 4', Georgia, "Iowan Old Style", "Palatino Linotype", serif;
   }
 }
 html[data-font-family="mono"] { #{$reader-prose} { font-family: var(--mono); } }
+html[data-font-family="clear"] { #{$reader-prose} { font-family: 'Atkinson Hyperlegible', var(--sans); } }
+html[data-letter-spacing="wide"] { #{$reader-prose} { letter-spacing: 0.02em; } }
+html[data-letter-spacing="wider"] { #{$reader-prose} { letter-spacing: 0.05em; } }
+html[data-word-spacing="wide"] { #{$reader-prose} { word-spacing: 0.08em; } }
+html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
+#{$reader-prose} :is(pre, code) { letter-spacing: normal; word-spacing: normal; }
 
 .prose h2.has-anchor, .prose h3.has-anchor, .prose h4.has-anchor {
   position: relative;

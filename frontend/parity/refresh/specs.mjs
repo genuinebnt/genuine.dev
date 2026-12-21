@@ -756,6 +756,40 @@ export const TILES = [
     // The title is the version's own name, and the second line says which version and when.
     text: "ignore",
   },
+  {
+    id: "M345",
+    name: "Reading fonts in Aa",
+    board: "Refresh33-More-components",
+    boardStage: ".mx3-t:has(.tag:text('M345')) .mx8-in",
+    // The board's stage is as wide as its tile; the app's panel column is 258px.
+    board_setup: async (page, handle) => {
+      await handle.evaluate((stage) => {
+        stage.style.cssText += ";position:static;width:256px;inset:auto";
+        // The board lets a long caption widen its card; the app's panel column holds it, so the caption wraps.
+        stage.querySelector(".mx12-aa").style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+        stage.querySelectorAll(".mx12-aa span").forEach((span) => { span.style.overflowWrap = "anywhere"; });
+      });
+    },
+    viewport: DESKTOP,
+    app: {
+      route: READER_POST,
+      root: "[data-tile=reading-fonts]",
+      setup: async (page) => {
+        await page.waitForSelector(".px", { timeout: 60_000 });
+        await page.waitForTimeout(1200);
+        await page.locator('button[aria-label="Reading settings"]').first().click();
+        await page.waitForSelector("[data-tile=reading-fonts]");
+        // The board's tile has letters on "+" and words on "0".
+        await page.locator('.rdl-gl[aria-label="Letter spacing"] button', { hasText: "+" }).first().click();
+      },
+    },
+    // The board's stage is as wide as its tile and lets "Atkinson Hyperlegible" widen a card; the app's panel column is 256px and
+    // wraps it, so positions drift by up to a card's width. The copy, the cards and the two switches are the board's.
+    tolerancePx: 30,
+    maxPixelRatio: 0.4,
+    ignoreExtra: true, // the app's cards and steps are buttons; the board draws divs and spans
+    ignoreStyle: ["textAlign", "paddingLeft", "paddingRight", "borderTopLeftRadius", "borderBottomLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "backgroundColor", "color", "borderTopColor", "borderRightColor", "borderBottomColor", "borderLeftColor"], // the board's accent is its own orange, the switch is two segments with their own rounding, steps are 8px not 10px so the row fits
+  },
 
   {
     id: "M357",
@@ -768,5 +802,43 @@ export const TILES = [
     text: "ignore",
     maxPixelRatio: 0.6,
     tolerancePx: 40,
+  },
+
+  {
+    id: "M352",
+    name: "Graph as a list: switch, sort and pages grouped by topic",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M352')) .mx8-in",
+    // The board draws the list inside a padded stage; the comparison is of the list itself.
+    board_setup: async (page, root) => { await root.evaluate((el) => { el.style.position = "static"; el.style.inset = "0"; }); },
+    viewport: DESKTOP,
+    app: {
+      route: "/graph?view=list",
+      root: "[data-tile=graph-center]",
+      // The board's tile is 308 px wide and lists three sample pages; the app lists the seeded blog, so the same words go in.
+      setup: async (page) => {
+        await page.waitForSelector("[data-tile=graph-list] .gr-lrow");
+        // The page finishes hydrating and reading the read history first; a change made before that is rendered away.
+        await page.waitForTimeout(2500);
+        await page.addStyleTag({ content: "[data-tile=graph-center]{width:308px}" });
+        await page.evaluate(() => {
+          const groups = [...document.querySelectorAll("[data-tile=graph-list] .gr-lgrp")];
+          groups.slice(2).forEach((group) => group.remove());
+          const words = [["Rust · 6", [["Reclaiming memory", "9 links"], ["Hazard pointers", "7 links"]]], ["Databases · 4", [["B-trees", "5 links"]]]];
+          groups.slice(0, 2).forEach((group, i) => {
+            group.querySelector(".gr-lk").textContent = words[i][0];
+            const rows = [...group.querySelectorAll(".gr-lrow")];
+            rows.slice(words[i][1].length).forEach((row) => row.closest("li").remove());
+            rows.slice(0, words[i][1].length).forEach((row, j) => { row.firstChild.textContent = words[i][1][j][0]; row.querySelector(".gr-lm").textContent = words[i][1][j][1]; });
+          });
+          document.querySelector(".gr-vfil")?.remove();
+          document.querySelector(".gr-lrow.on")?.classList.remove("on");
+        });
+      },
+    },
+    // Extra: the screen-reader status line. Left over: the sort is the site's Select (a button and a chevron), the board draws one span "sort: links ▾".
+    text: "exact",
+    ignoreExtra: true,
+    maxPixelRatio: 0.2,
   },
 ];

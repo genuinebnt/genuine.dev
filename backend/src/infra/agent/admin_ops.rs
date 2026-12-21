@@ -478,6 +478,11 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
 /// Operations the assistant never gets, with the reason.
 pub const EXCLUDED: &[(&str, &str, &str)] = &[
     (
+        "POST",
+        "/admin/ai/edit-fields",
+        "proposes new words for the fields of the admin form the owner has open and writes nothing; the owner reads the field diffs and saves through the form. The assistant's own T1 tools (series.update, ideas.update, glossary.update, redirects.set) are the way it edits an item itself",
+    ),
+    (
         "PUT",
         "/admin/docs/{slug}/revisions/{id}/name",
         "names a saved revision, the owner's own bookmark in the history; it changes no words, so there is nothing to prepare",

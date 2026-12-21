@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useLayer } from "../../hooks/useLayer";
 import { useMediaQuery } from "../../lib/phone";
+import { graphListGroups, LIST_SORTS, linksPerPage, type ListSort } from "../../lib/graphList";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { getConnection, getDiscovery, type ConnectRoute, type CorpusGraph, type DiscoverResult, type GraphEdgeKind, type GraphNode } from "../../lib/api";
@@ -31,9 +32,11 @@ import { Select } from "@/components/ui/Select";
 import { Typeahead } from "@/components/ui/Typeahead";
 import { graphNodeSuggestions } from "@/lib/search/suggestSources";
 import GraphEmpty, { MIN_GRAPH_PAGES } from "./GraphEmpty";
+import GraphList, { type GraphView } from "./GraphList";
 import { GraphCanvas, type GraphCanvasHandle, type GraphPaint } from "./GraphCanvas";
 import { KeyHint } from "../KeyHint";
 import StatusLabel from "../ui/StatusLabel";
+import { PageRow } from "../explore/PageRow";
 import { postStatus } from "../../lib/statusLabel";
 
 // Copy, panels and controls follow anneal's graph page (anneal.genuinebasil.dev/dsa/graph) as closely as the data allows.
@@ -59,6 +62,8 @@ const EDGE_SWATCH: Record<GraphEdgeKind, string> = { link: "", tag: "d", series:
 const NEIGHBOURS_SHOWN = 8;
 /** How long a page counts as new in the Start picks, as the header's "new this week" does. */
 const NEW_DAYS = 7;
+/** How a hop in a route was found, in the words a reader would use. */
+const HOP_WORDS: Record<string, string> = { authored: "wikilink", tag: "shared tag", semantic: "similar meaning", series: "same series" };
 function isTyping(target: EventTarget | null) {
   const el = target as HTMLElement | null;
   return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
@@ -74,18 +79,6 @@ function ModeSwitch({ mode, onPick }: { mode: GraphMode; onPick: (mode: GraphMod
         </button>
       ))}
     </div>
-  );
-}
-
-/** A pick (board 19): the title, a bar for how strong it is, and a line of topic, kind, links and read state. */
-function PickCard({ title, weight, colour, meta, on, onClick }: { title: string; weight: number; colour: string; meta: ReactNode; on?: boolean; onClick: () => void }) {
-  const style = { "--w": `${Math.max(0, Math.min(100, weight * 100))}%`, "--c": colour } as CSSProperties;
-  return (
-    <button type="button" className={`gr-pick${on ? " on" : ""}`} style={style} onClick={onClick}>
-      <b>{title}</b>
-      <span className="gr-pick-bar" aria-hidden="true"><i /></span>
-      <span className="gr-pick-meta">{meta}</span>
-    </button>
   );
 }
 
@@ -138,6 +131,9 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const overlays = useMediaQuery(GRAPH_OVERLAY_QUERY);
   useLayer(overlays && panelOpen, () => setPanelOpen(false));
   useLayer(overlays && sheet, () => setSheet(false));
+  const [view, setView] = useState<GraphView>(() => (searchParams.get("view") === "list" ? "list" : "graph"));
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [listSort, setListSort] = useState<ListSort>("links");
   const [legendOpen, setLegendOpen] = useState(false);
   const [rankingShown, setRankingShown] = useState(false);
   const [read, setRead] = useState<Set<string>>(new Set());
@@ -322,6 +318,34 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
     return semantic.map((r, i) => ({ node: bySlug.get(r.slug)!, score: r.score, note: r.shared_tags.join(" · ") || `#${i + 1} by meaning` }));
   }, [node, similarity, graph.nodes, adjacency, semantic, bySlug]);
 
+  /** The view is in the address so a list can be sent to someone; `replaceState` keeps Back for pages, not for a switch. */
+  const chooseView = (next: GraphView) => {
+    setView(next);
+    const url = new URL(window.location.href);
+    if (next === "list") url.searchParams.set("view", "list");
+    else url.searchParams.delete("view");
+    window.history.replaceState(window.history.state, "", url);
+  };
+  const isShown = useCallback(
+    (n: GraphNode) => {
+      const q = query.trim().toLowerCase();
+      const matches = !q || n.title.toLowerCase().includes(q) || n.slug.includes(q);
+      return matches && !hiddenTopics.has(n.topic || "untagged") && !(hideRead && read.has(n.slug));
+    },
+    [query, hiddenTopics, hideRead, read],
+  );
+  const listGroups = useMemo(
+    () => graphListGroups(graph.nodes, isShown, linksPerPage(graph.edges, visibleKinds), listSort),
+    [graph.nodes, graph.edges, isShown, visibleKinds, listSort],
+  );
+  const anyFilter = query.trim() !== "" || hiddenTopics.size > 0 || hiddenEdges.size > 0 || hideRead;
+  const clearFilters = () => {
+    setQuery("");
+    setHiddenTopics(new Set());
+    setHiddenEdges(new Set());
+    setHideRead(false);
+  };
+
   if (graph.nodes.length < MIN_GRAPH_PAGES) return <GraphEmpty graph={graph} />;
 
   const counts = node ? linkCounts(graph.edges, node.slug) : null;
@@ -329,6 +353,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const readCount = graph.nodes.filter((n) => read.has(n.slug)).length;
   const colourOfTopic = (topic: string) => topicColor(topic === "untagged" ? undefined : topic);
   const openPick = () => dispatch({ type: "pick-route" });
+  const routeMinutes = route ? [route.from, ...route.hops.map((h) => h.to)].reduce((sum, slug) => sum + (bySlug.get(slug)?.reading_min ?? 0), 0) : 0;
 
   const chipItems: [string, string][] =
     colourBy === "topic"
@@ -341,7 +366,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const nodeStatus = (n: GraphNode) => {
     const recent = n.date !== null && renderedAt - Date.parse(n.date) < NEW_DAYS * 86_400_000;
     const status = postStatus(read.has(n.slug) ? 100 : null, recent);
-    return status ? <> · <StatusLabel kind={status.kind} percent={status.percent} /></> : null;
+    return status ? <StatusLabel kind={status.kind} percent={status.percent} /> : null;
   };
   return (
     <div className="ly-page" style={{ "--c": "var(--fnc)" } as CSSProperties}>
@@ -389,25 +414,8 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
               <p className="gr-intro">Ranked from what the graph already holds: how many pages link to a page, how much it is cited, and what you have read nearby. A lead says where to look; it is never a verdict.</p>
             )}
             <div className="gr-picks">
-              {starts.map((n) => (
-                <PickCard
-                  key={n.slug}
-                  title={n.title}
-                  weight={n.rank / peakRank}
-                  colour={colourOfTopic(n.topic || "untagged")}
-                  on={selected === n.slug}
-                  onClick={() => select(n.slug)}
-                  meta={
-                    <>
-                      <span className="t">{n.topic || "untagged"}</span>
-                      <span>
-                        {n.kind} · {n.degree} link{n.degree === 1 ? "" : "s"}
-                        {read.has(n.slug) ? "" : ` · ${n.reading_min} min`}
-                        {nodeStatus(n)}
-                      </span>
-                    </>
-                  }
-                />
+              {starts.map((n, index) => (
+                <PageRow key={n.slug} node={n} index={index} weight={n.rank / peakRank} on={selected === n.slug} onClick={() => select(n.slug)} tail={nodeStatus(n)} />
               ))}
               {starts.length === 0 && <p className="gr-intro">There is nothing to start from yet.</p>}
             </div>
@@ -430,20 +438,8 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
               {node && alike.length === 0 && <p className="gr-soon">{similarity === "meaning" ? "Comparing every page…" : "Nothing else shares enough with this page."}</p>}
               {alike.length > 0 && (
                 <div className="gr-picks">
-                  {alike.map((a) => (
-                    <PickCard
-                      key={a.node.slug}
-                      title={a.node.title}
-                      weight={a.score}
-                      colour={colourOfTopic(a.node.topic || "untagged")}
-                      onClick={() => select(a.node.slug)}
-                      meta={
-                        <>
-                          <span className="t">{a.node.topic || "untagged"}</span>
-                          <span>{a.score.toFixed(2)} · {a.note}</span>
-                        </>
-                      }
-                    />
+                  {alike.map((a, index) => (
+                    <PageRow key={a.node.slug} node={a.node} index={index} weight={a.score} note={`${a.score.toFixed(2)} · ${a.note}`} onClick={() => select(a.node.slug)} tail={nodeStatus(a.node)} />
                   ))}
                 </div>
               )}
@@ -466,40 +462,46 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
         {mode === "path" && (
           <>
             <section className="gr-sec">
-              <p className="gr-intro">How to get there</p>
-              <h3 className="gr-h">{route && route.hops.length > 0 ? `${route.from_title} → ${route.to_title}` : "Pick two pages"}</h3>
-              <button type="button" className="k-btn xs" onClick={openPick}>
-                {picking === "from" ? "Click the first page…" : picking === "to" ? "Now click the second page…" : "Pick two pages"}
-              </button>
-              <div className="gr-fromto">
-                <span className="ly-lab">Or choose them</span>
-                <Select ariaLabel="From page" value={pathFrom} options={titleOptions} placeholder="From…" onChange={(v) => dispatch({ type: "set-route", from: v, to: pathTo })} />
-                <Select ariaLabel="To page" value={pathTo} options={titleOptions} placeholder="To…" onChange={(v) => dispatch({ type: "set-route", from: pathFrom, to: v })} />
+              <div className="gr-stops">
+                <div className="gr-stop">
+                  <span className="ly-lab">From</span>
+                  <Select ariaLabel="From page" value={pathFrom} options={titleOptions} placeholder="Choose a page…" onChange={(v) => dispatch({ type: "set-route", from: v, to: pathTo })} />
+                </div>
+                <div className="gr-stop to">
+                  <span className="ly-lab">To</span>
+                  <Select ariaLabel="To page" value={pathTo} options={titleOptions} placeholder="Choose a page…" onChange={(v) => dispatch({ type: "set-route", from: pathFrom, to: v })} />
+                </div>
+                <button type="button" className="gr-swap" aria-label="Swap the two pages" disabled={!pathFrom && !pathTo} onClick={() => dispatch({ type: "set-route", from: pathTo, to: pathFrom })}>
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M5 2v11M2.5 4.5 5 2l2.5 2.5M11 14V3M8.5 11.5 11 14l2.5-2.5" /></svg>
+                </button>
               </div>
-              {tracing && <p>Tracing…</p>}
-              {ends && !route && !tracing && <p>Couldn&rsquo;t trace a route. Try again.</p>}
-              {route && route.hops.length === 0 && !tracing && <p>No path joins those two.</p>}
+              <button type="button" className="k-btn xs" onClick={openPick}>
+                {picking === "from" ? "Click the first page…" : picking === "to" ? "Now click the second page…" : "Pick on the graph"}
+              </button>
+              {!ends && !picking && <p className="gr-intro">Choose a start and an end, or pick two pages on the graph, and this finds the fewest links between them.</p>}
+              {tracing && <p className="gr-intro">Looking for the fewest links between them…</p>}
+              {ends && !route && !tracing && <p className="gr-intro">Couldn&rsquo;t trace a route. Try again.</p>}
+              {route && route.hops.length === 0 && !tracing && <p className="gr-intro">Nothing links these two, even through shared tags. Try an end that shares a topic with the start.</p>}
               {route && route.hops.length > 0 && (
-                <ol className="ly-path" style={{ "--c": "var(--fnc)" } as CSSProperties}>
-                  <li>
-                    <button type="button" className="ly-ps done" onClick={() => select(route.from)}>
-                      <i />
-                      <div><b>{route.from_title}</b><span>start</span></div>
-                    </button>
-                  </li>
-                  {route.hops.map((hop, i) => (
-                    <li key={hop.to}>
-                      <button type="button" className={`ly-ps ${i === route.hops.length - 1 ? "cur" : "done"}`} onClick={() => select(hop.to)}>
-                        <i />
-                        <div>
-                          <b>{hop.to_title}</b>
-                          <span>{hop.hop === "authored" ? "[[wikilink]]" : hop.hop === "tag" ? "shared tag" : "similar meaning"}</span>
-                        </div>
-                        {i === route.hops.length - 1 && <em>here</em>}
-                      </button>
-                    </li>
-                  ))}
-                </ol>
+                <>
+                  <div className="gr-sum">
+                    <em>{route.hops.length} {route.hops.length === 1 ? "hop" : "hops"}</em>
+                    <em>{routeMinutes} min of reading</em>
+                  </div>
+                  <ol className="gr-route">
+                    {[{ slug: route.from, hop: null as null | GraphEdgeKind | string }, ...route.hops.map((h) => ({ slug: h.to, hop: h.hop as string }))].map((step, i, all) => {
+                      const page = bySlug.get(step.slug);
+                      if (!page) return null;
+                      const last = i === all.length - 1;
+                      return (
+                        <li key={step.slug}>
+                          {step.hop && <span className="gr-hop">{HOP_WORDS[step.hop] ?? step.hop}</span>}
+                          <PageRow node={page} index={i} on={last} onClick={() => select(step.slug)} tail={last ? "you are here" : i === 0 ? "start" : undefined} />
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </>
               )}
             </section>
             <HowFound text="The fewest links between the two, through wikilinks, series, shared tags and similar meaning." />
@@ -529,87 +531,128 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
         </aside>
         <div className="ly-scrim" onClick={() => setPanelOpen(false)} />
 
-        <div className="ly-cp">
-          <div className="gr-wrap" ref={wrapRef}>
-            <GraphCanvas ref={canvasRef} graph={graph} paint={paint} onSelect={select} onZoom={setZoom} minimapRef={minimapRef} />
-            <div className="gr-legend-wrap">
-              <button type="button" className="gr-lchip" aria-expanded={legendOpen} aria-controls="gr-legend" onClick={() => setLegendOpen((v) => !v)}>
-                {chipItems.map(([label, colour]) => (
-                  <span key={label}><i style={{ background: colour }} />{label}</span>
-                ))}
-                <span className="gr-lmore">{colourBy === "topic" && topics.length > 5 ? `+${topics.length - 5} · ` : "· "}links and shapes <b aria-hidden="true">{legendOpen ? "▴" : "▾"}</b></span>
-              </button>
-              {legendOpen && (
-                <div className="gr-legend" id="gr-legend">
-                  <div className="gr-lh">Colour by</div>
-                  <div className="k-seg" role="radiogroup" aria-label="Colour by">
-                    {COLOUR_BY.map((c) => (
-                      <button key={c.id} type="button" role="radio" aria-checked={colourBy === c.id} className={colourBy === c.id ? "on" : ""} onClick={() => setColourBy(c.id)}>
-                        {c.label}
-                      </button>
-                    ))}
-                  </div>
-                  {colourBy !== "topic" && (
-                    <>
-                      <div className="gr-lh">{colourBy === "read" ? "My progress" : "Kind"}</div>
-                      {(colourBy === "read"
-                        ? ([["read", "read", "var(--grn)", readCount], ["unread", "not read yet", "var(--dim)", graph.nodes.length - readCount]] as const)
-                        : ([["post", "post", "var(--acc)", graph.nodes.filter((n) => n.kind === "post").length], ["wiki", "wiki", "var(--grn)", graph.nodes.filter((n) => n.kind === "wiki").length], ["til", "TIL", "var(--fnc)", graph.nodes.filter((n) => n.kind === "til").length]] as const)
-                      ).map(([key, label, colour, count]) => (
-                        <span key={key} className="gr-li is-key"><span className="gr-sw" style={{ background: colour }} />{label}<em>{count}</em></span>
-                      ))}
-                    </>
-                  )}
-                  <div className="gr-lh">Topics</div>
-                  {topics.map(([topic]) => (
-                    <button key={topic} type="button" className="gr-li" aria-pressed={!hiddenTopics.has(topic)} onClick={() => setHiddenTopics((s) => toggle(s, topic))}>
-                      <span className="gr-sw" style={{ background: colourOfTopic(topic) }} />{topic}
-                    </button>
-                  ))}
-                  <div className="gr-lh">Links</div>
-                  {(Object.keys(EDGE_LABELS) as GraphEdgeKind[])
-                    .filter((k) => edgeCounts.has(k))
-                    .map((k) => (
-                      <button key={k} type="button" className="gr-li" aria-pressed={!hiddenEdges.has(k)} onClick={() => setHiddenEdges((s) => toggle(s, k))}>
-                        <span className={`gr-esw ${EDGE_SWATCH[k]}`} />{EDGE_LABELS[k]}<em>{edgeCounts.get(k)}</em>
-                      </button>
-                    ))}
-                  <div className="gr-lh">Shapes</div>
-                  <span className="gr-li is-key"><span className="gr-sw" />post</span>
-                  <span className="gr-li is-key"><span className="gr-sw di" />series</span>
-                  <span className="gr-li is-key"><span className="gr-sw sq" />wiki</span>
-                </div>
-              )}
-              {picking !== null && <p className="gr-hint">{picking === "from" ? "Click the first page" : "Now click the second page"}</p>}
-            </div>
-
-            <div className="gr-zm" role="group" aria-label="Zoom">
-              <button type="button" aria-label="Zoom in" onClick={() => canvasRef.current?.zoomBy(1.2)}>+</button>
-              <button type="button" aria-label="Zoom out" onClick={() => canvasRef.current?.zoomBy(1 / 1.2)}>−</button>
-              <button type="button" className="gr-zoom" aria-label={`${Math.round(zoom * 100)}%, fit all pages`} onClick={() => canvasRef.current?.fit()}>{Math.round(zoom * 100)}%</button>
-            </div>
-
-            <div className="gr-ctl">
-              <button type="button" className="gr-opt" onClick={() => canvasRef.current?.reheat()}>Arrange</button>
-              <button type="button" className="gr-opt" onClick={() => canvasRef.current?.shake()}>Shake</button>
-              <button type="button" onClick={() => canvasRef.current?.fit()}>Fit view</button>
-              <i className="gr-opt" />
-              <button type="button" className={`gr-opt${labelsAll ? " on" : ""}`} aria-pressed={labelsAll} onClick={() => setLabelsAll((v) => !v)}>Labels</button>
-              <button type="button" className={`gr-opt${clusters ? " on" : ""}`} aria-pressed={clusters} onClick={() => setClusters((v) => !v)}>Clusters</button>
-              <i />
-              <button type="button" aria-label="Full screen" onClick={fullScreen}>
-                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-                  <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" />
-                </svg>
-              </button>
-            </div>
-            <div className="gmini" aria-hidden="true">
-              <canvas ref={minimapRef} />
-            </div>
+        <div className="ly-cp gr-cp" data-tile="graph-center">
+          <div className="gr-vbar">
+            <span className="gr-vsw" role="group" aria-label="View">
+              <button type="button" className={view === "graph" ? "on" : undefined} aria-pressed={view === "graph"} onClick={() => chooseView("graph")}>Graph</button>
+              <button type="button" className={view === "list" ? "on" : undefined} aria-pressed={view === "list"} onClick={() => chooseView("list")}>List</button>
+            </span>
+            {view === "list" && (
+              <span className="gr-vtools">
+                <button type="button" className="gr-vfil" aria-expanded={filtersOpen} aria-controls="gr-lfil" onClick={() => setFiltersOpen((v) => !v)}>
+                  filters{anyFilter ? " ·" : ""} <b aria-hidden="true">{filtersOpen ? "▴" : "▾"}</b>
+                </button>
+                <span className="gr-sort">
+                  <span aria-hidden="true">sort:</span>
+                  <Select value={listSort} options={LIST_SORTS} onChange={(value) => setListSort(value as ListSort)} ariaLabel="Sort the list by" className="gr-sort-pick" mono />
+                </span>
+              </span>
+            )}
           </div>
-          <p className="gr-keys k-hint">
-            {graph.nodes.length} pages · {graph.edges.length} links · click a page to inspect · drag to pan or move · scroll to zoom · <KeyHint>/</KeyHint> find · <KeyHint>L</KeyHint> start · <KeyHint>S</KeyHint> looks like · <KeyHint>P</KeyHint> path · <KeyHint>Esc</KeyHint> clear
-          </p>
+          {view === "list" && filtersOpen && (
+            <div className="gr-lfil" id="gr-lfil">
+              <div role="group" aria-label="Topics">
+                {topics.map(([topic, count]) => (
+                  <button key={topic} type="button" className={`k-chip sm${hiddenTopics.has(topic) ? "" : " on"}`} style={{ "--c": colourOfTopic(topic) } as CSSProperties} aria-pressed={!hiddenTopics.has(topic)} onClick={() => setHiddenTopics((set) => toggle(set, topic))}>
+                    {topic} <em>{count}</em>
+                  </button>
+                ))}
+              </div>
+              <div role="group" aria-label="Links">
+                {(Object.keys(EDGE_LABELS) as GraphEdgeKind[]).filter((k) => edgeCounts.has(k)).map((k) => (
+                  <button key={k} type="button" className={`k-chip sm${hiddenEdges.has(k) ? "" : " on"}`} aria-pressed={!hiddenEdges.has(k)} onClick={() => setHiddenEdges((set) => toggle(set, k))}>
+                    {EDGE_LABELS[k]} <em>{edgeCounts.get(k)}</em>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {view === "list" ? (
+            <GraphList groups={listGroups} sort={listSort} selected={selected} onSelect={(n) => select(n.slug)} onClearFilters={clearFilters} filtered={anyFilter} />
+          ) : (
+            <>
+              <div className="gr-wrap" ref={wrapRef}>
+                <GraphCanvas ref={canvasRef} graph={graph} paint={paint} onSelect={select} onZoom={setZoom} minimapRef={minimapRef} />
+                <div className="gr-legend-wrap">
+                  <button type="button" className="gr-lchip" aria-expanded={legendOpen} aria-controls="gr-legend" onClick={() => setLegendOpen((v) => !v)}>
+                    {chipItems.map(([label, colour]) => (
+                      <span key={label}><i style={{ background: colour }} />{label}</span>
+                    ))}
+                    <span className="gr-lmore">{colourBy === "topic" && topics.length > 5 ? `+${topics.length - 5} · ` : "· "}links and shapes <b aria-hidden="true">{legendOpen ? "▴" : "▾"}</b></span>
+                  </button>
+                  {legendOpen && (
+                    <div className="gr-legend" id="gr-legend">
+                      <div className="gr-lh">Colour by</div>
+                      <div className="k-seg" role="radiogroup" aria-label="Colour by">
+                        {COLOUR_BY.map((c) => (
+                          <button key={c.id} type="button" role="radio" aria-checked={colourBy === c.id} className={colourBy === c.id ? "on" : ""} onClick={() => setColourBy(c.id)}>
+                            {c.label}
+                          </button>
+                        ))}
+                      </div>
+                      {colourBy !== "topic" && (
+                        <>
+                          <div className="gr-lh">{colourBy === "read" ? "My progress" : "Kind"}</div>
+                          {(colourBy === "read"
+                            ? ([["read", "read", "var(--grn)", readCount], ["unread", "not read yet", "var(--dim)", graph.nodes.length - readCount]] as const)
+                            : ([["post", "post", "var(--acc)", graph.nodes.filter((n) => n.kind === "post").length], ["wiki", "wiki", "var(--grn)", graph.nodes.filter((n) => n.kind === "wiki").length], ["til", "TIL", "var(--fnc)", graph.nodes.filter((n) => n.kind === "til").length]] as const)
+                          ).map(([key, label, colour, count]) => (
+                            <span key={key} className="gr-li is-key"><span className="gr-sw" style={{ background: colour }} />{label}<em>{count}</em></span>
+                          ))}
+                        </>
+                      )}
+                      <div className="gr-lh">Topics</div>
+                      {topics.map(([topic]) => (
+                        <button key={topic} type="button" className="gr-li" aria-pressed={!hiddenTopics.has(topic)} onClick={() => setHiddenTopics((s) => toggle(s, topic))}>
+                          <span className="gr-sw" style={{ background: colourOfTopic(topic) }} />{topic}
+                        </button>
+                      ))}
+                      <div className="gr-lh">Links</div>
+                      {(Object.keys(EDGE_LABELS) as GraphEdgeKind[])
+                        .filter((k) => edgeCounts.has(k))
+                        .map((k) => (
+                          <button key={k} type="button" className="gr-li" aria-pressed={!hiddenEdges.has(k)} onClick={() => setHiddenEdges((s) => toggle(s, k))}>
+                            <span className={`gr-esw ${EDGE_SWATCH[k]}`} />{EDGE_LABELS[k]}<em>{edgeCounts.get(k)}</em>
+                          </button>
+                        ))}
+                      <div className="gr-lh">Shapes</div>
+                      <span className="gr-li is-key"><span className="gr-sw" />post</span>
+                      <span className="gr-li is-key"><span className="gr-sw di" />series</span>
+                      <span className="gr-li is-key"><span className="gr-sw sq" />wiki</span>
+                    </div>
+                  )}
+                  {picking !== null && <p className="gr-hint">{picking === "from" ? "Click the first page" : "Now click the second page"}</p>}
+                </div>
+
+                <div className="gr-zm" role="group" aria-label="Zoom">
+                  <button type="button" aria-label="Zoom in" onClick={() => canvasRef.current?.zoomBy(1.2)}>+</button>
+                  <button type="button" aria-label="Zoom out" onClick={() => canvasRef.current?.zoomBy(1 / 1.2)}>−</button>
+                  <button type="button" className="gr-zoom" aria-label={`${Math.round(zoom * 100)}%, fit all pages`} onClick={() => canvasRef.current?.fit()}>{Math.round(zoom * 100)}%</button>
+                </div>
+
+                <div className="gr-ctl">
+                  <button type="button" className="gr-opt" onClick={() => canvasRef.current?.reheat()}>Arrange</button>
+                  <button type="button" className="gr-opt" onClick={() => canvasRef.current?.shake()}>Shake</button>
+                  <button type="button" onClick={() => canvasRef.current?.fit()}>Fit view</button>
+                  <i className="gr-opt" />
+                  <button type="button" className={`gr-opt${labelsAll ? " on" : ""}`} aria-pressed={labelsAll} onClick={() => setLabelsAll((v) => !v)}>Labels</button>
+                  <button type="button" className={`gr-opt${clusters ? " on" : ""}`} aria-pressed={clusters} onClick={() => setClusters((v) => !v)}>Clusters</button>
+                  <i />
+                  <button type="button" aria-label="Full screen" onClick={fullScreen}>
+                    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                      <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" />
+                    </svg>
+                  </button>
+                </div>
+                <div className="gmini" aria-hidden="true">
+                  <canvas ref={minimapRef} />
+                </div>
+              </div>
+              <p className="gr-keys k-hint">
+                {graph.nodes.length} pages · {graph.edges.length} links · click a page to inspect · drag to pan or move · scroll to zoom · <KeyHint>/</KeyHint> find · <KeyHint>L</KeyHint> start · <KeyHint>S</KeyHint> looks like · <KeyHint>P</KeyHint> path · <KeyHint>Esc</KeyHint> clear
+              </p>
+            </>
+          )}
         </div>
 
         <aside className="ly-rp gr-insp-card" aria-label="Selected page">

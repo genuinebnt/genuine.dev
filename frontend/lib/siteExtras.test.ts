@@ -17,6 +17,20 @@ describe("paragraph spacing", () => {
   });
 });
 
+describe("reading fonts and spacing (M345)", () => {
+  it("knows Clear, Atkinson Hyperlegible, as a body face", () => {
+    expect(parseReadingPrefs(JSON.stringify({ fontFamily: "clear" })).fontFamily).toBe("clear");
+    expect(parseReadingPrefs(JSON.stringify({ fontFamily: "comic" })).fontFamily).toBe("sans");
+  });
+
+  it("has two steps of letter and word spacing, off by default", () => {
+    expect(DEFAULT_READING_PREFS).toMatchObject({ letterSpacing: "normal", wordSpacing: "normal" });
+    const prefs = parseReadingPrefs(JSON.stringify({ letterSpacing: "wider", wordSpacing: "wide" }));
+    expect(prefs).toMatchObject({ letterSpacing: "wider", wordSpacing: "wide" });
+    expect(parseReadingPrefs(JSON.stringify({ letterSpacing: "huge" })).letterSpacing).toBe("normal");
+  });
+});
+
 describe("parseReadingPrefs", () => {
   it("gives the defaults for nothing stored or an unreadable value", () => {
     expect(parseReadingPrefs(null)).toEqual(DEFAULT_READING_PREFS);
