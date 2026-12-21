@@ -7,6 +7,8 @@ export interface IntelHost {
   readonly figure: HTMLElement;
   readonly files: readonly { path: string; text: string; panel: HTMLElement }[];
   readonly steps: readonly { file: string; ranges: readonly LineRange[] }[];
+  /** Each step's colour, 1 to 10, for its margin badge. */
+  readonly stepColor: readonly number[];
   active(): string | null;
   linesOf(path: string): HTMLElement[];
   /** `refocus`: a helper box that had the keyboard just closed, so the code takes it. */
@@ -372,7 +374,7 @@ export function attachIntel(host: IntelHost): Intel {
     const row = host.linesOf(step.file)[line - 1];
     if (!row) return;
     badged.add(key);
-    const badge = el("button", { type: "button", class: "bl", "data-step": String(i), "aria-label": `Step ${i + 1} starts here`, tabindex: "-1" }, String(i + 1));
+    const badge = el("button", { type: "button", class: "bl", "data-step": String(i), "data-color": String(host.stepColor[i] ?? 1), "aria-label": `Step ${i + 1} starts here`, tabindex: "-1" }, String(i + 1));
     row.prepend(badge);
     badges.push(badge);
   });

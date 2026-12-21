@@ -20,12 +20,15 @@ import {
   type Step,
 } from "./reader";
 import { githubUrl } from "./github";
+import { cssDurationMs, glideTo, stepAtFraction, stepChangesFile, stepTitle, thumbFraction } from "./scrub";
 import { swipeDirection } from "./swipe";
 import { loadViewOptions, saveViewOptions } from "./viewOptions";
 import { buildZip, copyAllText, zipFileName } from "./zip";
 
 /** A block wider than this has room for two readable panes (the same number as the stylesheet's container query). */
 const SPLIT_MIN_WIDTH = 900;
+/** In the popup the steps column takes 340px, so two readable panes (760px) need the whole popup this wide. */
+const POPUP_SPLIT_MIN_WIDTH = 760 + 340;
 /** At or below this the block is the phone layout (the stylesheet's `max-width: 640px` container query). */
 const NARROW_WIDTH = 640;
 
@@ -70,6 +73,7 @@ function readProject(figure: HTMLElement): {
   stepHtml: string[];
   stepText: string[];
   stepWhere: string[];
+  stepColor: number[];
 } {
   const files = Array.from(figure.querySelectorAll<HTMLElement>(".cp-file")).map((panel) => ({
     path: panel.dataset.path ?? "",
@@ -88,6 +92,7 @@ function readProject(figure: HTMLElement): {
     stepHtml: items.map((li) => li.innerHTML),
     stepText: items.map((li) => li.textContent ?? ""),
     stepWhere: items.map((li) => li.dataset.where ?? ""),
+    stepColor: items.map((li) => Number(li.dataset.color) || 1),
   };
 }
 
@@ -245,6 +250,7 @@ function activateOne(figure: HTMLElement): () => void {
     figure,
     files: project.files,
     steps: project.steps,
+    stepColor: project.stepColor,
     active: () => state.active,
     linesOf,
     goTo: goToLine,
@@ -291,7 +297,20 @@ function activateOne(figure: HTMLElement): () => void {
     const top = first.offsetTop;
     const bottom = last.offsetTop + last.offsetHeight;
     if (top >= code.scrollTop && bottom <= code.scrollTop + code.clientHeight - 16) return;
-    code.scrollTo({ top: Math.max(0, top - first.offsetHeight * 2), behavior: reducedMotion() ? "auto" : "smooth" });
+    // A third of the way down, so the lines before them stay in sight; time-based, and a jump under reduced motion.
+    glideTo(code, Math.max(0, top - code.clientHeight / 3), slowMs());
+  }
+
+  /** The site's slow duration in milliseconds, resolved through a transition (a custom property alone would be unresolved text). */
+  let slowProbe: HTMLElement | null = null;
+  function slowMs(): number {
+    if (reducedMotion()) return 0;
+    if (!slowProbe) {
+      slowProbe = el("span", { "aria-hidden": "true" });
+      slowProbe.style.cssText = "position:absolute;visibility:hidden;transition-duration:var(--dur-slow)";
+      figure.append(slowProbe);
+    }
+    return cssDurationMs(getComputedStyle(slowProbe).transitionDuration.split(",")[0]);
   }
 
   function applyFocus(next: ReaderState) {
@@ -309,7 +328,86 @@ function activateOne(figure: HTMLElement): () => void {
       });
     }
     litPaths = new Set(focusPath ? [focusPath] : []);
+    applyStepMarks(next);
   }
+
+  /** The step's colour (lit lines, scrubber, flag) and the flag on its first line, so the lit block is never anonymous. */
+  let flag: HTMLElement | null = null;
+  function applyStepMarks(next: ReaderState) {
+    const at = next.step;
+    if (at === null) delete figure.dataset.sc;
+    else figure.dataset.sc = String(project.stepColor[at] ?? 1);
+    flag?.remove();
+    flag = null;
+    const focus = next.focus;
+    if (at === null || !focus || focus.ranges.length === 0) return;
+    const row = linesOf(focus.file)[focus.ranges[0][0] - 1];
+    if (!row) return;
+    flag = el("span", { class: "cp-flag", "aria-hidden": "true" }, `▸ step ${at + 1} · ${stepTitle(project.stepText[at])}`);
+    row.append(flag);
+  }
+
+  // The scrubber: the ticks are a 22px track with a thumb. Dragging previews the step under the pointer in a small tip,
+  // and letting go moves the code there; a tap on a segment, the arrows, Home and End do the same one step at a time.
+  const ticksBar = figure.querySelector<HTMLElement>(".cp-narr .pl-ticks");
+  const track = ticksBar?.querySelector<HTMLElement>(".pl-track") ?? null;
+  const thumb = track && project.steps.length > 1 ? el("span", { class: "pl-thumb", "aria-hidden": "true" }) : null;
+  const peek = thumb ? el("span", { class: "pl-peek", "aria-hidden": "true", hidden: true }) : null;
+  if (track && thumb && peek) track.append(thumb, peek);
+  let scrubbing: { pointer: number; step: number } | null = null;
+
+  /** Puts the thumb and its tip at `fraction` of the track (a percentage, so a resize or a popup opening needs no re-measure). */
+  function placeThumb(fraction: number, step: number) {
+    if (!thumb || !peek) return;
+    thumb.style.setProperty("--f", String(fraction));
+    peek.style.setProperty("--f", String(fraction));
+    peek.textContent = `Step ${step + 1} · ${stepTitle(project.stepText[step] ?? "")}`;
+  }
+  function syncThumb(next: ReaderState) {
+    if (!thumb || scrubbing) return;
+    thumb.hidden = next.step === null;
+    if (next.step !== null) placeThumb(thumbFraction(next.step, next.steps.length), next.step);
+  }
+  function scrubTo(clientX: number): number {
+    const box = track?.getBoundingClientRect();
+    if (!box || box.width === 0) return 0;
+    const fraction = Math.max(0, Math.min(1, (clientX - box.left) / box.width));
+    const step = stepAtFraction(fraction, project.steps.length);
+    placeThumb(fraction, step);
+    return step;
+  }
+  const onScrubDown = (e: PointerEvent) => {
+    if (e.button !== 0 || !ticksBar || !thumb || !(e.target as HTMLElement).closest(".pl-track")) return;
+    ticksBar.setPointerCapture(e.pointerId);
+    ticksBar.classList.add("scrubbing");
+    scrubbing = { pointer: e.pointerId, step: scrubTo(e.clientX) };
+    if (peek) peek.hidden = false;
+  };
+  const onScrubMove = (e: PointerEvent) => {
+    if (scrubbing?.pointer === e.pointerId) scrubbing.step = scrubTo(e.clientX);
+  };
+  const onScrubEnd = (e: PointerEvent) => {
+    if (scrubbing?.pointer !== e.pointerId) return;
+    const { step } = scrubbing;
+    scrubbing = null;
+    ticksBar?.classList.remove("scrubbing");
+    if (peek) peek.hidden = true;
+    send({ type: "goToStep", step });
+    syncThumb(state);
+    // The tap that ended the drag would otherwise be a click on a tick and go to the step a second time.
+    ticksBar?.addEventListener("click", (c) => c.stopPropagation(), { capture: true, once: true });
+  };
+  ticksBar?.addEventListener("pointerdown", onScrubDown);
+  ticksBar?.addEventListener("pointermove", onScrubMove);
+  ticksBar?.addEventListener("pointerup", onScrubEnd);
+  ticksBar?.addEventListener("pointercancel", onScrubEnd);
+
+  // "Changes": for a step whose file the step before it also pointed at, show that file's added and removed lines or only its result.
+  const changesButton =
+    project.files.some((f) => f.panel.querySelector(".ln.add, .ln.del") !== null) && project.steps.length > 1
+      ? el("button", { type: "button", "data-act": "changes", "aria-pressed": "false", hidden: true }, "Changes")
+      : null;
+  if (changesButton) figure.querySelector('.cp-narr [data-act="restart"]')?.after(changesButton);
 
   function applyNarration(next: ReaderState) {
     const narr = figure.querySelector<HTMLElement>(".cp-narr");
@@ -353,6 +451,11 @@ function activateOne(figure: HTMLElement): () => void {
       play.textContent = next.playing ? "Pause" : "Play";
       play.classList.toggle("on", next.playing);
     }
+    if (changesButton) {
+      changesButton.hidden = !stepChangesFile(next.steps, at);
+      changesButton.setAttribute("aria-pressed", String(next.view.changes === "diff"));
+    }
+    syncThumb(next);
     const count = narr.querySelector<HTMLElement>("[data-cp-count]");
     if (count) count.textContent = at === null ? `${total} steps` : `step ${at + 1} of ${total}`;
     narr.querySelectorAll<HTMLElement>(".pl-tick").forEach((tick, i) => {
@@ -675,8 +778,8 @@ function activateOne(figure: HTMLElement): () => void {
       const width = loadMemory(storage, page, slug).treeWidth;
       if (width !== undefined) setTreeWidth(width);
     }
-    if (state.expanded && (state.active !== before.active || state.step !== before.step)) {
-      saveMemory(storage, page, slug, { ...(state.active ? { file: state.active } : {}), step: state.step });
+    if (state.expanded && (state.active !== before.active || state.step !== before.step || state.split !== before.split)) {
+      saveMemory(storage, page, slug, { ...(state.active ? { file: state.active } : {}), step: state.step, split: state.split });
     }
     if (!state.expanded && before.expanded) hint?.setAttribute("hidden", "");
   }
@@ -686,6 +789,7 @@ function activateOne(figure: HTMLElement): () => void {
     queueMicrotask(() => {
       if (memory.step !== undefined && memory.step !== null && memory.step < state.steps.length) send({ type: "goToStep", step: memory.step }, { announce: false });
       if (memory.file && byPath.has(memory.file) && memory.file !== state.active) send({ type: "openFile", path: memory.file });
+      if (memory.split && byPath.has(memory.split) && memory.split !== state.active && canSplit() && state.split === null) send({ type: "openToSide", path: memory.split });
     });
   }
 
@@ -905,11 +1009,12 @@ function activateOne(figure: HTMLElement): () => void {
     const act = target.closest<HTMLElement>("[data-act]")?.dataset.act;
     if (act === "back" || act === "next" || act === "restart") send({ type: act });
     else if (act === "play") send({ type: state.playing ? "pause" : "play" });
+    else if (act === "changes") send({ type: "setView", patch: { changes: state.view.changes === "diff" ? "result" : "diff" } });
   };
 
   /** Two readable panes need room: only a block wider than this offers a second one. */
   function canSplit(): boolean {
-    return project.files.length > 1 && figure.clientWidth > SPLIT_MIN_WIDTH;
+    return project.files.length > 1 && figure.clientWidth > (state.expanded ? POPUP_SPLIT_MIN_WIDTH : SPLIT_MIN_WIDTH);
   }
 
   let sideMenu: HTMLElement | null = null;
@@ -1022,6 +1127,8 @@ function activateOne(figure: HTMLElement): () => void {
       // Arrows step from anywhere in the walkthrough; Space plays only from the strip itself, where it is not a button's click.
       if (e.key === "ArrowRight") send({ type: "next" });
       else if (e.key === "ArrowLeft") send({ type: "back" });
+      else if (e.key === "Home" && state.steps.length > 0) send({ type: "goToStep", step: 0 });
+      else if (e.key === "End" && state.steps.length > 0) send({ type: "goToStep", step: state.steps.length - 1 });
       else if (e.key === " " && target.matches(".cp-narr") && !reducedMotion()) send({ type: state.playing ? "pause" : "play" });
       else return;
       e.preventDefault();
@@ -1233,6 +1340,12 @@ function activateOne(figure: HTMLElement): () => void {
     main.removeEventListener("touchstart", onTouchStart);
     main.removeEventListener("touchend", onTouchEnd);
     intel.dispose();
+    ticksBar?.removeEventListener("pointerdown", onScrubDown);
+    ticksBar?.removeEventListener("pointermove", onScrubMove);
+    ticksBar?.removeEventListener("pointerup", onScrubEnd);
+    ticksBar?.removeEventListener("pointercancel", onScrubEnd);
+    for (const added of [thumb, peek, changesButton, flag, slowProbe]) added?.remove();
+    delete figure.dataset.sc;
     filterNone?.remove();
     sayHandle?.remove();
     figure.classList.remove("say-open");

@@ -118,6 +118,34 @@ pub(crate) fn read_block_args(args: &Args) -> BlockArgs {
     out
 }
 
+/// How many colours a step can take; the reader cycles through them when a step names none.
+pub(crate) const STEP_COLORS: u8 = 10;
+
+/// What follows `:::step`: the file and the lines, and an optional `color=1`..`color=10`.
+#[derive(Default)]
+pub(crate) struct StepArgs {
+    pub(crate) positional: Vec<String>,
+    pub(crate) color: Option<u8>,
+    pub(crate) refused: Vec<String>,
+}
+
+pub(crate) fn read_step_args(args: &Args) -> StepArgs {
+    let mut out = StepArgs::default();
+    for index in 0..args.len() {
+        let text = args.get(index).unwrap_or_default();
+        match args.word(index).and_then(|w| w.strip_prefix("color=")) {
+            Some(value) => match value.parse::<u8>() {
+                Ok(n) if (1..=STEP_COLORS).contains(&n) => out.color = Some(n),
+                _ => out.refused.push(format!(
+                    "`color={value}` is not a colour from 1 to {STEP_COLORS}"
+                )),
+            },
+            None => out.positional.push(text.to_owned()),
+        }
+    }
+    out
+}
+
 struct ProjectFile<'a> {
     /// The line of the file's fence in the page, which is how the entry is told apart from the rest.
     line: usize,
@@ -134,6 +162,8 @@ struct ProjectStep {
     file: usize,
     ranges: Vec<(usize, usize)>,
     narration_html: String,
+    /// Chosen in the editor; `None` takes the next colour of the cycle.
+    color: Option<u8>,
 }
 
 impl MarkdownRenderer {
@@ -493,8 +523,15 @@ fn collect_steps(
 ) -> Vec<ProjectStep> {
     let mut steps = Vec::new();
     for step in block.children_named("step") {
-        let args = Args::parse(&step.arg, step.line, diagnostics);
-        let Some(path) = args.get(0) else {
+        let parsed = Args::parse(&step.arg, step.line, diagnostics);
+        let args = read_step_args(&parsed);
+        for why in &args.refused {
+            diagnostics.push(Diagnostic {
+                line: step.line,
+                message: format!("{why} — the step keeps the next colour of the cycle"),
+            });
+        }
+        let Some(path) = args.positional.first().map(String::as_str) else {
             diagnostics.push(Diagnostic {
                 line: step.line,
                 message: "`:::step` needs a file: `:::step src/main.rs 4-7`".to_owned(),
@@ -508,7 +545,7 @@ fn collect_steps(
             });
             continue;
         };
-        let ranges = match args.get(1) {
+        let ranges = match args.positional.get(1).map(String::as_str) {
             None => Vec::new(),
             Some(spec) => match parse_ranges(spec) {
                 Some(ranges) if ranges.iter().all(|&(_, to)| to <= files[file].line_count) => {
@@ -537,6 +574,7 @@ fn collect_steps(
             file,
             ranges,
             narration_html: link_references(&inline_markdown(&step.body), files, block_id),
+            color: args.color,
         });
     }
     steps
@@ -874,6 +912,12 @@ fn pane_bar(has_files: bool, has_steps: bool) -> String {
     format!(r#"<div class="cp-pseg" role="tablist" aria-label="Project view">{tabs}</div>"#)
 }
 
+/// The colour a step is drawn in: the one it names, else the cycle by position.
+fn step_color(index: usize, step: &ProjectStep) -> u8 {
+    step.color
+        .unwrap_or((index % usize::from(STEP_COLORS)) as u8 + 1)
+}
+
 fn render_narration(files: &[ProjectFile<'_>], steps: &[ProjectStep]) -> String {
     let Some(first) = steps.first() else {
         return String::new();
@@ -889,17 +933,20 @@ fn render_narration(files: &[ProjectFile<'_>], steps: &[ProjectStep]) -> String 
                 .collect::<Vec<_>>()
                 .join(",");
             format!(
-                r#"<li data-step="{n}" data-file="{}" data-lines="{ranges}" data-where="{}">{}</li>"#,
+                r#"<li data-step="{n}" data-file="{}" data-lines="{ranges}" data-where="{}" data-color="{}">{}</li>"#,
                 escape_html(&files[step.file].path),
                 escape_html(&step_where(files, step)),
+                step_color(n, step),
                 step.narration_html,
             )
         })
         .collect();
-    let ticks: String = (0..steps.len())
-        .map(|n| {
+    let ticks: String = steps
+        .iter()
+        .enumerate()
+        .map(|(n, step)| {
             let class = if n == 0 { "pl-tick now" } else { "pl-tick" };
-            format!(r#"<button type="button" class="{class}" data-step="{n}" aria-label="Step {}"></button>"#, n + 1)
+            format!(r#"<button type="button" class="{class}" data-step="{n}" data-color="{}" aria-label="Step {}"></button>"#, step_color(n, step), n + 1)
         })
         .collect();
     let total = steps.len();
@@ -911,7 +958,7 @@ fn render_narration(files: &[ProjectFile<'_>], steps: &[ProjectStep]) -> String 
             r#"<button type="button" data-act="next"{next_disabled}>Next<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5"/></svg></button>"#,
             r#"<button type="button" data-act="play">Play</button><button type="button" data-act="restart">Restart</button><span class="spd">2.4 s</span>"#,
             r#"<span class="n" data-cp-count>step 1 of {total}</span></div>"#,
-            r#"<div class="pl-ticks" role="group" aria-label="Steps">{ticks}<span class="pl-keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play</span></div>"#,
+            r#"<div class="pl-ticks" role="group" aria-label="Steps"><span class="pl-track">{ticks}</span><span class="pl-keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play</span></div>"#,
             r#"<ol class="cp-steps">{items}</ol></div>"#,
         ),
         say = first.narration_html,
@@ -1040,6 +1087,32 @@ mod tests {
         }
         many.push_str(":::\n");
         assert!(render(&many).html.contains("data-cp-filter"));
+    }
+
+    #[test]
+    fn steps_carry_their_colour_by_name_or_by_place_in_the_cycle() {
+        let html = render(&format!(
+            "{}:::step src/queue.rs 1-2 color=5\nOne.\n:::\n:::step src/main.rs 2\nTwo.\n:::\n:::step src/main.rs color=99\nThree.\n:::\n:::\n",
+            PROJECT.split(":::step").next().unwrap()
+        ));
+        assert!(html.html.contains(r#"<li data-step="0" data-file="src/queue.rs" data-lines="1-2" data-where="queue.rs · 1–2" data-color="5">"#), "{}", html.html);
+        assert!(
+            html.html
+                .contains(r#"class="pl-tick" data-step="1" data-color="2""#),
+            "{}",
+            html.html
+        );
+        assert!(
+            html.html
+                .contains(r#"class="pl-tick" data-step="2" data-color="3""#),
+            "{}",
+            html.html
+        );
+        assert!(
+            html.diagnostics
+                .iter()
+                .any(|d| d.message.contains("color=99"))
+        );
     }
 
     #[test]

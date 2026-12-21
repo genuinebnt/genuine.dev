@@ -4,6 +4,15 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Code project workbench lane 5: steps (scrubber, flag, glide, Changes, step colours, popup split; board CodebaseWorkbench §8, renderer v19)
+- Scrubber: the step ticks are a 22px track with a thumb. Dragging shows the step under the pointer in a tip and moves the code on release; a tap on a segment, ←/→, Home and End step; the thumb is placed by a CSS fraction, so a resize needs no re-measure (`lib/codeProject/scrub.ts`).
+- A flag on the first lit line names the step (`▸ step 2 · Push has two cases`); hidden on a phone, where the step line says it.
+- Changing step glides the code to a third of the way down over `--dur-slow` by time (not frames, so 60/120/144 Hz agree; a jump under reduced motion), only when the lines were not already on screen. The step tint fades in and out as a layer of its own (a gradient background cannot be transitioned).
+- Changes: a player button for a step whose file the step before also points at, when the file has `ins`/`del` markers; it flips the existing diff/result view.
+- Step colours: optional `color=1`..`color=10` on `:::step`; the renderer writes `data-color` (named or the cycle by position, so old posts are unchanged), the reader colours lit lines, walkthrough strip, tick, badge and list row with it. Editor: ten swatches and Auto in the step card (`editStep` patch `color`). Five of the ten are distinct hues (pink, accent, teal, plum, orange) rather than tints of the first five, so neighbouring steps stay tell-apart-able.
+- Popup split view: the Split button is back in the popup and Alt-click works there once the popup is 1100px wide (760px of code beside the 340px steps column); the right-hand file is remembered with the file and step.
+- Renderer version 18 → 19; the editor WASM must be rebuilt.
+
 ## 2026-12-21 — Code project workbench lane 4: find by file pattern, a real output pane, toasts, Open in GitHub (board CodebaseWorkbench, renderer v18)
 - Find in project takes a "Files" pattern (`src/**, *.rs`); the search skips files it does not match (`globMatches`).
 - The Run output of a code project is a pane with a header: status pill (running with a live timer, then `exit 0 · 0.3 s` or the failure), close button, and its scroll place kept between runs unless it was following the bottom.

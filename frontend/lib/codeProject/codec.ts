@@ -29,7 +29,7 @@ export function fromWire(parsed: ParsedCodebaseWire): LoadedProject {
         del: toRanges(file.del),
         extra: file.extra,
       })),
-      steps: project.steps.map((step, i) => ({ id: `s${i + 1}`, file: step.file, ranges: toRanges(step.ranges), text: step.text })),
+      steps: project.steps.map((step, i) => ({ id: `s${i + 1}`, file: step.file, ranges: toRanges(step.ranges), text: step.text, ...(step.color ? { color: step.color } : {}) })),
     },
   };
 }
@@ -49,6 +49,6 @@ export function toWire(project: CodeProject): CodebaseWire {
       del: file.del.map(([from, to]) => [from, to]),
       extra: file.extra,
     })),
-    steps: project.steps.map((step) => ({ file: step.file, ranges: step.ranges.map(([from, to]) => [from, to]), text: step.text })),
+    steps: project.steps.map((step) => ({ file: step.file, ranges: step.ranges.map(([from, to]) => [from, to]), text: step.text, color: step.color ?? null })),
   };
 }

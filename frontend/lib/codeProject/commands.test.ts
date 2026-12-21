@@ -164,6 +164,18 @@ describe("the GitHub link", () => {
   });
 });
 
+describe("step colours", () => {
+  it("sets, keeps through other edits, clears with null, and refuses a colour off the palette", () => {
+    const set = ok(project(), { type: "editStep", id: "s2", patch: { color: 4 } }).project;
+    expect(set.steps[1].color).toBe(4);
+    const retitled = ok(set, { type: "editStep", id: "s2", patch: { text: "Producers push." } }).project;
+    expect(retitled.steps[1].color).toBe(4);
+    const cleared = ok(retitled, { type: "editStep", id: "s2", patch: { color: null } }).project;
+    expect("color" in cleared.steps[1]).toBe(false);
+    expect(refused(project(), { type: "editStep", id: "s1", patch: { color: 11 } }).code).toBe("InvalidValue");
+  });
+});
+
 describe("steps", () => {
   it("adds a step with a generated id, at a position, with its lines checked", () => {
     const r = ok(project(), { type: "addStep", file: "src/main.rs", ranges: [[1, 1]], text: "  First.  ", index: 0 });

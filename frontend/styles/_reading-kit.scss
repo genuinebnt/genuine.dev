@@ -848,7 +848,9 @@ a.cp-x { text-decoration: none; }
   position: relative; flex: 1; min-height: 0; margin: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 2px 0 14px;
   font: 400 var(--code-size) / var(--code-lh) var(--mono-code); color: var(--fg); background: none; border: 0; outline-offset: -2px;
   &::-webkit-scrollbar { display: none; }
-  .ln { display: flex; min-width: max-content; padding-right: 20px; white-space: pre; transition: opacity 0.3s, background 0.3s, box-shadow 0.3s; }
+  // The step's tint is a layer of its own, so it fades in and out (a gradient background cannot be transitioned).
+  .ln { display: flex; min-inline-size: max-content; padding-inline-end: 20px; white-space: pre; isolation: isolate; transition: opacity var(--dur), background var(--dur), box-shadow var(--dur); }
+  .ln::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity var(--dur); background: linear-gradient(90deg, color-mix(in oklab, var(--c) 18%, transparent), transparent 88%); }
   .ln .g { inline-size: var(--gutter-w, 46px); flex: none; position: relative; text-align: end; padding-inline-end: 16px; color: var(--mut); opacity: 0.85; user-select: none; }
   .ln.hl { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); }
   .ln.add { background: var(--grn-bg); box-shadow: inset 3px 0 0 var(--grn); }
@@ -859,9 +861,7 @@ a.cp-x { text-decoration: none; }
   .ln .g .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   // The step's lines: the rest dims to half, the lit ones get the player's gradient and a bar in the block's colour.
   &.lit .ln { opacity: 0.62; }
-  &.lit .ln.foc {
-    opacity: 1; background: linear-gradient(90deg, color-mix(in oklab, var(--c) 18%, transparent), transparent 88%); box-shadow: inset 3px 0 0 var(--c);
-  }
+  &.lit .ln.foc { opacity: 1; box-shadow: inset 3px 0 0 var(--c); &::before { opacity: 1; } }
 }
 .cp-empty {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; font-size: 13px; color: var(--mut);
@@ -1027,11 +1027,13 @@ a.cp-x { text-decoration: none; }
 :root.cp-closing::after { animation-direction: reverse; animation-fill-mode: forwards; pointer-events: none; }
 .cp.closing { position: relative; z-index: 90; }
 .cp-spacer { max-width: 1040px; margin: 28px 0; }
+// In the popup the steps column takes 340px: two readable panes (760px) need the popup 1100px wide.
+@container cp (max-width: 1100px) { .cp.expanded { .cp-file[data-side] { display: none !important; } .cp-h .cp-split { display: none !important; } .cp-main.split { display: block; } } }
 .cp.expanded {
   position: fixed; inset: 20px; z-index: 90; max-width: none; margin: 0; border-radius: 16px; background: var(--bg);
   box-shadow: 0 30px 80px -20px var(--shadow);
   display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto minmax(0, 1fr) auto auto;
-  .cp-h { grid-column: 1 / -1; .cp-split, .cp-expand, .cp-grp:has(> .cp-expand:only-child) { display: none; } .cp-leave { display: inline-flex; } }
+  .cp-h { grid-column: 1 / -1; .cp-expand, .cp-grp:has(> .cp-expand:only-child) { display: none; } .cp-leave { display: inline-flex; } }
   .cp-grip { display: block; }
   .cp-body { grid-column: 1; grid-row: 2; --tw: 230px; grid-template-columns: var(--tw) minmax(0, 1fr); height: auto; min-height: 0; }
   .cp-tree { display: block; }
@@ -1056,8 +1058,8 @@ a.cp-x { text-decoration: none; }
         // The room above and below the text is a transparent border, because a clamped box would show a third line in its padding.
         &:not(.on) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding-block: 0; border-block-width: 10px; &::before { top: 1px; } &:hover { background: var(--raise); } }
         &.on {
-          color: var(--fg); border-color: color-mix(in oklab, var(--acc) 35%, var(--line)); background: color-mix(in oklab, var(--acc) 9%, var(--panel));
-          &::before { background: var(--acc); border-color: transparent; color: #fff; }
+          color: var(--fg); border-color: color-mix(in oklab, var(--c) 35%, var(--line)); background: color-mix(in oklab, var(--c) 9%, var(--panel));
+          &::before { background: var(--c); border-color: transparent; color: var(--on-acc); }
         }
       }
       li + li { margin-top: 4px; }
@@ -1258,3 +1260,38 @@ html[data-motion="reduce"] .cp *, html[data-motion="reduce"] .cp *::before, html
   input { inline-size: 84px; block-size: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font: 500 12.5px var(--mono); &:focus { border-color: var(--acc); outline: 0; } }
 }
 @media print { .cp-hover, .cp-peek, .cp-refs, .cp-outline, .cp-goto, .cp-crumb, .bl { display: none !important; } }
+
+// ── steps (board CodebaseWorkbench §8): per-step colour, the flag in the code, the scrubber ──
+// Ten colours; a step takes the one it names or the next of the cycle (the renderer writes `data-color` either way).
+:root {
+  --step-1: var(--vio); --step-2: var(--grn); --step-3: var(--warn); --step-4: var(--fnc); --step-5: var(--bad);
+  --step-6: var(--pink); --step-7: var(--acc-base); --step-8: color-mix(in oklab, var(--fnc) 55%, var(--grn));
+  --step-9: color-mix(in oklab, var(--vio) 55%, var(--pink)); --step-10: color-mix(in oklab, var(--warn) 55%, var(--bad));
+}
+@for $i from 1 through 10 {
+  .cp[data-sc="#{$i}"], .cp [data-color="#{$i}"] { --sc: var(--step-#{$i}); }
+}
+// The step being read colours the lit lines and the walkthrough strip; a tick, a margin badge and a list row take their own step's.
+.cp[data-sc] :is(.cp-code, .cp-narr) { --c: var(--sc); }
+.cp :is(.pl-tick, .bl, .cp-steps > li)[data-color] { --c: var(--sc); }
+.cp-flag {
+  position: sticky; inset-inline-end: 12px; align-self: center; flex: none; margin-inline-start: auto; padding: 1px 9px; border-radius: 6px; user-select: none; pointer-events: none;
+  background: var(--sc, var(--c)); color: var(--on-acc); font: 600 11px var(--mono); white-space: nowrap; animation: cp-fade var(--dur);
+}
+.cp .pl-ticks {
+  .pl-track { position: relative; flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 4px; block-size: 22px; cursor: pointer; touch-action: pan-y; user-select: none; }
+  .pl-tick { max-inline-size: none; &.now { transform: none; } }
+  .pl-thumb {
+    position: absolute; inset-inline-start: calc(var(--f, 0) * 100%); inset-block-start: 50%; translate: -50% -50%; inline-size: 16px; block-size: 16px; border-radius: 50%; pointer-events: none;
+    background: var(--c); border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--c), 0 2px 6px var(--shadow); transition: inset-inline-start var(--dur) var(--ease), scale var(--dur) var(--ease);
+  }
+  .pl-peek {
+    position: absolute; inset-block-end: calc(100% + 2px); inset-inline-start: clamp(110px, calc(var(--f, 0) * 100%), calc(100% - 110px)); translate: -50% 0; inline-size: max-content; max-inline-size: 220px; padding: 4px 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 10px 24px -12px var(--shadow); font: 500 12px var(--sans); color: var(--fg); pointer-events: none; z-index: 2;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  &.scrubbing .pl-thumb { transition: none; scale: 1.2; }
+}
+.cp-narr .pl-ctl [data-act="changes"][aria-pressed="true"] { border-color: var(--c); color: var(--c); }
+@media (max-width: 860px) { .cp-flag { display: none; } }
+@media print { .cp-flag, .pl-thumb, .pl-peek { display: none !important; } }
