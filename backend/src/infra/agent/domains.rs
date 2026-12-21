@@ -774,8 +774,8 @@ fn host_bindings(
     let editor = editor_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let research = research_pack::tools(shared.researcher.clone())
         .map_err(|error| config_error("tools", error))?;
-    let lookup =
-        lookup_pack::tools(shared.lookups.clone()).map_err(|error| config_error("tools", error))?;
+    let lookup = lookup_pack::tools(shared.lookups.clone(), port.clone())
+        .map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),
@@ -951,6 +951,7 @@ mod tests {
                 "library.save_view",
                 "lookup.advisories",
                 "lookup.package",
+                "lookup.paper",
                 "media.delete",
                 "memory.remember",
                 "memory.review",
@@ -1000,7 +1001,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 66);
+        assert_eq!(registered(&admin).len(), 67);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 

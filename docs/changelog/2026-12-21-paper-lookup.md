@@ -1,0 +1,3 @@
+## The assistant can fill a paper from its arXiv number or DOI (plan §61)
+- New T0 read `lookup.paper` in the `lookup` contract: sends the identifier through the editor's own references route (`POST /admin/references/lookup`, arXiv and Crossref), so it answers exactly as "Find in draft" does and says "not found" instead of guessing a title. Accepts `arXiv:2401.01234`, an arxiv.org/abs address, `doi:` or a doi.org address. The result is marked outside text.
+- The admin roster has 67 tools. Still not done from §61: `browser.support`, `docs.lookup`, `asm.view`, `rust.check`, `bench.run`, `search.queries`.

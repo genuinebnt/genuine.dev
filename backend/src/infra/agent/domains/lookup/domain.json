@@ -2,7 +2,7 @@
   "format": "agent-domain/1.2",
   "domain": "lookup",
   "version": 1,
-  "description": "Check a package a post names against its registry and the advisory database",
+  "description": "Check a package a post names against its registry and the advisory database, and fill a paper from its arXiv number or DOI",
   "tools": [
     {
       "name": "lookup.package",
@@ -17,6 +17,17 @@
     },
     {
       "name": "lookup.advisories",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "lookup.paper",
       "tier": "T0",
       "effect": "read",
       "audiences": [
