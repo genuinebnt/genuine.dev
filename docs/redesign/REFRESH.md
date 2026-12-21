@@ -3,7 +3,7 @@
 **Status:** boards approved by the owner on 2026-12-20 ("lets build and ensure 1-1 parity with mockup and no deviation"). The plan,
 with every idea, the owner's review log (R1 to R39) and the reasons, is [REFRESH-PLAN.md](REFRESH-PLAN.md). This file is the build map.
 
-Open `Refresh01-...` to `Refresh39-...` in a browser (they use `folio.css` and `refresh.css`, no server). The canvas copy is
+Open `Refresh01-...` to `Refresh40-...` in a browser (they use `folio.css` and `refresh.css`, no server). The canvas copy is
 <https://claude.ai/artifact/92VM7ao1FfRQuxPaijFcEH>.
 
 ## Rules for building from these boards
@@ -61,6 +61,7 @@ Open `Refresh01-...` to `Refresh39-...` in a browser (they use `folio.css` and `
 | 33 | More components and states: browser colour, back closes the top layer, landscape, tablet, pull to refresh, reading fonts, one selection menu, cite and copy Markdown, no one-word last lines, container cards, input keyboards, graph as list, date picker, health board, session and draft, same post elsewhere, cover focal point, instant actions | M340 to M358 | B (reader items), C (shell), D (editor), F (admin) |
 | 37 | Explore round 2: Graph panel like Discover, Path mode, Reading path / Map / Surprise me without embeddings, phone dock, GPU nav scroll, resizable ⌘K | M409 to M416 | C |
 | 39 | Ask answers with room to open: every Ask card keeps one size (question, two-line preview, Open); the full answer opens in the assistant dock (owner), an answer drawer (reader) or a bottom sheet (phone). **Proposed, waiting for the owner's keep or change: do not build yet.** | M417 to M426 | E (owner slots), B (reader slots), C (⌘K and search slots) |
+| 40 | Newsletter card only when it fits: shown only after a post is finished, never to a subscriber, hidden 30 days after Not now; the grey "Each email" box folded into the paragraph. **Built** (owner asked 2026-12-21) | M427 to M431 | Reader (`PostSubscribe`, `lib/subscribePrompt.ts`) |
 
 Board 31 (2026-12-20) draws M246 to M258; lane F builds each tile after the owner answers keep, change or drop. Comments are switched off on master (native comments wait for Discussions), so M246 to M250 are built when they return.
 

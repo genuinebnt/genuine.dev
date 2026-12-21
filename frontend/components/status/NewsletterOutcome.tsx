@@ -14,6 +14,7 @@ import {
   subscribeToNewsletter,
   unsubscribeFromNewsletter,
 } from "../../lib/newsletter";
+import { forgetPromptAnswer, rememberSubscribed } from "../../lib/subscribePrompt";
 import { topicColor, deriveTopic } from "../../lib/topic";
 import { StatusCentre, StatusIcon } from "./StatusCentre";
 
@@ -36,12 +37,16 @@ export function NewsletterOutcome({ action, token, latest }: Props) {
     const settleUnlessLeft = (next: Outcome) => !cancelled && settle(next);
     if (action === "confirm") {
       confirmSubscription(token).then((result) => {
-        if (result.status === "confirmed") settleUnlessLeft({ kind: "subscribed" });
+        if (result.status === "confirmed") {
+          rememberSubscribed();
+          settleUnlessLeft({ kind: "subscribed" });
+        }
         else if (result.status === "expired") settleUnlessLeft({ kind: "expired", email: result.email });
         else settleUnlessLeft({ kind: result.status === "unknown" ? "unknown-link" : "failed" });
       });
     } else {
       unsubscribeFromNewsletter(token).then((result) => {
+        if (result === "removed") forgetPromptAnswer();
         settleUnlessLeft(result === "removed" ? { kind: "off-the-list" } : { kind: result === "unknown" ? "unknown-link" : "failed" });
       });
     }
