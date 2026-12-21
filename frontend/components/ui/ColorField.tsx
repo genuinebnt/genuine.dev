@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { normaliseHex } from "@/lib/colorField";
@@ -60,10 +61,9 @@ export function ColorField({ value, onChange, ariaLabel, swatches = [] }: { valu
                 ))}
               </div>
             )}
-            <input
+            <input {...fieldProps("code")}
               className="k-inp mono"
               aria-label="Hex colour"
-              spellCheck={false}
               autoFocus
               value={draft}
               onChange={(event) => setDraft(event.target.value)}

@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { RunView } from "../../../lib/agent/reducer";
 import { useAssistantThread } from "./AssistantProvider";
@@ -217,7 +218,7 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
         </div>
         <div className="cmp">
           <div className="box">
-            <textarea
+            <textarea {...areaProps("chat")}
               aria-label="Message"
               autoFocus={autoFocus}
               placeholder="Message the assistant"

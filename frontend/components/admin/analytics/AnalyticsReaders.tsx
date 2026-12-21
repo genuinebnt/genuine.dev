@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import AskAiButton from "../../ai/AskAiButton";
 import { useAiGate } from "../../../lib/ai/useAiGate";
@@ -522,7 +523,7 @@ function AskAnalytics({ query }: { query: ReadersQuery }) {
         </svg>
         Ask your analytics
       </div>
-      <textarea
+      <textarea {...areaProps("chat")}
         className="ax-ask"
         aria-label="Question about your analytics"
         placeholder={`"${SAMPLE_QUESTION}"`}

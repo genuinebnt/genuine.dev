@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps } from "@/lib/fieldKinds";
 import { useState } from "react";
 import { adminDraftReply } from "../../lib/admin/client";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
@@ -47,7 +48,7 @@ export default function ReplyDraft({ source, message, postTitle }: { source: "co
       ) : (
         <div className="k-ai-card">
           <div className="h">Draft reply</div>
-          <textarea className="k-inp rd-text" aria-label="Draft reply" value={draft} onChange={(event) => setDraft(event.target.value)} />
+          <textarea {...areaProps("text")} className="k-inp rd-text" aria-label="Draft reply" value={draft} onChange={(event) => setDraft(event.target.value)} />
           <div className="k-ai-acts">
             <button className="go" type="button" onClick={() => void copy()}>
               {copied ? "Copied" : "Copy"}

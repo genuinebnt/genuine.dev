@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
 import RefusedNote from "../../ui/RefusedNote";
@@ -119,7 +120,7 @@ export default function ThreadList() {
               <Fragment key={row.id}>
                 <div className={`row${thread?.id === row.id ? " cur" : ""}`}>
                   {renaming === row.id ? (
-                    <input
+                    <input {...fieldProps("text")}
                       className="ren"
                       aria-label="Conversation name"
                       defaultValue={row.title}

@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { calendarGrid, monthLabel, parseIsoDate, todayIso, toIsoDate } from "@/lib/calendar";
@@ -191,13 +192,8 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
         {!dateOnly && (
           <label>
             <span className="k-lab">Time</span>
-            <input
+            <input {...fieldProps("number")}
               className="k-inp mono"
-              inputMode="numeric"
-              enterKeyHint="done"
-              autoComplete="off"
-              autoCapitalize="off"
-              spellCheck={false}
               placeholder={DEFAULT_TIME}
               value={timeDraft}
               aria-label="Time, 24-hour"
@@ -241,15 +237,10 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
   return (
     <div className={`dtf${compact ? " compact" : ""}${className ? ` ${className}` : ""}`} data-tile="datetime-field">
       <div ref={rowRef} className="dtf-row">
-        <input
+        <input {...fieldProps("code")}
           ref={inputRef}
           className={`k-inp mono${unread ? " err" : ""}`}
           type="text"
-          inputMode="text"
-          enterKeyHint="done"
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
           aria-label={ariaLabel}
           aria-invalid={unread || undefined}
           aria-describedby={unread ? "dtf-unread" : undefined}

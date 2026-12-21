@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent } from "react";
 import { folderOf, type CodeProject } from "../../../lib/codeProject/model";
 import { canDropInto, fileKind, treeRows, type TreeRow } from "../../../lib/codeProject/tree";
@@ -235,13 +236,12 @@ function PathField({ level, initial, label, placeholder, onDone }: { level: numb
   };
   return (
     <div className="cpe-row">
-      <input
+      <input {...fieldProps("code")}
         className="cpe-path-in"
         style={{ "--lv": level } as CSSProperties}
         defaultValue={initial}
         aria-label={label}
         placeholder={placeholder}
-        spellCheck={false}
         autoFocus
         onFocus={(event) => event.currentTarget.select()}
         onKeyDown={(event) => {

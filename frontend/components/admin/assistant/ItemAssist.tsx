@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { cancelRun } from "../../../lib/agent/client";
 import { editedLine } from "../../../lib/agent/edited";
@@ -163,7 +164,7 @@ function AskHere({ item, title }: { item: ItemRef; title: string }) {
             void send();
           }}
         >
-          <input ref={field} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask about this…" aria-label={`Your question about ${title}`} maxLength={600} />
+          <input {...fieldProps("chat")} ref={field} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask about this…" aria-label={`Your question about ${title}`} maxLength={600} />
           <button type="submit" disabled={!question.trim() || state.phase === "waiting"}>
             Ask
           </button>

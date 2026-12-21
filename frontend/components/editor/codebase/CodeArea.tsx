@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps } from "@/lib/fieldKinds";
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent } from "react";
 import { cursorAt, indentEdit, newlineEdit, type Cursor } from "../../../lib/codeProject/cursor";
 import { normalizeCode } from "../../../lib/codeProject/model";
@@ -154,17 +155,13 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onCh
           <span key={i} className={`ln ${lineClasses(i + 1, marks)}`} dangerouslySetInnerHTML={{ __html: html }} />
         ))}
       </pre>
-      <textarea
+      <textarea {...areaProps("code")}
         ref={ref}
         className="cpe-ta"
         value={text}
         aria-label={label}
         aria-describedby={hintId}
         wrap="off"
-        spellCheck={false}
-        autoCapitalize="off"
-        autoComplete="off"
-        autoCorrect="off"
         onChange={(event) => {
           const area = event.target;
           change(area.value, [area.selectionStart, area.selectionEnd]);

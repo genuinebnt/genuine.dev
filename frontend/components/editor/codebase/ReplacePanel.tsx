@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState } from "react";
 import type { ProjectCommand } from "../../../lib/codeProject/commands";
 import type { CodeProject } from "../../../lib/codeProject/model";
@@ -104,7 +105,7 @@ export function ReplacePanel({ project, onClose, onOpenFile, onApply }: ReplaceP
         <button type="button" className="ib on" aria-label="Close replace" data-tip="Close (Esc)" onClick={onClose}>×</button>
       </div>
       <div className="sin">
-        <input ref={queryRef} value={query} onChange={(e) => { setQuery(e.target.value); setSkipped(new Set()); }} placeholder="Find" aria-label="Find" spellCheck={false} />
+        <input {...fieldProps("search")} ref={queryRef} value={query} onChange={(e) => { setQuery(e.target.value); setSkipped(new Set()); }} placeholder="Find" aria-label="Find" />
         <span className="tg">
           <button type="button" aria-pressed={options.caseSensitive} aria-label="Match case" data-tip="Match case" className={options.caseSensitive ? "on" : undefined} onClick={() => flip("caseSensitive")}>Aa</button>
           <button type="button" aria-pressed={options.wholeWord} aria-label="Whole word" data-tip="Whole word" className={options.wholeWord ? "on" : undefined} onClick={() => flip("wholeWord")}>ab</button>
@@ -112,7 +113,7 @@ export function ReplacePanel({ project, onClose, onOpenFile, onApply }: ReplaceP
         </span>
       </div>
       <div className="sin">
-        <input value={replacement} onChange={(e) => setReplacement(e.target.value)} placeholder="Replace with" aria-label="Replace with" spellCheck={false} />
+        <input {...fieldProps("code")} value={replacement} onChange={(e) => setReplacement(e.target.value)} placeholder="Replace with" aria-label="Replace with" />
       </div>
       {problem && <div className="none" role="alert">{problem}</div>}
       <div className="cpe-rep-go">

@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { checkInboxPath, followProblem, followSeries, slowDownPath } from "../../lib/newsletter";
@@ -80,8 +81,8 @@ export function FollowSeries({
         <div className="sr-follow-pop" role="dialog" aria-label={`Follow ${series.name}`}>
           <p>An email when each new part of {series.name} is published. Nothing else.</p>
           <form onSubmit={onSubmit}>
-            <input className="hp-field" name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden />
-            <input className="rail-in" aria-label="Email" name="email" type="email" placeholder="you@company.com" required autoFocus />
+            <input {...fieldProps("honeypot")} className="hp-field" name="website" type="text" tabIndex={-1} aria-hidden />
+            <input {...fieldProps("email")} className="rail-in" aria-label="Email" name="email" type="email" placeholder="you@company.com" required autoFocus />
             <button className="k-btn go" type="submit" disabled={sending}>
               Follow
             </button>

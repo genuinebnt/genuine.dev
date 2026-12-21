@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { adminGet, failureReason } from "../../../lib/admin/client";
 import { firstQuote, saveSocialCard } from "../../../lib/admin/authorTools";
@@ -130,7 +131,7 @@ export default function SocialCardPanel({ item }: { item: AdminItem | null }) {
           </div>
           <div className="k-fld">
             <label htmlFor="at-og-title">Title override</label>
-            <input
+            <input {...fieldProps("text")}
               id="at-og-title"
               className="k-inp"
               maxLength={CARD_TITLE_MAX}
@@ -142,7 +143,7 @@ export default function SocialCardPanel({ item }: { item: AdminItem | null }) {
           {card.layout === "quote" && (
             <div className="k-fld">
               <label htmlFor="at-og-quote">Quote</label>
-              <textarea
+              <textarea {...areaProps("text")}
                 id="at-og-quote"
                 className="k-inp at-sc-quote"
                 rows={3}

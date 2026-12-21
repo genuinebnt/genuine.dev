@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import ItemAssist from "../assistant/ItemAssist";
 import GhostCard from "../../ai/GhostCard";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
@@ -130,11 +131,11 @@ export default function IdeasLane({
       <div className="ct-pair">
         <div className="k-fld">
           <label htmlFor="idea-title">New idea</label>
-          <input id="idea-title" className="k-inp" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input {...fieldProps("text")} id="idea-title" className="k-inp" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
         <div className="k-fld">
           <label htmlFor="idea-date">Target date</label>
-          <input id="idea-date" className="k-inp mono" placeholder="2026-11-20" value={date} onChange={(e) => setDate(e.target.value)} />
+          <input {...fieldProps("code")} id="idea-date" className="k-inp mono" placeholder="2026-11-20" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
       </div>
       <button type="button" className="k-btn xs" disabled={busy || !title.trim()} onClick={() => void add()}>

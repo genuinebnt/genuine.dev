@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
@@ -389,7 +390,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
                   saveView();
                 }}
               >
-                <input autoFocus value={viewName} onChange={(e) => setViewName(e.target.value)} placeholder="Name this view" aria-label="View name" maxLength={24} />
+                <input {...fieldProps("text")} autoFocus value={viewName} onChange={(e) => setViewName(e.target.value)} placeholder="Name this view" aria-label="View name" maxLength={24} />
                 <button className="k-btn xs" type="submit">Save</button>
               </form>
             ) : (

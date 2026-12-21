@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useState } from "react";
 import type { SeriesFields } from "../../../lib/admin/client";
 import {
@@ -69,7 +70,7 @@ export default function SeriesForm({
       <div className="lb-sform-row">
         <div className="k-fld">
           <label htmlFor="sf-name">Name</label>
-          <input id="sf-name" className="k-inp" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} required />
+          <input {...fieldProps("text")} id="sf-name" className="k-inp" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} required />
         </div>
         <div className="k-fld">
           <span className="k-fld-l">Status</span>
@@ -90,16 +91,16 @@ export default function SeriesForm({
       </div>
       <div className="k-fld">
         <label htmlFor="sf-desc">Description</label>
-        <textarea id="sf-desc" className="k-inp lb-ta" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+        <textarea {...areaProps("text")} id="sf-desc" className="k-inp lb-ta" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
       </div>
       <div className="k-fld">
         <label htmlFor="sf-planned">Planned parts · one title a line</label>
-        <textarea id="sf-planned" className="k-inp lb-ta" rows={2} value={planned} onChange={(e) => setPlanned(e.target.value)} />
+        <textarea {...areaProps("text")} id="sf-planned" className="k-inp lb-ta" rows={2} value={planned} onChange={(e) => setPlanned(e.target.value)} />
       </div>
 
       <div className="k-fld">
         <label htmlFor="sf-done">When finished · one sentence for the completion card</label>
-        <textarea
+        <textarea {...areaProps("text")}
           id="sf-done"
           className="k-inp lb-ta"
           rows={2}
@@ -119,7 +120,7 @@ export default function SeriesForm({
             <fieldset className="lb-oc" key={i}>
               <legend className="k-cap">Card {i + 1}</legend>
               <div className="lb-oc-head">
-                <input
+                <input {...fieldProps("text")}
                   className="k-inp"
                   aria-label="Label"
                   placeholder="Label"
@@ -137,7 +138,7 @@ export default function SeriesForm({
                   Remove
                 </button>
               </div>
-              <textarea
+              <textarea {...areaProps("text")}
                 className="k-inp lb-ta"
                 rows={2}
                 aria-label="What the reader can do"
@@ -151,7 +152,7 @@ export default function SeriesForm({
                   <span className="lb-dstep" key={k}>
                     {step.kind === "box" ? (
                       <>
-                        <input
+                        <input {...fieldProps("text")}
                           className="k-inp mono"
                           aria-label={`Box ${k + 1}`}
                           value={step.text}

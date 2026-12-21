@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { DEFAULT_BRAND } from "@/lib/pageTitle";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -174,7 +175,7 @@ export default function Login() {
             <div className="k-fld">
               <label htmlFor="passphrase">Passphrase</label>
               <div className="lg-pw">
-                <input
+                <input {...fieldProps("password", { autoComplete: "current-password" })}
                   id="passphrase"
                   className={`lg-inp${state.kind === "wrong" ? " err" : ""}`}
                   type={show ? "text" : "password"}
@@ -182,7 +183,6 @@ export default function Login() {
                   onChange={(e) => setPassphrase(e.target.value)}
                   onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
                   placeholder="enter passphrase…"
-                  autoComplete="current-password"
                   autoFocus
                   disabled={locked}
                   aria-invalid={state.kind === "wrong"}

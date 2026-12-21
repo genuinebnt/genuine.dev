@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import { SuggestTopic } from "./SuggestTopic";
@@ -505,7 +506,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
       <div className="sp-pal" role="dialog" aria-modal="true" aria-label="Search" onMouseDown={(e) => e.stopPropagation()}>
         <div className="sp-in">
           <SearchIcon />
-          <input
+          <input {...fieldProps("search")}
             ref={inputRef}
             value={state.query}
             onChange={(e) => typeQuery(e.target.value)}
@@ -516,8 +517,6 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
             aria-expanded="true"
             aria-controls="sp-results"
             aria-activedescendant={!asking && selected ? `sp-opt-${selectedIndex}` : undefined}
-            autoComplete="off"
-            spellCheck={false}
           />
           <span className="sp-ct">{countText}</span>
           <button type="button" className="sp-x" aria-label="Close search" onClick={close}>

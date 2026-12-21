@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -96,8 +97,8 @@ export function PostSubscribe({ nextPart = null }: { nextPart?: { title: string 
         <label className="ft2-sr" htmlFor="post-subscribe-email">
           Email
         </label>
-        <input className="hp-field" name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden />
-        <input id="post-subscribe-email" name="email" type="email" placeholder="you@company.com" required />
+        <input {...fieldProps("honeypot")} className="hp-field" name="website" type="text" tabIndex={-1} aria-hidden />
+        <input {...fieldProps("email")} id="post-subscribe-email" name="email" type="email" placeholder="you@company.com" required />
         <button className="ft2-btn" type="submit" disabled={sending}>
           Subscribe
         </button>
