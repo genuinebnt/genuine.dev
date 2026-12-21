@@ -3,8 +3,8 @@
 // Each element reads its own duration/offset from `--t`/`--d`, set by the post's seed.
 .cva {
   contain: layout paint style;
-  // The top inset clears the card's category badge and read chip. The caption sits on a plate over the
-  // drawing's corner instead of shrinking the drawing, so the art uses the whole height below the chips.
+  // The top inset clears the card's category badge. The caption sits on a plate over the
+  // drawing's corner instead of shrinking the drawing, so the art uses the whole height below the badge.
   svg { position: absolute; inset: 36px 0 4px; width: 100%; height: calc(100% - 40px); overflow: visible; }
   // The frame's own shape picks the drawing: near-square frames (the Library grid) get the narrow canvas, which
   // would otherwise shrink to a third of the frame; wide ones get the wide canvas. Hand-laid-out wide motifs have no narrow drawing.

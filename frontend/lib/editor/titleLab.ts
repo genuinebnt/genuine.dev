@@ -10,11 +10,65 @@ export const OPENING_SHOWN = 155;
 /** Titles and openings the lab asks for. */
 export const LAB_COUNT = 5;
 
-export const LAB_INSTRUCTION = `Suggest ${LAB_COUNT} titles and ${LAB_COUNT} opening sentences for this technical blog post. Each title is at most ${TITLE_SHOWN} characters, names what the reader gets, and is not clickbait. Each opening is one or two sentences, at most ${OPENING_SHOWN} characters, starts with the problem or the surprise, and does not repeat the title. Answer with exactly ${LAB_COUNT} lines that start "TITLE: " and then ${LAB_COUNT} lines that start "OPENING: ", nothing else.`;
+/** Words that make a title read like every other technical post; a title built on one is dropped when better ones remain. */
+const FILLER = /\b(guide|journey|deep[- ]dive|ultimate|secrets?|unlock(?:ing)?|mastering|everything you need|introduction to|understanding|demystif\w+|supercharge|game[- ]?chang\w+|ninja)\b/i;
 
-/** What the model reads: the title and summary so far, and the start of the draft (a long post is not sent whole). */
-export function labMaterial(parts: { title: string; summary: string; markdown: string }, excerpt = 1800): string {
-  return [`Current title: ${parts.title.trim() || "(none)"}`, `Summary: ${parts.summary.trim() || "(none)"}`, `The draft, from the start:\n${parts.markdown.trim().slice(0, excerpt)}`].join("\n\n");
+export const LAB_INSTRUCTION = `You name posts on a technical blog written by one engineer for other engineers. Suggest ${LAB_COUNT} titles and ${LAB_COUNT} opening sentences for the post below.
+
+Titles: at most ${TITLE_SHOWN} characters, in sentence case, each from a different angle, in this order:
+1. The plain subject and what the reader leaves with, e.g. "Reading Postgres EXPLAIN ANALYZE".
+2. The tension or surprise in the post, e.g. "An LRU cache is easy; Rust won't let you write it".
+3. The question the reader arrives with, e.g. "Why does SKIP LOCKED skip?".
+4. The concrete claim or number the post proves, taken from the post, e.g. "Cutting p99 from 80 ms to 9 ms with a ring buffer".
+5. The shortest honest version, at most five words.
+Name the real thing from the post (the technology, the bug, the number, the trade-off), never a vague noun. Do not use: guide, journey, deep dive, ultimate, secrets, mastering, understanding, introduction to, demystifying, unlocking, everything you need. No emoji, no "?!" and no colon followed by filler. Start with "How to" only when the post is a recipe. Do not repeat the current title, and do not copy the author's other titles; they show the voice.
+
+Openings: one or two sentences, at most ${OPENING_SHOWN} characters, that start with the problem or the surprise a reader has met, in the voice of the draft, and do not repeat any title.
+
+Answer with exactly ${LAB_COUNT} lines that start "TITLE: " and then ${LAB_COUNT} lines that start "OPENING: ", nothing else.`;
+
+/** The headings of a Markdown draft, in order, leaving out anything inside a code fence. */
+export function outlineOf(markdown: string, limit = 14): string[] {
+  let fenced = false;
+  const headings: string[] = [];
+  for (const line of markdown.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    const heading = !fenced && /^#{1,4}\s+(.+?)\s*#*$/.exec(line)?.[1];
+    if (heading) headings.push(heading.replace(/[*_`]/g, ""));
+  }
+  return headings.slice(0, limit);
+}
+
+/** What the model reads about the post. */
+export interface LabMaterial {
+  title: string;
+  summary: string;
+  markdown: string;
+  tags?: string[];
+  /** Titles of the author's other published posts, newest first: they show the voice. */
+  otherTitles?: string[];
+  /** Titles already offered this session, so "five more" is five different ones. */
+  alreadyOffered?: string[];
+}
+
+/**
+ * The draft is read from both ends: the start says what the problem is, the end says what was found, and the headings
+ * between them show the shape. A long post is not sent whole.
+ */
+export function labMaterial(parts: LabMaterial, opening = 1400, closing = 700): string {
+  const body = parts.markdown.trim();
+  const long = body.length > opening + closing;
+  const list = (label: string, items: string[] | undefined) => (items && items.length > 0 ? [`${label}:\n${items.map((item) => `- ${item}`).join("\n")}`] : []);
+  return [
+    `Current title: ${parts.title.trim() || "(none)"}`,
+    `Summary: ${parts.summary.trim() || "(none)"}`,
+    ...(parts.tags && parts.tags.length > 0 ? [`Tags: ${parts.tags.join(", ")}`] : []),
+    ...list("Headings", outlineOf(body)),
+    ...list("The author's other titles (for voice; do not copy)", parts.otherTitles?.slice(0, 12)),
+    ...list("Titles already offered (offer different ones)", parts.alreadyOffered),
+    `The draft, from the start:\n${long ? body.slice(0, opening) : body}`,
+    ...(long ? [`The draft, from the end:\n${body.slice(-closing)}`] : []),
+  ].join("\n\n");
 }
 
 const unquote = (text: string) => text.replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").trim();
@@ -36,6 +90,17 @@ export function parseLab(answer: string): LabIdeas {
       .slice(0, LAB_COUNT);
   };
   return { titles: take("TITLE"), openings: take("OPENING") };
+}
+
+/**
+ * Orders the titles for the author: those that fit a search result come first, filler-word ones last, and the current
+ * title or a repeat of one already offered is dropped. The model's own order breaks ties, since it was asked for angles in turn.
+ */
+export function rankTitles(titles: string[], context: { current: string; offered?: readonly string[] }): string[] {
+  const known = new Set([context.current, ...(context.offered ?? [])].map((title) => title.trim().toLowerCase()));
+  const fresh = titles.filter((title) => !known.has(title.trim().toLowerCase()));
+  const score = (title: string) => ([...title].length > TITLE_SHOWN ? 2 : 0) + (FILLER.test(title) ? 1 : 0);
+  return fresh.map((title, order) => ({ title, order })).sort((a, b) => score(a.title) - score(b.title) || a.order - b.order).map(({ title }) => title);
 }
 
 /** One idea with its length measured and what a search result would show of it. */
