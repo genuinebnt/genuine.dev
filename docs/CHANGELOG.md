@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Checklist sync, batch 4: a tick taken back, public helper cap noted
+- Taken back: "`arc-swap` for specs, policy table and kill switches" (§36), ticked in batch 2 on the strength of `DomainHandle` in `agent-domain`. Checking again, genuine.dev never calls it (the contracts are embedded and read at boot), so the line is open with a partial note. The §66 hot-reload line stays ticked but now says it is the crate's capability and the host does not call the reload yet.
+- Partial note on the public helper's global cap (§23): six live visitor runs, no queue.
+- Docs only; no code changed.
+
 ## 2026-12-21 — Style layer: voice drift, shared ignore list, seeded dictionary, whole-post summary (lane F, AGENT-PLAN §65.2 G1–G5)
 - Settings → AI → Your voice: choose published posts, the browser measures sentence length, grade (with their spread across paragraphs), first-person and hedge rates and keeps only those numbers and the post addresses (`lib/editor/voice.ts`). The "Drift from my voice" switch (off by default) needs three posts and twenty measured paragraphs.
 - A paragraph more than two spreads from the author's usual is a `Drifts from your voice` note in Checks with "✦ rewrite it" (W1 diff aimed at the usual sentence length and grade); `lib/editor/voiceDrift.ts` maps it back to its block.
