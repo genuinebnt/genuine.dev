@@ -6,11 +6,11 @@ import { graphNodeSuggestions } from "../../lib/search/suggestSources";
 import { Typeahead } from "../ui/Typeahead";
 import type { GraphNode } from "../../lib/api";
 import { discoverHref, type DiscoverState } from "../../lib/discover";
-import { topicColor } from "../../lib/topic";
+import { PageRow } from "../explore/PageRow";
 
 const GROUPS = [
-  { kind: "post", label: "Articles", singular: "article" },
-  { kind: "wiki", label: "Wiki", singular: "wiki" },
+  { kind: "post", label: "Articles" },
+  { kind: "wiki", label: "Wiki" },
 ];
 
 /**
@@ -80,27 +80,14 @@ export default function DiscoverRail({
               <span>{group.pages.length}</span>
             </div>
             {group.pages.map((page, index) => (
-              <Link
+              <PageRow
                 key={page.slug}
+                node={page}
                 href={discoverHref(state, { from: page.slug, question: undefined })}
                 scroll={false}
-                className={`rail-row${page.slug === current ? " on" : ""}`}
-                aria-current={page.slug === current ? "true" : undefined}
-                style={{ "--c": topicColor(page.topic || undefined), "--i": Math.min(index, 12) } as React.CSSProperties}
-              >
-                <span className="rail-top">
-                  <span className="rail-t">{page.title}</span>
-                  <span className="rail-m">{page.reading_min} min</span>
-                </span>
-                <span className="rail-bar">
-                  <u />
-                </span>
-                {page.summary && <span className="rail-why">{page.summary}</span>}
-                <span className="rail-tags">
-                  {page.topic && <span className="rail-tp dsc-topic">{page.topic}</span>}
-                  <span className="rail-k">{group.singular}</span>
-                </span>
-              </Link>
+                on={page.slug === current}
+                index={index}
+              />
             ))}
           </div>
         ))}

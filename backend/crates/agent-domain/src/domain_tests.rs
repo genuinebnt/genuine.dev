@@ -983,6 +983,19 @@ mod memory_and_runs {
     }
 
     #[test]
+    fn an_agent_that_proposes_memories_must_read_a_scope_to_propose_to() {
+        let mut value = with_scopes();
+        value["agents"][0]["spec"]["memory"] = json!({ "read": [], "propose": true });
+
+        let found = problems(&value);
+
+        assert!(
+            found.iter().any(|p| p.contains("nowhere to go")),
+            "{found:?}"
+        );
+    }
+
+    #[test]
     fn only_audiences_a_scope_lists_may_propose_to_it() {
         let mut value = with_scopes();
         value["agents"][1]["spec"]["memory"] = json!({ "read": ["notes-style"], "propose": true });

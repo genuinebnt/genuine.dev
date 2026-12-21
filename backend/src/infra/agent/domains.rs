@@ -151,6 +151,8 @@ pub struct Roster {
     pub agent: CompiledSpec,
     /// The system prompt segments the audience is given.
     pub system_prompt: String,
+    /// What the audience's runs may use in a day: the tightest of the host's ceiling and every contract's own quota.
+    pub quota: Quota,
 }
 
 impl AgentDomains {
@@ -448,6 +450,10 @@ fn build(
         packs,
         agent: compiled.spec,
         system_prompt: segments.join("\n\n"),
+        quota: domains
+            .iter()
+            .map(|domain| domain.quota_for(name))
+            .fold(Quota::default(), Quota::tighter),
     })
 }
 
@@ -639,7 +645,14 @@ impl Audience {
                     max_consecutive_tool_errors: 2,
                     ..Limits::default()
                 },
-                quota: Quota::default(),
+                // Anyone can ask, so the day's use is bounded: the owner's monthly cap is the last line, this keeps one
+                // busy day from spending a month. The owner is not limited here.
+                quota: Quota {
+                    runs_per_day: Some(500),
+                    tokens_per_day: None,
+                    cost_micros_per_day: Some(3_000_000),
+                    tool_calls_per_minute: Some(120),
+                },
             },
         }
     }
@@ -677,6 +690,15 @@ mod tests {
             .iter()
             .map(|tool| tool.as_str())
             .collect()
+    }
+
+    #[tokio::test]
+    async fn a_guests_day_is_limited_by_the_host_and_the_owners_is_not() {
+        let guest = roster(Audience::Guest).quota;
+
+        assert_eq!(guest.runs_per_day, Some(500));
+        assert!(guest.cost_micros_per_day.is_some() && guest.tool_calls_per_minute.is_some());
+        assert!(roster(Audience::Admin).quota.is_unlimited());
     }
 
     #[tokio::test]
