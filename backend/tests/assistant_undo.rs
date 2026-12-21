@@ -1519,8 +1519,8 @@ async fn a_review_link_is_revoked_by_undo_opened_again_by_redo_and_its_token_is_
 const IDEA: &str = "0195f8a0-0000-7000-8000-0000000000aa";
 
 /// A small desk: documents, the ideas lane and series, answering the way the routes do.
-#[derive(Default)]
 struct Desk {
+    pool: PgPool,
     docs: Mutex<Vec<Value>>,
     lane: Mutex<Vec<String>>,
     promoted: Mutex<Vec<(String, String)>>,
@@ -1528,8 +1528,14 @@ struct Desk {
 }
 
 impl Desk {
-    fn new() -> Arc<Self> {
-        let desk = Self::default();
+    fn new(pool: &PgPool) -> Arc<Self> {
+        let desk = Self {
+            pool: pool.clone(),
+            docs: Mutex::default(),
+            lane: Mutex::default(),
+            promoted: Mutex::default(),
+            series: Mutex::default(),
+        };
         desk.docs.lock().expect("lock").push(json!({
             "slug": "wal", "kind": "post", "title": "WAL", "summary": null, "status": "published",
             "body_markdown": "The log comes first.", "cover_image": null, "metadata": {}
@@ -1545,6 +1551,39 @@ impl Desk {
             .iter()
             .map(|d| d["slug"].as_str().unwrap_or("").to_owned())
             .collect()
+    }
+
+    /// What the route does with the journal note of a write: the drafts it made are what the row says it made, and the row is
+    /// written with the change. `None` when the write has no note; the refusal when the row cannot be written.
+    async fn note(
+        &self,
+        run: &str,
+        body: &Value,
+        made: &[&str],
+        target: Option<&str>,
+    ) -> Option<(u16, Value)> {
+        let (note, _) = support::change_note(run, body)?;
+        let snapshots = made
+            .iter()
+            .filter_map(|slug| {
+                let docs = self.docs.lock().expect("lock");
+                let doc = docs.iter().find(|doc| doc["slug"] == *slug)?;
+                Some(json!({
+                    "slug": doc["slug"], "kind": doc["kind"], "title": doc["title"], "summary": doc["summary"],
+                    "status": doc["status"], "body": doc["body_markdown"], "cover_image": doc["cover_image"],
+                    "metadata": doc["metadata"],
+                }))
+            })
+            .collect();
+        let note = drafts_pack::noting_made(&note, snapshots, target);
+        let mut tx = self.pool.begin().await.expect("begin");
+        match journal::note_in(&mut tx, &note).await {
+            Ok(()) => {
+                tx.commit().await.expect("commit");
+                None
+            }
+            Err(error) => Some((422, json!({ "error": error.to_string() }))),
+        }
     }
 
     fn add(&self, slug: &str, title: &str, body: &str) {
@@ -1591,7 +1630,7 @@ impl AdminDispatch for Desk {
         verb: WriteVerb,
         uri: String,
         request: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
         Box::pin(async move {
             let body = request.unwrap_or_default();
@@ -1602,10 +1641,20 @@ impl AdminDispatch for Desk {
                         body["title"].as_str().unwrap_or(""),
                         body["body"].as_str().unwrap_or(""),
                     );
+                    let slug = body["slug"].as_str().unwrap_or("");
+                    if let Some(refused) = self.note(&run, &body, &[slug], None).await {
+                        return Ok(refused);
+                    }
                     (200, json!({ "slug": body["slug"] }))
                 }
                 (WriteVerb::Post, "/api/admin/docs/wal/duplicate") => {
                     self.add("wal-copy", "WAL", "The log comes first.");
+                    if let Some(refused) = self
+                        .note(&run, &body, &["wal-copy"], Some("wal-copy"))
+                        .await
+                    {
+                        return Ok(refused);
+                    }
                     (200, json!({ "slug": "wal-copy" }))
                 }
                 (WriteVerb::Post, p) if p == format!("/api/admin/ideas/{IDEA}/draft") => {
@@ -1615,6 +1664,10 @@ impl AdminDispatch for Desk {
                         .lock()
                         .expect("lock")
                         .push((IDEA.into(), "lock-free-queues".into()));
+                    if let Some(refused) = self.note(&run, &body, &["lock-free-queues"], None).await
+                    {
+                        return Ok(refused);
+                    }
                     (201, json!({ "slug": "lock-free-queues" }))
                 }
                 (WriteVerb::Post, p) if p == format!("/api/admin/ideas/{IDEA}/unpromote") => {
@@ -1643,6 +1696,10 @@ impl AdminDispatch for Desk {
                         .lock()
                         .expect("lock")
                         .push((slug.clone(), parts.clone()));
+                    let made: Vec<&str> = parts.iter().map(String::as_str).collect();
+                    if let Some(refused) = self.note(&run, &body, &made, None).await {
+                        return Ok(refused);
+                    }
                     (
                         201,
                         json!({ "slug": slug, "parts": parts.iter().map(|p| json!({ "slug": p })).collect::<Vec<_>>() }),
@@ -1654,10 +1711,16 @@ impl AdminDispatch for Desk {
                         .lock()
                         .expect("lock")
                         .retain(|d| d["slug"] != slug);
+                    if let Some(refused) = self.note(&run, &body, &[], None).await {
+                        return Ok(refused);
+                    }
                     (204, Value::Null)
                 }
                 (WriteVerb::Delete, path) if path.starts_with("/api/admin/series/") => {
                     self.series.lock().expect("lock").clear();
+                    if let Some(refused) = self.note(&run, &body, &[], None).await {
+                        return Ok(refused);
+                    }
                     (204, Value::Null)
                 }
                 (_, other) => (404, json!({ "error": format!("no {other}") })),
@@ -1670,9 +1733,9 @@ impl AdminDispatch for Desk {
 async fn a_copy_an_idea_draft_and_a_template_series_are_removed_only_while_untouched_and_made_again_by_redo()
  {
     let pool = fresh_database().await;
-    let desk = Desk::new();
+    let desk = Desk::new(&pool);
     let run = Uuid::now_v7();
-    let tools = drafts_pack::tools(desk.clone(), pool.clone()).expect("tools");
+    let tools = drafts_pack::tools(desk.clone()).expect("tools");
 
     assert!(
         tools[1]

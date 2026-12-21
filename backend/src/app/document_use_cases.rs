@@ -60,6 +60,22 @@ pub struct SeriesInput {
 /// snapshots the result into revision history. Takes ports as constructor
 /// args so handlers inject the live `SharedContentRepo`/renderer/revision
 /// repo and tests can inject fakes.
+/// The assistant's journal row for a save: written down before the save, or described from the document the save builds
+/// (a draft the assistant makes, whose slug and fields only the save settles).
+pub enum NoteSource<'a> {
+    Fixed(ChangeNote),
+    Built(Box<dyn Fn(&Document) -> ChangeNote + Send + Sync + 'a>),
+}
+
+impl NoteSource<'_> {
+    fn for_document(&self, doc: &Document) -> ChangeNote {
+        match self {
+            NoteSource::Fixed(note) => note.clone(),
+            NoteSource::Built(describe) => describe(doc),
+        }
+    }
+}
+
 pub struct SaveDocument<'a, C, R, V, L> {
     content_repo: &'a C,
     renderer: &'a R,
@@ -67,7 +83,7 @@ pub struct SaveDocument<'a, C, R, V, L> {
     link_repo: &'a L,
     author: RevisionAuthor,
     expected_version: Option<DocumentVersion>,
-    note: Option<ChangeNote>,
+    note: Option<NoteSource<'a>>,
 }
 
 impl<'a, C, R, V, L> SaveDocument<'a, C, R, V, L>
@@ -97,7 +113,16 @@ where
     /// Writes `note` (the assistant's journal row for this change) in the same transaction as the document, so a save
     /// the journal could not record is not made at all.
     pub fn noting(mut self, note: Option<ChangeNote>) -> Self {
-        self.note = note;
+        self.note = note.map(NoteSource::Fixed);
+        self
+    }
+
+    /// [`Self::noting`] for a row that describes the document this save builds.
+    pub fn noting_built(
+        mut self,
+        describe: impl Fn(&Document) -> ChangeNote + Send + Sync + 'a,
+    ) -> Self {
+        self.note = Some(NoteSource::Built(Box::new(describe)));
         self
     }
 
@@ -213,7 +238,10 @@ where
         };
 
         match &self.note {
-            Some(note) => self.content_repo.upsert_noted(&doc, note).await?,
+            Some(source) => {
+                let note = source.for_document(&doc);
+                self.content_repo.upsert_noted(&doc, &note).await?;
+            }
             None => self.content_repo.upsert(&doc).await?,
         }
         // The row's own save time (the database stamps it), so the version handed back is the one
@@ -330,6 +358,7 @@ impl LinkTargets for TargetsPlusPendingSave<'_> {
 pub struct DuplicateDocument<'a, C, R> {
     content_repo: &'a C,
     renderer: &'a R,
+    note: Option<NoteSource<'a>>,
 }
 
 impl<'a, C, R> DuplicateDocument<'a, C, R>
@@ -341,7 +370,17 @@ where
         Self {
             content_repo,
             renderer,
+            note: None,
         }
+    }
+
+    /// Writes the assistant's journal row, described from the copy this makes, in the same transaction as the copy.
+    pub fn noting_built(
+        mut self,
+        describe: impl Fn(&Document) -> ChangeNote + Send + Sync + 'a,
+    ) -> Self {
+        self.note = Some(NoteSource::Built(Box::new(describe)));
+        self
     }
 
     /// `None` when `source_slug` doesn't exist (or isn't even a well-formed
@@ -379,7 +418,13 @@ where
             updated_at: time::OffsetDateTime::now_utc(),
         };
 
-        self.content_repo.upsert(&doc).await?;
+        match &self.note {
+            Some(source) => {
+                let note = source.for_document(&doc);
+                self.content_repo.upsert_noted(&doc, &note).await?;
+            }
+            None => self.content_repo.upsert(&doc).await?,
+        }
         Ok(Some(doc))
     }
 }
@@ -700,6 +745,14 @@ mod tests {
             _note: &crate::app::ports::ChangeNote,
         ) -> Result<(), AppError> {
             self.upsert(doc).await
+        }
+
+        async fn delete_noted(
+            &self,
+            slug: &Slug,
+            _note: &crate::app::ports::ChangeNote,
+        ) -> Result<(), AppError> {
+            self.delete(slug).await
         }
 
         async fn delete(&self, slug: &Slug) -> Result<(), AppError> {

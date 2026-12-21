@@ -113,6 +113,7 @@
     flex-wrap: wrap;
     input { flex: 1 1 160px; min-width: 0; height: 28px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); padding: 0 10px; font: 400 12.5px var(--sans); color: var(--fg); outline: 0; &:focus { border-color: var(--vio); } }
     kbd { font: 500 10.5px var(--mono); opacity: 0.7; margin-inline-start: 4px; }
+    .k-rng { flex: 1 1 120px; inline-size: auto; min-inline-size: 120px; }
   }
 }
 .ed-ws .ag-cnt { font: 500 11px var(--mono); color: var(--dim); }
@@ -495,5 +496,16 @@
   .ag-cnt.ok { color: var(--grn); }
   .ag-cnt.bad { color: var(--bad); }
   button { block-size: 26px; padding-inline: 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--fg); font: 600 11.5px var(--sans); cursor: pointer; }
+}
+// A compiled diagram shown as the post would show it; a wide one scrolls inside its own box.
+.ed-ws .ag-cardx .ag-diag {
+  padding: 8px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);
+  max-block-size: 320px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+.ed-ws .ag-cardx .ag-tw {
+  align-items: center; flex-wrap: nowrap;
+  button { flex: none; block-size: 26px; padding-inline: 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--fg); font: 600 11.5px var(--sans); cursor: pointer; }
+  .ag-cnt { flex: none; white-space: nowrap; }
 }
 .ed-ws .ag-cardx .nt { margin: 0; padding-inline-start: 18px; font-size: 12.5px; line-height: 1.55; color: var(--mut); }

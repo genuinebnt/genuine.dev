@@ -306,16 +306,17 @@
     "checks": [
       "renderer"
     ],
-    "cost": "cheap",
+    "cost": "model",
     "id": "diagram-for",
     "label": "Add a diagram for it",
-    "hint": "mermaid or SVG",
+    "hint": "nodes and edges laid out and checked in every theme",
     "group": "Structure",
     "places": [
       "paragraph"
     ],
-    "instruction": "Write a diagram that illustrates this paragraph: a :::mermaid block if it is nodes and edges, otherwise a small :::diagram SVG. Answer with the diagram only.",
-    "scope": "after"
+    "instruction": "Describe a diagram that illustrates this paragraph as JSON: nodes with an id, a label of at most 32 characters and a tone, and edges between them. Use only names and steps the paragraph mentions. Answer with the JSON only.",
+    "scope": "after",
+    "handler": "diagram-spec"
   },
   {
     "output": "insert",
@@ -914,6 +915,28 @@
     "scope": "block",
     "handler": "clean-svg",
     "modelFree": true
+  },
+  {
+    "output": "panel",
+    "skill": {
+      "name": "animate-diagram",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "model",
+    "id": "animate-diagram",
+    "label": "Animate this diagram",
+    "hint": "steps a reader controls, with a timeline to scrub",
+    "group": "Visual",
+    "places": [
+      "directive",
+      "other"
+    ],
+    "instruction": "Order what happens, one step at a time, to the parts of this diagram to explain the paragraph above it. Name the parts by their ids (node-…, edge-…); each step shows, hides, dims or moves them. Answer with the steps as JSON only.",
+    "scope": "block",
+    "handler": "animate-diagram"
   },
   {
     "output": "panel",

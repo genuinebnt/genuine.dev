@@ -10,7 +10,7 @@
 // scoped under it.
 
 // ── page frame (folio "2026 page frame") ────────────────────────────────────
-.ly-page { padding: 18px var(--frame-gutter) 96px; }
+.ly-page { padding: 18px var(--frame-gutter) 96px; container: page / inline-size; }
 // Panels and Plain frames (M106): the page is as wide as Settings → Layout's "Index pages" says (none = the whole window)
 // and every page keeps the same gutter. Admin canvases (the Library boards) fill the window and are not capped.
 :is(.ly-main, .frame-main) .ly-page { max-width: var(--page-w-index); margin-inline: auto; }
@@ -571,17 +571,22 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 
 // ── narrow screens ──────────────────────────────────────────────────────────
 // The boards are drawn at 1440; the Mobile boards stack everything in one column with the rail first.
-@media (max-width: 1100px) {
+// The frame's columns follow the room the page has, not the window: with the assistant docked beside the page the window is still
+// wide but the page is not. `.ly-page` is the container (its content box is the window less the frame gutters and any dock), so
+// 1020px is the old 1100px window breakpoint less the 80px of gutters, and 868px the old 900px one less the phone's 32px.
+@container page (max-width: 1020px) {
   .k-g3, .k-g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .k-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ly-lay { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
   .ly-lay > .ly-rp { grid-column: 1 / -1; position: static; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 }
-@media (max-width: 900px) {
-  .ly-page { padding: 14px 16px 72px; }
+@container page (max-width: 868px) {
   :is(.ly-lay, .ly-lay.two) { grid-template-columns: minmax(0, 1fr); }
   .ly-lp, .ly-rp { position: static; }
   .ly-lp.rail { height: auto; max-height: 60vh; }
+}
+@media (max-width: 900px) {
+  .ly-page { padding: 14px 16px 72px; }
   .ly-tiles { margin-left: 0; width: 100%; > * { flex: 1 1 140px; } }
   .h-hero { font-size: 34px; }
   .hero-pn { padding: 22px; }

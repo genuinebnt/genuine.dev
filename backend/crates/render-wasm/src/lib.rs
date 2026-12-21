@@ -294,6 +294,59 @@ pub unsafe extern "C" fn clean_svg(pointer: *mut u8, len: usize, capacity: usize
     }
 }
 
+/// A diagram spec compiled (`render::diagram`). The request is `{"spec": {...}, "caption"?: "..."}`; the answer is
+/// `{"ok": {svg, width, height, nodes, edges, problems, block}}` (`block` is the `:::diagram` text to insert) or
+/// `{"error": ["what is wrong with the spec", ...]}`.
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn compile_diagram(pointer: *mut u8, len: usize, capacity: usize) {
+    #[derive(Deserialize)]
+    struct Request {
+        spec: render::diagram::Spec,
+        #[serde(default)]
+        caption: String,
+    }
+    let json = unsafe { take_input(pointer, len, capacity) };
+    match serde_json::from_str::<Request>(&json) {
+        Ok(request) => match render::diagram::compile(&request.spec) {
+            Ok(compiled) => {
+                let block = render::diagram::block(&compiled, &request.caption);
+                write_json(&serde_json::json!({ "ok": { "compiled": compiled, "block": block } }));
+            }
+            Err(error) => write_json(&serde_json::json!({ "error": error.problems })),
+        },
+        Err(error) => write_json(
+            &serde_json::json!({ "error": [format!("the spec is not the expected JSON: {error}")] }),
+        ),
+    }
+}
+
+/// A choreography compiled against a drawing (`render::svg::choreo`). The request is `{"svg": "...", "spec": {"steps": [...]}}`; the
+/// answer is `{"ok": {block, frames, timeline, total_ms, css, warnings}}` or `{"error": ["what is wrong", ...]}`.
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn compile_choreography(pointer: *mut u8, len: usize, capacity: usize) {
+    #[derive(Deserialize)]
+    struct Request {
+        svg: String,
+        spec: render::svg::choreo::Spec,
+    }
+    let json = unsafe { take_input(pointer, len, capacity) };
+    match serde_json::from_str::<Request>(&json) {
+        Ok(request) => match render::svg::choreo::compile(&request.svg, &request.spec) {
+            Ok(compiled) => write_json(&serde_json::json!({ "ok": compiled })),
+            Err(error) => write_json(&serde_json::json!({ "error": error.problems })),
+        },
+        Err(error) => write_json(
+            &serde_json::json!({ "error": [format!("the steps are not the expected JSON: {error}")] }),
+        ),
+    }
+}
+
 /// Markdown with every `:::` block turned into the plain Markdown a feed, a print or a cross-post can show
 /// (`render::fallback`).
 ///

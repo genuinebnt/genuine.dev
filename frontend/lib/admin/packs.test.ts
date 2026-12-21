@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agentsFor, connectorWords, effectWords, quotaWords, tierRange, type PackAgent, type PackConnector, type PackTool } from "./packs";
+import { agentsFor, connectorWords, effectWords, quotaWords, tierRange, usageByTool, usageWords, type PackAgent, type PackConnector, type PackTool } from "./packs";
 
 const tool = (tier: PackTool["tier"], effect: PackTool["effect"]): PackTool => ({ name: "site.read", title: null, tier, effect, audiences: ["admin"], requires_owner: false, client_action: null });
 
@@ -30,5 +30,15 @@ describe("pack facts", () => {
   it("lists the owner's agents before the visitors'", () => {
     const agent = (name: string, audience: string): PackAgent => ({ name, domain: "d", audience, version: 1, packs: [], tier_ceiling: "T0", steps: null });
     expect(agentsFor([agent("reader", "guest"), agent("writer", "admin")]).map((a) => a.name)).toEqual(["writer", "reader"]);
+  });
+});
+
+describe("tool usage", () => {
+  it("reads the counts by tool name and words a tool nobody asked for", () => {
+    const counts = usageByTool([{ tool: "docs.list", calls: 12, last_at: "2026-12-20T10:00:00Z" }]);
+    expect(counts.get("docs.list")).toBe(12);
+    expect(usageWords(counts.get("docs.list"))).toBe("12 calls in 30 days");
+    expect(usageWords(1)).toBe("1 call in 30 days");
+    expect(usageWords(counts.get("memory.remember"))).toBe("not used in 30 days");
   });
 });

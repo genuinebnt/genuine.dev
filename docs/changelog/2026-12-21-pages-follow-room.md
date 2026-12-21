@@ -1,0 +1,3 @@
+## 2026-12-21 — Library, Home, Topic, Post and Settings follow the room beside the docked assistant
+- `body` is a size container named `room` (its content box is the window less the docked assistant's padding), and the layout breakpoints of Library (1100, 1180), Home (1100, 900), Topic (1100), Post (the 1360 rail drop) and Settings (900) are `@container room` queries with the same numbers. Undocked nothing moves; docked, the columns drop as if the window were that narrow, so no page cramps beside the assistant.
+- Left as window breakpoints on purpose: phone-width rules (760 and below) and Post's 900px phone bar and fixed reading pill, which belong to the device and not to the room.

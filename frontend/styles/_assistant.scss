@@ -140,18 +140,21 @@ main.page:has(.ag-page) { padding-block: 0; }
 .hd-ib.ag-ask.is-open { background: color-mix(in oklab, var(--vio) 14%, transparent); }
 .hd-ib.ag-jobs.is-open { box-shadow: 0 0 0 2px var(--fnc); }
 
-// The page makes room for the panel instead of sitting under it, where what is left (1020px) still holds the pages' wide layouts.
-// Their breakpoints follow the window, not the room left, so on a narrower window the panel lies over the page's edge with a shadow.
-// The header is fixed and stays the full width.
-@media (min-width: 1400px) {
-  html[data-ag-dock="open"] body { padding-inline-end: 380px; }
+// The page makes room for the panel instead of sitting under it. Page layouts follow the room left (`@container room`, `.ly-page`'s
+// `page` container), so from 1200px what is left still lays itself out; on a narrower window the panel lies over the page's edge
+// with a shadow. The header is fixed and stays the full width.
+@media (min-width: 1200px) {
+  html[data-ag-dock="open"] body { padding-inline-end: var(--ag-dock-w, 340px); }
 }
-@media (max-width: 1399px) {
+@media (max-width: 1199px) {
   .ag-dk { box-shadow: -18px 0 40px -24px var(--shadow); }
 }
 
-.ag-dk { position: fixed; z-index: 20; top: var(--nav-h); bottom: 0; inset-inline-end: 0; width: 380px; display: flex; flex-direction: column; min-height: 0; border-inline-start: 1px solid var(--line2); background: var(--panel); }
+.ag-dk { position: fixed; z-index: 20; top: var(--nav-h); bottom: 0; inset-inline-end: 0; width: var(--ag-dock-w, 340px); display: flex; flex-direction: column; min-height: 0; border-inline-start: 1px solid var(--line2); background: var(--panel); }
 // The Float button joined the header, so the gap is 6px to keep all four buttons inside 380px.
+.ag-dk-rz { position: absolute; top: 0; bottom: 0; inset-inline-start: -4px; width: 9px; z-index: 6; cursor: ew-resize; touch-action: none; }
+.ag-dk-rz::after { content: ""; position: absolute; top: 50%; inset-inline-start: 3px; width: 3px; height: 44px; margin-top: -22px; border-radius: 2px; background: color-mix(in oklab, var(--mut) 45%, transparent); transition: background var(--dur-fast) var(--ease); }
+.ag-dk-rz:hover::after, .ag-dk-rz:active::after { background: var(--vio); }
 .ag-dk .ph { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border-bottom: 1px solid var(--line2); font: 600 13.5px var(--sans); color: var(--fg); flex: none; }
 .ag-dk .ph .sp { flex: 1; }
 .ag-dk .ph .k-chip { cursor: pointer; background: none; text-decoration: none; }
@@ -341,6 +344,24 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-mem .list li.none{border-style:dashed;color:var(--dim);font-size:13px}
 .ag-mem .list p{margin:0;font-size:14px;line-height:1.6;color:var(--fg);overflow-wrap:anywhere}
 .ag-mem .list .edit{width:100%;min-height:56px;padding:8px 10px;border:1px solid var(--vio);border-radius:8px;background:var(--panel);font:400 14px/1.6 var(--sans);color:var(--fg);resize:vertical;outline:0}
+.ag-styl{display:grid;gap:10px;padding:14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);font-size:12.5px;color:var(--mut)}
+.ag-styl .top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.ag-styl .top > div{display:grid;gap:2px}
+.ag-styl .top b{color:var(--fg);font-size:13.5px}
+.ag-styl textarea{min-height:110px;resize:vertical;overscroll-behavior:contain;scrollbar-width:none;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--fg);font:500 13px/1.55 var(--mono)}
+.ag-styl textarea::-webkit-scrollbar{display:none}
+.ag-styl .rdbar{display:grid;gap:4px}
+.ag-styl .rdbar .t{display:flex;justify-content:space-between;font:500 11px var(--mono);color:var(--dim)}
+.ag-styl .rdbar .bad{color:var(--bad)}
+.ag-styl .rdbar i{display:block;height:4px;border-radius:2px;background:var(--line)}
+.ag-styl .rdbar u{display:block;height:100%;border-radius:2px;background:var(--vio);text-decoration:none}
+.ag-styl .a{display:flex;gap:6px;flex-wrap:wrap}
+.ag-styl .found{display:grid;gap:8px;padding-top:10px;border-top:1px solid var(--line2)}
+.ag-styl .found ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ag-styl .found li{display:flex;gap:10px;align-items:baseline;color:var(--fg)}
+.ag-styl .found li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.ag-styl .found li small{font:500 11px var(--mono);color:var(--dim)}
+.ag-styl .found li button{border:0;background:transparent;font:600 11.5px var(--sans);color:var(--vio);cursor:pointer}
 .ag-mem .why{margin:0;font:500 11.5px var(--sans);color:var(--dim);overflow-wrap:anywhere}
 .ag-mem ul.why{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .ag-mem .meta{display:flex;align-items:center;gap:10px;font:500 11px var(--mono);color:var(--dim)}

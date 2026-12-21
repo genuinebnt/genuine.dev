@@ -1,5 +1,6 @@
 import { PROSE_ABOUT_CODE, unquotedClaims } from "../../lib/editor/codeActions";
 import { blockRangeAt, blockTargetAt, insertTargetAt } from "../../lib/editor/composeTargets";
+import { extractSvg } from "../../lib/editor/svgClean";
 import { transitionInstruction, transitionPlan } from "../../lib/editor/sections";
 import type { Tool } from "../../lib/editor/tools";
 import { requestRewrite } from "./aiTasks";
@@ -118,6 +119,31 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
         return true;
       }
       session.showToolCard({ kind: "code-tool", tool: tool.handler, code });
+      return true;
+    }
+    case "diagram-spec": {
+      const block = blockRangeAt(editor.state.doc, from);
+      const source = block ? editor.state.doc.textBetween(block.from, block.to, "\n").trim() : "";
+      if (!block || !source) {
+        session.notify({ icon: "?", tone: "var(--warn)", text: "Put the caret in the paragraph", detail: "Add a diagram reads the paragraph under it" });
+        return true;
+      }
+      session.showToolCard({ kind: "diagram-spec", source, after: block.to });
+      return true;
+    }
+    case "animate-diagram": {
+      const selected = editor.state.doc.nodeAt(from);
+      const block = selected?.isBlock && to - from === selected.nodeSize ? { from, to } : blockRangeAt(editor.state.doc, from);
+      const slice = block && editor.state.doc.slice(block.from, block.to).content;
+      const markdown = slice ? session.renderer.serialize(editor.schema.topNodeType.create(null, slice)) : "";
+      const found = markdown.startsWith(":::diagram\n") || markdown.startsWith(":::diagram ") ? extractSvg(markdown) : null;
+      if (!block || !found) {
+        session.notify({ icon: "?", tone: "var(--warn)", text: "Put the caret in a diagram", detail: "Animate this diagram reads the :::diagram block under it" });
+        return true;
+      }
+      // The paragraph above is what the animation has to explain; without one, the diagram's own words will do.
+      const above = editor.state.doc.resolve(block.from).nodeBefore?.textContent.trim();
+      session.showToolCard({ kind: "animate-diagram", svg: found.svg, block, source: above || markdown });
       return true;
     }
     case "clean-svg": {

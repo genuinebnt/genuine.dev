@@ -33,9 +33,12 @@ use crate::infra::agent::jobs;
 use crate::infra::agent::journal;
 use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
+use crate::infra::agent::run_requests::{self, Claim};
 use crate::infra::agent::threads::{self, Ending, Patch};
 use crate::infra::agent::undo::{self, Undo};
-use crate::infra::agent::{memory, memory_cleanup, memory_export, memory_judge};
+use crate::infra::agent::{
+    memory, memory_cleanup, memory_export, memory_judge, style_sheet, voice,
+};
 use crate::infra::ai::model::MeteredModel;
 use crate::infra::ai_usage;
 use crate::infra::ratelimit::RateLimiter;
@@ -62,6 +65,8 @@ const MEMORY_REVIEW: &str = "/admin/agent/memories/review";
 const MEMORY_SCOPES: &str = "/admin/agent/memories/scopes";
 const MEMORY_FORGET: &str = "/admin/agent/memories/forget";
 const MEMORY_SUGGEST: &str = "/admin/agent/memories/suggest";
+const STYLE_SHEET: &str = "/admin/agent/style-sheet";
+const VOICE_READ: &str = "/admin/agent/voice/read";
 const MEMORY_RECALLS: &str = "/admin/agent/memories/{id}/recalls";
 const MEMORY_EXPORT: &str = "/admin/agent/memories/export";
 const MEMORY_SEED: &str = "/admin/agent/memories/seed";
@@ -73,6 +78,7 @@ const INBOX: &str = "/admin/agent/inbox";
 const JOBS: &str = "/admin/agent/jobs";
 const PACKS: &str = "/admin/agent/packs";
 const REACH: &str = "/admin/agent/reach";
+const TOOL_USAGE: &str = "/admin/agent/tools/usage";
 const PACK_SWITCH: &str = "/admin/agent/packs/{name}/switch";
 const SWARM: &str = "/admin/agent/swarm";
 const AGENT_ROUTES: &str = "/admin/agent/routes";
@@ -98,6 +104,8 @@ pub fn routes() -> Router<AppState> {
         .route(MEMORY_SEED, post(seed_memories))
         .route(MEMORY_EXPORT, get(export_memories))
         .route(MEMORY_RECALLS, get(memory_recalls))
+        .route(STYLE_SHEET, get(show_style_sheet).put(save_style_sheet))
+        .route(VOICE_READ, post(read_voice))
         .route(MEMORY_CONFLICTS, post(memory_conflicts))
         .route(MEMORY, axum::routing::patch(update_memory))
         .route(JOURNAL, get(list_journal))
@@ -107,6 +115,7 @@ pub fn routes() -> Router<AppState> {
         .route(JOBS, get(jobs))
         .route(PACKS, get(packs))
         .route(REACH, get(reach))
+        .route(TOOL_USAGE, get(tool_usage))
         .route(PACK_SWITCH, post(switch_pack))
         .route(SWARM, get(get_swarm).put(put_swarm))
         .route(AGENT_ROUTES, get(get_routes).put(put_routes))
@@ -196,13 +205,58 @@ fn checked_prompt(raw: &str) -> Result<&str, ApiError> {
     Ok(prompt)
 }
 
-/// Stop is its own request, and [`events`] picks the stream up again.
+/// Stop is its own request, and [`events`] picks the stream up again. A request that carries an `Idempotency-Key` starts
+/// one run however often it is sent: the repeat gets the first run's stream (plan §63 H1).
 pub async fn start(
     user: AuthUser,
     State(pool): State<PgPool>,
     State(hub): State<Hub>,
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<StartReq>,
+) -> Result<Response, ApiError> {
+    let key = idempotency_key(&headers)?;
+    let run = RunId(Uuid::now_v7());
+    if let Some(key) = &key
+        && let Claim::Repeat(earlier) = run_requests::claim(&pool, user.user_id, key, run.0).await?
+    {
+        return reattach(&hub, &pool, RunId(earlier)).await;
+    }
+    let started = begin(user.user_id, pool.clone(), hub, state, req, run).await;
+    if started.is_err()
+        && let Some(key) = &key
+        && let Err(error) = run_requests::release(&pool, user.user_id, key, run.0).await
+    {
+        tracing::warn!(%error, "a request key of a start that failed could not be given back");
+    }
+    started
+}
+
+/// The stream of the run an earlier request with the same key started, from its first frame. A run that ended a while ago
+/// is gone from here; its answer is in the conversation.
+async fn reattach(hub: &Hub, pool: &PgPool, run: RunId) -> Result<Response, ApiError> {
+    let watch = hub.watch(run, 0).ok_or_else(|| {
+        ApiError::Conflict(
+            "that message was already sent; the answer is in the conversation".to_owned(),
+        )
+    })?;
+    let mut response = frame_stream(watch);
+    if let Some(thread) = threads::thread_of(pool, run.0).await?
+        && let Ok(value) = HeaderValue::from_str(&thread.to_string())
+    {
+        response.headers_mut().insert(THREAD_HEADER, value);
+    }
+    Ok(response)
+}
+
+/// Starts the run `run` for `owner`.
+async fn begin(
+    owner: Uuid,
+    pool: PgPool,
+    hub: Hub,
+    state: AppState,
+    req: StartReq,
+    run: RunId,
 ) -> Result<Response, ApiError> {
     let prompt = checked_prompt(&req.prompt)?;
     ai_usage::admit(&pool, AiFeature::Agent).await?;
@@ -215,7 +269,7 @@ pub async fn start(
             "there is no assistant agent called `{agent}`"
         )));
     }
-    let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
+    let token = super::auth::encode_jwt(owner).map_err(|_| ApiError::Internal)?;
     let cardless = ai_usage::load_features(&pool).await.settings_without_card;
     let roster = domains.owner_roster(
         &pool,
@@ -248,17 +302,17 @@ pub async fn start(
     };
     let asked = super::ai::leading_chars(prompt, 1_000);
     let by_meaning = memory::embed_question(&pool, asked).await;
-    let run = RunId(Uuid::now_v7());
     let recalled = memory::recall_by_meaning(&pool, asked, &[], by_meaning.as_ref()).await?;
     memory::record_recall(&pool, run.0, &recalled).await?;
-    let notes = memory::as_notes(&recalled);
+    let notes =
+        style_sheet::with_notes(&style_sheet::get(&pool).await?, memory::as_notes(&recalled));
     // Memories kept since the last run get their vector now, for the next one.
     memory::embed_in_background(pool.clone());
     run_index::register(
         &pool,
         run.0,
         run_index::Audience::Admin,
-        Some(user.user_id),
+        Some(owner),
         req.agent.as_deref(),
     )
     .await?;
@@ -651,6 +705,47 @@ pub async fn memory_conflicts(
     Ok(Json(
         serde_json::json!({ "available": true, "found": found }),
     ))
+}
+
+/// The owner's style sheet: what is put in front of every run.
+pub async fn show_style_sheet(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Value>, ApiError> {
+    Ok(Json(serde_json::json!({
+        "text": style_sheet::get(&pool).await?,
+        "max_bytes": style_sheet::MAX_BYTES,
+    })))
+}
+
+#[derive(Deserialize)]
+pub struct StyleSheetReq {
+    text: String,
+}
+
+/// Saves the style sheet; an empty one clears it.
+pub async fn save_style_sheet(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(req): Json<StyleSheetReq>,
+) -> Result<Json<Value>, ApiError> {
+    match style_sheet::put(&pool, &req.text).await? {
+        Ok(text) => Ok(Json(
+            serde_json::json!({ "text": text, "max_bytes": style_sheet::MAX_BYTES }),
+        )),
+        Err(refusal) => Err(ApiError::BadRequest(refusal.to_string())),
+    }
+}
+
+/// Reads the owner's published posts and returns how they are written and a style sheet to start from. Nothing is saved, and
+/// no model is asked.
+pub async fn read_voice(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Value>, ApiError> {
+    let found = voice::read(&pool).await?;
+    let sheet = voice::sheet(&found);
+    Ok(Json(serde_json::json!({ "voice": found, "sheet": sheet })))
 }
 
 /// How many past questions "why was this recalled" lists.
@@ -1102,6 +1197,14 @@ pub async fn reach(_user: AuthUser) -> Json<crate::infra::agent::admin_ops::Reac
     Json(crate::infra::agent::admin_ops::reach())
 }
 
+/// Which tools the assistant asked for in the last 30 days, and how often.
+pub async fn tool_usage(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<crate::infra::agent::tool_usage::ToolUse>>, ApiError> {
+    Ok(Json(crate::infra::agent::tool_usage::lately(&pool).await?))
+}
+
 #[derive(Deserialize)]
 pub struct SwitchReq {
     on: bool,
@@ -1281,12 +1384,16 @@ mod tests {
             (Method::GET, EDITED),
             (Method::GET, MEMORY_REVIEW),
             (Method::GET, REACH),
+            (Method::GET, TOOL_USAGE),
             (Method::GET, MEMORY_SCOPES),
             (Method::POST, MEMORY_FORGET),
             (Method::POST, MEMORY_SUGGEST),
             (Method::POST, MEMORY_SEED),
             (Method::GET, MEMORY_EXPORT),
             (Method::GET, MEMORY_RECALLS),
+            (Method::GET, STYLE_SHEET),
+            (Method::PUT, STYLE_SHEET),
+            (Method::POST, VOICE_READ),
             (Method::POST, MEMORY_CONFLICTS),
         ];
         posts

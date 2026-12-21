@@ -9,7 +9,7 @@ mod support;
 use genuine_dev::app::document_use_cases::{
     ChangeLifecycle, SaveDocument, SaveDocumentInput, SetDueDate, SetSocialCard,
 };
-use genuine_dev::app::ports::{ChangeNote, MadeChange};
+use genuine_dev::app::ports::{ChangeNote, ContentRepository, MadeChange};
 use genuine_dev::domain::{Slug, SocialCard, Status};
 use genuine_dev::error::AppError;
 use genuine_dev::infra::agent::journal;
@@ -926,5 +926,63 @@ async fn notifications_marked_read_are_saved_with_their_rows_or_not_at_all() {
         repo.count_unread().await.expect("count"),
         1,
         "a notification whose row cannot be written stays unread"
+    );
+}
+
+#[tokio::test]
+async fn a_copy_and_an_idea_draft_are_saved_with_rows_that_say_what_was_made_or_not_at_all() {
+    use genuine_dev::app::document_use_cases::DuplicateDocument;
+    use genuine_dev::infra::agent::drafts_pack::{noting_made, snapshot_of_document};
+    let pool = fresh_database().await;
+    let content = PgContentRepository::new(pool.clone());
+    save(&pool, "The log comes first.", None)
+        .await
+        .expect("the post to copy");
+    let renderer = MarkdownRenderer::new();
+    let targets = load_slug_index(&pool).await.expect("targets");
+    let run = Uuid::now_v7();
+    let (row, note) = made_for(run, "docs.duplicate", "drafts", "");
+    let copying = |note: ChangeNote| {
+        DuplicateDocument::new(&content, &renderer).noting_built(move |doc| {
+            noting_made(&note, vec![snapshot_of_document(doc)], Some(&doc.slug))
+        })
+    };
+
+    let copy = copying(note)
+        .execute("wal", &targets)
+        .await
+        .expect("copy with its row")
+        .expect("the post exists");
+    assert_eq!(copy.slug, "wal-copy");
+    // The row holds the copy the save really made, which only the save could name.
+    let saved = journal::get(&pool, row)
+        .await
+        .expect("journal")
+        .expect("the row");
+    assert_eq!(saved.target_id, "wal-copy");
+    assert_eq!(saved.after["drafts"]["made"][0]["slug"], "wal-copy");
+    assert_eq!(
+        saved.after["drafts"]["made"][0]["body"],
+        "The log comes first."
+    );
+    assert_eq!(saved.before["drafts"]["made"], json!([]));
+
+    // Taking it back removes the copy and claims the row together; a second press removes and claims nothing.
+    let back = ChangeNote::TakenBack {
+        entry: row,
+        key: None,
+        target: None,
+    };
+    let slug = Slug::parse("wal-copy").expect("slug");
+    content.delete_noted(&slug, &back).await.expect("removed");
+    assert!(content.get_by_slug(&slug).await.expect("read").is_none());
+    assert!(content.delete_noted(&slug, &back).await.is_err());
+
+    make_journal_unwritable(&pool).await;
+    let (_, unwritable) = made_for(Uuid::now_v7(), "docs.duplicate", "drafts", "");
+    assert!(copying(unwritable).execute("wal", &targets).await.is_err());
+    assert!(
+        content.get_by_slug(&slug).await.expect("read").is_none(),
+        "a copy whose row cannot be written is not made"
     );
 }
