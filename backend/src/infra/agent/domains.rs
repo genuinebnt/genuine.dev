@@ -1794,6 +1794,25 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_catalogue_shows_a_sandboxed_tool_for_review() {
+        let dir = copied_example("review");
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+        let catalogue = domains.catalogue();
+        let row = catalogue
+            .packs
+            .iter()
+            .flat_map(|pack| &pack.tools)
+            .find(|tool| tool.name == "text_stats.measure")
+            .and_then(|tool| tool.sandbox.as_ref())
+            .expect("the module is described");
+        assert!(row.readable && row.bytes > 0);
+        assert_eq!(row.sha256.len(), 64);
+        assert!(row.exports.iter().any(|name| name.contains("memory")));
+        assert!(row.allowed.is_empty() && row.imports.is_empty());
+        assert!(row.fuel > 0 && row.memory_pages > 0);
+    }
+
+    #[tokio::test]
     async fn a_module_changed_after_the_owner_pinned_it_is_left_out() {
         let dir = copied_example("edited");
         let module = dir.join("text_stats/text_stats.wasm");

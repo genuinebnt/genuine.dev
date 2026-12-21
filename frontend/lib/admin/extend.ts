@@ -1,5 +1,5 @@
 import { authed } from "./client";
-import type { Catalogue } from "./packs";
+import type { Catalogue, PackTool, Sandbox } from "./packs";
 import type { WorkflowList } from "./workflows";
 
 /** One rung of the extension ladder (docs/AGENT-PLAN.md §58, board A8): what it can add, who approves, how to undo. */
@@ -31,6 +31,24 @@ export interface RungState {
   tone: Tone;
 }
 
+/** A sandboxed tool with the pack that holds it, as the rung 9 screen lists them. */
+export interface SandboxedTool {
+  pack: string;
+  on: boolean;
+  tool: PackTool;
+  sandbox: Sandbox;
+}
+
+export function sandboxedTools(packs: Catalogue | null): SandboxedTool[] {
+  return (packs?.packs ?? []).flatMap((pack) => pack.tools.flatMap((tool) => (tool.sandbox ? [{ pack: pack.name, on: pack.on, tool, sandbox: tool.sandbox }] : [])));
+}
+
+/** What the screen says a module's size and limits are, in units a person reads. */
+export function limitsLine(sandbox: Sandbox): string {
+  const million = (n: number) => (n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(1)} M` : `${n}`);
+  return `Memory ${+(sandbox.memory_pages / 16).toFixed(2)} MB · fuel ${million(sandbox.fuel)} · ${sandbox.host_calls} host calls`;
+}
+
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /**
@@ -57,8 +75,16 @@ export function rungStates(workflows: WorkflowList | null, packs: Catalogue | nu
         : mounted.length === 0
           ? { text: "vet only · nothing mounted", tone: "a" }
           : { text: `${plural(mounted.length, "server")} mounted by hand`, tone: "g" },
-    { text: "runner only · no review screen", tone: "" },
+    sandboxedState(packs),
   ];
+}
+
+function sandboxedState(packs: Catalogue | null): RungState {
+  if (packs === null) return { text: "…", tone: "" };
+  const found = sandboxedTools(packs);
+  if (found.length === 0) return { text: "none · no way to write one yet", tone: "" };
+  const on = found.filter((entry) => entry.on).length;
+  return { text: `${plural(found.length, "tool")} · ${on} on`, tone: on > 0 ? "g" : "a" };
 }
 
 export type BriefKind = "tool" | "wire_field" | "directive" | "setting" | "screen" | "detector" | "domain_pack_code";

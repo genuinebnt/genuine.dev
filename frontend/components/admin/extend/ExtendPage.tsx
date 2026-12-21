@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { adminPacks, type Catalogue } from "../../../lib/admin/packs";
-import { LADDER, NEVER, rungStates } from "../../../lib/admin/extend";
+import { LADDER, NEVER, rungStates, sandboxedTools } from "../../../lib/admin/extend";
 import { adminWorkflows, type WorkflowList } from "../../../lib/admin/workflows";
 import { BriefForm } from "./BriefForm";
+import { SandboxReview } from "./SandboxReview";
 import { VetPanel } from "./VetPanel";
 
 /**
  * Library → Extend (docs/redesign AgentExtensions, board A8; plan §58): one screen that answers "can the assistant build X?".
- * The state column is read from this site; rungs with no list to read, and rung 9's screen, say they are not built.
+ * The state column is read from this site; rungs with no list to read say so.
  */
 export default function ExtendPage() {
   const [workflows, setWorkflows] = useState<WorkflowList | null>(null);
@@ -102,7 +103,7 @@ export default function ExtendPage() {
                 <li>The ladder and briefs: here, Library → Extend.</li>
                 <li>Per-pack and per-tool switches: Settings → Packs and agents.</li>
                 <li>
-                  <b>Not built yet:</b> mounting or running something that passed vetting, the sandbox trial, rewriting a skill as your own, reviewing a tool the assistant wrote (rung 9), and the assistant drafting a brief for you.
+                  <b>Not built yet:</b> mounting or running something that passed vetting, the sandbox trial, rewriting a skill as your own, the assistant writing a sandboxed tool, and the assistant drafting a brief for you.
                 </li>
               </ul>
             </div>
@@ -118,6 +119,15 @@ export default function ExtendPage() {
             <small>
               <b>What is not here:</b> the sandbox trial needs the runner, and rewriting a skill as your own is a model task. The report says &ldquo;skipped&rdquo; for the trial rather than passing it.
             </small>
+          </div>
+        </section>
+
+        <section className="ab-sec">
+          <div className="ab-h">
+            Rung 9 · Review a sandboxed tool <span>shown in full before an admin&rsquo;s yes; runs only in the sandbox</span>
+          </div>
+          <div className="ab-tile">
+            <SandboxReview tools={sandboxedTools(packs)} />
           </div>
         </section>
 
