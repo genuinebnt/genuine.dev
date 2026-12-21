@@ -7,6 +7,7 @@ import type { Check } from "../../lib/editor/checks";
 import { tabHref } from "../../lib/editor/openTabs";
 import { CHAT_PROMPTS } from "../../lib/editor/tools";
 import { continueWriting, draftSummary } from "./aiTasks";
+import { DefineCard } from "./DefineCard";
 import { LinksCard } from "./LinksCard";
 import { MetadataCard } from "./MetadataCard";
 import { PendingProposals } from "./PendingProposals";
@@ -255,6 +256,8 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
         {card?.kind === "review" && <ReviewCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "links" && <LinksCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "reader" && <ReviewCard key={card.run} session={session} reader={card.reader} onClose={() => setCard(null)} />}
+
+        {session.toolCard?.kind === "define" && <DefineCard key={session.toolCard.run} session={session} term={session.toolCard.term} after={session.toolCard.after} onClose={() => session.showToolCard(null)} />}
 
         {(chatBusy || busy) && (
           <div className="k-msg ai" style={{ justifySelf: "start" }}>
