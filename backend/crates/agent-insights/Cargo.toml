@@ -1,0 +1,26 @@
+[package]
+name = "agent-insights"
+version = "0.1.0"
+edition = "2024"
+description = "The insights engine (docs/AGENT-PLAN.md §38): detector trait, finding lifecycle, ranking, suppression and the number verifier. It knows nothing about posts."
+publish = false
+
+# No adapter or SDK: a host brings its detectors and its store (§33).
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+time = { version = "0.3", features = ["serde"] }
+
+[dev-dependencies]
+time = { version = "0.3", features = ["macros", "serde"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+dbg_macro = "deny"
