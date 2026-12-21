@@ -3,6 +3,7 @@
 mod admin;
 mod agent;
 mod agent_workflows;
+pub mod journal_note;
 pub use agent::resume_unfinished;
 pub use agent_workflows::spawn_worker as spawn_workflow_worker;
 pub use pins::spawn_refresh_worker as spawn_pinned_cards_worker;
@@ -247,6 +248,8 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/ai/edit-fields", post(ai::edit_fields))
         .route("/admin/ai/review/sections", post(ai::review_sections))
         .route("/admin/ai/review", post(ai::review))
+        .route("/admin/ai/visual", post(ai::visual_layouts))
+        .route("/admin/ai/visual/pass", post(ai::visual_pass))
         .route("/admin/ai/reindex", get(ai::index_status).post(ai::reindex))
         .route("/admin/ai/reindex/pause", post(ai::pause_reindex))
         .route(

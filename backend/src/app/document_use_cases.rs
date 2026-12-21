@@ -510,15 +510,37 @@ async fn free_slug<C: ContentRepository>(content_repo: &C, base: &str) -> Result
     Ok(candidate)
 }
 
+/// Stores a document the way its use case asks: with the assistant's journal row in the same transaction when there is one.
+async fn store<C: ContentRepository>(
+    repo: &C,
+    doc: &Document,
+    note: Option<&ChangeNote>,
+) -> Result<(), AppError> {
+    match note {
+        Some(note) => repo.upsert_noted(doc, note).await,
+        None => repo.upsert(doc).await,
+    }
+}
+
 /// Moves a document through its lifecycle without touching its content: the
 /// Library's and Calendar's publish, schedule, reschedule and unpublish.
 pub struct ChangeLifecycle<'a, C> {
     content_repo: &'a C,
+    note: Option<ChangeNote>,
 }
 
 impl<'a, C: ContentRepository> ChangeLifecycle<'a, C> {
     pub fn new(content_repo: &'a C) -> Self {
-        Self { content_repo }
+        Self {
+            content_repo,
+            note: None,
+        }
+    }
+
+    /// Writes `note` (the assistant's journal row) in the same transaction as the document.
+    pub fn noting(mut self, note: Option<ChangeNote>) -> Self {
+        self.note = note;
+        self
     }
 
     /// `None` when no document has this slug.
@@ -535,7 +557,7 @@ impl<'a, C: ContentRepository> ChangeLifecycle<'a, C> {
         let before = doc.lifecycle;
         doc.lifecycle = Lifecycle::transition(Some(before), requested, scheduled_at, now)?;
         doc.updated_at = now;
-        self.content_repo.upsert(&doc).await?;
+        store(self.content_repo, &doc, self.note.as_ref()).await?;
         let went_live = doc.lifecycle.went_live_from(Some(before));
         Ok(Some(SavedDocument { doc, went_live }))
     }
@@ -544,11 +566,21 @@ impl<'a, C: ContentRepository> ChangeLifecycle<'a, C> {
 /// Sets a post's social card (`metadata.social`), leaving the rest of it as it is.
 pub struct SetSocialCard<'a, C> {
     content_repo: &'a C,
+    note: Option<ChangeNote>,
 }
 
 impl<'a, C: ContentRepository> SetSocialCard<'a, C> {
     pub fn new(content_repo: &'a C) -> Self {
-        Self { content_repo }
+        Self {
+            content_repo,
+            note: None,
+        }
+    }
+
+    /// Writes `note` (the assistant's journal row) in the same transaction as the document.
+    pub fn noting(mut self, note: Option<ChangeNote>) -> Self {
+        self.note = note;
+        self
     }
 
     /// `None` when no document has this slug.
@@ -571,7 +603,7 @@ impl<'a, C: ContentRepository> SetSocialCard<'a, C> {
             None => doc.metadata = serde_json::json!({ SocialCard::METADATA_KEY: value }),
         }
         doc.updated_at = now;
-        self.content_repo.upsert(&doc).await?;
+        store(self.content_repo, &doc, self.note.as_ref()).await?;
         Ok(Some(card))
     }
 }
@@ -579,11 +611,21 @@ impl<'a, C: ContentRepository> SetSocialCard<'a, C> {
 /// Sets or clears a draft's due date (`metadata.due`), leaving the rest of its metadata as it is.
 pub struct SetDueDate<'a, C> {
     content_repo: &'a C,
+    note: Option<ChangeNote>,
 }
 
 impl<'a, C: ContentRepository> SetDueDate<'a, C> {
     pub fn new(content_repo: &'a C) -> Self {
-        Self { content_repo }
+        Self {
+            content_repo,
+            note: None,
+        }
+    }
+
+    /// Writes `note` (the assistant's journal row) in the same transaction as the document.
+    pub fn noting(mut self, note: Option<ChangeNote>) -> Self {
+        self.note = note;
+        self
     }
 
     /// `due` is `YYYY-MM-DD`, or `None` to clear it. The result is `None` when no document has
@@ -610,7 +652,7 @@ impl<'a, C: ContentRepository> SetDueDate<'a, C> {
             };
         }
         doc.updated_at = now;
-        self.content_repo.upsert(&doc).await?;
+        store(self.content_repo, &doc, self.note.as_ref()).await?;
         Ok(Some(()))
     }
 }

@@ -13,7 +13,7 @@ export type CaretKind = "empty" | "paragraph" | "heading" | "code" | "list" | "t
 /** Where a tool's answer goes: over the selection, over the whole block, after the block, or at the top of the document. */
 export type ToolScope = "selection" | "block" | "after" | "start";
 
-export type ToolGroup = "Write" | "Clarity" | "Structure" | "Code" | "Evidence";
+export type ToolGroup = "Write" | "Clarity" | "Structure" | "Code" | "Evidence" | "Visual";
 
 /**
  * What the owner gets back: a W1 block diff to accept or reject, a new block inserted through the composer card,
@@ -50,7 +50,7 @@ export type CheckId =
  * Tools that do more than send their instruction to the composer: they run rules in the browser first, or open a card. The
  * assistant ignores this and takes the instruction (the model path), so every tool stays runnable by it.
  */
-export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition";
+export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "visual" | "visual-pass";
 
 /** `local` runs in the browser and never waits; `cheap` is one small model call; `model` is a larger or repeated one. */
 export type Cost = "local" | "cheap" | "model";
@@ -155,6 +155,43 @@ export const TOOLS: Tool[] = [
   tool({ id: "write-after", label: "Write the next paragraph", hint: "", group: "Write", places: ["directive", "other"], instruction: "Write the paragraph that should follow this block.", scope: "after" }),
 
   tool({ id: "tldr", label: "TL;DR", hint: "a short summary callout for the top", group: "Structure", places: "document", instruction: "Write a :::callout note titled \"TL;DR\" for the top of this post: one sentence, then at most three bullets, using only what the post says.", scope: "start" }),
+
+  tool({
+    id: "make-visual",
+    label: "Make it visual",
+    hint: "two or three layouts, drawn live",
+    group: "Visual",
+    places: ["paragraph", "heading", "list", "table", "directive", "other"],
+    instruction: "Suggest two or three ways to lay this section out with blocks the site already has (cards, a matrix, tabs, a timeline), say which fits best and why, and do not rewrite the text. The editor draws the layouts live.",
+    scope: "block",
+    output: "panel",
+    cost: "model",
+    handler: "visual",
+  }),
+  tool({
+    id: "make-post-visual",
+    label: "Make the whole post visual",
+    hint: "layouts for the post as a whole",
+    group: "Visual",
+    places: "document",
+    instruction: "Suggest two or three ways to lay the whole post out with blocks the site already has, say which fits best and why, and do not rewrite the text. The editor draws the layouts live.",
+    scope: "start",
+    output: "panel",
+    cost: "model",
+    handler: "visual",
+  }),
+  tool({
+    id: "visual-pass",
+    label: "Visual pass",
+    hint: "up to three places a richer block would help",
+    group: "Visual",
+    places: "document",
+    instruction: "Name up to three places in the post where a richer block (a matrix, cards, a timeline, a numbered list) would help and which block to use, and say whether a diagram or a cover is missing. Change nothing.",
+    scope: "start",
+    output: "panel",
+    cost: "model",
+    handler: "visual-pass",
+  }),
 ];
 
 /** The tools that are the selection strip's and the tooltip's buttons, in order. */

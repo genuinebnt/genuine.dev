@@ -8,7 +8,7 @@ import { highlightLines } from "../../../lib/codeProject/highlight";
 import { inRanges, rangeLabel } from "../../../lib/codeProject/ranges";
 import { lineClasses, type LineMarks } from "../../../lib/codeProject/lineMarks";
 import type { CodeAssistHandle } from "../extensions/bridge";
-import { CodeAssistCard } from "./CodeAssistCard";
+import { TextProposalCard } from "../TextProposalCard";
 import { useCodeAssist, type CodeAssistAction } from "./useCodeAssist";
 
 interface CodeAreaProps {
@@ -133,8 +133,8 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onCh
   const acceptProposal = () => {
     const { proposal } = codeAssist;
     if (proposal?.phase !== "ready") return;
-    const next = text.slice(0, proposal.from) + proposal.proposed + text.slice(proposal.to);
-    change(next, [proposal.from, proposal.from + proposal.proposed.length]);
+    const proposed = proposal.versions[proposal.chosen];
+    change(text.slice(0, proposal.from) + proposed + text.slice(proposal.to), [proposal.from, proposal.from + proposed.length]);
     codeAssist.close();
     ref.current?.focus();
   };
@@ -269,7 +269,7 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onCh
       </div>
     </div>
     {codeAssist.proposal && (
-      <CodeAssistCard proposal={codeAssist.proposal} currentText={text} onAccept={acceptProposal} onReject={codeAssist.close} onRetry={retryProposal} />
+      <TextProposalCard className="cpe-assist" proposal={codeAssist.proposal} currentText={text} onAccept={acceptProposal} onReject={codeAssist.close} onRetry={retryProposal} />
     )}
     </>
   );

@@ -15,6 +15,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
+use uuid::Uuid;
 
 use super::admin_ops::safe_segment;
 use super::admin_pack::AdminDispatch;
@@ -23,7 +24,7 @@ use super::docs_pack::{failed, invalid};
 use super::lifecycle_pack::{STATUS_SIDE, fetch, lifecycle_of, put_status, same_lifecycle, text};
 use super::records::Request;
 use super::undo::Reversal;
-use super::writes::{journal_change, send, within_daily_limit};
+use super::writes::{made_note, send, take_back, with_note, within_daily_limit};
 
 pub const MOVE: &str = "calendar.move_post";
 pub const SET_DUE: &str = "calendar.set_due";
@@ -103,23 +104,23 @@ impl Tool for Move {
         Box::pin(async move {
             within_daily_limit(&self.pool).await?;
             let (slug, before, next) = plan(&*self.dispatch, &args).await?;
-            send(
-                &*self.dispatch,
-                &context,
-                put_status(&slug, &next),
-                "moving the post",
-                "there is no such document",
-            )
-            .await?;
-            let entry = journal_change(
-                &self.pool,
-                &context,
+            // The route writes the journal row in the same transaction as the change.
+            let entry = Uuid::now_v7();
+            let note = made_note(
+                entry,
                 MOVE,
                 (STATUS_SIDE, &slug),
                 &json!({ STATUS_SIDE: before }),
                 &json!({ STATUS_SIDE: next }),
+            );
+            send(
+                &*self.dispatch,
+                &context,
+                with_note(put_status(&slug, &next), note),
+                "moving the post",
+                "there is no such document",
             )
-            .await;
+            .await?;
             Ok(ToolOutput::content(
                 json!({ "moved": true, "slug": slug, "scheduled_at": next["scheduled_at"], "journal": entry }),
             ))
@@ -192,6 +193,7 @@ async fn plan_due(
 pub async fn reverse_due(
     dispatch: &dyn AdminDispatch,
     entry: &super::journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
     let (Some(now), Some(then)) = (entry.after.get(DUE_SIDE), entry.before.get(DUE_SIDE)) else {
         return Ok(Reversal::Refused(
@@ -212,19 +214,14 @@ pub async fn reverse_due(
                 .to_owned(),
         ));
     }
-    let request = due_request(&entry.target_id, then);
-    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
-    let (status, _) = dispatch
-        .write(request.verb, request.uri, request.body, run)
-        .await
-        .map_err(failed)?;
-    Ok(if (200..300).contains(&status) {
-        Reversal::Reversed { target: None }
-    } else {
-        Reversal::Refused(format!(
-            "the due date could not be put back ({status}). Nothing was changed"
-        ))
-    })
+    take_back(
+        dispatch,
+        entry,
+        key,
+        due_request(&entry.target_id, then),
+        "the due date could not be put back",
+    )
+    .await
 }
 
 struct SetDue {
@@ -253,23 +250,22 @@ impl Tool for SetDue {
         Box::pin(async move {
             within_daily_limit(&self.pool).await?;
             let (slug, was, wanted) = plan_due(&*self.dispatch, &args).await?;
-            send(
-                &*self.dispatch,
-                &context,
-                due_request(&slug, &wanted),
-                "setting the due date",
-                "there is no such draft",
-            )
-            .await?;
-            let entry = journal_change(
-                &self.pool,
-                &context,
+            let entry = Uuid::now_v7();
+            let note = made_note(
+                entry,
                 SET_DUE,
                 (DUE_SIDE, &slug),
                 &json!({ DUE_SIDE: was }),
                 &json!({ DUE_SIDE: wanted }),
+            );
+            send(
+                &*self.dispatch,
+                &context,
+                with_note(due_request(&slug, &wanted), note),
+                "setting the due date",
+                "there is no such draft",
             )
-            .await;
+            .await?;
             Ok(ToolOutput::content(
                 json!({ "slug": slug, "due": wanted, "journal": entry }),
             ))

@@ -15,6 +15,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
+use uuid::Uuid;
 
 use super::admin_ops::safe_segment;
 use super::admin_pack::{AdminDispatch, WriteVerb};
@@ -22,7 +23,7 @@ use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::Request;
 use super::undo::Reversal;
-use super::writes::{journal_change, send};
+use super::writes::{journal_change, made_note, send, take_back, with_note};
 
 pub const SET_STATUS: &str = "docs.set_status";
 pub const DELETE: &str = "docs.delete";
@@ -143,6 +144,7 @@ async fn plan_status(
 pub async fn reverse_status(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
     let (Some(now), Some(then)) = (entry.after.get(STATUS_SIDE), entry.before.get(STATUS_SIDE))
     else {
@@ -172,25 +174,19 @@ pub async fn reverse_status(
                 .to_owned(),
         ));
     }
-    let request = put_status(slug, then);
-    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
-    let (status, _) = dispatch
-        .write(request.verb, request.uri, request.body, run)
-        .await
-        .map_err(failed)?;
-    Ok(if (200..300).contains(&status) {
-        Reversal::Reversed { target: None }
-    } else {
-        Reversal::Refused(format!(
-            "the status could not be put back ({status}). Nothing was changed"
-        ))
-    })
+    take_back(
+        dispatch,
+        entry,
+        key,
+        put_status(slug, then),
+        "the status could not be put back",
+    )
+    .await
 }
 
 struct SetStatus {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 impl Tool for SetStatus {
@@ -209,23 +205,23 @@ impl Tool for SetStatus {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let (slug, before, next) = plan_status(&*self.dispatch, &args).await?;
-            send(
-                &*self.dispatch,
-                &context,
-                put_status(&slug, &next),
-                "changing the status",
-                "there is no such document",
-            )
-            .await?;
-            let entry = journal_change(
-                &self.pool,
-                &context,
+            // The route writes the journal row in the same transaction as the change.
+            let entry = Uuid::now_v7();
+            let note = made_note(
+                entry,
                 SET_STATUS,
                 (STATUS_SIDE, &slug),
                 &json!({ STATUS_SIDE: before }),
                 &json!({ STATUS_SIDE: next }),
+            );
+            send(
+                &*self.dispatch,
+                &context,
+                with_note(put_status(&slug, &next), note),
+                "changing the status",
+                "there is no such document",
             )
-            .await;
+            .await?;
             Ok(ToolOutput::content(
                 json!({ "changed": true, "slug": slug, "status": next["status"], "journal": entry }),
             ))
@@ -437,7 +433,6 @@ pub fn tools(
                 }),
             )?,
             dispatch: dispatch.clone(),
-            pool: pool.clone(),
         }),
         Arc::new(Delete {
             descriptor: descriptor(

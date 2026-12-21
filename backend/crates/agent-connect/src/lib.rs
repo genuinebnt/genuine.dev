@@ -116,6 +116,19 @@ enum Entry {
     Unavailable(String),
 }
 
+/// How one declared connector stands, for the owner's screen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Condition {
+    /// Set up; for an MCP server, connected with every pinned schema as approved.
+    Ready,
+    /// An MCP server nothing has called yet, so its schemas have not been compared with the pins.
+    NotTried,
+    /// Declared but not usable, with why.
+    Unavailable(String),
+    /// An MCP server offering these pinned tools with another schema (or not at all): they stay off.
+    Changed(Vec<String>),
+}
+
 /// Every connector the loaded contracts declare, and the clients that reach them.
 pub struct Connectors {
     table: OnceLock<BTreeMap<(String, String), Entry>>,
@@ -163,6 +176,24 @@ impl Connectors {
         self.table
             .set(table)
             .map_err(|_| "the connectors were registered twice")
+    }
+
+    /// How every registered connector stands, as `(domain, connector, condition)` in name order.
+    pub fn conditions(&self) -> Vec<(String, String, Condition)> {
+        let Some(table) = self.table.get() else {
+            return Vec::new();
+        };
+        table
+            .iter()
+            .map(|((domain, connector), entry)| {
+                let condition = match entry {
+                    Entry::Http(_) => Condition::Ready,
+                    Entry::Mcp(mcp) => mcp.condition(),
+                    Entry::Unavailable(why) => Condition::Unavailable(why.clone()),
+                };
+                (domain.clone(), connector.clone(), condition)
+            })
+            .collect()
     }
 
     fn entry(&self, domain: &str, connector: &str) -> Result<&Entry, String> {
