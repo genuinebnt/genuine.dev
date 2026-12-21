@@ -14,7 +14,13 @@ import { applyAnswer, blockSpan } from "./applyAnswer";
 /** Where an answer goes. A range with `from === to` inserts; a wider one replaces what it covers. */
 export type ComposeTarget = { mode: "insert" | "replace"; from: number; to: number };
 
-type Asked = { target: ComposeTarget; instruction: string; selection: string; before: string; after: string; keepsWords: boolean };
+/** Looks at an answer before it is shown and returns what is wrong with it, in words; none means nothing to say. */
+export type Verify = (answer: string) => string[];
+
+/** What a run asks beyond the instruction: whether the answer must keep the words, and any extra check of it. */
+export type RunOptions = { keepsWords?: boolean; verify?: Verify };
+
+type Asked = { target: ComposeTarget; instruction: string; selection: string; before: string; after: string; keepsWords: boolean; verify?: Verify };
 
 /** What the card checks about an answer before it can be taken (AGENT-PLAN §65.4 C4). */
 export type Checked = {
@@ -24,6 +30,8 @@ export type Checked = {
   audit: AuditFinding[];
   /** The sentences the answer dropped or added against the text it replaces; `null` when it replaces nothing. */
   meaning: MeaningDelta | null;
+  /** What the run's own `verify` found in the answer (for example a quote that is not in the code); shown, not blocking. */
+  notes: string[];
 };
 
 export type ComposeState =
@@ -39,6 +47,7 @@ function checkAnswer(asked: Asked, markdown: string, diagnostics: { line: number
     verdict: verdictOf(diagnostics),
     audit: newFindings(asked.selection, markdown),
     meaning: replaces ? meaningDelta(asked.selection, markdown) : null,
+    notes: asked.verify?.(markdown) ?? [],
   };
 }
 
@@ -96,12 +105,12 @@ export function useComposer(deps: {
   const latest = useRef(0);
 
   const run = useCallback(
-    async (instruction: string, target: ComposeTarget, options: { keepsWords?: boolean } = {}) => {
+    async (instruction: string, target: ComposeTarget, options: RunOptions = {}) => {
       if (!editor || !instruction.trim()) return;
       const doc = editor.state.doc;
       const { before, after } = blocksAround(doc, renderer, target.from, target.to);
       const selection = target.mode === "replace" ? markdownBetween(doc, renderer, ...blockSpan(doc, target)) || doc.textBetween(target.from, target.to, "\n") : "";
-      const asked: Asked = { target, instruction: instruction.trim(), selection, before, after, keepsWords: options.keepsWords ?? false };
+      const asked: Asked = { target, instruction: instruction.trim(), selection, before, after, keepsWords: options.keepsWords ?? false, verify: options.verify };
       const ticket = ++latest.current;
       setState({ phase: "working", asked });
       const current = fields();
@@ -149,7 +158,7 @@ export function useComposer(deps: {
     (extra?: string) => {
       if (state.phase === "idle") return;
       const { asked } = state;
-      void run(extra?.trim() ? `${asked.instruction}. Also: ${extra.trim()}` : asked.instruction, asked.target, { keepsWords: asked.keepsWords });
+      void run(extra?.trim() ? `${asked.instruction}. Also: ${extra.trim()}` : asked.instruction, asked.target, { keepsWords: asked.keepsWords, verify: asked.verify });
     },
     [state, run],
   );

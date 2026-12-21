@@ -161,6 +161,12 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     };
   }, [editor, dispatchLayout, sendChat, onPhone]);
 
+  // A code project's text areas ask the assistant through the editor's storage, as they have no session of their own.
+  useEffect(() => {
+    if (!editor) return;
+    editor.storage.bridge.codeAssist = { ask: session.ask, failed: session.aiFailed };
+  }, [editor, session.ask, session.aiFailed]);
+
   // ⌘K over a selection (the editor's own key handler raises this).
   useEffect(() => {
     const onLink = () => {

@@ -7,6 +7,9 @@ import { normalizeCode } from "../../../lib/codeProject/model";
 import { highlightLines } from "../../../lib/codeProject/highlight";
 import { inRanges, rangeLabel } from "../../../lib/codeProject/ranges";
 import { lineClasses, type LineMarks } from "../../../lib/codeProject/lineMarks";
+import type { CodeAssistHandle } from "../extensions/bridge";
+import { CodeAssistCard } from "./CodeAssistCard";
+import { useCodeAssist, type CodeAssistAction } from "./useCodeAssist";
 
 interface CodeAreaProps {
   /** The file's text as the document holds it. */
@@ -31,6 +34,10 @@ interface CodeAreaProps {
   /** The bubble over a selection: add a step on the lines, or light them. */
   onStepFromLines: () => void;
   onHighlight: (from: number, to: number) => void;
+  /** The assistant behind the bubble's ✦ actions, read when one is used; none and the bubble offers only the two above. */
+  assist?: () => CodeAssistHandle;
+  /** ✦ Explain: asks in the AI tab, quoting the selected code verbatim. */
+  onExplain?: (code: string, language: string) => void;
 }
 
 /**
@@ -41,7 +48,7 @@ interface CodeAreaProps {
  * for it loses the cursor. The document's own text wins whenever it changes to something this draft did
  * not make (an undo).
  */
-export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onChord, focusLine, language, marks, onStepFromLines, onHighlight }: CodeAreaProps) {
+export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onChord, focusLine, language, marks, onStepFromLines, onHighlight, assist, onExplain }: CodeAreaProps) {
   const hintId = useId();
   const [draft, setDraft] = useState({ text: code, doc: code });
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -52,6 +59,11 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onCh
   const lastSelection = useRef<[number, number]>([0, 0]);
   // The selection's lines and where its bubble sits (px from the top of the area); null when nothing is selected.
   const [bubble, setBubble] = useState<{ from: number; to: number; top: number } | null>(null);
+
+  const codeAssist = useCodeAssist(assist, language);
+  const lastAsk = useRef<{ action: CodeAssistAction; from: number; to: number; original: string } | null>(null);
+  // "Fix this error" asks for the error first: a project file has no run output of its own to read it from.
+  const [errorField, setErrorField] = useState<string | null>(null);
 
   let text = draft.text;
   if (code !== draft.doc) {
@@ -101,6 +113,44 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onCh
     }
   };
 
+  /** The selection as text offsets, widened to whole lines: an edit proposed for half a line is hard to read as a diff. */
+  const selectedLines = (area: HTMLTextAreaElement): { from: number; to: number } => {
+    const from = area.value.lastIndexOf("\n", area.selectionStart - 1) + 1;
+    const end = area.value.indexOf("\n", area.selectionEnd);
+    return { from, to: end === -1 ? area.value.length : end };
+  };
+
+  const askAssistant = (action: CodeAssistAction) => {
+    const area = ref.current;
+    if (!area) return;
+    const { from, to } = selectedLines(area);
+    lastAsk.current = { action, from, to, original: area.value.slice(from, to) };
+    setErrorField(null);
+    setBubble(null);
+    void codeAssist.run(action, from, to, lastAsk.current.original);
+  };
+
+  const acceptProposal = () => {
+    const { proposal } = codeAssist;
+    if (proposal?.phase !== "ready") return;
+    const next = text.slice(0, proposal.from) + proposal.proposed + text.slice(proposal.to);
+    change(next, [proposal.from, proposal.from + proposal.proposed.length]);
+    codeAssist.close();
+    ref.current?.focus();
+  };
+
+  const retryProposal = () => {
+    const last = lastAsk.current;
+    if (last) void codeAssist.run(last.action, last.from, last.to, last.original);
+  };
+
+  const explainSelection = () => {
+    const area = ref.current;
+    if (!area || !onExplain) return;
+    const { from, to } = selectedLines(area);
+    onExplain(area.value.slice(from, to), language ?? "text");
+  };
+
   const report = (event: SyntheticEvent<HTMLTextAreaElement>) => {
     const area = event.currentTarget;
     lastSelection.current = [area.selectionStart, area.selectionEnd];
@@ -142,6 +192,7 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onCh
   const lines = textLines.length;
   const shown = highlightLines(text, language);
   return (
+    <>
     <div className="cpe-code">
       <span id={hintId} className="cpe-sr">
         Tab indents. To leave the field with the keyboard, press Escape, then Tab.
@@ -189,10 +240,38 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onCh
           <button type="button" onClick={onStepFromLines}>＋ Step from lines {rangeLabel([bubble.from, bubble.to])}</button>
           <i aria-hidden="true" />
           <button type="button" onClick={() => onHighlight(bubble.from, bubble.to)}>{inRanges(bubble.from, marks.highlight) && inRanges(bubble.to, marks.highlight) ? "Remove highlight" : "Highlight"}</button>
+          {assist && (
+            <>
+              <i aria-hidden="true" />
+              {onExplain && <button type="button" className="ai" onClick={explainSelection}>✦ Explain</button>}
+              <button type="button" className="ai" onClick={() => askAssistant("add-comments")}>✦ Add comments</button>
+              <button type="button" className="ai" onClick={() => askAssistant("tighten-code")}>✦ Tighten</button>
+              <button type="button" className="ai" aria-expanded={errorField !== null} onClick={() => setErrorField(errorField === null ? "" : null)}>✦ Fix this error</button>
+            </>
+          )}
         </div>
       )}
+      {bubble && errorField !== null && (
+        <form
+          className="cpe-err"
+          style={{ insetBlockStart: bubble.top + 38 }}
+          onMouseDown={(event) => event.stopPropagation()}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (errorField.trim()) askAssistant({ error: errorField });
+          }}
+        >
+          <input autoFocus value={errorField} onChange={(event) => setErrorField(event.target.value)} placeholder="Paste the compiler or runtime error" aria-label="The error to fix" />
+          <kbd>↵</kbd>
+        </form>
+      )}
+
       </div>
     </div>
+    {codeAssist.proposal && (
+      <CodeAssistCard proposal={codeAssist.proposal} currentText={text} onAccept={acceptProposal} onReject={codeAssist.close} onRetry={retryProposal} />
+    )}
+    </>
   );
 }
 
