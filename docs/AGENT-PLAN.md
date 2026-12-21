@@ -2200,6 +2200,7 @@ Asked on 2026-12-18: an agent that reviews screenshots and fixes coding and layo
 - [ ] P4 Content fixes as editor proposals; board fixes as a prepared pull request
 - [ ] P5 Bug brief generator and "Create fix PR" (prepare only); re-render and compare loop with a three-round limit
 - [ ] P5 Nightly workflow and inbox report; Screens page in the Library
+  - Board A10, 2026-12-21: only the spend-by-feature tile is built (Settings → AI usage panel, month, from `ai_calls`). Not built: the Screens page, the nightly screenshot reviewer, eval A/B and shadow runs, kill-criteria table (no per-feature accepted record exists to compute it from).
 - [ ] P6 Run against the preview service so live routes are covered, not only the board
 
 ## 56. Durable undo and redo, resume, retry, messages, and the assistant throughout the app

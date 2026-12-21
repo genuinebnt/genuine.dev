@@ -173,6 +173,8 @@ pub struct FeatureCount {
     pub feature: String,
     pub calls: i64,
     pub tokens: i64,
+    /// List price of the month's calls; calls to a model with no known price count as free, as against the cap.
+    pub cost_usd: f64,
 }
 
 /// One row of the Recent calls list.
@@ -195,9 +197,10 @@ pub struct UsageSummary {
 pub async fn summary(pool: &PgPool) -> Result<UsageSummary, AppError> {
     let by_feature = sqlx::query_as::<_, FeatureCount>(
         "select feature, count(*) as calls, \
-                coalesce(sum(input_tokens + output_tokens), 0)::bigint as tokens \
+                coalesce(sum(input_tokens + output_tokens), 0)::bigint as tokens, \
+                coalesce(sum(cost_usd), 0)::float8 as cost_usd \
          from ai_calls where created_at >= date_trunc('month', now()) \
-         group by feature order by count(*) desc",
+         group by feature order by coalesce(sum(cost_usd), 0) desc, count(*) desc",
     )
     .fetch_all(pool)
     .await?;
