@@ -57,6 +57,7 @@ import type { SeriesRecord } from "../../lib/series";
 import { isNetworkError, markConnectionDown } from "../../lib/connection";
 import type { StyleKind } from "../../lib/editor/styleChecks";
 import { editorExtensions } from "./extensions";
+import type { CodeHandler } from "../../lib/editor/tools";
 import type { TypedTrigger } from "./extensions/suggestions";
 
 declare global {
@@ -77,7 +78,15 @@ export type Toast = {
 };
 
 /** A card a tool opens in the AI tab; each card runs its own request when it mounts, so a new `run` starts it again. */
-export type ToolCardState = { run: number } & ({ kind: "define"; term: string; after: number } | { kind: "title-lab" } | { kind: "tldr" });
+export type ToolCardState = { run: number } & (
+  | { kind: "define"; term: string; after: number }
+  | { kind: "title-lab" }
+  | { kind: "tldr" }
+  | { kind: "code-tool"; tool: CodeHandler; code: CodeContext }
+);
+
+/** The code a code tool works on: the selection (or the whole block), its language, where the block sits and where its answer goes. */
+export type CodeContext = { source: string; language: string | null; block: { from: number; to: number }; after: number };
 
 /** What a tool asks for: the card without the run number the session stamps on it. */
 export type ToolCardRequest = ToolCardState extends infer Card ? (Card extends { run: number } ? Omit<Card, "run"> : never) : never;

@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Code tools: Types to diagram, Command and Regex explainers, Complexity note, Version stamp, Error decoder (lane F, AGENT-PLAN §64.3)
+- Six registry tools now open a card in the AI tab over the code block under the caret (`CodeToolCard`; handlers `types-diagram`, `command`, `regex`, `complexity`, `version-stamp`, `error-decoder`). Board: EditorAssist "Editor · tool results".
+- Types to diagram: `lib/editor/rustTypes.ts` parses Rust structs and enums by hand (no model) and draws a Mermaid class diagram; Mermaid's own `parse` lints it and gates Insert.
+- Command, Regex and Complexity answer in JSON checked in `lib/editor/codeExplain.ts`: parts must be quoted from the selection, regex examples are run against the real `RegExp` (a disproved claim is dropped and named), a complexity note is Big-O and always says it is an estimate.
+- Version stamp: imports found by rule, newest release read through the reference lookup, which gained `version` (crates.io `max_stable_version`, npm `version`; Rust tests in `reference_lookup.rs`).
+- Error decoder: pasted or last-run error explained from the code with quotes checked; "Fix the code" reuses the W1 diff card.
+- New registry check `quoted`; `tools.json` regenerated; "One registry" ticked in AGENT-PLAN §64.3.
+
 ## 2026-12-21 — Code project workbench lane 5: steps (scrubber, flag, glide, Changes, step colours, popup split; board CodebaseWorkbench §8, renderer v19)
 - Scrubber: the step ticks are a 22px track with a thumb. Dragging shows the step under the pointer in a tip and moves the code on release; a tap on a segment, ←/→, Home and End step; the thumb is placed by a CSS fraction, so a resize needs no re-measure (`lib/codeProject/scrub.ts`).
 - A flag on the first lit line names the step (`▸ step 2 · Push has two cases`); hidden on a phone, where the step line says it.

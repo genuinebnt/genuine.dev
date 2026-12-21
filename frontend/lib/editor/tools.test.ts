@@ -94,7 +94,7 @@ describe("the /ai menu", () => {
   });
 
   it("lists a code block's tools in registry order, with the ones that need a selection left out", () => {
-    expect(composeActionsFor("code").map((action) => action.id)).toEqual(["explain-code", "add-test", "code-variants", "complexity-note", "write-before"]);
+    expect(composeActionsFor("code").map((action) => action.id)).toEqual(["explain-code", "add-test", "code-variants", "complexity-note", "types-diagram", "version-stamp", "write-before"]);
   });
 });
 
@@ -107,5 +107,25 @@ describe("CHAT_PROMPTS", () => {
 describe("the strip's rewrites", () => {
   it("ask for the new text only, because the answer replaces the selection word for word", () => {
     for (const tool of STRIP_TOOLS) expect(tool.instruction, tool.label).toMatch(/Answer with the new text only\.$/);
+  });
+});
+
+describe("the code tools", () => {
+  const handled = ["types-diagram", "version-stamp", "error-decoder", "complexity-note", "command-explainer", "regex-explainer"];
+
+  it("each open a card and name the check that makes their answer trustworthy", () => {
+    for (const id of handled) {
+      const tool = toolById(id);
+      expect(tool?.handler, id).toBeTruthy();
+      expect(tool?.group, id).toBe("Code");
+    }
+    expect(toolById("regex-explainer")?.checks).toContain("regex-run");
+    expect(toolById("types-diagram")?.checks).toEqual(["parse", "mermaid-lint"]);
+    expect(toolById("version-stamp")?.checks).toEqual(["package-info"]);
+  });
+
+  it("keeps the two tools that need a selection out of the /ai menu until there is one", () => {
+    expect(toolById("command-explainer")?.needsSelection).toBe(true);
+    expect(toolById("regex-explainer")?.needsSelection).toBe(true);
   });
 });

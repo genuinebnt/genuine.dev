@@ -4,7 +4,7 @@ import { draftFromFound, draftFromSuggestion, foundName, inBatches, lookupItemFo
 
 const base: DetectedReference = { kind: "article", title: "", url: null, origin: "link", verify: "none", quote: "", line: 1 };
 const arxiv: DetectedReference = { ...base, kind: "paper", url: "https://arxiv.org/abs/1706.03762", origin: "arxiv", verify: "paper.lookup" };
-const found = (patch: Partial<LookupAnswer>): LookupAnswer => ({ key: "k", status: "found", title: "", author: "", url: null, note: "", ...patch });
+const found = (patch: Partial<LookupAnswer>): LookupAnswer => ({ key: "k", status: "found", title: "", author: "", url: null, note: "", version: null, ...patch });
 
 describe("lookupItemFor", () => {
   it("asks for nothing when the draft already names the source", () => {

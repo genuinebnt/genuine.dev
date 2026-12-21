@@ -409,7 +409,8 @@
       "version": 1
     },
     "checks": [
-      "renderer"
+      "renderer",
+      "quoted"
     ],
     "cost": "cheap",
     "id": "explain-code",
@@ -469,7 +470,7 @@
       "version": 1
     },
     "checks": [
-      "renderer"
+      "quoted"
     ],
     "cost": "cheap",
     "id": "complexity-note",
@@ -480,7 +481,8 @@
       "code"
     ],
     "instruction": "Write a short note after this code block with its time and space complexity, and say plainly that it is an estimate, not a measurement.",
-    "scope": "after"
+    "scope": "after",
+    "handler": "complexity"
   },
   {
     "output": "insert",
@@ -489,7 +491,7 @@
       "version": 1
     },
     "checks": [
-      "renderer"
+      "quoted"
     ],
     "cost": "cheap",
     "id": "command-explainer",
@@ -501,7 +503,8 @@
     ],
     "needsSelection": true,
     "instruction": "Explain the selected shell command flag by flag in a short list after the block, using only flags that appear in the selection. If the selection is not a shell command, say so in one sentence.",
-    "scope": "after"
+    "scope": "after",
+    "handler": "command"
   },
   {
     "output": "insert",
@@ -510,7 +513,8 @@
       "version": 1
     },
     "checks": [
-      "renderer"
+      "regex-run",
+      "quoted"
     ],
     "cost": "cheap",
     "id": "regex-explainer",
@@ -522,7 +526,72 @@
     ],
     "needsSelection": true,
     "instruction": "Explain the selected regular expression part by part in a short list after the block, with two example strings it matches and one it does not. If the selection is not a regular expression, say so in one sentence.",
-    "scope": "after"
+    "scope": "after",
+    "handler": "regex"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "types-diagram",
+      "version": 1
+    },
+    "checks": [
+      "parse",
+      "mermaid-lint"
+    ],
+    "cost": "local",
+    "id": "types-diagram",
+    "label": "Types to diagram",
+    "hint": "Rust structs and enums as a class diagram, parsed",
+    "group": "Code",
+    "places": [
+      "code"
+    ],
+    "instruction": "Draw the Rust structs and enums in this code block as a :::mermaid class diagram: one class per type with its fields, an enumeration for each enum, and an arrow wherever a field names another type in the block. Use only types the block declares. Answer with the diagram only.",
+    "scope": "after",
+    "handler": "types-diagram"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "version-stamp",
+      "version": 1
+    },
+    "checks": [
+      "package-info"
+    ],
+    "cost": "local",
+    "id": "version-stamp",
+    "label": "Version stamp",
+    "hint": "Tested with the packages this code imports",
+    "group": "Code",
+    "places": [
+      "code"
+    ],
+    "instruction": "Write one line after this code block, \"Tested with\" followed by each package the code imports and the version only where the code or the draft states it. Name no version you cannot see.",
+    "scope": "after",
+    "handler": "version-stamp"
+  },
+  {
+    "output": "panel",
+    "skill": {
+      "name": "error-decoder",
+      "version": 1
+    },
+    "checks": [
+      "quoted"
+    ],
+    "cost": "cheap",
+    "id": "error-decoder",
+    "label": "Error decoder",
+    "hint": "what an error means and the fix as a diff",
+    "group": "Code",
+    "places": [
+      "code"
+    ],
+    "instruction": "The selection is a compiler or runtime error message. Explain it in two to four plain sentences: what it says, what usually causes it and what to change. If the selection is code and not an error, say that an error message is needed.",
+    "scope": "after",
+    "handler": "error-decoder"
   },
   {
     "output": "insert",
