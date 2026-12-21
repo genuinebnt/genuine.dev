@@ -57,6 +57,8 @@ export type EditorFields = {
   readFirst: string;
   /** `metadata.level`: beginner, intermediate or advanced; empty for none. */
   level: string;
+  /** `metadata.maturity`: seedling, budding or evergreen; empty for none. */
+  maturity: string;
   /** `metadata.due`: the draft's own deadline as `YYYY-MM-DD`, shown on the Calendar; empty for none. */
   due: string;
   /** `metadata.postKind`: the kind of post "Start a post" was begun with (tutorial, post-mortem…); empty for none. */
@@ -111,6 +113,7 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     wordGoal: typeof md.goal === "number" ? String(md.goal) : "",
     readFirst: csv(md.readFirst),
     level: typeof md.level === "string" ? md.level : "",
+    maturity: typeof md.maturity === "string" ? md.maturity : "",
     due: typeof md.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(md.due) ? md.due : "",
     postKind: typeof md.postKind === "string" ? md.postKind : "",
     promise: typeof md.promise === "string" ? md.promise : "",
@@ -158,7 +161,7 @@ export function buildDocMetadata(
   base: DocMetadata,
   fields: Pick<
     EditorFields,
-    | "topic" | "glyph" | "cover" | "wordGoal" | "readFirst" | "level" | "due" | "wikiBook" | "wikiParent"
+    | "topic" | "glyph" | "cover" | "wordGoal" | "readFirst" | "level" | "maturity" | "due" | "wikiBook" | "wikiParent"
     | "tags" | "kind"
     | "coverAlt" | "coverFocus" | "postKind" | "promise" | "metaDescription" | "ogImage" | "ogTitle" | "canonical" | "noindex"
     | "ctfEvent" | "ctfCategory" | "ctfDifficulty" | "ctfPlatform" | "ctfPoints"
@@ -210,6 +213,8 @@ export function buildDocMetadata(
   else delete next.readFirst;
   if (fields.level) next.level = fields.level;
   else delete next.level;
+  if (fields.maturity) next.maturity = fields.maturity;
+  else delete next.maturity;
   if (fields.due) next.due = fields.due;
   else delete next.due;
   if (fields.postKind) next.postKind = fields.postKind;
