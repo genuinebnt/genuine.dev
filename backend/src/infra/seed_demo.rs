@@ -33,6 +33,9 @@ const DRAFT_SLUG: &str = "pacelc-in-practice";
 const SCHEDULED_SLUG: &str = "oauth-redirect-bugs";
 const AGENTIC_FLOW_SLUG: &str = "how-the-assistant-works";
 
+/// The draft the assistant's first-run card opens for a safe first try. Sample content, so hiding the sample removes it.
+pub const ASSISTANT_SAMPLE_SLUG: &str = "try-the-assistant-here";
+
 /// The posts that show a multi-file `:::codebase` block: the standard runnable Rust one, a Python
 /// package that runs, and a Go project that is only read. Each text lives in its own file.
 const CODE_PROJECT_POSTS: [CodeProjectPost; 3] = [
@@ -101,6 +104,12 @@ pub async fn seed_demo(pool: &PgPool) -> Result<(), AppError> {
     once(pool, "demo:runnable-til", seed_runnable_til(pool)).await?;
     once(pool, "demo:figure-til", seed_figure_til(pool)).await?;
     once(pool, "demo:agentic-flow-post", seed_agentic_flow_post(pool)).await?;
+    once(
+        pool,
+        "demo:assistant-sample-draft",
+        seed_assistant_sample_draft(pool),
+    )
+    .await?;
     once(
         pool,
         "demo:code-project-posts",
@@ -181,6 +190,22 @@ async fn seed_agentic_flow_post(pool: &PgPool) -> Result<(), AppError> {
         "The layers, one request followed through them, and the states of a run, checked against the code.",
         include_str!("seed_posts/agentic_flow.md"),
         json!({ "glyph": "ask → plan\ntool → answer", "topic": "rust", "tags": ["ai", "architecture"] }),
+        Lifecycle::Draft,
+    )
+    .await
+}
+
+/// A short draft with loose prose, so the first request to the assistant is made on a copy and never on a real post.
+async fn seed_assistant_sample_draft(pool: &PgPool) -> Result<(), AppError> {
+    let repo = PgContentRepository::new(pool.clone());
+    create_demo_post(
+        &repo,
+        &MarkdownRenderer::new(),
+        ASSISTANT_SAMPLE_SLUG,
+        "Try the assistant here",
+        "A practice draft: ask for a rewrite, accept it, and undo it.",
+        include_str!("seed_posts/assistant_sample.md"),
+        json!({ "glyph": "ask → propose\naccept → undo", "tags": ["sample"] }),
         Lifecycle::Draft,
     )
     .await

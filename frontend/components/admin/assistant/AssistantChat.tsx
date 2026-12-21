@@ -12,6 +12,7 @@ import RichAnswer from "../../ai/RichAnswer";
 import { KeyHint } from "../../KeyHint";
 import Changes from "./Changes";
 import SetupCard from "./SetupCard";
+import RoutineButtons from "./RoutineButtons";
 import RunLine from "./RunLine";
 import type { Turn } from "./useAssistant";
 
@@ -362,6 +363,7 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
                   </button>
                 ))}
               </div>
+              <RoutineButtons />
               {!historyOpen && <Recent open={(id) => void openThread(id).catch(() => undefined)} />}
             </>
           ) : (
