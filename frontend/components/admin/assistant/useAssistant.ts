@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AgentRefused, cancelRun, decideCall, sendToolResult, startRun } from "../../../lib/agent/client";
 import { answerCall, type ActionContext } from "../../../lib/agent/clientActions";
+import { readPageContent } from "../../../lib/agent/pageContent";
 import { emptyView, reduce, type Action, type RunView } from "../../../lib/agent/reducer";
 import { getThread, viewFromStored } from "../../../lib/agent/threads";
 
@@ -14,7 +15,7 @@ export function useAssistant() {
   const router = useRouter();
   const pageContext = useRef<ActionContext>({
     navigate: (path) => router.push(path),
-    read: () => ({ pathname: window.location.pathname, title: document.title, selection: window.getSelection()?.toString() ?? "" }),
+    read: () => ({ pathname: window.location.pathname, title: document.title, selection: window.getSelection()?.toString() ?? "", content: readPageContent() }),
   });
   pageContext.current.navigate = (path) => router.push(path);
   const [turns, setTurns] = useState<Turn[]>([]);

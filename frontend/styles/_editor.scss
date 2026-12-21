@@ -131,7 +131,9 @@
     margin-inline-start: auto; flex: none; width: 24px; height: 24px; padding: 0; border: 0; background: none; border-radius: 6px;
     display: grid; place-items: center; color: var(--dim); font: 600 11px var(--mono); letter-spacing: 0; transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
     &:hover { color: var(--fg); background: var(--raise); }
+    &[aria-pressed="true"] { color: var(--vio); }
   }
+  > .x + .x { margin-inline-start: 0; }
 }
 .ed-ws .ed-pts { align-self: stretch; margin-bottom: -1px; display: flex; gap: 2px; min-width: 0; }
 .ed-ws .ed-pt {
@@ -1378,3 +1380,10 @@
 }
 .ed-ws .ed-vname { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin-top: 10px; .k-inp { height: 28px; } }
 @media (prefers-reduced-motion: reduce) { .ed-ws .ed-scrub i { transition: none; } }
+
+// The AI chat popped out of the side panel (components/editor/PoppedAi.tsx) scrolls inside its own body, with the question box kept in
+// view at the bottom; what it leaves behind in the panel is a short note with a way back.
+.ed-ws .ed-ai-body, .ed-ai-fl .ed-ai-body { flex: 1; min-height: 0; padding: 14px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.ed-ai-fl .ed-ai-body::-webkit-scrollbar { display: none; }
+.ed-ai-fl .ed-ai-body .ask { position: sticky; bottom: -14px; padding-block: 8px; background: var(--panel); }
+.ed-ws .ed-ai-away { display: grid; gap: 10px; justify-items: start; padding: 4px 2px; font: 400 13px/1.5 var(--sans); color: var(--mut); p { margin: 0; } }
