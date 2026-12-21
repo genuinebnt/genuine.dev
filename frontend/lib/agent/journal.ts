@@ -15,6 +15,11 @@ export type JournalSide = {
   change_note?: { slug: string; note: string; date: string } | null;
   social?: { layout: string; title?: string; quote?: string } | null;
   link?: { slug: string; access: string; expires: string } | null;
+  /** The fields `docs.set_metadata` changed (only those); `tag_list` is the whole list, `alts` the images' alt texts by address. */
+  title?: string;
+  summary?: string;
+  tag_list?: string[];
+  alts?: { src: string; alt: string }[];
   /** A change of series parts: where each post it touched sat (`series` is `null` for a post in none). */
   placements?: { document: string; series: string | null; part: number | null; label: string | null }[];
   /** A tag cleanup: the tag lists of the posts it changed, and the alias rows it wrote. */
@@ -163,6 +168,10 @@ function seriesLabel(root: JournalEntry): string {
 
 function postLabel(root: JournalEntry): string {
   if (root.tool === "docs.add_change_note") return `Added the change note “${shorten(root.after.change_note?.note ?? "")}” to ${root.after.change_note?.slug ?? "a post"}`;
+  if (root.tool === "docs.set_metadata") {
+    const fields = Object.keys(root.after).map((key) => (key === "alts" ? "alt text" : key === "tag_list" ? "tags" : key));
+    return `Changed the ${fields.join(", ").replace(/, ([^,]*)$/, " and $1")} of ${root.target_id}`;
+  }
   if (root.tool === "docs.set_social") {
     const now = root.after.social;
     return `Set the social card of ${root.target_id}${now ? ` to the ${now.layout} layout` : ""}`;
@@ -261,7 +270,7 @@ function labelFor(root: JournalEntry): string {
   if (root.tool.startsWith("grammar.")) return grammarLabel(root);
   if (root.tool.startsWith("settings.")) return settingLabel(root);
   if (root.tool === "docs.duplicate" || root.tool === "ideas.make_draft" || root.tool === "series.from_template") return draftsLabel(root);
-  if (root.tool === "docs.add_change_note" || root.tool === "docs.set_social" || root.tool === "reviews.create_link") return postLabel(root);
+  if (root.tool === "docs.add_change_note" || root.tool === "docs.set_social" || root.tool === "docs.set_metadata" || root.tool === "reviews.create_link") return postLabel(root);
   if (root.tool.startsWith("series.")) return seriesLabel(root);
   if (root.tool.startsWith("tags.")) return tagLabel(root);
   if (root.tool.startsWith("ideas.")) return ideaLabel(root);

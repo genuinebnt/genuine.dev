@@ -1,0 +1,38 @@
+// @vitest-environment jsdom
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { emptyView } from "../../../lib/agent/reducer";
+import Transcript from "./Transcript";
+import type { Turn } from "./useAssistant";
+
+const handlers = { onStop: vi.fn(), onRetry: vi.fn(), onDecide: vi.fn(), onTryAgain: vi.fn() };
+
+describe("Transcript", () => {
+  it("shows what the owner asked, the answer, and an Allow card for a change the run proposes", () => {
+    const turns: Turn[] = [
+      { id: 1, role: "me", text: "Add alt text to the diagram" },
+      {
+        id: 2,
+        role: "bot",
+        prompt: "Add alt text to the diagram",
+        view: {
+          ...emptyView,
+          status: "done",
+          text: "I can describe it.",
+          pending: [{ kind: "owner", call: { id: "c1", tool: "docs.set_metadata", args: { slug: "wal", alt_text: [{ src: "/u/a.png", alt: "A queue" }] } } }],
+        },
+      },
+    ];
+    const html = renderToStaticMarkup(<Transcript turns={turns} {...handlers} />);
+    expect(html).toContain("Add alt text to the diagram");
+    expect(html).toContain("I can describe it.");
+    expect(html).toContain("Save the change");
+    expect(html).toContain("Alt text for 1 image");
+  });
+
+  it("offers the selection's follow-ups under the last answer only", () => {
+    const done = (id: number): Turn => ({ id, role: "bot", prompt: "q", view: { ...emptyView, status: "done", text: `answer ${id}` } });
+    const html = renderToStaticMarkup(<Transcript turns={[done(1), done(2)]} {...handlers} aboutSelection={{ fix: vi.fn(), source: vi.fn() }} />);
+    expect(html.match(/Find a source/g)).toHaveLength(1);
+  });
+});
