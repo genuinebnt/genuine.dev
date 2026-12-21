@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Phone in landscape and the tablet tier (board 33 M342, M343; lane C, ADR-173)
+- Landscape phone (844 × 390, `$landscape-phone`): the header is 36px (35 + its rule) with tier two at 32px; a reading page drops tier two and the header slides away on scroll as on a portrait phone; content, the header and the reading pill keep clear of the left and right safe areas; the Contents sheet and the Graph's selected page are panels on the right edge instead of bottom sheets; the Graph canvas fills the short screen. The reader keeps its 680px measure (it is one column at this width).
+- Tablet tier (761–1100px, `$tablet`, `TABLET_QUERY`): the reading body is 18px (was 19px); Discover's rail is a 70px strip that opens one 300px column and closes again (`OneRailLayout`); Home's Latest and the other card grids were already two a row at these widths (M350's container cards), nothing to change.
+- Deviations: the M343 tile draws a strip of three icons (⌕ ≡ ▤) without saying what they open; the strip is a single "Pages" button that opens the page's rails stacked in one column, on Discover only. Graph, Wiki, Series and Writing keep their present tablet layouts until each is asked to use `OneRailLayout`. Both tiles are layout diagrams, so there is no `parity:tiles` spec; checked at 844 × 390 (touch) and 820/1000 wide in a browser run and with `npm run review` on Discover.
+
 ## 2026-12-21 — Edit with AI on admin forms, part 2: topic, glossary and site text (lane C, AGENT-PLAN §65.3 E1)
 - The same card (`components/admin/editAi/EditWithAi`) on Settings → Topics (an open topic's label and description), the Glossary form (term and definition, for a new term and an edit) and Settings → Site (tagline, which stays a draft until the Save bar). Each hands only the ticked fields to the page's own setter; the page's Save keeps them.
 - The card is not a `<form>`: it sits inside the series and glossary forms and Enter in its field would otherwise submit them.
@@ -47,7 +52,7 @@ code changes both go here so the history is complete.
 - Letter spacing steps are 0, 0.02em, 0.05em; word spacing 0, 0.08em, 0.16em (under WCAG 1.4.12's 0.12em and 0.16em). They apply to prose (`.px`) and the editor's writing surface; code keeps its own spacing. The choice joins the reading presets; a preset saved before this gets the defaults for the two new settings, so it still matches.
 - Nothing loads for readers who do not pick a face: the `@font-face` rules cost nothing until text uses them, `font-display: swap` never holds the text back, and the Aa cards are drawn in stand-in faces (Georgia, Verdana as the board does), so opening Aa fetches nothing either. Mono stays the site's mono (JetBrains Mono), so no new file.
 - Tile spec M345 (`frontend/parity/refresh/specs.mjs`) with a wide tolerance: the board's stage lets a long caption widen a card, the app's panel column wraps it.
-## 2026-12-21 — Graph as a list (board 33 M352; lane C, ADR-166)
+## 2026-12-21 — Graph as a list (board 33 M352; lane C, ADR-172)
 - A Graph | List switch above the centre column (`?view=list` in the address): the pages the canvas would draw, grouped by topic ("Rust · 6"), each row with its link count, sorted by links, title or newest. The find box, topic and link-kind filters and Hide read apply to both views; an empty result offers "Clear filters".
 - Keyboard and screen readers: rows are buttons with one tab stop and arrow, Home and End movement; each filter or sort change is announced ("30 pages in 4 topics, sorted by links"). A row opens the same inspector as a node does; on a phone that is the bottom sheet and Back closes it.
 - Phone: rows are 44 px tall and titles wrap; the small switch and sort get a 44 px hit area. The topic and link filters (hidden on a phone's legend) are a "filters" disclosure in the list.
