@@ -1,0 +1,19 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "models",
+  "version": 1,
+  "description": "Ask several different models the same question and have a judge compare their answers",
+  "tools": [
+    {
+      "name": "models.panel",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}

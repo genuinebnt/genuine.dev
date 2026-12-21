@@ -30,6 +30,7 @@ pub mod moderation_pack;
 pub mod notes_pack;
 pub mod notifications_pack;
 pub mod operations_pack;
+pub mod panel_pack;
 pub mod quota;
 pub mod reader_context;
 pub mod records;

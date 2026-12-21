@@ -32,6 +32,11 @@ impl Models {
         self
     }
 
+    /// The model a route name stands for.
+    pub fn get(&self, route: &str) -> Option<Arc<dyn ModelPort>> {
+        self.by_route.get(route).cloned()
+    }
+
     /// The route names this host offers.
     pub fn names(&self) -> impl Iterator<Item = &str> {
         self.by_route.keys().map(String::as_str)
