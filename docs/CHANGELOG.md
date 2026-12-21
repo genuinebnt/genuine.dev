@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Extra models: other providers and tiers beside the main one (plan §69, ADR-209)
+- `GET`/`PUT /admin/ai/models` keep a list of extra models (provider, tier, key, optional name; Anthropic needs no name). They become routes next to `balanced` and `fast`, plus a `deep` route; each tier route has the main model behind it, a model named directly has none. Their keys are scrubbed from tool results. With none set nothing changes. New plan section §69 for the panel and swarm size.
+
 ## 2026-12-21 — Assistant capacity: run classes, memory budget, model-call limit, typing pause, stall monitor, Capacity page (plan §37, §57, §23; board 23; ADR-207)
 - **Run classes.** The hub admits a run by class (`interactive`, `edit`, `check`, `background`): a cap per class and one slot only interactive may take, so a routine can never use the last slot. A refusal says why (`Full` or `Memory`) and the API answers 429 with `Retry-After` (`ApiError::AssistantBusy`). Consumers: the owner's chat and guests are interactive, routines (workflows) background (a resumed routine goes on as background: `run_index::unfinished` now says whether a workflow slot owns the run), a research helper interactive because its parent waits for it. Measured (B12): with one cap of four, 4 background runs refused **20 of 20** interactive launches; now 32 background launches take 1 slot and **0 of 20** interactive launches are refused.
 - **Background holds still while the owner types.** `OwnerActivity` pauses a background run at its next model call (a step boundary, nothing is cancelled) until the owner has been quiet for 4 s, at most 120 s (aging). The draft editor reports typing at most every 2 s and only while a run is going (`POST /api/admin/agent/typing`, `lib/agent/typing.ts`).
