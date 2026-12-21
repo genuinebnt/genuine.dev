@@ -10,6 +10,8 @@ import {
   MAX_MEMORY_CHARS,
   memoryCounts,
   patchMemory,
+  recalledFor,
+  type RecalledFor,
   scopeWords,
   usage,
   type MemoryFilter,
@@ -45,6 +47,14 @@ export default function MemoryPanel() {
   const [conflicts, setConflicts] = useState<Conflicts | null>(null);
   const [asking, setAsking] = useState<"check" | "suggest" | "seed" | null>(null);
   const [said, setSaid] = useState<string | null>(null);
+  const [why, setWhy] = useState<{ id: string; rows: RecalledFor[] | null } | null>(null);
+  const toggleWhy = (id: string) => {
+    if (why?.id === id) return setWhy(null);
+    setWhy({ id, rows: null });
+    recalledFor(id)
+      .then((rows) => setWhy((now) => (now?.id === id ? { id, rows } : now)))
+      .catch(() => setWhy((now) => (now?.id === id ? { id, rows: [] } : now)));
+  };
   const suggestions = useMemo(() => known.map((value) => ({ value })), [known]);
 
   useEffect(() => {
@@ -399,6 +409,17 @@ export default function MemoryPanel() {
               <p>{item.body}</p>
             )}
             {item.origin && <p className="why">{item.origin}</p>}
+            {why?.id === item.id && (
+              <ul className="why">
+                {why.rows === null && <li>Looking…</li>}
+                {why.rows?.length === 0 && <li>No record of a question: it was recalled before records were kept, or they were cleared after 90 days.</li>}
+                {why.rows?.map((row) => (
+                  <li key={row.run_id}>
+                    {row.question ? `“${row.question.length > 140 ? `${row.question.slice(0, 140)}…` : row.question}”` : "A conversation that was cleared"} · {new Date(row.recalled_at).toLocaleDateString()}
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="meta">
               {item.always && <span className="tp" style={{ ["--c" as string]: "var(--vio)" }}>always</span>}
               {!trashed && (
@@ -408,6 +429,9 @@ export default function MemoryPanel() {
               )}
               <span>{scopeWords(item)}</span>
               <span>{usage(item, now)}</span>
+              {item.uses > 0 && (
+                <button type="button" aria-expanded={why?.id === item.id} onClick={() => toggleWhy(item.id)}>Why was this recalled?</button>
+              )}
               <span className="sp" />
               {!trashed && item.state === "proposed" && (
                 <>
