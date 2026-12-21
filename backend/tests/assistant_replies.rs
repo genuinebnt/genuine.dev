@@ -338,12 +338,14 @@ async fn nothing_unread_or_unknown_ids_are_refused_before_the_card() {
 
 /// One post, held in memory.
 struct Slots {
+    pool: PgPool,
     doc: Mutex<Value>,
 }
 
 impl Slots {
-    fn with(status: &str, at: Value) -> Arc<Self> {
+    fn with(pool: &PgPool, status: &str, at: Value) -> Arc<Self> {
         Arc::new(Self {
+            pool: pool.clone(),
             doc: Mutex::new(json!({ "slug": "wal", "status": status, "scheduled_at": at })),
         })
     }
@@ -364,13 +366,20 @@ impl AdminDispatch for Slots {
         _verb: WriteVerb,
         _uri: String,
         body: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
-        let body = body.unwrap_or_default();
-        let mut doc = self.doc.lock().expect("lock");
-        doc["status"] = body["status"].clone();
-        doc["scheduled_at"] = body.get("scheduled_at").cloned().unwrap_or(Value::Null);
-        Box::pin(async { Ok((204, Value::Null)) })
+        Box::pin(async move {
+            let body = body.unwrap_or_default();
+            // The journal note is written with the change, as the route's transaction does.
+            let (status, answer) = support::save_note(&self.pool, &run, &body).await;
+            if status != 200 {
+                return Ok((status, answer));
+            }
+            let mut doc = self.doc.lock().expect("lock");
+            doc["status"] = body["status"].clone();
+            doc["scheduled_at"] = body.get("scheduled_at").cloned().unwrap_or(Value::Null);
+            Ok((204, Value::Null))
+        })
     }
 }
 
@@ -385,7 +394,7 @@ async fn journal_of(pool: &PgPool, run: Uuid) -> journal::Entry {
 async fn a_scheduled_post_moves_to_another_slot_and_undo_puts_the_old_time_back_unless_it_moved_since()
  {
     let pool = fresh_database().await;
-    let slots = Slots::with("scheduled", json!("2099-01-01T09:00:00Z"));
+    let slots = Slots::with(&pool, "scheduled", json!("2099-01-01T09:00:00Z"));
     let run = Uuid::now_v7();
     let mover = only(calendar_pack::tools(slots.clone(), pool.clone()).expect("tools"));
 
@@ -431,7 +440,7 @@ async fn a_scheduled_post_moves_to_another_slot_and_undo_puts_the_old_time_back_
 #[tokio::test]
 async fn only_a_scheduled_post_can_be_moved() {
     let pool = fresh_database().await;
-    let draft = Slots::with("draft", Value::Null);
+    let draft = Slots::with(&pool, "draft", Value::Null);
     let mover = only(calendar_pack::tools(draft, pool).expect("tools"));
     let refused = mover
         .preflight(&json!({ "slug": "wal", "scheduled_at": "2099-01-02T09:00:00Z" }))
@@ -538,6 +547,7 @@ mod storage {
 
 /// One draft with a due date in its metadata, held in memory.
 struct DueDraft {
+    pool: PgPool,
     doc: Mutex<Value>,
 }
 
@@ -552,11 +562,17 @@ impl AdminDispatch for DueDraft {
         _verb: WriteVerb,
         _uri: String,
         body: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
-        let due = body.unwrap_or_default()["due"].clone();
-        self.doc.lock().expect("lock")["metadata"]["due"] = due;
-        Box::pin(async { Ok((204, Value::Null)) })
+        Box::pin(async move {
+            let body = body.unwrap_or_default();
+            let (status, answer) = support::save_note(&self.pool, &run, &body).await;
+            if status != 200 {
+                return Ok((status, answer));
+            }
+            self.doc.lock().expect("lock")["metadata"]["due"] = body["due"].clone();
+            Ok((204, Value::Null))
+        })
     }
 }
 
@@ -564,6 +580,7 @@ impl AdminDispatch for DueDraft {
 async fn a_drafts_due_date_is_set_and_cleared_and_undo_never_overwrites_a_later_date() {
     let pool = fresh_database().await;
     let draft = Arc::new(DueDraft {
+        pool: pool.clone(),
         doc: Mutex::new(
             json!({ "slug": "wal", "status": "draft", "metadata": { "due": "2026-12-30" } }),
         ),
@@ -624,6 +641,7 @@ async fn a_drafts_due_date_is_set_and_cleared_and_undo_never_overwrites_a_later_
 async fn only_a_draft_has_a_due_date() {
     let pool = fresh_database().await;
     let published = Arc::new(DueDraft {
+        pool: pool.clone(),
         doc: Mutex::new(json!({ "slug": "wal", "status": "published", "metadata": {} })),
     });
     let due = calendar_pack::tools(published, pool)

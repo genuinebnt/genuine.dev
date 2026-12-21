@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Status, due date, social card and calendar moves are journaled in their own transaction (plan §56; ADR-188)
+- `docs.set_status`, `calendar.move_post`, `calendar.set_due` and `docs.set_social` send their journal row with the change (`note` in the body of the lifecycle, due and social routes, only with `x-assistant-run`); the document and the row commit together, and a row that cannot be written leaves the post as it was. Their Undo and Redo claim the row in the same transaction as the change they put back.
+- One shared note type for every route that takes one: `api::journal_note::JournalNote` with `Noted<T>` (the plain body is unchanged) and `resolve`; `POST /admin/docs` now uses it too. The tool picks the row id, so a route that answers 204 still lets the tool name its row.
+- Still two steps with the retry (ADR-168): records, series, settings, drafts made, tags, notes, reviews; each needs its own noted save.
+
 ## 2026-12-21 — Packs and agents screen (agent runtime, board 22)
 - **Settings → Packs and agents** (`/admin/settings/packs`, `PacksPanel`, `lib/admin/packs.ts`), read only: every accepted contract as a card (tools with tier and effect, what it needs, memory scopes, the limits it sets), the outside servers with how each stands (ready, not used yet, can't be used, schema changed with the tools that stay off), the agents table (for you or visitors, packs, ceiling, steps), and any extra contract that was refused with why.
 - `GET /api/admin/agent/packs` returns it (`infra/agent/catalogue.rs`, `AgentDomains::catalogue`); connector addresses are cut to scheme and host because the rest can carry a key. `agent_connect::Connectors::conditions` reports the state of each connector without waiting on a connection.

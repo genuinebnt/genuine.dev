@@ -1177,6 +1177,7 @@ async fn moving_posts_between_series_is_taken_back_with_every_position_and_label
 /// One published post `wal` with change notes, a social card and review links, kept in memory the way the routes answer.
 #[derive(Default)]
 struct Post {
+    pool: Option<PgPool>,
     status: Mutex<&'static str>,
     notes: Mutex<Vec<(String, String)>>,
     social: Mutex<Option<Value>>,
@@ -1185,8 +1186,11 @@ struct Post {
 }
 
 impl Post {
-    fn published() -> Arc<Self> {
-        let post = Self::default();
+    fn published(pool: &PgPool) -> Arc<Self> {
+        let post = Self {
+            pool: Some(pool.clone()),
+            ..Self::default()
+        };
         *post.status.lock().expect("lock") = "published";
         Arc::new(post)
     }
@@ -1234,10 +1238,18 @@ impl AdminDispatch for Post {
         verb: WriteVerb,
         uri: String,
         request: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
         Box::pin(async move {
             let body = request.unwrap_or_default();
+            if uri.ends_with("/social")
+                && let Some(pool) = &self.pool
+            {
+                let (status, answer) = support::save_note(pool, &run, &body).await;
+                if status != 200 {
+                    return Ok((status, answer));
+                }
+            }
             Ok(match (verb, uri.as_str()) {
                 (WriteVerb::Post, "/api/admin/docs/wal/changes") => {
                     let id = self.fresh_id("note-");
@@ -1259,7 +1271,11 @@ impl AdminDispatch for Post {
                     (204, Value::Null)
                 }
                 (WriteVerb::Put, "/api/admin/docs/wal/social") => {
-                    *self.social.lock().expect("lock") = Some(body.clone());
+                    let mut card = body.clone();
+                    if let Some(fields) = card.as_object_mut() {
+                        fields.remove("note");
+                    }
+                    *self.social.lock().expect("lock") = Some(card);
                     (200, body)
                 }
                 (WriteVerb::Post, "/api/admin/docs/wal/review-links") => {
@@ -1291,7 +1307,7 @@ impl AdminDispatch for Post {
 #[tokio::test]
 async fn a_change_note_is_removed_by_undo_added_again_by_redo_and_a_draft_never_gets_one() {
     let pool = fresh_database().await;
-    let post = Post::published();
+    let post = Post::published(&pool);
     let run = Uuid::now_v7();
     let tools = notes_pack::tools(post.clone(), pool.clone()).expect("tools");
 
@@ -1334,9 +1350,9 @@ async fn a_change_note_is_removed_by_undo_added_again_by_redo_and_a_draft_never_
 #[tokio::test]
 async fn a_social_card_is_set_and_taken_back_to_the_default_and_never_over_a_later_change() {
     let pool = fresh_database().await;
-    let post = Post::published();
+    let post = Post::published(&pool);
     let run = Uuid::now_v7();
-    let tools = social_pack::tools(post.clone(), pool.clone()).expect("tools");
+    let tools = social_pack::tools(post.clone()).expect("tools");
 
     assert!(
         tools[0]
@@ -1390,7 +1406,7 @@ async fn a_social_card_is_set_and_taken_back_to_the_default_and_never_over_a_lat
 async fn a_review_link_is_revoked_by_undo_opened_again_by_redo_and_its_token_is_never_shown_to_the_model()
  {
     let pool = fresh_database().await;
-    let post = Post::published();
+    let post = Post::published(&pool);
     let run = Uuid::now_v7();
     let tools = reviews_pack::tools(post.clone(), pool.clone()).expect("tools");
 
@@ -2264,13 +2280,15 @@ async fn a_series_is_deleted_only_when_it_has_no_parts_and_comes_back_on_undo() 
 
 /// Documents held in memory, answering the routes the lifecycle tools use.
 struct Shelf {
+    pool: PgPool,
     docs: Mutex<Vec<Value>>,
     emailed: Mutex<u32>,
 }
 
 impl Shelf {
-    fn with(docs: Vec<Value>) -> Arc<Self> {
+    fn with(pool: &PgPool, docs: Vec<Value>) -> Arc<Self> {
         Arc::new(Self {
+            pool: pool.clone(),
             docs: Mutex::new(docs),
             emailed: Mutex::new(0),
         })
@@ -2309,53 +2327,66 @@ impl AdminDispatch for Shelf {
         verb: WriteVerb,
         uri: String,
         body: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
-        let mut docs = self.docs.lock().expect("lock");
-        let answer = match verb {
-            WriteVerb::Put if uri.ends_with("/lifecycle") => {
-                let slug = uri
-                    .trim_end_matches("/lifecycle")
-                    .rsplit('/')
-                    .next()
-                    .unwrap_or("")
-                    .to_owned();
-                let body = body.unwrap_or_default();
-                match docs.iter_mut().find(|doc| doc["slug"] == slug.as_str()) {
-                    Some(doc) => {
-                        if body["status"] == "published" && doc["status"] != "published" {
-                            *self.emailed.lock().expect("lock") += 1;
-                        }
-                        doc["status"] = body["status"].clone();
-                        doc["scheduled_at"] =
-                            body.get("scheduled_at").cloned().unwrap_or(Value::Null);
-                        (204, Value::Null)
-                    }
-                    None => (404, json!({})),
+        Box::pin(async move {
+            // A journal note is written with the change, as the route's transaction does; one that cannot be written
+            // means the change is not made.
+            if let Some(body) = &body {
+                let (status, answer) = support::save_note(&self.pool, &run, body).await;
+                if status != 200 {
+                    return Ok((status, answer));
                 }
             }
-            WriteVerb::Post => {
-                let body = body.unwrap_or_default();
-                docs.push(json!({ "slug": body["slug"], "kind": body["kind"], "title": body["title"], "summary": body["summary"],
+            let mut docs = self.docs.lock().expect("lock");
+            let answer = match verb {
+                WriteVerb::Put if uri.ends_with("/lifecycle") => {
+                    let slug = uri
+                        .trim_end_matches("/lifecycle")
+                        .rsplit('/')
+                        .next()
+                        .unwrap_or("")
+                        .to_owned();
+                    let body = body.unwrap_or_default();
+                    match docs.iter_mut().find(|doc| doc["slug"] == slug.as_str()) {
+                        Some(doc) => {
+                            if body["status"] == "published" && doc["status"] != "published" {
+                                *self.emailed.lock().expect("lock") += 1;
+                            }
+                            doc["status"] = body["status"].clone();
+                            doc["scheduled_at"] =
+                                body.get("scheduled_at").cloned().unwrap_or(Value::Null);
+                            (204, Value::Null)
+                        }
+                        None => (404, json!({})),
+                    }
+                }
+                WriteVerb::Post => {
+                    let body = body.unwrap_or_default();
+                    docs.push(json!({ "slug": body["slug"], "kind": body["kind"], "title": body["title"], "summary": body["summary"],
                     "status": body["status"], "scheduled_at": null, "body_markdown": body["body"], "cover_image": null,
                     "series": null, "metadata": body["metadata"] }));
-                (200, json!({ "slug": body["slug"] }))
-            }
-            WriteVerb::Delete => {
-                let slug = uri.rsplit('/').next().unwrap_or("").to_owned();
-                docs.retain(|doc| doc["slug"] != slug.as_str());
-                (204, Value::Null)
-            }
-            WriteVerb::Put => (404, json!({})),
-        };
-        Box::pin(async move { Ok(answer) })
+                    (200, json!({ "slug": body["slug"] }))
+                }
+                WriteVerb::Delete => {
+                    let slug = uri.rsplit('/').next().unwrap_or("").to_owned();
+                    docs.retain(|doc| doc["slug"] != slug.as_str());
+                    (204, Value::Null)
+                }
+                WriteVerb::Put => (404, json!({})),
+            };
+            Ok(answer)
+        })
     }
 }
 
 #[tokio::test]
 async fn a_post_is_published_and_moved_back_and_undo_never_publishes_it_a_second_time() {
     let pool = fresh_database().await;
-    let shelf = Shelf::with(vec![post("wal", "draft", "The log protects commits.")]);
+    let shelf = Shelf::with(
+        &pool,
+        vec![post("wal", "draft", "The log protects commits.")],
+    );
     let run = Uuid::now_v7();
     let set = hard_tool(
         lifecycle_pack::tools(shelf.clone(), pool.clone()).expect("tools"),
@@ -2409,7 +2440,7 @@ async fn a_post_is_published_and_moved_back_and_undo_never_publishes_it_a_second
 #[tokio::test]
 async fn scheduling_a_draft_is_taken_back_to_a_draft_and_scheduled_again_by_redo() {
     let pool = fresh_database().await;
-    let shelf = Shelf::with(vec![post("wal", "draft", "x")]);
+    let shelf = Shelf::with(&pool, vec![post("wal", "draft", "x")]);
     let run = Uuid::now_v7();
     let set = hard_tool(
         lifecycle_pack::tools(shelf.clone(), pool.clone()).expect("tools"),
@@ -2435,7 +2466,10 @@ async fn scheduling_a_draft_is_taken_back_to_a_draft_and_scheduled_again_by_redo
 #[tokio::test]
 async fn a_deleted_document_comes_back_as_a_draft_and_a_redo_removes_it_unless_it_was_edited() {
     let pool = fresh_database().await;
-    let shelf = Shelf::with(vec![post("wal", "published", "The log protects commits.")]);
+    let shelf = Shelf::with(
+        &pool,
+        vec![post("wal", "published", "The log protects commits.")],
+    );
     let run = Uuid::now_v7();
     let delete = hard_tool(
         lifecycle_pack::tools(shelf.clone(), pool.clone()).expect("tools"),
