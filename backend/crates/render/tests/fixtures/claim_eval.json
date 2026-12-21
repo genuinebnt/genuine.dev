@@ -1,0 +1,26 @@
+{
+  "pages": {
+    "kernel": "Linux kernel release notes, version 6.1. Linux 6.1 was released in December 2022 after eight release candidates. The 6.1 release added initial support for writing kernel drivers in Rust, behind an optional build setting. Maintainers describe the Rust support as experimental and not yet used by any in-tree driver. The release also raised the minimum supported version of the compiler and merged the multi-generational LRU for better memory reclaim under pressure. Developers measured an improvement of 12 percent in page reclaim time on a heavily loaded test machine, and the work was reviewed over several cycles before merging.",
+    "queue": "Benchmarks for a bounded lock-free queue. In our tests the lock-free queue handled 40 percent more writes per second than the mutex-protected version with eight producers. Tail latency at the 99th percentile fell from 12 ms to 3 ms. Memory use at idle stayed near 2.5 GB across every run, and each run was repeated five times. The authors state: \"Testing shows the presence, not the absence of bugs\" in the conclusion, quoting Dijkstra. The queue is bounded, so producers wait when it is full, and the benchmark does not cover the unbounded variant that the later sections describe in detail for readers who want it.",
+    "login": "Sign in to continue reading this article. Sign in to continue reading this article. Sign in to continue reading this article. Sign in to continue reading this article. Sign in to continue reading this article. Sign in to continue reading this article. Sign in to continue reading this article.",
+    "shell": "Loading... Please enable JavaScript to view this page."
+  },
+  "cases": [
+    { "name": "version on the page", "page": "kernel", "claim": "Linux 6.1 added initial support for Rust drivers in the kernel.", "expect": "supported" },
+    { "name": "date on the page", "page": "kernel", "claim": "Linux 6.1 was released in December 2022 after eight release candidates.", "expect": "supported" },
+    { "name": "wrong date for the same sentence", "page": "kernel", "claim": "Linux 6.1 was released in December 2019 after eight release candidates.", "expect": "contradicted" },
+    { "name": "percentage matches by meaning", "page": "kernel", "claim": "Page reclaim time improved by 12% on a loaded test machine.", "expect": "supported" },
+    { "name": "percentage differs", "page": "kernel", "claim": "Page reclaim time improved by 30% on a loaded test machine.", "expect": "contradicted" },
+    { "name": "figure from an unrelated area", "page": "kernel", "claim": "The scheduler cut context switches by 18% across the fleet.", "expect": "unsupported" },
+    { "name": "multiplier supported", "page": "queue", "claim": "The lock-free queue handled 40% more writes per second than the mutex version.", "expect": "supported" },
+    { "name": "multiplier contradicted", "page": "queue", "claim": "The lock-free queue handled 90% more writes per second than the mutex version.", "expect": "contradicted" },
+    { "name": "latency pair supported", "page": "queue", "claim": "Tail latency at the 99th percentile fell from 12 ms to 3 ms.", "expect": "supported" },
+    { "name": "latency pair contradicted", "page": "queue", "claim": "Tail latency at the 99th percentile fell from 12 ms to 8 ms.", "expect": "contradicted" },
+    { "name": "exact quote", "page": "queue", "claim": "Dijkstra said \"testing shows the presence, not the absence of bugs\" long ago.", "expect": "supported" },
+    { "name": "misquote", "page": "queue", "claim": "Dijkstra said \"testing proves the presence, not the absence of bugs\" long ago.", "expect": "unsupported" },
+    { "name": "login wall is unverifiable", "page": "login", "claim": "The lock-free queue handled 40% more writes per second than the mutex version.", "expect": "unverifiable" },
+    { "name": "script-only page is unverifiable", "page": "shell", "claim": "The lock-free queue handled 40% more writes per second than the mutex version.", "expect": "unverifiable" },
+    { "name": "study claim needs a reader", "page": "queue", "claim": "Studies show the lock-free queue handled more writes than the mutex version.", "expect": "unverifiable" },
+    { "name": "absolute needs a reader", "page": "queue", "claim": "A lock-free queue never blocks a producer on this benchmark.", "expect": "unverifiable" }
+  ]
+}

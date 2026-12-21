@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-20 — Claim extractor, link syntax and own-site link checks (W3 P2; lane E; ADR-166)
+- `render::claims`: a deterministic extractor finds the sentences that state a figure (percent, multiplier, unit, money), a date, a version, a "studies show" appeal, a quotation of five words or more, or an absolute, with the addresses each one cites. It runs on every render in the editor (WASM `RenderOut.claims`) and will run on the server for the claim index. Table tests per kind; a half-typed-Markdown test proves it never loops or panics.
+- `render::claims::evidence`: compares a claim with the plain text of the page it cites and answers supported / unsupported / contradicted / unverifiable with the page's own sentence; login walls, paywalls and script-only pages are unverifiable. An eval set of known claims (`crates/render/tests/fixtures/claim_eval.json`) runs in CI. Not wired to a route yet.
+- Checks tab: the unsourced-claim note now names the kind (figure, date, version, study, quote) and the old `claimIn` regex is deleted; new warnings for a link that never parsed (`[text] (url)`, a space in the address, a missing `)`), an address with no scheme (`www.example.com`), and a link to your own page that does not exist (error) or is still a draft.
+- Board: `EditorAssist.dc.html` sections 8 and 9 draw the claims card, the code-block results and Test all blocks, the fix card, the report and inbox rows, and the empty, reading, failed, off and phone states for what follows.
+
 ## 2026-12-21 — Fix: the due-date route is classified for the assistant
 - `PUT /admin/docs/{slug}/due` (added with the Calendar's due dates) is now listed in `admin_ops::PLANNED` as a T1 write, like the social card, so `every_admin_operation_is_a_read_planned_or_excluded_exactly_once` passes again.
 
