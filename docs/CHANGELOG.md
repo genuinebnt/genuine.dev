@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Heatmap weeks filter the Articles list, tablet topic chips, code popup closes with a motion, Library filter bar aligned
+- Articles (desktop): each week of the Publishing activity heatmap (the bottom panel, under the Insights panel's old slot) is a button. Picking it sets `?week=<Monday>`, filters the list to that Monday–Sunday, scrolls the list into view and says so in the caption ("1 Dec – 7 Dec · showing 3 of 28 · clear") and in a "Week of …" filter chip. Cells take the colour of their day's topic. `week` is validated as a real day in `parseWritingQuery`; empty weeks are disabled.
+- Articles at 701–900px: the rail's tall topic and series cards are replaced by one row of topic chips with counts under the filter field (board 4, M40); above and below that range the rail is unchanged.
+- Code project popup (reader and editor): closing now shrinks the popup back into the block's place (`lib/codeProject/popup.ts` `moveFrom`, replacing `growFrom`), keeping it above the dim until it lands, while the dim fades out. On a phone the reader popup's header is one row as the board draws it: collapse as an icon, title, Run, find, view, copy, zip.
+- Library filter bar: two aligned rows (search and status chips; Changed since, Refresh, sort, List/Board), every control 34px. The "Changed since" label no longer floats above its field (`.dtf.compact .dtf-label` is centred).
 ## 2026-12-21 — Board 41: options for Home's Most read, Series, Topics and the insight card actions (lane A, owner ask, not built)
 - `docs/redesign/Refresh41-Home-lower-redesign.dc.html` draws three directions each, desktop and phone, in the same place Home has the sections today: Most read (lead and two, leaderboard, big numerals), Series (track, cover shelf, continue first), Topics (tabs and panel, proportional tiles, index) and the agent insight card actions (button and icons, footer bar, button and overflow menu). Nothing is built until the owner picks one per row; plan items M437 to M445.
 

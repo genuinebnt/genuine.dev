@@ -30,6 +30,7 @@ import {
   splitPinned,
   recentlyRevised,
   writingHref,
+  weekEnd,
   writingTiles,
   type Density,
   type HeatCell,
@@ -266,7 +267,7 @@ export default function WritingPage({
         </aside>
       </div>
 
-      <ActivityHeatmap posts={posts} />
+      <ActivityHeatmap posts={posts} query={query} lookup={lookup} shown={selected.length} go={go} />
       {sheet && <FilterSheet query={query} shown={selected.length} onFilter={go} onClose={() => setSheet(false)} />}
     </div>
   );
@@ -384,6 +385,24 @@ function WritingRail({
           {shown} {shown === 1 ? "post" : "posts"}
         </div>
       </div>
+      {/* At tablet width the rail's cards are too tall to put before the list: the topics become one row of chips (board 4, M40). */}
+      <div className="wri-topic-row" role="group" aria-label="Topic">
+        <Link className={`wri-chip${query.topic ? "" : " on"}`} href={writingHref(query, { topic: null })} aria-current={query.topic ? undefined : "true"}>
+          All {posts.length}
+        </Link>
+        {topicRows.map(([key, topicPosts]) => (
+          <Link
+            key={key}
+            className={`wri-chip${query.topic === key ? " on" : ""}`}
+            href={writingHref(query, { topic: key })}
+            aria-current={query.topic === key ? "true" : undefined}
+            style={{ "--c": lookup(key).color } as CSSProperties}
+          >
+            <i />
+            {lookup(key).label} {topicPosts.length}
+          </Link>
+        ))}
+      </div>
       <div className="rail-list">
         <div className="rail-g">
           <div className="rail-gh">
@@ -489,6 +508,7 @@ function FilterBar({
     ...(query.topic ? [{ label: lookup(query.topic).label, color: lookup(query.topic).color, clear: { topic: null } }] : []),
     ...(query.tag ? [{ label: `#${query.tag}`, color: "var(--acc)", clear: { tag: null } }] : []),
     ...(query.q ? [{ label: `“${query.q}”`, color: "var(--fg)", clear: { q: "" } }] : []),
+    ...(query.week ? [{ label: `Week of ${day(query.week)}`, color: "var(--acc)", clear: { week: null } }] : []),
   ];
   return (
     <>
@@ -510,7 +530,7 @@ function FilterBar({
         </button>
       ))}
       {chips.length > 0 && (
-        <button className="k-btn ghost xs" type="button" onClick={() => go({ topic: null, tag: null, q: "" })}>
+        <button className="k-btn ghost xs" type="button" onClick={() => go({ topic: null, tag: null, q: "", week: null })}>
           Clear all
         </button>
       )}
@@ -834,7 +854,20 @@ const INSIGHT_KINDS: Record<ArticleInsight["kind"], string> = {
 };
 
 /** A year of publishing at a glance: one cell per day, shaded by how many posts went out. */
-function ActivityHeatmap({ posts }: { posts: PostItem[] }) {
+function ActivityHeatmap({
+  posts,
+  query,
+  lookup,
+  shown,
+  go,
+}: {
+  posts: PostItem[];
+  query: WritingQuery;
+  lookup: TopicLookup;
+  /** How many posts the filters leave, so the caption can say what picking a week did. */
+  shown: number;
+  go: (patch: Partial<WritingQuery>) => void;
+}) {
   // Filled in after mount: the grid ends on the visitor's today, which the server can't know. Until then an
   // empty grid of the same shape holds the space, so the page below does not jump when the real one arrives.
   const [today, setToday] = useState<Date | null>(null);
@@ -842,22 +875,60 @@ function ActivityHeatmap({ posts }: { posts: PostItem[] }) {
   const grid = activityGrid(posts, today ?? new Date(0));
   const total = activityTotal(grid);
   const monthStarts = grid.map((week, i) => (i === 0 || week[0].date.slice(5, 7) !== grid[i - 1][0].date.slice(5, 7) ? week[0].date : ""));
+  const weekRange = (start: string) => `${day(start)} – ${day(weekEnd(start))}`;
+
+  // The list sits above the heatmap, so a picked week shows its result by bringing the list into view.
+  function pickWeek(start: string) {
+    const clearing = query.week === start;
+    go({ week: clearing ? null : start });
+    if (clearing) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.querySelector(".wri-page .ly-cp")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }
+
   return (
     <section className="ly-pn wri-heat" aria-label="Publishing activity">
       <h5 className="ly-pnh">
         <span>Publishing activity</span>
         <span className="wri-cap">
-          {today ? `${total} ${total === 1 ? "post" : "posts"} in the last year` : "\u00a0"}
+          {query.week ? (
+            <>
+              {weekRange(query.week)} · showing {shown} of {posts.length} ·{" "}
+              <button type="button" className="wri-heat-clear" onClick={() => go({ week: null })}>
+                clear
+              </button>
+            </>
+          ) : today ? (
+            `${total} ${total === 1 ? "post" : "posts"} in the last year · pick a week to filter`
+          ) : (
+            "\u00a0"
+          )}
         </span>
       </h5>
       <div className="wri-heat-grid">
-        {grid.map((week) => (
-          <div key={week[0].date}>
-            {week.map((cell: HeatCell) => (
-              <i key={cell.date} style={{ "--n": Math.min(cell.count * 45, 90) } as CSSProperties} data-tip={`${cell.count} on ${day(cell.date)}`} />
-            ))}
-          </div>
-        ))}
+        {grid.map((week) => {
+          const start = week[0].date;
+          const count = week.reduce((sum, cell) => sum + cell.count, 0);
+          return (
+            <button
+              key={start}
+              type="button"
+              className={`wri-heat-wk${query.week === start ? " on" : ""}`}
+              disabled={count === 0}
+              aria-pressed={query.week === start}
+              aria-label={`${weekRange(start)}: ${count} ${count === 1 ? "post" : "posts"}`}
+              onClick={() => pickWeek(start)}
+            >
+              {week.map((cell: HeatCell) => (
+                <i
+                  key={cell.date}
+                  style={{ "--n": Math.min(cell.count * 45, 90), "--c": cell.topic ? lookup(cell.topic).color : "var(--acc)" } as CSSProperties}
+                  data-tip={`${cell.count} on ${day(cell.date)}`}
+                />
+              ))}
+            </button>
+          );
+        })}
       </div>
       <div className="wri-heat-months">
         {monthStarts.map((date, i) => (

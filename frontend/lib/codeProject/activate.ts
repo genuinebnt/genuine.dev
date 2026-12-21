@@ -1,7 +1,7 @@
 import { foldRegions, foldTarget, hiddenLines } from "./fold";
 import { clearMatch, markMatch } from "./highlights";
 import { createFindPanel, createQuickOpen, createViewMenu, el } from "./overlays";
-import { growFrom } from "./popup";
+import { moveFrom } from "./popup";
 import { parseRanges, rangesLabel, type LineRange } from "./ranges";
 import {
   cursorLine,
@@ -331,11 +331,23 @@ function activateOne(figure: HTMLElement): () => void {
     spacer.className = "cp-spacer";
     spacer.style.blockSize = `${from.height}px`;
     figure.before(spacer);
-    requestAnimationFrame(() => growFrom(figure, from));
+    requestAnimationFrame(() => void moveFrom(figure, from));
   }
-  function closePopup() {
+  /** The popup shrinks back into the block's place; until it lands it stays above the dimmed page, and the dim fades out. */
+  function removeSpacer() {
     spacer?.remove();
     spacer = null;
+  }
+  function closePopup(from: DOMRect) {
+    removeSpacer();
+    const page = document.documentElement;
+    figure.classList.add("closing");
+    page.classList.add("cp-closing");
+    const settle = () => {
+      figure.classList.remove("closing");
+      page.classList.remove("cp-closing");
+    };
+    moveFrom(figure, from).then(settle, settle);
   }
 
   function applyView(next: ReaderState) {
@@ -435,12 +447,12 @@ function activateOne(figure: HTMLElement): () => void {
     main.classList.toggle("split", next.split !== null);
     figure.classList.toggle("finding", next.overlay === "find");
     // Measured before the class moves the block, so the popup can grow out of where it was.
-    if (next.expanded !== figure.classList.contains("expanded")) {
-      if (next.expanded) openPopup();
-      else closePopup();
-    }
+    const popupBox = figure.getBoundingClientRect();
+    const changed = next.expanded !== figure.classList.contains("expanded");
+    if (changed && next.expanded) openPopup();
     figure.classList.toggle("expanded", next.expanded);
     document.documentElement.classList.toggle("cp-expanded", next.expanded);
+    if (changed && !next.expanded) closePopup(popupBox);
     if (next.expanded) {
       figure.setAttribute("role", "dialog");
       figure.setAttribute("aria-modal", "true");
@@ -988,8 +1000,8 @@ function activateOne(figure: HTMLElement): () => void {
     document.removeEventListener("pointermove", onPointerMove);
     document.removeEventListener("pointerup", endDrag);
     document.removeEventListener("pointercancel", endDrag);
-    document.documentElement.classList.remove("cp-expanded");
-    closePopup();
+    document.documentElement.classList.remove("cp-expanded", "cp-closing");
+    removeSpacer();
     closeSideMenu();
     clearMatch();
     // Hand back the server's markup as it was, so a block activated again starts clean.
