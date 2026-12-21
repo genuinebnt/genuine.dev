@@ -11,6 +11,7 @@ import { ReadingTools } from "../ReadingTools";
 import { HeaderPlace } from "../header/HeaderPlace";
 import WikiHistory from "./WikiHistory";
 import WikiRail from "./WikiRail";
+import OneRailLayout from "@/components/ui/OneRailLayout";
 
 type Step = { href: string; label: string; title: string };
 
@@ -57,7 +58,7 @@ export default function WikiPage({
     <div className="ly-page wiki-page" style={{ "--c": "var(--grn)" } as CSSProperties}>
       <HeaderPlace here={`${book.title} / ${doc.title}`} minutes={doc.reading_min} headings={doc.headings} />
       <NoteStack>
-      <div className="ly-lay">
+      <OneRailLayout label="Pages">
         <WikiRail books={books} currentBook={book.slug} currentPage={doc.slug} />
 
         <article id={READING_TARGET_ID} className="ly-cp wiki-article">
@@ -135,7 +136,7 @@ export default function WikiPage({
           )}
           <WikiHistory entries={shownHistory} />
         </aside>
-      </div>
+      </OneRailLayout>
       </NoteStack>
       <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} />
     </div>
