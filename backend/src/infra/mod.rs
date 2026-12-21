@@ -56,6 +56,7 @@ pub mod popular;
 pub mod ratelimit;
 pub mod redirects;
 pub mod reference_lookup;
+pub mod reference_sources;
 pub mod reference_suggest;
 pub mod repo;
 pub mod rerender;

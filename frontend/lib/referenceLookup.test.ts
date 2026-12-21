@@ -54,7 +54,7 @@ describe("statusLabel and batches", () => {
 });
 
 describe("suggestions", () => {
-  const paper = (url: string, title = "T"): Suggested => ({ title, author: "A", url, year: 2004, source: "OpenAlex" });
+  const paper = (url: string, title = "T"): Suggested => ({ title, author: "A", url, year: 2004, source: "OpenAlex", kind: "paper" });
 
   it("searches for the title and the first two tags", () => {
     expect(suggestionQuery("  Lock-free queues ", ["rust", "concurrency", "ai"])).toBe("Lock-free queues rust concurrency");
@@ -73,6 +73,12 @@ describe("suggestions", () => {
 
   it("adds a suggestion as a paper with its authors", () => {
     expect(draftFromSuggestion(paper("https://doi.org/10.1/x", "Hazard pointers"))).toMatchObject({ kind: "paper", title: "Hazard pointers", author: "A" });
+  });
+
+  it("files documentation as an article and a talk as a video, and keeps the index's summary as the note", () => {
+    const docs: Suggested = { ...paper("https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal", "AbortSignal"), kind: "article", summary: "A signal that can abort a request." };
+    expect(draftFromSuggestion(docs)).toMatchObject({ kind: "article", note: "A signal that can abort a request." });
+    expect(draftFromSuggestion({ ...paper("https://media.ccc.de/v/x"), kind: "video" }).kind).toBe("video");
   });
 });
 
@@ -115,7 +121,7 @@ describe("searchSummary", () => {
 });
 
 describe("a suggestion tied to the passage it supports", () => {
-  const suggestion: Suggested = { title: "Hazard pointers", author: "Michael", url: "https://doi.org/10.1109/TPDS.2004.8", year: 2004, source: "OpenAlex", verification: "checked" };
+  const suggestion: Suggested = { title: "Hazard pointers", author: "Michael", url: "https://doi.org/10.1109/TPDS.2004.8", year: 2004, source: "OpenAlex", kind: "paper", verification: "checked" };
 
   it("carries the anchor into the row, and none when it is added plainly", () => {
     const cite = { quote: "a recycled address looks identical" };

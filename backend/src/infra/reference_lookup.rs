@@ -13,11 +13,11 @@ use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::infra::linkcheck::{LinkChecker, LinkOutcome, read_capped};
+use crate::domain::{ReferenceKind, ReferenceSearchSettings, Suggested, Verification};
+use crate::infra::linkcheck::{LinkChecker, LinkOutcome};
+pub use crate::infra::reference_sources::Suggestions;
+use crate::infra::reference_sources::{IndexSource, RegistryClient, default_sources, search_all, web_search};
 
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
-/// Registry answers are small; npm's `latest` document and Crossref's work record fit well inside this.
-const REGISTRY_MAX_BYTES: usize = 512 * 1024;
 const MAX_AUTHORS_SHOWN: usize = 3;
 
 /// What kind of thing a draft named, which decides who is asked.
@@ -98,40 +98,6 @@ enum Asked {
     Unavailable,
 }
 
-/// How a suggestion's page was found to be what the index said it is.
-#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum Verification {
-    /// The page was fetched and its own title matches the record's.
-    Checked,
-    /// The page answered 401, 402 or 403: it needs a subscription (or turns away programs), so its title could
-    /// not be read. Offered, but said so, and only added on purpose.
-    Paywalled,
-}
-
-/// One paper a search returned. Titles and authors are the registry's own words, never a model's.
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-pub struct Suggested {
-    pub title: String,
-    pub author: String,
-    pub url: String,
-    pub year: Option<i64>,
-    /// Which index it came from, so the card can say what was searched.
-    pub source: &'static str,
-    /// Set once the page was opened; a suggestion that is not verified is never shown.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub verification: Option<Verification>,
-}
-
-/// What a search found, and which indexes could not be asked.
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-pub struct Suggestions {
-    pub results: Vec<Suggested>,
-    pub searched: Vec<&'static str>,
-    pub failed: Vec<&'static str>,
-}
-
-const SUGGESTIONS_PER_INDEX: usize = 6;
 /// Opening a result's page is slow when the site is; past this the result is left out rather than guessed at.
 const VERIFY_TIMEOUT: Duration = Duration::from_secs(20);
 /// How much of a suggestion's title a page's own title must contain: pages add their site's name and an id.
@@ -140,20 +106,27 @@ const MAX_QUERY_CHARS: usize = 200;
 
 pub struct ReferenceLookup {
     checker: Arc<LinkChecker>,
-    http: reqwest::Client,
+    registry: RegistryClient,
+    sources: Vec<IndexSource>,
 }
 
 impl ReferenceLookup {
     pub fn new(checker: Arc<LinkChecker>, site_url: &str) -> Result<Self, reqwest::Error> {
-        let http = reqwest::Client::builder()
-            .timeout(REQUEST_TIMEOUT)
-            // The registries answer in place; a redirect off their host is never followed.
-            .redirect(reqwest::redirect::Policy::none())
-            .user_agent(format!(
-                "genuine-dev-references (+{site_url}; owner's own lookup)"
-            ))
-            .build()?;
-        Ok(Self { checker, http })
+        let registry = RegistryClient::new(site_url)?;
+        let sources = default_sources(&registry);
+        Ok(Self {
+            checker,
+            registry,
+            sources,
+        })
+    }
+
+    /// Adds the owner's web-search provider to "Suggest more" when one is switched on and has a key.
+    pub fn with_web_search(mut self, settings: &ReferenceSearchSettings) -> Self {
+        if let Some(source) = web_search(&self.registry, settings) {
+            self.sources.push(source);
+        }
+        self
     }
 
     /// Asks about every item at once; the link checker's own limits keep the load polite.
@@ -189,48 +162,12 @@ impl ReferenceLookup {
         }
     }
 
-    /// Related papers for a topic, from arXiv and OpenAlex at once. Every result is a record the
-    /// index returned, so each title is checked by construction; a query that is too short or long is refused.
+    /// Related works for a topic from every index at once: arXiv, OpenAlex, RFCs, MDN, docs.rs, conference talks and,
+    /// when the owner set one up, a web-search provider. Each result is a record an index returned; the page is
+    /// opened and its title checked later by [`Self::verify`]. A query that is too short or long is refused.
     pub async fn suggest(&self, query: &str) -> Option<Suggestions> {
         let query = search_phrase(query)?;
-        let terms = encode_query(&query);
-        let arxiv_url = format!(
-            "https://export.arxiv.org/api/query?search_query=all:{terms}&max_results={SUGGESTIONS_PER_INDEX}"
-        );
-        let openalex_url = format!(
-            "https://api.openalex.org/works?search={terms}&per-page={SUGGESTIONS_PER_INDEX}&select=display_name,doi,publication_year,authorships"
-        );
-        let (arxiv, openalex) =
-            tokio::join!(self.get_text(&arxiv_url), self.get_text(&openalex_url));
-        let mut suggestions = Suggestions {
-            results: Vec::new(),
-            searched: vec!["arXiv", "OpenAlex"],
-            failed: Vec::new(),
-        };
-        match arxiv {
-            Ok(Some(feed)) => {
-                suggestions
-                    .results
-                    .extend(arxiv_entries(&feed).into_iter().filter_map(|details| {
-                        Some(Suggested {
-                            year: None,
-                            verification: None,
-                            url: details.url?,
-                            title: details.title,
-                            author: details.author,
-                            source: "arXiv",
-                        })
-                    }))
-            }
-            Ok(None) => {}
-            Err(()) => suggestions.failed.push("arXiv"),
-        }
-        match openalex.map(|body| body.and_then(|text| serde_json::from_str::<Value>(&text).ok())) {
-            Ok(Some(json)) => suggestions.results.extend(openalex_results(&json)),
-            Ok(None) => {}
-            Err(()) => suggestions.failed.push("OpenAlex"),
-        }
-        Some(suggestions)
+        Some(search_all(&self.sources, &query).await)
     }
 
     /// The work whose title is `title`, from OpenAlex. Only an exact title (case and punctuation aside) counts, so
@@ -304,7 +241,7 @@ impl ReferenceLookup {
 
     async fn arxiv(&self, id: &str) -> Asked {
         let url = format!("https://export.arxiv.org/api/query?id_list={id}");
-        match self.get_text(&url).await {
+        match self.registry.get_text(&url).await {
             Ok(Some(feed)) => Asked::Details(arxiv_details(&feed, id)),
             Ok(None) => Asked::Details(None),
             Err(()) => Asked::Unavailable,
@@ -333,7 +270,7 @@ impl ReferenceLookup {
     }
 
     async fn registry_json(&self, url: &str, read: impl Fn(&Value) -> Option<Details>) -> Asked {
-        match self.get_text(url).await {
+        match self.registry.get_text(url).await {
             Ok(Some(body)) => match serde_json::from_str::<Value>(&body) {
                 Ok(json) => Asked::Details(read(&json)),
                 Err(_) => Asked::Unavailable,
@@ -341,19 +278,6 @@ impl ReferenceLookup {
             Ok(None) => Asked::Details(None),
             Err(()) => Asked::Unavailable,
         }
-    }
-
-    /// `Ok(None)` is a clean 404; `Err` is anything that means "ask again later".
-    async fn get_text(&self, url: &str) -> Result<Option<String>, ()> {
-        let response = self.http.get(url).send().await.map_err(|_| ())?;
-        let status = response.status();
-        if status == reqwest::StatusCode::NOT_FOUND {
-            return Ok(None);
-        }
-        if !status.is_success() {
-            return Err(());
-        }
-        Ok(Some(read_capped(response, REGISTRY_MAX_BYTES).await))
     }
 }
 
@@ -429,7 +353,7 @@ fn valid_doi(doi: &str) -> bool {
         && doi.chars().all(|c| c.is_ascii_graphic())
 }
 
-fn valid_crate_name(name: &str) -> bool {
+pub(crate) fn valid_crate_name(name: &str) -> bool {
     (1..=64).contains(&name.len())
         && name.starts_with(|c: char| c.is_ascii_alphabetic())
         && name
@@ -469,7 +393,7 @@ fn encode_path(raw: &str) -> String {
 }
 
 /// A search phrase as a query-string value: words joined by `+`, everything else percent-encoded.
-fn encode_query(phrase: &str) -> String {
+pub(crate) fn encode_query(phrase: &str) -> String {
     phrase
         .split(' ')
         .map(|word| {
@@ -495,12 +419,12 @@ pub fn search_phrase(query: &str) -> Option<String> {
         .then_some(query)
 }
 
-fn tidy(text: &str) -> String {
+pub(crate) fn tidy(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// "Michael, Scott" and "Michael, Scott, Vyas et al.": the family names, as the board shows them.
-fn authors_line(surnames: Vec<String>) -> String {
+pub(crate) fn authors_line(surnames: Vec<String>) -> String {
     let surnames: Vec<String> = surnames
         .into_iter()
         .filter(|name| !name.is_empty())
@@ -514,7 +438,7 @@ fn authors_line(surnames: Vec<String>) -> String {
     }
 }
 
-fn surname_of(full_name: &str) -> String {
+pub(crate) fn surname_of(full_name: &str) -> String {
     tidy(full_name).rsplit(' ').next().unwrap_or("").to_owned()
 }
 
@@ -554,6 +478,25 @@ fn arxiv_entries(feed: &str) -> Vec<Details> {
         .collect()
 }
 
+/// Every paper of an arXiv search feed as a suggestion (arXiv's abstract page is the address).
+pub(crate) fn arxiv_works(feed: &str) -> Vec<Suggested> {
+    arxiv_entries(feed)
+        .into_iter()
+        .filter_map(|details| {
+            Some(Suggested {
+                year: None,
+                verification: None,
+                summary: None,
+                kind: ReferenceKind::Paper,
+                url: details.url?,
+                title: details.title,
+                author: details.author,
+                source: "arXiv",
+            })
+        })
+        .collect()
+}
+
 /// `http://arxiv.org/abs/1706.03762v7` as the address people share: https, no version.
 fn arxiv_abstract_url(address: &str) -> Option<String> {
     let id = address.rsplit_once("/abs/")?.1;
@@ -571,7 +514,7 @@ fn arxiv_details(feed: &str, id: &str) -> Option<Details> {
 }
 
 /// OpenAlex works that have a DOI (the one address that always resolves); the rest cannot be linked to.
-fn openalex_results(json: &Value) -> Vec<Suggested> {
+pub(crate) fn openalex_results(json: &Value) -> Vec<Suggested> {
     let Some(works) = json.get("results").and_then(Value::as_array) else {
         return Vec::new();
     };
@@ -601,6 +544,8 @@ fn openalex_results(json: &Value) -> Vec<Suggested> {
                 url: format!("https://doi.org/{doi}"),
                 year: work.get("publication_year").and_then(Value::as_i64),
                 source: "OpenAlex",
+                kind: ReferenceKind::Paper,
+                summary: None,
                 verification: None,
             })
         })
@@ -977,5 +922,24 @@ mod tests {
             }])
             .await;
         assert_eq!(answers[0].status, LookupStatus::NotFound);
+    }
+
+    /// Needs the network: `cargo test --ignore-rust-version -p genuine-dev --lib live_suggest -- --ignored --nocapture`.
+    #[tokio::test]
+    #[ignore = "asks the real indexes"]
+    async fn live_suggest_asks_every_keyless_index_and_opens_the_pages() {
+        let checker = Arc::new(LinkChecker::new("https://example.test".into()));
+        let lookup = ReferenceLookup::new(checker, "https://example.test").unwrap();
+        let found = lookup
+            .suggest("tokio async runtime rust memory safety")
+            .await
+            .unwrap();
+        println!("searched {:?}, failed {:?}", found.searched, found.failed);
+        let verified = lookup.verify(found.results.clone()).await;
+        for work in &found.results {
+            let kept = verified.iter().any(|v| v.url == work.url);
+            println!("{} {:?} {} {}", if kept { "KEPT" } else { "drop" }, work.kind, work.source, work.title);
+        }
+        assert!(found.failed.is_empty(), "failed: {:?}", found.failed);
     }
 }

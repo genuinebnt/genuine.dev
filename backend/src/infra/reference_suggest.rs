@@ -13,14 +13,16 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::app::ports::{AiMessage, AiRequest, AiUsage, Role, TextModel};
-use crate::domain::canonical_address;
+use crate::domain::{Suggested, canonical_address};
 use crate::infra::ai_usage::SearchBudget;
-use crate::infra::reference_lookup::{ReferenceLookup, Suggested};
+use crate::infra::reference_lookup::ReferenceLookup;
 
 /// Paragraphs of the post sent to the model, and how much of each: enough to say what a passage is about.
 const MAX_PARAGRAPHS: usize = 60;
 const PARAGRAPH_CHARS: usize = 600;
-const MAX_CANDIDATES_CHECKED: usize = 12;
+/// Opened and title-checked at once; the sources are interleaved, so each has some of these.
+const MAX_CANDIDATES_CHECKED: usize = 20;
+const SUMMARY_PROMPT_CHARS: usize = 200;
 const WHY_CHARS: usize = 220;
 const QUOTE_CHARS: usize = 200;
 const EXPLAIN_MAX_TOKENS: u32 = 1200;
@@ -114,7 +116,18 @@ pub fn explain_prompt(paragraphs: &[Paragraph], candidates: &[Suggested]) -> AiR
                 .year
                 .map(|year| format!(", {year}"))
                 .unwrap_or_default();
-            format!("{}. {} ({}{year})\n", index + 1, work.title, work.author)
+            let about = work
+                .summary
+                .as_deref()
+                .map(|summary| format!("   About: {}\n", clip(summary, SUMMARY_PROMPT_CHARS)))
+                .unwrap_or_default();
+            format!(
+                "{}. {} ({}{year}) [{}]\n{about}",
+                index + 1,
+                work.title,
+                work.author,
+                work.source
+            )
         })
         .collect();
     AiRequest {
@@ -122,13 +135,13 @@ pub fn explain_prompt(paragraphs: &[Paragraph], candidates: &[Suggested]) -> AiR
             AiMessage {
                 role: Role::System,
                 content: "You help the author of a technical blog post find sources for it. You are given the \
-                    post's numbered paragraphs and numbered candidate sources (a title, authors and a year; \
-                    nothing else is known about them). For each candidate that clearly supports or extends a \
+                    post's numbered paragraphs and numbered candidate sources (a title, authors, a year, the index it came from \
+                    and sometimes the index's own one-line summary; nothing else is known about them). For each candidate that clearly supports or extends a \
                     specific passage, answer {\"candidate\": its number, \"paragraph\": the ¶ number, \"quote\": \
                     the words of that paragraph it supports, copied exactly (under 200 characters), or null, \
                     \"why\": one sentence under 160 characters on what the source gives that passage}. Leave out \
                     every candidate that does not fit; never add a source that was not listed and never \
-                    describe a source's contents beyond what its title says. Answer with ONLY a JSON array."
+                    describe a source's contents beyond what its title and summary say. Answer with ONLY a JSON array."
                     .to_owned(),
             },
             AiMessage {
@@ -318,7 +331,7 @@ mod tests {
     use super::*;
     use crate::app::ports::ModelAnswer;
     use crate::error::AppError;
-    use crate::infra::reference_lookup::Verification;
+    use crate::domain::{ReferenceKind, Verification};
 
     fn work(title: &str, url: &str) -> Suggested {
         Suggested {
@@ -327,6 +340,8 @@ mod tests {
             url: url.to_owned(),
             year: Some(2004),
             source: "OpenAlex",
+            kind: ReferenceKind::Paper,
+            summary: None,
             verification: Some(Verification::Checked),
         }
     }

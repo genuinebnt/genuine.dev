@@ -36,6 +36,8 @@ mod projection;
 mod publishing;
 mod reading;
 mod redirects;
+mod reference_search;
+mod reference_suggestion;
 mod references;
 mod related;
 mod retirement;
@@ -120,6 +122,8 @@ pub use references::{
     markdown_item as reference_markdown_item, normalize_metadata as normalize_references,
     references_from_metadata,
 };
+pub use reference_search::{ReferenceSearchSettings, ReferenceSearchView, SearchProviderKind};
+pub use reference_suggestion::{Suggested, Verification};
 pub use related::{Related, RelatedReason, merge_related};
 pub use retirement::{Retirement, RetirementLink};
 pub use review::{ReviewAccess, ReviewComment, ReviewExpiry, ReviewLinkState};

@@ -4,15 +4,21 @@ use std::sync::Arc;
 
 use axum::Json;
 use axum::extract::State;
+use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::api::ai::load;
 use crate::api::auth::AuthUser;
-use crate::domain::AiFeature;
+use crate::api::site_blob;
+use crate::app::ports::SiteSettingsRepository;
+use crate::domain::{
+    AiFeature, ReferenceSearchSettings, ReferenceSearchView, SearchProviderKind,
+};
 use crate::infra::ai::{ConfiguredModel, resolve_api_key};
 use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::cache::SharedSiteSettingsRepo;
 use crate::infra::health::{ReferenceHealth, reference_health};
 use crate::infra::linkcheck::{LinkChecker, LinkState};
 use crate::infra::reference_lookup::{LookupAnswer, LookupItem, ReferenceLookup, search_phrase};
@@ -52,20 +58,23 @@ pub async fn lookup(
     Ok(Json(lookup.lookup_all(request.items).await))
 }
 
-/// `POST /api/admin/references/suggest`: related papers for the post from arXiv and OpenAlex, each page
+/// `POST /api/admin/references/suggest`: related works for the post from arXiv, OpenAlex, the IETF's RFCs, MDN,
+/// docs.rs, conference talks and (when the owner set one up) a web-search provider, each page
 /// opened and its title checked, with the model's line on which passage it supports. Read-only; nothing is
 /// added to a post until the owner presses Add. Each search takes one from the day's budget (Settings → AI).
 pub async fn suggest(
     _user: AuthUser,
     State(checker): State<Arc<LinkChecker>>,
     State(pool): State<PgPool>,
+    State(settings): State<SharedSiteSettingsRepo>,
     Json(request): Json<SuggestRequest>,
 ) -> Result<Json<SuggestionSet>, ApiError> {
     let query = search_phrase(&request.query).ok_or_else(|| {
         ApiError::BadRequest("describe the topic in 3 to 200 characters".to_owned())
     })?;
     let budget = ai_usage::take_reference_search(&pool, &format!("references · {query}")).await?;
-    let lookup = lookup_client(checker)?;
+    let web_search = site_blob::load::<ReferenceSearchSettings>(&settings).await?;
+    let lookup = lookup_client(checker)?.with_web_search(&web_search);
     let model = writing_model(&pool).await;
     let (set, usage) = suggest_references(
         &lookup,
@@ -85,6 +94,52 @@ pub async fn suggest(
         .await;
     }
     Ok(Json(set))
+}
+
+/// `GET /api/admin/references/search-provider`: which web-search provider is on and the last four characters of its
+/// key. The key itself is never sent back.
+pub async fn get_search_provider(
+    _user: AuthUser,
+    State(settings): State<SharedSiteSettingsRepo>,
+) -> Result<Json<ReferenceSearchView>, ApiError> {
+    let stored = site_blob::load::<ReferenceSearchSettings>(&settings).await?;
+    Ok(Json((&stored).into()))
+}
+
+#[derive(Deserialize)]
+pub struct SearchProviderUpdate {
+    provider: SearchProviderKind,
+    /// Omitted keeps the stored key, an empty string clears it, anything else replaces it, so choosing a different
+    /// provider never needs the real key to leave the server again.
+    #[serde(default)]
+    api_key: Option<String>,
+}
+
+/// `PUT /api/admin/references/search-provider`: switches the web-search provider on or off.
+pub async fn put_search_provider(
+    _user: AuthUser,
+    State(settings): State<SharedSiteSettingsRepo>,
+    Json(update): Json<SearchProviderUpdate>,
+) -> Result<StatusCode, ApiError> {
+    let api_key = match update.api_key {
+        Some(key) if !key.trim().is_empty() => Some(key.trim().to_owned()),
+        Some(_) => None,
+        None => {
+            site_blob::load::<ReferenceSearchSettings>(&settings)
+                .await?
+                .api_key
+        }
+    };
+    let next = ReferenceSearchSettings {
+        provider: update.provider,
+        api_key,
+    };
+    next.validate()?;
+    let value = serde_json::to_value(&next).map_err(|_| ApiError::Internal)?;
+    settings
+        .put(ReferenceSearchSettings::SETTINGS_KEY, &value)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// The configured model for the "why it fits" lines, or what to tell the author when there is none to use.

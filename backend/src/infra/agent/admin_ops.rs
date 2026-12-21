@@ -706,6 +706,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "sends the stored key to the provider",
     ),
     (
+        "GET",
+        "/admin/references/search-provider",
+        "carries the web-search provider key, even masked",
+    ),
+    (
+        "PUT",
+        "/admin/references/search-provider",
+        "sets the web-search provider key",
+    ),
+    (
         "PUT",
         "/admin/ai/features",
         "the assistant may not change its own switches or caps",
