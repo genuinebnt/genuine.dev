@@ -1,4 +1,5 @@
 import { API } from "./api";
+import { formatDay } from "./dates";
 
 export type SubscribeResult =
   | { kind: "check_email" }
@@ -185,7 +186,7 @@ export async function fetchNewsletterIssues(): Promise<NewsletterIssue[]> {
   }
 }
 
-/** "Oct 27", the archive card's date. */
+/** "27 Oct", the archive card's date. */
 export function issueDay(sentOn: string): string {
-  return new Date(`${sentOn}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return formatDay(sentOn);
 }

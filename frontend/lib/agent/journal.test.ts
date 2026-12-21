@@ -191,11 +191,11 @@ describe("the labels of publishing and deleting", () => {
     created_at: "2026-12-20T00:00:00Z",
   });
 
-  it("says what a status change did, with the time of a schedule in UTC", () => {
+  it("says what a status change did, with the time of a schedule in the owner's zone", () => {
     const published = changesOf([entry("docs.set_status", "wal", { lifecycle: { status: "draft", scheduled_at: null } }, { lifecycle: { status: "published", scheduled_at: null } })]);
     expect(published[0].label).toBe("Published wal");
     const scheduled = changesOf([entry("docs.set_status", "wal", { lifecycle: { status: "draft", scheduled_at: null } }, { lifecycle: { status: "scheduled", scheduled_at: "2099-01-01T09:00:00Z" } })]);
-    expect(scheduled[0].label).toBe("Scheduled wal for Jan 1, 2099, 9:00 AM UTC");
+    expect(scheduled[0].label).toBe("Scheduled wal for 1 Jan 2099 · 09:00");
     const back = changesOf([entry("docs.set_status", "wal", { lifecycle: { status: "published", scheduled_at: null } }, { lifecycle: { status: "draft", scheduled_at: null } })]);
     expect(back[0].label).toBe("Moved wal back to a draft");
   });
@@ -284,7 +284,7 @@ describe("replies, notifications and the Calendar", () => {
     expect(changesOf([reply, read, moved]).map((change) => change.label)).toEqual([
       "Replied to a reviewer on wal: “Fixed.”",
       "Marked 1 notification read",
-      "Moved wal to Dec 25, 2026, 9:00 AM UTC",
+      "Moved wal to 25 Dec 2026 · 09:00",
     ]);
   });
 });

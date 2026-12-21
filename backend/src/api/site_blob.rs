@@ -19,6 +19,7 @@ use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::search_settings::SearchSettings;
 use crate::domain::site_health::SiteHealthSettings;
 use crate::domain::site_notice::SiteNotice;
+use crate::domain::time_settings::TimeSettings;
 use crate::domain::writing_defaults::WritingDefaults;
 use crate::domain::{DomainError, SiteReading};
 use crate::infra::cache::SharedSiteSettingsRepo;
@@ -62,6 +63,14 @@ impl SiteBlob for SearchSettings {
 
     fn validate(&self) -> Result<(), DomainError> {
         SearchSettings::validate(self)
+    }
+}
+
+impl SiteBlob for TimeSettings {
+    const KEY: &'static str = TimeSettings::SETTINGS_KEY;
+
+    fn validate(&self) -> Result<(), DomainError> {
+        TimeSettings::validate(self)
     }
 }
 

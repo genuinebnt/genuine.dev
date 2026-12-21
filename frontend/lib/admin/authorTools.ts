@@ -1,6 +1,7 @@
 import { CARD_QUOTE_MAX, type SocialSettings } from "../socialCard";
 import { authed } from "./client";
 import { alertTone, type DrillStatus } from "./restoreDrills";
+import { weekdayName } from "../dates";
 
 // ── Review links (/api/admin/docs/{slug}/review-links, /api/admin/review-links/…) ──
 
@@ -119,14 +120,12 @@ export function compactCount(n: number): string {
   return `${thousands >= 100 ? Math.round(thousands) : Math.round(thousands * 10) / 10}k`;
 }
 
-const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
-
 /** "next slot Tue", or "next slot today", from the stats' UTC date. */
 export function nextSlotLabel(slot: WritingStats["next_slot"], today: Date): string | null {
   if (!slot) return null;
   const todayKey = today.toISOString().slice(0, 10);
   if (slot.date === todayKey) return "next slot today";
-  return `next slot ${WEEKDAY.format(new Date(`${slot.date}T00:00:00Z`))}`;
+  return `next slot ${weekdayName(new Date(`${slot.date}T00:00:00Z`).getUTCDay())}`;
 }
 
 // ── Content health (/api/admin/health) ───────────────────────────────────────

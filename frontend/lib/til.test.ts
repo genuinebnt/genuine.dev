@@ -3,7 +3,7 @@ import { tilDay, tilDetail } from "./til";
 
 describe("tilDay", () => {
   it("shows the month and day, and nothing for an unpublished note", () => {
-    expect(tilDay("2026-10-30")).toBe("Oct 30");
+    expect(tilDay("2026-10-30")).toBe("30 Oct");
     expect(tilDay(null)).toBe("");
   });
 });

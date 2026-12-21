@@ -1,6 +1,7 @@
 import { API } from "../api";
 import { getToken } from "../auth/session";
 import { AgentRefused } from "./client";
+import { formatDateTime } from "../dates";
 
 /** What one side of a change holds: the words of a passage, or an idea's fields (`null` when the idea did not exist). */
 export type JournalSide = {
@@ -214,14 +215,14 @@ function grammarLabel(root: JournalEntry): string {
   return `${now?.on ? "Added" : "Removed"} “${root.target_id}” ${now?.on ? "to" : "from"} the dictionary`;
 }
 
-const WHEN = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+const when = (iso: string) => formatDateTime(iso, { local: true, year: "always" });
 
 function lifecycleLabel(root: JournalEntry): string {
-  if (root.tool === "calendar.move_post" && root.after.lifecycle?.scheduled_at) return `Moved ${root.target_id} to ${WHEN.format(new Date(root.after.lifecycle.scheduled_at))} UTC`;
+  if (root.tool === "calendar.move_post" && root.after.lifecycle?.scheduled_at) return `Moved ${root.target_id} to ${when(root.after.lifecycle.scheduled_at)}`;
   if (root.tool === "docs.delete") return `Deleted the document “${shorten(root.before.document?.title ?? root.target_id)}”`;
   const now = root.after.lifecycle;
   if (now?.status === "published") return `Published ${root.target_id}`;
-  if (now?.status === "scheduled" && now.scheduled_at) return `Scheduled ${root.target_id} for ${WHEN.format(new Date(now.scheduled_at))} UTC`;
+  if (now?.status === "scheduled" && now.scheduled_at) return `Scheduled ${root.target_id} for ${when(now.scheduled_at)}`;
   return `Moved ${root.target_id} back to a draft`;
 }
 

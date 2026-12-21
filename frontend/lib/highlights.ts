@@ -6,6 +6,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { formatDay } from "./dates";
 
 export const HIGHLIGHTS_EVENT = "highlights-changed";
 const STORAGE_KEY = "highlights";
@@ -80,14 +81,14 @@ export function highlightsMarkdown(list: Highlight[]): string {
   return `# My highlights\n\n${sections.join("\n\n")}\n`;
 }
 
-/** "today", "yesterday", else a short date ("Oct 27"), as the board labels them. */
+/** "today", "yesterday", else a short date ("27 Oct"), as the board labels them. */
 export function dayLabel(at: string, now: Date): string {
   const then = new Date(at);
   const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((midnight(now) - midnight(then)) / 86_400_000);
   if (days === 0) return "today";
   if (days === 1) return "yesterday";
-  return then.toLocaleDateString("en", { month: "short", day: "numeric" });
+  return formatDay(then, { local: true });
 }
 
 export function readHighlights(): Highlight[] {

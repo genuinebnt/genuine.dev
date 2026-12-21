@@ -25,6 +25,7 @@ import {
 } from "../../../../lib/admin/contentSafety";
 import { relativeTime } from "../../../../lib/library";
 import { DrillList, RestoreDrillPanel, useRestoreDrills } from "../../../../components/admin/settings/RestoreDrillPanel";
+import { formatDateTime } from "../../../../lib/dates";
 
 const BAD = { "--c": "var(--bad)" } as CSSProperties;
 
@@ -323,7 +324,7 @@ function ConnectionTest() {
 }
 
 function RunRow({ run }: { run: BackupRun }) {
-  const when = new Date(run.started_at).toLocaleString(undefined, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  const when = formatDateTime(run.started_at, { local: true });
   const detail = run.ok
     ? run.files_changed
       ? `${run.files_changed} files changed`

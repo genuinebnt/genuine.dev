@@ -13,6 +13,7 @@ import { ago } from "../../../../lib/agent/time";
 import { addPasskey, deviceName, listPasskeys, removePasskey, supportsPasskeys, type Passkey } from "../../../../lib/passkeys";
 import { deviceLine, endDevice, listDevices, type SignedInDevice } from "../../../../lib/sessions";
 import { changePassword } from "../../../../lib/siteProfile";
+import { formatDay } from "../../../../lib/dates";
 
 /** Settings → Your account (docs/redesign board 27, M207). */
 export default function AccountSettingsPage() {
@@ -193,7 +194,7 @@ function PasskeysPanel() {
 }
 
 function shortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return formatDay(iso, { year: "always", local: true });
 }
 
 function PassphrasePanel() {

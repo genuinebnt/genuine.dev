@@ -39,6 +39,7 @@ import { readRuleSentence, readShareLabel, type AnalyticsRules } from "../../../
 import { useAnalyticsRules } from "../../../lib/useAnalyticsRules";
 import RollingNumber from "../../ui/RollingNumber";
 import EmptyState from "../../ui/EmptyState";
+import { formatDay, formatTime } from "../../../lib/dates";
 
 /** Reading now is the live part of the view; the rest barely moves in a minute. */
 const REFRESH_MS = 30_000;
@@ -78,10 +79,7 @@ function useReaders(range: ReaderRange, compare: boolean, topic: string | null) 
 }
 
 function dayLabel(iso: string, bucket: Readers["bucket"]): string {
-  const at = new Date(iso);
-  return bucket === "hour"
-    ? at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
-    : at.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return bucket === "hour" ? formatTime(iso, { local: true }) : formatDay(iso, { local: true });
 }
 
 /** The Readers view of the Analytics board. */
@@ -479,7 +477,7 @@ function Newsletter({ newsletter }: { newsletter: Readers["newsletter"] }) {
           <>
             <div>
               <span>
-                Last issue · {new Date(issue.queued_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                Last issue · {formatDay(issue.queued_at, { local: true })}
               </span>
               <b>{issue.recipients.toLocaleString()} emailed</b>
             </div>

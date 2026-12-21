@@ -25,12 +25,11 @@ import StatusLabel from "../ui/StatusLabel";
 import { Typeahead } from "../ui/Typeahead";
 import { useFocusTrap } from "../ui/useFocusTrap";
 import { FILTER_GROUPS, activeFilterCount } from "./filters";
-
-const monthName = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" });
+import { monthName } from "../../lib/dates";
 
 /** "DECEMBER" for the newest post's year, "NOVEMBER 2025" for any other. */
 function monthLabel(month: string, newestYear: string | undefined): string {
-  const name = monthName.format(new Date(`${month}-01T00:00:00Z`)).toUpperCase();
+  const name = monthName(Number(month.slice(5, 7))).toUpperCase();
   return month.slice(0, 4) === newestYear ? name : `${name} ${month.slice(0, 4)}`;
 }
 

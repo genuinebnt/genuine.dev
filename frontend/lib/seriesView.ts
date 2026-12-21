@@ -1,6 +1,7 @@
 import { READ_PERCENT } from "./readPercent";
 import type { SeriesPart, SeriesRecord } from "./series";
 import { formatMinutes } from "./topicPage";
+import { formatDay } from "./dates";
 
 export type PartState = "done" | "reading" | "unstarted";
 
@@ -119,11 +120,9 @@ export function seriesAfter(
   return others.find((s) => s.parts.length > 0 && !finished(s)) ?? null;
 }
 
-const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
-
-/** "Dec 15": a part's date as the part rows print it. */
+/** "15 Dec": a part's date as the part rows print it. */
 export function shortPartDate(iso: string): string {
-  return shortDate.format(new Date(iso));
+  return formatDay(iso);
 }
 
 /** A step of the card's numbered strip: one per published part, then one per planned part. */

@@ -2,6 +2,7 @@ import type { PostItem } from "./api";
 import { postTags } from "./metadata";
 import type { SeriesRecord } from "./series";
 import { deriveTopic, topicColor, type Topic } from "./topic";
+import { formatDay } from "./dates";
 
 /**
  * The Topic page's model (board `Topic`): the rail of topics, one topic's posts with
@@ -193,10 +194,10 @@ export function topicForTag(rail: TopicRailEntry[], posts: PostItem[], tag: stri
   return best?.key ?? null;
 }
 
-/** `Oct 29`: the table's and the strip's date. */
+/** `29 Oct`: the table's and the strip's date. */
 export function shortDate(date: string | null): string {
   if (!date) return "";
-  return new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return formatDay(date);
 }
 
 export type RelatedTopic = { key: string; label: string; color: string; shared: string[]; count: number };

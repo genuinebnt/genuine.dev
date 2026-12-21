@@ -1,5 +1,6 @@
 import type { PostItem } from "./api";
 import { deriveTopic } from "./topic";
+import { formatDay } from "./dates";
 
 /**
  * The Home page's derived numbers (docs/redesign Main board), as pure functions of the
@@ -157,10 +158,10 @@ export function seriesCaption(series: {
   ].join(" → ");
 }
 
-/** "Oct 29": the date as the Home cards print it. */
+/** "29 Oct": the date as the Home cards print it, in the owner's date style. */
 export function shortDate(date: string | null): string {
   if (!date) return "";
-  return new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return formatDay(date);
 }
 
 /** "1 post" / "14 posts". */

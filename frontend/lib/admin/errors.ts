@@ -1,4 +1,5 @@
 import type { ErrorGroup } from "./client";
+import { formatDay } from "../dates";
 
 const SOURCE_LABEL: Record<ErrorGroup["source"], string> = { server: "Server", panic: "Panic", browser: "Browser" };
 
@@ -15,5 +16,5 @@ export function groupDetail(group: ErrorGroup, now: Date): string {
 function firstSeen(iso: string, now: Date): string {
   const first = new Date(iso);
   if (first.toDateString() === now.toDateString()) return "today";
-  return first.toLocaleDateString("en", { month: "short", day: "numeric" });
+  return formatDay(first, { local: true });
 }

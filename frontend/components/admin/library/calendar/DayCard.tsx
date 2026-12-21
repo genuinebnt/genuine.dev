@@ -15,6 +15,7 @@ import BulkMoves from "./BulkMoves";
 import PlanCard from "./PlanCard";
 import type { Move } from "../../../../lib/calendarMoves";
 import type { PublishingSlot } from "../../../../lib/admin/types";
+import { formatTime, formatWeekday } from "../../../../lib/dates";
 
 /** Events the day card spells out with their actions; the rest of a busy day is a list of links. */
 const DETAILED_EVENTS = 3;
@@ -130,7 +131,7 @@ export default function DayCard({
                 <div>
                   <span>Time</span>
                   <b>
-                    {new Intl.DateTimeFormat("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(event.at))}
+                    {formatWeekday(event.at, { local: true })} {formatTime(event.at, { local: true })}
                     {" · "}
                     {ZONE_NAME}
                   </b>
@@ -238,7 +239,7 @@ export default function DayCard({
 
       {digestAt && (
         <span className="c-note">
-          ✉ The newsletter digest goes out at {new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(digestAt))}. <Link href="/admin/settings/newsletter">Settings</Link>
+          ✉ The newsletter digest goes out at {formatTime(digestAt, { local: true })}. <Link href="/admin/settings/newsletter">Settings</Link>
         </span>
       )}
 

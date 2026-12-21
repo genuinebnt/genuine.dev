@@ -54,6 +54,7 @@ mod social;
 mod tag_cleanup;
 mod text_diff;
 mod theme;
+pub mod time_settings;
 mod topic;
 mod wiki;
 pub mod writing_defaults;

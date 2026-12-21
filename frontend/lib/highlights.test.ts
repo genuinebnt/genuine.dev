@@ -56,6 +56,6 @@ describe("dayLabel", () => {
   it("says today and yesterday, then the date", () => {
     expect(dayLabel(new Date(2026, 10, 2, 1).toISOString(), now)).toBe("today");
     expect(dayLabel(new Date(2026, 10, 1, 23).toISOString(), now)).toBe("yesterday");
-    expect(dayLabel(new Date(2026, 9, 27, 12).toISOString(), now)).toBe("Oct 27");
+    expect(dayLabel(new Date(2026, 9, 27, 12).toISOString(), now)).toBe("27 Oct");
   });
 });
