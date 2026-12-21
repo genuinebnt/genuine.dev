@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Edit with AI on admin forms, part 2: topic, glossary and site text (lane C, AGENT-PLAN §65.3 E1)
+- The same card (`components/admin/editAi/EditWithAi`) on Settings → Topics (an open topic's label and description), the Glossary form (term and definition, for a new term and an edit) and Settings → Site (tagline, which stays a draft until the Save bar). Each hands only the ticked fields to the page's own setter; the page's Save keeps them.
+- The card is not a `<form>`: it sits inside the series and glossary forms and Enter in its field would otherwise submit them.
 ## 2026-12-21 — Calendar extras, part 3: push back, spread a series, newsletter days, empty month, phone, editor due date (board 32; ADR-171)
 - Push later ones back (M339): on the day card, "Push this and later posts back…" by 1 day, 1 week or 2 weeks, lists exactly what moves (old time → new time) first; one Undo reverts all, and a failure part-way puts the moved ones back.
 - Spread a series (M338): a series with two or more drafts offers "Spread “name”…": one part a week on that week's best slot (off a day with a post), plan shown first, one Undo.
