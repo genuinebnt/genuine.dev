@@ -769,6 +769,39 @@ export const TILES = [
     text: "ignore",
   },
   {
+    id: "M358-refused",
+    name: "Optimistic actions: the row an item gets when the server refuses",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M358')) .mx8-row:nth-of-type(2)",
+    viewport: DESKTOP,
+    // The board draws "Try again" as a span; the app's is a button.
+    board_setup: async (page) => {
+      await page.evaluate(() => {
+        const tile = [...document.querySelectorAll(".mx3-t")].find((candidate) => candidate.offsetParent !== null && candidate.querySelector(".tag")?.textContent?.includes("M358"));
+        const row = tile.querySelectorAll(".mx8-row")[1];
+        const retry = row.querySelectorAll(":scope > span")[1];
+        const button = document.createElement("button"); button.setAttribute("style", retry.getAttribute("style") ?? ""); button.textContent = retry.textContent; retry.replaceWith(button);
+      });
+    },
+    app: {
+      route: "/admin/assistant/inbox",
+      auth: true,
+      root: "[data-tile=refused-note]",
+      setup: async (page) => {
+        await page.route("**/api/admin/agent/inbox", (route) =>
+          route.fulfill({ json: [{ run: "r1", call: "c1", tool: "library.set_status", args: { slug: "x", status: "published" }, asked_at: new Date().toISOString() }] }));
+        await page.route("**/api/admin/agent/runs/r1/decision", (route) => route.fulfill({ status: 500, json: { error: "kept its place" } }));
+        await page.reload({ waitUntil: "load" });
+        await page.click(".ag-inbox .k-btn.go");
+        await page.waitForSelector("[data-tile=refused-note]");
+        // The board draws the row in a 284 px stage; in the app it fills the page.
+        await page.addStyleTag({ content: "[data-tile=refused-note]{width:284px;box-sizing:border-box}" });
+      },
+    },
+    // The reason is the server's own words when it gave one; the board's is the sample's.
+    text: "ignore",
+  },
+  {
     id: "M345",
     name: "Reading fonts in Aa",
     board: "Refresh33-More-components",
@@ -814,6 +847,55 @@ export const TILES = [
     text: "ignore",
     maxPixelRatio: 0.6,
     tolerancePx: 40,
+  },
+  {
+    id: "M353",
+    name: "One date and time picker: the presets under the field",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M353')) .mx8-in > div:first-child > div:last-child",
+    viewport: DESKTOP,
+    board_setup: async (page) => {
+      await page.evaluate(() => document.querySelectorAll(".mx3-t .mx8-in > div:first-child > div:last-child .mx12-chip").forEach((chip) => {
+        const button = document.createElement("button"); button.className = chip.className; button.textContent = chip.textContent; chip.replaceWith(button);
+      }));
+    },
+    app: {
+      route: "/admin/analytics",
+      auth: true,
+      root: "[data-tile=datetime-field] .dtf-presets",
+      setup: async (page) => {
+        await page.getByRole("button", { name: "Since", exact: true }).click();
+        await page.waitForSelector("[data-tile=datetime-field]");
+        await page.addStyleTag({ content: "[data-tile=datetime-field] .dtf-presets{width:150px}" });
+        // The board's second chip is the chosen day.
+        await page.locator("[data-tile=datetime-field] .dtf-presets button").nth(1).click();
+      },
+    },
+    // A Since field looks back, so its presets are Today, Yesterday and A week ago; the board's are the publish field's. Chip size, border and selected state are what is compared.
+    text: "ignore",
+    maxPixelRatio: 0.7,
+    tolerancePx: 40,
+    id: "M347",
+    name: "Cite this post: the menu in the end bar",
+    board: "Refresh33-More-components",
+    boardStage: ".mx3-t:has(.tag:text('M347')) .mx12-menu",
+    viewport: DESKTOP,
+    app: {
+      route: READER_POST,
+      root: ".cite-menu",
+      setup: async (page) => {
+        await page.evaluate(() => localStorage.setItem("citeChoice", "bibtex"));
+        await page.reload({ waitUntil: "load" });
+        await page.waitForSelector(".cite-btn", { timeout: 60_000 });
+        await page.locator(".cite-btn").scrollIntoViewIfNeeded();
+        await page.waitForTimeout(900);
+        await page.locator(".cite-btn").click();
+        await page.waitForSelector(".cite-menu");
+      },
+    },
+    ignoreExtra: true, // the app's items are buttons with menu roles; the board draws divs
+    ignoreStyle: ["backgroundColor"], // the marked row is the page's accent (the post's topic violet); the board's accent is orange
+    maxPixelRatio: 0.15, // the same accent tints the marked row
   },
   {
     id: "M356",

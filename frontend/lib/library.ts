@@ -88,14 +88,21 @@ export function matchesQuery(row: LibraryRow, query: string): boolean {
 
 /** Whether a series passes the board's filter: its name matches the search, or
  *  one of its parts passes both the search and the status. */
-export function seriesMatches(name: string, parts: LibraryRow[], status: StatusFilter, query: string): boolean {
+export function seriesMatches(name: string, parts: LibraryRow[], status: StatusFilter, query: string, since = ""): boolean {
   const q = query.trim().toLowerCase();
-  if (status === "all" && (!q || name.toLowerCase().includes(q))) return true;
-  return filterRows(parts, status, query).length > 0;
+  if (status === "all" && !since && (!q || name.toLowerCase().includes(q))) return true;
+  return filterRows(parts, status, query, since).length > 0;
 }
 
-export function filterRows(rows: LibraryRow[], status: StatusFilter, query: string): LibraryRow[] {
-  return rows.filter((r) => (status === "all" || r.status === status) && matchesQuery(r, query));
+/** Whether a row was last changed on or after the start of `since` (a `YYYY-MM-DD` day in the owner's zone); no `since` keeps every row. */
+export function changedSince(row: Pick<AdminItem, "updated_at">, since: string): boolean {
+  if (!since) return true;
+  const start = new Date(`${since}T00:00`).getTime();
+  return Number.isNaN(start) || Date.parse(row.updated_at) >= start;
+}
+
+export function filterRows(rows: LibraryRow[], status: StatusFilter, query: string, since = ""): LibraryRow[] {
+  return rows.filter((r) => (status === "all" || r.status === status) && matchesQuery(r, query) && changedSince(r, since));
 }
 
 export type SortKey = "updated" | "published" | "views" | "title";

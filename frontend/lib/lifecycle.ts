@@ -23,7 +23,7 @@ export function lifecycleRequest(
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** A stored RFC 3339 time as a local `datetime-local` value (`YYYY-MM-DDTHH:mm`). */
+/** A stored RFC 3339 time as a local local date-and-time value (`YYYY-MM-DDTHH:mm`). */
 export function localInputFromIso(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -31,7 +31,7 @@ export function localInputFromIso(iso: string | null | undefined): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** A local `datetime-local` value as RFC 3339, or `null` when empty or invalid. */
+/** A local local date-and-time value as RFC 3339, or `null` when empty or invalid. */
 export function isoFromLocalInput(value: string): string | null {
   if (!value.trim()) return null;
   const d = new Date(value);

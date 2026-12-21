@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
 import { TextSelection } from "@tiptap/pm/state";
@@ -180,7 +181,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
           <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
           </svg>
-          <input
+          <input {...fieldProps("chat")}
             autoFocus
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
@@ -257,7 +258,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
           {MAKE_BLOCK_OPTIONS.map((option, index) => (
             <div key={option.item.id}>
               {(index === 0 || MAKE_BLOCK_OPTIONS[index - 1].item.group !== option.item.group) && <div className="mg">{option.item.group}</div>}
-              <button type="button" role="menuitem" className="mi" onClick={() => void composer.run(makeBlockInstruction(option), target)}>
+              <button type="button" role="menuitem" className="mi" onClick={() => void composer.run(makeBlockInstruction(option), target, { keepsWords: true })}>
                 <i style={{ "--c": option.item.tone ?? "var(--vio)" } as CSSProperties}>{option.item.icon}</i>
                 <span>{option.item.label}</span>
                 <small>{option.item.hint.split(",")[0]}</small>

@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { SmoothFill } from "../../../../components/SmoothFill";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
@@ -182,7 +183,7 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
         <Segmented label="Provider" value={provider} options={PROVIDERS} onChange={setProvider} color="var(--vio)" />
       </SettingField>
       <SettingField id="ai-model" label="Model" labelFor="ai-model-input" wide {...field("model", () => saved && setModel(saved.model))}>
-        <input id="ai-model-input" className="k-inp mono" value={model} onChange={(e) => setModel(e.target.value)} />
+        <input {...fieldProps("code")} id="ai-model-input" className="k-inp mono" value={model} onChange={(e) => setModel(e.target.value)} />
       </SettingField>
       <SettingField
         id="ai-fast-model"
@@ -192,11 +193,11 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
         wide
         {...field("fastModel", () => saved && setFastModel(saved.fast_model ?? ""))}
       >
-        <input id="ai-fast-model-input" className="k-inp mono" value={fastModel} placeholder="Same as Model" onChange={(e) => setFastModel(e.target.value)} />
+        <input {...fieldProps("code")} id="ai-fast-model-input" className="k-inp mono" value={fastModel} placeholder="Same as Model" onChange={(e) => setFastModel(e.target.value)} />
       </SettingField>
       {showsBaseUrl && (
         <SettingField id="ai-base" label="Base URL" labelFor="ai-base-input" wide {...field("baseUrl", () => saved && setBaseUrl(saved.base_url ?? ""))}>
-          <input
+          <input {...fieldProps("url")}
             id="ai-base-input"
             className="k-inp mono"
             value={baseUrl}
@@ -345,7 +346,7 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
         changed={isChanged(savedDraft, draft, "model")}
         onReset={() => setModel(savedDraft.model)}
       >
-        <input id="embed-model-input" className="k-inp mono" value={model} onChange={(e) => setModel(e.target.value)} />
+        <input {...fieldProps("code")} id="embed-model-input" className="k-inp mono" value={model} onChange={(e) => setModel(e.target.value)} />
       </SettingField>
       {saved && (
         <SecretField
@@ -482,11 +483,10 @@ function BudgetPanel({ features, onChange }: { features: AiFeaturesView; onChang
       >
         <div className="k-inpw set-short">
           <span className="pre">$</span>
-          <input
+          <input {...fieldProps("decimal")}
             id="ai-cap-input"
             className={`k-inp mono${capValid ? "" : " err"}`}
             style={{ "--pl": "26px" } as CSSProperties}
-            inputMode="decimal"
             value={cap}
             onChange={(e) => setCap(e.target.value)}
             onBlur={commitCap}

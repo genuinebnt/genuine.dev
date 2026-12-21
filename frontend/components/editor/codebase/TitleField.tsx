@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useState, type ComponentProps } from "react";
 
 interface TitleFieldProps extends Omit<ComponentProps<"input">, "value" | "onChange"> {
@@ -22,7 +23,7 @@ export function TitleField({ value, onChange, ...rest }: TitleFieldProps) {
     setDraft({ text, doc: value });
   }
   return (
-    <input
+    <input {...fieldProps("text")}
       {...rest}
       value={text}
       onChange={(event) => {

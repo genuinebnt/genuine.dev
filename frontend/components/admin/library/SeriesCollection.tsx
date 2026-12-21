@@ -2,8 +2,9 @@
 
 import ItemAssist from "../assistant/ItemAssist";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { Fragment, useState, type DragEvent, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
+import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
 import {
   adminCreateSeries,
   adminDeleteSeries,
@@ -12,8 +13,9 @@ import {
   failureReason,
   type SeriesFields,
 } from "../../../lib/admin/client";
-import { groupSeries, placeBefore, shift, type SeriesGroup } from "../../../lib/adminSeries";
+import { groupSeries, placeBefore, shift, withParts, type SeriesGroup } from "../../../lib/adminSeries";
 import { type LibraryRow } from "../../../lib/library";
+import RefusedNote from "../../ui/RefusedNote";
 import StatusLabel from "../../ui/StatusLabel";
 import { docStatusKind, type StatusKind } from "../../../lib/statusLabel";
 import type { SeriesRecord } from "../../../lib/series";
@@ -57,7 +59,30 @@ export default function SeriesCollection({
   const [dragging, setDragging] = useState<Dragging | null>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
-  const { groups, loose } = groupSeries(series, posts);
+  // The series as shown: a move lands here at once and the refetch after the server's answer replaces it.
+  const [shownSeries, setShownSeries] = useState(series);
+  useEffect(() => setShownSeries(series), [series]);
+  const shownNow = useRef(shownSeries);
+  useEffect(() => {
+    shownNow.current = shownSeries;
+  });
+  const beforeMove = useRef(new Map<string, SeriesRecord>());
+  const reorder = useOptimisticAction<{ slug: string; order: string[] }>({
+    keyOf: ({ slug }) => slug,
+    apply: ({ slug, order }) => {
+      const after = withParts(shownNow.current, slug, order);
+      beforeMove.current = new Map(shownNow.current.filter((record, at) => record !== after[at]).map((record) => [record.slug, record]));
+      setShownSeries(after);
+    },
+    send: ({ slug, order }) => adminSetSeriesParts(slug, order),
+    rollback: () => setShownSeries((current) => current.map((record) => beforeMove.current.get(record.slug) ?? record)),
+    settle: () => {
+      onError(null);
+      onSaved();
+    },
+    reasonOf: (error) => failureReason(error, "Nothing changed."),
+  });
+  const { groups, loose } = groupSeries(shownSeries, posts);
   const visible = groups.filter(shown);
 
   async function write(change: () => Promise<unknown>, failure: string) {
@@ -70,8 +95,7 @@ export default function SeriesCollection({
     onSaved();
   }
 
-  const setParts = (group: SeriesGroup<LibraryRow>, order: string[]) =>
-    write(() => adminSetSeriesParts(group.series.slug, order), `Couldn't reorder "${group.series.name}". Nothing changed.`);
+  const setParts = (group: SeriesGroup<LibraryRow>, order: string[]) => reorder.run({ slug: group.series.slug, order });
 
   /** Drops the dragged post before `before` in `group`, or last with `null`. */
   function dropInto(group: SeriesGroup<LibraryRow>, before: string | null) {
@@ -209,6 +233,9 @@ export default function SeriesCollection({
                 </button>
               </span>
             </div>
+            {reorder.refusalOf(record.slug) && (
+              <RefusedNote reason={reorder.refusalOf(record.slug)?.reason} onRetry={() => void reorder.retry(record.slug)} />
+            )}
             <div className="lb-sga ag-host">
               <ItemAssist item={{ kind: "series", id: record.slug }} title={record.name} />
             </div>

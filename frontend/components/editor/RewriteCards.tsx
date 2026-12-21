@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useEditorState } from "@tiptap/react";
@@ -201,7 +202,7 @@ function PartCard({
         </button>
         {tweakable && (
           <>
-            <input
+            <input {...fieldProps("chat")}
                             value={tweak}
               disabled={busy}
               onChange={(event) => setTweak(event.target.value)}
@@ -280,7 +281,7 @@ export function PhoneRewriteBar({ session }: { session: EditorSession }) {
         <Popover anchor={more} align="end" onClose={() => setMore(null)} className="ed-why">
           {tweakable && (
             <div className="ed-tweak">
-              <input className="k-inp" value={tweak} onChange={(event) => setTweak(event.target.value)} onKeyDown={(event) => event.key === "Enter" && doTweak()} placeholder="Tweak: shorter, plainer, add an example" aria-label="Tweak this block" />
+              <input {...fieldProps("chat")} className="k-inp" value={tweak} onChange={(event) => setTweak(event.target.value)} onKeyDown={(event) => event.key === "Enter" && doTweak()} placeholder="Tweak: shorter, plainer, add an example" aria-label="Tweak this block" />
               <button type="button" className="k-btn go sm" disabled={!tweak.trim()} onClick={doTweak}>
                 Tweak
               </button>

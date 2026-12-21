@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useRef, useState, type DragEvent } from "react";
 import type { ProjectCommand } from "../../../lib/codeProject/commands";
 import { analyse, readPicked, type Analysis } from "../../../lib/codeProject/importAnalyse";
@@ -188,13 +189,10 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
         >
           <label htmlFor="cpe-imp-repo">Or from a public GitHub repository</label>
           <div className="row">
-            <input
+            <input {...fieldProps("url")}
               id="cpe-imp-repo"
               className="k-inp"
               type="text"
-              inputMode="url"
-              autoComplete="off"
-              spellCheck={false}
               placeholder="github.com/owner/repo, optionally with /tree/branch/folder"
               value={address}
               disabled={busy}

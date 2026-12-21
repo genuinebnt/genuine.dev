@@ -1,12 +1,5 @@
 /** Small calendar helpers for the schedule picker (local dates, no TZ math). */
 
-const DISPLAY = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
-
 export function parseIsoDate(iso: string): { year: number; month: number; day: number } | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
   if (!m) return null;
@@ -54,25 +47,15 @@ export function yearGridYears(start: number): number[] {
   return Array.from({ length: 12 }, (_, i) => start + i);
 }
 
-/** 42 cells (6 weeks): `null` = padding, number = day of month. */
+/** 42 cells (6 weeks, Monday first): `null` = padding, number = day of month. */
 export function calendarGrid(year: number, month: number): (number | null)[] {
-  const firstDow = weekdaySundayZero(year, month, 1);
+  const firstDow = (weekdaySundayZero(year, month, 1) + 6) % 7;
   const total = daysInMonth(year, month);
   const cells: (number | null)[] = [];
   for (let i = 0; i < firstDow; i++) cells.push(null);
   for (let d = 1; d <= total; d++) cells.push(d);
   while (cells.length < 42) cells.push(null);
   return cells;
-}
-
-export function formatScheduleDisplay(value: string): string {
-  const [datePart, timePart = ""] = value.split("T");
-  const parsed = datePart ? parseIsoDate(datePart) : null;
-  if (!parsed) return "";
-  const { year, month, day } = parsed;
-  const dateStr = DISPLAY.format(new Date(year, month - 1, day));
-  const time = timePart.slice(0, 5);
-  return time ? `${dateStr} · ${time}` : dateStr;
 }
 
 export function todayIso(): { year: number; month: number; day: number; iso: string } {

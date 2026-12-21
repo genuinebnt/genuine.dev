@@ -27,6 +27,15 @@ export function useLookingDetail(): string {
   );
 }
 
+/** What the Library tells the assistant about its selection: the one title, or the count with the first few titles. */
+export function selectionDetail(titles: readonly string[]): string {
+  if (titles.length === 0) return "";
+  if (titles.length === 1) return `“${titles[0]}” selected`;
+  const shown = titles.slice(0, 3).map((title) => `“${title}”`);
+  const more = titles.length - shown.length;
+  return `${titles.length} selected: ${shown.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+}
+
 function areaLabel(area: HeaderArea): string {
   return area in ADMIN_AREAS ? ADMIN_AREAS[area as keyof typeof ADMIN_AREAS].label : "Admin";
 }

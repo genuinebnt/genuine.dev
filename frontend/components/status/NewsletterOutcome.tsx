@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useState } from "react";
@@ -134,7 +135,7 @@ function ExpiredLink({ email }: { email: string }) {
     <StatusCentre tone="var(--warn)" icon={<StatusIcon glyph="clock" />} title="That link has expired.">
       <p>Confirmation links last 24 hours. Send a fresh one.</p>
       <form className="st-form" onSubmit={send}>
-        <input type="email" required value={address} onChange={(e) => setAddress(e.target.value)} aria-label="Email" />
+        <input {...fieldProps("email")} type="email" required value={address} onChange={(e) => setAddress(e.target.value)} aria-label="Email" />
         <button className="k-btn go" type="submit" disabled={sending}>Send</button>
       </form>
       {problem && <span className="st-note" role="status">{problem}</span>}
