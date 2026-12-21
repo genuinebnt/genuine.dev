@@ -1,0 +1,26 @@
+[package]
+name = "agent-workflow"
+version = "0.1.0"
+edition = "2024"
+description = "Saved routines that run on a trigger: the definition, its checks, the schedule maths and the missed, overlap and failure rules."
+publish = false
+
+# Domain layer (docs/AGENT-PLAN.md §45): data and decisions only, no IO. The time zone data is bundled, so a rule means the
+# same on a machine with no zoneinfo.
+[dependencies]
+jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+thiserror = "2"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+dbg_macro = "deny"
