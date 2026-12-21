@@ -1,0 +1,622 @@
+[
+  {
+    "output": "diff",
+    "skill": {
+      "name": "rewrite",
+      "version": 1
+    },
+    "checks": [
+      "word-diff"
+    ],
+    "cost": "cheap",
+    "id": "rewrite",
+    "label": "Rewrite",
+    "hint": "",
+    "group": "Write",
+    "places": [
+      "paragraph",
+      "heading",
+      "list"
+    ],
+    "needsSelection": true,
+    "instruction": "Rewrite this text so it reads better, keeping its meaning, its voice and any Markdown in it. Answer with the new text only.",
+    "scope": "selection",
+    "strip": true
+  },
+  {
+    "output": "diff",
+    "skill": {
+      "name": "shorten",
+      "version": 1
+    },
+    "checks": [
+      "word-diff"
+    ],
+    "cost": "cheap",
+    "id": "shorten",
+    "label": "Shorten",
+    "hint": "",
+    "group": "Write",
+    "places": [
+      "paragraph",
+      "heading",
+      "list"
+    ],
+    "needsSelection": true,
+    "instruction": "Shorten this text, keeping every fact and any Markdown in it. Answer with the new text only.",
+    "scope": "selection",
+    "strip": true
+  },
+  {
+    "output": "diff",
+    "skill": {
+      "name": "expand",
+      "version": 1
+    },
+    "checks": [
+      "word-diff"
+    ],
+    "cost": "cheap",
+    "id": "expand",
+    "label": "Expand",
+    "hint": "",
+    "group": "Write",
+    "places": [
+      "paragraph",
+      "heading",
+      "list"
+    ],
+    "needsSelection": true,
+    "instruction": "Expand this text with a sentence or two more detail, in the same voice, keeping any Markdown in it. Answer with the new text only.",
+    "scope": "selection",
+    "strip": true
+  },
+  {
+    "output": "diff",
+    "skill": {
+      "name": "fix-tone",
+      "version": 1
+    },
+    "checks": [
+      "word-diff"
+    ],
+    "cost": "cheap",
+    "id": "fix-tone",
+    "label": "Fix tone",
+    "hint": "",
+    "group": "Write",
+    "places": [
+      "paragraph",
+      "heading",
+      "list"
+    ],
+    "needsSelection": true,
+    "instruction": "Fix the tone of this text: plain, direct and friendly, no hype, no filler. Keep any Markdown in it. Answer with the new text only.",
+    "scope": "selection",
+    "strip": true
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "draft-section",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "draft-section",
+    "label": "Draft this section",
+    "hint": "from the heading above",
+    "group": "Write",
+    "places": [
+      "empty"
+    ],
+    "instruction": "Draft the section that belongs here, from the nearest heading above and the rest of the draft. Match its voice and depth.",
+    "scope": "after"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "continue",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "continue",
+    "label": "Continue from the last paragraph",
+    "hint": "",
+    "group": "Write",
+    "places": [
+      "empty"
+    ],
+    "instruction": "Continue the draft from the paragraph above with the next paragraph or two.",
+    "scope": "after"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "add-example",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "add-example",
+    "label": "Add an example",
+    "hint": "code or a small scenario",
+    "group": "Write",
+    "places": [
+      "empty"
+    ],
+    "instruction": "Add a short, concrete example that illustrates the point just made above.",
+    "scope": "after"
+  },
+  {
+    "output": "diff",
+    "skill": {
+      "name": "tighten",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "tighten",
+    "label": "Tighten",
+    "hint": "same meaning, fewer words",
+    "group": "Clarity",
+    "places": [
+      "paragraph"
+    ],
+    "instruction": "Tighten this paragraph. Keep every fact, its voice and its Markdown.",
+    "scope": "block"
+  },
+  {
+    "output": "diff",
+    "skill": {
+      "name": "expand-paragraph",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "expand-paragraph",
+    "label": "Expand the paragraph",
+    "hint": "a sentence or two more",
+    "group": "Clarity",
+    "places": [
+      "paragraph"
+    ],
+    "instruction": "Expand this paragraph with a sentence or two more detail, in the same voice.",
+    "scope": "block"
+  },
+  {
+    "output": "diff",
+    "skill": {
+      "name": "explain-simply",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "explain-simply",
+    "label": "Explain it more simply",
+    "hint": "for a newcomer",
+    "group": "Clarity",
+    "places": [
+      "paragraph"
+    ],
+    "instruction": "Rewrite this paragraph so a newcomer would follow it, without losing accuracy.",
+    "scope": "block"
+  },
+  {
+    "output": "diff",
+    "skill": {
+      "name": "to-callout",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "to-callout",
+    "label": "Turn it into a callout",
+    "hint": "block",
+    "group": "Structure",
+    "places": [
+      "paragraph"
+    ],
+    "instruction": "Turn this paragraph into the :::callout directive that fits it best (pick the tone), keeping its meaning.",
+    "scope": "block"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "diagram-for",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "diagram-for",
+    "label": "Add a diagram for it",
+    "hint": "mermaid or SVG",
+    "group": "Structure",
+    "places": [
+      "paragraph"
+    ],
+    "instruction": "Write a diagram that illustrates this paragraph: a :::mermaid block if it is nodes and edges, otherwise a small :::diagram SVG. Answer with the diagram only.",
+    "scope": "after"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "define-term",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "define-term",
+    "label": "Define this term",
+    "hint": "an aside after the paragraph",
+    "group": "Clarity",
+    "places": [
+      "paragraph"
+    ],
+    "needsSelection": true,
+    "instruction": "Write a one or two sentence definition of the selected term as an :::aside placed after this paragraph. Define only what the draft and the site already say it means.",
+    "scope": "after"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "outline-under",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "outline-under",
+    "label": "Outline under it",
+    "hint": "bullets",
+    "group": "Write",
+    "places": [
+      "heading"
+    ],
+    "instruction": "Write a short bullet outline of what the section under this heading should cover, given the rest of the draft.",
+    "scope": "after"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "draft-under",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "draft-under",
+    "label": "Draft the section",
+    "hint": "",
+    "group": "Write",
+    "places": [
+      "heading"
+    ],
+    "instruction": "Draft the section under this heading, matching the draft's voice and depth.",
+    "scope": "after"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "transition",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "transition",
+    "label": "Write the bridge into it",
+    "hint": "from the section before",
+    "group": "Clarity",
+    "places": [
+      "heading"
+    ],
+    "instruction": "Write one or two sentences that bridge from the end of the previous section into this heading's section. Insert nothing else.",
+    "scope": "after"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "explain-code",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "explain-code",
+    "label": "Explain it line by line",
+    "hint": "",
+    "group": "Code",
+    "places": [
+      "code"
+    ],
+    "instruction": "Explain this code block line by line in plain prose, as the paragraph that follows it.",
+    "scope": "after"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "add-test",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "add-test",
+    "label": "Add a test",
+    "hint": "same language",
+    "group": "Code",
+    "places": [
+      "code"
+    ],
+    "instruction": "Write a test for this code block, in the same language, in a fenced code block.",
+    "scope": "after"
+  },
+  {
+    "output": "diff",
+    "skill": {
+      "name": "code-variants",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "code-variants",
+    "label": "Show two variants in tabs",
+    "hint": "block",
+    "group": "Code",
+    "places": [
+      "code"
+    ],
+    "instruction": "Show this code as two variants (for example two approaches or two languages) in a :::tabs block, with a one-line explanation in each tab.",
+    "scope": "block"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "complexity-note",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "complexity-note",
+    "label": "Add a complexity note",
+    "hint": "time and space, marked as an estimate",
+    "group": "Code",
+    "places": [
+      "code"
+    ],
+    "instruction": "Write a short note after this code block with its time and space complexity, and say plainly that it is an estimate, not a measurement.",
+    "scope": "after"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "command-explainer",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "command-explainer",
+    "label": "Explain the command",
+    "hint": "flag by flag",
+    "group": "Code",
+    "places": [
+      "code"
+    ],
+    "needsSelection": true,
+    "instruction": "Explain the selected shell command flag by flag in a short list after the block, using only flags that appear in the selection. If the selection is not a shell command, say so in one sentence.",
+    "scope": "after"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "regex-explainer",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "regex-explainer",
+    "label": "Explain the regular expression",
+    "hint": "part by part",
+    "group": "Code",
+    "places": [
+      "code"
+    ],
+    "needsSelection": true,
+    "instruction": "Explain the selected regular expression part by part in a short list after the block, with two example strings it matches and one it does not. If the selection is not a regular expression, say so in one sentence.",
+    "scope": "after"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "write-before",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "write-before",
+    "label": "Write the paragraph before it",
+    "hint": "",
+    "group": "Write",
+    "places": [
+      "code",
+      "directive",
+      "other"
+    ],
+    "instruction": "Write the paragraph that should come just before this block, leading into it. Do not repeat the block.",
+    "scope": "after"
+  },
+  {
+    "output": "diff",
+    "skill": {
+      "name": "list-steps",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "list-steps",
+    "label": "Turn it into numbered steps",
+    "hint": "",
+    "group": "Structure",
+    "places": [
+      "list"
+    ],
+    "instruction": "Turn this list into a numbered procedure, one clear step each, keeping every item.",
+    "scope": "block"
+  },
+  {
+    "output": "diff",
+    "skill": {
+      "name": "list-matrix",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "list-matrix",
+    "label": "Turn it into a table",
+    "hint": "matrix",
+    "group": "Structure",
+    "places": [
+      "list"
+    ],
+    "instruction": "Turn this list into a :::matrix table with sensible columns.",
+    "scope": "block"
+  },
+  {
+    "output": "diff",
+    "skill": {
+      "name": "list-cards",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "list-cards",
+    "label": "Turn it into cards",
+    "hint": "block",
+    "group": "Structure",
+    "places": [
+      "list"
+    ],
+    "instruction": "Turn this list into a :::cards block, one card per item.",
+    "scope": "block"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "table-summary",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "table-summary",
+    "label": "Summarise the table",
+    "hint": "a paragraph after it",
+    "group": "Structure",
+    "places": [
+      "table"
+    ],
+    "instruction": "Write a short paragraph after this table that says what it shows and the one thing to take from it.",
+    "scope": "after"
+  },
+  {
+    "output": "diff",
+    "skill": {
+      "name": "table-matrix",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "table-matrix",
+    "label": "Style it as a matrix",
+    "hint": "block",
+    "group": "Structure",
+    "places": [
+      "table"
+    ],
+    "instruction": "Wrap this table in the :::matrix directive, unchanged.",
+    "scope": "block"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "write-after",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "write-after",
+    "label": "Write the next paragraph",
+    "hint": "",
+    "group": "Write",
+    "places": [
+      "directive",
+      "other"
+    ],
+    "instruction": "Write the paragraph that should follow this block.",
+    "scope": "after"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "tldr",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "tldr",
+    "label": "TL;DR",
+    "hint": "a short summary callout for the top",
+    "group": "Structure",
+    "places": "document",
+    "instruction": "Write a :::callout note titled \"TL;DR\" for the top of this post: one sentence, then at most three bullets, using only what the post says.",
+    "scope": "start"
+  }
+]
