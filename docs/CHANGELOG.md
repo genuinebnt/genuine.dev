@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Library topic markers match Articles
+- The Library list, board and calendar list now draw a post's topic with `TopicPill` (the one topic marker, board 42 M449) and the topic's name from its record, the same as the Articles list; they used the old bare `k-tp` dot and key. `useTopicLooks` (`lib/useTopicLooks.ts`) holds the one cached topics fetch, now shared with the calendar hover preview.
+- Library table Topic column 112 → 132 px so the pill fits.
+
 ## 2026-12-21 — The audit log names the assistant's run in its detail (§39)
 - A change the assistant makes for the owner now carries `detail.run` (its run id) as well as "via assistant run" in the actor, so the log entry can be followed to the run's own log (`infra/audit.rs`). Documents saved by the assistant were already logged; nothing new is audited.
 

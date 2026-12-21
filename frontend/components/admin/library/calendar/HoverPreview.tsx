@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { missingOfDoc } from "../../../../lib/calendarChecks";
 import { clock, minutesOf } from "../../../../lib/calendarWeek";
 import type { AdminItem, EditDoc } from "../../../../lib/admin/types";
-import { fetchTopics, topicColor } from "../../../../lib/topic";
-import { topicLooks, type TopicLooks } from "../../../home/topics";
+import { topicColor } from "../../../../lib/topic";
+import { useTopicLooks } from "../../../../lib/useTopicLooks";
 import { PostCover } from "../../../cover/PostCover";
 import { SHORT_DATE } from "./constants";
 
@@ -16,22 +15,12 @@ const GAP = 10;
 
 export type PreviewTarget = { row: AdminItem; at: DOMRect };
 
-let topicCache: Promise<TopicLooks> | null = null;
-const readLooks = () => (topicCache ??= fetchTopics().then(topicLooks, () => ({})));
-
 /**
  * The hover preview (board 32, M333): the post's cover, when it goes out, what it still lacks and, once live,
  * its reach. It opens beside the day, never over it, and never takes the pointer.
  */
 export default function HoverPreview({ target, doc, reach }: { target: PreviewTarget; doc: EditDoc | null; reach: number | null | undefined }) {
-  const [looks, setLooks] = useState<TopicLooks>({});
-  useEffect(() => {
-    let live = true;
-    void readLooks().then((value) => live && setLooks(value));
-    return () => {
-      live = false;
-    };
-  }, []);
+  const looks = useTopicLooks();
 
   const { row, at } = target;
   const when = row.status === "published" ? row.published_at : row.scheduled_at;
