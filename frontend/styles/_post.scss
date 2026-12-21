@@ -459,19 +459,19 @@ html[data-notes="hover"] .px {
 // The next step waits for the words, then 300 ms more; the top reading line has completed and fades while the ring closes.
 html[data-finish="playing"] {
   .post-pnav { animation: fm-next calc(280ms * var(--motion-scale)) var(--ease) calc(1180ms * var(--motion-scale)) both; }
+  .nlp { animation: fm-next var(--dur-slow) var(--ease) calc(1180ms * var(--motion-scale)) both; } // motion: the delay is the Finished moment's length, as for .post-pnav
   .hd-prog { opacity: 0; transition-delay: calc(200ms * var(--motion-scale)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  html[data-finish="playing"] .post-pnav, .fm[data-phase="playing"] :is(.fm-ring, .fm-check, .fm-t) { animation-delay: 0s; }
+  html[data-finish="playing"] :is(.post-pnav, .nlp), .fm[data-phase="playing"] :is(.fm-ring, .fm-check, .fm-t) { animation-delay: 0s; }
 }
 html[data-motion="reduce"] {
-  &[data-finish="playing"] .post-pnav, .fm[data-phase="playing"] :is(.fm-ring, .fm-check, .fm-t) { animation-delay: 0s; }
+  &[data-finish="playing"] :is(.post-pnav, .nlp), .fm[data-phase="playing"] :is(.fm-ring, .fm-check, .fm-t) { animation-delay: 0s; }
 }
-// The end-of-post subscribe prompt: a panel in the flow, never a popup.
-.nlp { display: grid; gap: 12px; }
-.nlp-t { margin: 0; color: var(--mut); font-size: 14px; }
-// What the email is (M88, board 15 `.mx2-sub .pv`).
-.nlp-pv { margin: 0; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); font: 400 12.5px/1.5 var(--sans); color: var(--dim); }
+// The end-of-post subscribe prompt (board 40): a panel in the flow, never a popup. It is added once the post is finished and rises in
+// like the next step does, after the Finished moment when that plays.
+.nlp { display: grid; gap: 12px; animation: fm-next var(--dur-slow) var(--ease) both; }
+.nlp-t { margin: 0; color: var(--mut); font-size: 14px; b { color: var(--fg); font-weight: 600; } }
 .nlp-seg { justify-self: start; }
 .nlp-form { max-width: none; }
 .nlp-f { margin: 0; font: 500 12px var(--mono); color: var(--dim); a { color: var(--dim); &:hover { color: var(--fg); } } }

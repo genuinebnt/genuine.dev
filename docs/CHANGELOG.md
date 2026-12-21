@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Newsletter card only when it fits (board 40, M427–M431)
+- New board `docs/redesign/Refresh40-Newsletter-card.dc.html` (desktop and phone, light and dark): who sees the card, when it appears, and the card with the grey "Each email: …" box folded into its paragraph.
+- The end-of-post "Get the next one" card (`PostSubscribe`) is no longer in the page until the post is finished (the same 90% line as the Finished moment), so a reader who skimmed to the foot never sees it. It rises in with the next step after the Finished moment.
+- New `lib/subscribePrompt.ts` (tested): "Not now" hides the card for 30 days instead of for ever; a sign-up, a confirmation link opened in this browser or an "already subscribed" answer hides it for good; the unsubscribe page clears the answer. The old plain `"hidden"` value is ignored, so a reader who tapped Not now before is asked once more after finishing a post.
+- Removed the `.nlp-pv` preview box (M88) and its style; the series line "Next up: …" now sits in the paragraph.
+
 ## 2026-12-21 — Board 39: Ask answers with room to open (M417–M426), proposed
 - New board `docs/redesign/Refresh39-Ask-answers.dc.html` (desktop and phone, light and dark): lists every Ask slot, and proposes one rule for all of them, a card that keeps its size (question, two-line preview, Open) with the full answer in the assistant dock, a reader answer drawer, or a phone bottom sheet. Why: the analytics card's answer ran down a 300 px rail. Nothing is built; it waits for the owner's keep or change.
 
