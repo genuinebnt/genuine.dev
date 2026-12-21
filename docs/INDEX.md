@@ -24,7 +24,8 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | [ARCHITECTURE.md](ARCHITECTURE.md) | **Living architecture.** System / layer / flow / ER diagrams (Mermaid) + the decision log (ADRs). Kept in sync with the code. |
 | [REACT-MIGRATION.md](REACT-MIGRATION.md) | **Migration record (ADR-013).** Leptos → Rust JSON API + React/Next. M1–M7 ✅ complete. |
 | [PHASE4-UI-PARITY.md](PHASE4-UI-PARITY.md) | UI/UX target (the mockup's features) — now built on React per the migration plan. |
-| [CHANGELOG.md](CHANGELOG.md) | Dated timeline of everything added to the project. |
+| [CHANGELOG.md](CHANGELOG.md) | Dated timeline of everything added to the project up to 2026-12-21 (frozen). Newer entries: [changelog/](changelog/README.md), one file each. |
+| [adr/](adr/README.md) | Decisions after ADR 209, one file each (older ones: ARCHITECTURE.md §5). |
 | [COVER-CONTACT-SHEET.md](COVER-CONTACT-SHEET.md) | **Cover animation contact sheet** — render, check and time every cover (`frontend/cover-sheet/`). |
 | [WIKILINKS-AND-DISCOVERY.md](WIKILINKS-AND-DISCOVERY.md) | **`[[wikilinks]]`, backlinks, `/graph`, `/discover`** — the syntax, the four graph edge kinds, and how Discover measures its own recall (ADR-032/033). |
 | [DOCUMENT-GRAMMAR.md](DOCUMENT-GRAMMAR.md) | **Logical document grammar (v3, EBNF)** for the CRDT WYSIWYG editor — every block directive folded into a Notion-style block model, plus the CRDT-primitive mapping and semantic invariants. |
@@ -57,7 +58,7 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 ## How to pick this up later (onboarding)
 1. **Read** [ROADMAP.md](ROADMAP.md) §1–§2 (decisions + shipped inventory) and
    [`../CLAUDE.md`](../CLAUDE.md) (how the code is organized and written).
-2. **Skim** [CHANGELOG.md](CHANGELOG.md) to see what's been built and when.
+2. **Skim** [changelog/](changelog/README.md) and [CHANGELOG.md](CHANGELOG.md) to see what's been built and when.
 3. **Open** [mockups/ui-ux-mockup.html](mockups/ui-ux-mockup.html) for design-system context (historical, not a current spec).
 4. **Build / run** — see below.
 
