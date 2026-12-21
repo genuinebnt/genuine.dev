@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Accessibility and motion audit in the renderer (AGENT-PLAN §34 W21, lane H)
+- New `render::access` (`audit`, `new_issues`): flags an image with no alt text, a figure (`:::diagram`, `:::svg`, `:::diagram-sequence`) with no caption or `<title>`, motion with no `prefers-reduced-motion` path, a loop that never ends or an animation over 5 s with no pause control (a stepper has its own), an animation that repeats faster than three a second (an error), a colour literal, and a `<text>` fill in a theme token that reads under 4.5:1 on the page in some theme (warning in the default family, a note elsewhere). The theme table is copied from `_tokens.scss` and a test reads the stylesheet and fails on drift.
+- It runs with every render (`RenderOut.access`) and through a new WASM export `access_issues`, so the Checks tab (media group, "go to" opens the line in the Markdown view), the composer card and Make it visual are held to one rule set. The TypeScript `lib/editor/audit.ts` and its tests are deleted; the Rust tests replace them. Heading order and vague link text stay with the Checks, which read the document.
+- Rebuild the editor WASM. Not built: axe in a browser pass (W20), fixes that add the media query by themselves.
 ## 2026-12-21 — A forged token on the visitors' route is just a visitor (§42)
 - Test: `/api/agent/guest/ask` answers a forged or unsigned token exactly as it answers no token (the token is never read), closing the last open part of the edge-mapping item in AGENT-PLAN §42.
 

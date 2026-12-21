@@ -124,7 +124,7 @@ export function useVisualPass(deps: {
         const candidate = found[place.id];
         const block = candidate ? blocks[candidate.index] : undefined;
         if (!candidate || !block || invalidReason(place.markdown) !== null) return [];
-        const report = layoutReport(candidate.markdown, place);
+        const report = layoutReport(candidate.markdown, place, renderer.accessIssues(place.markdown, candidate.markdown));
         if (!report.ok) return [];
         return [{ id: place.id, kind: place.kind, why: place.why || candidate.reason, heading: block.heading, original: candidate.markdown, markdown: place.markdown, report, shown: false, outcome: null }];
       });

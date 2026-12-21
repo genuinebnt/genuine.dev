@@ -31,6 +31,19 @@ export type DirectiveIssue = {
   remedy: DirectiveRemedy;
 };
 
+/** One accessibility or motion problem (`render::access`): the rule that found it, the block's line and what to do. */
+export type AccessRule = "image-alt" | "figure-text" | "motion" | "autoplay" | "flashing" | "colour" | "contrast";
+
+export type AccessIssue = {
+  line: number;
+  rule: AccessRule;
+  severity: "error" | "warn" | "note";
+  title: string;
+  detail: string;
+  /** Inside a `:::` block, which the Checks tab's own image rule never looks into. */
+  nested: boolean;
+};
+
 export type MendedDirectives = { markdown: string; mended: number; left: DirectiveIssue[] };
 
 export type RenderedLink = { target: string; label: string; resolved: boolean };
@@ -58,6 +71,8 @@ export type Rendered = {
   directives: DirectiveIssue[];
   /** Every claim in the text, found by rules; whether one is true is checked against the page it cites. */
   claims: ExtractedClaim[];
+  /** Accessibility and motion problems in the text, by rule. */
+  access: AccessIssue[];
   links: RenderedLink[];
 };
 
@@ -85,6 +100,8 @@ export type Renderer = {
   render(markdown: string): Rendered;
   /** The text with every deterministic directive fix applied (or only the one at `line`), and what is still wrong. */
   mendDirectives(markdown: string, line?: number): MendedDirectives;
+  /** The accessibility and motion problems in `markdown`; with `before`, only the ones it adds to that text. */
+  accessIssues(markdown: string, before?: string): AccessIssue[];
   /** The pages `[[wikilinks]]` resolve to, until set again. */
   setLinkTargets(targets: LinkTarget[]): void;
   /** A `:::codebase` block's Markdown → its project, or `null` when the text holds none. `problems`
@@ -106,9 +123,10 @@ type Exports = {
   codebase_parse(ptr: number, len: number, capacity: number): void;
   codebase_write(ptr: number, len: number, capacity: number): void;
   mend_directives(ptr: number, len: number, capacity: number): void;
+  access_issues(ptr: number, len: number, capacity: number): void;
 };
 
-type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives";
+type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -142,6 +160,11 @@ export function rendererFromInstance(instance: WebAssembly.Instance): Renderer {
       const reply = call("mend_directives", JSON.stringify({ markdown, line }));
       if (reply === "") throw new Error("The renderer couldn't read the text to mend it.");
       return JSON.parse(reply) as MendedDirectives;
+    },
+    accessIssues: (markdown, before) => {
+      const reply = call("access_issues", JSON.stringify({ markdown, before }));
+      if (reply === "") throw new Error("The renderer couldn't read the text to audit it.");
+      return JSON.parse(reply) as AccessIssue[];
     },
     setLinkTargets: (targets) => void call("set_link_targets", JSON.stringify(targets)),
     parseCodebase: (source) => JSON.parse(call("codebase_parse", source)) as ParsedCodebaseWire | null,

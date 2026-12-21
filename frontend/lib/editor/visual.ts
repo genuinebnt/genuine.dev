@@ -8,7 +8,7 @@
  * and motion audit) and the editor's own rules for which blocks to put in front of the model.
  */
 
-import { newFindings, type AuditFinding } from "./audit";
+import type { AccessIssue } from "./renderWasm";
 import catalogue from "./catalogue.generated.json";
 import { meaningDelta, shapeOf, shapeOnlyTargets, type MeaningDelta } from "./convert";
 
@@ -62,19 +62,18 @@ export interface LayoutReport {
   /** The share of the original's statements still there, 0 to 1. */
   kept: number;
   /** Accessibility and motion problems the layout adds. */
-  audit: AuditFinding[];
+  audit: AccessIssue[];
   /** Why the layout cannot be used, when it cannot. */
   invalid: string | null;
   /** True when nothing stands in the way of "Use layout". */
   ok: boolean;
 }
 
-/** How a layout reads against the section it would replace. */
-export function layoutReport(original: string, layout: Pick<Layout, "markdown">): LayoutReport {
+/** How a layout reads against the section it would replace; `audit` is what the renderer's access audit says the layout adds. */
+export function layoutReport(original: string, layout: Pick<Layout, "markdown">, audit: AccessIssue[]): LayoutReport {
   const meaning = meaningDelta(original, layout.markdown);
   const total = meaningDelta(original, "").dropped.length;
   const kept = total === 0 ? 1 : (total - meaning.dropped.length) / total;
-  const audit = newFindings(original, layout.markdown);
   const invalid = invalidReason(layout.markdown);
   return { meaning, kept, audit, invalid, ok: invalid === null && audit.length === 0 };
 }

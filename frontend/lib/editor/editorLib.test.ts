@@ -90,7 +90,7 @@ describe("runChecks", () => {
     tagCount: 1,
     kind: "post",
     slugTaken: false,
-    rendered: { html: "", reading_min: 1, diagnostics: [], directives: [], claims: [], links: [] },
+    rendered: { html: "", reading_min: 1, diagnostics: [], directives: [], access: [], claims: [], links: [] },
   };
 
   it("warns about an image without alt text, and makes it an error when the owner requires alt text", () => {
@@ -220,7 +220,7 @@ describe("runChecks", () => {
         html: "",
         reading_min: 1,
         diagnostics: [],
-        directives: [], claims: [],
+        directives: [], access: [], claims: [],
         links: [
           { target: "hazard-pointers", label: "", resolved: false },
           { target: "hazard-pointers", label: "", resolved: false },
@@ -248,7 +248,7 @@ describe("runChecks", () => {
         html: "",
         reading_min: 1,
         diagnostics: [{ line: 3, message: "`[[hazard-pointers]]` links to a page that doesn't exist yet" }],
-        directives: [], claims: [],
+        directives: [], access: [], claims: [],
         links: [{ target: "hazard-pointers", label: "", resolved: false }],
       },
     });
@@ -263,6 +263,7 @@ describe("runChecks", () => {
         reading_min: 1,
         diagnostics: [],
         claims: [],
+        access: [],
         directives: [
           { line: 84, severity: "error", title: "Unclosed `:::callout` fence", detail: "line 84 · fix: close after line 91", remedy: "mend" },
           { line: 112, severity: "warn", title: "Tabs has no child tabs", detail: "line 112 · needs an assistant repair", remedy: "assist" },
@@ -275,6 +276,18 @@ describe("runChecks", () => {
       ["error", "fix", "mendDirective"],
       ["warning", "✦ repair", "repairDirective"],
       ["note", "go to", "showLine"],
+    ]);
+  });
+
+  it("shows the accessibility audit's findings in the media group, and leaves a top-level image to the document's own alt check", () => {
+    const issue = (line: number, rule: "motion" | "image-alt", nested: boolean) => ({ line, rule, severity: "warn" as const, title: `${rule} problem`, detail: "why", nested });
+    const checks = runChecks({
+      ...base,
+      rendered: { html: "", reading_min: 1, diagnostics: [], claims: [], directives: [], links: [], access: [issue(4, "motion", true), issue(9, "image-alt", false), issue(12, "image-alt", true)] },
+    });
+    expect(checks.map((c) => [c.id, c.area, c.action?.run.kind])).toEqual([
+      ["access-4-motion", "media", "showLine"],
+      ["access-12-image-alt", "media", "showLine"],
     ]);
   });
 

@@ -52,6 +52,8 @@ struct RenderOut<'a> {
     diagnostics: &'a [Diagnostic],
     /// The diagnostics sorted by what can be done about them, so the Checks tab can offer an honest button.
     directives: Vec<render::lint::DirectiveIssue>,
+    /// What a reader who cannot see, cannot bear motion or reads in another theme would meet (`render::access`).
+    access: Vec<render::access::AccessIssue>,
     /// Sentences that state a figure, a date, a version, a quotation or "studies show", with what they cite.
     claims: Vec<render::claims::Claim>,
     links: Vec<LinkOut<'a>>,
@@ -135,6 +137,7 @@ pub unsafe extern "C" fn render(pointer: *mut u8, len: usize, capacity: usize) {
         reading_min: rendered.reading_min,
         diagnostics: &rendered.diagnostics,
         directives: render::lint::issues_from(&markdown, &rendered.diagnostics),
+        access: render::access::audit(&markdown),
         claims: render::claims::extract(&markdown),
         links: rendered.links.iter().map(LinkOut::from).collect(),
     });
@@ -213,6 +216,28 @@ pub unsafe extern "C" fn mend_directives(pointer: *mut u8, len: usize, capacity:
             &request.markdown,
             request.line,
         )),
+        Err(_) => write_bytes(Vec::new()),
+    }
+}
+
+/// `{markdown, before?}` → the accessibility and motion problems in `markdown`; with `before`, only those it adds to
+/// that text. A request that is not that JSON replies with nothing, which the host treats as a bug.
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn access_issues(pointer: *mut u8, len: usize, capacity: usize) {
+    #[derive(Deserialize)]
+    struct Request {
+        markdown: String,
+        before: Option<String>,
+    }
+    let json = unsafe { take_input(pointer, len, capacity) };
+    match serde_json::from_str::<Request>(&json) {
+        Ok(request) => write_json(&match request.before {
+            Some(before) => render::access::new_issues(&before, &request.markdown),
+            None => render::access::audit(&request.markdown),
+        }),
         Err(_) => write_bytes(Vec::new()),
     }
 }
