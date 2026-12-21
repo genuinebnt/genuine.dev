@@ -1,7 +1,9 @@
-//! A skill (plan §3, §54): instructions for a kind of task, as a `SKILL.md` text. It can name the tools it expects, and it
-//! can never add one: a skill is words the model reads, and the tools and permissions come only from packs and policy.
+//! A skill (plan §3, §54): instructions for a kind of task, as a `SKILL.md` text in the agentskills.io format (`name`,
+//! `description`, and optionally `license`, `compatibility`, `metadata` and `allowed-tools`). It can name the tools it
+//! expects, and it can never add one: `allowed-tools` only restricts, and the tools and permissions come only from packs and
+//! policy.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::text::{self, BlockError};
 
@@ -30,8 +32,13 @@ pub enum SkillIssue {
     #[error("front-matter key `{0}` appears twice")]
     DuplicateKey(String),
     /// A key the format does not have.
-    #[error("front-matter key `{0}` is not one of name, description, tools")]
+    #[error(
+        "front-matter key `{0}` is not one of name, description, license, compatibility, metadata, allowed-tools, tools"
+    )]
     UnknownKey(String),
+    /// `tools` and `allowed-tools` both given: they say the same thing.
+    #[error("give the tools under `allowed-tools` or `tools`, not both")]
+    ToolsGivenTwice,
     /// No name.
     #[error("the skill has no name")]
     MissingName,
@@ -70,6 +77,12 @@ pub struct Skill {
     pub description: String,
     /// The tools it expects to be available, by their `<pack>.<tool>` names.
     pub tools: Vec<String>,
+    /// The licence it was published under, when it says.
+    pub license: Option<String>,
+    /// What it needs to run (a product, a package), when it says.
+    pub compatibility: Option<String>,
+    /// Free `key: value` notes the author attached, such as an author or a version.
+    pub metadata: BTreeMap<String, String>,
     /// The instructions.
     pub body: String,
     /// A hash of the whole text: a run records it, and a rollback is choosing an earlier one.
@@ -96,11 +109,25 @@ impl Skill {
             }
         };
         for key in parts.fields.keys() {
-            if !["name", "description", "tools"].contains(&key.as_str()) {
+            if ![
+                "name",
+                "description",
+                "tools",
+                "allowed-tools",
+                "license",
+                "compatibility",
+                "metadata",
+            ]
+            .contains(&key.as_str())
+            {
                 issues.push(SkillIssue::UnknownKey(key.clone()));
             }
         }
-        let name = parts.fields.get("name").cloned().unwrap_or_default();
+        if parts.fields.contains_key("tools") && parts.fields.contains_key("allowed-tools") {
+            issues.push(SkillIssue::ToolsGivenTwice);
+        }
+        let field = |key: &str| parts.fields.get(key).map(|value| text::scalar(value));
+        let name = field("name").unwrap_or_default();
         if name.is_empty() {
             issues.push(SkillIssue::MissingName);
         } else if name.chars().count() > MAX_NAME_CHARS {
@@ -108,7 +135,7 @@ impl Skill {
         } else if !text::is_kebab(&name) {
             issues.push(SkillIssue::BadName(name.clone()));
         }
-        let description = parts.fields.get("description").cloned().unwrap_or_default();
+        let description = field("description").unwrap_or_default();
         if description.is_empty() {
             issues.push(SkillIssue::MissingDescription);
         } else if description.chars().count() > MAX_DESCRIPTION_CHARS {
@@ -126,14 +153,58 @@ impl Skill {
         Ok(Self {
             name,
             description,
-            tools: parts
+            tools: match (parts.fields.get("allowed-tools"), parts.fields.get("tools")) {
+                (Some(allowed), _) => allowed
+                    .split([' ', ',', '\n'])
+                    .map(|tool| tool.trim().trim_matches(['"', '\'', '[', ']']))
+                    .filter(|tool| !tool.is_empty())
+                    .map(str::to_owned)
+                    .collect(),
+                (None, Some(tools)) => text::list(tools),
+                (None, None) => Vec::new(),
+            },
+            license: field("license").filter(|value| !value.is_empty()),
+            compatibility: field("compatibility").filter(|value| !value.is_empty()),
+            metadata: parts
                 .fields
-                .get("tools")
-                .map(|value| text::list(value))
+                .get("metadata")
+                .map(|block| metadata_of(block))
                 .unwrap_or_default(),
             body,
             version: text::version_of(text),
         })
+    }
+
+    /// This skill as an agentskills.io `SKILL.md`, which other tools that read that format can open. What it says is the
+    /// same as what was parsed, so `Skill::parse` of the result gives these fields back.
+    pub fn to_agentskills(&self) -> String {
+        let mut out = format!(
+            "---\nname: {}\ndescription: {}\n",
+            self.name,
+            text::quoted_if_needed(&self.description)
+        );
+        if let Some(license) = &self.license {
+            out.push_str(&format!("license: {}\n", text::quoted_if_needed(license)));
+        }
+        if let Some(compatibility) = &self.compatibility {
+            out.push_str(&format!(
+                "compatibility: {}\n",
+                text::quoted_if_needed(compatibility)
+            ));
+        }
+        if !self.tools.is_empty() {
+            out.push_str(&format!("allowed-tools: {}\n", self.tools.join(" ")));
+        }
+        if !self.metadata.is_empty() {
+            out.push_str("metadata:\n");
+            for (key, value) in &self.metadata {
+                out.push_str(&format!("  {key}: {}\n", text::quoted_if_needed(value)));
+            }
+        }
+        out.push_str("---\n");
+        out.push_str(&self.body);
+        out.push('\n');
+        out
     }
 
     /// The problems that need the host's tool list to see: a skill may only name tools that exist.
@@ -144,6 +215,16 @@ impl Skill {
             .map(|tool| SkillIssue::UnknownTool(tool.clone()))
             .collect()
     }
+}
+
+/// The `key: value` lines of a `metadata:` block, as the parser joined them.
+fn metadata_of(block: &str) -> BTreeMap<String, String> {
+    block
+        .lines()
+        .filter_map(|line| line.split_once(':'))
+        .map(|(key, value)| (key.trim().to_owned(), text::scalar(value)))
+        .filter(|(key, _)| !key.is_empty())
+        .collect()
 }
 
 /// Whether a Markdown heading of any level has exactly this text, outside code fences.
@@ -243,6 +324,71 @@ mod tests {
         assert_eq!(
             skill.check_tools(&registered),
             vec![SkillIssue::UnknownTool("site.list_recent".into())]
+        );
+    }
+
+    const IMPORTED: &str = "---\nname: pdf-processing\ndescription: \"Extract text: from PDFs, fill forms.\"\nlicense: Apache-2.0\ncompatibility: Needs python 3\nallowed-tools: site.search site.list_recent\nmetadata:\n  author: example-org\n  version: \"1.0\"\n---\n# PDF\n\n## Verification\nOpen the result.\n";
+
+    #[test]
+    fn a_skill_in_the_agentskills_format_keeps_its_notes_and_reads_allowed_tools_as_a_list() {
+        let skill = Skill::parse(IMPORTED).expect("an imported skill");
+        assert_eq!(skill.description, "Extract text: from PDFs, fill forms.");
+        assert_eq!(skill.tools, ["site.search", "site.list_recent"]);
+        assert_eq!(skill.license.as_deref(), Some("Apache-2.0"));
+        assert_eq!(skill.compatibility.as_deref(), Some("Needs python 3"));
+        assert_eq!(
+            skill.metadata.get("author").map(String::as_str),
+            Some("example-org")
+        );
+        assert_eq!(
+            skill.metadata.get("version").map(String::as_str),
+            Some("1.0")
+        );
+    }
+
+    #[test]
+    fn exporting_and_reading_a_skill_back_gives_the_same_skill() {
+        for text in [GOOD, IMPORTED] {
+            let skill = Skill::parse(text).expect("parses");
+            let exported = skill.to_agentskills();
+            let back = Skill::parse(&exported).expect("the export parses");
+            assert_eq!(
+                (
+                    &back.name,
+                    &back.description,
+                    &back.tools,
+                    &back.license,
+                    &back.compatibility,
+                    &back.metadata,
+                    &back.body
+                ),
+                (
+                    &skill.name,
+                    &skill.description,
+                    &skill.tools,
+                    &skill.license,
+                    &skill.compatibility,
+                    &skill.metadata,
+                    &skill.body
+                )
+            );
+        }
+    }
+
+    #[test]
+    fn the_tools_are_given_once_and_a_skill_cannot_add_one() {
+        let both = "---\nname: a\ndescription: d\ntools: [x.y]\nallowed-tools: x.y\n---\n## Verification\nok\n";
+        assert!(
+            Skill::parse(both)
+                .expect_err("refused")
+                .contains(&SkillIssue::ToolsGivenTwice)
+        );
+        let skill = Skill::parse(IMPORTED).expect("parses");
+        let registered = BTreeSet::from(["site.search".to_owned()]);
+        assert_eq!(
+            skill.check_tools(&registered),
+            [SkillIssue::UnknownTool("site.list_recent".into())],
+            "a tool the host does not have is reported, never granted"
         );
     }
 }

@@ -31,6 +31,7 @@ pub(crate) fn split(text: &str) -> Result<Parts<'_>, BlockError> {
     }
     let mut consumed = first.len();
     let mut fields = BTreeMap::new();
+    let mut last_key: Option<String> = None;
     for line in lines {
         consumed += line.len();
         let trimmed = line.trim_end();
@@ -43,10 +44,21 @@ pub(crate) fn split(text: &str) -> Result<Parts<'_>, BlockError> {
         if trimmed.is_empty() {
             continue;
         }
+        // An indented line continues the key above it, which is how a nested block such as `metadata:` is written.
+        if line.starts_with([' ', '\t'])
+            && let Some(last) = last_key.as_ref()
+        {
+            if let Some(value) = fields.get_mut(last) {
+                value.push('\n');
+                value.push_str(trimmed.trim_start());
+            }
+            continue;
+        }
         let Some((key, value)) = trimmed.split_once(':') else {
             return Err(BlockError::BadLine(trimmed.to_owned()));
         };
         let key = key.trim().to_owned();
+        last_key = Some(key.clone());
         if key.is_empty()
             || fields
                 .insert(key.clone(), value.trim().to_owned())
@@ -96,4 +108,44 @@ pub(crate) fn is_kebab(name: &str) -> bool {
         previous_hyphen = ch == '-';
     }
     !name.is_empty() && !name.ends_with('-')
+}
+
+/// A front-matter value without the double quotes that wrap it, with `\"` and `\\` unescaped. A value that is not wrapped is
+/// returned as it is.
+pub(crate) fn scalar(value: &str) -> String {
+    let value = value.trim();
+    let Some(inner) = value
+        .strip_prefix('"')
+        .and_then(|rest| rest.strip_suffix('"'))
+    else {
+        return value.to_owned();
+    };
+    let mut out = String::with_capacity(inner.len());
+    let mut chars = inner.chars();
+    while let Some(ch) = chars.next() {
+        match (ch, chars.clone().next()) {
+            ('\\', Some(next @ ('"' | '\\'))) => {
+                out.push(next);
+                chars.next();
+            }
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+/// `value` as a front-matter scalar another reader will take as one string: wrapped in quotes when it holds `: `, ` #`, or
+/// starts with a character YAML reads as syntax.
+pub(crate) fn quoted_if_needed(value: &str) -> String {
+    let risky = value.contains(": ")
+        || value.contains(" #")
+        || value.ends_with(':')
+        || value.starts_with([
+            '"', '\'', '[', '{', '&', '*', '!', '|', '>', '%', '@', '`', '-', '?', '#',
+        ]);
+    if risky {
+        format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
+    } else {
+        value.to_owned()
+    }
 }

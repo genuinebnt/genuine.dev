@@ -15,7 +15,7 @@ use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use serde::Deserialize;
 use serde_json::Value;
@@ -83,6 +83,9 @@ const REACH: &str = "/admin/agent/reach";
 const SETUP: &str = "/admin/agent/setup";
 const TOOL_USAGE: &str = "/admin/agent/tools/usage";
 const PACK_SWITCH: &str = "/admin/agent/packs/{name}/switch";
+const SKILL_EXPORT: &str = "/admin/agent/skills/{name}/export";
+const SKILLS_EXPORT: &str = "/admin/agent/skills.zip";
+const SKILLS_CHECK: &str = "/admin/agent/skills/check";
 const TOOL_SWITCH: &str = "/admin/agent/tools/{name}/switch";
 const ROUTE_SWITCH: &str = "/admin/agent/routes/{name}/switch";
 const SWARM: &str = "/admin/agent/swarm";
@@ -125,6 +128,9 @@ pub fn routes() -> Router<AppState> {
         .route(SETUP, get(setup))
         .route(TOOL_USAGE, get(tool_usage))
         .route(PACK_SWITCH, post(switch_pack))
+        .route(SKILL_EXPORT, get(export_skill))
+        .route(SKILLS_EXPORT, get(export_skills))
+        .route(SKILLS_CHECK, post(check_skills))
         .route(TOOL_SWITCH, post(switch_tool))
         .route(ROUTE_SWITCH, post(switch_route))
         .route(SWARM, get(get_swarm).put(put_swarm))
@@ -1324,6 +1330,112 @@ pub async fn switch_pack(
     }
 }
 
+/// One skill as an agentskills.io `SKILL.md`, to keep in the owner's own repository or open in another tool.
+pub async fn export_skill(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+) -> Result<impl IntoResponse, ApiError> {
+    let skill = state
+        .agent_domains
+        .owner_skills()
+        .into_iter()
+        .find(|skill| skill.name == name)
+        .ok_or(ApiError::NotFound)?;
+    Ok((
+        [(header::CONTENT_TYPE, "text/markdown; charset=utf-8")],
+        skill.to_agentskills(),
+    ))
+}
+
+/// Every skill the owner's assistant may load, as one archive with a folder per skill.
+pub async fn export_skills(
+    _user: AuthUser,
+    State(state): State<AppState>,
+) -> Result<impl IntoResponse, ApiError> {
+    let bytes = crate::infra::agent::skill_archive::zip_of(&state.agent_domains.owner_skills())
+        .map_err(|error| ApiError::BadRequest(error.to_string()))?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/zip"),
+            (
+                header::CONTENT_DISPOSITION,
+                "attachment; filename=\"skills.zip\"",
+            ),
+        ],
+        bytes,
+    ))
+}
+
+/// What one skill in an upload came to.
+#[derive(serde::Serialize)]
+pub struct CheckedSkill {
+    /// The folder it sat in; empty for a bare `SKILL.md`.
+    folder: String,
+    name: Option<String>,
+    /// What is wrong with it, in sentences; empty when it passes every check.
+    problems: Vec<String>,
+}
+
+/// Runs the checks a skill must pass on an upload (one `SKILL.md`, or a zip archive of folders holding one each) and says what
+/// each came to. Nothing is stored or turned on: this is the dry run.
+pub async fn check_skills(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    body: axum::body::Bytes,
+) -> Result<Json<Vec<CheckedSkill>>, ApiError> {
+    use crate::infra::agent::skill_archive::{Found, looks_like_zip, skills_from_zip};
+    let found = if looks_like_zip(&body) {
+        skills_from_zip(&body).map_err(|error| ApiError::BadRequest(error.to_string()))?
+    } else {
+        let text = String::from_utf8(body.to_vec())
+            .map_err(|_| ApiError::BadRequest("the upload is not text".to_owned()))?;
+        vec![Found {
+            folder: String::new(),
+            text,
+        }]
+    };
+    let known = state.agent_domains.known_tool_names();
+    Ok(Json(
+        found
+            .into_iter()
+            .map(|file| checked(file.folder, &file.text, &known))
+            .collect(),
+    ))
+}
+
+fn checked(
+    folder: String,
+    text: &str,
+    known_tools: &std::collections::BTreeSet<String>,
+) -> CheckedSkill {
+    match agent_spec::skill::Skill::parse(text) {
+        Ok(skill) => {
+            let mut problems: Vec<String> = skill
+                .check_tools(known_tools)
+                .iter()
+                .map(ToString::to_string)
+                .collect();
+            if !folder.is_empty() && folder != skill.name {
+                problems.push(format!(
+                    "the folder is called `{folder}` but the skill is called `{}`",
+                    skill.name
+                ));
+            }
+            CheckedSkill {
+                folder,
+                name: Some(skill.name),
+                problems,
+            }
+        }
+        Err(issues) => CheckedSkill {
+            folder,
+            name: None,
+            problems: issues.iter().map(ToString::to_string).collect(),
+        },
+    }
+}
+
 /// Switches one tool on or off for everyone's runs. A call to a switched-off tool is refused at once, in runs that are going.
 pub async fn switch_tool(
     _user: AuthUser,
@@ -1516,7 +1628,24 @@ pub async fn put_run_limits(
 
 #[cfg(test)]
 mod tests {
-    use super::{MAX_PROMPT_CHARS, checked_prompt};
+    use super::{MAX_PROMPT_CHARS, checked, checked_prompt};
+
+    #[test]
+    fn an_uploaded_skill_is_checked_for_its_tools_and_for_the_folder_it_sits_in() {
+        let known = std::collections::BTreeSet::from(["site.search".to_owned()]);
+        let text = "---\nname: voice\ndescription: d\nallowed-tools: site.search shell.run\n---\n## Verification\nok\n";
+        let result = checked("other".to_owned(), text, &known);
+        assert_eq!(result.name.as_deref(), Some("voice"));
+        assert_eq!(result.problems.len(), 2, "{:?}", result.problems);
+        assert!(result.problems.iter().any(|p| p.contains("shell.run")));
+        assert!(result.problems.iter().any(|p| p.contains("`other`")));
+        assert!(
+            checked("voice".to_owned(), &text.replace(" shell.run", ""), &known)
+                .problems
+                .is_empty()
+        );
+        assert!(checked(String::new(), "not a skill", &known).name.is_none());
+    }
 
     #[test]
     fn a_pasted_section_is_a_valid_prompt_and_a_flood_is_not() {
@@ -1547,6 +1676,8 @@ mod tests {
         .map(|p| (Method::POST, p));
         let others = [
             (Method::GET, EVENTS),
+            (Method::GET, SKILL_EXPORT),
+            (Method::GET, SKILLS_EXPORT),
             (Method::GET, SWARM),
             (Method::PUT, SWARM),
             (Method::GET, AGENT_ROUTES),
