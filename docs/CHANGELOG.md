@@ -12,6 +12,13 @@ code changes both go here so the history is complete.
 - Phone (M336): the month is dots, the day card under it is the agenda; the week is a day strip with the picked day's hours; "Schedule here" on each draft replaces dragging.
 - The editor's Document tab has a Due date for a draft (M321), stored in `metadata.due` and kept or cleared on save.
 - Left for the next PR: the private calendar feed (M331), which needs a backend route and a token setting.
+## 2026-12-21 — Assistant: undo keys, remembered notes in the journal, due dates (plan §56; ADR-168)
+- Undo and Redo send an `Idempotency-Key` (new `action_journal.undo_key`, migration 0095): pressing again with the same key after a lost answer returns the first press's row instead of undoing twice or saying "already taken back"; a key is never accepted for another change. The page repeats the same key once on a network failure.
+- A crash between putting the words back and writing the journal is covered by a test: asking again finishes the undo.
+- `memory.remember` now writes a journal row: Undo moves the note to the Memory page's Trash unless the owner edited or pinned it since; Redo brings it back. No assistant tool is left without a journal row.
+- `calendar.set_due` (T2): sets or clears a draft's due date through the Calendar's own route; Undo puts the old date back unless it changed since. (Another thread's due-date route had no decision in the assistant's catalogue and failed the router test; it is now planned and built.)
+- `journal::record` retries a failed write twice with the same row id. Not done: the row inside the save's own transaction; the document save spans several repositories, so it needs the save use case on a unit of work first.
+
 
 ## 2026-12-20 — Claim extractor, link syntax and own-site link checks (W3 P2; lane E; ADR-170)
 - `render::claims`: a deterministic extractor finds the sentences that state a figure (percent, multiplier, unit, money), a date, a version, a "studies show" appeal, a quotation of five words or more, or an absolute, with the addresses each one cites. It runs on every render in the editor (WASM `RenderOut.claims`) and will run on the server for the claim index. Table tests per kind; a half-typed-Markdown test proves it never loops or panics.
@@ -164,7 +171,7 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — The working strip on an item's card: one bar, no ring (lane E)
 - The strip drew a progress ring with "2/5" inside and a line along the bottom, and said "2 of 5" a third time. It is now two rows: the assistant's mark, what it is doing (two lines) and Stop, then one rounded bar with the count on its right. A job that counts nothing shows its step count and no bar, so no progress is made up. Paused shows the still mark.
 
-## 2026-12-20 — Assistant tools: reply to a reviewer, mark notifications read, move a scheduled post (plan §60; ADR-154)
+## 2026-12-20 — Assistant tools: reply to a reviewer, mark notifications read, move a scheduled post (plan §60; ADR-169)
 - `reviews.reply` (T3): the assistant proposes a reply under a reviewer's comment; the Allow card shows the words, the reviewer reads it on their link. The link's secret and the reviewer's words never reach the model. Undo withdraws the reply (new owner-only `DELETE /admin/review-comments/{id}`, which refuses a reviewer's comment); Redo posts it again, and is refused with a reason once the link is closed.
 - `notifications.mark_read` (T2): marks the newest 50 unread notifications (or named ids) read and journals exactly which; Undo puts those back to unread (new owner-only `POST /admin/notifications/unread`), so a notification the owner had already read stays read.
 - `calendar.move_post` (T2): moves an already scheduled post to another slot; scheduling, publishing and unscheduling stay `docs.set_status` (T3). Undo puts the old time back unless the post was changed since.

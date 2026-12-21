@@ -714,6 +714,7 @@ mod tests {
                 "admin.read",
                 "backup.run",
                 "calendar.move_post",
+                "calendar.set_due",
                 "comments.delete",
                 "docs.add_change_note",
                 "docs.delete",
@@ -782,7 +783,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 57);
+        assert_eq!(registered(&admin).len(), 58);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 
