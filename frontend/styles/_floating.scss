@@ -49,3 +49,12 @@
 
 // Dropping a pane on the right edge docks it (the assistant's own extra).
 .fl-snap { position: fixed; z-index: 39; top: var(--nav-h); bottom: 0; inset-inline-end: 0; width: 380px; display: grid; place-items: center; border-inline-start: 2px dashed var(--vio); background: color-mix(in oklab, var(--vio) 10%, transparent); font: 600 12.5px var(--mono); color: var(--vio); pointer-events: none; }
+
+// A finger needs more to hold than a mouse: wider resize edges, bigger corners and buttons the size of a touch target.
+@media (pointer: coarse) {
+  .fl-rz.n, .fl-rz.s { left: 30px; right: 30px; height: 20px; }
+  .fl-rz.e, .fl-rz.w { top: 30px; bottom: 30px; width: 20px; }
+  .fl-rz.ne, .fl-rz.nw, .fl-rz.se, .fl-rz.sw { width: 34px; height: 34px; }
+  .fl-h { height: 52px; }
+  .fl-h .k-chip, .fl-x { min-width: 36px; height: 36px; display: inline-grid; place-items: center; }
+}
