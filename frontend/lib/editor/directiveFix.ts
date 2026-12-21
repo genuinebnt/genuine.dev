@@ -18,7 +18,8 @@ export type FixPlan =
   /** Rules fix some or none; the assistant repairs what is left of `markdown`, told the problems. */
   | { kind: "assist"; markdown: string; mended: number; problems: string[] };
 
-const reportable = (issue: DirectiveIssue) => issue.severity !== "note";
+// A note is advice, except a missing argument the rules can fill in: that is a problem with a fix.
+const reportable = (issue: DirectiveIssue) => issue.severity !== "note" || issue.remedy === "mend";
 
 /** What to do about the problems in one directive block's Markdown. */
 export function planDirectiveFix(source: string, linter: DirectiveLinter): FixPlan {

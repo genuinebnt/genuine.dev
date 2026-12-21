@@ -16,6 +16,7 @@ mod extra_models;
 mod reply;
 mod review;
 mod settings;
+mod split;
 mod visual;
 
 pub use analytics::ask as ask_analytics;
@@ -29,6 +30,7 @@ pub use settings::{
     get_embedding_settings, get_settings, index_status, pause_reindex, put_embedding_settings,
     put_settings, reembed_document, reindex,
 };
+pub use split::names as split_names;
 pub use visual::{layouts as visual_layouts, pass as visual_pass};
 
 use std::time::Duration;

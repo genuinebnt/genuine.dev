@@ -11,7 +11,7 @@ use crate::event::{Effect, ErrorClass, Event, Nudge, ToolCall, ToolErrorClass, T
 use crate::ids::{CallId, RoleId, RunId};
 use crate::policy::{Decision, DenyReason, Policy, PolicyInput};
 use crate::stagnation::{Detector, DetectorConfig, Pattern};
-use crate::stop::{Limits, StopReason, Usage, check_limits};
+use crate::stop::{GIVE_UP_TOOL, Limits, StopReason, Usage, check_limits, give_up_reason};
 use crate::tool::{Registry, Site};
 
 /// Why a run ended without a final answer.
@@ -423,6 +423,12 @@ fn apply(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
                 check_limits(&config.limits, run.steps, &run.usage, run.elapsed(now_ms))
             {
                 let effects = run.stop(reason);
+                return finish(run, effects);
+            }
+            if let Some(give_up) = calls.iter().find(|call| call.tool.as_str() == GIVE_UP_TOOL) {
+                // Any other calls in the same answer are dropped: the model has said it is done.
+                let reason = give_up_reason(&give_up.args);
+                let effects = run.stop(StopReason::GaveUp { reason });
                 return finish(run, effects);
             }
             if let Some(pattern) = run

@@ -24,6 +24,7 @@ import type { AdminItem, EditDoc } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { useComposer } from "./useComposer";
 import { useVisual } from "./useVisual";
+import { useSplit } from "./useSplit";
 import { useVisualPass } from "./useVisualPass";
 import { codeFindings, useCodeBlocks } from "./useCodeBlocks";
 import { useSavedElsewhere } from "./useSavedElsewhere";
@@ -623,6 +624,7 @@ export function useEditorSession(initial: EditDoc) {
   const composer = useComposer({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
   const visual = useVisual({ editor, renderer, fields: () => fieldsRef.current, notify, aiFailed });
   const visualPass = useVisualPass({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
+  const split = useSplit({ editor, renderer, fields: () => fieldsRef.current, notify, aiFailed });
   const suggest = useSuggest({ editor, renderer, ask, aiFailed, notify });
   const imageAssist = useImageAssist({ editor, ask, aiFailed });
   const runComposer = composer.run;
@@ -775,6 +777,7 @@ export function useEditorSession(initial: EditDoc) {
     showToolCard,
     visual,
     visualPass,
+    split,
     suggest,
     imageAssist,
     aiFailed,
