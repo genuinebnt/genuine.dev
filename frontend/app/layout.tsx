@@ -25,6 +25,8 @@ import SiteEnhancements from "../components/SiteEnhancements";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
 import ToastHost from "../components/ui/ToastHost";
 import AnswerDrawer from "../components/ai/AnswerDrawer";
+import { AssistantProvider } from "../components/admin/assistant/AssistantProvider";
+import OwnerDock from "../components/admin/assistant/OwnerDock";
 import RouteFocus from "../components/ui/RouteFocus";
 import SiteNoticeBar from "../components/SiteNoticeBar";
 import Analytics from "../components/Analytics";
@@ -128,13 +130,16 @@ export default async function RootLayout({
         <TimeSettingsBoot settings={timeSettings} />
         <SiteEnhancements />
         <ConfirmProvider>
-          <AppChrome
-            header={<Header />}
-            notice={<SiteNoticeBar notice={notice} />}
-            footer={<Footer profile={profile} />}
-          >
-            {children}
-          </AppChrome>
+          <AssistantProvider>
+            <AppChrome
+              header={<Header />}
+              notice={<SiteNoticeBar notice={notice} />}
+              footer={<Footer profile={profile} />}
+              dock={<OwnerDock />}
+            >
+              {children}
+            </AppChrome>
+          </AssistantProvider>
         </ConfirmProvider>
         <ToastHost />
         <AnswerDrawer />

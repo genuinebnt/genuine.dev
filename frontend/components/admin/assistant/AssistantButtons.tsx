@@ -11,8 +11,9 @@ import JobsTray from "./JobsTray";
 /**
  * The owner's two assistant buttons in the header (docs/redesign board 16): the jobs tray, badged with how many runs are going,
  * and the assistant itself, badged with how many changes wait for an answer. Nothing shows until the assistant is switched on.
+ * The public header passes `tray={false}`: runs are an admin matter, only the assistant button goes with the owner onto the site (board 43).
  */
-export default function AssistantButtons() {
+export default function AssistantButtons({ tray: withTray = true }: { tray?: boolean }) {
   const pathname = usePathname();
   const on = useAssistantOn();
   const docked = useDockOpen();
@@ -31,20 +32,22 @@ export default function AssistantButtons() {
 
   return (
     <>
-      <span ref={anchor} className="ag-anchor">
-        <IconButton
-          label={running > 0 ? `Assistant jobs, ${running} running` : "Assistant jobs"}
-          className="ag-jobs"
-          open={tray}
-          onClick={() => setTrayOpen(!tray)}
-        >
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-            <path d="M2.5 4h11M2.5 8h7M2.5 12h4" />
-          </svg>
-          {running > 0 && <span className="ag-badge run">{running}</span>}
-        </IconButton>
-        {tray && <JobsTray jobs={jobs} failed={failed} loaded={loaded} onClose={close} anchor={anchor} />}
-      </span>
+      {withTray && (
+        <span ref={anchor} className="ag-anchor">
+          <IconButton
+            label={running > 0 ? `Assistant jobs, ${running} running` : "Assistant jobs"}
+            className="ag-jobs"
+            open={tray}
+            onClick={() => setTrayOpen(!tray)}
+          >
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+              <path d="M2.5 4h11M2.5 8h7M2.5 12h4" />
+            </svg>
+            {running > 0 && <span className="ag-badge run">{running}</span>}
+          </IconButton>
+          {tray && <JobsTray jobs={jobs} failed={failed} loaded={loaded} onClose={close} anchor={anchor} />}
+        </span>
+      )}
       {(dockAvailable(pathname) || onAssistantPage) && (
         <IconButton
           label={waiting > 0 ? `Assistant, ${waiting} waiting for you` : "Assistant"}

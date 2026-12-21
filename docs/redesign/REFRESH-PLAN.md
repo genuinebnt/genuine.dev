@@ -793,6 +793,14 @@ Owner's list: "All drafts schedules live", "Topic items in lists", "remove the b
 - **M456** One status label (Live, Draft, Scheduled, In progress, Stale): tinted pill with a dot, same recipe as the topic pill.
 - **M457** One progress bar: 8 px track with end knob and a value that names its unit; series parts as segments. The 3 px lines are deleted.
 
+## The assistant in the public navbar (owner, 2026-12-21; board 43)
+- **M458** Owner only, and only when the assistant is on: the ✦ button shows in the public header for the signed-in owner when Settings → AI has the assistant on; nothing for anyone else.
+- **M459** One button, one meaning: the admin header's ✦ (violet, waiting-count badge, pressed while open, ⌘⇧A); no jobs tray on public pages.
+- **M460** Docked beside the page on a desktop, bottom sheet on a phone, same panel and same remembered open state as admin; moving page puts a phone sheet away.
+- **M461** Opened from a post it starts with "Looking at: this post"; one conversation shared with the Assistant page.
+- **M462** Not shown on the sign-in page or the Assistant page; on a phone reading page ✦ sits in the reader bar before Share.
+- **M463** Phone: A ✦ in the header (recommended) or B ✦ in the bottom dock.
+
 ## P2: one system for "phone"
 
 - **M18. Three named sizes.**

@@ -13,11 +13,14 @@ export default function AppChrome({
   header,
   notice,
   footer,
+  dock,
 }: {
   children: React.ReactNode;
   header: React.ReactNode;
   notice: React.ReactNode;
   footer: React.ReactNode;
+  /** The owner's assistant panel; inside the provider so it can read the page's place for "Looking at". */
+  dock: React.ReactNode;
 }) {
   const path = usePathname();
   if (path === SIGN_IN_PATH || isSeriesPrintPath(path)) return <main id="main">{children}</main>;
@@ -26,6 +29,7 @@ export default function AppChrome({
       {header}
       {notice}
       <PageChrome footer={footer}>{children}</PageChrome>
+      {dock}
     </HeaderPlaceProvider>
   );
 }

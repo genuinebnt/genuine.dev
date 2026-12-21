@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — The assistant button in the public navbar for the signed-in owner (board 43, M458–M463; owner ask)
+- `docs/redesign/Refresh43-Assistant-in-navbar.dc.html` draws who sees it, the desktop header, the docked panel beside a post, and two phone options; `REFRESH.md` and `REFRESH-PLAN.md` list M458–M463. Built: option A (✦ in the phone header, and in the reader bar before Share on a reading page).
+- The public header shows the admin header's ✦ (`AssistantButtons tray={false}`, no jobs tray) when the owner is signed in and Settings → AI has the assistant on; a visitor's header is unchanged.
+- The panel is mounted once, in the root layout, instead of in the admin layout: `AssistantProvider` wraps the app and `OwnerDock` loads `AssistantDock` lazily, only for a signed-in browser, so the owner keeps one conversation from a post to the Library and a visitor never downloads the panel. `AppChrome` takes it as `dock` so it can read the page's place.
+- "Looking at" works on public pages: the label is the area and the post's title, the sentence sent with a request gives the address, and a post the owner is reading gets "Summarise this post" and "Check the claims" as quick chips (`pageKind` "reader"). The chip's label now ends in an ellipsis instead of running past a narrow panel.
 ## 2026-12-21 — ⌘K: the preview pane grows with a resized palette; Ask says why it can't answer
 - The right-hand preview was a fixed 270px, so a wider palette only stretched the results; it is now 38% of the palette (270 to 640px) and shows more of the snippet when the palette is taller.
 - With the assistant off or without a key, the ✦ Ask tab and the "Ask: …" row were disabled or silent. The tab now opens a panel with the reason and "Open Settings → AI", and the row says why and opens Settings → AI on a press. An answer now appears under its Ask row, as the board draws it, not above it.
