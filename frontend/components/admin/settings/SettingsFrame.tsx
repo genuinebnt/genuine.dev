@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { Typeahead } from "../../ui/Typeahead";
 import { useDraftSummary } from "./draft";
+import InsightBanner from "./InsightBanner";
 import SaveBar from "./SaveBar";
 import { loadRailFacts, type RailFacts } from "../../../lib/admin/settingsFacts";
 import { SETTINGS_SECTIONS, type SettingsSection } from "../../../lib/admin/settingsSections";
@@ -163,6 +164,7 @@ export default function SettingsFrame({
           </div>
         </aside>
         <div className="ly-cp">
+          <InsightBanner section={section} />
           {children}
           {(unsaved || saving) && <SaveBar changes={changes} saving={saving} error={error} onSave={() => void saveAll().catch(() => {})} onDiscard={discardAll} />}
         </div>

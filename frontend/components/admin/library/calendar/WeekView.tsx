@@ -9,6 +9,7 @@ import {
   BLOCK_MINUTES,
   clock,
   columnHeight,
+  type GhostSlot,
   hours,
   laneLayout,
   liftAt,
@@ -44,6 +45,7 @@ export default function WeekView({
   externalDrag,
   digest,
   checks,
+  ghosts,
   onHover,
   onLeave,
   onPick,
@@ -60,6 +62,8 @@ export default function WeekView({
   /** The days the newsletter digest goes out, with the send time. */
   digest: Map<string, string>;
   checks: (slug: string) => unknown[];
+  /** Times the engine suggests for a post (board 38 L): dashed, never a scheduled post; choosing one opens that day. */
+  ghosts: GhostSlot[];
   onHover: (slug: string, element: HTMLElement) => void;
   onLeave: () => void;
   onPick: (key: string, at: DOMRect) => void;
@@ -288,6 +292,23 @@ export default function WeekView({
                 <span>✉ {clock(minutesOf(sendAt))}</span>
                 <b>Digest goes out</b>
               </div>
+            );
+          })}
+          {ghosts.map((ghost) => {
+            const column = days.findIndex((day) => day.key === ghost.key);
+            if (column < 0 || isPast(ghost.key, ghost.minutes)) return null;
+            return (
+              <button
+                key={`${ghost.key}-${ghost.minutes}`}
+                type="button"
+                className="c-blk suggested"
+                style={{ left: `calc(${column} * (100% / 7) + 3px)`, width: "calc(100% / 7 - 6px)", top: offsetOf(ghost.minutes), height: HOUR_PX }}
+                aria-label={`Suggested time ${clock(ghost.minutes)}: ${ghost.headline}`}
+                data-tip={ghost.headline}
+                onClick={(e) => onPick(ghost.key, e.currentTarget.getBoundingClientRect())}
+              >
+                <span>✦ {clock(ghost.minutes)}</span>
+              </button>
             );
           })}
           {preview && (

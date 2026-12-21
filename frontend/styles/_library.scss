@@ -499,6 +499,7 @@
   &.lifted { opacity: 0.4; }
   &.c-fade { opacity: 0.35; }
   &.ghost { z-index: 3; pointer-events: none; border: 2px solid var(--acc); background: var(--acc-bg); box-shadow: 0 14px 26px -12px #000; span { color: var(--acc); } }
+  &.suggested { z-index: 1; cursor: pointer; padding: 3px 6px; border: 1.5px dashed var(--acc); background: transparent; touch-action: auto; span { color: var(--acc); } b { color: var(--mut); font-weight: 600; } &:hover { background: var(--acc-bg); } }
   &.ghost.bad { border-color: var(--warn); background: var(--warn-bg); span { color: var(--warn); } }
   &:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
 }
