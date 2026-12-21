@@ -1,0 +1,6 @@
+## `docs.set_metadata`: the assistant proposes a draft's title, summary, tags and image alt text (AGENT-PLAN §2 `propose_metadata`; lane H)
+- New T1 propose tool `docs.set_metadata` (`infra/agent/metadata_pack.rs`): one change to a draft's title, summary, tags (the whole list, lower case, up to 12) and the alt text of its images (`{src, alt}` pairs, the address copied exactly and present once). The owner sees before and after on the Allow card; nothing is saved until Allow.
+- It saves through `POST /admin/docs` with a `made` note in the same transaction as every other journaled write, so revisions and the change log are the editor's own. Drafts only: a live post's title and summary are what readers and search see, so that stays in the editor's Metadata card.
+- Undo (`undo.rs`) puts the old values back and refuses, changing nothing, when any field was edited since. The Allow card and the journal list word it (`lib/agent/memory.ts`, `journal.ts`).
+- Tests: save of all four fields keeps the rest of the metadata, refusals (live post, unknown image, unchanged, too many tags), alt lookup with a title, undo and the refusal after an edit; wording tests on the frontend.
+- Plan: §2 P1 "Propose tools" ticked; "Metadata registry with validation" stays open (the limits live in the pack).

@@ -3,10 +3,11 @@
 
 use axum::Json;
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::{JournalNote, Noted};
 use crate::app::ports::SiteSettingsRepository;
 use crate::domain::NavigationSettings;
 use crate::infra::cache::SharedSiteSettingsRepo;
@@ -30,11 +31,16 @@ pub async fn get(
 pub async fn put(
     _user: AuthUser,
     State(settings): State<SharedSiteSettingsRepo>,
-    Json(navigation): Json<NavigationSettings>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: navigation,
+        journal,
+    }): Json<Noted<NavigationSettings>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     navigation.validate()?;
     let value = serde_json::to_value(&navigation)
         .map_err(|_| ApiError::BadRequest("could not encode navigation".to_owned()))?;
-    settings.put(KEY, &value).await?;
+    settings.put_noted(KEY, &value, note.as_ref()).await?;
     Ok(StatusCode::NO_CONTENT)
 }

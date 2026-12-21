@@ -4,12 +4,13 @@
 
 use axum::Json;
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::JournalNote;
 use crate::domain::{
     TagNote, TagRewrite, TagState, TagUse, Topic, near_duplicate_groups, parse_tag,
     parse_tag_description, validate_topics,
@@ -22,14 +23,35 @@ pub async fn list(State(pool): State<PgPool>) -> Result<Json<Vec<Topic>>, ApiErr
     Ok(Json(PgTopicRepository::new(pool).list().await?))
 }
 
+/// The topic list as the Settings page sends it, or wrapped with a journal note: an array has no room for one, so the
+/// assistant sends `{ "items": [...], "journal": {...} }`.
+#[derive(Deserialize)]
+#[serde(untagged)]
+pub enum TopicsIn {
+    Plain(Vec<Topic>),
+    Noted {
+        items: Vec<Topic>,
+        #[serde(default)]
+        journal: Option<JournalNote>,
+    },
+}
+
 /// Replaces the whole topic list.
 pub async fn replace_all(
     _user: AuthUser,
     State(pool): State<PgPool>,
-    Json(topics): Json<Vec<Topic>>,
+    headers: HeaderMap,
+    Json(input): Json<TopicsIn>,
 ) -> Result<StatusCode, ApiError> {
+    let (topics, journal) = match input {
+        TopicsIn::Plain(topics) => (topics, None),
+        TopicsIn::Noted { items, journal } => (items, journal),
+    };
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     validate_topics(&topics)?;
-    PgTopicRepository::new(pool).replace_all(&topics).await?;
+    PgTopicRepository::new(pool)
+        .replace_all(&topics, note.as_ref())
+        .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

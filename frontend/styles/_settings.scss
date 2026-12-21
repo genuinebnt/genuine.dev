@@ -447,6 +447,25 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
 .wf-steps-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 700 12px var(--sans); color: var(--fg); }
 .wf-step { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel); }
 .wf-step-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 700 11px var(--mono); color: var(--dim); }
+.wf-num { inline-size: 84px; }
+.wf-list { display: grid; gap: 8px; }
+.wf-grid { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
+.wf-lab { display: grid; gap: 4px; font: 500 11px var(--mono); color: var(--dim); }
+.wf-arm-h { font: 700 11px var(--mono); color: var(--dim); }
+.wf-arm { display: grid; gap: 8px; padding-inline-start: 12px; border-inline-start: 2px solid var(--line2); }
+.wf-cond { display: grid; gap: 8px; }
+.wf-cond-row { align-items: center; }
+.wf-inbound, .wf-versions { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); overflow-wrap: anywhere; }
+.wf-inbound code, .wf-token code { font: 500 11.5px var(--mono); color: var(--fg); }
+.wf-token { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--acc-bg); font: 600 12px var(--sans); color: var(--fg); }
+.wf-vlist { display: grid; margin: 0; padding: 0; list-style: none; }
+.wf-vlist li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; padding-block: 6px; border-block-start: 1px solid var(--line2); font: 500 12px var(--mono); color: var(--mut); }
+.wf-vlist small { flex-basis: 100%; }
+.wf-diff { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.wf-change { display: grid; gap: 2px; font: 500 12px var(--mono); overflow-wrap: anywhere; }
+.wf-change b { color: var(--fg); font-weight: 600; }
+.wf-del { color: var(--bad); }
+.wf-add { color: var(--grn); }
 .wf-rule { display: grid; gap: 8px; }
 .wf-dry { display: grid; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); overflow: hidden; }
 .wf-dry-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 9px 12px; font: 500 11.5px var(--mono); color: var(--dim); }

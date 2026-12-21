@@ -2,12 +2,13 @@
 
 use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::{JournalNote, NoteOnly, Noted};
 use crate::error::AppError;
 use crate::infra::grammar::{GrammarIssue, HarperChecker, rule_descriptions};
 use crate::infra::grammar_settings::PgGrammarSettings;
@@ -76,13 +77,17 @@ pub struct WordIn {
 pub async fn add_word(
     _user: AuthUser,
     State(pool): State<PgPool>,
-    Json(req): Json<WordIn>,
+    headers: HeaderMap,
+    Json(Noted { body: req, journal }): Json<Noted<WordIn>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     let word = req.word.trim();
     if word.is_empty() || word.chars().any(char::is_whitespace) {
         return Err(AppError::Validation("a dictionary entry is one word".to_owned()).into());
     }
-    PgGrammarSettings::new(pool).add_word(word).await?;
+    PgGrammarSettings::new(pool)
+        .add_word(word, note.as_ref())
+        .await?;
     Ok(StatusCode::CREATED)
 }
 
@@ -90,8 +95,13 @@ pub async fn remove_word(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Path(word): Path<String>,
+    headers: HeaderMap,
+    body: Option<Json<NoteOnly>>,
 ) -> Result<StatusCode, ApiError> {
-    PgGrammarSettings::new(pool).remove_word(&word).await?;
+    let (note, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
+    PgGrammarSettings::new(pool)
+        .remove_word(&word, note.as_ref())
+        .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -104,10 +114,12 @@ pub async fn set_rule(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Path(rule): Path<String>,
-    Json(req): Json<RuleIn>,
+    headers: HeaderMap,
+    Json(Noted { body: req, journal }): Json<Noted<RuleIn>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     PgGrammarSettings::new(pool)
-        .set_rule_enabled(&rule, req.enabled)
+        .set_rule_enabled(&rule, req.enabled, note.as_ref())
         .await?;
     Ok(StatusCode::NO_CONTENT)
 }

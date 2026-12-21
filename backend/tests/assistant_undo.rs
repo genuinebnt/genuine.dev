@@ -1754,12 +1754,14 @@ async fn a_copy_an_idea_draft_and_a_template_series_are_removed_only_while_untou
 
 /// The site's settings held in memory: a read answers with what a save last stored, as the public routes do.
 struct Site {
+    pool: PgPool,
     stored: Mutex<std::collections::HashMap<String, Value>>,
 }
 
 impl Site {
-    fn with(values: &[(&str, Value)]) -> Arc<Self> {
+    fn with(pool: &PgPool, values: &[(&str, Value)]) -> Arc<Self> {
         Arc::new(Self {
+            pool: pool.clone(),
             stored: Mutex::new(
                 values
                     .iter()
@@ -1795,13 +1797,30 @@ impl AdminDispatch for Site {
         _verb: WriteVerb,
         uri: String,
         body: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
-        self.stored.lock().expect("lock").insert(
-            uri.replace("/api/admin/", "/api/"),
-            body.unwrap_or_default(),
-        );
-        Box::pin(async { Ok((204, Value::Null)) })
+        Box::pin(async move {
+            // The route writes the journal note with the setting, and stores the setting without it; a list travels
+            // wrapped as `{ items, journal }`.
+            let mut value = body.unwrap_or_default();
+            let (status, answer) = support::save_note(&self.pool, &run, &value).await;
+            if status != 200 {
+                return Ok((status, answer));
+            }
+            if let Some(fields) = value.as_object_mut() {
+                fields.remove("journal");
+                if fields.len() == 1
+                    && let Some(items) = fields.remove("items")
+                {
+                    value = items;
+                }
+            }
+            self.stored
+                .lock()
+                .expect("lock")
+                .insert(uri.replace("/api/admin/", "/api/"), value);
+            Ok((204, Value::Null))
+        })
     }
 }
 
@@ -1817,32 +1836,35 @@ fn setting_tool(site: &Arc<Site>, pool: &PgPool, name: &str) -> Arc<dyn agent_po
 async fn a_setting_changes_only_the_fields_sent_is_taken_back_whole_and_never_over_a_later_change()
 {
     let pool = fresh_database().await;
-    let site = Site::with(&[
-        (
-            "/api/theme",
-            json!({ "theme": "genuine", "reader_families": ["genuine", "nord"], "accent_words": true }),
-        ),
-        (
-            "/api/layout",
-            json!({ "reading_column": 720, "index_pages": null, "left_rail": 360, "right_rail": 320, "post_rails": "both" }),
-        ),
-        (
-            "/api/navigation",
-            json!({
-                "areas": [
-                    { "area": "writing", "enabled": true, "label": "" },
-                    { "area": "series", "enabled": true, "label": "" },
-                    { "area": "wiki", "enabled": true, "label": "" },
-                    { "area": "explore", "enabled": true, "label": "" }
-                ],
-                "widgets": { "search": true, "theme": true, "reading": true, "clock": true, "pomodoro": true }
-            }),
-        ),
-        (
-            "/api/topics",
-            json!([{ "key": "rust", "label": "Rust", "tone": "acc", "color": null, "description": "", "cover": "rust", "start_here": [] }]),
-        ),
-    ]);
+    let site = Site::with(
+        &pool,
+        &[
+            (
+                "/api/theme",
+                json!({ "theme": "genuine", "reader_families": ["genuine", "nord"], "accent_words": true }),
+            ),
+            (
+                "/api/layout",
+                json!({ "reading_column": 720, "index_pages": null, "left_rail": 360, "right_rail": 320, "post_rails": "both" }),
+            ),
+            (
+                "/api/navigation",
+                json!({
+                    "areas": [
+                        { "area": "writing", "enabled": true, "label": "" },
+                        { "area": "series", "enabled": true, "label": "" },
+                        { "area": "wiki", "enabled": true, "label": "" },
+                        { "area": "explore", "enabled": true, "label": "" }
+                    ],
+                    "widgets": { "search": true, "theme": true, "reading": true, "clock": true, "pomodoro": true }
+                }),
+            ),
+            (
+                "/api/topics",
+                json!([{ "key": "rust", "label": "Rust", "tone": "acc", "color": null, "description": "", "cover": "rust", "start_here": [] }]),
+            ),
+        ],
+    );
     let run = Uuid::now_v7();
     let theme = setting_tool(&site, &pool, "settings.set_theme");
 
@@ -1946,6 +1968,7 @@ async fn a_setting_changes_only_the_fields_sent_is_taken_back_whole_and_never_ov
 
 /// The checker's dictionary and rules held in memory, answering as `/admin/grammar/settings` does.
 struct Checker {
+    pool: PgPool,
     words: Mutex<Vec<String>>,
     off: Mutex<Vec<String>>,
 }
@@ -1966,9 +1989,22 @@ impl AdminDispatch for Checker {
         verb: WriteVerb,
         uri: String,
         body: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
         let body = body.unwrap_or_default();
+        Box::pin(async move {
+            let (status, answer) = support::save_note(&self.pool, &run, &body).await;
+            if status != 200 {
+                return Ok((status, answer));
+            }
+            self.apply(verb, uri, body);
+            Ok((204, Value::Null))
+        })
+    }
+}
+
+impl Checker {
+    fn apply(&self, verb: WriteVerb, uri: String, body: Value) {
         match verb {
             WriteVerb::Post => self
                 .words
@@ -1991,7 +2027,6 @@ impl AdminDispatch for Checker {
                 }
             }
         }
-        Box::pin(async { Ok((204, Value::Null)) })
     }
 }
 
@@ -1999,6 +2034,7 @@ impl AdminDispatch for Checker {
 async fn a_dictionary_word_and_a_checker_rule_are_changed_and_put_back_by_undo() {
     let pool = fresh_database().await;
     let checker = Arc::new(Checker {
+        pool: pool.clone(),
         words: Mutex::new(vec!["Postgres".to_owned()]),
         off: Mutex::new(Vec::new()),
     });
@@ -2080,10 +2116,13 @@ async fn store_features(pool: &PgPool, features: Value) {
 #[tokio::test]
 async fn an_old_change_is_shrunk_to_its_summary_and_can_no_longer_be_undone() {
     let pool = fresh_database().await;
-    let site = Site::with(&[(
-        "/api/theme",
-        json!({ "theme": "genuine", "reader_families": ["genuine", "nord"], "accent_words": true }),
-    )]);
+    let site = Site::with(
+        &pool,
+        &[(
+            "/api/theme",
+            json!({ "theme": "genuine", "reader_families": ["genuine", "nord"], "accent_words": true }),
+        )],
+    );
     let run = Uuid::now_v7();
     setting_tool(&site, &pool, "settings.set_theme")
         .call(ctx(run), json!({ "theme": "nord" }))
@@ -2132,10 +2171,13 @@ async fn an_old_change_is_shrunk_to_its_summary_and_can_no_longer_be_undone() {
 #[tokio::test]
 async fn the_assistant_stops_at_the_days_limit_of_setting_changes_before_the_owner_is_asked() {
     let pool = fresh_database().await;
-    let site = Site::with(&[(
-        "/api/theme",
-        json!({ "theme": "genuine", "reader_families": ["genuine", "nord"], "accent_words": true }),
-    )]);
+    let site = Site::with(
+        &pool,
+        &[(
+            "/api/theme",
+            json!({ "theme": "genuine", "reader_families": ["genuine", "nord"], "accent_words": true }),
+        )],
+    );
     store_features(&pool, json!({ "setting_changes_per_day": 2 })).await;
     let run = Uuid::now_v7();
     let theme = setting_tool(&site, &pool, "settings.set_theme");
@@ -2170,7 +2212,7 @@ async fn the_assistant_stops_at_the_days_limit_of_setting_changes_before_the_own
 #[tokio::test]
 async fn preference_tools_ask_every_time_or_only_after_outside_text_when_the_owner_says_so() {
     let pool = fresh_database().await;
-    let site = Site::with(&[]);
+    let site = Site::with(&pool, &[]);
     let asks = |without_card| {
         settings_pack::tools(site.clone(), pool.clone(), without_card)
             .expect("tools")

@@ -28,10 +28,8 @@ impl ReferenceSource for Arxiv {
             "https://export.arxiv.org/api/query?search_query=all:{}&max_results={PER_INDEX}",
             encode_query(phrase)
         );
-        match self.client.get_text(&url).await {
-            Ok(feed) => Ok(feed.map(|feed| arxiv_works(&feed)).unwrap_or_default()),
-            Err(()) => Err(SourceUnavailable),
-        }
+        let feed = self.client.get_text(&url).await?;
+        Ok(feed.map(|feed| arxiv_works(&feed)).unwrap_or_default())
     }
 }
 

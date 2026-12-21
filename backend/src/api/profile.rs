@@ -3,10 +3,11 @@
 
 use axum::Json;
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::{JournalNote, Noted};
 use crate::app::ports::SiteSettingsRepository;
 use crate::domain::SiteProfile;
 use crate::infra::cache::SharedSiteSettingsRepo;
@@ -32,11 +33,16 @@ pub async fn load(settings: &SharedSiteSettingsRepo) -> Result<SiteProfile, ApiE
 pub async fn put(
     _user: AuthUser,
     State(settings): State<SharedSiteSettingsRepo>,
-    Json(profile): Json<SiteProfile>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: profile,
+        journal,
+    }): Json<Noted<SiteProfile>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     profile.validate()?;
     let value = serde_json::to_value(&profile)
         .map_err(|_| ApiError::BadRequest("could not encode site profile".to_owned()))?;
-    settings.put(KEY, &value).await?;
+    settings.put_noted(KEY, &value, note.as_ref()).await?;
     Ok(StatusCode::NO_CONTENT)
 }

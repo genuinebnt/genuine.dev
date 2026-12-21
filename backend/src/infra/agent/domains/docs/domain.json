@@ -29,6 +29,18 @@
       }
     },
     {
+      "name": "docs.set_metadata",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
       "name": "docs.set_social",
       "tier": "T1",
       "effect": "propose",
