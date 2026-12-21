@@ -209,9 +209,12 @@ pub async fn start(
             Vec::new(),
         ),
     };
-    let notes = memory::as_notes(
-        &memory::recall(&pool, super::ai::leading_chars(prompt, 1_000), &[]).await?,
-    );
+    let asked = super::ai::leading_chars(prompt, 1_000);
+    let by_meaning = memory::embed_question(&pool, asked).await;
+    let notes =
+        memory::as_notes(&memory::recall_by_meaning(&pool, asked, &[], by_meaning.as_ref()).await?);
+    // Memories kept since the last run get their vector now, for the next one.
+    memory::embed_in_background(pool.clone());
     let run = RunId(Uuid::now_v7());
     run_index::register(
         &pool,
