@@ -1444,7 +1444,7 @@ can only say "not seen" for certain), and it ships only if a benchmark (§57) sh
 - [ ] P2 Projector versions and rebuild commands for embeddings, links and the new claims index
 - [ ] P2 Metadata registry with validation, used by `propose_metadata`
 - [ ] P2 Working copies (adopted): migration, editor autosave for live posts, "pending changes" state, Publish changes dialog (prepare only by the assistant)
-- [ ] P3 Agent runs recorded in `audit_events.detail` by run id
+- [x] P3 Agent runs recorded in `audit_events.detail` by run id (2026-12-21: `detail.run` on every audited request the assistant sends, test in `infra/audit.rs`)
 
 ## 40. Is this much machinery warranted?
 
