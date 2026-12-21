@@ -402,6 +402,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/docs/{slug}/changes/restore", post(changes::restore))
         .route("/admin/guestbook", get(guestbook::list_for_owner))
         .route("/admin/guestbook/{id}/approve", post(guestbook::approve))
+        .route("/admin/guestbook/{id}/reply", put(guestbook::reply))
         .route(
             "/admin/guestbook/{id}/unapprove",
             post(guestbook::unapprove),

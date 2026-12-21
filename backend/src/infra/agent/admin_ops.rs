@@ -554,6 +554,11 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "hides a note again after Undo took its approval back; Undo calls it, a model never does",
     ),
     (
+        "PUT",
+        "/admin/guestbook/{id}/reply",
+        "answers a visitor in public in the owner's own name; the owner writes it, a model only drafts one in the reply helper",
+    ),
+    (
         "POST",
         "/admin/guestbook/restore",
         "puts a removed note back after Undo; Undo calls it, a model never does",

@@ -30,6 +30,15 @@ export function GuestbookPage({ notes }: { notes: GuestbookNote[] }) {
                   <time>{note.date}</time>
                 </header>
                 <p>{note.body}</p>
+                {note.reply && (
+                  <div className="gb-reply">
+                    <header>
+                      <b>Reply</b>
+                      <time>{note.reply.date}</time>
+                    </header>
+                    <p>{note.reply.body}</p>
+                  </div>
+                )}
               </article>
             ))}
           </div>
