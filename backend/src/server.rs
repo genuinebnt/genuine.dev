@@ -84,6 +84,10 @@ pub async fn run() -> Result<(), BoxError> {
     // The packs the owner switched off, before any run is built.
     state.agent_domains.restore_switches(&state.pool).await;
     state.agent_domains.restore_swarm(&state.pool).await;
+    state
+        .agent_domains
+        .restore_connector_approvals(&state.pool)
+        .await;
     // Runs a stop cut off carry on from their logs (plan §62 B3); the hub refuses nothing yet, so this can start at once.
     tokio::spawn(crate::api::resume_unfinished(state.clone()));
     crate::api::spawn_workflow_worker(state.clone());

@@ -21,7 +21,7 @@ describe("pack facts", () => {
   });
 
   it("calls a changed MCP server what it is and an unused web API ready", () => {
-    const base: PackConnector = { domain: "d", name: "n", kind: "mcp", origin: "https://x", audiences: [], state: "changed", detail: ["search"], pinned: 1 };
+    const base: PackConnector = { domain: "d", name: "n", kind: "mcp", origin: "https://x", audiences: [], state: "changed", detail: ["search"], pinned: 1, changes: [] };
     expect(connectorWords(base)).toBe("schema changed");
     expect(connectorWords({ ...base, state: "not_tried" })).toBe("not used yet");
     expect(connectorWords({ ...base, kind: "http", state: "not_tried" })).toBe("ready");
