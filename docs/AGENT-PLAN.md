@@ -435,9 +435,9 @@ Routing is deterministic: the entry point knows the task (alt text, tags, summar
 "design this" → largest only on the owner's press). Escalate one tier when the verifier fails twice. A fallback model per
 role handles provider outages. No LLM router in v1: it adds cost and a failure mode for choices we already know.
 
-- [ ] P4 Child run type, budget slicing, handle return, depth limit
+- [x] P4 Child run type, budget slicing, handle return, depth limit (2026-12-20, ADR-163; depth one is the helper's roster having no `research.ask`)
 - [ ] P4 Routing table and escalation rule in settings
-- [ ] P4 Test: child cannot exceed its slice; parent stops when its budget is gone; depth limit enforced
+- [x] P4 Test: child cannot exceed its slice; parent stops when its budget is gone; depth limit enforced (2026-12-20: `child::tests`, `a_tool_that_spends_the_runs_budget_ends_the_run_before_the_model_is_asked_again`, the visitors' tool list in `domains::tests`)
 
 ## 19. Speculative and parallel branch execution
 
@@ -2572,7 +2572,7 @@ Writer and reader:
 - [x] A6 taint marks on outside text; tainted arguments need the owner's card; adversarial test (2026-12-20: run-level, stricter than per argument: once a run has read outside text every `owner_when_tainted` tool asks; `ToolOutput::outside`, `Run.outside_text`, `admin.read` marks comments, guestbook, discussions, review comments, analytics sources, errors, notifications and audit; runtime test with an injected comment. Per-part provenance is H8, not built)
 - [x] A7 per-turn tool findings in threads; summarise instead of drop (2026-12-20: migration 0088, `findings.rs`; old turns are shortened to a line, not summarised by a model; results with outside text are never kept)
 - [x] A8 retention job before guests go live (2026-12-20: `retention.rs`, step logs of finished runs deleted after 30 days, fixed until the Data and privacy screen exists)
-- [ ] C1 child runs (waits for W1 Tweak or the verifier); ~~C2 typed partial frames~~ (done 2026-12-20 with A4: `progress`, `partial`, `heartbeat`; proposals streamed as they form are not built); ~~C3 model hooks~~ (done 2026-12-20, ADR-125); ~~C4 run events to the outbox~~ (done 2026-12-20, ADR-153: migration 0092 `domain_events` and `event_cursors`, `infra/events.rs`, the run index appends `agent.run_*`, `RunNotices` puts waiting and failed runs in the tray; document events of §39 are not written yet); ~~C5 cassettes~~ (done 2026-12-20: `Cassette::from_log`); ~~C6 MCP packs~~ (done by `agent-connect`, ADR-121)
+- [x] C1 child runs (2026-12-20, ADR-163: `agent_runtime::child`, migration 0093, spend counted in the parent, first user `research.ask`; the verifier role and nested display in the jobs tray are not built); ~~C2 typed partial frames~~ (done 2026-12-20 with A4: `progress`, `partial`, `heartbeat`; proposals streamed as they form are not built); ~~C3 model hooks~~ (done 2026-12-20, ADR-125); ~~C4 run events to the outbox~~ (done 2026-12-20, ADR-153: migration 0092 `domain_events` and `event_cursors`, `infra/events.rs`, the run index appends `agent.run_*`, `RunNotices` puts waiting and failed runs in the tray; document events of §39 are not written yet); ~~C5 cassettes~~ (done 2026-12-20: `Cassette::from_log`); ~~C6 MCP packs~~ (done by `agent-connect`, ADR-121)
 - [ ] 62.4 items, each ticked where its own section lives (§41, §52, §53, §60) or here
 
 ## 63. What applies from the owner's two feature checklists (2026-12-19)
@@ -2648,8 +2648,8 @@ Rules kept: nothing is applied without Accept; published posts edit a working co
 
 - [x] Board: extend section 36 with code, image, table, directive, Markdown view and phone states, and the Suggest and Ask views (approved before building) (drawn 2026-12-20 in `redesign/EditorAssist.dc.html`; section "select anything"; approved by the owner 2026-12-20)
 - [x] S1 tooltip actions produce W1 diffs; `suggest.rs` path removed (2026-12-21: Ask, Rewrite, Shorten, Expand and Fix tone give one word-level diff per block for one or many blocks, with Accept, Reject and Tweak, Inline or Side by side and the "you edited this block" marker; an answer that is more than text for a block goes to the composer card; a result with a broken `:::` block is not shown; the four rewrites now come from `REWRITES` in `lib/editor/tools.ts` and the AI tab's chat chips from `CHAT_PROMPTS`; checked in a browser against a mock model)
-- [ ] S2 three versions with pick, mix and Tweak
-- [ ] S3 Ask about this, answer only, in the panel
+- [x] S2 three versions with pick, mix and Tweak (2026-12-21: `Suggest` in the tooltip, one call that answers with a JSON array, A/B/C side by side with the word change, Use (⌘↵), Mix… (tap sentences across versions in the order you want), Tweak asks again for all three; versions that fail the directive linter are dropped; checked in a browser against a mock model; the compose route has one configured model, so "cheap model" waits for the §62 A5 router)
+- [x] S3 Ask about this, answer only, in the panel (2026-12-21: `Ask about this` in the tooltip opens the docked assistant with the selection attached as a quote and a chip, sent with each question until dropped; "Suggest a fix as a diff" turns the answer into W1 block diffs, "Find a source" asks for a real link; checked in a browser against a mock run stream)
 - [ ] S4 code actions in fences and code projects
 - [ ] S5 image actions; S6 table actions; S7 directive actions
 - [ ] S8 tooltip in the Markdown view

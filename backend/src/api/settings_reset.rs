@@ -16,6 +16,7 @@ use crate::domain::home_layout::HomeLayout;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::search_settings::SearchSettings;
+use crate::domain::site_notice::SiteNotice;
 use crate::domain::writing_defaults::WritingDefaults;
 use crate::infra::cache::SharedSiteSettingsRepo;
 
@@ -29,6 +30,7 @@ pub enum ResettableSection {
     Writing,
     Search,
     Media,
+    Notice,
 }
 
 #[derive(Deserialize)]
@@ -47,6 +49,7 @@ pub async fn reset(
         ResettableSection::Feeds => site_blob::reset::<FeedSettings>(&settings).await?,
         ResettableSection::Notifications => site_blob::reset::<OwnerAlerts>(&settings).await?,
         ResettableSection::Media => site_blob::reset::<MediaSettings>(&settings).await?,
+        ResettableSection::Notice => site_blob::reset::<SiteNotice>(&settings).await?,
         ResettableSection::Search => site_blob::reset::<SearchSettings>(&settings).await?,
         ResettableSection::Writing => site_blob::reset::<WritingDefaults>(&settings).await?,
     }

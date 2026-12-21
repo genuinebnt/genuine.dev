@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useLayer } from "../hooks/useLayer";
 import { useFocusTrap } from "./ui/useFocusTrap";
 import type { Heading, PostNavItem } from "../lib/api";
 import { OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
@@ -9,6 +10,7 @@ import { minutesLeft, sectionStates } from "../lib/postOutline";
 import { measureSectionWords, sectionMinutes } from "../lib/sectionTimes";
 import { CODE_THEMES, FONT_SCALES, readReadingPrefs, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
 import { isLightTheme } from "../lib/theme";
+import { usePhone } from "../lib/phone";
 import { useReadingPace } from "../lib/useReadingPace";
 import { useCurrentSection, useScrollProgress } from "../lib/useReadingPosition";
 import { useReadingPrefs } from "./post/useReadingPrefs";
@@ -244,6 +246,7 @@ function ContentsSheet({
   const sheetRef = useRef<HTMLDivElement>(null);
   const focusing = useRef({ opener: null as HTMLElement | null, openedAt: 0 });
   useFocusTrap(sheetRef);
+  useLayer(true, onClose);
   useEffect(() => {
     const state = focusing.current;
     state.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -379,6 +382,9 @@ export function ReadingTools({
   const [open, setOpen] = useState(false);
   // At most one of the pill's panels is open.
   const [panel, setPanel] = useState<PanelName | null>(null);
+  const phone = usePhone();
+  // On a phone a panel is a sheet over the page, so Back closes it; on a larger screen it is a popover.
+  useLayer(phone && open && panel !== null, () => setPanel(null));
   const [outline, setOutline] = useState(false);
   const [copied, setCopied] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);

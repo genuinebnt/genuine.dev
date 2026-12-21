@@ -11,7 +11,6 @@ import { HomeEmpty } from "./HomeEmpty";
 import { HomeIntro } from "./HomeIntro";
 import { LatestPosts } from "./LatestPosts";
 import { Marquee } from "./Marquee";
-import { HomeRail } from "./HomeRail";
 import { MostRead } from "./MostRead";
 import type { PopularPost } from "../../lib/popular";
 import { SectionHead } from "./SectionHead";
@@ -77,7 +76,6 @@ export function HomePage({
           series={series}
           looks={looks}
           stats={leadStats}
-          rail={<HomeRail posts={continuePosts} series={series} popular={popular} />}
         />
         <ContinueStrip posts={continuePosts} series={series} />
       </>
@@ -91,7 +89,7 @@ export function HomePage({
           <SeriesCards series={series.slice(0, SERIES_SHOWN)} />
         </section>
       ) : null,
-    topics: counts.length > 0 ? <TopicCards posts={posts} topics={counts} looks={looks} tagCount={tagCount} /> : null,
+    topics: counts.length > 0 ? <TopicCards posts={posts} topics={counts} looks={looks} descriptions={Object.fromEntries(topics.map((t) => [t.key, t.description]))} tagCount={tagCount} /> : null,
     month: <YearGlance posts={posts} year={now.getUTCFullYear()} />,
   };
 

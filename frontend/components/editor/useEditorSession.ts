@@ -22,6 +22,7 @@ import type { AdminItem, EditDoc } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { useComposer } from "./useComposer";
 import { useSavedElsewhere } from "./useSavedElsewhere";
+import { useSuggest } from "./useSuggest";
 import { askAssistant } from "../../lib/agent/ask";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
@@ -562,6 +563,7 @@ export function useEditorSession(initial: EditDoc) {
     [notify],
   );
   const composer = useComposer({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
+  const suggest = useSuggest({ editor, renderer, ask, aiFailed, notify });
   const runComposer = composer.run;
   useEffect(() => {
     // The grammar extension is built before the composer, so it reads this from its storage.
@@ -687,6 +689,7 @@ export function useEditorSession(initial: EditDoc) {
     createStub,
     ask,
     composer,
+    suggest,
     aiFailed,
     chat,
     chatBusy,

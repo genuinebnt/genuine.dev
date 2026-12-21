@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { decideCall } from "../../../lib/agent/client";
 import { actionsFor, type AgentAction } from "../../../lib/agent/actions";
+import { attachedSentence, detachSelection, useAttached } from "../../../lib/agent/attached";
 import { takeDockRequest, useDockRequest } from "../../../lib/agent/dock";
 import { refreshJobs, setTrayOpen, useJobs, useTrayOpen } from "../../../lib/agent/jobsStore";
 import { lookingAt, useLookingDetail } from "../../../lib/agent/looking";
@@ -23,7 +24,9 @@ const ENDINGS: Record<string, string> = {
 
 type BotTurn = Extract<Turn, { role: "bot" }>;
 
-function Bot({ turn, number, onStop, onRetry, onDecide, onTryAgain }: { turn: BotTurn; number: number; onStop: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean) => void; onTryAgain: (call: string) => void }) {
+const FIND_A_SOURCE = "Find a source for the selected text. Use the site's own posts and the web tools you have; give the link and say how well it supports the claim. Do not invent a reference: if you find none, say so.";
+
+function Bot({ turn, number, onStop, onRetry, onDecide, onTryAgain, aboutSelection }: { turn: BotTurn; number: number; onStop: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean) => void; onTryAgain: (call: string) => void; aboutSelection?: { fix: () => void; source: () => void } }) {
   const { view } = turn;
   return (
     <>
@@ -36,6 +39,16 @@ function Bot({ turn, number, onStop, onRetry, onDecide, onTryAgain }: { turn: Bo
       {!view.text && view.status === "streaming" && view.steps.length === 0 && (
         <div className="msg ai">
           <span className="caret" />
+        </div>
+      )}
+      {aboutSelection && view.status === "done" && view.text && (
+        <div className="k-ai-acts">
+          <button type="button" onClick={aboutSelection.fix}>
+            Suggest a fix as a diff
+          </button>
+          <button type="button" onClick={aboutSelection.source}>
+            Find a source
+          </button>
         </div>
       )}
       {view.pending
@@ -75,6 +88,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
   const request = useDockRequest();
   const [draft, setDraft] = useState("");
   const [contextOff, setContextOff] = useState(false);
+  const attached = useAttached();
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const feed = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -91,10 +105,11 @@ export default function DockChat({ phone }: { phone: boolean }) {
       if (!text.trim() || busy) return;
       setDraft("");
       stick.current = true;
-      void send(text, contextOff ? undefined : looking.sentence);
+      const context = [contextOff ? "" : looking.sentence, attached ? attachedSentence(attached) : ""].filter(Boolean).join(" ");
+      void send(text, context || undefined);
       window.setTimeout(refreshJobs, 400);
     },
-    [busy, contextOff, looking.sentence, send],
+    [attached, busy, contextOff, looking.sentence, send],
   );
 
   // What opened the panel: a conversation to show (the tray's Review) or a prompt to send (a palette action).
@@ -169,12 +184,18 @@ export default function DockChat({ phone }: { phone: boolean }) {
           <button type="button" className={`k-chip sm${contextOff ? " off" : ""}`} aria-pressed={!contextOff} data-tip={contextOff ? "Look at this page again" : "Stop telling it where you are"} onClick={() => setContextOff(!contextOff)}>
             {contextOff ? "Nothing" : looking.label} {!contextOff && <span aria-hidden="true">×</span>}
           </button>
+          {attached && (
+            <button type="button" className="k-chip sm" data-tip="Stop telling it about the selection" onClick={detachSelection}>
+              {attached.label} <span aria-hidden="true">×</span>
+            </button>
+          )}
           {!phone && (
             <button type="button" className="k-chip sm ag-jobs-chip" data-tray-toggle aria-expanded={tray} onClick={() => setTrayOpen(!tray)}>
               Jobs{jobs.running.length > 0 ? ` · ${jobs.running.length}` : ""}
             </button>
           )}
         </div>
+        {attached && <div className="ag-quote">“{attached.quote.length > 240 ? `${attached.quote.slice(0, 239)}…` : attached.quote}”</div>}
         {turns.length === 0 && elsewhere.length === 0 && <p className="none">Ask about your posts, or say what to change. It proposes changes; nothing is applied until you press the button.</p>}
         {turns.map((turn) => {
           if (turn.role === "me") {
@@ -185,7 +206,8 @@ export default function DockChat({ phone }: { phone: boolean }) {
             );
           }
           runNumber += 1;
-          return <Bot key={turn.id} turn={turn} number={runNumber} onStop={stop} onRetry={() => submit(turn.prompt)} onDecide={(call, approve) => decide(turn.id, call, approve)} onTryAgain={(call) => {
+          const lastBot = turn === turns.filter((entry) => entry.role === "bot").at(-1);
+          return <Bot key={turn.id} turn={turn} number={runNumber} aboutSelection={attached && lastBot ? { fix: () => attached.suggestFix(turn.view.text), source: () => submit(FIND_A_SOURCE) } : undefined} onStop={stop} onRetry={() => submit(turn.prompt)} onDecide={(call, approve) => decide(turn.id, call, approve)} onTryAgain={(call) => {
             decide(turn.id, call, false);
             submit("That is not quite right. Try again, differently.");
           }} />;

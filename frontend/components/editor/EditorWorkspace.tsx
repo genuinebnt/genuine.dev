@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
+import { useLayer } from "../../hooks/useLayer";
 import { useEditorState } from "@tiptap/react";
 import { HeaderPlace } from "../header/HeaderPlace";
 import type { EditDoc, RevisionDetail } from "../../lib/admin/types";
@@ -134,6 +135,9 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const [sheet, setSheet] = useState<SheetState>(null);
   const onPhone = usePhoneEditor();
   const floating = useFloatingPanels();
+  // Panels that float over the text and the phone's sheet are layers: Back closes them before it leaves the editor.
+  useLayer(floating && (layout.leftOpen || layout.rightOpen), () => dispatchLayout({ type: "closePanels" }));
+  useLayer(onPhone && sheet !== null, () => setSheet(null));
   const [markdownWhere, setMarkdownWhere] = useState("");
   const [jumpLine, setJumpLine] = useState<number | null>(null);
   const blockWhere = useBlockWhere(session);

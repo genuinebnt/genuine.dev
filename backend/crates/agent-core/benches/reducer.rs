@@ -72,6 +72,7 @@ fn typical_run() -> Vec<Event> {
             new_artifact: false,
             proposal_range: None,
             outside_text: false,
+            spent: Default::default(),
         },
     };
     vec![
