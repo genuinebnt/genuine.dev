@@ -429,6 +429,31 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_forged_or_expired_token_on_the_visitors_route_is_just_a_visitor() {
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(Duration::from_millis(50))
+            .connect_lazy("postgres://nobody@127.0.0.1:1/none")
+            .expect("a lazy pool");
+        let app = routes().with_state(AppState::new(pool));
+        for token in ["forged", "eyJhbGciOiJIUzI1NiJ9.e30.not-a-signature"] {
+            let request = Request::post(ASK)
+                .header("content-type", "application/json")
+                .header("authorization", format!("Bearer {token}"))
+                .header("x-forwarded-for", "203.0.113.77")
+                .body(Body::from(r#"{"question": " "}"#))
+                .expect("a request");
+            let status = app
+                .clone()
+                .oneshot(request)
+                .await
+                .expect("a response")
+                .status();
+            // The same answer a visitor with no token gets: the token is never read, so it cannot be refused or promoted.
+            assert_eq!(status, StatusCode::BAD_REQUEST, "token {token}");
+        }
+    }
+
+    #[tokio::test]
     async fn a_request_about_a_post_must_carry_what_its_task_needs() {
         let pool = sqlx::postgres::PgPoolOptions::new()
             .acquire_timeout(Duration::from_millis(50))

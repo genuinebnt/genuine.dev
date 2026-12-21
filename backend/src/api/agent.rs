@@ -58,6 +58,7 @@ const JOURNAL_UNDO: &str = "/admin/agent/journal/{id}/undo";
 const INBOX: &str = "/admin/agent/inbox";
 const JOBS: &str = "/admin/agent/jobs";
 const PACKS: &str = "/admin/agent/packs";
+const PACK_SWITCH: &str = "/admin/agent/packs/{name}/switch";
 
 /// The assistant's routes.
 pub fn routes() -> Router<AppState> {
@@ -79,6 +80,7 @@ pub fn routes() -> Router<AppState> {
         .route(INBOX, get(inbox))
         .route(JOBS, get(jobs))
         .route(PACKS, get(packs))
+        .route(PACK_SWITCH, post(switch_pack))
 }
 
 #[derive(Deserialize)]
@@ -785,6 +787,31 @@ pub async fn packs(
     State(state): State<AppState>,
 ) -> Json<crate::infra::agent::catalogue::Catalogue> {
     Json(state.agent_domains.catalogue())
+}
+
+#[derive(Deserialize)]
+pub struct SwitchReq {
+    on: bool,
+}
+
+/// Switches a pack on or off for the owner's assistant; the next run is built without its tools.
+pub async fn switch_pack(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+    Json(req): Json<SwitchReq>,
+) -> Result<StatusCode, ApiError> {
+    use crate::infra::agent::domains::SwitchError;
+    match state
+        .agent_domains
+        .set_pack(&state.pool, &name, req.on)
+        .await
+    {
+        Ok(()) => Ok(StatusCode::NO_CONTENT),
+        Err(SwitchError::Unknown(_)) => Err(ApiError::NotFound),
+        Err(error @ SwitchError::HoldsAnAgent(_)) => Err(ApiError::BadRequest(error.to_string())),
+        Err(SwitchError::Store(error)) => Err(crate::error::AppError::from(error).into()),
+    }
 }
 
 #[cfg(test)]

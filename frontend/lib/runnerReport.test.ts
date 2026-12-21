@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { lastFailure, rememberRun } from "./runnerReport";
+import { errorDigest, lastFailure, rememberRun } from "./runnerReport";
 
 const store = new Map<string, string>();
 beforeEach(() => {
@@ -40,5 +40,16 @@ describe("runner reports", () => {
     const report = lastFailure("aba", 1, failed.code, 2000);
     expect(report?.error.length).toBeLessThanOrEqual(1500);
     expect(report?.error.endsWith("the real cause")).toBe(true);
+  });
+});
+
+describe("errorDigest", () => {
+  it("keeps a short report whole", () => {
+    expect(errorDigest("error: boom\n  --> src/main.rs:1\n")).toBe("error: boom\n  --> src/main.rs:1");
+  });
+
+  it("keeps a long report's headline and its last four lines", () => {
+    const lines = ["error[E0308]: mismatched types", " --> src/main.rs:2:18", "  |", "2 |     let x: i32 = \"a\";", "  |        ^^^ expected `i32`", "  = note: more", "help: last"];
+    expect(errorDigest(lines.join("\n")).split("\n")).toEqual([lines[0], ...lines.slice(-4)]);
   });
 });

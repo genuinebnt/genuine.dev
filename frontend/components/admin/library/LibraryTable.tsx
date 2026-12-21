@@ -1,7 +1,6 @@
 "use client";
 
 import { SmoothFill } from "../../SmoothFill";
-import type { CSSProperties } from "react";
 import Link from "next/link";
 import { readShareLabel } from "../../../lib/analyticsRules";
 import { useAnalyticsRules } from "../../../lib/useAnalyticsRules";
@@ -14,6 +13,8 @@ import {
   type LibraryRow,
 } from "../../../lib/library";
 import { topicColor } from "../../../lib/topic";
+import { useTopicLooks } from "../../../lib/useTopicLooks";
+import TopicPill from "../../ui/TopicPill";
 import RowMenu from "./RowMenu";
 import ItemAssist from "../assistant/ItemAssist";
 import StatusLabel from "../../ui/StatusLabel";
@@ -40,6 +41,7 @@ export default function LibraryTable({
   onDuplicate: (slug: string) => void;
 }) {
   const rules = useAnalyticsRules();
+  const topicLooks = useTopicLooks();
   return (
     <div className="k-tbl lb-tbl">
       <div className="k-tr th lb-tr">
@@ -81,9 +83,7 @@ export default function LibraryTable({
               </Link>
               <ItemAssist item={{ kind: "document", id: row.slug }} title={row.title} />
             </div>
-            <span className="k-tp lb-topic" style={{ "--c": topic ? topicColor(topic) : "var(--dim)" } as CSSProperties}>
-              {topic || "—"}
-            </span>
+            <span className="lb-topic">{topic ? <TopicPill label={topicLooks[topic]?.label ?? topic} color={topicColor(topic)} /> : "—"}</span>
             <span className="k-num lb-upd">{relativeTime(row.updated_at, now)}</span>
             <span className="k-best">{row.status === "published" ? formatCount(row.views) : "—"}</span>
             <span className="lb-rd rd5">

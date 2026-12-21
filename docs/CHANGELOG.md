@@ -4,6 +4,38 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — A forged token on the visitors' route is just a visitor (§42)
+- Test: `/api/agent/guest/ask` answers a forged or unsigned token exactly as it answers no token (the token is never read), closing the last open part of the edge-mapping item in AGENT-PLAN §42.
+
+## 2026-12-21 — Library topic markers match Articles
+- The Library list, board and calendar list now draw a post's topic with `TopicPill` (the one topic marker, board 42 M449) and the topic's name from its record, the same as the Articles list; they used the old bare `k-tp` dot and key. `useTopicLooks` (`lib/useTopicLooks.ts`) holds the one cached topics fetch, now shared with the calendar hover preview.
+- Library table Topic column 112 → 132 px so the pill fits.
+
+## 2026-12-21 — The audit log names the assistant's run in its detail (§39)
+- A change the assistant makes for the owner now carries `detail.run` (its run id) as well as "via assistant run" in the actor, so the log entry can be followed to the run's own log (`infra/audit.rs`). Documents saved by the assistant were already logged; nothing new is audited.
+
+## 2026-12-21 — Fix the "Needs a look" strip layout (board 38 F)
+
+- The admin home strip is one row again: label, then each item as dot, headline, action button and its icon buttons together. The old grid capped items at 420 px and parked the controls under the headline, which left the snooze and dismiss buttons floating mid-strip. The superseded grid rules are deleted.
+## 2026-12-21 — Pack switches on the Packs and agents screen (agent runtime, ADR-198)
+- Each pack that holds no agent has a switch (Settings → Packs and agents). Off takes its tools away from the owner's assistant from the next run and tells the model which packs are off; visitors' assistant is not affected. `POST /api/admin/agent/packs/{name}/switch`, kept in `site_settings.agent_packs_off` and read back at boot. The assistant and reader packs (they hold the agents) cannot be switched.
+- Tests: `tests/agent_pack_switches.rs` (off removes the tools, the choice survives a restart, an agent-holding or unknown pack is refused).
+
+## 2026-12-21 — Client action registry and the `ui` tools (agent runtime, §31)
+- The browser now answers the assistant's client tools from one registry (`lib/agent/clientActions.ts`): `ui.snapshot` (page address and kind, title, selection) and `ui.open_page` (only addresses under /admin). Nothing above T2 can be registered; a test enumerates the registry. `useAssistant` calls it instead of answering "no such tool".
+- New built-in contract `domains/ui/domain.json` with those two tools (T0, read, owner only), added to the assistant's packs and system prompt. `GET /api/admin/agent/packs` gives each tool's `client_action`, which is how the browser maps the tool a frame names to its action.
+- Fix: an agent could not use a tool declared by another contract (`HostBindings.other_tools` was never filled). The host now fills it from every contract, so extra contracts' tools can be listed by the assistant's packs.
+
+## 2026-12-21 — Select anything: the diff state machine under test, "Fix this error" keeps the error's headline
+- `aiSuggestion.test.tsx`: a table-driven test of the multi-block state machine (show, put, remove, dismiss, typing in one block, deleting one, a paragraph above, layout kept, ghost text, accepting from the last block backwards), run against the plugin's state without a view.
+- "Fix this error" (desktop bar and phone sheet) started with only the last four lines of the runner's report, which drops a compiler's headline (`error[E0308]: mismatched types`). `errorDigest` (lib/runnerReport.ts, tested) keeps a short report whole and a long one as its first line plus the last four; one function replaces two copies.
+- Browser-checked what lane A had left unverified: runner-report prefill, Fix its arguments (rule mend, assistant repair, both), Convert in the tooltip's Turn into for a directive, and on the phone the directive rows, Convert ›, Fix this error and Add a column views. On the phone a directive's Turn into is still the Make-block list with no exact preview (open owner decision).
+
+## 2026-12-21 — Select anything S11: the proactive chip (AGENT-PLAN §64.2)
+- `ProactiveChip` (class `ed-pchip`, board `ea-pchip`) under a text selection that has paused for 2 s: the likeliest action (Shorten? or Expand?) as a button, "Never suggest this", and a close. At most one chip per selection, desktop only, waits while a bar menu is open; clicking runs the strip's own rewrite as a W1 diff, so nothing is applied without Accept.
+- `useProactiveChip` reads the setting and the never list when the pause ends, so Settings changes need no reload. The pure policy (`lib/editor/proactiveChip.ts`) was already on master.
+- Settings > AI > "While you select" (`ProactivePanel`): the switch (off by default) and a Reset for the never list, kept in this browser like the style rules.
+
 ## 2026-12-21 — The inbox says which saved routine asked (plan §21, board Agent "Inbox")
 - A change that a saved routine's run left waiting for your yes already showed in the inbox (a routine's run is an ordinary admin run); each row now says "from the routine “name”" beside when it was asked (`Waiting.routine`, read from the routine's slot, `inbox::name_routines`). Conversations show nothing extra.
 - Still not built: items from Claude Desktop (no MCP server yet) and "Stage in editor" for a published post.
