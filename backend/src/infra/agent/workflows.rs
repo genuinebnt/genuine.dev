@@ -2,10 +2,13 @@
 //! start them. What a definition means and the rules for missed, overlapping and failing runs are in `agent-workflow`; this
 //! file is the database half of them.
 
-use agent_workflow::Timestamp;
+use std::collections::BTreeMap;
+
+use agent_workflow::definition::MAX_CHAIN_DEPTH;
 use agent_workflow::policy::{self, Decision, OverlapDecision};
-use agent_workflow::{Known, Missed, Rule, Trigger, Workflow};
-use serde::Serialize;
+use agent_workflow::trigger;
+use agent_workflow::{Known, Missed, Progress, Rule, Timestamp, Trigger, Workflow};
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 use time::OffsetDateTime;
@@ -26,12 +29,37 @@ pub const KNOWN_EVENTS: &[&str] = &[POST_PUBLISHED, COMMENT_CREATED];
 /// does not fill the table in one go.
 const MAX_SLOTS_PER_PASS: usize = 50;
 
-/// What the host can run, for checking a definition.
-pub fn known(agents: impl IntoIterator<Item = String>) -> Known {
+/// How long a state trigger waits between looking at its check, so a check that counts rows is not asked every few seconds.
+const STATE_LOOK_EVERY_SECONDS: i64 = 60;
+/// The most documents one idle trigger starts runs for in one pass.
+const MAX_IDLE_SLOTS_PER_PASS: i64 = 20;
+
+/// What the host can run, for checking a definition: its agents, its events, its checks and the workflows already saved
+/// (each with the one it follows, for the chain rules).
+pub fn known(
+    agents: impl IntoIterator<Item = String>,
+    saved: impl IntoIterator<Item = (String, Option<String>)>,
+) -> Known {
     Known {
         agents: agents.into_iter().collect(),
         events: KNOWN_EVENTS.iter().map(|kind| (*kind).to_owned()).collect(),
+        checks: super::workflow_checks::infos(),
+        workflows: saved.into_iter().collect(),
     }
+}
+
+/// The names and chains of the workflows saved, for [`known`].
+pub fn saved_chains(stored: &[Stored]) -> Vec<(String, Option<String>)> {
+    stored
+        .iter()
+        .map(|stored| {
+            let after = match &stored.workflow.trigger {
+                Trigger::Chained { after } => Some(after.clone()),
+                _ => None,
+            };
+            (stored.workflow.name.clone(), after)
+        })
+        .collect()
 }
 
 /// A routine as stored.
@@ -202,6 +230,20 @@ pub async fn set_enabled(pool: &PgPool, name: &str, on: bool) -> Result<bool, Ap
         .bind(id)
         .execute(&mut *tx)
         .await?;
+        // A run asleep in a `wait` step is stopped too: it would otherwise wake up and carry on for a routine that is off.
+        sqlx::query(
+            "update agent_workflow_slots set state = 'stopped', note = 'the workflow was switched off', ended_at = now() \
+             where workflow_id = $1 and state = 'sleeping'",
+        )
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+    } else {
+        // A state trigger measures from the moment it is switched on, so the baseline is read afresh.
+        sqlx::query("delete from agent_workflow_state where workflow_id = $1")
+            .bind(id)
+            .execute(&mut *tx)
+            .await?;
     }
     tx.commit().await?;
     Ok(true)
@@ -351,6 +393,19 @@ pub struct Start {
     pub trigger: String,
     pub event: Option<Value>,
     pub stored: Stored,
+    /// Where a run that slept in a `wait` step carries on; nothing for a run that is just starting.
+    pub resume: Option<Resume>,
+}
+
+/// What a sleeping run keeps while it sleeps.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Resume {
+    pub progress: Progress,
+    pub thread: Uuid,
+    /// What the run has spent so far, in millionths of a dollar.
+    pub spent: u64,
+    /// Whether a step so far left a change waiting for the owner's yes.
+    pub waiting: bool,
 }
 
 /// What a pass over the due slots decided.
@@ -441,7 +496,7 @@ async fn decide_workflow(
         judged
     };
     let mut running: bool = sqlx::query_scalar(
-        "select exists (select 1 from agent_workflow_slots where workflow_id = $1 and state = 'running')",
+        "select exists (select 1 from agent_workflow_slots where workflow_id = $1 and state in ('running', 'sleeping'))",
     )
     .bind(stored.id)
     .fetch_one(&mut **tx)
@@ -475,6 +530,7 @@ async fn decide_workflow(
                     trigger: row.trigger.clone(),
                     event: row.event.clone(),
                     stored: stored.clone(),
+                    resume: None,
                 });
             }
             OverlapDecision::Skip => {
@@ -490,7 +546,7 @@ async fn decide_workflow(
             OverlapDecision::CancelThenStart => {
                 let old: Vec<(Uuid, Vec<Uuid>)> = sqlx::query_as(
                     "update agent_workflow_slots set state = 'stopped', note = 'stopped for a newer run', ended_at = now() \
-                     where workflow_id = $1 and state = 'running' returning id, run_ids",
+                     where workflow_id = $1 and state in ('running', 'sleeping') returning id, run_ids",
                 )
                 .bind(stored.id)
                 .fetch_all(&mut **tx)
@@ -509,6 +565,7 @@ async fn decide_workflow(
                     trigger: row.trigger.clone(),
                     event: row.event.clone(),
                     stored: stored.clone(),
+                    resume: None,
                 });
             }
         }
@@ -640,6 +697,335 @@ pub async fn close_interrupted(pool: &PgPool) -> Result<u64, AppError> {
     .execute(pool)
     .await?
     .rows_affected())
+}
+
+/// Puts a running slot to sleep until `wake_at`, keeping where it is. Returns false when the slot is no longer running (a
+/// newer run stopped it), in which case nothing is kept.
+pub async fn sleep(
+    pool: &PgPool,
+    slot: Uuid,
+    wake_at: OffsetDateTime,
+    resume: &Resume,
+) -> Result<bool, AppError> {
+    let resume =
+        serde_json::to_value(resume).map_err(|error| AppError::Validation(error.to_string()))?;
+    let mut tx = pool.begin().await?;
+    let slept = sqlx::query(
+        "update agent_workflow_slots set state = 'sleeping', note = 'waiting for a timer' where id = $1 and state = 'running'",
+    )
+    .bind(slot)
+    .execute(&mut *tx)
+    .await?;
+    if slept.rows_affected() == 0 {
+        return Ok(false);
+    }
+    sqlx::query(
+        "insert into agent_workflow_timers (slot_id, wake_at, resume) values ($1, $2, $3) \
+         on conflict (slot_id) do update set wake_at = excluded.wake_at, resume = excluded.resume",
+    )
+    .bind(slot)
+    .bind(wake_at)
+    .bind(resume)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(true)
+}
+
+#[derive(FromRow)]
+struct WakingRow {
+    slot: Uuid,
+    workflow_id: Uuid,
+    trigger: String,
+    due_at: OffsetDateTime,
+    event: Option<Value>,
+    version: i32,
+    resume: Value,
+}
+
+/// Wakes every sleeping slot whose timer has passed, one server each (`for update skip locked`), and hands back where each
+/// carries on. It runs the version of the routine the slot began with, so editing a routine does not change a run in flight.
+pub async fn wake_due(pool: &PgPool, now: OffsetDateTime) -> Result<Vec<Start>, AppError> {
+    let mut tx = pool.begin().await?;
+    let due: Vec<WakingRow> = sqlx::query_as(
+        "select s.id as slot, s.workflow_id, s.trigger, s.due_at, s.event, s.version, t.resume \
+         from agent_workflow_timers t join agent_workflow_slots s on s.id = t.slot_id \
+         where s.state = 'sleeping' and t.wake_at <= $1 order by t.wake_at for update of s skip locked limit 50",
+    )
+    .bind(now)
+    .fetch_all(&mut *tx)
+    .await?;
+    let mut starts = Vec::new();
+    for WakingRow {
+        slot,
+        workflow_id,
+        trigger,
+        due_at,
+        event,
+        version,
+        resume,
+    } in due
+    {
+        let current: StoredRow = sqlx::query_as(concat!(
+            "select ",
+            stored_columns!(),
+            " from agent_workflows where id = $1"
+        ))
+        .bind(workflow_id)
+        .fetch_one(&mut *tx)
+        .await?;
+        let began_with: Option<(Value, String)> = sqlx::query_as(
+            "select definition, hash from agent_workflow_versions where workflow_id = $1 and version = $2",
+        )
+        .bind(workflow_id)
+        .bind(version)
+        .fetch_optional(&mut *tx)
+        .await?;
+        let (Some(mut stored), Ok(resume)) =
+            (current.read(), serde_json::from_value::<Resume>(resume))
+        else {
+            end_slot(
+                &mut tx,
+                slot,
+                "failed",
+                "the run could not be read back after its wait",
+            )
+            .await?;
+            continue;
+        };
+        if let Some((definition, hash)) = began_with
+            && let Ok(workflow) = serde_json::from_value::<Workflow>(definition)
+        {
+            stored.workflow = workflow;
+            stored.hash = hash;
+        }
+        sqlx::query("update agent_workflow_slots set state = 'running', note = null where id = $1")
+            .bind(slot)
+            .execute(&mut *tx)
+            .await?;
+        starts.push(Start {
+            slot,
+            due_at,
+            trigger,
+            event,
+            stored,
+            resume: Some(resume),
+        });
+    }
+    tx.commit().await?;
+    Ok(starts)
+}
+
+/// What one step of a run did, kept for the run's history and for dry runs.
+pub struct StepRecord<'a> {
+    pub slot: Uuid,
+    pub step_id: &'a str,
+    pub kind: &'a str,
+    pub outcome: &'a str,
+    pub detail: &'a str,
+    pub answer: Option<&'a str>,
+    pub cost_micros: u64,
+}
+
+/// The most of an answer that is kept: a dry run shows it as a sample, not as a transcript.
+const MAX_KEPT_ANSWER_CHARS: usize = 4_000;
+
+pub async fn record_step(pool: &PgPool, record: StepRecord<'_>) -> Result<(), AppError> {
+    let answer = record
+        .answer
+        .map(|text| text.chars().take(MAX_KEPT_ANSWER_CHARS).collect::<String>());
+    sqlx::query(
+        "insert into agent_workflow_step_runs (slot_id, step_id, kind, outcome, detail, answer, cost_micros) \
+         values ($1, $2, $3, $4, $5, $6, $7)",
+    )
+    .bind(record.slot)
+    .bind(record.step_id)
+    .bind(record.kind)
+    .bind(record.outcome)
+    .bind(record.detail)
+    .bind(answer)
+    .bind(i64::try_from(record.cost_micros).unwrap_or(i64::MAX))
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// What earlier runs of a routine recorded for its agent steps.
+#[derive(Debug, Default)]
+pub struct Recordings {
+    /// The last answer of each agent step, by step id.
+    pub answers: BTreeMap<String, String>,
+    /// What each agent step cost on average over its last five runs, by step id, in millionths of a dollar.
+    pub micros: BTreeMap<String, u64>,
+}
+
+pub async fn recordings(pool: &PgPool, workflow: Uuid) -> Result<Recordings, AppError> {
+    let answers: Vec<(String, String)> = sqlx::query_as(
+        "select distinct on (r.step_id) r.step_id, r.answer from agent_workflow_step_runs r \
+         join agent_workflow_slots s on s.id = r.slot_id \
+         where s.workflow_id = $1 and r.kind = 'agent' and r.outcome = 'ok' and r.answer is not null \
+         order by r.step_id, r.id desc",
+    )
+    .bind(workflow)
+    .fetch_all(pool)
+    .await?;
+    let costs: Vec<(String, i64)> = sqlx::query_as(
+        "select step_id, avg(cost_micros)::bigint from ( \
+             select r.step_id, r.cost_micros, row_number() over (partition by r.step_id order by r.id desc) as recent \
+             from agent_workflow_step_runs r join agent_workflow_slots s on s.id = r.slot_id \
+             where s.workflow_id = $1 and r.kind = 'agent' and r.outcome = 'ok') last \
+         where recent <= 5 group by step_id",
+    )
+    .bind(workflow)
+    .fetch_all(pool)
+    .await?;
+    Ok(Recordings {
+        answers: answers.into_iter().collect(),
+        micros: costs
+            .into_iter()
+            .map(|(id, micros)| (id, u64::try_from(micros).unwrap_or(0)))
+            .collect(),
+    })
+}
+
+/// Makes a slot for each document that has just gone quiet for as long as an idle trigger waits, at most
+/// [`MAX_IDLE_SLOTS_PER_PASS`] a routine. A document that was already quiet when the routine was switched on is left alone,
+/// and each quiet spell counts once (the key holds the time of the last edit). Returns how many were made.
+pub async fn make_idle_slots(pool: &PgPool, now: OffsetDateTime) -> Result<u64, AppError> {
+    let mut made = 0;
+    let Some(now_ts) = instant(now) else {
+        return Ok(0);
+    };
+    for stored in list(pool).await?.into_iter().filter(|s| s.enabled) {
+        let Trigger::Idle { days } = stored.workflow.trigger else {
+            continue;
+        };
+        let Some(enabled_from) = instant(stored.schedule_from) else {
+            continue;
+        };
+        let quiet = i32::try_from(days).unwrap_or(i32::MAX);
+        let rows: Vec<(Uuid, String, String, OffsetDateTime)> = sqlx::query_as(
+            "select id, slug, title, updated_at from documents \
+             where status = 'draft' and updated_at <= $1 - make_interval(days => $3) \
+               and updated_at >= $2 - make_interval(days => $3) \
+             order by updated_at limit $4",
+        )
+        .bind(now)
+        .bind(stored.schedule_from)
+        .bind(quiet)
+        .bind(MAX_IDLE_SLOTS_PER_PASS)
+        .fetch_all(pool)
+        .await?;
+        for (id, slug, title, touched) in rows {
+            let Some(touched_ts) = instant(touched) else {
+                continue;
+            };
+            if !trigger::idle_fires(touched_ts, days, enabled_from, now_ts) {
+                continue;
+            }
+            let seen =
+                json!({ "kind": "draft.idle", "slug": slug, "title": title, "idle_days": days });
+            let inserted = sqlx::query(
+                "insert into agent_workflow_slots (workflow_id, key, trigger, due_at, event, version) \
+                 values ($1, $2, 'idle', now(), $3, $4) on conflict (key) do nothing",
+            )
+            .bind(stored.id)
+            .bind(trigger::idle_key(&stored.workflow.name, &id.to_string(), touched_ts))
+            .bind(&seen)
+            .bind(stored.version)
+            .execute(pool)
+            .await?;
+            made += inserted.rows_affected();
+        }
+    }
+    Ok(made)
+}
+
+/// Looks at the check of each state trigger (at most once a minute each) and makes a slot when its question has turned
+/// from false to true since the last look. Returns how many slots were made.
+pub async fn make_state_slots(pool: &PgPool, now: OffsetDateTime) -> Result<u64, AppError> {
+    let mut made = 0;
+    for stored in list(pool).await?.into_iter().filter(|s| s.enabled) {
+        let Trigger::State { check, args, when } = &stored.workflow.trigger else {
+            continue;
+        };
+        let last: Option<(bool, OffsetDateTime)> = sqlx::query_as(
+            "select holds, evaluated_at from agent_workflow_state where workflow_id = $1",
+        )
+        .bind(stored.id)
+        .fetch_optional(pool)
+        .await?;
+        if last.is_some_and(|(_, at)| (now - at).whole_seconds() < STATE_LOOK_EVERY_SECONDS) {
+            continue;
+        }
+        let result = super::workflow_checks::run(pool, check, args).await?;
+        let Ok(holds) = when.holds(&result.facts) else {
+            tracing::warn!(workflow = %stored.workflow.name, "a state trigger asks about a number its check no longer finds");
+            continue;
+        };
+        sqlx::query(
+            "insert into agent_workflow_state (workflow_id, holds, evaluated_at) values ($1, $2, $3) \
+             on conflict (workflow_id) do update set holds = excluded.holds, evaluated_at = excluded.evaluated_at",
+        )
+        .bind(stored.id)
+        .bind(holds)
+        .bind(now)
+        .execute(pool)
+        .await?;
+        if !trigger::crossing(last.map(|(held, _)| held), holds) {
+            continue;
+        }
+        let seen = json!({ "kind": "state.crossed", "check": check, "summary": result.summary, "facts": result.facts });
+        let inserted = sqlx::query(
+            "insert into agent_workflow_slots (workflow_id, key, trigger, due_at, event, version) \
+             values ($1, $2, 'state', $3, $4, $5) on conflict (key) do nothing",
+        )
+        .bind(stored.id)
+        .bind(format!("state:{}:{}", stored.id, now.unix_timestamp()))
+        .bind(now)
+        .bind(&seen)
+        .bind(stored.version)
+        .execute(pool)
+        .await?;
+        made += inserted.rows_affected();
+    }
+    Ok(made)
+}
+
+/// Makes a slot for each routine that follows `finished`, carrying what it came to. A chain stops at
+/// [`MAX_CHAIN_DEPTH`] hops whatever the definitions say, so a routine cannot start itself through others without end.
+pub async fn make_chained_slots(
+    pool: &PgPool,
+    finished: &Stored,
+    slot: Uuid,
+    depth: u64,
+    result: &str,
+) -> Result<u64, AppError> {
+    if depth >= MAX_CHAIN_DEPTH as u64 {
+        return Ok(0);
+    }
+    let mut made = 0;
+    for next in list(pool).await?.into_iter().filter(|s| s.enabled) {
+        let Trigger::Chained { after } = &next.workflow.trigger else {
+            continue;
+        };
+        if *after != finished.workflow.name {
+            continue;
+        }
+        let seen = json!({ "kind": "workflow.finished", "workflow": finished.workflow.name, "slot": slot, "result": result, "depth": depth + 1 });
+        let inserted = sqlx::query(
+            "insert into agent_workflow_slots (workflow_id, key, trigger, due_at, event, version) \
+             values ($1, $2, 'chained', now(), $3, $4) on conflict (key) do nothing",
+        )
+        .bind(next.id)
+        .bind(format!("chain:{}:{slot}", next.id))
+        .bind(&seen)
+        .bind(next.version)
+        .execute(pool)
+        .await?;
+        made += inserted.rows_affected();
+    }
+    Ok(made)
 }
 
 /// Turns recorded events into slots of the routines that listen for them.

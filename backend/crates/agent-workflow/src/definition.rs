@@ -179,6 +179,21 @@ impl Workflow {
         problems
     }
 
+    /// Every step, the ones inside branches, maps and retries included, each before the steps inside it.
+    pub fn all_steps(&self) -> Vec<&Step> {
+        fn walk<'a>(step: &'a Step, into: &mut Vec<&'a Step>) {
+            into.push(step);
+            for child in step.children() {
+                walk(child, into);
+            }
+        }
+        let mut all = Vec::new();
+        for step in &self.steps {
+            walk(step, &mut all);
+        }
+        all
+    }
+
     /// A fingerprint of the definition: the same text always gives the same one, and a changed workflow never does.
     pub fn hash(&self) -> String {
         let bytes = serde_json::to_vec(self).unwrap_or_default();
@@ -258,7 +273,11 @@ impl Workflow {
         if self.steps.is_empty() || self.steps.len() > MAX_STEPS {
             problems.push(format!("a workflow has 1 to {MAX_STEPS} steps"));
         }
-        if !self.steps.iter().any(has_agent) {
+        if !self
+            .all_steps()
+            .iter()
+            .any(|step| matches!(step, Step::Agent { .. }))
+        {
             problems.push("a workflow needs at least one agent step".to_owned());
         }
         let actions: usize = self.steps.iter().map(Step::most_actions).sum();
@@ -562,10 +581,6 @@ fn chain_problem(name: &str, after: &str, known: &Known) -> Option<String> {
     (depth > MAX_CHAIN_DEPTH).then(|| {
         format!("workflows may follow one another at most {MAX_CHAIN_DEPTH} deep; `{after}` is already part of a chain")
     })
-}
-
-fn has_agent(step: &Step) -> bool {
-    matches!(step, Step::Agent { .. }) || step.children().into_iter().any(has_agent)
 }
 
 fn is_name(text: &str) -> bool {

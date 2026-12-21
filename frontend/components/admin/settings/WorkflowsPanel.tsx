@@ -12,20 +12,27 @@ import {
   OVERLAP_OPTIONS,
   SCHEDULE_PRESETS,
   adminDeleteWorkflow,
+  adminDryRunWorkflow,
   adminPreviewWorkflow,
   adminRunWorkflow,
   adminSaveWorkflow,
   adminSwitchWorkflow,
   adminWorkflows,
+  aboutWords,
   blankWorkflow,
   costWords,
   dollarsToMicros,
   eventWords,
+  isEditable,
   microsToDollars,
   nameFrom,
   nextStepId,
   slotWords,
+  startFrom,
+  stepSummary,
   triggerWords,
+  type DryRun,
+  type Estimate,
   type Workflow,
   type WorkflowItem,
   type WorkflowList,
@@ -41,6 +48,7 @@ const TRIGGER_KINDS: { value: WorkflowTrigger["kind"]; label: string }[] = [
   { value: "manual", label: "Manual" },
   { value: "schedule", label: "Schedule" },
   { value: "event", label: "Event" },
+  { value: "idle", label: "Idle" },
 ];
 
 function browserZone(): string {
@@ -119,9 +127,23 @@ export default function WorkflowsPanel() {
       <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Saved routines</span>
-          <button type="button" className="k-btn" onClick={() => setEditing({ workflow: blankWorkflow(browserZone()), isNew: true })}>
-            New workflow
-          </button>
+          <span className="wf-head">
+            {list && list.starters.length > 0 && (
+              <Select
+                ariaLabel="Start from a template"
+                value=""
+                placeholder="Start from a template"
+                options={list.starters.map((starter) => ({ value: starter.key, label: starter.title, detail: triggerWords(starter.workflow.trigger) }))}
+                onChange={(key) => {
+                  const starter = list.starters.find((candidate) => candidate.key === key);
+                  if (starter) setEditing({ workflow: startFrom(starter, browserZone(), list.workflows.map((item) => item.name)), isNew: true });
+                }}
+              />
+            )}
+            <button type="button" className="k-btn" onClick={() => setEditing({ workflow: blankWorkflow(browserZone()), isNew: true })}>
+              New workflow
+            </button>
+          </span>
         </h5>
         <p className="wf-why">
           A workflow asks the assistant to do something on a schedule or when something happens, and tells you what it found. It only prepares: a change it proposes waits for your yes, like any other. A new workflow is off until you turn it on.
@@ -185,6 +207,21 @@ function WorkflowCard({
 }) {
   const trigger = item.workflow.trigger;
   const zone = trigger.kind === "schedule" ? trigger.zone : undefined;
+  const [dry, setDry] = useState<DryRun | null>(null);
+  const [dryError, setDryError] = useState<string | null>(null);
+  const [rehearsing, setRehearsing] = useState(false);
+  async function rehearse() {
+    setRehearsing(true);
+    setDryError(null);
+    try {
+      setDry(await adminDryRunWorkflow(item.workflow));
+    } catch (err) {
+      setDry(null);
+      setDryError(failureReason(err, "The dry run did not work."));
+    } finally {
+      setRehearsing(false);
+    }
+  }
   return (
     <section className="ly-pn set-pn wf-card" aria-label={item.name}>
       <h5 className="ly-pnh">
@@ -224,6 +261,9 @@ function WorkflowCard({
         <button type="button" className="k-btn" disabled={busy} onClick={onRun}>
           Run once now
         </button>
+        <button type="button" className="k-btn" disabled={rehearsing} onClick={() => void rehearse()}>
+          Dry run
+        </button>
         <button type="button" className="k-btn" onClick={onEdit}>
           Edit
         </button>
@@ -231,8 +271,49 @@ function WorkflowCard({
           Delete
         </button>
       </div>
+      {(dry || dryError) && <DryRunResult dry={dry} error={dryError} limitMicros={item.workflow.limits.cost_micros_per_month} />}
       <RunHistory slots={item.recent} />
     </section>
+  );
+}
+
+/** The board's dry-run panel: what would run, with what, what it would cost. It spends and changes nothing. */
+function DryRunResult({ dry, error, limitMicros }: { dry: DryRun | null; error: string | null; limitMicros?: number | null }) {
+  if (error) {
+    return (
+      <p className="wf-error" role="alert">
+        {error}
+      </p>
+    );
+  }
+  if (!dry) return null;
+  return (
+    <div className="wf-dry" aria-label="Dry run">
+      <div className="wf-dry-h">
+        <b>Dry run</b>
+        <small>recorded responses · no cost · nothing changed</small>
+      </div>
+      {dry.steps.map((step, index) => (
+        <div key={`${step.id}-${index}`} className="wf-dry-step">
+          <i aria-hidden="true">✓</i>
+          <span>
+            <b>{step.kind}</b> · {step.summary}
+          </span>
+          <small>{step.kind === "agent" ? `${step.assumed ? "guess " : "est. "}${costWords(step.micros)}` : "—"}</small>
+        </div>
+      ))}
+      {dry.fault && (
+        <p className="wf-error" role="alert">
+          It stopped here: {dry.fault}
+        </p>
+      )}
+      <p className="wf-why">
+        This path would cost {aboutWords(dry.expected_micros)}; the dearest path, {aboutWords(dry.worst_case_micros)}.
+        {dry.assumed && " Some steps have not run yet, so their cost is a guess."}
+        {dry.over_run_limit && " That is over the most one run may spend."}
+        {limitMicros ? ` Cap for this workflow: ${costWords(limitMicros)} a month.` : ""}
+      </p>
+    </div>
   );
 }
 
@@ -297,6 +378,10 @@ function WorkflowEditor({
   const [draft, setDraft] = useState<Workflow>(start);
   const [problems, setProblems] = useState<string[]>([]);
   const [next, setNext] = useState<string[]>([]);
+  const [estimate, setEstimate] = useState<Estimate | null>(null);
+  const [dry, setDry] = useState<DryRun | null>(null);
+  const [dryError, setDryError] = useState<string | null>(null);
+  const [rehearsing, setRehearsing] = useState(false);
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -309,6 +394,7 @@ function WorkflowEditor({
         (preview) => {
           setProblems(preview.problems);
           setNext(preview.next);
+          setEstimate(preview.estimate);
         },
         () => {},
       );
@@ -332,12 +418,28 @@ function WorkflowEditor({
     if (kind === trigger.kind) return;
     if (kind === "manual") set({ trigger: { kind } });
     else if (kind === "schedule") set({ trigger: { kind, rule: "0 8 * * mon", zone: browserZone() } });
-    else set({ trigger: { kind, events: [list.events[0] ?? "post.published"] } });
+    else if (kind === "idle") set({ trigger: { kind, days: 14 } });
+    else if (kind === "event") set({ trigger: { kind, events: [list.events[0] ?? "post.published"] } });
   }
+
+  async function rehearse() {
+    setRehearsing(true);
+    setDryError(null);
+    try {
+      setDry(await adminDryRunWorkflow(draft));
+    } catch (err) {
+      setDry(null);
+      setDryError(failureReason(err, "The dry run did not work."));
+    } finally {
+      setRehearsing(false);
+    }
+  }
+
+  const nameTaken = isNew && list.workflows.some((item) => item.name === draft.name);
 
   async function save() {
     setTried(true);
-    if (problems.length > 0) return;
+    if (problems.length > 0 || nameTaken) return;
     setSaving(true);
     setError(null);
     try {
@@ -426,6 +528,28 @@ function WorkflowEditor({
           </span>
         </SettingField>
       )}
+      {trigger.kind === "idle" && (
+        <SettingField id="wf-idle" label="Quiet for" labelFor="wf-idle-input" help="Days a draft goes untouched. Each quiet spell starts one run; a draft that was already quiet when you turn this on is left alone.">
+          <input
+            {...fieldProps("decimal")}
+            id="wf-idle-input"
+            className="k-inp wf-money"
+            value={String(trigger.days)}
+            onChange={(event) => set({ trigger: { kind: "idle", days: Math.max(0, Math.round(Number.parseFloat(event.target.value) || 0)) } })}
+          />
+        </SettingField>
+      )}
+      {(trigger.kind === "state" || trigger.kind === "chained") && (
+        <p className="wf-why">Starts: {triggerWords(trigger)}. This kind of start has no controls here yet; it is kept as it is.</p>
+      )}
+      {estimate && (
+        <p className="wf-why" aria-live="polite">
+          Cost estimate per run: {aboutWords(estimate.micros)}
+          {estimate.assumed ? " (a guess until the steps have run once)" : ""}.
+          {draft.limits.cost_micros_per_month ? ` Cap for this workflow: ${costWords(draft.limits.cost_micros_per_month)} a month.` : ""}
+          {estimate.over_run_limit ? " That is over the most one run may spend." : ""}
+        </p>
+      )}
       {trigger.kind !== "manual" && (
         <>
           {trigger.kind === "schedule" && (
@@ -449,7 +573,7 @@ function WorkflowEditor({
         <div key={step.id} className="wf-step">
           <div className="wf-step-h">
             <b>
-              {index + 1}. {step.kind === "agent" ? "Ask the assistant" : "Tell me"}
+              {index + 1}. {stepSummary(step)}
             </b>
             <span>
               <button type="button" className="k-btn xs" disabled={index === 0} onClick={() => move(index, -1)}>
@@ -463,7 +587,9 @@ function WorkflowEditor({
               </button>
             </span>
           </div>
-          {step.kind === "agent" ? (
+          {!isEditable(step) ? (
+            <small className="wf-why">Kept as it is; the canvas will edit this kind of step.</small>
+          ) : step.kind === "agent" ? (
             <>
               <Select ariaLabel={`Agent for step ${index + 1}`} value={step.agent ?? ""} options={agentOptions} onChange={(agent) => setStep(index, { ...step, agent: agent || null })} />
               <textarea
@@ -539,13 +665,15 @@ function WorkflowEditor({
         />
       </SettingField>
 
-      {tried && problems.length > 0 && (
+      {tried && (problems.length > 0 || nameTaken) && (
         <ul className="wf-problems" role="alert">
+          {nameTaken && <li>A workflow called {draft.name} already exists: pick another name, or edit that one.</li>}
           {problems.map((problem) => (
             <li key={problem}>{problem}</li>
           ))}
         </ul>
       )}
+      {(dry || dryError) && <DryRunResult dry={dry} error={dryError} limitMicros={draft.limits.cost_micros_per_month} />}
       {error && (
         <p className="wf-error" role="alert">
           {error}
@@ -554,6 +682,9 @@ function WorkflowEditor({
       <div className="wf-actions">
         <button type="button" className="k-btn pri" disabled={saving} onClick={() => void save()}>
           {isNew ? "Save workflow" : "Save changes"}
+        </button>
+        <button type="button" className="k-btn" disabled={rehearsing || problems.length > 0} onClick={() => void rehearse()}>
+          Dry run
         </button>
         <button type="button" className="k-btn" onClick={onClose}>
           Cancel
