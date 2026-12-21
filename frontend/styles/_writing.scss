@@ -218,7 +218,7 @@ button.wri-chip { appearance: none; background: none; cursor: pointer; .x { opac
   > :not(.tn, .bar) { margin-inline-end: 78px; }
   .m { display: flex; align-items: center; gap: 10px; font: 500 11.5px var(--mono); color: var(--dim); .k { margin-inline-start: auto; } .k-tp { font: 500 11.5px var(--mono); } }
   h3 {
-    margin: 0; font: 600 16.5px/1.32 var(--sans); letter-spacing: -0.01em; color: var(--fg); text-wrap: balance;
+    margin: 0; font: 600 16.5px/1.32 var(--sans); letter-spacing: -0.01em; color: var(--fg);
     a { color: inherit; text-decoration: none; &::after { content: ""; position: absolute; inset: 0; } }
   }
   p { margin: 0; font: 400 13.5px/1.55 var(--sans); color: var(--mut); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
