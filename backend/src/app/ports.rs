@@ -121,6 +121,8 @@ pub trait ContentRepository {
     /// can undo, nor an Undo recorded for words that were never put back). A note that cannot be written fails the save.
     async fn upsert_noted(&self, doc: &Document, note: &ChangeNote) -> Result<(), AppError>;
     async fn delete(&self, slug: &Slug) -> Result<(), AppError>;
+    /// `delete` that also writes `note` in the same transaction (the assistant's Undo of a draft it made).
+    async fn delete_noted(&self, slug: &Slug, note: &ChangeNote) -> Result<(), AppError>;
     /// All documents incl. drafts (admin dashboard).
     async fn list_all(&self) -> Result<Vec<Document>, AppError>;
     /// By slug, any status (admin edit — drafts included).

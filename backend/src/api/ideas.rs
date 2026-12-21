@@ -15,6 +15,7 @@ use crate::api::journal_note::{JournalNote, NoteOnly, Noted};
 use crate::app::document_use_cases::{SaveDocument, SaveDocumentInput};
 use crate::app::ports::ContentRepository;
 use crate::domain::{Cadence, IdeaDraft, Slug, cadence};
+use crate::infra::agent::drafts_pack;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::ideas::{PgIdeaRepository, StoredIdea};
@@ -173,7 +174,10 @@ pub async fn make_draft(
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
     Path(id): Path<Uuid>,
+    headers: HeaderMap,
+    body: Option<Json<NoteOnly>>,
 ) -> Result<(StatusCode, Json<DraftOut>), ApiError> {
+    let (note, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
     let ideas = PgIdeaRepository::new(pool.clone());
     let idea = ideas.get_open(id).await?.ok_or(ApiError::NotFound)?;
     let slug = free_slug(content_repo.as_ref(), &idea.title).await?;
@@ -186,7 +190,14 @@ pub async fn make_draft(
     let revisions = PgRevisionRepository::new(pool.clone());
     let links = PgDocumentIndexRepository::new(pool.clone());
     let targets = load_slug_index(&pool).await?;
-    let saved = SaveDocument::new(content_repo.as_ref(), &renderer, &revisions, &links)
+    let mut save = SaveDocument::new(content_repo.as_ref(), &renderer, &revisions, &links);
+    if let Some(note) = note {
+        // The draft's fields are settled by the save, so the journal row says what the draft turned out to be.
+        save = save.noting_built(move |doc| {
+            drafts_pack::noting_made(&note, vec![drafts_pack::snapshot_of_document(doc)], None)
+        });
+    }
+    let saved = save
         .execute(
             SaveDocumentInput {
                 slug,
