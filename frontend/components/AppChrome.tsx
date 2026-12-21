@@ -1,11 +1,13 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { isAssistantScreen } from "../lib/agent/dock";
 import { isLibraryRoute } from "../lib/library";
 import { isEditorPath, isSeriesPrintPath } from "../lib/navigation";
 import { HeaderPlaceProvider } from "./header/HeaderPlace";
 
 const SIGN_IN_PATH = "/admin/login";
+
 
 /** The header and per-route page shell; sign-in is its own full screen (the Login board), and the series print view is a bare book page, each with neither. */
 export default function AppChrome({
@@ -114,7 +116,8 @@ function PageChrome({
       <main id="main" className="shell page">
         <div key={path} className="k-route">{children}</div>
       </main>
-      {footer}
+      {/* The assistant's screens fill the window, so a footer would only sit under the fold. */}
+      {isAssistantScreen(path) ? null : footer}
     </>
   );
 }

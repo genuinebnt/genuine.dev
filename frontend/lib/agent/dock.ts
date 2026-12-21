@@ -10,7 +10,12 @@ export const dockPlacements = createPlacements("genuine:assistant.float");
 
 /** The Assistant page is the chat itself and the sign-in page has no assistant, so neither offers the panel. */
 export function dockAvailable(pathname: string): boolean {
-  return pathname !== "/admin/login" && pathname !== "/admin/assistant" && !pathname.startsWith("/admin/assistant/");
+  return pathname !== "/admin/login" && !isAssistantScreen(pathname);
+}
+
+/** The Assistant page and its sub-pages (memory, inbox): the chat fills the window there. */
+export function isAssistantScreen(pathname: string): boolean {
+  return pathname === "/admin/assistant" || pathname.startsWith("/admin/assistant/");
 }
 
 /**
