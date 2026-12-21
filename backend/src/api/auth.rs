@@ -329,8 +329,10 @@ mod tests {
     }
 
     fn claims_of(token: &str) -> Claims {
-        let mut validation = Validation::default();
-        validation.validate_exp = false;
+        let validation = Validation {
+            validate_exp: false,
+            ..Validation::default()
+        };
         decode::<Claims>(
             token,
             &DecodingKey::from_secret(crate::config::jwt_secret().as_bytes()),

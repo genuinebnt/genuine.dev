@@ -12,6 +12,20 @@ code changes both go here so the history is complete.
 - The assistant's `editor.run_tool` no longer takes a whole-post shortcut for tools that need a quote.
 - Board `EditorAssist.dc.html` gains four sections: "Editor · title and hook lab", "Document · share preview", "Editor · tool results" and "Settings · AI · voice, and Checks · missing arguments". Their code lands in the next lane F changes.
 ## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-158)
+## 2026-12-21 — Select anything, part 3: code actions in fences and code projects (AGENT-PLAN §64.1 S4)
+- Selecting code shows a code bar: Explain, Add comments, Add a test, Tighten, Convert ▾ (eight languages) and Fix this error, plus Suggest and Ask about this. Selection kinds (text, code, image, table, directive) come from one pure function, `lib/editor/selectionActions.ts`, which the next parts extend.
+- Edits in a fence are W1 diffs (text content, not rich text). Add comments is checked: if the code lines changed besides comments the card says so. Explain and the other prose-about-code tools are checked against the selection: a quoted snippet that is not in the code is listed on the card ("Quoted but not in your code", W13).
+- Fix this error is prefilled with the last error the runner reported for that block (`lib/runnerReport.ts`, stored per post and block for 24 hours, written by `lib/runnableBlocks.ts` when a run finishes) or takes a pasted error.
+- A code project's text area has the same bubble: ✦ Explain (asks in the AI tab with the lines quoted verbatim), ✦ Add comments, ✦ Tighten, ✦ Fix this error (a paste box). The answer is a diff card under the file with Accept, Reject and Try again; lines edited since the answer make it stale. The area reaches the assistant through `editor.storage.bridge.codeAssist`, as it has no session of its own.
+- `useComposer.run` takes an optional `verify` that adds notes to the card; `runTool` takes an explicit range.
+
+## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-158)
+## 2026-12-21 — Refresh lane F, part 19: passkeys (board 31: M256 with M207; ADR-182)
+
+- Settings → Your account: "Add a passkey" (asks for the passphrase, then the device's own prompt), the list of passkeys with when each was added and last used, and Remove.
+- Sign-in: "Use a passkey" under the passphrase button on browsers that support it; failures count against the same lock-out. The form also carries a hidden username field so a password manager files the passphrase under this site.
+- Backend: a pure WebAuthn verifier (ES256, one relying party, attestation none) with nine tests, a `passkeys` table (migration 0098) and `/auth/passkey*` and `/admin/passkeys*` routes, all classified for the assistant as not its to call.
+
 ## 2026-12-21 — One selection menu in the reader (reader lane, ADR-181, M346)
 - **M346.** Selecting text opens one menu, `components/ui/SelectionMenu.tsx`: Highlight · Note · Ask ✦ · Quote, and "⋯" for Copy link, the Violet and Green highlights and Define (when the selection is a glossary term). It replaces the separate bubble (three swatches, Note, Define, Copy link, Share quote; `.ed-bub` deleted). Highlight is yellow and `H` still does it; Note highlights and opens the note; Quote opens the quote card as before.
 - Ask ✦ opens the reading companion with the passage already picked (`OPEN_COMPANION_EVENT`, `ReadingTools`); it is hidden while AI is off and disabled with its reason while answers are paused.

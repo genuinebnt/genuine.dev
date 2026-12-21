@@ -544,6 +544,22 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ),
     ("PUT", "/admin/auth/password", "changes who can sign in"),
     (
+        "GET",
+        "/admin/passkeys",
+        "lists the keys that can sign in; sign-in is the owner's alone",
+    ),
+    (
+        "POST",
+        "/admin/passkeys/options",
+        "starts adding a way to sign in and needs the passphrase",
+    ),
+    (
+        "POST",
+        "/admin/passkeys",
+        "adds a way to sign in; only the owner's own device can make one",
+    ),
+    ("DELETE", "/admin/passkeys/{id}", "removes a way to sign in"),
+    (
         "POST",
         "/admin/auth/sign-out-everywhere",
         "ends every session and asks for the passphrase again",
