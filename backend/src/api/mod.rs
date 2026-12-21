@@ -3,6 +3,7 @@
 mod admin;
 mod agent;
 mod agent_workflows;
+pub mod journal_note;
 pub use agent::resume_unfinished;
 pub use agent_workflows::spawn_worker as spawn_workflow_worker;
 pub use pins::spawn_refresh_worker as spawn_pinned_cards_worker;
@@ -474,6 +475,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/links/check", post(health::check_links))
         .route("/admin/references/lookup", post(references::lookup))
         .route("/admin/references/suggest", post(references::suggest))
+        .route("/admin/references/health", post(references::health))
         // A notebook carries its figures inline as base64, so it can outgrow the
         // default 2 MB body; the use case still caps each figure at 5 MB.
         .route(

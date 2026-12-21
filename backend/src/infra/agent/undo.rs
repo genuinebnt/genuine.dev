@@ -139,14 +139,14 @@ pub async fn undo(
             drafts_pack::reverse(dispatch, entry).await?
         }
         notes_pack::ADD => notes_pack::reverse(dispatch, entry).await?,
-        social_pack::SET => social_pack::reverse(dispatch, entry).await?,
+        social_pack::SET => social_pack::reverse(dispatch, entry, key).await?,
         reviews_pack::CREATE_LINK => reviews_pack::reverse(dispatch, entry).await?,
         tags_pack::MERGE | tags_pack::REMOVE => tags_pack::reverse(dispatch, entry).await?,
         lifecycle_pack::SET_STATUS | calendar_pack::MOVE => {
-            lifecycle_pack::reverse_status(dispatch, entry).await?
+            lifecycle_pack::reverse_status(dispatch, entry, key).await?
         }
         memory_pack::REMEMBER => memory_pack::reverse(pool, entry).await?,
-        calendar_pack::SET_DUE => calendar_pack::reverse_due(dispatch, entry).await?,
+        calendar_pack::SET_DUE => calendar_pack::reverse_due(dispatch, entry, key).await?,
         reply_pack::REPLY => reply_pack::reverse(dispatch, entry).await?,
         notifications_pack::MARK_READ => notifications_pack::reverse(dispatch, entry).await?,
         lifecycle_pack::DELETE => lifecycle_pack::reverse_delete(dispatch, entry).await?,

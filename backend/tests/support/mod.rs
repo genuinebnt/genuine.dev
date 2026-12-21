@@ -142,7 +142,11 @@ pub async fn save_note(
     };
     let run = Uuid::parse_str(run).expect("the run header names a run");
     let (change, id) = if let Some(made) = note.get("made") {
-        let id = Uuid::now_v7();
+        let id = made
+            .get("id")
+            .and_then(|v| v.as_str())
+            .and_then(|v| Uuid::parse_str(v).ok())
+            .unwrap_or_else(Uuid::now_v7);
         let change = ChangeNote::Made(MadeChange {
             id,
             run,
