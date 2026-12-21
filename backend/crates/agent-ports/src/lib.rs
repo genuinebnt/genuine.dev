@@ -331,6 +331,21 @@ pub struct ToolError {
     pub message: String,
 }
 
+/// Where a run keeps a value too big to put in front of the model (plan §11, §12). The model gets a handle and a preview and
+/// asks for pieces; a handle belongs to the run that made it, and another run's handle finds nothing.
+pub trait ArtifactStore: Send + Sync {
+    /// Keeps `content` for `run` and returns its handle. `kind` says what it is (`text` or `json`).
+    fn put(&self, run: RunId, kind: &str, content: String)
+    -> BoxFuture<'_, Result<String, String>>;
+
+    /// The content of `handle` if `run` made it; `None` for a handle that does not exist or belongs to another run.
+    fn get<'a>(
+        &'a self,
+        run: RunId,
+        handle: &'a str,
+    ) -> BoxFuture<'a, Result<Option<String>, String>>;
+}
+
 /// One tool. The host implements it; the descriptor says what it may be.
 pub trait Tool: Send + Sync {
     /// What the tool is.
