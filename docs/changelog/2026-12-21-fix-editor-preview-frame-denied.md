@@ -1,0 +1,2 @@
+## Fix: the editor preview said "refused to connect"
+- Caddy's shared `hardening` block forced `X-Frame-Options: DENY` on every response, and the separate `header /draft-preview X-Frame-Options SAMEORIGIN` added a second value instead of replacing it; the browser saw both and refused to frame `/draft-preview`. The block now sets DENY only when the upstream sent none (`?X-Frame-Options`), so Next.js's own SAMEORIGIN for that one route reaches the browser and every other route stays DENY. The redundant Caddy line is gone.
