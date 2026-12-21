@@ -27,27 +27,16 @@ use super::assistant::Audience;
 use super::dir_files::DirFiles;
 use super::router_port::{LateRouter, RouterPort};
 use super::{
-<<<<<<< HEAD
-    docs_pack, drafts_pack, editor_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack,
-    media_pack, moderation_pack, notes_pack, operations_pack, redirects_pack, removals_pack,
-    resolve_pack, reviews_pack, sample_pack, series_pack, settings_pack, social_pack, tags_pack,
-    views_pack,
-=======
-    calendar_pack, docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack,
-    media_pack, moderation_pack, notes_pack, notifications_pack, operations_pack, redirects_pack,
-    removals_pack, reply_pack, resolve_pack, reviews_pack, sample_pack, series_pack, settings_pack,
-    social_pack, tags_pack, views_pack,
->>>>>>> origin/master
+    calendar_pack, docs_pack, drafts_pack, editor_pack, glossary_pack, grammar_pack, ideas_pack,
+    lifecycle_pack, media_pack, moderation_pack, notes_pack, notifications_pack, operations_pack,
+    redirects_pack, removals_pack, reply_pack, resolve_pack, reviews_pack, sample_pack,
+    series_pack, settings_pack, social_pack, tags_pack, views_pack,
 };
 use super::{memory_pack, site_pack};
 use crate::error::AppError;
 
 /// The built-in domains, in the order they are checked.
-<<<<<<< HEAD
-const BUILT_IN: [&str; 22] = [
-=======
-const BUILT_IN: [&str; 23] = [
->>>>>>> origin/master
+const BUILT_IN: [&str; 24] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -745,11 +734,7 @@ mod tests {
             names.sort();
             names
         };
-<<<<<<< HEAD
-        assert_eq!(registered(&admin).len(), 53);
-=======
-        assert_eq!(registered(&admin).len(), 55);
->>>>>>> origin/master
+        assert_eq!(registered(&admin).len(), 56);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 
