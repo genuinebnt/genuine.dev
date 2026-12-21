@@ -5,17 +5,15 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { useEditorState } from "@tiptap/react";
 import { AI_ACTIONS } from "./FormatStrip";
 import { requestEdit, requestRewrite } from "./aiTasks";
+import { askAboutSelection } from "./askAbout";
+import { runnerErrorAt } from "./blockAssist";
 import { BlockActions, type BlockMode } from "./BlockActions";
 import { addColumnInstruction } from "../../lib/editor/blockActions";
 import { MAKE_BLOCK_OPTIONS, makeBlockInstruction } from "../../lib/editor/compose";
 import { CODE_EDITS, CONVERT_LANGUAGES, convertInstruction, fixErrorInstruction } from "../../lib/editor/codeActions";
-import { blockRangeAt, caretKind } from "../../lib/editor/composeTargets";
-import { locateQuote } from "../../lib/editor/rewriteTargets";
-import { runnableIndex, selectionInfo, type SelectionKind } from "../../lib/editor/selectionActions";
-import { lastFailure } from "../../lib/runnerReport";
+import { caretKind } from "../../lib/editor/composeTargets";
+import { selectionInfo, type SelectionKind } from "../../lib/editor/selectionActions";
 import { toolById, toolsFor } from "../../lib/editor/tools";
-import { attachSelection } from "../../lib/agent/attached";
-import { openAssistant } from "../../lib/agent/dock";
 import { runTool } from "./runTool";
 import { TouchAsk } from "./TouchAsk";
 import { usePhoneEditor } from "./usePhoneEditor";
@@ -43,12 +41,6 @@ const Spark = () => (
     <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
   </svg>
 );
-
-/** The words the quote of "Ask about this" is labelled with: "¶ 4 · 2 sentences". */
-function quoteLabel(paragraph: number, quote: string): string {
-  const sentences = Math.max(1, (quote.match(/[.!?]+(\s|$)/g) ?? []).length);
-  return `¶ ${paragraph} · ${sentences} sentence${sentences === 1 ? "" : "s"}`;
-}
 
 /** The last lines of an error, where the cause is, for the "Fix this error" box. */
 const errorTail = (error: string) => error.trim().split("\n").slice(-4).join("\n");
@@ -149,26 +141,18 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     setPlace({ top: start.top - columnBox.top - bar.offsetHeight - GAP, left });
   }, [open, editor, column, from, to, mode]);
 
-  // The error the sandbox last reported for the code block the selection is in, when it is one the reader can run.
   const kindNow = selection?.kind;
-  const reportAt = (pos: number) => {
-    if (!editor) return null;
-    const block = blockRangeAt(editor.state.doc, pos);
-    const node = block && editor.state.doc.nodeAt(block.from);
-    const index = block ? runnableIndex(editor.state.doc, block.from) : null;
-    return node && index !== null ? lastFailure(session.initial.slug, index, node.textContent) : null;
-  };
-  const report = kindNow === "code" && from !== undefined ? reportAt(from) : null;
+  const report = kindNow === "code" && from !== undefined && editor ? runnerErrorAt(session, from) : null;
 
   // Opening the error box fills it with what the runner reported, so the fix is one key away.
-  const reported = report?.error;
+  const reported = report;
   useEffect(() => {
     if (mode === "error" && reported) setQuestion(errorTail(reported));
   }, [mode, reported]);
 
   if (!open || !editor || !selection) return null;
   if (phone) {
-    const touch = { from: selection.from, to: selection.to, inCode: selection.kind === "code", kind: selection.place };
+    const touch = { from: selection.from, to: selection.to, inCode: selection.kind === "code", kind: selection.place, what: selection.kind };
     return <TouchAsk session={session} column={column} selection={touch} sheetOpen={mode === "ask"} onSheet={(on) => setMode(on ? "ask" : "bar")} />;
   }
 
@@ -181,21 +165,8 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     const format = kind === "code" ? "Answer with the new code only, no fence." : "Keep any Markdown in the text. Answer with the new text only.";
     edit({ kind: "Ask", instruction: `${question.trim()}. ${format}` });
   };
-  // Asking about the selection keeps the words in the assistant panel and sends them with each question (S3); an edit it proposes comes back as a block diff.
   const askAbout = (asked: string) => {
-    const quote = editor.state.doc.textBetween(range.from, range.to, "\n");
-    attachSelection({
-      quote,
-      label: quoteLabel(editor.state.doc.resolve(range.from).index(0) + 1, quote),
-      document: session.fields.title,
-      suggestFix: (answer) => {
-        const found = locateQuote(editor.state.doc, quote, range);
-        if (!found) return session.notify({ icon: "!", tone: "var(--warn)", text: "The text moved or changed", detail: "select it again to ask for the fix" });
-        const format = kind === "code" ? "Answer with the new code only, no fence." : "Keep any Markdown in it. Answer with the new text only.";
-        void requestEdit(session, { kind: "Fix", instruction: `An assistant said this about the text: """${answer.slice(0, 2000)}""". Change the text so that is fixed, keeping everything else. ${format}` }, found.from, found.to).catch(session.aiFailed);
-      },
-    });
-    openAssistant(asked.trim() ? { prompt: asked.trim() } : { draft: "" });
+    askAboutSelection(session, kind, range, asked);
     setMode("bar");
     setHidden(true);
   };

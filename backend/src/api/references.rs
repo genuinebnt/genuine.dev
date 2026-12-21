@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use axum::Json;
 use axum::extract::State;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
@@ -13,7 +13,8 @@ use crate::api::auth::AuthUser;
 use crate::domain::AiFeature;
 use crate::infra::ai::{ConfiguredModel, resolve_api_key};
 use crate::infra::ai_usage::{self, CallKind};
-use crate::infra::linkcheck::LinkChecker;
+use crate::infra::health::{ReferenceHealth, reference_health};
+use crate::infra::linkcheck::{LinkChecker, LinkState};
 use crate::infra::reference_lookup::{LookupAnswer, LookupItem, ReferenceLookup, search_phrase};
 use crate::infra::reference_suggest::{SuggestRequest, SuggestionSet, suggest_references};
 
@@ -105,4 +106,63 @@ fn lookup_client(checker: Arc<LinkChecker>) -> Result<ReferenceLookup, ApiError>
         tracing::error!(%error, "the reference lookup client could not be built");
         ApiError::Internal
     })
+}
+
+/// A health run covers one post's list, which is capped at fifty.
+const MAX_HEALTH_ADDRESSES: usize = 50;
+
+#[derive(Deserialize)]
+pub struct HealthRequest {
+    urls: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub struct HealthAnswer {
+    url: String,
+    state: LinkState,
+    status: Option<u16>,
+    /// The Wayback Machine's copy of a page that is gone.
+    archive: Option<ArchivedCopy>,
+}
+
+#[derive(Serialize)]
+pub struct ArchivedCopy {
+    url: String,
+    #[serde(with = "time::serde::rfc3339")]
+    taken: time::OffsetDateTime,
+}
+
+impl From<ReferenceHealth> for HealthAnswer {
+    fn from(health: ReferenceHealth) -> Self {
+        Self {
+            url: health.url,
+            state: health.state,
+            status: health.status,
+            archive: health.archive.map(|copy| ArchivedCopy {
+                url: copy.url,
+                taken: copy.taken,
+            }),
+        }
+    }
+}
+
+/// `POST /api/admin/references/health`: whether each listed address still answers (the shared 24-hour link
+/// cache) and, for those that are gone, the Wayback Machine's copy (asked at most weekly per address). Reads
+/// other sites through the hardened fetch; changes no post.
+pub async fn health(
+    _user: AuthUser,
+    State(checker): State<Arc<LinkChecker>>,
+    State(pool): State<PgPool>,
+    Json(request): Json<HealthRequest>,
+) -> Result<Json<Vec<HealthAnswer>>, ApiError> {
+    if request.urls.len() > MAX_HEALTH_ADDRESSES {
+        return Err(ApiError::BadRequest(format!(
+            "check at most {MAX_HEALTH_ADDRESSES} addresses at a time"
+        )));
+    }
+    let mut urls = request.urls;
+    urls.sort();
+    urls.dedup();
+    let answers = reference_health(&pool, &checker, &urls).await?;
+    Ok(Json(answers.into_iter().map(HealthAnswer::from).collect()))
 }

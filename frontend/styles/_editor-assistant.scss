@@ -376,3 +376,12 @@
     .top { display: flex; align-items: center; gap: 8px; font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); .sp { flex: 1; } }
   }
 }
+
+
+// Reference health (board "references"): the fix is a link in the line's small text, not a bordered button.
+.ed-ws .ag-cardx.ed-health .ag-tbl .ag-ln small .ed-link {
+  all: unset; cursor: pointer; font: inherit; color: var(--vio); text-decoration: underline; text-underline-offset: 2px;
+  &:focus-visible { outline: 2px solid var(--vio); outline-offset: 2px; border-radius: 3px; }
+}
+.ed-ws .ag-cardx.ed-health .ag-ln > span:first-of-type > b { display: block; overflow-wrap: anywhere; }
+.ed-ws .ag-cardx.ed-health .ph .tp { white-space: nowrap; }

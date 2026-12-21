@@ -35,7 +35,7 @@ pub struct FetchedPage {
     pub status: u16,
     /// Where the redirects ended; the address worth keeping.
     pub final_url: Url,
-    /// The first [`PAGE_MAX_BYTES`] of an HTML page, empty for anything else.
+    /// The first [`PAGE_MAX_BYTES`] of the body when it is the kind asked for (HTML for a page), empty otherwise.
     pub body: String,
 }
 
@@ -167,6 +167,17 @@ impl LinkChecker {
     /// copy from it: its title and author. Every hop is vetted like a link check, and the body
     /// is cut at [`PAGE_MAX_BYTES`], so a huge or endless response costs nothing.
     pub async fn fetch_page(&self, raw_url: &str) -> Result<FetchedPage, LinkOutcome> {
+        self.fetch(raw_url, "html").await
+    }
+
+    /// Like [`Self::fetch_page`] for an API that answers with JSON (the Wayback availability
+    /// check): the same vetting of every hop, the same cap, but only a JSON body is read.
+    pub async fn fetch_json(&self, raw_url: &str) -> Result<FetchedPage, LinkOutcome> {
+        self.fetch(raw_url, "json").await
+    }
+
+    /// Reads the body only when the response's content type contains `readable_kind`.
+    async fn fetch(&self, raw_url: &str, readable_kind: &str) -> Result<FetchedPage, LinkOutcome> {
         let mut url = Url::parse(raw_url).map_err(|_| LinkOutcome::Refused)?;
         let _permit = self
             .permits
@@ -196,12 +207,12 @@ impl LinkChecker {
                 url = next;
                 continue;
             }
-            let is_html = response
+            let is_readable = response
                 .headers()
                 .get(reqwest::header::CONTENT_TYPE)
                 .and_then(|value| value.to_str().ok())
-                .is_some_and(|kind| kind.contains("html"));
-            let body = if is_html {
+                .is_some_and(|kind| kind.contains(readable_kind));
+            let body = if is_readable {
                 read_capped(response, PAGE_MAX_BYTES).await
             } else {
                 String::new()

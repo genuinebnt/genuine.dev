@@ -22,6 +22,7 @@ import {
 const CHANNELS: { value: Channel; label: string }[] = [
   { value: "tray", label: "Tray" },
   { value: "email", label: "Email" },
+  { value: "digest", label: "Weekly" },
   { value: "off", label: "Off" },
 ];
 
@@ -89,7 +90,7 @@ export default function NotificationsSettingsPage() {
           </SettingField>
         ))}
         <span className="k-help">
-          Tray is the bell in the header. Email also keeps the item in the tray. Off stores nothing. A site that is down and a failed restore drill always reach the tray.
+          Tray is the bell in the header. Email sends each one as it happens; Weekly gathers them into one email on Monday morning. Both also keep the item in the tray. Off stores nothing. A site that is down and a failed restore drill always reach the tray.
         </span>
       </section>
       <section className="ly-pn set-pn">
@@ -100,9 +101,9 @@ export default function NotificationsSettingsPage() {
           id="alert-email"
           label="Your address"
           labelFor="alert-email-input"
-          help="Used only for the events set to Email."
+          help="Used only for the events set to Email or Weekly."
           wide
-          error={needsAddress ? "Add an address, or change the events set to Email." : null}
+          error={needsAddress ? "Add an address, or change the events set to Email or Weekly." : null}
           changed={isChanged(saved, alerts, "email")}
           onReset={() => setAlerts((current) => ({ ...current, email: saved.email }))}
         >
