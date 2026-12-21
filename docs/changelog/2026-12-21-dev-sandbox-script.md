@@ -1,0 +1,3 @@
+## Dev sandbox for cloud and agent sessions (`scripts/sandbox.sh`, docs/SANDBOX.md)
+- One script sets up Postgres 16 + pgvector (password, `TEST_DATABASE_SERVER_URL`, a dev and a scratch database), the wasm target, `npm ci`, the editor's renderer WASM and a current rustc, and starts and stops the API and Next by pid. `just sandbox-*` recipes call it and CLAUDE.md points threads at it first. Why: every thread reinstalled Postgres and rediscovered the same environment gotchas (`localhost` not `127.0.0.1`, uncompressed WASM, `CARGO_INCREMENTAL=0`, old rustc).
+- `scripts/sandbox.sh token` prints an owner login token; the sandbox owner (`admin`) is the dev superuser and exists only through the sandbox env.
