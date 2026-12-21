@@ -323,6 +323,7 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-cl{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);font-size:12.5px;color:var(--mut);line-height:1.5}
 .ag-cl b{color:var(--fg);font-weight:600}
 .ag-cl .a{display:flex;gap:6px;flex-wrap:wrap}
+.ag-cl .ask{display:grid;gap:8px;padding-top:8px;border-top:1px solid var(--line2);color:var(--fg)}
 .ag-cl .rv{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:260px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .ag-cl .rv::-webkit-scrollbar{display:none}
 .ag-cl .rv li{display:grid;gap:4px;padding-top:8px;border-top:1px solid var(--line2)}

@@ -4,7 +4,7 @@ import { areaProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { addMemory, listMemories, MAX_MEMORY_CHARS, patchMemory, usage, type MemoryItem } from "../../../lib/agent/memory";
-import { redundantNotes, reviewMemories, suggestionCount, UNUSED_DAYS, type MemoryReview } from "../../../lib/agent/memoryCleanup";
+import { forgetLabel, forgetMemories, forgetSentence, memoryScopes, redundantNotes, reviewMemories, suggestionCount, UNUSED_DAYS, type MemoryReview, type ScopeCount } from "../../../lib/agent/memoryCleanup";
 import { Checkbox } from "../../ui/Checkbox";
 import { Typeahead } from "../../ui/Typeahead";
 import { HeaderPlace } from "../../header/HeaderPlace";
@@ -25,6 +25,8 @@ export default function MemoryPanel() {
   const [known, setKnown] = useState<string[]>([]);
   const [review, setReview] = useState<MemoryReview | null>(null);
   const [cleaning, setCleaning] = useState(false);
+  const [scopes, setScopes] = useState<ScopeCount[]>([]);
+  const [forgetting, setForgetting] = useState<ScopeCount | "all" | null>(null);
   const [looking, setLooking] = useState<"duplicates" | "unused" | null>(null);
   const suggestions = useMemo(() => known.map((value) => ({ value })), [known]);
 
@@ -53,6 +55,9 @@ export default function MemoryPanel() {
     reviewMemories(controller.signal)
       .then(setReview)
       .catch(() => !controller.signal.aborted && setReview(null));
+    memoryScopes(controller.signal)
+      .then(setScopes)
+      .catch(() => !controller.signal.aborted && setScopes([]));
     return () => controller.abort();
   }, [version]);
 
@@ -81,6 +86,16 @@ export default function MemoryPanel() {
   });
 
   const tidyCount = review ? suggestionCount(review) : 0;
+  const total = scopes.reduce((sum, item) => sum + item.count, 0);
+  const forget = () => {
+    const target = forgetting;
+    if (!target) return;
+    setForgetting(null);
+    void run(async () => {
+      if (target === "all") await forgetMemories("all", null);
+      else await forgetMemories(target.scope, target.reference);
+    });
+  };
   const now = new Date();
   return (
     <div className="ag-page ag-mem">
@@ -125,9 +140,9 @@ export default function MemoryPanel() {
 
       <div className="bar">
         <Typeahead className="k-inp" aria-label="Search memories" placeholder="Search memories" value={query} onChange={setQuery} items={suggestions} recentScope="assistant-memory" />
-        {tidyCount > 0 && !trashed && (
-          <button type="button" className="k-btn xs go" aria-expanded={cleaning} onClick={() => setCleaning((open) => !open)}>
-            Clean up · {tidyCount} {tidyCount === 1 ? "suggestion" : "suggestions"}
+        {total > 0 && !trashed && (
+          <button type="button" className={`k-btn xs${tidyCount > 0 ? " go" : ""}`} aria-expanded={cleaning} onClick={() => setCleaning((open) => !open)}>
+            {tidyCount > 0 ? `Clean up · ${tidyCount} ${tidyCount === 1 ? "suggestion" : "suggestions"}` : "Clean up"}
           </button>
         )}
         <div className="tabs" role="tablist">
@@ -141,11 +156,11 @@ export default function MemoryPanel() {
       </div>
       {failed && <p className="err" role="alert">{failed}</p>}
 
-      {cleaning && review && tidyCount > 0 && !trashed && (
+      {cleaning && total > 0 && !trashed && (
         <section className="clean" aria-label="Clean up memory">
           <b>Clean up memory</b>
           <span className="ag-cnt">Nothing is removed until you accept. Removed items wait in Trash for 30 days.</span>
-          {review.duplicates.length > 0 && (
+          {review && review.duplicates.length > 0 && (
             <div className="ag-cl">
               <b>Duplicates · {redundantNotes(review).length}</b>
               <span>Merge into one, keeping the newest wording (a pinned note is kept first).</span>
@@ -170,7 +185,7 @@ export default function MemoryPanel() {
               )}
             </div>
           )}
-          {review.unused.length > 0 && (
+          {review && review.unused.length > 0 && (
             <div className="ag-cl">
               <b>Not used in {UNUSED_DAYS} days · {review.unused.length}</b>
               <span>Probably stale. They are not recalled while in Trash.</span>
@@ -192,6 +207,35 @@ export default function MemoryPanel() {
               )}
             </div>
           )}
+          <b>Forget</b>
+          <div className="ag-cl">
+            <span>Choose what to clear. Each says what goes and what stays.</span>
+            <div className="a">
+              {scopes.map((item) => (
+                <button key={`${item.scope}:${item.reference ?? ""}`} type="button" className="k-btn xs" onClick={() => setForgetting(item)}>
+                  {forgetLabel(item)}
+                </button>
+              ))}
+              <button type="button" className="k-btn xs" onClick={() => setForgetting("all")}>
+                Everything · {total}
+              </button>
+            </div>
+            {forgetting && (
+              <div className="ask" role="alertdialog" aria-label="Forget notes">
+                <span>
+                  {forgetSentence(
+                    forgetting === "all" ? total : forgetting.count,
+                    total,
+                    forgetting === "all" ? "everything" : forgetLabel(forgetting).replace(/ · \d+$/, "").toLowerCase(),
+                  )}
+                </span>
+                <div className="a">
+                  <button type="button" className="k-btn xs go" onClick={forget}>Forget</button>
+                  <button type="button" className="k-btn xs ghost" onClick={() => setForgetting(null)}>Keep them</button>
+                </div>
+              </div>
+            )}
+          </div>
         </section>
       )}
 
