@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { claimMoment, releaseMoment } from "../../lib/oneMoment";
 import { finishSeen, markFinishSeen, nextFinishPhase, type FinishPhase } from "../../lib/finishMoment";
 import { READ_PERCENT, useReadHistory } from "../../lib/readHistory";
+import type { SeriesRecord } from "../../lib/series";
+import { endsFinishedSeries } from "../../lib/seriesView";
 import { FinishedMedal } from "../ui/FinishedMedal";
 import StatusLabel from "../ui/StatusLabel";
 
@@ -16,9 +18,16 @@ const MOMENT_MS = 1480;
  * the end, the finished medal (1/1 and a tick taking turns) rises in, the words fade up, and 300 ms later the
  * next step under the end bar slides up (`html[data-finish="playing"]` drives that, so the next-step markup stays
  * where it is). It plays once per post per device; after that, and for a post read earlier, only the finished
- * state shows. Under Reduce motion every part appears at once.
+ * state shows. Under Reduce motion every part appears at once. On the last part of a series read in full the series
+ * card says it instead, so this row is left out there.
  */
-export function FinishMoment({ slug, minutes }: { slug: string; minutes: number }) {
+export function FinishMoment({ slug, minutes, series }: { slug: string; minutes: number; series: SeriesRecord | null }) {
+  const history = useReadHistory();
+  if (series && endsFinishedSeries(series, slug, (partSlug) => history[partSlug]?.percent ?? 0)) return null;
+  return <FinishRow slug={slug} minutes={minutes} />;
+}
+
+function FinishRow({ slug, minutes }: { slug: string; minutes: number }) {
   const history = useReadHistory();
   const finished = (history[slug]?.percent ?? 0) >= READ_PERCENT;
   const [phase, setPhase] = useState<FinishPhase>("hidden");
