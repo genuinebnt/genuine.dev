@@ -113,6 +113,9 @@ export const pauseRun = (run: string) => post(run, "pause", {});
 /** The owner pressed Resume on a paused run. */
 export const resumeRun = (run: string) => post(run, "resume", {});
 
+/** The owner typed another message while the run is working; the run adds it at its next step boundary. */
+export const sayToRun = (run: string, text: string) => post(run, "say", { text });
+
 /** The owner allowed or refused a call. */
 export const decideCall = (run: string, call: string, approve: boolean) => post(run, "decision", { call, approve });
 
