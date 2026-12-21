@@ -2,8 +2,6 @@
 // "what the app adds" are startpost.css from the boards, unchanged, so a board and the screen share one set of rules; below them
 // are only what a drawing cannot show: buttons that are buttons, text areas, the panel and the phone layout.
 
-.sp-tag{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line2);font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
-.sp-tag b{color:var(--acc);font-weight:700}
 .sp-k{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .sp-k.v{color:var(--vio)}.sp-k.a{color:var(--acc)}.sp-k.g{color:var(--grn)}.sp-k.w{color:var(--warn)}.sp-k.b{color:var(--bad)}.sp-k.f{color:var(--fnc)}
 .sp-m{font:500 11.5px var(--mono);color:var(--dim)}
@@ -38,12 +36,6 @@
 .sp-ck i.y{background:var(--grn);border-color:var(--grn)}.sp-ck i.n{border-style:dashed}.sp-ck i.p{background:var(--warn);border-color:var(--warn)}
 .sp-add{background:var(--grn-bg);color:var(--grn);border-radius:3px;padding:0 2px}
 .sp-q{padding:2px 0 2px 10px;border-left:2px solid var(--vio);font-size:12.5px;line-height:1.55;color:var(--mut);font-style:italic}
-.sp-mark{background:var(--acc-bg);border-radius:3px;box-shadow:0 1px 0 var(--acc)}.sp-mark.v{background:var(--vio-bg);box-shadow:0 1px 0 var(--vio)}.sp-mark.w{background:var(--warn-bg);box-shadow:0 1px 0 var(--warn)}
-.sp-tabs{display:flex;gap:2px;border-bottom:1px solid var(--line2);margin:-14px -14px 4px;padding:0 10px}
-.sp-tabs span{padding:12px 10px;font:600 11.5px var(--mono);color:var(--dim);border-bottom:2px solid transparent;margin-bottom:-1px}
-.sp-tabs span.on{color:var(--fg);border-bottom-color:var(--acc)}
-.sp-dec{display:grid;gap:8px;padding:14px 16px;border:1px dashed var(--line);border-radius:12px;font-size:13px;line-height:1.55;color:var(--mut)}
-.sp-dec b{color:var(--fg)}.sp-dec ul{margin:0;padding-left:18px;display:grid;gap:5px}.sp-dec li::marker{color:var(--acc)}
 .sp-flow{display:flex;align-items:stretch;gap:0}
 .sp-flow>div{flex:1;min-width:0;display:grid;gap:6px;align-content:start;padding:12px 14px;border:1px solid var(--line2);border-right:0;background:var(--panel)}
 .sp-flow>div:first-child{border-radius:12px 0 0 12px}.sp-flow>div:last-child{border-right:1px solid var(--line2);border-radius:0 12px 12px 0}

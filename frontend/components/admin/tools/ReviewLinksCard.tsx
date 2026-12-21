@@ -17,7 +17,8 @@ import {
   type ReviewExpiry,
   type ReviewLink,
 } from "../../../lib/admin/authorTools";
-import { failureReason } from "../../../lib/admin/client";
+import { adminGet, failureReason } from "../../../lib/admin/client";
+import { groupComments, triageSummary, type TriageView } from "../../../lib/admin/reviewTriage";
 import { timeAgo } from "../../../lib/admin/notifications";
 import { avatarColor, initials } from "../../../lib/avatar";
 import { formatDay } from "../../../lib/dates";
@@ -37,6 +38,7 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [markdown, setMarkdown] = useState("");
 
   const link = links ? currentLink(links) : null;
 
@@ -55,7 +57,12 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
   useEffect(() => {
     setLinks(null);
     setComments([]);
-    if (slug) void load(slug);
+    setMarkdown("");
+    if (slug) {
+      void load(slug);
+      // Comments are matched to a section by the words they quote, so the draft's text is read once.
+      adminGet(slug).then((doc) => setMarkdown(doc.body_markdown), () => {});
+    }
   }, [slug, load]);
 
   const create = async () => {
@@ -171,6 +178,7 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
         <CommentThread
           token={link.token}
           comments={comments}
+          markdown={markdown}
           onChange={() => void load(slug)}
           onError={setError}
         />
@@ -188,16 +196,19 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
 function CommentThread({
   token,
   comments,
+  markdown,
   onChange,
   onError,
 }: {
   token: string;
   comments: ReviewComment[];
+  markdown: string;
   onChange: () => void;
   onError: (message: string) => void;
 }) {
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [view, setView] = useState<TriageView>("newest");
   const now = new Date();
   const reviewer = comments.filter((c) => !c.from_owner);
 
@@ -227,9 +238,7 @@ function CommentThread({
   const repliesTo = (comment: ReviewComment) =>
     comments.filter((c) => c.from_owner && c.anchor === comment.anchor && c.created_at > comment.created_at);
 
-  return (
-    <div className="at-thread">
-      {reviewer.map((comment) => (
+  const row = (comment: ReviewComment) => (
         <div key={comment.id} className={`at-rv${comment.resolved ? " done" : ""}`}>
           <div className="at-rv-c" style={{ "--c": avatarColor(comment.author) } as CSSProperties}>
             <span className="avi">{initials(comment.author)}</span>
@@ -279,7 +288,29 @@ function CommentThread({
             </form>
           )}
         </div>
-      ))}
+  );
+
+  return (
+    <div className="at-thread" data-tile="review-triage">
+      <div className="ab-row">
+        <span className="ab-m">{triageSummary(comments)}</span>
+        <div className="k-seg r" role="radiogroup" aria-label="Group the comments">
+          {([["newest", "Newest"], ["passage", "By passage"], ["reviewer", "By reviewer"]] as const).map(([id, label]) => (
+            <button key={id} type="button" role="radio" aria-checked={view === id} className={view === id ? "on" : ""} onClick={() => setView(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {view === "newest"
+        ? reviewer.map(row)
+        : groupComments(view, comments, markdown).map((group) => (
+            <div key={group.key} className="ab-card">
+              <b>{group.title}</b>
+              <span className="ab-m">{group.subtitle}</span>
+              {group.comments.map(row)}
+            </div>
+          ))}
     </div>
   );
 }

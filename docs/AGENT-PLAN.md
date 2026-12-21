@@ -1055,7 +1055,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [x] P3 W19 Fallbacks in the registry, audit tool; verify feeds and print output today (2026-12-21, lane H, ADR-210: `render::fallback` from the registry's `fallback` field, WASM `plain_markdown`; missing text alternatives are the W21 audit and unknown names the renderer's diagnostic. Verified today: feeds embedded `body_html` and the `.md` export kept `:::` source; both now use the plain fallback, the owner's safer default)
 - [ ] P6 W20 Preview service next to the runner, signed preview link, deterministic checks then vision critique, three-round limit, image handles, cost cap, ADR
 - [ ] P1 W21 Alt text and heading order; P3 SVG and motion rules from the registry; P6 axe in the browser pass
-  - *2026-12-21 partial, not ticked (lane H, ADR-199):* `render::access` runs the SVG and motion rules (figure text, reduced-motion path, autoplay over 5 s, flashing over 3/s, colour literals, token contrast across all 14 themes) with every render; the Checks tab, composer card and layout cards read it. Alt text and heading order were already in the Checks. Left: the rules are not yet generated from the registry entries (`a11y` field), no axe pass (W20), no one-press fixes.
+  - *2026-12-21 partial, not ticked (lane H, ADR-199):* `render::access` runs the SVG and motion rules (figure text, reduced-motion path, autoplay over 5 s, flashing over 3/s, colour literals, token contrast across all 14 themes) with every render; the Checks tab, composer card and layout cards read it. Alt text and heading order were already in the Checks. *2026-12-21 later (lane H):* one-press fixes for colour literals (cleaner) and a bare figure (caption) in the Checks tab, and the read tool `editor.audit_access` for the assistant. Left: the rules are not yet generated from the registry entries (`a11y` field), no axe pass (W20), no one-press fix for motion.
 - [ ] P3 Board: block diff, `/ai` menu, directive linter, outputs panel, screenshot critique, a11y report (Agent board sections 11 to 16)
 
 ## 35. Depth the reusable crates add
@@ -1775,6 +1775,7 @@ pick. Effort is S (days), M (weeks), L (a quarter of evenings). **Star = I would
 - [ ] P1 Capability types for proposals and budgets in `agent-core`; typed prompts with content hashes; record and replay in the testkit; coaching mode in the writer spec
 - [ ] P2 Voice fingerprint analyser and drift meter; `cargo-fuzz` targets for the directive parser and codec, native versus WASM equality; `cargo-mutants` on the core; reading paths from the graph; blake3 content addressing
 - [ ] P3 Layered-depth proposals with static storage and the reader's depth control (board first); maturity states; make-it-from-itself recipe; idea garden
+- [ ] (partial 2026-12-21, not ticked: board A6 (`docs/redesign/AgentReaderTrust.dc.html`) is ported; maturity is built: `metadata.maturity` (seedling, budding, evergreen) set in the Document tab, shown on the post beside the level, and a promotion suggested from edits, links and age with "Make …" and "Not yet" (remembered 90 days), `lib/maturity.ts`; computed in the editor, not as an engine insight, and not drawn on the graph; NOT built: layered depth, verified-fresh badge (the nightly runner is not set up), check yourself, reading paths (the topic page's Start here exists but is hand-picked)) P3 maturity states, board A6
 - [ ] P4 Verified-fresh nightly job and reader badge (board first); follow-the-tutorial test; common objections reviewer; shadow mode and arena; adversarial suite; formal model; game days; Check yourself
 - [ ] P5 Taint tracking; reference snapshots; cross-app reuse rehearsal with anneal (owner decision)
 - [ ] P6 Trace-to-diagram through the runner
@@ -2030,6 +2031,7 @@ Extra capabilities from the "what else" pass (2026-12-17). Each builds on someth
 **Still out, as stated before:** anything spoken or listened to; posting to outside accounts; per-reader personalisation; autonomous publishing.
 
 - [ ] P3 X1 Review-link triage with anchored grouping and draft replies; X3 reader feedback insights; X7 capture endpoint and idea-garden filing (text only)
+  - Partial, not ticked (2026-12-21, board A7): X7 quick capture dialog files an idea with tags and a topic guess (no clustering, share sheet or "Start a post from it"); X1 triage groups comments By passage and By reviewer without a model (no By theme, draft replies or conflict detection); X3 not built.
 - [ ] P4 X2 error explainer and brief generator; X4 performance insights; X5 newsletter co-pilot (prepare only); X8 quality trends; X10 link rot proposals
 - [ ] P5 X6 anneal reuse decision; X9 version watch
 
@@ -2631,7 +2633,7 @@ Hooks around tools (built; model hooks §62 C3), prompt registry and typed promp
 ### 63.4 Checklist
 
 - [x] H1 request key on run start; test that a repeated start returns the same run (2026-12-21: `Idempotency-Key` on the owner's start, claimed in `agent_run_requests`; the claim race is tested against a real database, the client retry in Vitest; the route glue and the guest start have no key test yet)
-- [ ] H2 run notes tools in the step log; test they survive resume
+- [x] H2 run notes tools in the step log; test they survive resume (2026-12-21: `run.notes.set` / `run.notes.get`, notes folded from the run's own log; tested against a real log read by a fresh tool set; not shown in the run panel yet, and the H7 export that strips them does not exist yet)
 - [ ] H3 failure clusters as an insight, each proposing an eval case
 - [ ] H4 offline prompt and skill drafts scored in shadow mode, owner turns them on
 - [ ] H5 typed block operations returning W1 proposals, with codec round-trip tests

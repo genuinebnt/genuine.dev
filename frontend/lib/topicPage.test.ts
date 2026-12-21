@@ -189,7 +189,8 @@ describe("topicCards", () => {
 
   it("says what each topic holds: three top tags, total minutes and the newest post", () => {
     const [rust] = topicCards(posts, [], rail, "posts");
-    expect(rust).toMatchObject({ key: "rust", count: 4, totalMinutes: 20, latest: { slug: "queue" } });
+    expect(rust).toMatchObject({ key: "rust", count: 4, totalMinutes: 20 });
+    expect(rust.recent[0].slug).toBe("queue");
     expect(rust.tags).toEqual(["async", "unsafe", "atomics"]);
   });
 
