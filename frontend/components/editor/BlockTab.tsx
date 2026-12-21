@@ -182,7 +182,7 @@ export function BlockTab({ session }: { session: EditorSession }) {
         </div>
       )}
 
-      {["bulletList", "orderedList", "directive", "rawBlock"].includes(node.type.name) && <ConvertField session={session} pos={pos} node={node} />}
+      {["bulletList", "orderedList", "directive", "rawBlock", "paragraph", "codeBlock"].includes(node.type.name) && !soleImage(node) && <ConvertField session={session} pos={pos} node={node} />}
 
       {node.type.name === "heading" && (
         <div className="k-fld">

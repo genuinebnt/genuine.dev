@@ -166,7 +166,7 @@ export function TouchAsk({
                     style={{ "--c": option.item.tone ?? "var(--vio)" } as CSSProperties}
                     onClick={() => {
                       close();
-                      void composer.run(makeBlockInstruction(option), target);
+                      void composer.run(makeBlockInstruction(option), target, { keepsWords: true });
                     }}
                   >
                     <b className="ic">{option.item.icon}</b>

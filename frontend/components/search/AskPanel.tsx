@@ -15,7 +15,7 @@ import { KeyHint } from "../KeyHint";
  * reapply) `dangerouslySetInnerHTML` by object reference, not string content.
  * Isolating it keeps the memoized object stable across unrelated re-renders.
  */
-function RenderedAnswer({ html }: { html: string }) {
+export function RenderedAnswer({ html }: { html: string }) {
   const prop = useMemo(() => ({ __html: html }), [html]);
   return <div className="k-ai-body prose" dangerouslySetInnerHTML={prop} />;
 }

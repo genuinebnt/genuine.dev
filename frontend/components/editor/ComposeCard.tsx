@@ -2,7 +2,9 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useState } from "react";
+import { keepEverySentenceInstruction } from "../../lib/editor/convert";
 import type { EditorSession } from "./useEditorSession";
+import { mayAccept } from "./useComposer";
 import { Rendered } from "./Rendered";
 
 /**
@@ -33,7 +35,7 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
   useEffect(() => {
     if (state.phase !== "ready" && state.phase !== "working") return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && state.phase === "ready") {
+      if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && state.phase === "ready" && mayAccept(state)) {
         event.preventDefault();
         composer.accept();
       } else if (event.key === "Escape" && (event.target as HTMLElement | null)?.closest?.(".ed-compose")) {
@@ -42,7 +44,7 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [state.phase, composer]);
+  }, [state, composer]);
 
   if (!editor || state.phase === "idle" || top === null) return null;
 
@@ -59,9 +61,16 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
         <span>{where}</span>
         <span className="sp" />
         {state.phase === "ready" && (
-          <span className="tp" style={{ "--c": state.verdict.kind === "verified" ? "var(--grn)" : "var(--warn)" } as React.CSSProperties}>
-            {state.verdict.kind === "verified" ? "verified" : "needs a look"}
-          </span>
+          <>
+            <span className="tp" style={{ "--c": state.verdict.kind === "verified" && state.audit.length === 0 ? "var(--grn)" : "var(--warn)" } as React.CSSProperties}>
+              {state.verdict.kind !== "verified" ? "needs a look" : state.audit.length > 0 ? "accessibility" : "verified"}
+            </span>
+            {state.meaning && (
+              <span className="tp" style={{ "--c": state.meaning.dropped.length === 0 ? "var(--grn)" : "var(--warn)" } as React.CSSProperties}>
+                {state.meaning.dropped.length === 0 ? "same words" : `${state.meaning.dropped.length} dropped`}
+              </span>
+            )}
+          </>
         )}
         {aiModel && state.phase !== "ready" && <span className="cap">{aiModel}</span>}
       </div>
@@ -109,6 +118,14 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
               <span>It was shown {state.verdict.problems.length === 1 ? "this" : "these"} and asked to fix {state.verdict.problems.length === 1 ? "it" : "them"}; this is what is left.</span>
             </div>
           )}
+          {state.audit.length > 0 && (
+            <div className="issue" role="alert">
+              {state.audit.map((finding) => (
+                <span key={`${finding.rule}${finding.line}${finding.message}`}>{finding.message}</span>
+              ))}
+              <span>Accept is off until this is fixed. Try again, or tweak it.</span>
+            </div>
+          )}
           {state.stale && (
             <div className="issue" role="alert">
               <span>The draft changed while this was being written, so it was not applied. Try again to write it against what is there now.</span>
@@ -117,6 +134,31 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
           <div className="pv">
             <Rendered markdown={state.result.markdown} />
           </div>
+          {state.meaning && (state.meaning.dropped.length > 0 || state.meaning.added.length > 0) && (
+            <div className="ed-md" aria-label="Meaning check">
+              {state.meaning.added.length > 0 && (
+                <>
+                  <b>Added</b>
+                  <span>{state.meaning.added.map((sentence) => `“${sentence}”`).join(", ")}</span>
+                </>
+              )}
+              {state.meaning.dropped.length > 0 && (
+                <>
+                  <b>Dropped</b>
+                  <span>
+                    {state.meaning.dropped.map((sentence) => (
+                      <span key={sentence} className="ed-md-drop">
+                        “{sentence}”{" "}
+                        <button type="button" className="k-chip sm" onClick={() => composer.keep(sentence)}>
+                          Keep it
+                        </button>
+                      </span>
+                    ))}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
           <form
             className="tw"
             onSubmit={(event) => {
@@ -130,21 +172,37 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
             </button>
           </form>
           <div className="k-ai-acts">
-            {state.stale ? (
-              <button type="button" className="go" onClick={() => composer.retry()}>
-                Try again
-              </button>
+            {state.stale || !mayAccept(state) ? (
+              <>
+                <button type="button" className="go" onClick={() => composer.retry()}>
+                  Try again
+                </button>
+                {!state.stale && (
+                  <button type="button" disabled>
+                    Accept
+                  </button>
+                )}
+              </>
+            ) : state.asked.keepsWords && state.meaning && state.meaning.dropped.length > 0 ? (
+              <>
+                <button type="button" className="go" onClick={() => composer.retry(keepEverySentenceInstruction(state.meaning!.dropped))}>
+                  Try again, keep every sentence
+                </button>
+                <button type="button" onClick={() => composer.accept()}>
+                  Accept anyway
+                </button>
+              </>
             ) : (
               <button type="button" className="go" onClick={() => composer.accept()}>
-                {state.verdict.kind === "verified" ? "Accept" : "Insert anyway"} <kbd>⌘↵</kbd>
+                Accept <kbd>⌘↵</kbd>
               </button>
             )}
-            {target.mode === "replace" && !state.stale && (
+            {target.mode === "replace" && !state.stale && mayAccept(state) && (
               <button type="button" onClick={() => composer.accept("below")}>
                 Add below instead
               </button>
             )}
-            {!state.stale && (
+            {!state.stale && mayAccept(state) && !(state.asked.keepsWords && state.meaning && state.meaning.dropped.length > 0) && (
               <button type="button" onClick={() => composer.retry()}>
                 Try again
               </button>

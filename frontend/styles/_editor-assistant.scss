@@ -329,3 +329,17 @@
   &.gone i { color: var(--warn); }
 }
 .ed-ws .ed-ref .ed-found-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+
+// "Turn into": a block's conversion menu (board "convert and make it visual"), inline in the Block tab. The panel is too narrow for a
+// note beside the label, so the note sits under it.
+.ed-ws .k-fld .ag-menu {
+  .mi {
+    width: 100%; height: auto; border: 0; background: none; text-align: start; cursor: pointer; font-family: var(--sans);
+    grid-template-columns: 22px minmax(0, 1fr); row-gap: 1px; padding-block: 6px; &:hover:not(:disabled) { background: var(--inset); color: var(--fg); }
+    i { grid-row: 1 / span 2; align-self: center; }
+    small { grid-column: 2; text-align: start; white-space: normal; }
+  }
+  .mi.dis { opacity: 0.45; cursor: not-allowed; }
+}
+// Meaning check under a result: what it dropped, with one press to put a sentence back.
+.ed-ws .ag-cardx .ed-md .ed-md-drop { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-inline-end: 8px; }

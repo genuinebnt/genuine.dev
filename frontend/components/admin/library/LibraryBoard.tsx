@@ -24,6 +24,7 @@ import type { AdminItem, DocumentViews } from "../../../lib/admin/types";
 import { contentHealth, type HealthReport } from "../../../lib/admin/authorTools";
 import { getToken } from "../../../lib/auth";
 import { showUndoToast } from "../../../lib/toast";
+import { selectionDetail, setLookingDetail } from "../../../lib/agent/looking";
 import { importLocalSavedViews, SAVED_VIEWS_KEY, validSavedViews, withSavedView, type SavedView } from "../../../lib/savedViews";
 import type { DocStatus } from "../../../lib/lifecycle";
 import type { SeriesRecord } from "../../../lib/series";
@@ -212,6 +213,13 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   }
 
   /** Shift-click selects everything between the last clicked row and this one, like a file list. */
+  // The assistant's "Looking at" chip names what is selected here, and forgets it when the selection goes or the page does.
+  useEffect(() => {
+    const titles = new Map(rows.map((row) => [row.slug, row.title]));
+    setLookingDetail(selectionDetail([...selected].flatMap((slug) => titles.get(slug) ?? [])));
+    return () => setLookingDetail("");
+  }, [selected, rows]);
+
   function toggle(slug: string, extend = false) {
     const anchor = lastClicked;
     setLastClicked(slug);
