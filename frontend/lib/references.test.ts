@@ -4,6 +4,7 @@ import {
   draftProblem,
   kindForUrl,
   moveDraft,
+  draftsFromMetadata,
   postReferences,
   referenceHost,
   referencesFromDrafts,
@@ -95,5 +96,20 @@ describe("referenceHost", () => {
   it("drops www and is empty for text that is not an address", () => {
     expect(referenceHost("https://www.example.com/a/b")).toBe("example.com");
     expect(referenceHost("nope")).toBe("");
+  });
+});
+
+describe("a reference tied to a sentence", () => {
+  const stored = { kind: "paper", title: "Hazard Pointers", url: "https://example.com/hp", cite: { quote: " a recycled address ", prefix: "so", suffix: "", junk: 1 } };
+
+  it("reads the anchor, trimmed and without empty parts or unknown keys", () => {
+    expect(postReferences({ references: [stored] })[0].cite).toEqual({ quote: "a recycled address", prefix: "so" });
+    expect(postReferences({ references: [{ ...stored, cite: { quote: "  " } }] })[0].cite).toBeUndefined();
+  });
+
+  it("keeps the anchor when a row is edited and sent back", () => {
+    const [row] = draftsFromMetadata({ references: [stored] });
+    expect(referencesFromDrafts([{ ...row, title: "Hazard pointers (2004)" }])[0]).toMatchObject({ title: "Hazard pointers (2004)", cite: { quote: "a recycled address", prefix: "so" } });
+    expect(referencesFromDrafts([{ ...row, cite: null }])[0]).not.toHaveProperty("cite");
   });
 });
