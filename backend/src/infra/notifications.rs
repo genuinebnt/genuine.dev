@@ -11,6 +11,7 @@ use tokio::sync::broadcast;
 use uuid::Uuid;
 
 use crate::app::ports::{NotificationRepository, NotificationRow, OwnerQueue};
+use crate::domain::DigestCadence;
 use crate::domain::owner_alerts::{Channel, OwnerAlerts};
 use crate::error::AppError;
 use crate::infra::outbox;
@@ -215,6 +216,14 @@ impl NotificationRepository for PgNotificationRepository {
             .unwrap_or_default())
     }
 
+    async fn hold_for_digest(&self, notification_id: Uuid) -> Result<(), AppError> {
+        sqlx::query("update notifications set digest_pending = true where id = $1")
+            .bind(notification_id)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
     async fn queue_alert_email(
         &self,
         notification_id: Uuid,
@@ -262,6 +271,11 @@ pub async fn insert_notification(
         item: row_to_payload(&row),
         unread,
     });
+    if channel == Channel::Digest
+        && let Err(err) = repo.hold_for_digest(id).await
+    {
+        tracing::warn!(%id, "could not hold the notification for the digest: {err}");
+    }
     if let (Channel::Email, Some(to)) = (channel, routing.email.as_deref()) {
         let text = alert_email_text(body, href);
         // A mail that cannot be queued must not hide the tray item that was stored.
@@ -270,6 +284,66 @@ pub async fn insert_notification(
         }
     }
     Ok(Some(id))
+}
+
+/// What the weekly digest says, from the notifications collected since the last one; `None` when there are none.
+fn digest_email(site_url: &str, held: &[HeldNotification]) -> Option<(String, String)> {
+    if held.is_empty() {
+        return None;
+    }
+    let subject = format!(
+        "Your week: {} {}",
+        held.len(),
+        if held.len() == 1 { "thing" } else { "things" }
+    );
+    let mut text = String::new();
+    for note in held {
+        text.push_str(&format!("- {}: {}\n", note.title, note.body));
+        if let Some(path) = &note.href {
+            text.push_str(&format!("  {site_url}{path}\n"));
+        }
+    }
+    Some((subject, text))
+}
+
+#[derive(sqlx::FromRow)]
+struct HeldNotification {
+    title: String,
+    body: String,
+    href: Option<String>,
+}
+
+/// Mails the owner what was routed to the weekly digest, once the Monday slot has passed. Claiming the rows is what
+/// makes a repeated tick harmless: the next one finds nothing held. A notification raised after the slot waits for the
+/// next one.
+pub async fn send_owner_digest(pool: &PgPool, now: OffsetDateTime) -> Result<(), AppError> {
+    let slot = DigestCadence::Weekly.latest_slot(now);
+    let mut tx = pool.begin().await?;
+    let held: Vec<HeldNotification> = sqlx::query_as(
+        "update notifications set digest_pending = false \
+         where digest_pending and created_at < $1 \
+         returning title, body, href",
+    )
+    .bind(slot)
+    .fetch_all(&mut *tx)
+    .await?;
+    let routing = PgNotificationRepository::new(pool.clone())
+        .alert_routing()
+        .await?;
+    if let (Some((subject, text)), Some(to)) = (
+        digest_email(&crate::config::site_url(), &held),
+        routing.email.as_deref(),
+    ) {
+        outbox::enqueue(
+            &mut tx,
+            Uuid::now_v7(),
+            outbox::OWNER_ALERT,
+            serde_json::json!({ "to": to, "subject": subject, "text": text }),
+        )
+        .await?;
+    }
+    tx.commit().await?;
+    Ok(())
 }
 
 fn alert_email_text(body: &str, href: Option<&str>) -> String {
@@ -297,6 +371,27 @@ mod tests {
         let text = alert_email_text("A deploy failed", Some("/admin/settings/deploy"));
         assert!(text.starts_with("A deploy failed\n\n"));
         assert!(text.trim_end().ends_with("/admin/settings/deploy"));
+    }
+
+    #[test]
+    fn the_digest_lists_what_was_held_with_its_links_and_is_silent_when_nothing_was() {
+        assert_eq!(digest_email("https://x.dev", &[]), None);
+        let held = [
+            HeldNotification {
+                title: "A new subscriber confirmed".to_owned(),
+                body: "Someone confirmed".to_owned(),
+                href: Some("/admin/settings/newsletter".to_owned()),
+            },
+            HeldNotification {
+                title: "A deploy failed".to_owned(),
+                body: "Build 3f9c1a".to_owned(),
+                href: None,
+            },
+        ];
+        let (subject, text) = digest_email("https://x.dev", &held).unwrap();
+        assert_eq!(subject, "Your week: 2 things");
+        assert!(text.contains("- A new subscriber confirmed: Someone confirmed\n  https://x.dev/admin/settings/newsletter\n"));
+        assert!(text.contains("- A deploy failed: Build 3f9c1a\n"));
     }
 
     #[test]

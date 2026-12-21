@@ -414,6 +414,8 @@ pub trait NotificationRepository {
     async fn mark_unread(&self, ids: &[Uuid]) -> Result<(), AppError>;
     /// How the owner routed each event (Settings → Notifications).
     async fn alert_routing(&self) -> Result<OwnerAlerts, AppError>;
+    /// Holds a stored notification for the next weekly digest.
+    async fn hold_for_digest(&self, notification_id: Uuid) -> Result<(), AppError>;
     /// Queues a plain email to the owner for a notification already stored, to be sent by the outbox worker.
     async fn queue_alert_email(
         &self,
