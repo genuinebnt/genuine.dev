@@ -7,8 +7,8 @@ use crate::app::ports::{ReferenceSource, SourceUnavailable};
 use crate::domain::{ReferenceKind, Suggested};
 use crate::infra::reference_lookup::{authors_line, encode_query, surname_of, tidy};
 
-use super::text::{shares_enough_terms, significant_terms, summary_of};
 use super::RegistryClient;
+use super::text::{shares_enough_terms, significant_terms, summary_of};
 
 const KEPT: usize = 4;
 const WATCH_ORIGIN: &str = "https://media.ccc.de/v/";
@@ -50,7 +50,12 @@ fn talks(json: &Value, terms: &[String]) -> Vec<Suggested> {
         .filter_map(|event| {
             let title = tidy(event.get("title")?.as_str()?);
             let address = event.get("frontend_link")?.as_str()?;
-            let description = tidy(event.get("description").and_then(Value::as_str).unwrap_or(""));
+            let description = tidy(
+                event
+                    .get("description")
+                    .and_then(Value::as_str)
+                    .unwrap_or(""),
+            );
             if title.is_empty()
                 || !address.starts_with(WATCH_ORIGIN)
                 || !address.chars().all(|c| c.is_ascii_graphic())
@@ -86,7 +91,6 @@ fn talks(json: &Value, terms: &[String]) -> Vec<Suggested> {
         .take(KEPT)
         .collect()
 }
-
 
 #[cfg(test)]
 mod tests {

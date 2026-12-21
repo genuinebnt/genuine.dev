@@ -5,9 +5,33 @@
 use std::collections::HashSet;
 
 const STOP_WORDS: &[&str] = &[
-    "the", "and", "for", "with", "from", "into", "how", "why", "what", "when", "your", "you", "using",
-    "use", "this", "that", "are", "not", "can", "our", "its", "than", "then", "about", "guide",
-    "introduction", "intro",
+    "the",
+    "and",
+    "for",
+    "with",
+    "from",
+    "into",
+    "how",
+    "why",
+    "what",
+    "when",
+    "your",
+    "you",
+    "using",
+    "use",
+    "this",
+    "that",
+    "are",
+    "not",
+    "can",
+    "our",
+    "its",
+    "than",
+    "then",
+    "about",
+    "guide",
+    "introduction",
+    "intro",
 ];
 const MIN_TERM_CHARS: usize = 3;
 const SUMMARY_CHARS: usize = 240;
@@ -31,7 +55,9 @@ fn words(text: &str) -> impl Iterator<Item = String> + '_ {
 pub fn significant_terms(phrase: &str) -> Vec<String> {
     let mut seen = HashSet::new();
     words(phrase)
-        .filter(|word| word.chars().count() >= MIN_TERM_CHARS && !STOP_WORDS.contains(&word.as_str()))
+        .filter(|word| {
+            word.chars().count() >= MIN_TERM_CHARS && !STOP_WORDS.contains(&word.as_str())
+        })
         .filter(|word| seen.insert(word.clone()))
         .collect()
 }
@@ -71,7 +97,10 @@ mod tests {
     #[test]
     fn a_record_needs_two_of_the_topics_words_unless_the_topic_is_one_word() {
         let terms = significant_terms("websocket framing");
-        assert!(shares_enough_terms(&terms, "The WebSocket Protocol: framing rules"));
+        assert!(shares_enough_terms(
+            &terms,
+            "The WebSocket Protocol: framing rules"
+        ));
         assert!(!shares_enough_terms(&terms, "A WebSocket tutorial"));
         let single = significant_terms("tokio");
         assert!(shares_enough_terms(&single, "tokio runtime"));

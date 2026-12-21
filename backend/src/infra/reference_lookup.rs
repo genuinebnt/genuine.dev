@@ -16,7 +16,9 @@ use serde_json::Value;
 use crate::domain::{ReferenceKind, ReferenceSearchSettings, Suggested, Verification};
 use crate::infra::linkcheck::{LinkChecker, LinkOutcome};
 pub use crate::infra::reference_sources::Suggestions;
-use crate::infra::reference_sources::{IndexSource, RegistryClient, default_sources, search_all, web_search};
+use crate::infra::reference_sources::{
+    IndexSource, RegistryClient, default_sources, search_all, web_search,
+};
 
 const MAX_AUTHORS_SHOWN: usize = 3;
 
@@ -938,7 +940,13 @@ mod tests {
         let verified = lookup.verify(found.results.clone()).await;
         for work in &found.results {
             let kept = verified.iter().any(|v| v.url == work.url);
-            println!("{} {:?} {} {}", if kept { "KEPT" } else { "drop" }, work.kind, work.source, work.title);
+            println!(
+                "{} {:?} {} {}",
+                if kept { "KEPT" } else { "drop" },
+                work.kind,
+                work.source,
+                work.title
+            );
         }
         assert!(found.failed.is_empty(), "failed: {:?}", found.failed);
     }

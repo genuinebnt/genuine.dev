@@ -8,8 +8,8 @@ use crate::app::ports::{ReferenceSource, SourceUnavailable};
 use crate::domain::{ReferenceKind, Suggested};
 use crate::infra::reference_lookup::tidy;
 
-use super::text::{shares_enough_terms, significant_terms, summary_of};
 use super::RegistryClient;
+use super::text::{shares_enough_terms, significant_terms, summary_of};
 
 /// The datatracker can only match a title by one contiguous piece, so the topic's longest words are asked
 /// one at a time and the answers are scored against all of the topic's words.
@@ -70,7 +70,12 @@ fn rfc_works(json: &Value, terms: &[String]) -> Vec<(u64, Suggested)> {
         .filter_map(|document| {
             let number = document.get("rfc_number")?.as_u64()?;
             let title = tidy(document.get("title")?.as_str()?);
-            let summary = tidy(document.get("abstract").and_then(Value::as_str).unwrap_or(""));
+            let summary = tidy(
+                document
+                    .get("abstract")
+                    .and_then(Value::as_str)
+                    .unwrap_or(""),
+            );
             if title.is_empty() || !shares_enough_terms(terms, &format!("{title} {summary}")) {
                 return None;
             }
@@ -90,7 +95,6 @@ fn rfc_works(json: &Value, terms: &[String]) -> Vec<(u64, Suggested)> {
         })
         .collect()
 }
-
 
 #[cfg(test)]
 mod tests {

@@ -13,9 +13,7 @@ use crate::api::ai::load;
 use crate::api::auth::AuthUser;
 use crate::api::site_blob;
 use crate::app::ports::SiteSettingsRepository;
-use crate::domain::{
-    AiFeature, ReferenceSearchSettings, ReferenceSearchView, SearchProviderKind,
-};
+use crate::domain::{AiFeature, ReferenceSearchSettings, ReferenceSearchView, SearchProviderKind};
 use crate::infra::ai::{ConfiguredModel, resolve_api_key};
 use crate::infra::ai_usage::{self, CallKind};
 use crate::infra::cache::SharedSiteSettingsRepo;

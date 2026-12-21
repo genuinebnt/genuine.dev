@@ -330,8 +330,8 @@ async fn write_lines<M: TextModel>(
 mod tests {
     use super::*;
     use crate::app::ports::ModelAnswer;
-    use crate::error::AppError;
     use crate::domain::{ReferenceKind, Verification};
+    use crate::error::AppError;
 
     fn work(title: &str, url: &str) -> Suggested {
         Suggested {

@@ -26,8 +26,8 @@ use crate::domain::{ReferenceSearchSettings, Suggested};
 use crate::infra::linkcheck::read_capped;
 
 pub use docs::{DocsRs, Mdn};
-pub use standards::Ietf;
 pub use papers::{Arxiv, OpenAlex};
+pub use standards::Ietf;
 pub use talks::MediaCcc;
 pub use text::{shares_enough_terms, significant_terms, summary_of};
 pub use web::WebSearch;

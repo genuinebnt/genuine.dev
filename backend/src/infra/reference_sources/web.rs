@@ -50,7 +50,10 @@ impl ReferenceSource for WebSearch {
                 self.client
                     .get_text_with(
                         &url,
-                        &[("X-Subscription-Token", &self.key), ("Accept", "application/json")],
+                        &[
+                            ("X-Subscription-Token", &self.key),
+                            ("Accept", "application/json"),
+                        ],
                     )
                     .await
             }
@@ -104,7 +107,10 @@ fn hits(
                 year: None,
                 source,
                 summary: summary_of(&plain_text(
-                    result.get(summary_field).and_then(Value::as_str).unwrap_or(""),
+                    result
+                        .get(summary_field)
+                        .and_then(Value::as_str)
+                        .unwrap_or(""),
                 )),
                 verification: None,
             })
@@ -114,7 +120,12 @@ fn hits(
 }
 
 fn plain_text(markup: &str) -> String {
-    tidy(&Html::parse_fragment(markup).root_element().text().collect::<String>())
+    tidy(
+        &Html::parse_fragment(markup)
+            .root_element()
+            .text()
+            .collect::<String>(),
+    )
 }
 
 fn kind_for_host(host: &str) -> ReferenceKind {
@@ -140,10 +151,20 @@ mod tests {
             {"title": "Local file", "url": "file:///etc/passwd", "description": ""},
             {"title": "", "url": "https://example.org/", "description": ""},
         ]}});
-        let found = hits(&answer, "/web/results", "title", "url", "description", "Brave Search");
+        let found = hits(
+            &answer,
+            "/web/results",
+            "title",
+            "url",
+            "description",
+            "Brave Search",
+        );
         assert_eq!(found.len(), 2);
         assert_eq!(found[0].title, "Pinning in Rust");
-        assert_eq!(found[0].summary.as_deref(), Some("Pin keeps a value in place."));
+        assert_eq!(
+            found[0].summary.as_deref(),
+            Some("Pin keeps a value in place.")
+        );
         assert_eq!(found[0].author, "doc.rust-lang.org");
         assert_eq!(found[1].kind, ReferenceKind::Video);
     }

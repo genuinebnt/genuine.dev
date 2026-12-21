@@ -76,7 +76,11 @@ mod tests {
 
     #[test]
     fn a_provider_without_a_key_is_refused_and_off_needs_none() {
-        assert!(settings(SearchProviderKind::Brave, None).validate().is_err());
+        assert!(
+            settings(SearchProviderKind::Brave, None)
+                .validate()
+                .is_err()
+        );
         assert!(
             settings(SearchProviderKind::Tavily, Some("  "))
                 .validate()
@@ -87,7 +91,11 @@ mod tests {
 
     #[test]
     fn only_a_chosen_provider_with_a_key_is_active() {
-        assert!(settings(SearchProviderKind::Off, Some("k")).active().is_none());
+        assert!(
+            settings(SearchProviderKind::Off, Some("k"))
+                .active()
+                .is_none()
+        );
         assert_eq!(
             settings(SearchProviderKind::Brave, Some(" key ")).active(),
             Some((SearchProviderKind::Brave, "key"))

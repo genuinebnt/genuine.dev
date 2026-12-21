@@ -447,7 +447,7 @@ function ReferenceSearchPanel() {
       <SettingField
         id="ref-search-provider"
         label="Provider"
-        help="Suggest more already searches arXiv, OpenAlex, RFCs, MDN, docs.rs and conference talks without a key. A search provider adds official documentation and talks elsewhere (YouTube has no keyless search). Every result is still opened and its title checked; each search counts against the daily limit."
+        help="Suggest more already searches papers, RFCs, MDN, docs.rs and conference talks without a key. A provider adds other documentation and talks (YouTube has no keyless search). Results are still opened and checked."
         error={error}
       >
         <Segmented label="Search provider" value={provider} options={SEARCH_PROVIDERS} onChange={choose} color="var(--vio)" />
@@ -458,7 +458,6 @@ function ReferenceSearchPanel() {
           label="API key"
           masked={saved.api_key_masked}
           placeholder={provider === "brave" ? "BSA…" : "tvly-…"}
-          help="Stored on this server and never sent back to the browser."
           onSave={(key) => save(provider, key)}
         />
       )}

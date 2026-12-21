@@ -7,14 +7,13 @@ use crate::app::ports::{ReferenceSource, SourceUnavailable};
 use crate::domain::{ReferenceKind, Suggested};
 use crate::infra::reference_lookup::{encode_query, tidy, valid_crate_name};
 
-use super::text::{shares_enough_terms, significant_terms, summary_of};
 use super::RegistryClient;
+use super::text::{shares_enough_terms, significant_terms, summary_of};
 
 const MDN_KEPT: usize = 4;
 const CRATES_ASKED: usize = 10;
 const CRATES_KEPT: usize = 3;
 const MDN_ORIGIN: &str = "https://developer.mozilla.org";
-
 
 pub struct Mdn {
     client: RegistryClient,
@@ -53,7 +52,10 @@ fn mdn_pages(json: &Value, terms: &[String]) -> Vec<Suggested> {
         .filter_map(|document| {
             let title = tidy(document.get("title")?.as_str()?);
             let path = document.get("mdn_url")?.as_str()?;
-            let summary = document.get("summary").and_then(Value::as_str).unwrap_or("");
+            let summary = document
+                .get("summary")
+                .and_then(Value::as_str)
+                .unwrap_or("");
             // The path is joined onto MDN's own origin, so only a plain documentation path is accepted.
             if title.is_empty()
                 || !path.starts_with("/en-US/docs/")
@@ -113,7 +115,10 @@ fn crate_docs(json: &Value, terms: &[String]) -> Vec<Suggested> {
         .iter()
         .filter_map(|entry| {
             let name = entry.get("name")?.as_str()?;
-            let description = entry.get("description").and_then(Value::as_str).unwrap_or("");
+            let description = entry
+                .get("description")
+                .and_then(Value::as_str)
+                .unwrap_or("");
             // A crate the topic names outright ("tokio") counts even when its description uses other words.
             let named = terms.contains(&name.to_lowercase());
             if !valid_crate_name(name)
@@ -170,6 +175,12 @@ mod tests {
         ]});
         let docs = crate_docs(&answer, &terms);
         let urls: Vec<&str> = docs.iter().map(|work| work.url.as_str()).collect();
-        assert_eq!(urls, ["https://docs.rs/tokio", "https://docs.rs/pyo3-async-runtimes"]);
+        assert_eq!(
+            urls,
+            [
+                "https://docs.rs/tokio",
+                "https://docs.rs/pyo3-async-runtimes"
+            ]
+        );
     }
 }
