@@ -11,6 +11,7 @@ import { aiSuggestion } from "./extensions/aiSuggestion";
 import { ComposeCard } from "./ComposeCard";
 import { RewriteCards } from "./RewriteCards";
 import { SelectionTooltip } from "./SelectionTooltip";
+import { SuggestCard } from "./SuggestCard";
 import { KeyHint } from "../KeyHint";
 import { continueWriting, draftTags, fieldId } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
@@ -312,6 +313,7 @@ export function Canvas({ session }: { session: EditorSession }) {
           <EditorContent editor={editor} />
           <SelectionTooltip session={session} column={column} />
           <ComposeCard session={session} column={column} />
+          <SuggestCard session={session} column={column} />
           <RewriteCards session={session} />
           <GhostActions session={session} />
           <TableActions session={session} column={column} />

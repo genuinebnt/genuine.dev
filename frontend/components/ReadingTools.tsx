@@ -8,7 +8,7 @@ import type { Heading, PostNavItem } from "../lib/api";
 import { OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
 import { minutesLeft, sectionStates } from "../lib/postOutline";
 import { measureSectionWords, sectionMinutes } from "../lib/sectionTimes";
-import { CODE_THEMES, FONT_SCALES, readReadingPrefs, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
+import { CODE_THEMES, FONT_SCALES, readReadingPrefs, SPACING_STEPS, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
 import { isLightTheme } from "../lib/theme";
 import { usePhone } from "../lib/phone";
 import { useReadingPace } from "../lib/useReadingPace";
@@ -30,11 +30,15 @@ const WIDTHS: { id: ReadingPrefs["proseWidth"]; label: string }[] = [
   { id: "standard", label: "Std" },
   { id: "wide", label: "Wide" },
 ];
-const FONTS: { id: ReadingPrefs["fontFamily"]; label: string; face?: string }[] = [
-  { id: "sans", label: "Sans" },
-  { id: "serif", label: "Serif", face: "Georgia, serif" },
-  { id: "mono", label: "Mono", face: "var(--mono)" },
+/** The face names are drawn in stand-in faces so opening Aa fetches nothing: Source Serif and Atkinson load only when picked (M345). */
+const FONTS: { id: ReadingPrefs["fontFamily"]; label: string; face: string; caption: string; tracking?: string }[] = [
+  { id: "sans", label: "Sans", face: "var(--sans)", caption: "Site font" },
+  { id: "serif", label: "Serif", face: "Georgia, serif", caption: "Source Serif" },
+  { id: "mono", label: "Mono", face: "var(--mono)", caption: "JetBrains" },
+  { id: "clear", label: "Clear", face: "Verdana, sans-serif", caption: "Atkinson Hyperlegible", tracking: ".04em" },
 ];
+const SPACING_LABELS: Record<(typeof SPACING_STEPS)[number], string> = { normal: "0", wide: "+", wider: "++" };
+const SPACING_OPTIONS = SPACING_STEPS.map((id) => ({ id, label: SPACING_LABELS[id] }));
 const LINES: { id: ReadingPrefs["lineSpacing"]; label: string }[] = [
   { id: "compact", label: "Tight" },
   { id: "default", label: "Normal" },
@@ -68,7 +72,7 @@ function Seg<T extends string>({
   onPick,
   label,
 }: {
-  options: { id: T; label: string; face?: string }[];
+  options: { id: T; label: string }[];
   value: T;
   onPick: (id: T) => void;
   label: string;
@@ -81,9 +85,35 @@ function Seg<T extends string>({
           type="button"
           className={value === o.id ? "on" : ""}
           aria-pressed={value === o.id}
-          style={o.face ? { fontFamily: o.face } : undefined}
           onClick={() => onPick(o.id)}
         >
+          {o.label}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+/** Four body faces as cards; the one in use says "current" where the others name their font (board 33, M345). */
+function FontCards({ value, onPick }: { value: ReadingPrefs["fontFamily"]; onPick: (id: ReadingPrefs["fontFamily"]) => void }) {
+  return (
+    <div className="rdl-fonts" role="group" aria-label="Font">
+      {FONTS.map((font) => (
+        <button key={font.id} type="button" className={value === font.id ? "on" : ""} aria-pressed={value === font.id} onClick={() => onPick(font.id)}>
+          <b style={{ fontFamily: font.face, letterSpacing: font.tracking }}>{font.label}</b>
+          <span>{value === font.id ? "current" : font.caption}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A small three-way switch: none, one step, two steps. */
+function Steps({ label, value, onPick }: { label: string; value: (typeof SPACING_STEPS)[number]; onPick: (id: (typeof SPACING_STEPS)[number]) => void }) {
+  return (
+    <span className="rdl-gl" role="group" aria-label={label}>
+      {SPACING_OPTIONS.map((o) => (
+        <button key={o.id} type="button" className={value === o.id ? "on" : ""} aria-pressed={value === o.id} onClick={() => onPick(o.id)}>
           {o.label}
         </button>
       ))}
@@ -148,9 +178,18 @@ function ReadingSettings({ prefs, moved, onResetPosition }: { prefs: ReadingPref
             <span className="k-lab">Page</span>
             <Seg label="Page colour" options={TONES} value={prefs.pageTone} onPick={(pageTone) => writeReadingPrefs({ pageTone })} />
           </div>
-          <div className="rdl-row">
-            <span className="k-lab">Font</span>
-            <Seg label="Font" options={FONTS} value={prefs.fontFamily} onPick={(fontFamily) => writeReadingPrefs({ fontFamily })} />
+          <div className="rdl-font" data-tile="reading-fonts">
+            <FontCards value={prefs.fontFamily} onPick={(fontFamily) => writeReadingPrefs({ fontFamily })} />
+            <div className="rdl-spacing">
+              <span className="rdl-pair">
+                <span className="k-lab">Letters</span>
+                <Steps label="Letter spacing" value={prefs.letterSpacing} onPick={(letterSpacing) => writeReadingPrefs({ letterSpacing })} />
+              </span>
+              <span className="rdl-pair">
+                <span className="k-lab">Words</span>
+                <Steps label="Word spacing" value={prefs.wordSpacing} onPick={(wordSpacing) => writeReadingPrefs({ wordSpacing })} />
+              </span>
+            </div>
           </div>
           <div className="rdl-row">
             <span className="k-lab">Lines</span>

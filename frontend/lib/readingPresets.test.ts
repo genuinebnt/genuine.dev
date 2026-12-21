@@ -44,6 +44,13 @@ describe("parsePresets and withoutPreset", () => {
     expect(parsePresets("nope")).toEqual([]);
   });
 
+  it("gives a preset saved before the spacing steps existed their defaults, so it still matches", () => {
+    const old = { name: "Long read", values: { fontFamily: "serif", proseWidth: "narrow" } };
+    const [preset] = parsePresets(JSON.stringify([old]));
+    expect(preset.values).toMatchObject({ fontFamily: "serif", letterSpacing: "normal", wordSpacing: "normal" });
+    expect(presetMatches({ ...DEFAULT_READING_PREFS, ...preset.values }, preset)).toBe(true);
+  });
+
   it("removes one by name", () => {
     const list = withPreset(withPreset([], "a", night), "b", night);
     expect(withoutPreset(list, "a").map((p) => p.name)).toEqual(["b"]);
