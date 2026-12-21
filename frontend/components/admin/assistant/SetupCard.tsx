@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { allDone, loadSetup, setupSteps, type Step } from "../../../lib/agent/setup";
+import { allDone, loadSetup, setupSteps, type Setup } from "../../../lib/agent/setup";
 
 const HIDDEN_KEY = "assistant-setup-hidden";
+const TRIED_KEY = "assistant-setup-sample-opened";
 
 /**
  * "Set up the assistant" on the empty chat (board Agent.dc.html "First run", docs/AGENT-PLAN.md §48): the first steps, each
@@ -12,20 +13,23 @@ const HIDDEN_KEY = "assistant-setup-hidden";
  * here spends money: each step links to the screen where the one action lives.
  */
 export default function SetupCard() {
-  const [steps, setSteps] = useState<Step[] | null>(null);
+  const [setup, setSetup] = useState<Setup | null>(null);
+  const [tried, setTried] = useState(false);
   const [hidden, setHidden] = useState(true);
 
   useEffect(() => {
     setHidden(window.localStorage.getItem(HIDDEN_KEY) === "1");
+    setTried(window.localStorage.getItem(TRIED_KEY) === "1");
     const controller = new AbortController();
     // The card is a nicety: if the counts cannot be read it stays out of the way rather than showing a wrong step.
     loadSetup(controller.signal).then(
-      (setup) => setSteps(setupSteps(setup)),
+      setSetup,
       () => undefined,
     );
     return () => controller.abort();
   }, []);
 
+  const steps = setup ? setupSteps(setup, tried) : null;
   if (hidden || !steps || allDone(steps)) return null;
   const done = steps.filter((step) => step.state === "done").length;
   return (
@@ -57,7 +61,13 @@ export default function SetupCard() {
               <span>{step.line}</span>
             </div>
             {step.action && (
-              <Link className="k-btn" href={step.action.href}>
+              <Link
+                className="k-btn"
+                href={step.action.href}
+                onClick={() => {
+                  if (step.id === "try") window.localStorage.setItem(TRIED_KEY, "1");
+                }}
+              >
                 {step.action.label}
               </Link>
             )}

@@ -1127,7 +1127,7 @@ async fn the_first_run_card_counts_own_posts_notes_waiting_and_in_force_and_the_
         .expect("put")
         .expect("accepted");
 
-    let setup = first_run::read(&pool, AiAvailability::NoKey, 1000, 0)
+    let setup = first_run::read(&pool, AiAvailability::NoKey, 1000, 0, false)
         .await
         .expect("setup");
 
@@ -1140,4 +1140,6 @@ async fn the_first_run_card_counts_own_posts_notes_waiting_and_in_force_and_the_
         ),
         (1, 1, 1, "Short sentences.".len())
     );
+    assert!(!setup.sample_draft && !setup.settings_without_card);
+    assert_eq!(setup.routines_on, 0);
 }
