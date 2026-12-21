@@ -4,6 +4,8 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Library: a failed load shows its reason and a Try again button instead of sending the owner to sign in
+- `LibraryBoard` treated any failure of the document list as "signed out" and pushed to `/admin/login`, so a server error (a refused request, a migration not run, a down API) looked like a Library that would not load. Only a 401 goes to sign-in now; anything else shows "The library could not be loaded", the server's own reason and a Try again button. Checked on a production build against the dev data: the Library loads at 1440, 820 and 390 on every collection, with and without the assistant on.
 ## 2026-12-21 — Left panel cards without the 3 px bar (board 42, M446; owner "use suggested")
 - The bar is gone from every `.rail-row` (Writing topics and series, Series, Wiki books, Discover and Graph pages, the footer's Latest, the newsletter outcome page, Settings, Library collections) and the description no longer reserves two lines, so a card is as tall as its content.
 - What the bar said moved to something that names it: `ReadPips` (one square per post, filled read, half started, "2 of 5 read"; `lib/readPips.ts` buckets more than 18 posts) on the Writing, Series and Wiki rails; the live, draft and scheduled counts on the Library collection cards (zeros are not printed); one to three current values on Settings cards (the site name and links, the AI provider and embedding model). The Library table and its filter are untouched.
