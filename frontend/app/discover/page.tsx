@@ -61,7 +61,7 @@ export default async function DiscoverPage({
         <div className="ly-head">
           <div className="ly-ttl">
             <div className="ly-crumb" style={fnc}>
-              <span><Link href="/writing">Articles</Link></span>
+              <span>Explore</span>
               <i>/</i>
               <span>Discover</span>
             </div>

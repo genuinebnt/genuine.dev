@@ -36,12 +36,10 @@ export type NavSummary = {
 type AreaDefinition = { label: string; href: string; color: string; routes: readonly string[] };
 
 export const PUBLIC_AREAS: Record<PublicArea, AreaDefinition> = {
-  writing: { label: "Articles", href: "/writing", color: "var(--acc)", routes: ["/writing", "/topics", "/discover"] },
+  writing: { label: "Articles", href: "/writing", color: "var(--acc)", routes: ["/writing", "/topics"] },
   series: { label: "Series", href: "/series", color: "var(--vio)", routes: ["/series"] },
-  wiki: { label: "Wiki", href: "/wiki", color: "var(--grn)", routes: ["/wiki", "/graph"] },
-  // Not an area of its own any more (board 37): Graph is a tab of Wiki and Discover a tab of Articles. The setting stays
-  // so stored settings still load; it now switches those two tabs on or off.
-  explore: { label: "Explore", href: "/graph", color: "var(--fnc)", routes: [] },
+  wiki: { label: "Wiki", href: "/wiki", color: "var(--grn)", routes: ["/wiki"] },
+  explore: { label: "Explore", href: "/graph", color: "var(--fnc)", routes: ["/graph", "/discover"] },
 };
 
 export const ADMIN_AREAS: Record<AdminArea, AreaDefinition> = {
@@ -167,16 +165,10 @@ export type HeaderTab = { label: string; href: string; count?: number; tool?: To
  */
 /** Per-reader counts some tabs show: the Library's collections, and the posts this reader has
  *  opened and not finished (Home's Continue reading). */
-export type TabCounts = {
-  library?: Record<Collection, number> | null;
-  started?: number;
-  guestbookWaiting?: number;
-  /** Whether Graph (under Wiki) and Discover (under Articles) are offered; the Explore setting. */
-  explore?: boolean;
-};
+export type TabCounts = { library?: Record<Collection, number> | null; started?: number; guestbookWaiting?: number };
 
 export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: TabCounts = {}): HeaderTab[] {
-  const { library = null, started = 0, guestbookWaiting = 0, explore = true } = counts;
+  const { library = null, started = 0, guestbookWaiting = 0 } = counts;
   const count = (n: number | undefined) => (summary ? n : undefined);
   switch (area) {
     case "home":
@@ -190,7 +182,6 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
       return [
         { label: "All articles", href: "/writing", count: count(summary?.writing.length) },
         { label: "Topics", href: "/topics", count: count(summary?.topics) },
-        ...(explore ? [{ label: "Discover", href: "/discover" }] : []),
       ];
     case "series":
       return [{ label: "All series", href: "/series", count: count(summary?.series.length) }];
@@ -199,10 +190,12 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
         { label: "Books", href: shelfViewHref("books"), count: count(summary?.wiki.length) },
         { label: "Recently changed", href: shelfViewHref("recent") },
         { label: "Index A–Z", href: shelfViewHref("a-z") },
-        ...(explore ? [{ label: "Graph", href: "/graph" }] : []),
       ];
     case "explore":
-      return [];
+      return [
+        { label: "Graph", href: "/graph" },
+        { label: "Discover", href: "/discover" },
+      ];
     case "library":
       return [
         ...COLLECTION_ORDER.map((id) => ({ label: COLLECTIONS[id].label, href: COLLECTIONS[id].href, count: library?.[id] })),

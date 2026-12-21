@@ -113,8 +113,8 @@ function MoonIcon() {
 type AreaPill = DockArea;
 
 /**
- * The header's area tabs (Header board): the areas in one capsule. One tinted thumb slides to the
- * current tab, so moving between areas reads as one motion.
+ * The header's area tabs (Header board): every area, Explore included, in one capsule. One tinted thumb slides to
+ * the current tab, so moving between areas reads as one motion.
  */
 function AreaTabs({ pills, current }: { pills: AreaPill[]; current: HeaderArea }) {
   const nav = useRef<HTMLElement>(null);
@@ -218,8 +218,7 @@ export default function Header() {
   const ringsByArea = useMemo(() => (summary ? areaProgress(summary, read) : null), [summary, read]);
   const writing = useMemo(() => new Set(summary?.writing), [summary]);
   const started = unfinished(history).filter((s) => writing.has(s.slug)).length;
-  const exploreOn = !admin && navigation.areas.some((setting) => setting.area === "explore" && setting.enabled);
-  const tabs = tabsFor(area, summary, { library: adminCounts?.collections ?? null, started, guestbookWaiting, explore: exploreOn });
+  const tabs = tabsFor(area, summary, { library: adminCounts?.collections ?? null, started, guestbookWaiting });
   const router = useRouter();
   const subTabs = useRef<HTMLDivElement>(null);
   // Phone sub-tabs scroll sideways, so there a sideways press is a scroll.
@@ -254,7 +253,7 @@ export default function Header() {
         tip: ADMIN_AREAS[id].label,
       }))
     : navigation.areas
-        .filter((setting) => setting.enabled && setting.area !== "explore")
+        .filter((setting) => setting.enabled)
         .map((setting) => {
           const label = areaLabel(setting.area, navigation);
           const progress = ringsByArea?.[setting.area];
