@@ -21,7 +21,7 @@ import StatusLabel from "../../ui/StatusLabel";
 import { docStatusKind } from "../../../lib/statusLabel";
 
 type Op = (tree: WikiTreeNode[]) => WikiTreeNode[];
-const COLUMNS = { gridTemplateColumns: "94px minmax(0,1fr) 80px" } as CSSProperties;
+const COLUMNS = { gridTemplateColumns: "116px minmax(0,1fr) 80px" } as CSSProperties;
 
 function flatten(tree: WikiTreeNode[], depth = 0): { node: WikiTreeNode; depth: number }[] {
   return tree.flatMap((node) => [{ node, depth }, ...flatten(node.children, depth + 1)]);
