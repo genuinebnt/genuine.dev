@@ -1,4 +1,4 @@
-//! The checks of the Agent specs editor (docs/redesign board A11, plan §36): what a draft spec would run into before
+//! The checks of the Agent specs screen (docs/redesign board A11, plan §36): what a draft spec would run into before
 //! anything is turned on. They are code, not a model's opinion, and they only read: a spec is resolved against the
 //! installed packs and the host's caps exactly as `compile` does, with one line per rule instead of the first error.
 
@@ -30,7 +30,7 @@ pub struct SpecCheck {
     pub text: String,
 }
 
-/// What the editor shows for a draft.
+/// What the screen shows for a draft.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct SpecReport {
     /// The spec as read, when the text was one.
