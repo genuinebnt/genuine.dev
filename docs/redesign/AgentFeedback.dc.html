@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feedback, capture and checks on your own writing</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="agentboards.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#07080b}</style>
+</helmet>
+<div class="fx t-dark ab-sheet" style="width:1504px;box-sizing:border-box">
+<h1>A7 · Feedback in, ideas in, checks on your own writing (X1 · X3 · X7 · §44.2)</h1>
+<p class="ab-note">The assistant sorts what other people tell you and what you jot down, and measures your own writing against itself. <b>It never replies as you, never posts anywhere, and adds no reader tracking</b>: it only reads comments, reactions and questions that already exist. Replies are drafts you send.</p>
+
+<section class="ab-sec">
+  <div class="ab-h">X1 · Review-link triage <span>reviewers comment on a passage through a draft review link</span></div>
+  <div class="ab-g ab-g21">
+    <div class="ab-tile"><div class="ab-tag"><b>Review comments</b> · "Choosing a reclaimer" · 14 comments from 3 reviewers</div><div class="ab-st">
+      <div class="ab-seg" style="justify-self:start"><span class="on">By theme</span><span>By passage</span><span>By reviewer</span></div>
+      <div class="ab-card"><div class="ab-row"><b>The epoch explanation loses people</b><span class="ab-chip a r">5 comments · 3 reviewers</span></div>
+        <div class="ab-q">"I got lost at 'grace period'." · Priya, §3<br>"Is a grace period one epoch or two?" · Marcus, §3</div>
+        <div class="ab-row"><span class="ab-chip v">proposed fix</span><span style="font-size:13px">Add a one-sentence definition before first use.</span></div>
+        <div class="ab-btns"><span class="ab-btn sm">Open the passage</span><span class="ab-btn sm ghost">Draft a reply</span></div></div>
+      <div class="ab-card w"><div class="ab-row"><b>Two reviewers disagree</b><span class="ab-chip w r">conflict</span></div>
+        <div class="ab-q">"Cut the reference counting tab." · Marcus<br>"Keep it, I use it." · Priya</div><span class="ab-m">Both quoted, no side taken.</span></div>
+      <div class="ab-card dim"><div class="ab-row"><b>Typo in the code comment</b><span class="ab-chip r">duplicate of 2</span></div></div>
+    </div><small>Grouped by meaning, matched to the passage by its text-quote anchor so it still finds the place after you edit.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>Draft reply</b> · yours to send</div><div class="ab-st">
+      <div class="ab-k">To Priya · about §3</div>
+      <div class="ab-in" style="min-height:96px;align-items:flex-start;font-size:13.5px">Thanks, that was the part I was least sure of. I have added a sentence defining a grace period before it is used, and a small diagram of two threads.</div>
+      <div class="ab-btns"><span class="ab-btn sm pri">Send as me</span><span class="ab-btn sm ghost">Edit</span><span class="ab-btn sm ghost">Discard</span></div>
+      <span class="ab-m">The assistant has no tool that sends. Sending is your press, the way you answer a review comment today.</span>
+    </div></div>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">X3 · Reader feedback <span>questions, reactions, guestbook notes and Discover questions, read as signals about the post</span></div>
+  <div class="ab-g ab-g3">
+    <div class="ab-tile"><div class="ab-tag"><b>Where readers ask</b> · per paragraph</div><div class="ab-st">
+      <div class="ab-list">
+        <div><span class="ab-m" style="width:30px">§1</span><div class="ab-bar" style="flex:1"><i style="width:12%"></i></div><span class="ab-m">1</span></div>
+        <div><span class="ab-m" style="width:30px">§2</span><div class="ab-bar" style="flex:1"><i style="width:20%"></i></div><span class="ab-m">2</span></div>
+        <div style="background:var(--warn-bg)"><span class="ab-m" style="width:30px">§3</span><div class="ab-bar a" style="flex:1"><i style="width:90%"></i></div><span class="ab-m">9</span></div>
+        <div><span class="ab-m" style="width:30px">§4</span><div class="ab-bar" style="flex:1"><i style="width:30%"></i></div><span class="ab-m">3</span></div>
+      </div>
+      <div class="ab-card v"><span class="ab-k v">Insight</span><p>9 of 15 questions on this post are about §3. Same question three times: "what is a grace period?"</p><div class="ab-btns"><span class="ab-btn sm">Propose a clearer §3</span><span class="ab-btn sm ghost">Add to FAQ</span></div></div>
+    </div><small>Counts come from comments and Discover questions that already exist. No new tracking.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>What gets quoted and reacted to</b></div><div class="ab-st">
+      <div class="ab-list">
+        <div><span style="flex:1;min-width:0">"A pin that never ends is a leak with extra steps."</span><span class="ab-chip a">quoted 6×</span></div>
+        <div><span style="flex:1;min-width:0">The epoch diagram</span><span class="ab-chip g">♥ 14</span></div>
+        <div><span style="flex:1;min-width:0">The cost table</span><span class="ab-chip">♥ 2</span></div>
+      </div>
+      <span class="ab-m">Insights list, newest first, same card as §38.</span>
+    </div><small>Shows which line to put in the post's share card.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>A thread that repeats</b></div><div class="ab-st">
+      <div class="ab-card"><div class="ab-row"><b>"Does this work with async runtimes?"</b></div><span class="ab-m">asked on 4 posts in 2 months</span></div>
+      <div class="ab-card a"><span class="ab-k a">Suggested next post</span><p>Hazard pointers and async tasks</p><div class="ab-btns"><span class="ab-btn sm">Add to Ideas</span><span class="ab-btn sm ghost">Dismiss</span></div></div>
+    </div><small>The Ideas backlog is where it lands. Nothing is created without a press.</small></div>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">X7 · Capture from anywhere, and the idea garden <span>text and links only; the assistant files and clusters them</span></div>
+  <div class="ab-g ab-g3">
+    <div class="ab-tile"><div class="ab-tag"><b>Desktop</b> · <span class="ab-m">⌘⇧N</span> anywhere in admin</div><div class="ab-st">
+      <div class="ab-dlg" style="max-width:380px"><header>Capture</header><div class="ab-bd"><div class="ab-in foc" style="min-height:70px;align-items:flex-start">hazard pointers cost a store-load fence on every read, measure it</div><div class="ab-row"><span class="ab-chip">Rust</span><span class="ab-chip">concurrency</span><span class="ab-m r">suggested tags</span></div></div><footer><span class="ab-btn sm ghost">Cancel</span><span class="ab-btn sm pri">Save to ideas ↵</span></footer></div>
+    </div><small>One field, saved on ↵. Filing happens afterwards, not in your way.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>Phone</b> · share sheet</div><div class="ab-st" style="padding:12px">
+      <div class="ab-ph" style="width:300px"><div class="ab-top"><b>Share</b></div><div class="ab-bd"><div class="ab-list"><div style="min-height:44px"><span class="ab-mk">✦</span><span>Send to my idea garden</span></div><div style="min-height:44px"><span>Copy link</span></div></div><div class="ab-card"><span class="ab-k">Saved</span><p>"Link: Hazard pointers in C++26" filed under Concurrency.</p></div></div></div>
+    </div><small>Text and links only. No screenshots, no audio.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>Idea garden</b> · clusters</div><div class="ab-st">
+      <div class="ab-card"><div class="ab-row"><b>Reclamation costs</b><span class="ab-chip r">7 fragments</span></div><div class="ab-chips"><span class="ab-chip">fence cost</span><span class="ab-chip">benchmark</span><span class="ab-chip">epoch vs hazard</span></div><span class="ab-m">linked to 2 posts</span></div>
+      <div class="ab-card v"><span class="ab-k v">Ready to promote</span><p>This cluster looks like a benchmark post.</p><div class="ab-btns"><span class="ab-btn sm">Start a post from it</span><span class="ab-btn sm ghost">Keep growing</span></div></div>
+      <span class="ab-m">Promote opens Start a post (A1) with the fragments as material.</span>
+    </div><small>Clustering by retrieval. A cluster is promoted only by you.</small></div>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">§44.2 · Checks on your own writing <span>the follow-the-tutorial test and the voice drift meter</span></div>
+  <div class="ab-g ab-g2">
+    <div class="ab-tile"><div class="ab-tag"><b>Follow-the-tutorial test</b> · a fresh agent reads only the published text</div><div class="ab-st">
+      <div class="ab-list">
+        <div><span class="ab-chip g">ok</span><span>Step 1 · install the crate</span></div>
+        <div><span class="ab-chip g">ok</span><span>Step 2 · create the domain</span></div>
+        <div><span class="ab-chip w">assumed</span><span style="min-width:0">Step 3 · uses <code>Guard</code>, never introduced</span><span class="ab-btn sm r">Show</span></div>
+        <div><span class="ab-chip b">stuck</span><span style="min-width:0">Step 5 · output differs: <span class="ab-m">expected 512, got 513</span></span><span class="ab-btn sm r">Show</span></div>
+      </div>
+      <div class="ab-row"><span class="ab-chip">Clean sandbox · no memory of your intent</span><span class="ab-m r">ran 2 days ago · about 12 ¢</span></div>
+    </div><small>Reports the gap between what you know and what you wrote. Findings open as notes in Checks.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>Voice drift</b> · per paragraph, from your published posts</div><div class="ab-st">
+      <div class="ab-card"><span class="ab-k">Your measured style</span><div class="ab-chips"><span class="ab-chip">short sentences</span><span class="ab-chip">first person</span><span class="ab-chip">few hedges</span></div></div>
+      <div class="ab-doc"><p style="font-size:14px"><span class="ab-mark w">It could perhaps be argued that, in certain circumstances, a stale pin might possibly delay reclamation.</span></p></div>
+      <div class="ab-row"><div class="ab-bar" style="flex:1"><i style="width:82%;background:var(--warn)"></i></div><span class="ab-chip w">drift 82</span></div>
+      <div class="ab-card v"><span class="ab-k v">In your voice</span><p><span class="ab-add">A stale pin delays reclamation.</span></p><div class="ab-btns"><span class="ab-btn sm">Accept</span><span class="ab-btn sm ghost">Reject</span></div></div>
+    </div><small>The analyser is code (sentence length, hedging, person), never a model. The agent edits toward your measured style, shown as a diff.</small></div>
+  </div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1504,"height":2432}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

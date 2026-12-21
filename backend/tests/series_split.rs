@@ -13,7 +13,8 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::{HeaderMap, HeaderValue};
 use genuine_dev::api::auth::AuthUser;
-use genuine_dev::api::series::{SplitIn, split_post};
+use genuine_dev::api::journal_note::Noted;
+use genuine_dev::api::series::{FromTemplateIn, SplitIn, create_from_template, split_post};
 use genuine_dev::app::ports::ContentRepository;
 use genuine_dev::domain::Slug;
 use genuine_dev::infra::agent::ASSISTANT_RUN_HEADER;
@@ -54,7 +55,7 @@ async fn split(
     body: Value,
     headers: HeaderMap,
 ) -> Result<Option<Uuid>, String> {
-    let input: SplitIn = serde_json::from_value(body).expect("request shape");
+    let input: Noted<SplitIn> = serde_json::from_value(body).expect("request shape");
     split_post(
         owner(),
         State(pool.clone()),
@@ -113,14 +114,18 @@ impl AdminDispatch for Routes {
         verb: WriteVerb,
         uri: String,
         request: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
         Box::pin(async move {
             match (verb, uri.as_str()) {
                 (WriteVerb::Post, "/api/admin/series/split") => {
-                    // Redo: the route again, as the assistant's own call would be, so it does not journal a second time.
+                    // Redo: the route again, as the assistant's own call would be, so it does not journal a second time
+                    // and the note it carries is written with the last part.
                     let mut headers = HeaderMap::new();
-                    headers.insert(ASSISTANT_RUN_HEADER, HeaderValue::from_static("redo"));
+                    headers.insert(
+                        ASSISTANT_RUN_HEADER,
+                        HeaderValue::from_str(&run).expect("a run header"),
+                    );
                     Ok(
                         match split(
                             &self.pool,
@@ -147,8 +152,12 @@ impl AdminDispatch for Routes {
                 (WriteVerb::Delete, path) if path.starts_with("/api/admin/series/") => {
                     let slug = Slug::parse(path.rsplit('/').next().unwrap_or(""))
                         .map_err(|error| error.to_string())?;
+                    let note = request
+                        .as_ref()
+                        .and_then(|body| support::change_note(&run, body))
+                        .map(|(note, _)| note);
                     PgSeriesRepository::new(self.pool.clone())
-                        .delete(&slug, None)
+                        .delete(&slug, note.as_ref())
                         .await
                         .map_err(|error| error.to_string())?;
                     Ok((204, Value::Null))
@@ -318,4 +327,121 @@ async fn a_split_the_assistant_makes_is_not_journaled_twice_and_a_title_already_
     .await;
     assert!(refused.is_err());
     assert_eq!(part_slugs(&pool).await.len(), 3);
+}
+
+/// The assistant's template call: the route with the journal note a `series.from_template` tool sends.
+async fn from_template(
+    pool: &PgPool,
+    content: &SharedContentRepo,
+    run: Uuid,
+    entry: Uuid,
+) -> Result<(), String> {
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        ASSISTANT_RUN_HEADER,
+        HeaderValue::from_str(&run.to_string()).expect("header"),
+    );
+    let body: Noted<FromTemplateIn> = serde_json::from_value(json!({
+        "template": "deep-dive-3", "name": "Inside Databases",
+        "journal": { "made": {
+            "id": entry, "tool": "series.from_template", "target_kind": "series", "target_id": "inside-databases",
+            "before": { "drafts": { "made": [], "again": {} } },
+            "after": { "drafts": { "made": [], "again": {} } },
+        } },
+    }))
+    .expect("request shape");
+    create_from_template(
+        owner(),
+        State(pool.clone()),
+        State(content.clone()),
+        headers,
+        Json(body),
+    )
+    .await
+    .map(|_| ())
+    .map_err(|error| format!("{error:?}"))
+}
+
+#[tokio::test]
+async fn a_template_series_is_saved_with_one_row_describing_every_draft_or_not_at_all() {
+    let pool = fresh_database().await;
+    let content = content_repo(&pool);
+    let run = Uuid::now_v7();
+    let entry = Uuid::now_v7();
+
+    from_template(&pool, &content, run, entry)
+        .await
+        .expect("the series");
+    let row = journal::get(&pool, entry)
+        .await
+        .expect("read")
+        .expect("the row stands with the series");
+    let made = row.after["drafts"]["made"].as_array().expect("drafts");
+    let series = PgSeriesRepository::new(pool.clone())
+        .get(
+            &Slug::parse("inside-databases").expect("slug"),
+            PartVisibility::IncludingDrafts,
+        )
+        .await
+        .expect("read")
+        .expect("the series");
+    assert_eq!(made.len(), series.parts.len(), "the row names every draft");
+    assert!(
+        made.iter()
+            .any(|draft| draft["slug"] == "inside-databases-the-idea")
+    );
+    assert!(made.len() > 1);
+    assert!(
+        series
+            .parts
+            .iter()
+            .all(|part| made.iter().any(|draft| draft["slug"] == part.slug.as_str()))
+    );
+
+    // Undo and Redo through the real routes: removing the series claims the row, making it again writes the inverse.
+    let routes = Routes {
+        pool: pool.clone(),
+        content: content.clone(),
+    };
+    let Undo::Done(inverse) = undo(&routes, &pool, &row, None).await.expect("undo") else {
+        panic!("an untouched template series goes");
+    };
+    assert!(
+        PgSeriesRepository::new(pool.clone())
+            .get(
+                &Slug::parse("inside-databases").expect("slug"),
+                PartVisibility::IncludingDrafts
+            )
+            .await
+            .expect("read")
+            .is_none()
+    );
+    assert_eq!(inverse.parent_id, Some(entry));
+
+    // A row that cannot be written fails the last draft, and the drafts and series made before it are removed again.
+    sqlx::query("alter table action_journal add constraint run_must_exist foreign key (run_id) references agent_runs (id) not valid")
+        .execute(&pool)
+        .await
+        .expect("constraint");
+    assert!(
+        from_template(&pool, &content, Uuid::now_v7(), Uuid::now_v7())
+            .await
+            .is_err()
+    );
+    assert!(
+        content
+            .get_by_slug(&Slug::parse("inside-databases-the-idea").expect("slug"))
+            .await
+            .expect("read")
+            .is_none()
+            && PgSeriesRepository::new(pool.clone())
+                .get(
+                    &Slug::parse("inside-databases").expect("slug"),
+                    PartVisibility::IncludingDrafts
+                )
+                .await
+                .expect("read")
+                .is_none(),
+        "nothing is left when the row cannot be written"
+    );
 }

@@ -11,7 +11,7 @@ use uuid::Uuid;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::api::featured;
-use crate::api::journal_note::JournalNote;
+use crate::api::journal_note::{JournalNote, NoteOnly};
 use crate::api::series::SeriesPlacementOut;
 use crate::api::site_blob;
 use crate::app::content_ordering::{ReorderBook, ReorderBookInput};
@@ -25,6 +25,7 @@ use crate::app::ports::{
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::{Document, DocumentVersion, RevisionAuthor, RevisionName};
 use crate::error::AppError;
+use crate::infra::agent::drafts_pack;
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::images;
@@ -72,6 +73,9 @@ pub struct EditDoc {
     featured: bool,
     /// The saved state the editor holds; sent back as `If-Match` so a save on top of someone else's is refused.
     version: String,
+    /// When the document was last saved, for "pick up where I left off".
+    #[serde(with = "time::serde::rfc3339")]
+    updated_at: OffsetDateTime,
 }
 
 #[derive(Deserialize)]
@@ -151,6 +155,7 @@ pub async fn get(
         Json(EditDoc {
             featured: featured.slugs.contains(&d.slug),
             version: DocumentVersion::of(d.updated_at).to_string(),
+            updated_at: d.updated_at,
             slug: d.slug,
             kind: d.kind.as_str().to_owned(),
             title: d.title,
@@ -469,11 +474,17 @@ pub async fn delete(
     _user: AuthUser,
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
+    headers: HeaderMap,
+    body: Option<Json<NoteOnly>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
     // Deletion is already idempotent for a missing row; an unparsable slug
     // can't match one either, so it's just another no-op delete.
     if let Ok(slug) = crate::domain::Slug::parse(&slug) {
-        content_repo.delete(&slug).await?;
+        match note {
+            Some(note) => content_repo.delete_noted(&slug, &note).await?,
+            None => content_repo.delete(&slug).await?,
+        }
     }
     Ok(StatusCode::NO_CONTENT)
 }
@@ -485,10 +496,24 @@ pub async fn duplicate(
     State(content_repo): State<SharedContentRepo>,
     State(hub): State<NotificationHub>,
     Path(slug): Path<String>,
+    headers: HeaderMap,
+    body: Option<Json<NoteOnly>>,
 ) -> Result<Json<DuplicateOut>, ApiError> {
+    let (note, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
     let renderer = MarkdownRenderer::new();
     let targets = load_slug_index(&pool).await?;
-    let doc = DuplicateDocument::new(content_repo.as_ref(), &renderer)
+    let mut copy = DuplicateDocument::new(content_repo.as_ref(), &renderer);
+    if let Some(note) = note {
+        // The copy's address is settled by the copy, so the journal row says what the copy turned out to be.
+        copy = copy.noting_built(move |doc| {
+            drafts_pack::noting_made(
+                &note,
+                vec![drafts_pack::snapshot_of_document(doc)],
+                Some(&doc.slug),
+            )
+        });
+    }
+    let doc = copy
         .execute(&slug, &targets)
         .await?
         .ok_or(ApiError::NotFound)?;

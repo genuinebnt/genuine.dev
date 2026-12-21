@@ -306,16 +306,17 @@
     "checks": [
       "renderer"
     ],
-    "cost": "cheap",
+    "cost": "model",
     "id": "diagram-for",
     "label": "Add a diagram for it",
-    "hint": "mermaid or SVG",
+    "hint": "nodes and edges laid out and checked in every theme",
     "group": "Structure",
     "places": [
       "paragraph"
     ],
-    "instruction": "Write a diagram that illustrates this paragraph: a :::mermaid block if it is nodes and edges, otherwise a small :::diagram SVG. Answer with the diagram only.",
-    "scope": "after"
+    "instruction": "Describe a diagram that illustrates this paragraph as JSON: nodes with an id, a label of at most 32 characters and a tone, and edges between them. Use only names and steps the paragraph mentions. Answer with the JSON only.",
+    "scope": "after",
+    "handler": "diagram-spec"
   },
   {
     "output": "insert",

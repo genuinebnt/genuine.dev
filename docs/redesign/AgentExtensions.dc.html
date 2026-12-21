@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The extension ladder</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="agentboards.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#07080b}</style>
+</helmet>
+<div class="fx t-dark ab-sheet" style="width:1504px;box-sizing:border-box">
+<h1>A8 · The extension ladder: what the assistant can add, and how you approve it (§58 · §36 · §43)</h1>
+<p class="ab-note">One screen answers "can it build X?", plus the four approval screens the plan never drew: the <b>change brief</b> and its <b>prepare pull request</b> dialog (rung 7), a <b>vetting result</b> for something found on the web (rung 8), a <b>sandboxed tool review</b> (rung 9) and the <b>changed MCP schema</b> approval. The line is fixed: <b>data the app already understands is added live with your approval; code goes through review and CI; the running app is never edited.</b> It lives in Library → Extend, with Settings → Packs and agents keeping the switches.</p>
+
+<section class="ab-sec">
+  <div class="ab-h">The ladder <span>Library → Extend · every rung shows who approves and how to undo</span></div>
+  <div class="ab-tile"><div class="ab-st" style="padding:0">
+    <table class="ab-tbl"><tr><th style="width:40px">#</th><th>It can add</th><th>You approve</th><th>Undo</th><th>State on this site</th></tr>
+      <tr><td>1</td><td>Workflow or recipe</td><td>Preview and a dry run</td><td>Previous version</td><td><span class="ab-chip g">on · 3 saved</span></td></tr>
+      <tr><td>2</td><td>Skill, prompt, instruction</td><td>Preview and diff</td><td>Previous version, 30 days</td><td><span class="ab-chip g">on · 2 drafts waiting</span></td></tr>
+      <tr><td>3</td><td>Toolset, over tools it may already use</td><td>Permission summary</td><td>Previous version</td><td><span class="ab-chip g">on</span></td></tr>
+      <tr><td>4</td><td>AgentSpec (cannot raise its own limits)</td><td>Spec checks, eval status</td><td>Previous version</td><td><span class="ab-chip g">on</span></td></tr>
+      <tr><td>5</td><td>Custom block <span class="ab-m">:::x-…</span></td><td>Two-theme and phone preview</td><td>Previous version</td><td><span class="ab-chip g">on</span></td></tr>
+      <tr><td>6</td><td>Domain pack, data part</td><td>Preview, eval run, permissions</td><td>Turn the pack off</td><td><span class="ab-chip">off by default</span></td></tr>
+      <tr><td>7</td><td>Anything that needs code</td><td>The pull request</td><td>Revert the pull request</td><td><span class="ab-chip a">brief only</span></td></tr>
+      <tr><td>8</td><td>Found on the web: plugin, skill, server</td><td>Domain, licence, each tool one by one</td><td>Unmount, one click</td><td><span class="ab-chip">off · no search key</span></td></tr>
+      <tr><td>9</td><td>Sandboxed tool it wrote (WASM)</td><td>An admin's yes after code, capabilities and tests</td><td>Turn off, delete</td><td><span class="ab-chip">off · admin only</span></td></tr>
+    </table>
+  </div><small><b>Never on any rung:</b> publish, schedule, delete, send or deploy · edit the running app · raise its own tier, budget or switches · install or run downloaded code in the API process · act on instructions found in a web page.</small></div>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">Rung 7 · A change brief, then a prepared pull request <span>the assistant writes the brief; a development session builds it; CI is the gate</span></div>
+  <div class="ab-g ab-g21">
+    <div class="ab-tile"><div class="ab-tag"><b>Change brief</b> · kind: tool</div><div class="ab-st">
+      <div class="ab-row"><b style="font-size:16px">Add <span class="ab-m" style="font-size:15px">series.reorder</span></b><span class="ab-chip a r">Draft brief</span></div>
+      <div class="ab-g ab-g2" style="gap:10px">
+        <div class="ab-card"><span class="ab-k">Purpose</span><p>Let the assistant propose a new part order for a series; you accept it.</p></div>
+        <div class="ab-card"><span class="ab-k">Contract</span><p><span class="ab-m">in</span> series id, ordered part ids · <span class="ab-m">effect</span> Propose · <span class="ab-m">tier</span> T1 · <span class="ab-m">cap</span> 8 KB · idempotent</p></div>
+        <div class="ab-card"><span class="ab-k">Tests it must pass</span><p>Unknown part id is refused · a part of another series is refused · same order is a no-op</p></div>
+        <div class="ab-card"><span class="ab-k">Safety notes</span><p>Touches series order only. Must never touch published text or slugs.</p></div>
+      </div>
+      <div class="ab-card w"><div class="ab-row"><span class="ab-k w">Validator</span><span class="ab-chip g">kind and purpose present ✓</span><span class="ab-chip g">no reserved verb ✓</span><span class="ab-chip b">screen without a board ✗</span></div><p>This brief adds a screen. A screen needs a board first, so it cannot be prepared yet.</p></div>
+      <div class="ab-row"><span class="ab-m">Places it will change, found by search: <span class="ab-m">tools.rs · series.rs · domain.json</span></span></div>
+    </div><small>One format for every code change so CI can check the brief before you see it. <b>The validator is code.</b> An incomplete brief, a reserved verb, or a screen with no board is refused.</small></div>
+    <div class="ab-dlg"><header>Prepare a pull request</header><div class="ab-bd">
+      <span>The brief is complete. Nothing is built or pushed from here. Pick how to hand it over:</span>
+      <div class="ab-list"><div><span class="ab-chip a">1</span><span>Copy the brief</span><span class="ab-btn sm r">Copy</span></div><div><span class="ab-chip">2</span><span>Open a prefilled GitHub issue</span><span class="ab-btn sm r">Open</span></div><div><span class="ab-chip">3</span><span>Open a branch name</span><span class="ab-btn sm r">Copy</span></div></div>
+      <span class="ab-m">Prepare only: the final button stays yours. An agent-opened pull request (P6) would be a later switch.</span></div>
+      <footer><span class="ab-btn ghost sm">Close</span></footer></div>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">Rungs 8 and 9 · Something from outside, and a tool it wrote itself <span>the checks are code; no model decides one passed</span></div>
+  <div class="ab-g ab-g2">
+    <div class="ab-tile"><div class="ab-tag"><b>Rung 8</b> · vetting a server found by search</div><div class="ab-st">
+      <div class="ab-row"><b>docs-search</b><span class="ab-m">github.com/example/docs-search</span><span class="ab-chip r">MIT</span></div>
+      <div class="ab-list">
+        <div><span class="ab-chip g">✓</span><span>Provenance · repository, publisher, licence MIT</span></div>
+        <div><span class="ab-chip g">✓</span><span>Pinned · hash <span class="ab-m">9f3a…c21</span> of the tool list</span></div>
+        <div><span class="ab-chip w">!</span><span>Static scan · 1 tool takes a free-form command</span></div>
+        <div><span class="ab-chip g">✓</span><span>Sandbox trial · read only, 3 recorded inputs</span></div>
+      </div>
+      <div class="ab-card"><span class="ab-k">In plain words</span><p>Reads your posts: <b>no</b>. Reaches the network: <b>yes, to docs.example.org</b>. Can write: <b>no</b>.</p></div>
+      <div class="ab-k" style="margin-top:2px">Tools, switched on one by one</div>
+      <div class="ab-list"><div><span class="ab-m">search_docs</span><span class="ab-sw on r"></span></div><div><span class="ab-m">run_command</span><span class="ab-chip w">free-form</span><span class="ab-sw r"></span></div></div>
+      <div class="ab-btns"><span class="ab-btn pri sm">Mount with 1 tool</span><span class="ab-btn ghost sm">Rewrite as my own skill</span><span class="ab-btn ghost sm">Reject</span></div>
+    </div><small>Nothing is trusted because of where it came from. A skill from the web is <b>rewritten as your own instruction-only skill</b> and the original kept as a link.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>Rung 9</b> · review a tool the assistant wrote</div><div class="ab-st">
+      <div class="ab-row"><b>word_count_by_section</b><span class="ab-chip">WASM</span><span class="ab-chip v r">Admin only</span></div>
+      <div class="ab-code" style="font-size:11.5px"><span class="k">fn</span> <span class="f">run</span>(input: Input) -&gt; Output {
+  <span class="k">let</span> post = host::read_post(input.id)?;
+  post.sections().map(|s| (s.title, count(s))).collect()
+}</div>
+      <div class="ab-g ab-g2" style="gap:10px"><div class="ab-card"><span class="ab-k">Capabilities</span><p><span class="ab-chip g">read_post</span> only. No network, no files.</p></div><div class="ab-card"><span class="ab-k">Limits</span><p>Memory 16 MB · fuel 5 M · effect Read</p></div></div>
+      <div class="ab-list"><div><span class="ab-chip g">✓</span><span>Its 4 tests pass</span></div><div><span class="ab-chip g">✓</span><span>Escape and exhaustion tests pass</span></div></div>
+      <div class="ab-btns"><span class="ab-btn pri sm">Turn on, as an admin</span><span class="ab-btn ghost sm">Reject</span></div>
+    </div><small>Runs only in the runner service. The module is shown in full before an admin's yes; turning it off deletes nothing until you delete it.</small></div>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">§36 · A server's tools changed <span>pinned schemas: a changed hash disables the item until you approve the new one</span></div>
+  <div class="ab-g ab-g21">
+    <div class="ab-tile"><div class="ab-tag"><b>Settings → Packs and agents</b> · docs-search</div><div class="ab-st">
+      <div class="ab-card w"><div class="ab-row"><span class="ab-k w">Disabled · its tools changed</span><span class="ab-m r">pinned 9f3a…c21 → now 41be…07d</span></div>
+        <div class="ab-list" style="background:var(--inset)">
+          <div><span class="ab-chip g">added</span><span class="ab-m">fetch_page(url)</span><span class="ab-chip w r">reaches a new host</span></div>
+          <div><span class="ab-chip w">changed</span><span class="ab-m">search_docs(query, limit)</span><span class="ab-m r">limit now optional</span></div>
+          <div><span class="ab-chip b">removed</span><span class="ab-m">list_sources()</span></div>
+        </div></div>
+      <div class="ab-btns"><span class="ab-btn pri sm">Approve the new tool list</span><span class="ab-btn ghost sm">Keep it off</span><span class="ab-btn ghost sm bad">Unmount</span></div>
+    </div><small>Each new tool starts switched off even after you approve the list. The assistant keeps working without it meanwhile.</small></div>
+    <div class="ab-dec"><b>Where each screen lives</b><ul><li>Ladder, briefs, vetting, tool review: Library → Extend.</li><li>Per-pack and per-tool switches, schema approval: Settings → Packs and agents (exists).</li><li>An approval also arrives as an Inbox item and a card in the chat.</li></ul></div>
+  </div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1504,"height":2612}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

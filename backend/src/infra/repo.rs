@@ -294,6 +294,17 @@ impl ContentRepository for PgContentRepository {
         Ok(())
     }
 
+    async fn delete_noted(&self, slug: &Slug, note: &ChangeNote) -> Result<(), AppError> {
+        let mut tx = self.pool.begin().await?;
+        sqlx::query("delete from documents where slug = $1")
+            .bind(slug.as_str())
+            .execute(&mut *tx)
+            .await?;
+        crate::infra::agent::journal::note_in(&mut tx, note).await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
     async fn list_all(&self) -> Result<Vec<Document>, AppError> {
         let rows = sqlx::query_as::<_, DocumentRow>(concat!(
             "select ",

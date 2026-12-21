@@ -120,6 +120,12 @@ impl<R: ContentRepository> ContentRepository for CachedContentRepository<R> {
         Ok(())
     }
 
+    async fn delete_noted(&self, slug: &Slug, note: &ChangeNote) -> Result<(), AppError> {
+        self.inner.delete_noted(slug, note).await?;
+        self.invalidate_all().await;
+        Ok(())
+    }
+
     async fn list_all(&self) -> Result<Vec<Document>, AppError> {
         self.inner.list_all().await
     }
@@ -291,6 +297,14 @@ mod tests {
             _note: &crate::app::ports::ChangeNote,
         ) -> Result<(), AppError> {
             self.upsert(doc).await
+        }
+
+        async fn delete_noted(
+            &self,
+            slug: &Slug,
+            _note: &crate::app::ports::ChangeNote,
+        ) -> Result<(), AppError> {
+            self.delete(slug).await
         }
 
         async fn delete(&self, slug: &Slug) -> Result<(), AppError> {
