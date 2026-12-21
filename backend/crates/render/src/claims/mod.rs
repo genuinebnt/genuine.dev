@@ -5,6 +5,7 @@
 //! is published (the claim index), so both read the same claims. Whether a claim is *true* is never decided here:
 //! [`evidence`] only compares it with text it is given and shows the matching excerpt.
 
+pub mod compare;
 mod detect;
 pub mod evidence;
 mod prose;

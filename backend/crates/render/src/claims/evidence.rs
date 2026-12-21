@@ -322,7 +322,7 @@ const STOPWORDS: &[&str] = &[
     "other", "only",
 ];
 
-fn word_set(text: &str) -> Vec<String> {
+pub(super) fn word_set(text: &str) -> Vec<String> {
     let mut words: Vec<String> = normalise(text)
         .split_whitespace()
         .filter(|word| {
@@ -351,13 +351,13 @@ fn overlap(wanted: &[String], other: &[String]) -> f64 {
 
 /// A number and the unit it is measured in, in a form that makes `40%` and `40 percent` equal.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Figure {
-    number: String,
-    unit: String,
+pub(super) struct Figure {
+    pub(super) number: String,
+    pub(super) unit: String,
 }
 
 /// Every number in `text` with its unit: `40%`, `12 ms`, `10x`, a four-digit year, `6.1` after a name.
-fn figures_in(text: &str) -> Vec<Figure> {
+pub(super) fn figures_in(text: &str) -> Vec<Figure> {
     let words: Vec<&str> = text.split_whitespace().collect();
     let mut found = Vec::new();
     for (index, word) in words.iter().enumerate() {

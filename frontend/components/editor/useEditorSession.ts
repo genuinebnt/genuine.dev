@@ -20,6 +20,7 @@ import {
 } from "../../lib/admin/client";
 import type { AiDocContext, LinkState } from "../../lib/admin/client";
 import type { ClaimVerdict } from "../../lib/editor/claimVerdicts";
+import type { Comparison } from "../../lib/editor/contradictions";
 import type { AdminItem, EditDoc } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { useComposer } from "./useComposer";
@@ -142,6 +143,7 @@ export function useEditorSession(initial: EditDoc) {
   const [rendered, setRendered] = useState<Rendered | null>(null);
   const [linkStates, setLinkStates] = useState<Record<string, LinkState>>({});
   const [claimVerdicts, setClaimVerdicts] = useState<Record<string, ClaimVerdict>>({});
+  const [comparisons, setComparisons] = useState<Comparison[]>([]);
   const assistant = useAssistantThread();
   const [toolCard, setToolCard] = useState<ToolCardState | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
@@ -678,11 +680,12 @@ export function useEditorSession(initial: EditDoc) {
             }),
             origin: window.location.origin,
             claimVerdicts,
+            comparisons,
             codeResults,
             style: { counts: styleCounts, drift },
           })
         : [],
-    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts, codeResults],
+    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts, comparisons, codeResults],
   );
 
   // Ask the server about outbound links a moment after the render settles, only the ones not
@@ -732,6 +735,8 @@ export function useEditorSession(initial: EditDoc) {
     refreshDocs,
     claimVerdicts,
     setClaimVerdicts,
+    comparisons,
+    setComparisons,
     codeBlocks,
     series,
     topics,

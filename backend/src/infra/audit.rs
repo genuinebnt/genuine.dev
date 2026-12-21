@@ -37,6 +37,7 @@ const NOT_A_CHANGE: &[&str] = &[
     "/api/admin/references/suggest",
     "/api/admin/references/health",
     "/api/admin/claims/verify",
+    "/api/admin/claims/compare",
     "/api/admin/code/test",
     "/api/admin/code/fix",
     "/api/admin/code/check",
