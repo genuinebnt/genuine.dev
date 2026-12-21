@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState } from "react";
 import { login } from "../../lib/auth/session";
 import { endingSentence, keptSentence } from "../../lib/editor/sessionClock";
@@ -82,9 +83,8 @@ function SignInSheet({ session }: { session: EditorSession }) {
             id="ed-signin-pass"
             ref={field}
             className="k-inp"
+            {...fieldProps("password", { autoComplete: "current-password", enterKeyHint: "go" })}
             type="password"
-            autoComplete="current-password"
-            enterKeyHint="go"
             value={passphrase}
             onChange={(event) => setPassphrase(event.target.value)}
             disabled={locked}
