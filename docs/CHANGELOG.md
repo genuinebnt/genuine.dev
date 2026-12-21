@@ -10,6 +10,8 @@ code changes both go here so the history is complete.
 - `SeenGlyph` (new, started, read, updated, not read; the word on hover and as the accessible name) replaces the half-filled square (`.k-tr .st`) in the Writing, Home and Wiki lists and the "● updated" pill (`badge-upd`, deleted) in the Writing archive, cards and Recently revised.
 - Not built: M456 (status label pill) moves the label the Library table also uses, so it waits for the owner.
 
+## 2026-12-21 — Code project workbench: record board for the popup polish and the next features (owner ask "Ok build")
+- `docs/redesign/CodebaseWorkbench.dc.html` draws everything asked for after the Expand popup: toolbar and tabs, explorer editing, reading code (hover, definition, references, outline, folding, step blame), find, run output and presets, steps (scrubber, flag, diff, colours, split), share (zip, GitHub, line links), polish, memory and phone. Includes the audit of 12 rough edges and the five build lanes. Mini map and keyboard map are left out on the owner's word.
 ## 2026-12-21 — Library: a failed load shows its reason and a Try again button instead of sending the owner to sign in
 - `LibraryBoard` treated any failure of the document list as "signed out" and pushed to `/admin/login`, so a server error (a refused request, a migration not run, a down API) looked like a Library that would not load. Only a 401 goes to sign-in now; anything else shows "The library could not be loaded", the server's own reason and a Try again button. Checked on a production build against the dev data: the Library loads at 1440, 820 and 390 on every collection, with and without the assistant on.
 ## 2026-12-21 — Left panel cards without the 3 px bar (board 42, M446; owner "use suggested")
