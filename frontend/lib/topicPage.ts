@@ -310,13 +310,15 @@ export type TopicCard = {
   totalMinutes: number;
   /** The three most-used tags, the topic's own key left out. */
   tags: string[];
+  /** Every tag the topic's posts carry with how many do, most-used first: what the Topics page's search looks through. */
+  tagCounts: TagCount[];
   /** The newest posts, newest first, at most `CARD_POSTS`. */
   recent: TopicCardPost[];
   slugs: string[];
 };
 
-/** How many of a topic's newest posts a card carries (the lead, and the two rows under it on a feature card). */
-export const CARD_POSTS = 3;
+/** How many of a topic's newest posts a card carries: the lead post, then the rows a regular card (two) or a lead card (three) lists. */
+export const CARD_POSTS = 4;
 
 export type TopicCardPost = Pick<TopicPost, "slug" | "title" | "summary" | "date" | "readingMin">;
 
@@ -333,6 +335,7 @@ export function topicCards(posts: PostItem[], series: SeriesRecord[], rail: Topi
       seriesCount: seriesInTopic(series, entry.key).length,
       totalMinutes: topicFacts(own).totalMinutes,
       tags: tagCounts(own).slice(0, 3).map((item) => item.tag),
+      tagCounts: tagCounts(own),
       recent: own.slice(0, CARD_POSTS).map(({ slug, title, summary, date, readingMin }) => ({ slug, title, summary, date, readingMin })),
       slugs: entry.slugs,
     };
@@ -340,4 +343,42 @@ export function topicCards(posts: PostItem[], series: SeriesRecord[], rail: Topi
   if (sort === "newest") return cards.sort((a, b) => (b.recent[0]?.date ?? "").localeCompare(a.recent[0]?.date ?? ""));
   if (sort === "az") return cards.sort((a, b) => a.label.localeCompare(b.label));
   return cards;
+}
+
+/** The most topics a row of cards holds; rows are balanced under it so the last one is never a lone card (board 48). */
+const MAX_PER_ROW = 4;
+
+/** Cards per row for up to eight cards (the most the Topics page draws): as few rows as fit, each as even as possible, e.g. 5 -> 3 + 2, 7 -> 4 + 3. */
+export function topicRowSize(count: number): number {
+  if (count <= 0) return 1;
+  const rows = Math.ceil(count / MAX_PER_ROW);
+  return Math.ceil(count / rows);
+}
+
+/** With more topics than this the Topics page draws only the biggest as cards and lists the rest as rows (board 49). */
+export const MAX_CARD_TOPICS = 8;
+/** How many stay cards once the rest become rows: the lead and three more. */
+export const BIG_TOPICS = 4;
+
+/** The cards and the index rows of the Topics page, in the order they were given. */
+export function splitForIndex(cards: TopicCard[]): { cards: TopicCard[]; rows: TopicCard[] } {
+  if (cards.length <= MAX_CARD_TOPICS) return { cards, rows: [] };
+  return { cards: cards.slice(0, BIG_TOPICS), rows: cards.slice(BIG_TOPICS) };
+}
+
+export type TopicSearchHit = { tag: string; topicKey: string; topicLabel: string; color: string; count: number };
+
+const normalized = (text: string) => text.trim().toLowerCase();
+
+/** What a search on the Topics page finds: topics whose name or description holds the text, and tags that do. */
+export function searchTopics(cards: TopicCard[], query: string): { topics: TopicCard[]; tags: TopicSearchHit[] } {
+  const needle = normalized(query).replace(/^#/, "");
+  if (needle === "") return { topics: cards, tags: [] };
+  const topics = cards.filter((card) => normalized(card.label).includes(needle) || normalized(card.description).includes(needle));
+  const tags = cards
+    .flatMap((card) => card.tagCounts.filter(({ tag }) => normalized(tag).includes(needle)).map(({ tag, count }) => ({ tag, topicKey: card.key, topicLabel: card.label, color: card.color, count })))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+  // A tag used under several topics is listed once, under the topic with the most of its posts.
+  const seen = new Set<string>();
+  return { topics, tags: tags.filter((hit) => (seen.has(hit.tag) ? false : (seen.add(hit.tag), true))) };
 }
