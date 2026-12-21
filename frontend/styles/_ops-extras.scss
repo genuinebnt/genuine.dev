@@ -24,6 +24,12 @@
   small { font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; }
 }
 .dp-tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) 80px 60px; }
+.dp-logbox { position: relative; }
+.dp-jump {
+  position: absolute; inset-inline-end: 12px; inset-block-end: 12px; height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--bg); color: var(--fg); font: 600 11.5px var(--mono); cursor: pointer; box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.5);
+  &:hover { border-color: var(--acc); color: var(--acc); }
+}
 .dp-log {
   display: grid; align-content: start; gap: 2px; max-height: 260px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
   padding: 12px 14px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); font: 500 12px/1.6 var(--mono); color: var(--fg);

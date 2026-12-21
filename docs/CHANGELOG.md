@@ -10,6 +10,11 @@ code changes both go here so the history is complete.
 - The AI tab's chips come from the registry (`chip: true`); the "Suggest 3 titles" and "Write the summary" chips and the `titles` card are deleted, the lab and TL;DR replace them.
 - The Metadata card ends in a share preview (link card from the share title or title, summary and cover, measured and cut as shown) with "Write a share title" and "Open the title lab".
 - Board `EditorAssist.dc.html`: the title lab section gains a TL;DR card; the opening is inserted directly rather than through a block diff.
+
+## 2026-12-21 — Refresh lane F, part 22: the deploy log follows until you scroll up (board 31: M258)
+
+- Settings → Deploy: the log keeps following new lines until you scroll up, then stops and shows "Jump to latest ↓" (it used to snap back to the end on every line). Deploy's confirm dialog, Backup's and Publish's Test action and Security's audit list already used the shared parts; this was the part that did not.
+
 ## 2026-12-21 — Select anything, part 6: the phone sheet for every kind (AGENT-PLAN §64.1 S10)
 - The phone's "Ask about this" sheet lists the actions for what is selected (words, code, an image, a table, a directive block) as 48 px rows, with ›-rows for the ones that need a choice (Convert, Sort, Add a column, Fix this error, Change variant, Turn into).
 - Words on a phone now also get Suggest and Ask about this (in the panel), and the sheet's Ask makes the same block diff as the desktop bar instead of the older composer card.
