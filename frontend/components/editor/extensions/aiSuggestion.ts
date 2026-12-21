@@ -40,6 +40,8 @@ export type Rewrite = {
   ops: DiffOp[];
   /** The author edited the range after the proposal was made. */
   stale: boolean;
+  /** What a check found wrong with the answer ("this changes more than comments"); the card says so and Accept stays the author's call. */
+  warning?: string;
 };
 
 export type Ghost = { pos: number; text: string };
@@ -86,7 +88,7 @@ let nextId = 0;
 /** A rewrite of `from`–`to` to `content`, with its diff against the text there now. */
 export function createRewrite(
   doc: ProseNode,
-  part: { from: number; to: number; content: JSONContent[]; kind: string; instruction?: string; tweaks?: string[] },
+  part: { from: number; to: number; content: JSONContent[]; kind: string; instruction?: string; tweaks?: string[]; warning?: string },
 ): Rewrite {
   const original = doc.textBetween(part.from, part.to);
   const text = part.content.map((node) => node.text ?? "").join("");

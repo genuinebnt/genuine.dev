@@ -17,6 +17,8 @@ export function notificationLook(kind: string): NotificationLook {
   if (kind === "error_new" || kind === "link_broken") return { icon: "⟳", tone: "warn", outcome: "er" };
   if (kind === "comment" || kind === "guestbook_note") return { icon: "“", tone: "due", outcome: "" };
   if (kind === "new_subscriber") return { icon: "+", tone: "", outcome: "" };
+  if (kind === "workflow_disabled") return { icon: "⟳", tone: "warn", outcome: "er" };
+  if (kind === "workflow_notice") return { icon: "✦", tone: "", outcome: "" };
   if (kind === "agent_waiting") return { icon: "✦", tone: "due", outcome: "" };
   if (kind === "review_comment") return { icon: "✦", tone: "", outcome: "" };
   if (kind === "scheduled") return { icon: "◷", tone: "", outcome: "" };

@@ -2,7 +2,9 @@
 
 mod admin;
 mod agent;
+mod agent_workflows;
 pub use agent::resume_unfinished;
+pub use agent_workflows::spawn_worker as spawn_workflow_worker;
 pub use pins::spawn_refresh_worker as spawn_pinned_cards_worker;
 mod agent_guest;
 mod ai;
@@ -31,6 +33,7 @@ mod navigation;
 mod newsletter;
 mod notifications;
 mod ops;
+mod passkeys;
 mod pins;
 mod popular;
 mod profile;
@@ -198,6 +201,17 @@ fn api_routes() -> Router<AppState> {
         .route("/auth/login", post(auth::login))
         .route("/auth/me", get(auth::me))
         .route("/auth/renew", post(auth::renew))
+        .route("/auth/passkey/options", post(passkeys::sign_in_options))
+        .route("/auth/passkey", post(passkeys::sign_in))
+        .route(
+            "/admin/passkeys",
+            get(passkeys::list).post(passkeys::register),
+        )
+        .route(
+            "/admin/passkeys/options",
+            post(passkeys::registration_options),
+        )
+        .route("/admin/passkeys/{id}", delete(passkeys::remove))
         .route("/admin/auth/password", put(auth::change_password))
         .route(
             "/admin/auth/sign-out-everywhere",
@@ -516,5 +530,6 @@ fn api_routes() -> Router<AppState> {
             post(newsletter::set_topics),
         )
         .merge(agent::routes())
+        .merge(agent_workflows::routes())
         .merge(agent_guest::routes())
 }

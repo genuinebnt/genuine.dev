@@ -349,6 +349,8 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
                   onRedo={redo}
                   onChord={chord}
                   onStepFromLines={addStep}
+                  assist={() => editor.storage.bridge.codeAssist}
+                  onExplain={(code, language) => editor.storage.bridge.explainCode(code, language)}
                   onHighlight={(from, to) => dispatch({ type: "setFileMarkers", path: file.path, markers: { highlight: toggleLines(file.highlight, from, to) } })}
                   language={languageFor(file.path, file.language)}
                   marks={{ highlight: file.highlight, ins: file.ins, del: file.del, lit: step?.file === file.path ? step.ranges : [] }}

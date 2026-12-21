@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState } from "react";
 import { adminCalendarFeed, adminNewCalendarFeed, failureReason } from "../../../../lib/admin/client";
 import { fieldProps } from "../../../../lib/fieldKinds";
