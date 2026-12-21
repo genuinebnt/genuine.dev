@@ -580,7 +580,7 @@ truncate, validate, audit, count). The model cannot add or remove them. **Errors
 
 Retries are safe because of the ledger (§22).
 
-- [ ] P1 Hook points and registration; scrub, truncate, audit hooks — partial, not ticked (2026-12-21: `before_model` and `after_model` now exist beside `before_tool` and `after_tool` (ADR-125); there is still no on-proposal or on-stop point and no audit hook)
+- [x] P1 Hook points and registration; scrub, truncate, audit hooks (2026-12-21: all six points exist, `before_model`, `after_model`, `before_tool`, `after_tool`, `on_proposal`, `on_stop`; built-ins `Scrubber`, `CardScrubber`, `LengthLimit`, `Audit` (an `AuditSink`, `TracingAudit` writes the log target `audit`); tests `a_hook_that_refuses_a_proposal_turns_the_call_into_a_failure_the_model_hears_about` and `the_audit_hook_records_each_call_each_proposal_and_how_the_run_ended`; the assistant registers the audit hook last; an `on_proposal` block fails the call but the tool has already stored its proposal, so a host that blocks there must be able to discard it)
   - *2026-12-18 partial, not ticked:* `agent-runtime::hooks` has the `Hook` trait with two points, `before_tool` (allow or block) and `after_tool` (deliver, revise or withhold), registered with `Tools::with_hooks`; built-ins `Scrubber` (masks known secrets in any string of a result) and `LengthLimit` (withholds an over-long result; it withholds rather than truncates). No before-model, after-model, on-proposal or on-stop points and no audit hook yet. The assistant registers the scrubber with the provider key.
 - [ ] P1 Error classes, retry policy, repair limit
 - [ ] P1 Test: retries use the ledger; repair stops after two tries
