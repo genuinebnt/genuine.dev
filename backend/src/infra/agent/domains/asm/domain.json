@@ -1,0 +1,19 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "asm",
+  "version": 1,
+  "description": "See the assembly a compiler makes for a snippet (sends the snippet to Compiler Explorer; off until you switch it on)",
+  "tools": [
+    {
+      "name": "asm.view",
+      "tier": "T0",
+      "effect": "external",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}
