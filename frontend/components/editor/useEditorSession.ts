@@ -56,6 +56,7 @@ import { fetchTopics, type Topic } from "../../lib/topic";
 import type { SeriesRecord } from "../../lib/series";
 import { isNetworkError, markConnectionDown } from "../../lib/connection";
 import type { StyleKind } from "../../lib/editor/styleChecks";
+import { reportTyping } from "../../lib/agent/typing";
 import { editorExtensions } from "./extensions";
 import type { CodeHandler } from "../../lib/editor/tools";
 import { activeVoiceSample } from "../../lib/editor/voice";
@@ -214,6 +215,7 @@ export function useEditorSession(initial: EditDoc) {
     },
     onUpdate: ({ editor: changed, transaction }) => {
       if (!transaction.docChanged) return;
+      reportTyping();
       dispatchSave({ type: "edited" });
       scheduleRender(() => renderer.serialize(changed.state.doc));
     },
