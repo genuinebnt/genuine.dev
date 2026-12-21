@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — ⌘K: the preview pane grows with a resized palette; Ask says why it can't answer
+- The right-hand preview was a fixed 270px, so a wider palette only stretched the results; it is now 38% of the palette (270 to 640px) and shows more of the snippet when the palette is taller.
+- With the assistant off or without a key, the ✦ Ask tab and the "Ask: …" row were disabled or silent. The tab now opens a panel with the reason and "Open Settings → AI", and the row says why and opens Settings → AI on a press. An answer now appears under its Ask row, as the board draws it, not above it.
+
 ## 2026-12-21 — The "Pages" button on Wiki, Series and Articles at tablet width (board 33 M343)
 - Wiki pages, Series and Articles use `OneRailLayout` like Discover: from 701 to 1100px the content takes the page and a 70px strip with a "Pages" button opens the rails beside it (books and outline, the series list, topics and the rest of the Articles rail) and closes them again. Graph already has its own opener (Modes), so it keeps it.
 - The tablet topic chip row on Articles (#417) is removed: the one rail carries the topics, and the chips would have shown twice. The frame's grid got a flexible fourth row so a long article does not stretch the toggle row.
