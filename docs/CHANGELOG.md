@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Test a draft's code blocks in the sandbox: backend (AGENT-PLAN P4 W4, ADR-200)
+- `CodeRunner` port (`app::ports`) with `RunnerClient` as its adapter; it folds the runner's NDJSON into one `RunReport` and maps the runner's 503 to `Busy`.
+- `app::code_check`: expected output from a following `output`/`expected` fence or trailing `// Output:` / `# Output:` lines, the compare, run-twice flake detection, bounded retry on a busy sandbox, skipped blocks, and the three-round fix loop (the model's corrected block is run by the same rules before it is offered; a fourth round and a repeat of an earlier version are refused).
+- Admin routes `POST /admin/code/test`, `POST /admin/code/fix`, `GET /admin/code/status` (listed in `admin_ops`, the first two not audited as changes). They run the draft's own text, so they are admin-only; the reader's `/api/run` still takes only a slug and number.
+- `render::runnable_entries` (the runnable blocks of `runnable_sources` plus the fence after each); `request_for_block` in `api/run.rs` now uses the shared `run_request`.
+- Tests: the rules and the loop with a scripted fake runner and model; the runner's real service router over a socket with a stand-in sandbox (busy 503, wrong secret, a panic). No real Docker sandbox ran: the runner environment is still an owner TODO. The editor side (Test all blocks, results, Checks group, report line) follows.
 ## 2026-12-21 — A log with a result for a call never made is refused on resume (§59 R3)
 - Test: resuming a run whose log holds a tool result for a call the run never made ends in `DriverError::Replay` at that record instead of carrying on; the reducer already rejected it, nothing covered the driver's side. AGENT-PLAN §59 R3 ticked.
 

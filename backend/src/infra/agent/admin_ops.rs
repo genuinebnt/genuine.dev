@@ -409,6 +409,12 @@ pub const READS: &[ReadOp] = &[
         summary: "Recent Content-Security-Policy violation reports.",
         query: &[],
     },
+    ReadOp {
+        name: "code.status",
+        path: "/admin/code/status",
+        summary: "Whether the site has a sandbox runner, so a draft's code blocks can be tested; says why not when it has none.",
+        query: &[],
+    },
 ];
 
 /// Writes that get tools in later batches of plan §60, with the tier each will have. Not callable yet.
@@ -492,6 +498,8 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/references/suggest", "T0"),
     ("POST", "/admin/references/health", "T0"),
     ("POST", "/admin/claims/verify", "T0"),
+    ("POST", "/admin/code/test", "T0"),
+    ("POST", "/admin/code/fix", "T0"),
     ("PUT", "/admin/docs/{slug}/social", "T1"),
     ("PUT", "/admin/docs/{slug}/due", "T1"),
     ("DELETE", "/admin/comments/{id}", "T3"),
