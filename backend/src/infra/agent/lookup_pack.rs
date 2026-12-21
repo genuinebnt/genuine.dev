@@ -3,7 +3,8 @@
 //! needs a newer toolchain; `lookup.advisories` lists the known advisories (OSV.dev) for one version. Both only read, at fixed
 //! hosts through the references' hardened client (no redirects, a size cap, a timeout), and keep an answer for a while so a
 //! post that names a package twice asks once. What a registry says is outside text: a package's description is written by
-//! its author, so the result is marked and never read as an instruction.
+//! its author, so the result is marked and never read as an instruction. `lookup.paper` fills a paper's title, authors and
+//! address from an arXiv number or a DOI through the editor's own references route, so it answers exactly as "Find in draft" does.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -16,11 +17,14 @@ use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::infra::reference_lookup::{valid_crate_name, valid_npm_name};
+use super::admin_pack::AdminDispatch;
+use crate::infra::reference_lookup::{valid_arxiv_id, valid_crate_name, valid_doi, valid_npm_name};
 use crate::infra::reference_sources::RegistryClient;
 
 pub const PACKAGE: &str = "lookup.package";
 pub const ADVISORIES: &str = "lookup.advisories";
+pub const PAPER: &str = "lookup.paper";
+const REFERENCES_URI: &str = "/api/admin/references/lookup";
 
 const TIMEOUT_MS: u32 = 20_000;
 const OUTPUT_CAP_BYTES: u32 = 4 * 1024;
@@ -382,6 +386,81 @@ fn fixed_versions(vuln: &Value) -> Vec<String> {
     fixed
 }
 
+/// `lookup.paper`: one arXiv number or DOI, answered by the editor's references route (arXiv's API, Crossref).
+struct Paper {
+    descriptor: ToolDescriptor,
+    dispatch: Arc<dyn AdminDispatch>,
+}
+
+/// What kind of identifier `id` is, and the identifier itself without a `arXiv:` or `doi:` prefix or a doi.org address.
+fn paper_item(id: &str) -> Result<Value, ToolError> {
+    let id = id.trim();
+    let id = id
+        .strip_prefix("https://doi.org/")
+        .or_else(|| id.strip_prefix("doi:"))
+        .unwrap_or(id);
+    let arxiv = id
+        .strip_prefix("arXiv:")
+        .or_else(|| id.strip_prefix("arxiv:"))
+        .or_else(|| id.strip_prefix("https://arxiv.org/abs/"))
+        .unwrap_or(id);
+    if valid_arxiv_id(arxiv) {
+        Ok(json!({ "key": "paper", "source": "arxiv", "value": arxiv }))
+    } else if valid_doi(id) {
+        Ok(json!({ "key": "paper", "source": "doi", "value": id }))
+    } else {
+        Err(invalid(format!(
+            "`{id}` is neither an arXiv number nor a DOI"
+        )))
+    }
+}
+
+impl Tool for Paper {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn call<'a>(
+        &'a self,
+        context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let id = args
+                .get("id")
+                .and_then(Value::as_str)
+                .ok_or_else(|| invalid("`id` is required"))?;
+            let item = paper_item(id)?;
+            let (status, answer) = self
+                .dispatch
+                .post(
+                    REFERENCES_URI.to_owned(),
+                    json!({ "items": [item] }),
+                    context.run.0.to_string(),
+                )
+                .await
+                .map_err(|why| ToolError {
+                    class: ToolErrorClass::Failed,
+                    message: why,
+                })?;
+            if !(200..300).contains(&status) {
+                return Err(ToolError {
+                    class: ToolErrorClass::Failed,
+                    message: format!("the lookup failed with status {status}"),
+                });
+            }
+            let found = answer.get(0).cloned().unwrap_or(Value::Null);
+            Ok(ToolOutput {
+                outside_text: true,
+                ..ToolOutput::content(json!({
+                    "result": found,
+                    "note": "title and authors as the source gives them; propose it as a reference, the owner accepts",
+                }))
+            })
+        })
+    }
+}
+
 enum Question {
     Package,
     Advisories,
@@ -433,7 +512,10 @@ fn descriptor(name: &str, description: &str, schema: Value) -> Result<ToolDescri
 }
 
 /// The pack's tools over `lookups`.
-pub fn tools<F: Fetch>(lookups: Arc<Lookups<F>>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn tools<F: Fetch>(
+    lookups: Arc<Lookups<F>>,
+    dispatch: Arc<dyn AdminDispatch>,
+) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     let ecosystem = json!({ "type": "string", "enum": ["crates", "npm"], "description": "crates for a Rust crate on crates.io, npm for an npm package" });
     Ok(vec![
         Arc::new(LookupTool {
@@ -475,6 +557,20 @@ pub fn tools<F: Fetch>(lookups: Arc<Lookups<F>>) -> Result<Vec<Arc<dyn Tool>>, I
             )?,
             lookups,
             question: Question::Advisories,
+        }),
+        Arc::new(Paper {
+            descriptor: descriptor(
+                PAPER,
+                "Looks up a paper by its arXiv number (2401.01234) or DOI (10.1145/…): title, authors and a clean address, the \
+                 same answer the editor's Find in draft gives. Use it to fill or check a reference before proposing it. Says \
+                 'not found' rather than guessing a title.",
+                json!({
+                    "type": "object",
+                    "properties": { "id": { "type": "string", "description": "An arXiv number or a DOI" } },
+                    "required": ["id"]
+                }),
+            )?,
+            dispatch,
         }),
     ])
 }
@@ -641,6 +737,81 @@ mod tests {
         ] {
             assert!(Args::read(bad.clone()).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_paper_is_asked_for_by_arxiv_number_or_doi_and_nothing_else() {
+        assert_eq!(
+            paper_item("arXiv:2401.01234").expect("arxiv")["source"],
+            "arxiv"
+        );
+        assert_eq!(
+            paper_item("https://arxiv.org/abs/2401.01234").expect("arxiv")["value"],
+            "2401.01234"
+        );
+        let doi = paper_item("https://doi.org/10.1145/3341301.3359657").expect("doi");
+        assert_eq!(doi["source"], "doi");
+        assert_eq!(doi["value"], "10.1145/3341301.3359657");
+        assert!(paper_item("a title in words").is_err());
+    }
+
+    struct Fake {
+        sent: Mutex<Vec<(String, Value)>>,
+    }
+
+    impl AdminDispatch for Fake {
+        fn get(&self, _uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+            Box::pin(async { Ok((404, Value::Null)) })
+        }
+
+        fn write(
+            &self,
+            _verb: super::super::admin_pack::WriteVerb,
+            uri: String,
+            body: Option<Value>,
+            _run: String,
+        ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+            self.sent
+                .lock()
+                .expect("lock")
+                .push((uri, body.unwrap_or(Value::Null)));
+            Box::pin(async {
+                Ok((
+                    200,
+                    json!([{ "key": "paper", "status": "found", "title": "Attention Is All You Need" }]),
+                ))
+            })
+        }
+    }
+
+    #[test]
+    fn the_paper_tool_asks_the_references_route_and_marks_the_answer_as_outside_text() {
+        let fake = Arc::new(Fake {
+            sent: Mutex::new(Vec::new()),
+        });
+        let tool = Paper {
+            descriptor: descriptor(PAPER, "", json!({})).expect("descriptor"),
+            dispatch: fake.clone(),
+        };
+
+        let output = run(tool.call(
+            ToolContext::detached(
+                agent_core::RunId(uuid::Uuid::now_v7()),
+                agent_core::CallId::new("c1").expect("id"),
+                "k".into(),
+            ),
+            json!({ "id": "arXiv:1706.03762" }),
+        ))
+        .expect("answer");
+
+        assert!(output.outside_text);
+        assert_eq!(
+            output.content["result"]["title"],
+            "Attention Is All You Need"
+        );
+        let sent = fake.sent.lock().expect("lock");
+        assert_eq!(sent[0].0, "/api/admin/references/lookup");
+        assert_eq!(sent[0].1["items"][0]["source"], "arxiv");
     }
 
     #[test]
