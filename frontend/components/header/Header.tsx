@@ -16,10 +16,12 @@ import {
   areaLabel,
   areaProgress,
   defaultNavigation,
+  dockArea,
   editHref,
   isAdminPath,
   isEditorPath,
   parseNavigation,
+  phoneExploreTab,
   readableSlug,
   tabsFor,
   type AdminArea,
@@ -224,7 +226,9 @@ export default function Header() {
   const ringsByArea = useMemo(() => (summary ? areaProgress(summary, read) : null), [summary, read]);
   const writing = useMemo(() => new Set(summary?.writing), [summary]);
   const started = unfinished(history).filter((s) => writing.has(s.slug)).length;
-  const tabs = tabsFor(area, summary, { library: adminCounts?.collections ?? null, started, guestbookWaiting });
+  const exploreOn = !admin && navigation.areas.some((setting) => setting.area === "explore" && setting.enabled);
+  const phoneExplore = exploreOn ? phoneExploreTab(area) : undefined;
+  const tabs = [...tabsFor(area, summary, { library: adminCounts?.collections ?? null, started, guestbookWaiting }), ...(phoneExplore ? [phoneExplore] : [])];
   const router = useRouter();
   const subTabs = useRef<HTMLDivElement>(null);
   // Phone sub-tabs scroll sideways, so there a sideways press is a scroll.
@@ -292,7 +296,7 @@ export default function Header() {
   // A phone reads a page without the areas in the way: the reading bar replaces tier one, and the
   // dock (the areas, under the thumb) gives way to the reading pill. The editor has its own bars.
   const reading = readable !== null;
-  useChromeAway(reading);
+  useChromeAway(!isEditorPath(pathname));
   const showDock = !reading && !isEditorPath(pathname);
   const backHref = area in PUBLIC_AREAS ? PUBLIC_AREAS[area as PublicArea].href : "/";
   // Home's tabs jump within the page, so on a phone, as on the board, it goes without them.
@@ -471,7 +475,7 @@ export default function Header() {
                 {tabs.map((tab) => {
                   const on = tab === current;
                   return (
-                    <Link key={tab.href + tab.label} className={on ? "on" : ""} href={tab.href} aria-current={on ? "page" : undefined}>
+                    <Link key={tab.href + tab.label} className={`${on ? "on" : ""}${tab.phoneOnly ? " ph-only" : ""}`} href={tab.href} aria-current={on ? "page" : undefined}>
                       {tab.label}
                       {tab.count !== undefined && <span className={on ? "hd-n hot" : "hd-n"}>{tab.count}</span>}
                     </Link>
@@ -491,7 +495,7 @@ export default function Header() {
           )}
         </div>
       </header>
-      {showDock && <Dock areas={pills} current={area} admin={admin} />}
+      {showDock && <Dock areas={exploreOn ? pills.filter((pill) => pill.id !== "explore") : pills} current={exploreOn ? dockArea(area, pathname) : area} admin={admin} />}
     </>
   );
 }

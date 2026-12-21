@@ -250,7 +250,6 @@
   &.drag { opacity: 0.5; }
   &.today { border: 2px solid var(--acc); padding: 6px 7px; box-shadow: 0 0 0 4px var(--acc-bg); .k { color: var(--acc); font-weight: 800; } }
   &.sel { outline: 2px solid var(--fg); outline-offset: 1px; background-color: var(--raise); }
-  &.week { min-height: 260px; }
 }
 .c-key {
   display: grid; grid-template-columns: 34px auto 34px auto 34px auto 34px auto; justify-content: start; gap: 8px 12px; align-items: center;
@@ -349,11 +348,11 @@
   .c-card { flex: none; overflow: visible; }
   .c-wrap { padding-inline: 20px; }
 }
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .c-sum { grid-template-columns: 1fr; }
   .c-row { grid-template-columns: 30px repeat(7, minmax(0, 1fr)); gap: 3px; }
   .c-wk span { display: none; }
-  .c-day { min-height: 60px; padding: 4px; .k, .t, .tg, .flag { display: none; } }
+  .c-day { min-height: 54px; padding: 4px; .k, .t, .tg, .flag, .pin, .c-gap, .c-fill, .c-mail, .c-chk, .c-drophint { display: none; } .c-dots { display: flex; } }
   .c-grid { padding: 8px; }
   .c-wrap { padding-inline: 12px; }
   .c-key { grid-template-columns: repeat(2, 34px auto); }
@@ -442,3 +441,115 @@
 .lb-tc { display: grid; gap: 4px; min-width: 0; }
 .lb-rw { border-top: 1px solid var(--line2); &:first-child { border-top: 0; } .lb-r { border-top: 0; } .ag-ia { padding: 0 14px 12px; } .ag-ia-corner { inset-block-start: 36px; inset-inline-end: 8px; } }
 .lb-sga { padding-inline: 12px; .ag-ia-corner { inset-block-start: -34px; inset-inline-end: 2px; } .ag-ia:has(.ag-ia-strip, .ag-ia-ed, .ag-ia-q, .ag-ia-a) { padding-block: 6px; } }
+
+// Board 32 M329/M328: the week with hours.
+.c-wkgrid { border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); padding: 10px 12px; display: grid; gap: 6px; min-width: 0; }
+.c-wkhead, .c-allday { display: grid; grid-template-columns: 46px repeat(7, minmax(0, 1fr)); }
+.c-wkhead button {
+  border: 0; background: none; cursor: pointer; text-align: center; font: 700 13px var(--mono); color: var(--fg); padding: 2px; border-radius: 8px;
+  b { display: block; font: 600 10px var(--mono); letter-spacing: 0.14em; color: var(--dim); }
+  &.on { color: var(--acc); background: var(--acc-bg); }
+}
+.c-allday {
+  min-height: 26px; border-bottom: 1px solid var(--line2); padding-bottom: 6px; align-items: start;
+  > span { padding: 0 3px; display: grid; gap: 3px; min-width: 0; }
+  > span:first-child { font: 500 9.5px var(--mono); color: var(--dim); padding-top: 4px; }
+}
+.c-allday-chip {
+  display: block; width: 100%; text-align: left; font: 600 10.5px var(--sans); color: var(--mut); border: 1px dashed var(--mut); border-radius: 6px; padding: 3px 6px;
+  background: none; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  &.due { color: var(--warn); border: 1px solid var(--warn); background: var(--warn-bg); }
+  &.c-fade { opacity: 0.35; }
+}
+.c-wkbody { display: grid; grid-template-columns: 46px minmax(0, 1fr); position: relative; }
+.c-hrs span { display: block; font: 500 9.5px var(--mono); color: var(--dim); transform: translateY(-6px); }
+.c-cols { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); touch-action: pan-y; }
+.c-col { border-left: 1px solid var(--line2); height: 100%; &.sel { background: color-mix(in oklab, var(--acc) 4%, transparent); } &.past { background: color-mix(in oklab, var(--bg) 40%, transparent); } }
+.c-hl { position: absolute; left: 0; right: 0; height: 1px; background: var(--line2); pointer-events: none; }
+.c-band {
+  position: absolute; width: calc(100% / 7); border: 1px dashed var(--grn); background: var(--grn-bg); border-radius: 6px; box-sizing: border-box;
+  display: flex; justify-content: flex-end; align-items: flex-end; padding: 2px 5px; font-style: normal; pointer-events: none;
+  b { font: 700 10px var(--mono); color: var(--grn); }
+}
+.c-now { position: absolute; width: calc(100% / 7); height: 2px; background: var(--acc); pointer-events: none; z-index: 2; }
+.c-blk {
+  position: absolute; border-radius: 8px; padding: 4px 7px; display: grid; grid-auto-rows: max-content; gap: 1px; align-content: start; box-sizing: border-box; overflow: hidden;
+  z-index: 1; user-select: none; touch-action: none;
+  span { font: 700 10px var(--mono); }
+  b { font: 600 11.5px var(--sans); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  em { font: 500 10px var(--mono); font-style: normal; color: var(--dim); }
+  &.sch { background: color-mix(in oklab, var(--vio) 16%, var(--panel)); border: 1px solid var(--vio); border-left-width: 3px; span { color: var(--vio); } }
+  &.pub { background: color-mix(in oklab, var(--grn) 12%, var(--panel)); border: 1px solid var(--grn); border-left-width: 3px; span { color: var(--grn); } }
+  &.movable { cursor: grab; &:active { cursor: grabbing; } }
+  &.lifted { opacity: 0.4; }
+  &.c-fade { opacity: 0.35; }
+  &.ghost { z-index: 3; pointer-events: none; border: 2px solid var(--acc); background: var(--acc-bg); box-shadow: 0 14px 26px -12px #000; span { color: var(--acc); } }
+  &.ghost.bad { border-color: var(--warn); background: var(--warn-bg); span { color: var(--warn); } }
+  &:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+}
+.c-drophint { font: 700 11px var(--mono); color: var(--acc); }
+
+// Board 32 M335: the list with search, grouped by week.
+.c-listwrap { display: flex; flex-direction: column; gap: 14px; }
+.c-listbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; .k-srch { flex: 1 1 240px; } }
+.c-listwk { display: flex; flex-direction: column; gap: 8px; h3 { margin: 0; font: 700 11px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); } }
+.c-at { font: 600 11px var(--mono); font-style: normal; color: var(--dim); }
+
+// Board 32 M327/M333/M334: quick add, hover preview and the checks flag.
+.c-qa {
+  position: fixed; z-index: 30; display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--raise);
+  box-shadow: 0 18px 40px -18px #000;
+}
+.c-pv {
+  position: fixed; z-index: 30; display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-top-width: 3px; border-radius: 12px; background: var(--raise);
+  box-shadow: 0 18px 40px -18px #000; pointer-events: none;
+  b { font: 700 13.5px var(--sans); color: var(--fg); }
+}
+.c-pv-cover { height: 96px; border-radius: 8px; overflow: hidden; background: var(--inset); }
+.c-pv-k { font: 600 11px var(--mono); color: var(--mut); &.warn { color: var(--warn); } &.ok { color: var(--grn); } }
+.c-chk { font: 700 11px var(--mono); color: var(--warn); background: var(--warn-bg); border-radius: 4px; padding: 1px 5px; align-self: flex-start; white-space: nowrap; }
+.c-blk .c-blk-chk { color: var(--warn); }
+.c-checks { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 10px; background: var(--warn-bg); font-size: 12.5px; color: var(--fg); .k-btn { justify-self: start; } }
+
+// Board 32 M330: newsletter days.
+.c-mail { font: 700 11px var(--mono); color: var(--grn); }
+.c-blk.mail { background: var(--grn-bg); border: 1px solid var(--grn); span { color: var(--grn); } }
+
+// Board 32 M338/M339: moving several posts at once.
+.c-bulk { display: grid; gap: 8px; }
+.c-bulk-panel { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--inset); }
+.c-bulk-list {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 180px; overflow-y: auto; overscroll-behavior: contain;
+  li { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } em { font: 500 11px var(--mono); font-style: normal; color: var(--dim); white-space: nowrap; } }
+}
+.c-empty {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 16px; border: 1px dashed var(--line); border-radius: 12px; background: var(--panel);
+  b { font: 700 14px var(--sans); color: var(--fg); } span { color: var(--mut); font-size: 13px; } .sp { flex: 1; }
+}
+
+// Board 32 M336: dots on the month and the week as a day strip on a phone.
+.c-dots {
+  display: none; gap: 3px; margin-top: auto; justify-content: center;
+  i { width: 6px; height: 6px; border-radius: 50%; background: var(--grn); }
+  i.scheduled { background: var(--vio); }
+  i.due { background: var(--warn); }
+  i.idea { background: transparent; border: 1px dashed var(--mut); }
+  i.mail { background: transparent; border: 1px solid var(--grn); }
+}
+.c-wkagenda { border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); padding: 10px; display: grid; gap: 6px; }
+.c-strip {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px;
+  button { padding: 8px 0; border: 0; border-radius: 8px; background: none; font: 600 11px var(--mono); color: var(--mut); cursor: pointer; &.on { background: var(--acc-bg); color: var(--acc); } }
+}
+.c-ag-row {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px; align-items: start; min-height: 30px; border-top: 1px solid var(--line2); padding-top: 4px;
+  > span { font: 500 10px var(--mono); color: var(--dim); padding-top: 4px; }
+  > div { display: grid; gap: 4px; min-width: 0; }
+}
+.c-ag-post {
+  display: grid; gap: 1px; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--vio); border-left-width: 3px; background: color-mix(in oklab, var(--vio) 14%, var(--panel)); cursor: pointer; color: var(--fg); font: inherit;
+  b { font: 600 12.5px var(--sans); } em { font: 500 10.5px var(--mono); font-style: normal; color: var(--dim); }
+  &.published { border-color: var(--grn); background: color-mix(in oklab, var(--grn) 12%, var(--panel)); }
+}
+.c-ag-band { border: 1px dashed var(--grn); background: var(--grn-bg); color: var(--grn); border-radius: 7px; font: 700 10px var(--mono); padding: 6px 8px; }
+.c-ag-mail { border: 1px solid var(--grn); background: var(--grn-bg); color: var(--grn); border-radius: 7px; font: 700 10.5px var(--mono); padding: 6px 8px; }

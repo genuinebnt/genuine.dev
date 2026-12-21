@@ -715,6 +715,8 @@ Checked on master first. The left panel (Explorer, Outline, Find, History) is pi
 
 **Drawn on board 32 (`Refresh32-Calendar-extras.dc.html`), one tile per item below. Owner answered "All" (2026-12-20): every item is kept and built in three PRs. Also from the owner the same night: the Calendar is full width (no 1360 px cap), now in `folio.css` and the app.**
 
+**Status (2026-12-21):** built in PR 1 (#335): M320–M326, M332, full width. Built in PR 2: M327–M329, M333–M335. Built in PR 3: M321 (editor field), M330, M336–M339. Left for PR 4: M331, the private calendar feed. Choices made while building: scheduling a post that fails its checks is never blocked, the Undo toast says what it still needs; the week's keys are Up/Down 15 minutes (Shift one hour) and Left/Right one day.
+
 Read on master 3bbb9f2. The Calendar (`PublishingCalendar.tsx`, board `Calendar`) already has the summary tiles, month grid with best slots, drag to reschedule, the day card, drafts and ideas lanes, and Month, Week and List. Left alone. Two things the Calendar board draws are missing on master and are built first, as plain board parity: the **goal** in the first tile (M320) and **Plan the month** (M322). Everything else is new and not built until you answer.
 
 - **M320. Goal meter and pace.** The first tile shows "3 of 3 posts planned" with one segment per post of the goal (green out, violet scheduled, empty still to plan), a tick for how far the month is, and a streak strip of twelve months. Behind pace turns the label amber. The goal and streak come from `/api/admin/writing/stats`; today the tile only counts posts.

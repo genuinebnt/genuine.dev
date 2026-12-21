@@ -826,4 +826,41 @@ export const TILES = [
     ignoreStyle: ["backgroundColor"], // the marked row is the page's accent (the post's topic violet); the board's accent is orange
     maxPixelRatio: 0.15, // the same accent tints the marked row
   },
+  {
+    id: "M352",
+    name: "Graph as a list: switch, sort and pages grouped by topic",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M352')) .mx8-in",
+    // The board draws the list inside a padded stage; the comparison is of the list itself.
+    board_setup: async (page, root) => { await root.evaluate((el) => { el.style.position = "static"; el.style.inset = "0"; }); },
+    viewport: DESKTOP,
+    app: {
+      route: "/graph?view=list",
+      root: "[data-tile=graph-center]",
+      // The board's tile is 308 px wide and lists three sample pages; the app lists the seeded blog, so the same words go in.
+      setup: async (page) => {
+        await page.waitForSelector("[data-tile=graph-list] .gr-lrow");
+        // The page finishes hydrating and reading the read history first; a change made before that is rendered away.
+        await page.waitForTimeout(2500);
+        await page.addStyleTag({ content: "[data-tile=graph-center]{width:308px}" });
+        await page.evaluate(() => {
+          const groups = [...document.querySelectorAll("[data-tile=graph-list] .gr-lgrp")];
+          groups.slice(2).forEach((group) => group.remove());
+          const words = [["Rust · 6", [["Reclaiming memory", "9 links"], ["Hazard pointers", "7 links"]]], ["Databases · 4", [["B-trees", "5 links"]]]];
+          groups.slice(0, 2).forEach((group, i) => {
+            group.querySelector(".gr-lk").textContent = words[i][0];
+            const rows = [...group.querySelectorAll(".gr-lrow")];
+            rows.slice(words[i][1].length).forEach((row) => row.closest("li").remove());
+            rows.slice(0, words[i][1].length).forEach((row, j) => { row.firstChild.textContent = words[i][1][j][0]; row.querySelector(".gr-lm").textContent = words[i][1][j][1]; });
+          });
+          document.querySelector(".gr-vfil")?.remove();
+          document.querySelector(".gr-lrow.on")?.classList.remove("on");
+        });
+      },
+    },
+    // Extra: the screen-reader status line. Left over: the sort is the site's Select (a button and a chevron), the board draws one span "sort: links ▾".
+    text: "exact",
+    ignoreExtra: true,
+    maxPixelRatio: 0.2,
+  },
 ];

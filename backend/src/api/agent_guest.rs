@@ -33,6 +33,7 @@ use crate::app::ports::ContentRepository;
 use crate::domain::{AiAvailability, AiFeature, Document, metadata_topic, public_path};
 use crate::infra::agent::assistant::{self, Audience};
 use crate::infra::agent::domains::AgentDomains;
+use crate::infra::agent::quota;
 use crate::infra::agent::reader_context::{
     self, CatalogueEntry, MAX_HEADING_LEN, MAX_QUESTION_LEN, MAX_SELECTION_LEN, ReaderRequest,
     SeriesPartText, Task,
@@ -288,8 +289,9 @@ pub async fn ask(
         Scope::Nothing => None,
     };
     let settings = load(&pool).await?;
-    let assistant =
-        assistant::assemble(&pool, &settings, Audience::Guest, domains.guest_roster()).await?;
+    let roster = domains.guest_roster();
+    quota::admit_start(&pool, Audience::Guest, &roster.quota).await?;
+    let assistant = assistant::assemble(&pool, &settings, Audience::Guest, roster).await?;
 
     let run = RunId(Uuid::now_v7());
     run_index::register(&pool, run.0, run_index::Audience::Guest, None, None).await?;

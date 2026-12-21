@@ -6,6 +6,7 @@ import { postCtf, postTags } from "../../lib/metadata";
 import { postReferences } from "../../lib/references";
 import { SITE_URL } from "../../lib/site";
 import { DEFAULT_BRAND } from "../../lib/pageTitle";
+import { citationsOf } from "../../lib/citationDom";
 import type { SeriesRecord } from "../../lib/series";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { CtfBanner } from "../CtfBanner";
@@ -298,6 +299,7 @@ export function PostPage({
             <PostBody
               lede={doc.summary}
               html={doc.body_html}
+              citations={citationsOf(references)}
               page={{ slug: doc.slug, title: doc.title, href: `/writing/${doc.slug}` }}
               earlier={series ? series.parts.slice(0, Math.max(0, position - 1)).map((p) => ({ slug: p.slug, title: p.title, part: p.part })) : []}
             />

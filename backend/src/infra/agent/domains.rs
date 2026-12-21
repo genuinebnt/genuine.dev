@@ -151,6 +151,8 @@ pub struct Roster {
     pub agent: CompiledSpec,
     /// The system prompt segments the audience is given.
     pub system_prompt: String,
+    /// What the audience's runs may use in a day: the tightest of the host's ceiling and every contract's own quota.
+    pub quota: Quota,
 }
 
 impl AgentDomains {
@@ -448,6 +450,10 @@ fn build(
         packs,
         agent: compiled.spec,
         system_prompt: segments.join("\n\n"),
+        quota: domains
+            .iter()
+            .map(|domain| domain.quota_for(name))
+            .fold(Quota::default(), Quota::tighter),
     })
 }
 
@@ -639,7 +645,14 @@ impl Audience {
                     max_consecutive_tool_errors: 2,
                     ..Limits::default()
                 },
-                quota: Quota::default(),
+                // Anyone can ask, so the day's use is bounded: the owner's monthly cap is the last line, this keeps one
+                // busy day from spending a month. The owner is not limited here.
+                quota: Quota {
+                    runs_per_day: Some(500),
+                    tokens_per_day: None,
+                    cost_micros_per_day: Some(3_000_000),
+                    tool_calls_per_minute: Some(120),
+                },
             },
         }
     }
@@ -680,6 +693,15 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_guests_day_is_limited_by_the_host_and_the_owners_is_not() {
+        let guest = roster(Audience::Guest).quota;
+
+        assert_eq!(guest.runs_per_day, Some(500));
+        assert!(guest.cost_micros_per_day.is_some() && guest.tool_calls_per_minute.is_some());
+        assert!(roster(Audience::Admin).quota.is_unlimited());
+    }
+
+    #[tokio::test]
     async fn each_audience_gets_its_tools_and_only_the_admin_reaches_memory_and_the_admin_pages() {
         let admin = roster(Audience::Admin);
         let guest = roster(Audience::Guest);
@@ -692,6 +714,7 @@ mod tests {
                 "admin.read",
                 "backup.run",
                 "calendar.move_post",
+                "calendar.set_due",
                 "comments.delete",
                 "docs.add_change_note",
                 "docs.delete",
@@ -760,7 +783,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 57);
+        assert_eq!(registered(&admin).len(), 58);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 
