@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
+import { EditorSkeleton } from "../../../../components/editor/EditorSkeleton";
 import { EditorScreen } from "../../../../components/editor/EditorWorkspace";
 import { adminGet } from "../../../../lib/admin/client";
 import type { EditDoc } from "../../../../lib/admin/types";
@@ -30,7 +31,7 @@ export default function EditDocumentPage({ params }: { params: Promise<{ slug: s
       </div>
     );
   }
-  if (doc === null) return <div className="ed-ws ed-state" aria-busy="true"><span className="cap">Opening the editor…</span></div>;
+  if (doc === null) return <EditorSkeleton waitingFor="document" />;
   // A new key per document: the editor, its history and its timers belong to one document.
   return <EditorScreen key={doc.slug} initial={doc} />;
 }
