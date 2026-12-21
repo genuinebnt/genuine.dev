@@ -175,12 +175,12 @@
   span { height: 110px; border: 1.5px dashed var(--line); border-radius: 12px; }
 }
 
-@media (max-width: 1100px) {
+@container room (max-width: 1100px) {
   .hm-hero { grid-template-columns: minmax(0, 1fr); }
   .ft-lead { min-height: 0; }
   .hm-topics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (max-width: 900px) {
+@container room (max-width: 900px) {
   .hm-year { grid-template-columns: minmax(0, 1fr); > .k-cap { text-align: left; } }
   .hm-tr { grid-template-columns: 22px minmax(0, 1fr) 70px; > :nth-child(2), > :nth-child(4), > :nth-child(6) { display: none; } }
 }
