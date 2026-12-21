@@ -73,6 +73,8 @@ export type Rendered = {
   claims: ExtractedClaim[];
   /** Accessibility and motion problems in the text, by rule. */
   access: AccessIssue[];
+  /** The runnable blocks and projects as the server numbers them (`runnable_sources`). */
+  runnable: { project: boolean; language: string }[];
   links: RenderedLink[];
 };
 

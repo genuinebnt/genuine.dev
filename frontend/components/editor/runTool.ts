@@ -126,6 +126,18 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       session.dispatchLayout({ type: "openRight", tab: "checks" });
       void session.visualPass.run();
       return true;
+    case "test-blocks": {
+      const { status, targets } = session.codeBlocks;
+      session.dispatchLayout({ type: "openRight", tab: "checks" });
+      if (status && !status.available) {
+        session.notify({ icon: "▶", tone: "var(--warn)", text: "Running code isn’t set up on this site", detail: status.reason ?? "it needs the sandbox runner" });
+      } else if (targets.length === 0) {
+        session.notify({ icon: "▶", tone: "var(--dim)", text: "No block is marked “Readers can run it”", detail: "mark one in the Block tab" });
+      } else {
+        void session.codeBlocks.testAll();
+      }
+      return true;
+    }
     case "transition": {
       const plan = transitionPlan(editor.state.doc, from, to);
       if (!plan) {

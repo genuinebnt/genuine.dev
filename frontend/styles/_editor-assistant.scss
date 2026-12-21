@@ -119,7 +119,7 @@
 // In side-by-side mode the text itself only shows which block the card is about.
 .ed-ws .ProseMirror .ai-target { background: color-mix(in oklab, var(--vio) 10%, transparent); border-radius: 3px; }
 // The review report's list (board section 15): a severity dot, what and where, and one button.
-.ed-ws .ag-cardx .ag-tbl {
+.ed-ws .ag-cardx .ag-tbl, .ed-ws .ed-codes .ag-tbl {
   display: grid; border: 1px solid var(--line2); border-radius: 12px; overflow: hidden; background: var(--panel); max-height: 360px; overflow-y: auto;
   overscroll-behavior: contain; scrollbar-width: none;
   .ag-ln {
@@ -427,4 +427,37 @@
     &:hover { background: var(--inset); }
     &.x { color: var(--dim); font-weight: 500; padding-block: 0; padding-inline: 8px; &:hover { color: var(--fg); } }
   }
+}
+
+// Code blocks in Checks (board EditorAssist 8 and 9): a header with "Test all blocks", one row per runnable block, the output
+// of a block on request, and the line the editor draws under a tested block.
+.ed-ws .ed-codes {
+  display: grid; gap: 8px;
+  .ed-codes-head { display: flex; align-items: center; gap: 8px; font-size: 13px; b { color: var(--fg); } .cap { font: 600 10.5px var(--mono); letter-spacing: 0.12em; color: var(--dim); } .sp { flex: 1; } }
+  .sub { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
+  .ed-codes-note { opacity: 0.8; }
+  .ed-codes-row + .ed-codes-row { border-block-start: 1px solid var(--line2); }
+  .ed-codes-row .ag-ln { border-block-start: 0; }
+  .ed-codes-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .ag-cnt.ok { color: var(--grn); }
+  .ed-run-out {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; padding: 0 14px 10px;
+    pre { margin: 0; max-height: 160px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); font: 500 11.5px/1.5 var(--mono); color: var(--mut); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .cap { font: 600 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+  }
+  .ed-code-diff {
+    margin: 0; padding: 8px 0; max-height: 220px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); font: 500 12px/1.55 var(--mono);
+    span { display: block; padding: 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--mut); }
+    .del { background: var(--bad-bg); color: var(--fg); }
+    .ins { background: var(--grn-bg); color: var(--fg); }
+    .gap { color: var(--dim); }
+  }
+  .ed-run-out-text { margin: 0; padding: 8px 10px; max-height: 120px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; font: 500 11.5px/1.5 var(--mono); color: var(--bad); white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (max-width: 560px) { .k-btn.xs, .k-ai-acts button, .chip.sm { min-height: 44px; } }
+}
+// Under a tested block: a dot and one line, the way the board's "under the block" draws it.
+.ed-ws .ProseMirror .ed-code-result {
+  display: flex; align-items: baseline; gap: 8px; margin-block: -4px 12px; padding-inline: 4px; font: 500 11.5px var(--mono); color: var(--dim); user-select: none;
+  i { flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--c); }
+  span { color: var(--mut); overflow-wrap: anywhere; }
 }

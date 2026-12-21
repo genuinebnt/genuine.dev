@@ -14,6 +14,7 @@ import { soleImage } from "./blocks";
 import { unlinkedMentions, type Linkable } from "./linkSuggestions";
 import { claimsInBlock, isUnsourced, unsourcedNote } from "./claims";
 import { needsNote, verdictLine, type ClaimVerdict } from "./claimVerdicts";
+import { reportDetail, reportTitle, summarise, type CodeOutcome } from "./codeResults";
 import { brokenSyntaxIn, ownSiteProblem, schemeProblem, type OwnPage } from "./linkChecks";
 import { readingGrade, repeatedWord } from "./readability";
 import type { StyleKind } from "./styleChecks";
@@ -25,7 +26,7 @@ export type CheckSeverity = "error" | "warning" | "note";
 export type EditableField = "title" | "slug" | "summary" | "topic" | "coverart" | "tags" | "cover";
 
 /** Where a check belongs in the review report; the report groups and labels by this. */
-export type CheckArea = "basics" | "seo" | "structure" | "links" | "media" | "prose" | "claims" | "directives";
+export type CheckArea = "basics" | "seo" | "structure" | "links" | "media" | "prose" | "claims" | "directives" | "code";
 
 export type CheckAction =
   | { kind: "writeAlt"; pos: number }
@@ -89,6 +90,8 @@ export type CheckInput = {
   claimVerdicts?: Record<string, ClaimVerdict>;
   /** What the writing-style layer found (AGENT-PLAN §65.2 G5): counts per rule, and the paragraphs that drift from the author's voice. */
   style?: { counts: Partial<Record<StyleKind, number>> | null; drift: DocDrift[] };
+  /** What testing each runnable code block found, with where the block is; only blocks tested with the code they hold now. */
+  codeResults?: { pos: number; outcome: CodeOutcome }[];
 };
 
 export type DocumentStats = {
@@ -174,6 +177,7 @@ export function whereOf(id: string): { area: CheckArea; pos: number | null } {
   const kind = block?.[1] ?? id;
   if (kind === "alt" || kind.startsWith("access-")) return { area: "media", pos };
   if (kind === "claim") return { area: "claims", pos };
+  if (kind === "code-summary") return { area: "code", pos: null };
   if (["insecure", "dead", "vague", "mention", "syntax", "scheme", "own"].includes(kind) || kind.startsWith("link-")) return { area: "links", pos };
   if (["heading", "wall", "sentence", "no-headings"].includes(kind)) return { area: "structure", pos };
   if (["repeat", "readability", "drift", "style"].includes(kind)) return { area: "prose", pos };
@@ -331,6 +335,18 @@ export function runChecks(input: CheckInput): Check[] {
   }
 
   addStyleChecks(input.style, add);
+  const tested = input.codeResults ?? [];
+  const summary = summarise(tested.map((result) => result.outcome));
+  if (summary.failed + summary.flaky > 0) {
+    const first = tested.find((result) => result.outcome.status === "failed" || result.outcome.status === "flaky");
+    add({
+      id: "code-summary",
+      severity: "warning",
+      title: reportTitle(summary),
+      detail: reportDetail(summary),
+      action: first ? { label: "go to", ai: false, run: { kind: "goToBlock", pos: first.pos } } : null,
+    });
+  }
 
   const seen = new Set<string>();
   for (const link of input.rendered?.links ?? []) {
