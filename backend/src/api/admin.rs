@@ -664,25 +664,36 @@ pub async fn upload(
         .await
         .map_err(|_| ApiError::BadRequest("file too large or unreadable".to_owned()))?;
 
+    let url = save_image(&pool, &site_settings, &data, &original_name).await?;
+    Ok(Json(UploadOut { url }))
+}
+
+/// Checks `data` is a supported image, stores it with its resized copies and records it in the media library. The one way
+/// a picture enters the library, whether uploaded or generated.
+pub(crate) async fn save_image(
+    pool: &PgPool,
+    site_settings: &SharedSiteSettingsRepo,
+    data: &[u8],
+    original_name: &str,
+) -> Result<String, ApiError> {
     if data.len() > MAX_UPLOAD_BYTES {
         return Err(ApiError::BadRequest(
             "file exceeds the 5MB limit".to_owned(),
         ));
     }
-    let extension = sniff_image_extension(&data)
+    let extension = sniff_image_extension(data)
         .ok_or_else(|| ApiError::BadRequest("unsupported image type".to_owned()))?;
-
     let storage = LocalDiskStorage::new(crate::config::upload_dir());
-    let (url, stored_bytes) = store_upload(&storage, &site_settings, &data, extension).await?;
-    PgMediaRepository::new(pool)
+    let (url, stored_bytes) = store_upload(&storage, site_settings, data, extension).await?;
+    PgMediaRepository::new(pool.clone())
         .insert(
             &url,
-            &original_name,
+            original_name,
             &format!("image/{extension}"),
             stored_bytes as i64,
         )
         .await?;
-    Ok(Json(UploadOut { url }))
+    Ok(url)
 }
 
 /// Stores the original and, for raster formats, its resized AVIF/WebP copies and blur-up placeholder. The original's file
@@ -748,6 +759,8 @@ pub struct MediaOut {
     #[serde(with = "time::serde::rfc3339")]
     created_at: OffsetDateTime,
     unused: bool,
+    /// Made by an image generator; the library shows a "generated" label.
+    generated: bool,
 }
 
 pub async fn media_list(
@@ -765,6 +778,7 @@ pub async fn media_list(
                 byte_size: a.byte_size,
                 created_at: a.created_at,
                 unused: a.unused,
+                generated: a.generated,
             })
             .collect(),
     ))

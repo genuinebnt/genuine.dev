@@ -78,6 +78,21 @@ pub async fn admit(pool: &PgPool, feature: AiFeature) -> Result<AiFeatures, AppE
 /// `ai_calls.feature` of a reference search; one row per search is the day's tally.
 const REFERENCE_SEARCH_KEY: &str = "reference-search";
 
+/// `ai_calls.feature` of a generated picture; one row per picture is the day's tally.
+const IMAGE_KEY: &str = "image";
+
+/// How many pictures have been generated since midnight UTC.
+pub async fn images_today(pool: &PgPool) -> Result<u32, AppError> {
+    let pictures: i64 = sqlx::query_scalar(
+        "select count(*) from ai_calls where feature = $1 \
+         and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'",
+    )
+    .bind(IMAGE_KEY)
+    .fetch_one(pool)
+    .await?;
+    Ok(u32::try_from(pictures).unwrap_or(u32::MAX))
+}
+
 /// How many reference searches have run since midnight UTC.
 pub async fn reference_searches_today(pool: &PgPool) -> Result<u32, AppError> {
     let searches: i64 = sqlx::query_scalar(
@@ -124,6 +139,8 @@ pub enum CallKind {
     ConnectionTest,
     /// A "Suggest more" search of outside indexes: no tokens, counted against the daily search budget.
     ReferenceSearch,
+    /// One generated picture: no tokens, counted against the daily picture cap.
+    Image,
 }
 
 impl CallKind {
@@ -133,6 +150,7 @@ impl CallKind {
             CallKind::Embeddings => "embeddings",
             CallKind::ConnectionTest => "test",
             CallKind::ReferenceSearch => REFERENCE_SEARCH_KEY,
+            CallKind::Image => IMAGE_KEY,
         }
     }
 }

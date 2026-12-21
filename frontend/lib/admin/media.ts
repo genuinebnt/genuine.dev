@@ -9,6 +9,8 @@ export interface MediaAsset {
   created_at: string;
   /** Nothing refers to it, so it is safe to delete. */
   unused: boolean;
+  /** Made by the image generator (N15); its prompt is stored with the upload. */
+  generated: boolean;
 }
 
 export const listMedia = async (): Promise<MediaAsset[]> =>
