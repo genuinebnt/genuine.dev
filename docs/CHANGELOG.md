@@ -15,6 +15,12 @@ code changes both go here so the history is complete.
 - **M351.** `lib/fieldKinds.ts`: `fieldProps(kind)`/`areaProps(kind)` on all 152 inputs and textareas (text, name, email, url, slug, number, decimal, search, code, chat, secret, password, honeypot); a test fails for any field that skips it.
 - **M344.** `PullToRefresh` (✦ mark as the spinner, touch only, `overscroll-behavior-y: contain`) on the Analytics live feed, the Library and the Inbox; a "Refresh" button for mouse and keyboard; a test fails if any other screen uses it.
 - Tile specs M353 (presets) and M358 (refused row) pass; M351 and M344 have no static tile to compare.
+
+## 2026-12-21 — Refresh lane F, part 18: welcome email and live health on the status page (board 31: M253, M257; ADR-176)
+
+- Newsletter: a subscriber who confirms gets one welcome email (the site's three best posts, how often mail comes, one-click unsubscribe), queued in the same transaction as the confirmation so it cannot be lost or sent twice. The Settings preview and the assistant's test send know the new "Welcome" template.
+- Status page: a Live health panel shows Site, API and Database answer times, the dot beating once for each fresh reading like Analytics' live dot; it pauses while the tab is hidden and greys out when the API does not answer.
+
 ## 2026-12-21 — ⌘K answers under the Ask row; the Library tells the assistant what is selected (plan §67, board 20)
 - ↵ on "Ask: …" in All no longer moves to the ✦ Ask tab: the answer appears under the row with the pages it used as chips and "Open in panel →"; ordinary results stay below. ⇥ opens that conversation in the docked panel while an answer shows (otherwise it still cycles scopes; the footer says which). Sources come from the answer itself, matched to the site's search index (`lib/agent/sources.ts`): pages it links to, then pages whose full title it quotes; a name that is not a page is never shown.
 - The Library puts its selection in the assistant's "Looking at" chip ("2 selected: “A”, “B”"), and clears it with the selection or when the page closes.

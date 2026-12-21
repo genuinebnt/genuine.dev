@@ -592,7 +592,7 @@ export interface AiDocContext {
 export const adminPutNavigation = (settings: import("../navigation").NavigationSettings) =>
   authed("/api/admin/navigation", { method: "PUT", body: JSON.stringify(settings) });
 
-export type EmailTemplate = "new-post" | "confirm" | "digest";
+export type EmailTemplate = "new-post" | "confirm" | "welcome" | "digest";
 
 /** A newsletter email rendered for the Settings preview, in both mail-client schemes. */
 export interface EmailPreview {

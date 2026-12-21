@@ -5,8 +5,14 @@ use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
 use crate::app::ports::{ConfirmOutcome, FollowOutcome, Subscriber, SubscriberRepository};
+use crate::domain::post_path;
 use crate::error::AppError;
+use crate::infra::email_templates::AlsoNew;
 use crate::infra::outbox;
+use crate::infra::popular::best_posts;
+
+/// How many posts the welcome email lists.
+const WELCOME_POSTS: i64 = 3;
 
 pub struct PgSubscriberRepository {
     pool: PgPool,
@@ -73,6 +79,19 @@ async fn join_list(
     })
 }
 
+/// The posts the welcome email points at, as they are at confirmation.
+async fn welcome_posts(pool: &PgPool) -> Result<Vec<AlsoNew>, AppError> {
+    Ok(best_posts(pool, WELCOME_POSTS)
+        .await?
+        .into_iter()
+        .map(|post| AlsoNew {
+            path: post_path(&post.slug),
+            title: post.title,
+            topic: post.topic,
+        })
+        .collect())
+}
+
 impl SubscriberRepository for PgSubscriberRepository {
     async fn subscribe(&self, email: &str) -> Result<(String, bool), AppError> {
         let mut tx = self.pool.begin().await?;
@@ -123,12 +142,29 @@ impl SubscriberRepository for PgSubscriberRepository {
         if expired {
             return Ok(ConfirmOutcome::Expired { email });
         }
-        sqlx::query(
-            "update subscribers set status = 'confirmed', confirmed_at = now() where token = $1",
+        let posts = welcome_posts(&self.pool).await?;
+        let mut tx = self.pool.begin().await?;
+        let confirmed: Option<Uuid> = sqlx::query_scalar(
+            "update subscribers set status = 'confirmed', confirmed_at = now() \
+             where token = $1 and status <> 'confirmed' returning id",
         )
         .bind(token)
-        .execute(&self.pool)
+        .fetch_optional(&mut *tx)
         .await?;
+        // A second click racing the first confirms nothing, so it sends no second welcome.
+        let Some(id) = confirmed else {
+            return Ok(ConfirmOutcome::Confirmed { newly: false });
+        };
+        // Same transaction as the status change, like the confirmation mail, so a confirmed
+        // subscriber is never left without the welcome that was owed.
+        outbox::enqueue(
+            &mut tx,
+            id,
+            outbox::WELCOME,
+            json!({ "to": email, "token": token, "posts": posts }),
+        )
+        .await?;
+        tx.commit().await?;
         Ok(ConfirmOutcome::Confirmed { newly: true })
     }
 
