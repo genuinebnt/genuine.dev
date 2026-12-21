@@ -30,6 +30,9 @@ code changes both go here so the history is complete.
 - Partial notes on the §2 read and propose tools, the skill checks (§3), past-run search (§5) and the reference reading for ADR-110 (§4), which is still marked "proposed" in the decision log.
 - Docs only; no code changed.
 
+## 2026-12-21 — Agent plan §68 gains N15: generate images (P6, off by default)
+- AGENT-PLAN §68 N15 (not built) and the §28 scoped-out row updated: the owner asked for generated images beside code, SVG, animation and text. Planned with a second provider behind a switch, a daily cap, stored prompt and a generated label; vector and the cover catalogue stay first.
+
 ## 2026-12-21 — Agent plan §68 gains N14: every directive carries its own AI menu from the registry
 - AGENT-PLAN §68 N14 (not built): each registry entry declares its AI actions (improve inside, add or reorder parts, convert, fix arguments, explain), shown on the block itself. Why: the owner asked whether AI can help with any `:::` directive in edit mode; selection actions cover it generically, but part-level edits (H5) and the W2 SVG, list and table items are still open and had no common home.
 
