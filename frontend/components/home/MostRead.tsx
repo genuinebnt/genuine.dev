@@ -11,7 +11,7 @@ import { lookOf, type TopicLooks } from "./topics";
 
 /**
  * Home's "Most read": ranked from real visits, left out until there are any. The first post is a
- * cover card; on a phone the rest are rows with a small cover (Refresh boards 1 and 2, option B).
+ * cover card; in a narrow cell (a phone, a rail) the rest are rows with a small cover (Refresh boards 1 and 2, option B).
  */
 export function MostRead({
   popular,
@@ -36,28 +36,29 @@ export function MostRead({
   return (
     <section className="hm-sec hm-mostread">
       <SectionHead title={`Most read · ${monthName(now)}`} href="/writing" link={`All ${postCount} posts →`} />
-      <div className="hm-mr-list k-stag">
+      <div className="feat-grid hm-mr-list k-stag">
         {ranked.map(({ item, post }, index) => {
           const look = lookOf(post, looks);
           return (
-            <Link
+            <div
               key={item.slug}
-              className="hm-mr k-lift"
-              href={item.href}
+              className="k-cell"
               style={{ "--c": look.color, "--i": index, "--w": `${Math.round(item.share * 100)}%` } as CSSProperties}
             >
-              <span className="art" aria-hidden="true">
-                <PostCover metadata={post.metadata} topicCover={look.cover} caption={glyphCaption(postGlyph(post.metadata))} />
-              </span>
-              <RankNumber rank={item.rank} color={look.color} large />
-              <span className="m">
-                <span className="k-tp">{look.label}</span>
-                <span className="min">{post.reading_min} min</span>
-                <span>{compactCount(item.views)} reads</span>
-              </span>
-              <h3>{post.title}</h3>
-              <span className="bar" />
-            </Link>
+              <Link className="hm-mr k-lift" href={item.href}>
+                <span className="art" aria-hidden="true">
+                  <PostCover metadata={post.metadata} topicCover={look.cover} caption={glyphCaption(postGlyph(post.metadata))} />
+                </span>
+                <RankNumber rank={item.rank} color={look.color} large />
+                <span className="m">
+                  <span className="k-tp">{look.label}</span>
+                  <span className="min">{post.reading_min} min</span>
+                  <span>{compactCount(item.views)} reads</span>
+                </span>
+                <h3>{post.title}</h3>
+                <span className="bar" />
+              </Link>
+            </div>
           );
         })}
       </div>

@@ -62,7 +62,7 @@
     mask-image: radial-gradient(80% 70% at 85% 10%, #000, transparent 70%);
   }
   > * { position: relative; }
-  h2 { margin: 0; font-size: clamp(34px, 3.6vw, 52px); line-height: 1.02; font-weight: 800; letter-spacing: -0.04em; text-wrap: balance; }
+  h2 { margin: 0; font-size: clamp(34px, 3.6vw, 52px); line-height: 1.02; font-weight: 800; letter-spacing: -0.04em; }
   .dek { margin: 16px 0 0; max-width: 560px; font-size: 17px; line-height: 1.6; color: var(--mut); }
 }
 .ft-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -85,7 +85,7 @@
   position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 16px; align-items: center; padding: 18px 20px;
   border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); color: inherit; text-decoration: none; overflow: hidden;
   > div { display: grid; gap: 8px; min-width: 0; }
-  h3 { margin: 0; font-size: 17px; line-height: 1.3; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; }
+  h3 { margin: 0; font-size: 17px; line-height: 1.3; font-weight: 700; letter-spacing: -0.015em; }
   p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--mut); }
   .thumb {
     height: 84px; border-radius: 10px; border: 1px solid var(--line2); background: var(--inset); display: grid; place-items: center;
@@ -201,7 +201,9 @@
 }
 
 // Most read: the first post is a cover card, with the big mono rank in its topic colour.
-.hm-mr-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+// Columns come from the room, not the screen (`.feat-grid`); each card then answers to its own cell (`.k-cell`).
+.hm-mr-list { --grid-min: 380px; --grid-gap: 20px; }
+.hm-grid { --grid-min: 360px; --grid-gap: 20px; }
 .hm-mr {
   position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 4px 12px; align-content: start; padding: 12px;
   border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); color: inherit; text-decoration: none;
@@ -210,7 +212,7 @@
     background: radial-gradient(90% 120% at 0% 100%, color-mix(in oklab, var(--c) 20%, transparent), transparent 65%), var(--inset);
   }
   .k-rank { grid-row: 2 / 4; }
-  h3 { grid-column: 2; grid-row: 2; margin: 2px 0 0; font: 800 20px/1.22 var(--sans); letter-spacing: -0.02em; color: var(--fg); text-wrap: balance; }
+  h3 { grid-column: 2; grid-row: 2; margin: 2px 0 0; font: 800 20px/1.22 var(--sans); letter-spacing: -0.02em; color: var(--fg); }
   .m { grid-column: 2; grid-row: 3; display: flex; align-items: center; gap: 10px; margin-bottom: 2px; font: 500 11.5px var(--mono); color: var(--dim); }
   .bar { display: none; }
   &:hover .cov i { animation-duration: var(--fast, inherit); }
@@ -218,7 +220,7 @@
 .hm-mr:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
 
 // Series: one card per series, each part a named box, then this reader's progress.
-.hm-sc-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.hm-sc-list { --grid-min: 340px; --grid-gap: 20px; }
 .hm-sc {
   display: grid; gap: 14px; align-content: start; min-width: 0; padding: 18px; border: 1px solid var(--line2); border-radius: 14px;
   background: var(--panel); color: inherit; text-decoration: none;
@@ -280,26 +282,11 @@
   .hm-rail { display: grid; gap: 14px; align-content: start; }
   .hm-cont, .hm-mostread, .hm-series { display: none; }
 }
-@media (max-width: 1100px) {
-  .hm-sc-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (max-width: 700px) {
   .hm-sec { padding-top: 24px; }
   // The desktop breathing room around the ticker (80px above, 64px page padding below) is a hole on a phone.
   .hm-marq { margin-top: 28px; }
   .k-page:has(> .hm-wrap) { padding-bottom: 20px; }
-  .hm-mr-list, .hm-sc-list { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  // Below the first, a ranked post is a row: rank, topic and reads, title, and a small cover.
-  .hm-mr:not(:first-child) {
-    grid-template-columns: 46px minmax(0, 1fr) 56px; gap: 8px 10px; padding: 14px 15px 15px; border-radius: 14px;
-    .art { grid-column: 3; grid-row: 1 / 3; width: 56px; height: 56px; margin: 0; align-self: start; }
-    // A 56px cover has no room for its code caption (board 1 draws none); it would print over the drawing.
-    .art em { display: none; }
-    .k-rank { grid-column: 1; grid-row: 1 / 3; font-size: 32px; }
-    .m { grid-column: 2; grid-row: 1; margin-bottom: 0; .min { display: none; } }
-    h3 { grid-row: 2; margin: 0; font: 750 16.5px/1.28 var(--sans); letter-spacing: -0.015em; text-wrap: auto; }
-    .bar { display: block; grid-column: 1 / -1; grid-row: 3; height: 3px; margin-top: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--w), var(--line2) 0); }
-  }
   // Latest posts as the shared post card: meta line, title, two lines of summary, one progress bar.
   .hm-latest {
     .k-kbar {
@@ -309,18 +296,46 @@
       .k-chip { height: 34px; border-radius: 17px; font-size: 12px; }
     }
     .hm-count { margin: 12px 0 14px; }
-    .k-pc {
-      grid-template-rows: none; gap: 8px; padding: 14px 15px 15px; border-radius: 14px;
-      .cv, .ft { display: none; }
-      .m { display: flex; }
-      // The whole card is one tap target: the title's link stretches over it.
-      h3 a::after { content: ""; position: absolute; inset: 0; }
-      h3 { padding: 0; font: 600 16.5px/1.32 var(--sans); letter-spacing: -0.01em; }
-      p {
-        padding: 0; font: 400 13.5px/1.55 var(--sans); color: var(--mut);
-        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-      }
-      .prog { position: relative; inset: auto; height: 3px; margin-top: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--w, 0%), var(--line2) 0); }
-    }
   }
+}
+
+// ── Cards answer to their own cell, not the screen (M350) ───────────────────
+// Each card sits in a `.k-cell` (the size container), so the same card works in Home's grid, a rail and a
+// sheet. Three tiers: narrow (a phone column or a rail: no cover, one compact block), mid (cover on top, as the
+// desktop grid draws it) and wide (cover beside the text).
+@container card (max-width: 399px) {
+  .hm-latest .k-pc {
+    grid-template-rows: none; gap: 8px; padding: 14px 15px 15px; border-radius: 14px;
+    .cv, .ft { display: none; }
+    .m { display: flex; }
+    // The whole card is one tap target: the title's link stretches over it.
+    h3 a::after { content: ""; position: absolute; inset: 0; }
+    h3 { padding: 0; font: 600 16.5px/1.32 var(--sans); letter-spacing: -0.01em; }
+    p {
+      padding: 0; font: 400 13.5px/1.55 var(--sans); color: var(--mut);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .prog { position: relative; inset: auto; height: 3px; margin-top: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--w, 0%), var(--line2) 0); }
+  }
+  // Below the first, a ranked post is a row: rank, topic and reads, title, and a small cover.
+  .hm-mr-list > .k-cell:not(:first-child) .hm-mr {
+    grid-template-columns: 46px minmax(0, 1fr) 56px; gap: 8px 10px; padding: 14px 15px 15px; border-radius: 14px;
+    .art { grid-column: 3; grid-row: 1 / 3; width: 56px; height: 56px; margin: 0; align-self: start; }
+    // A 56px cover has no room for its code caption (board 1 draws none); it would print over the drawing.
+    .art em { display: none; }
+    .k-rank { grid-column: 1; grid-row: 1 / 3; font-size: 32px; }
+    .m { grid-column: 2; grid-row: 1; margin-bottom: 0; .min { display: none; } }
+    h3 { grid-row: 2; margin: 0; font: 750 16.5px/1.28 var(--sans); letter-spacing: -0.015em; text-wrap: auto; }
+    .bar { display: block; grid-column: 1 / -1; grid-row: 3; height: 3px; margin-top: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--w), var(--line2) 0); }
+  }
+}
+@container card (min-width: 640px) {
+  .hm-latest .k-pc {
+    grid-template-columns: 184px minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 18px;
+    .cv { grid-column: 1; grid-row: 1 / -1; min-height: 150px; }
+    > :is(h3, p, .ft) { grid-column: 2; }
+  }
+}
+@container card (max-width: 339px) {
+  .hm-sc { padding: 14px; .l { flex-direction: column; gap: 2px; } }
 }
