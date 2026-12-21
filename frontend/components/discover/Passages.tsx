@@ -4,6 +4,7 @@ import { parseSnippet } from "../../lib/searchSnippet";
 import { topicColor } from "../../lib/topic";
 import { UnlessRead } from "./ReadFilter";
 import EmptyState from "../ui/EmptyState";
+import TopicPill from "../ui/TopicPill";
 
 /** Words a text fragment link quotes to find the passage on its page. */
 const FRAGMENT_WORDS = 8;
@@ -78,7 +79,7 @@ export function Passages({
               <div className="dsc-hit-main">
                 <div className="dsc-hit-tags">
                   <span className="dsc-num">#{index + 1}</span>
-                  {result.topic && <span className="k-tp dsc-topic">{result.topic}</span>}
+                  {result.topic && <TopicPill label={result.topic} color={topicColor(result.topic)} />}
                   <span className="k-pill">{result.kind}</span>
                   {fromPage && semantic && result.shared_tags.length === 0 && (
                     <span className="k-pill c" style={{ "--c": "var(--fnc)" } as React.CSSProperties}>

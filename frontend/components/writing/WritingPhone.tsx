@@ -22,6 +22,8 @@ import {
 } from "../../lib/writing";
 import EmptyState from "../ui/EmptyState";
 import StatusLabel from "../ui/StatusLabel";
+import TopicChip from "../ui/TopicChip";
+import TopicPill from "../ui/TopicPill";
 import { Typeahead } from "../ui/Typeahead";
 import { useFocusTrap } from "../ui/useFocusTrap";
 import { FILTER_GROUPS, activeFilterCount } from "./filters";
@@ -122,20 +124,9 @@ export function ArticlesPhone({
 
       <div className="wri-chiprow">
         <div className="wri-chips" role="group" aria-label="Topic">
-          <Link className={`wri-chip${query.topic ? "" : " on"}`} href={writingHref(query, { topic: null })} aria-current={query.topic ? undefined : "true"}>
-            All {posts.length}
-          </Link>
+          <TopicChip label="All" color="var(--fg)" count={posts.length} selected={!query.topic} href={writingHref(query, { topic: null })} />
           {topicChips.map(({ key, count }) => (
-            <Link
-              key={key}
-              className={`wri-chip${query.topic === key ? " on" : ""}`}
-              href={writingHref(query, { topic: key })}
-              aria-current={query.topic === key ? "true" : undefined}
-              style={{ "--c": look(key).color } as CSSProperties}
-            >
-              <i />
-              {look(key).label} {count}
-            </Link>
+            <TopicChip key={key} label={look(key).label} color={look(key).color} count={count} selected={query.topic === key} href={writingHref(query, { topic: key })} />
           ))}
         </div>
         <button className="wri-fbtn" type="button" aria-label={filters > 0 ? `Filters, ${filters} on` : "Filters"} aria-haspopup="dialog" aria-expanded={sheetOpen} onClick={() => onSheet(true)}>
@@ -210,9 +201,7 @@ function MonthBlock({ label, count, posts, look, reader, now }: { label: string;
               <b>{post.title}</b>
               <span className="m">
                 {topic && (
-                  <span className="k-tp" style={{ "--c": topic.color } as CSSProperties}>
-                    {topic.label}
-                  </span>
+                  <TopicPill label={topic.label} color={topic.color} />
                 )}
                 <span>{post.reading_min} min</span>
                 {status && (

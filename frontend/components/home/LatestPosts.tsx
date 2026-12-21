@@ -16,6 +16,9 @@ import { Typeahead } from "@/components/ui/Typeahead";
 import { postSuggestions } from "@/lib/search/suggestSources";
 import { KeyHint } from "../KeyHint";
 import StatusLabel from "../ui/StatusLabel";
+import SeenGlyph from "../ui/SeenGlyph";
+import TopicChip from "../ui/TopicChip";
+import TopicPill from "../ui/TopicPill";
 import { postStatus } from "../../lib/statusLabel";
 
 /** How many posts the section shows before "Show all". */
@@ -107,24 +110,18 @@ export function LatestPosts({
           <KeyHint>/</KeyHint>
         </label>
         <div className="k-chips">
-          <button className={topic === null ? "k-chip on" : "k-chip"} style={topicStyle("var(--fg)")} type="button" onClick={() => setTopic(null)}>
-            <span className="dot" />
-            All <em>{posts.length}</em>
-          </button>
+          <TopicChip label="All" color="var(--fg)" count={posts.length} selected={topic === null} onClick={() => setTopic(null)} />
           {topics.map((t) => {
             const look = looks[t.key];
             return (
-              <button
+              <TopicChip
                 key={t.key}
-                className={topic === t.key ? "k-chip on" : "k-chip"}
-                style={topicStyle(look?.color ?? "var(--fg)")}
-                type="button"
-                aria-pressed={topic === t.key}
+                label={look?.label ?? t.key}
+                color={look?.color ?? "var(--fg)"}
+                count={t.count}
+                selected={topic === t.key}
                 onClick={() => setTopic(t.key)}
-              >
-                <span className="dot" />
-                {look?.label ?? t.key} <em>{t.count}</em>
-              </button>
+              />
             );
           })}
         </div>
@@ -168,7 +165,7 @@ export function LatestPosts({
                     <PostCover metadata={post.metadata} topicCover={look.cover} caption={glyphCaption(postGlyph(post.metadata))} />
                   </Link>
                   <div className="m">
-                    <span className="k-tp">{look.label}</span>
+                    <TopicPill label={look.label} color={look.color} />
                     <span>{post.reading_min} min</span>
                     <span>{shortDate(post.date)}</span>
                     {status && <StatusLabel {...status} />}
@@ -217,18 +214,16 @@ export function LatestPosts({
           {shown.map((post) => {
             const look = lookOf(post, looks);
             const percent = percentOf(post.slug);
-            const state = percent >= READ_PERCENT ? "st y" : percent > 0 ? "st h" : "st";
+            const state = percent >= READ_PERCENT ? "read" : percent > 0 ? "started" : "none";
             return (
               <Link key={post.slug} className="k-tr hm-tr" href={postPath(post.slug)}>
-                <span className={state} />
+                <SeenGlyph state={state} />
                 <span className="num">{shortDate(post.date)}</span>
                 <span className="pt">
                   {post.title}
                   <small>{post.summary}</small>
                 </span>
-                <span className="k-tp" style={topicStyle(look.color)}>
-                  {look.label}
-                </span>
+                <TopicPill label={look.label} color={look.color} />
                 <span className="best">{post.reading_min} min</span>
                 <span className={saved.has(post.slug) ? "hm-save on" : "hm-save"} aria-label={saved.has(post.slug) ? "Saved" : undefined}>
                   <SaveIcon />

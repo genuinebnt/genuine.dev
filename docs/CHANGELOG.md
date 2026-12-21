@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — One topic chip, one topic pill and one seen glyph (board 42, M449, M452, M454; owner "use suggested except the Library table")
+- `TopicChip` (34 px tinted chip, count badge, solid selected state; under 700 px a counted chip is a dot and its count and only the selected one shows its name) replaces the outlined `k-chip` on the Topic page switcher, Home Latest, the phone Writing chips, TIL and the changelog, with the topic colour on the dot (the Topic page used grey). `wri-chip` and the `topic-switch` overrides are deleted.
+- `TopicPill` (tinted pill with dot, same recipe) replaces the dot-and-word `k-tp` topic marker in the Writing list and phone rows, Home Latest rows and cards, the post, series and wiki headers, the review page and Discover passages (`dsc-topic` deleted). The Library table, kanban and calendar are untouched.
+- `SeenGlyph` (new, started, read, updated, not read; the word on hover and as the accessible name) replaces the half-filled square (`.k-tr .st`) in the Writing, Home and Wiki lists and the "● updated" pill (`badge-upd`, deleted) in the Writing archive, cards and Recently revised.
+- Not built: M456 (status label pill) moves the label the Library table also uses, so it waits for the owner.
+
 ## 2026-12-21 — Library: a failed load shows its reason and a Try again button instead of sending the owner to sign in
 - `LibraryBoard` treated any failure of the document list as "signed out" and pushed to `/admin/login`, so a server error (a refused request, a migration not run, a down API) looked like a Library that would not load. Only a 401 goes to sign-in now; anything else shows "The library could not be loaded", the server's own reason and a Try again button. Checked on a production build against the dev data: the Library loads at 1440, 820 and 390 on every collection, with and without the assistant on.
 ## 2026-12-21 — Left panel cards without the 3 px bar (board 42, M446; owner "use suggested")

@@ -45,6 +45,8 @@ import { HeaderPlace } from "../header/HeaderPlace";
 import { PostCover } from "../cover/PostCover";
 import EmptyState from "../ui/EmptyState";
 import ReadPips from "../ui/ReadPips";
+import SeenGlyph from "../ui/SeenGlyph";
+import TopicPill from "../ui/TopicPill";
 import { pipState, type PipState } from "../../lib/readPips";
 import StatusLabel from "../ui/StatusLabel";
 import { ArticlesPhone, FilterSheet } from "./WritingPhone";
@@ -583,20 +585,13 @@ function PostTable({
     const topic = topicKey ? lookup(topicKey) : null;
     return (
       <div key={post.slug} className="k-tr wri-row" style={{ "--i": Math.min(i, 12) } as CSSProperties}>
-        <span
-          className={percent >= READ_PERCENT ? "st y" : percent > 0 ? "st h" : "st"}
-          role="img"
-          aria-label={percent >= READ_PERCENT ? "Read" : percent > 0 ? "Started" : "Not read"}
-        />
+        <SeenGlyph state={changedSinceRead(post.slug, post.changed) ? "updated" : percent >= READ_PERCENT ? "read" : percent > 0 ? "started" : "none"} />
         <span className="num">{day(post.date)}</span>
         <Link className="pt" href={postPath(post.slug)}>
           {post.title}
-          {changedSinceRead(post.slug, post.changed) && <span className="badge-upd">● updated</span>}
           {post.summary && <small>{post.summary}</small>}
         </Link>
-        <span className="k-tp" style={topic ? ({ "--c": topic.color } as CSSProperties) : undefined}>
-          {topic?.label ?? ""}
-        </span>
+        <span>{topic && <TopicPill label={topic.label} color={topic.color} />}</span>
         <span className="tags wri-series">{seriesLabel(post)}</span>
         <span className="best">{post.reading_min} min</span>
         <SaveToggle slug={post.slug} saved={reader.saved.has(post.slug)} />
@@ -667,7 +662,7 @@ function PostGrid({ posts, pinned, lookup, history, now }: { posts: PostItem[]; 
               <span>
                 {day(post.date)} · {post.reading_min} min
               </span>
-              {changedSinceRead(post.slug, post.changed) && <span className="badge-upd">● updated</span>}
+              {changedSinceRead(post.slug, post.changed) && <SeenGlyph state="updated" />}
               <span className="wri-series">{seriesLabel(post)}</span>
               {status && <StatusLabel kind={status.kind} percent={status.percent} />}
             </div>
@@ -744,7 +739,7 @@ function RecentlyRevised({ posts }: { posts: PostItem[] }) {
         {revised.map((post) => (
           <Link key={post.slug} href={postPath(post.slug)} className="k-frow">
             <span>
-              <span className="badge-upd">● updated</span>
+              <SeenGlyph state="updated" />
               <span className="wri-tl-t">{post.title}</span>
             </span>
             <span>{post.reading_min} min</span>

@@ -39,10 +39,6 @@
 // The page frame, rail, panels and bar are the shared kit (`_reading-kit.scss`,
 // `_kit.scss`); these are the board's own pieces, prefixed `dsc-` because its
 // names (.hit, .map, .pt, .ring, .sim) are too short to be safe globally.
-.dsc {
-  // Topic keys are stored lowercase; the board shows them as names.
-  .dsc-topic { text-transform: capitalize; }
-}
 .dsc-qbox {
   display: flex; align-items: center; gap: 12px; height: 58px; padding: 0 10px 0 18px; border: 1px solid var(--line);
   border-radius: 16px; background: var(--panel); box-shadow: 0 0 0 4px var(--fnc-bg);
