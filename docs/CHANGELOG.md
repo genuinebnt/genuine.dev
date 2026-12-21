@@ -4,7 +4,7 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
-## 2026-12-21 — Editor assist lane D, part 1: conversion matrix in the catalogue, meaning check on the composer card (AGENT-PLAN §65.4 C1, C4; ADR-166)
+## 2026-12-21 — Editor assist lane D, part 1: conversion matrix in the catalogue, meaning check on the composer card (AGENT-PLAN §65.4 C1, C4; ADR-169)
 - The conversion matrix moved from `convert.ts` into the render crate's directive catalogue (`catalogue/conversions.rs`): shapes, which conversions are exact and which need the model, what each gives up, and the colour and tone vocabularies. `frontend/lib/editor/catalogue.generated.json` is generated from it and a test fails when it is stale (`UPDATE_GENERATED=1 cargo test -p genuine-render catalogue`); `convert.ts` reads it and its own copy is deleted. A code fence and a one-file code project now convert both ways with no model.
 - "Turn into" in the Block tab is the board's menu (Exact · no wait, Asks the assistant, a line on what each conversion gives up) and now also covers paragraphs and code blocks.
 - The composer card checks every replace result against the text it replaces: dropped and added sentences are listed, "Keep it" puts one back, "Try again, keep every sentence" asks again, "Accept anyway" takes it. Accept is off until the renderer reports nothing and `lib/editor/audit.ts` (alt text, motion without `prefers-reduced-motion`, colour literals; only what the answer adds) is clean. The old "Insert anyway" on a renderer problem is gone.
