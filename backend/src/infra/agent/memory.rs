@@ -44,6 +44,8 @@ pub struct Memory {
     pub trashed_at: Option<OffsetDateTime>,
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
+    /// Where a proposed note came from, in words (a quote of the owner's message or post).
+    pub origin: Option<String>,
 }
 
 /// Which memories a recall may see at all: approved, not in the Trash, and global or of a scope the caller named (`$1` kinds,
@@ -54,7 +56,7 @@ const SCOPED: &str = "state = 'approved' and trashed_at is null
         where s.kind = agent_memories.scope and s.reference = agent_memories.scope_ref))";
 
 const COLUMNS: &str =
-    "id, body, scope, scope_ref, state, always, uses, last_used_at, trashed_at, created_at";
+    "id, body, scope, scope_ref, state, always, uses, last_used_at, trashed_at, created_at, origin";
 
 /// Why a memory could not be kept.
 #[derive(Debug, PartialEq, Eq)]
@@ -514,6 +516,7 @@ mod tests {
             last_used_at: None,
             trashed_at: None,
             created_at: OffsetDateTime::UNIX_EPOCH,
+            origin: None,
         };
         let notes = as_notes(&[memory]).expect("notes");
         assert!(notes.contains("- Prefers short posts"));

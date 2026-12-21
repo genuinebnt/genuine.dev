@@ -105,19 +105,25 @@ export function suggestMemories(): Promise<SuggestAnswer> {
   return post("suggest", "The assistant couldn’t look through your chats. Try again in a moment.");
 }
 
+/** Asks the assistant to read your latest published posts for habits of your writing; they arrive as Proposed. */
+export function seedMemories(): Promise<SuggestAnswer> {
+  return post("seed", "The assistant couldn’t read your posts. Try again in a moment.");
+}
+
 /** How many notes the check points at, each counted once. */
 export function conflictCount(found: Conflicts): number {
   const ids = new Set([...found.contradictions.flatMap((c) => [c.older.id, c.newer.id]), ...found.superseded.map((s) => s.memory.id)]);
   return ids.size;
 }
 
-/** What to tell the owner after a suggestion run. */
-export function suggestSentence(answer: SuggestAnswer): string {
+/** What to tell the owner after a suggestion or seeding run; `from` says what was read. */
+export function suggestSentence(answer: SuggestAnswer, from: "messages" | "posts" = "messages"): string {
   if (!answer.available) return "The assistant is off or has no model to ask. Switch it on in Settings → AI.";
   if ("failed" in answer) return "The model didn’t answer, so nothing was read. Try again in a moment.";
-  if (answer.read === 0) return "Nothing new since the last time you asked.";
+  if (answer.read === 0) return from === "posts" ? "No published post is new since the last time you asked." : "Nothing new since the last time you asked.";
   const n = answer.proposed.length;
-  const read = `${answer.read} ${answer.read === 1 ? "message" : "messages"}`;
+  const unit = from === "posts" ? "post" : "message";
+  const read = `${answer.read} ${answer.read === 1 ? unit : `${unit}s`}`;
   return n === 0 ? `Read ${read}: nothing worth keeping.` : `Read ${read}: ${n} ${n === 1 ? "note is" : "notes are"} waiting under Proposed.`;
 }
 

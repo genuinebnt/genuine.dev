@@ -54,7 +54,7 @@ pub struct Review {
 /// compared, so a memory about one document is never called a duplicate of another's.
 pub async fn review(pool: &PgPool) -> Result<Review, AppError> {
     let memories: Vec<Memory> = sqlx::query_as(
-        "select id, body, scope, scope_ref, state, always, uses, last_used_at, trashed_at, created_at
+        "select id, body, scope, scope_ref, state, always, uses, last_used_at, trashed_at, created_at, origin
          from agent_memories where state = 'approved' and trashed_at is null
          order by created_at desc",
     )

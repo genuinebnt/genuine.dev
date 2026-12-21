@@ -1,5 +1,6 @@
 "use client";
 
+import type { Node } from "@tiptap/pm/model";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useEditor } from "@tiptap/react";
@@ -89,7 +90,9 @@ export type ToolCardState = { run: number } & (
   | { kind: "define"; term: string; after: number }
   | { kind: "title-lab" }
   | { kind: "tldr" }
+  | { kind: "repurpose" }
   | { kind: "code-tool"; tool: CodeHandler; code: CodeContext }
+  | { kind: "clean-svg"; doc: Node; block: { from: number; to: number }; markdown: string }
 );
 
 /** The code a code tool works on: the selection (or the whole block), its language, where the block sits and where its answer goes. */

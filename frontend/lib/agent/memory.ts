@@ -16,6 +16,8 @@ export type MemoryItem = {
   last_used_at: string | null;
   trashed_at: string | null;
   created_at: string;
+  /** Where a proposed note came from, in words: a quote of your message or post. */
+  origin: string | null;
 };
 
 /** The longest a memory may be; the server holds the same limit. */
