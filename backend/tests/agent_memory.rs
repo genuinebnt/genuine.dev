@@ -1106,3 +1106,38 @@ async fn reading_the_voice_uses_the_owners_published_posts_only() {
     assert_eq!(found.posts, 2);
     assert!(found.too_few);
 }
+
+#[tokio::test]
+async fn the_first_run_card_counts_own_posts_notes_waiting_and_in_force_and_the_sheet() {
+    use genuine_dev::domain::AiAvailability;
+    use genuine_dev::infra::agent::{first_run, style_sheet};
+
+    let pool = fresh_database().await;
+    publish(&pool, "mine", "Mine", "Words.", "owner", 1).await;
+    publish(&pool, "sample", "Sample", "Words.", "seed", 1).await;
+    keep(&pool, "Prefers short posts").await;
+    let waiting = keep(&pool, "Newsletter goes out on Mondays").await;
+    sqlx::query("update agent_memories set state = 'proposed' where id = $1")
+        .bind(waiting)
+        .execute(&pool)
+        .await
+        .expect("propose");
+    style_sheet::put(&pool, "Short sentences.")
+        .await
+        .expect("put")
+        .expect("accepted");
+
+    let setup = first_run::read(&pool, AiAvailability::NoKey, 1000, 0)
+        .await
+        .expect("setup");
+
+    assert_eq!(
+        (
+            setup.posts,
+            setup.proposed,
+            setup.approved,
+            setup.style_sheet_bytes
+        ),
+        (1, 1, 1, "Short sentences.".len())
+    );
+}

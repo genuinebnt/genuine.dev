@@ -19,6 +19,7 @@ pub mod domains;
 pub mod drafts_pack;
 pub mod editor_pack;
 pub mod findings;
+pub mod first_run;
 pub mod glossary_pack;
 pub mod governor;
 pub mod grammar_pack;
