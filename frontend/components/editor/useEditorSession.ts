@@ -7,10 +7,13 @@ import {
   adminAiCompose,
   adminChangeLifecycle,
   adminCheckLinks,
+  adminDocVersion,
   adminDuplicate,
   adminList,
   adminListSeries,
+  adminGet,
   adminSave,
+  editedElsewhere,
   failureReason,
   uploadImage,
 } from "../../lib/admin/client";
@@ -18,6 +21,7 @@ import type { AiDocContext, LinkState } from "../../lib/admin/client";
 import type { AdminItem, EditDoc } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { useComposer } from "./useComposer";
+import { useSavedElsewhere } from "./useSavedElsewhere";
 import { askAssistant } from "../../lib/agent/ask";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
@@ -317,6 +321,9 @@ export function useEditorSession(initial: EditDoc) {
 
   // ── saving ──
   const saving = useRef(false);
+  const { held: heldVersion, elsewhere, adopt: adoptVersion, flag: flagElsewhere } = useSavedElsewhere(initial.slug, initial.version);
+  /** The metadata keys the form does not manage, as the server last had them: another device's save may have changed them. */
+  const metadataBase = useRef(initial.metadata ?? {});
   const persist = useCallback(
     async (lifecycle?: { status: DocStatus; scheduleAt: string }): Promise<boolean> => {
       if (saving.current) return false;
@@ -334,7 +341,7 @@ export function useEditorSession(initial: EditDoc) {
       }
       dispatchSave({ type: "saveStarted" });
       try {
-        const { slug } = await adminSave({
+        const { slug, version } = await adminSave({
           slug: current.slug,
           previous_slug: initial.slug || undefined,
           kind: current.kind,
@@ -344,9 +351,10 @@ export function useEditorSession(initial: EditDoc) {
           body,
           cover_image: current.coverImage,
           series: seriesFromFields(current),
-          metadata: buildDocMetadata(initial.metadata ?? {}, current),
+          metadata: buildDocMetadata(metadataBase.current, current),
           featured: current.featured,
-        });
+        }, heldVersion.current);
+        adoptVersion(version);
         const at = Date.now();
         setFields((latest) => ({ ...latest, slug, status, scheduleAt: status === "scheduled" ? scheduleAt : "", body }));
         dispatchSave({ type: "saveSucceeded", at });
@@ -362,14 +370,51 @@ export function useEditorSession(initial: EditDoc) {
         return true;
       } catch (error) {
         if (isNetworkError(error)) markConnectionDown();
-        dispatchSave({ type: "saveFailed", message: failureReason(error, "Save failed") });
+        const other = editedElsewhere(error);
+        if (other) flagElsewhere(other);
+        dispatchSave({ type: "saveFailed", message: other ? "Edited on another device" : failureReason(error, "Save failed") });
         return false;
       } finally {
         saving.current = false;
       }
     },
-    [markdown, initial.metadata, initial.slug, autosaveKey, tab, router],
+    [markdown, initial.slug, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere],
   );
+
+  /** Puts a document the server holds into the editor: its fields, its body, and the version the next save is compared against. */
+  const loadFromServer = useCallback(
+    (doc: EditDoc) => {
+      setFields(fieldsFromDoc(doc));
+      if (layout.view === "markdown") editMarkdown(doc.body_markdown);
+      else editor.commands.setContent(renderer.parse(doc.body_markdown), { emitUpdate: false });
+      metadataBase.current = doc.metadata ?? {};
+      if (doc.version) adoptVersion(doc.version);
+      dispatchSave({ type: "reset" });
+    },
+    [layout.view, editMarkdown, editor, renderer, adoptVersion],
+  );
+
+  /** "Take theirs": what the other device saved replaces this editor's copy. */
+  const takeTheirs = useCallback(async () => {
+    try {
+      loadFromServer(await adminGet(initial.slug));
+      clearEditorAutosave(autosaveKey);
+    } catch (error) {
+      notify({ icon: "!", tone: "var(--bad)", text: "Couldn't load the other version", detail: failureReason(error, "") });
+    }
+  }, [initial.slug, loadFromServer, autosaveKey, notify]);
+
+  /** "Keep mine": the next save replaces theirs, so the editor now holds their version and saves on top of it. */
+  const keepMine = useCallback(async () => {
+    try {
+      const theirs = await adminGet(initial.slug);
+      metadataBase.current = theirs.metadata ?? {};
+      if (theirs.version) adoptVersion(theirs.version);
+      dispatchSave({ type: "edited" });
+    } catch (error) {
+      notify({ icon: "!", tone: "var(--bad)", text: "Couldn't check the other version", detail: failureReason(error, "") });
+    }
+  }, [initial.slug, adoptVersion, notify]);
 
   // Drafts that exist on the server save themselves; a new document waits for its first ⌘S (its
   // slug comes from the title, and half a title makes a poor slug), and a live or scheduled one
@@ -390,10 +435,11 @@ export function useEditorSession(initial: EditDoc) {
     );
   }, []);
   useEffect(() => {
-    if (!autosaves || save.kind !== "dirty") return;
+    // A save on top of another device's would be refused; the banner's choice comes first.
+    if (!autosaves || save.kind !== "dirty" || elsewhere) return;
     const timer = window.setTimeout(() => void persist(), autosaveDelay);
     return () => window.clearTimeout(timer);
-  }, [autosaves, save, persist, autosaveDelay]);
+  }, [autosaves, save, persist, autosaveDelay, elsewhere]);
 
   // A local copy every few seconds while changed, for the "unsaved changes" restore.
   useEffect(() => {
@@ -464,12 +510,14 @@ export function useEditorSession(initial: EditDoc) {
     if (!fields.slug) return;
     try {
       await adminChangeLifecycle(fields.slug, "draft");
+      // The change is a save of its own: hold its version, or the next save would look like it came from elsewhere.
+      adoptVersion((await adminDocVersion(fields.slug)).version);
       setFields((current) => ({ ...current, status: "draft", scheduleAt: "" }));
       notify({ icon: "↓", tone: "var(--warn)", text: "Moved back to drafts", detail: "readers no longer see it" });
     } catch (error) {
       notify({ icon: "!", tone: "var(--bad)", text: "Couldn't unpublish", detail: failureReason(error, "") });
     }
-  }, [fields.slug, notify]);
+  }, [fields.slug, notify, adoptVersion]);
 
   /** A draft page for a wikilink that has none yet: in this document's wiki book when it has one. */
   const createStub = useCallback(
@@ -644,6 +692,9 @@ export function useEditorSession(initial: EditDoc) {
     chatBusy,
     sendChat,
     dispatchSave,
+    elsewhere,
+    takeTheirs,
+    keepMine,
   };
 }
 

@@ -772,4 +772,31 @@ export const TILES = [
     maxPixelRatio: 0.6,
     tolerancePx: 40,
   },
+  {
+    id: "M356",
+    name: "Editor: edited on another device, with Compare, Take theirs and Keep mine",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M356')) .mx8-in",
+    viewport: EDITOR_DESKTOP,
+    // The board's third line explains the tile to the reader of the board; it is not part of the banner.
+    board_setup: async (page) => {
+      await page.evaluate(() => [...document.querySelectorAll(".mx3-t")].find((tile) => tile.textContent.includes("M356"))?.querySelector(".mx8-meta")?.remove());
+    },
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-elsewhere]",
+      setup: async (page) => {
+        await editorReady(page);
+        // Another device saved two minutes ago: the editor's next freshness check finds a newer version.
+        await page.route("**/api/admin/docs/*/version", (route) => route.fulfill({ json: { version: "1", saved_at: Math.floor(Date.now() / 1000) - 120 } }));
+        await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+        await page.waitForSelector("[data-tile=editor-elsewhere]");
+      },
+    },
+    // The banner spans the canvas and the board's tile is its 312 px stage.
+    text: "ignore",
+    maxPixelRatio: 0.6,
+    tolerancePx: 40,
+  },
 ];

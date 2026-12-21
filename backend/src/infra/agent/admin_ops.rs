@@ -476,6 +476,11 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
 /// Operations the assistant never gets, with the reason.
 pub const EXCLUDED: &[(&str, &str, &str)] = &[
     (
+        "GET",
+        "/admin/docs/{slug}/version",
+        "the editor's own freshness check, a few bytes asked while a document is open; docs.get already returns the version with the words",
+    ),
+    (
         "PUT",
         "/admin/docs/{slug}/revisions/{id}/name",
         "names a saved revision, the owner's own bookmark in the history; it changes no words, so there is nothing to prepare",

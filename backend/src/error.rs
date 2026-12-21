@@ -39,6 +39,13 @@ pub enum AppError {
     #[error("AI provider rate-limited this request: {0}")]
     AiRateLimited(String),
 
+    /// A save was made on top of a version of the document that is no longer the stored one:
+    /// it was saved from somewhere else since the editor loaded it. `current` is what is stored now.
+    #[error("the document was saved elsewhere since it was opened")]
+    EditedElsewhere {
+        current: crate::domain::DocumentVersion,
+    },
+
     /// Caller-supplied input the domain rejects. Maps to 4xx at the web edge, never 500.
     #[error("invalid input: {0}")]
     Validation(String),
