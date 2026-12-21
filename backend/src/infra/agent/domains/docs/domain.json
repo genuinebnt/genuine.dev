@@ -28,6 +28,65 @@
       }
     },
     {
+      "name": "docs.wrap_in_directive",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "docs.set_directive_args",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "docs.move_block",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "docs.split_section",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "docs.outline",
+      "tier": "T1",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
       "name": "docs.add_change_note",
       "tier": "T1",
       "effect": "propose",

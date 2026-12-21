@@ -5,6 +5,7 @@ mod ai_models;
 mod ai_settings;
 mod analytics;
 pub mod analytics_rules;
+pub mod block_ops;
 pub mod calendar_feed;
 mod change_note;
 mod color;
