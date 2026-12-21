@@ -72,6 +72,12 @@ export type Toast = {
   action?: { label: string; run: () => void };
 };
 
+/** A card a tool opens in the AI tab; each card runs its own request when it mounts, so a new `run` starts it again. */
+export type ToolCardState = { run: number } & ({ kind: "define"; term: string; after: number });
+
+/** What a tool asks for: the card without the run number the session stamps on it. */
+export type ToolCardRequest = ToolCardState extends infer Card ? (Card extends { run: number } ? Omit<Card, "run"> : never) : never;
+
 /** One message in the AI tab's conversation. */
 export type ChatTurn = { role: "me" | "ai"; text: string; sources?: { title: string; slug: string }[] };
 
@@ -123,6 +129,7 @@ export function useEditorSession(initial: EditDoc) {
   const [chat, setChat] = useState<ChatTurn[]>([]);
   const [chatBusy, setChatBusy] = useState(false);
   const conversation = useRef<string | null>(null);
+  const [toolCard, setToolCard] = useState<ToolCardState | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
   const tab = initial.slug || NEW_DOCUMENT_TAB;
   const [openTabs, setOpenTabs] = useState<string[]>([tab]);
@@ -584,6 +591,10 @@ export function useEditorSession(initial: EditDoc) {
     (error: unknown) => notify({ icon: "✦", tone: "var(--bad)", text: "AI request failed", detail: aiErrorMessage(error) }),
     [notify],
   );
+  const showToolCard = useCallback((card: ToolCardRequest | null) => {
+    setToolCard(card && { ...card, run: Date.now() });
+    if (card) dispatchLayout({ type: "openRight", tab: "ai" });
+  }, [dispatchLayout]);
   const composer = useComposer({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
   const suggest = useSuggest({ editor, renderer, ask, aiFailed, notify });
   const runComposer = composer.run;
@@ -716,6 +727,8 @@ export function useEditorSession(initial: EditDoc) {
     createStub,
     ask,
     composer,
+    toolCard,
+    showToolCard,
     suggest,
     aiFailed,
     chat,

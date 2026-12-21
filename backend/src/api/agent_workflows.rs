@@ -288,7 +288,7 @@ async fn tell_disabled(state: &AppState, stored: &Stored, reason: &str) {
         DISABLED_KIND,
         &format!("{} was switched off", stored.workflow.name),
         reason,
-        Some("/admin/settings/ai/workflows"),
+        Some("/admin/settings/workflows"),
         None,
     )
     .await;

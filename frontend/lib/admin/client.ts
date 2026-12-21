@@ -2,7 +2,7 @@ import { API } from "../api";
 import { getToken, setToken } from "../auth/session";
 import type { ChangeEntry } from "../changes";
 import type { OwnerGuestbookNote } from "../guestbook";
-import type { LookupAnswer, LookupItem, Suggestions } from "../referenceLookup";
+import type { DraftParagraph, LookupAnswer, LookupItem, Suggestions } from "../referenceLookup";
 import type { DocStatus } from "../lifecycle";
 import type { SeriesRecord } from "../series";
 import type {
@@ -303,6 +303,8 @@ export interface AiFeaturesView {
   setting_changes_per_day: number;
   /** Apply preference changes without the Allow card, unless the run read text strangers wrote. */
   settings_without_card: boolean;
+  /** The most "Suggest more" searches of outside indexes in a day. */
+  reference_searches_per_day: number;
 }
 
 export const adminGetAiFeatures = async (): Promise<AiFeaturesView> =>
@@ -683,9 +685,12 @@ export const adminCheckLinks = async (urls: string[]): Promise<{ url: string; st
 export const adminLookupReferences = async (items: LookupItem[]): Promise<LookupAnswer[]> =>
   (await authed("/api/admin/references/lookup", { method: "POST", body: JSON.stringify({ items }) })).json();
 
-/** Related papers for a topic from arXiv and OpenAlex; changes nothing. */
-export const adminSuggestReferences = async (query: string): Promise<Suggestions> =>
-  (await authed("/api/admin/references/suggest", { method: "POST", body: JSON.stringify({ query }) })).json();
+/**
+ * Related papers for the post from arXiv and OpenAlex, each page opened and title-checked, with the model's line
+ * on which passage it supports. Takes one search from the day's budget; changes nothing.
+ */
+export const adminSuggestReferences = async (query: string, paragraphs: DraftParagraph[], skip: string[]): Promise<Suggestions> =>
+  (await authed("/api/admin/references/suggest", { method: "POST", body: JSON.stringify({ query, paragraphs, skip }) })).json();
 
 export const adminBackups = async (): Promise<BackupRun[]> => (await authed("/api/admin/backups")).json();
 

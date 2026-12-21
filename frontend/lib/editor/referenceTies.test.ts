@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Schema } from "@tiptap/pm/model";
-import { draftBlockTexts, tieFromQuote, tieFromSelection, tieState } from "./referenceTies";
+import { draftBlockTexts, draftParagraphs, tieFromQuote, tieFromSelection, tieState } from "./referenceTies";
 
 const schema = new Schema({
   nodes: { doc: { content: "block+" }, paragraph: { content: "text*", group: "block" }, text: {} },
@@ -39,5 +39,16 @@ describe("tieFromQuote", () => {
     expect(tieFromQuote(blocks, 2, "looks  identical")?.quote).toBe("looks identical");
     expect(tieFromQuote(blocks, 1, "looks identical")).toBeNull();
     expect(tieFromQuote(blocks, 9, "x")).toBeNull();
+  });
+});
+
+describe("draftParagraphs", () => {
+  it("numbers blocks as ¶ and leaves out empty ones, so a number means the same in every card", () => {
+    const withEmpty = schema.nodes.doc.create(null, [
+      schema.nodes.paragraph.create(null, schema.text("First.")),
+      schema.nodes.paragraph.create(),
+      schema.nodes.paragraph.create(null, schema.text("Third.")),
+    ]);
+    expect(draftParagraphs(withEmpty)).toEqual([{ n: 1, text: "First." }, { n: 3, text: "Third." }]);
   });
 });

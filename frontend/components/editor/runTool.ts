@@ -1,7 +1,9 @@
 import { PROSE_ABOUT_CODE, unquotedClaims } from "../../lib/editor/codeActions";
 import { blockRangeAt, blockTargetAt, insertTargetAt } from "../../lib/editor/composeTargets";
+import { transitionInstruction, transitionPlan } from "../../lib/editor/sections";
 import type { Tool } from "../../lib/editor/tools";
 import { requestRewrite } from "./aiTasks";
+import { runClarityPass, runConsistency, runStylePass } from "./passTools";
 import type { EditorSession } from "./useEditorSession";
 import type { ComposeTarget, Verify } from "./useComposer";
 
@@ -31,6 +33,7 @@ export function runTool(session: EditorSession, tool: Tool, over?: Range): void 
   const { editor, composer } = session;
   if (!editor) return;
   const { from, to } = over ?? editor.state.selection;
+  if (tool.handler && runHandled(session, tool, { from, to })) return;
   if (tool.strip) {
     void requestRewrite(session, tool.label, from, to).catch(session.aiFailed);
     return;
@@ -54,4 +57,42 @@ function verifierFor(session: EditorSession, tool: Tool, pos: number): Verify | 
   const block = blockRangeAt(editor.state.doc, pos);
   const source = block ? (editor.state.doc.nodeAt(block.from)?.textContent ?? "") : "";
   return (answer) => unquotedClaims(answer, source).map((quote) => `Quoted but not in your code: \`${quote}\``);
+}
+
+/** The tools that do more than send an instruction: rules in the browser first, or a card. True once handled. */
+function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): boolean {
+  const { editor, composer } = session;
+  if (!editor) return false;
+  const empty = from === to;
+  switch (tool.handler) {
+    case "clarity":
+      void runClarityPass(session).catch(session.aiFailed);
+      return true;
+    case "style-pass":
+      void runStylePass(session).catch(session.aiFailed);
+      return true;
+    case "consistency":
+      void runConsistency(session).catch(session.aiFailed);
+      return true;
+    case "define": {
+      const term = empty ? "" : editor.state.doc.textBetween(from, to, " ").trim();
+      if (!term || term.split(/\s+/).length > 5) {
+        session.notify({ icon: "?", tone: "var(--warn)", text: "Select just the term", detail: "one to five words" });
+        return true;
+      }
+      session.showToolCard({ kind: "define", term, after: insertTargetAt(editor.state.doc, to).from });
+      return true;
+    }
+    case "transition": {
+      const plan = transitionPlan(editor.state.doc, from, to);
+      if (!plan) {
+        session.notify({ icon: "¶", tone: "var(--warn)", text: "Put the caret in a heading, or select across two sections", detail: "the bridge goes between them" });
+        return true;
+      }
+      void composer.run(transitionInstruction(plan), { mode: "insert", from: plan.insertAt, to: plan.insertAt });
+      return true;
+    }
+    default:
+      return false;
+  }
 }

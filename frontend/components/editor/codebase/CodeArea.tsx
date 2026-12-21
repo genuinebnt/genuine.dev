@@ -1,6 +1,6 @@
 "use client";
 
-import { areaProps } from "@/lib/fieldKinds";
+import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent } from "react";
 import { cursorAt, indentEdit, newlineEdit, type Cursor } from "../../../lib/codeProject/cursor";
 import { normalizeCode } from "../../../lib/codeProject/model";
@@ -261,7 +261,7 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onCh
             if (errorField.trim()) askAssistant({ error: errorField });
           }}
         >
-          <input autoFocus value={errorField} onChange={(event) => setErrorField(event.target.value)} placeholder="Paste the compiler or runtime error" aria-label="The error to fix" />
+          <input {...fieldProps("code")} autoFocus value={errorField} onChange={(event) => setErrorField(event.target.value)} placeholder="Paste the compiler or runtime error" aria-label="The error to fix" />
           <kbd>↵</kbd>
         </form>
       )}
