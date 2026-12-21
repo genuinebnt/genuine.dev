@@ -1,6 +1,7 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import { SuggestTopic } from "./SuggestTopic";
@@ -375,10 +376,12 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     return { commands: ranked, marks };
   }, [query, commands, commandIndex, usage]);
   // What is typed can always be asked instead (board 16): the first row of All, for the owner, while the assistant can answer.
-  const askRow: Command[] = useMemo(
-    () => (query && scope === "all" && signedIn && askGate.ready ? [{ id: "ask-query", section: "ask", label: `Ask: ${query}`, run: () => undefined }] : []),
-    [query, scope, signedIn, askGate.ready],
-  );
+  // When it can't answer, the row is still there and says why, so a press is never silent: it opens Settings → AI.
+  const askRow: Command[] = useMemo(() => {
+    if (!query || scope !== "all" || !signedIn || askGate.state === "checking") return [];
+    if (askGate.ready) return [{ id: "ask-query", section: "ask", label: `Ask: ${query}`, run: () => undefined }];
+    return [{ id: "ask-off", section: "ask", label: `Ask: ${query}`, sub: `${askGate.reason ?? "The assistant can't answer right now."} Press to open Settings → AI.`, run: () => undefined }];
+  }, [query, scope, signedIn, askGate.ready, askGate.state, askGate.reason]);
 
   const groups = useMemo(() => {
     const tagById = new Map(tags.map((t) => [t.tag, t]));
@@ -467,6 +470,11 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
           () => showToast({ tone: "error", text: "Could not copy", detail: "The browser blocked clipboard access." }),
         );
       }
+      return;
+    }
+    if (item.type === "command" && item.command.id === "ask-off") {
+      close();
+      void dismiss().then(() => router.push("/admin/settings/ai"));
       return;
     }
     if (item.type === "command" && item.command.section === "ask") {
@@ -585,9 +593,8 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
               type="button"
               role="tab"
               aria-selected={scope === tab}
-              disabled={tab === "ask" && !askGate.ready}
               data-tip={tab === "ask" ? (askGate.reason ?? undefined) : undefined}
-              className={`k-chip sm${scope === tab ? " on" : ""}`}
+              className={`k-chip sm${scope === tab ? " on" : ""}${tab === "ask" && !askGate.ready ? " off" : ""}`}
               style={{ "--c": tab === "ask" ? "var(--vio)" : "var(--fg)" } as CSSProperties}
               onClick={() => {
                 dispatch({ type: "scope", scope: tab });
@@ -606,7 +613,28 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
           </p>
         )}
 
-        {asking ? (
+        {asking && !askGate.ready ? (
+          <EmptyState
+            className="sp-none"
+            title={askGate.state === "checking" ? "Checking the assistant…" : "The assistant can't answer yet"}
+            text={askGate.reason ?? "One moment."}
+            action={
+              askGate.state === "checking" ? undefined : (
+                <Link
+                  className="k-btn"
+                  href="/admin/settings/ai"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    close();
+                    void dismiss().then(() => router.push("/admin/settings/ai"));
+                  }}
+                >
+                  Open Settings → AI
+                </Link>
+              )
+            }
+          />
+        ) : asking ? (
           <AskPanel question={question} onClose={close} />
         ) : (
           <div className="sp-main">
@@ -632,16 +660,6 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
                   <span className="sp-grp">
                     {group.label} · {group.items.length}
                   </span>
-                  {group.key === "cmd-ask" && inlineShown && (
-                    <InlineAnswer
-                      ask={inlineShown}
-                      onOpenPanel={panelThread ? openInPanel : null}
-                      onOpen={(href) => {
-                        close();
-                        void dismiss().then(() => router.push(href));
-                      }}
-                    />
-                  )}
                   <ul role="group" aria-label={group.label}>
                     {group.items.map((item) => {
                       position += 1;
@@ -682,6 +700,16 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
                       );
                     })}
                   </ul>
+                  {group.key === "cmd-ask" && inlineShown && (
+                    <InlineAnswer
+                      ask={inlineShown}
+                      onOpenPanel={panelThread ? openInPanel : null}
+                      onOpen={(href) => {
+                        close();
+                        void dismiss().then(() => router.push(href));
+                      }}
+                    />
+                  )}
                 </li>
               ))}
               {server?.query === query && server.response.close_matches && items.length > 0 && (
