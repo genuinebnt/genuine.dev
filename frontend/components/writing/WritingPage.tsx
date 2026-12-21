@@ -52,6 +52,7 @@ import { useAgentInsights } from "../../lib/admin/useAgentInsights";
 import { isNewPost } from "../../lib/home";
 import { postStatus } from "../../lib/statusLabel";
 import { Select } from "@/components/ui/Select";
+import { formatDay, formatMonth } from "../../lib/dates";
 
 const STATE_LABELS: [ReadState, string][] = [
   ["all", "All"],
@@ -86,13 +87,13 @@ const VIEW_LABELS: [View, string, string][] = [
   ["time", "Timeline", "T"],
 ];
 
-const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-const monthYear = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
-const monthLong = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+const shortDate = (iso: string) => formatDay(iso);
+const monthYear = (iso: string) => formatMonth(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), "short");
+const monthLong = (iso: string) => formatMonth(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), "long");
 const MONTH_LETTERS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 
 function day(iso: string | null, format = shortDate): string {
-  return iso ? format.format(new Date(`${iso}T00:00:00Z`)) : "";
+  return iso ? format(iso) : "";
 }
 
 /** A post's topic as the page shows it: the record's label and colour, else the key itself. */

@@ -2,6 +2,7 @@
 
 import type { PublishingSlot } from "../admin/types";
 import { localSlot } from "../publishingCalendar";
+import { formatTime, formatWeekday } from "../dates";
 
 /** The next time, after `now`, that the busiest reading slot comes round, as a
  *  local date-and-time value in the browser's zone. */
@@ -29,9 +30,7 @@ export function toLocalInput(date: Date): string {
 export function shortWhen(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  const day = date.toLocaleDateString(undefined, { weekday: "short" });
-  const time = date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
-  return `${day} ${time}`;
+  return `${formatWeekday(date, { local: true })} ${formatTime(date, { local: true })}`;
 }
 
 /** A page name from a wikilink target: `hazard-pointers` → "Hazard pointers". */

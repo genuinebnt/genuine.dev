@@ -1,4 +1,5 @@
 import { dayKey, type DayEvent } from "../../../../lib/publishingCalendar";
+import { weekColumn } from "../../../../lib/dates";
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const INITIALS = "JFMAMJJASOND";
@@ -41,7 +42,7 @@ export function YearView({
     <div className="c-year" role="grid" aria-label={`${year}`}>
       {MONTH_NAMES.map((name, month) => {
         const first = new Date(year, month, 1);
-        const lead = (first.getDay() + 6) % 7;
+        const lead = weekColumn(first.getDay());
         const days = new Date(year, month + 1, 0).getDate();
         return (
           <section key={name} className="c-mini" aria-label={`${name} ${year}`}>

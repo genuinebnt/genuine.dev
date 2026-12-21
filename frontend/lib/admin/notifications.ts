@@ -1,4 +1,5 @@
 import type { AdminNotification } from "./types";
+import { formatDay } from "../dates";
 
 /** How a notification reads at a glance: its glyph and its colour on the board. */
 export interface NotificationLook {
@@ -66,7 +67,7 @@ export function timeAgo(iso: string, now: Date): string {
   return `${Math.floor(hours / 24)} d ago`;
 }
 
-/** "Oct 29": the Earlier timeline's date column. */
+/** "29 Oct": the Earlier timeline's date column. */
 export function shortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return formatDay(iso, { local: true });
 }

@@ -56,15 +56,21 @@ import QuickAdd from "./calendar/QuickAdd";
 import WeekView from "./calendar/WeekView";
 import { useDocs } from "./calendar/useDocs";
 import { YearStrip, YearView } from "./calendar/YearViews";
-import { SHORT_DATE, ZONE_NAME, pad, type Dragged } from "./calendar/constants";
+import { SHORT_DATE, ZONE_NAME, type Dragged } from "./calendar/constants";
+import { formatDay, formatMonth, getTimeSettings, formatTime, formatWallTime, monthName, weekOrder, weekdayName } from "../../../lib/dates";
 
 type View = "month" | "week" | "year" | "list";
 
 const VIEW_KEYS: Record<string, View> = { m: "month", w: "week", y: "year", l: "list" };
-const MONTH_YEAR = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" });
+const MONTH_YEAR = { format: (date: Date): string => formatMonth(date.getFullYear(), date.getMonth() + 1, "long") };
+/** "14–20 Dec", or the two whole dates when the owner writes days as 2026-12-14. */
+function weekRange(first: Date, last: Date): string {
+  if (getTimeSettings().date_style === "iso" || first.getMonth() !== last.getMonth()) return `${formatDay(dayKey(first))}–${formatDay(dayKey(last))}`;
+  return `${first.getDate()}–${formatDay(dayKey(last))}`;
+}
 const TIME_OF_DAY = (iso: string) => {
   const at = new Date(iso);
-  return `${SHORT_DATE.format(at)}, ${pad(at.getHours())}:${pad(at.getMinutes())}`;
+  return `${SHORT_DATE.format(at)}, ${formatTime(at, { local: true })}`;
 };
 
 /** A key press meant for typing, not for the Calendar's shortcuts (listed on the `?` sheet in `lib/shortcuts.ts`). */
@@ -368,12 +374,12 @@ export default function PublishingCalendar() {
     view === "year"
       ? String(month.year)
       : view === "week" && weekDays.length
-        ? `Week ${shownWeeks[0].number} · ${weekDays[0].date.getDate()}–${weekDays[6].date.getDate()} ${new Intl.DateTimeFormat("en-GB", { month: "short" }).format(weekDays[6].date)}`
+        ? `Week ${shownWeeks[0].number} · ${weekRange(weekDays[0].date, weekDays[6].date)}`
         : MONTH_YEAR.format(monthStart);
   const peaks = slotBands(slots)
     .sort((a, b) => b.lift - a.lift)
     .slice(0, 2)
-    .map((band) => `${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][band.column]} ${pad(band.hour)}:00`);
+    .map((band) => `${weekdayName(weekOrder()[band.column])} ${formatWallTime(band.hour, 0)}`);
 
   return (
     <div className="c-page">
@@ -460,12 +466,12 @@ export default function PublishingCalendar() {
 
         {view === "month" && monthIsEmpty && (
           <div className="c-empty" role="status">
-            <b>Nothing planned in {new Intl.DateTimeFormat("en-GB", { month: "long" }).format(monthStart)}</b>
+            <b>Nothing planned in {monthName(monthStart.getMonth() + 1)}</b>
             <span>{plan ? `“${plan.title}” can go on ${SHORT_DATE.format(parseDayKey(plan.dayKey))}.` : "Start with an idea, or write a draft to schedule."}</span>
             <span className="sp" />
             {plan && (
               <button type="button" className="k-btn xs go" disabled={busy} onClick={() => void applyPlan()}>
-                Plan {new Intl.DateTimeFormat("en-GB", { month: "long" }).format(monthStart)}
+                Plan {monthName(monthStart.getMonth() + 1)}
               </button>
             )}
             <button type="button" className="k-btn xs" onClick={() => document.querySelector<HTMLInputElement>(".c-idea-in")?.focus()}>

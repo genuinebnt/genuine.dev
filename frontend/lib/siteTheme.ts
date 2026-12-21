@@ -8,6 +8,7 @@ import { DEFAULT_HOME_LAYOUT, type HomeLayout } from "./homeLayout";
 import type { PublicNotice } from "./siteNotice";
 import { DEFAULT_ANALYTICS_RULES, type AnalyticsRules } from "./analyticsRules";
 import { DEFAULT_FEED_SETTINGS, type FeedSettings } from "./feedSettings";
+import { DEFAULT_TIME_SETTINGS, type TimeSettings } from "./dates";
 
 /**
  * Fetches a public (unauthenticated) endpoint, falling back to `fallback` on any
@@ -85,3 +86,6 @@ export const fetchFeedSettings = (): Promise<FeedSettings> => publicGet("/api/fe
 export async function saveFeedSettings(settings: FeedSettings): Promise<void> {
   await authed("/api/admin/feed-settings", { method: "PUT", body: JSON.stringify(settings) });
 }
+
+/** Zone, date style, week start and clock. Server-read, so server and browser write every date the same way. */
+export const fetchTimeSettings = (): Promise<TimeSettings> => publicGet("/api/time-settings", DEFAULT_TIME_SETTINGS);

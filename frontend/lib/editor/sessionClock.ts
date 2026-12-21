@@ -3,6 +3,8 @@
  * can warn five minutes ahead and ask for the passphrase over the draft when it has ended.
  */
 
+import { formatTime } from "../dates";
+
 export const WARN_BEFORE_MS = 5 * 60 * 1000;
 
 export type SessionPhase =
@@ -27,6 +29,6 @@ export function endingSentence(minutes: number): string {
 
 /** The sheet's reassurance: what the editor keeps while the author signs in again. */
 export function keptSentence(words: number, savedAt: number | null): string {
-  const saved = savedAt === null ? "not saved yet" : `saved ${new Date(savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}`;
+  const saved = savedAt === null ? "not saved yet" : `saved ${formatTime(savedAt, { local: true })}`;
   return `Your draft is kept: ${words.toLocaleString("en-US")} words, ${saved}`;
 }

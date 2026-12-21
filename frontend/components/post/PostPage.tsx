@@ -38,13 +38,12 @@ import { changeDay } from "../../lib/changes";
 import { GithubLinks } from "./GithubLinks";
 import { ChangesList } from "./ChangeNotes";
 import { UpdatedSinceRead } from "./WhatChanged";
+import { formatDay } from "../../lib/dates";
 
 const NATIVE_COMMENTS_ON = false;
 
-const longDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-
 function formatDate(iso: string | null): string | null {
-  return iso ? longDate.format(new Date(`${iso}T00:00:00Z`)) : null;
+  return iso ? formatDay(iso, { year: "always" }) : null;
 }
 
 const KIND_COLORS: Record<string, string> = { wiki: "var(--grn)", post: "var(--acc)" };

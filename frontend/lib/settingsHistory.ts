@@ -29,6 +29,7 @@ export const SETTING_LABEL: Record<string, string> = {
   search_settings: "Search",
   media_settings: "Media",
   site_notice: "Site notice",
+  time_settings: "Time and dates",
 };
 
 /** The settings page each key is edited on, for the row's link. */
@@ -49,6 +50,7 @@ export const SETTING_PAGE: Record<string, string> = {
   search_settings: "search",
   media_settings: "media",
   site_notice: "notice",
+  time_settings: "time",
 };
 
 const SHOWN = 3;

@@ -1,10 +1,11 @@
 /**
- * The publishing Calendar's model (docs/redesign Calendar): a Monday-first month of
+ * The publishing Calendar's model (docs/redesign Calendar): a month of
  * six weeks, what happens on each day, and the best reading slots in local time.
  * Pure; dates are the browser's local dates.
  */
 import type { AdminItem, PublishingSlot } from "./admin/types";
 import type { Idea } from "./contentTools";
+import { weekColumn } from "./dates";
 
 /** What a day can hold, in the order the day's cell and card list it: posts, then due drafts, then ideas. */
 export type DayKind = "published" | "scheduled" | "due" | "idea" | "slot";
@@ -56,10 +57,10 @@ export function isoWeek(date: Date): number {
   return Math.ceil(((d.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
 }
 
-/** The Monday on or before `date`. */
-export function mondayOf(date: Date): Date {
+/** The first day of the week (the owner's choice, Monday by default) on or before `date`. */
+export function weekStartOf(date: Date): Date {
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  d.setDate(d.getDate() - weekColumn(d.getDay()));
   return d;
 }
 
@@ -140,7 +141,7 @@ export function quietGaps(events: Map<string, DayEvent[]>, today: Date, usualGap
 }
 
 /**
- * Six Monday-first weeks covering `month` (0-based) of `year`. An open day from today
+ * Six weeks, from the owner's first day of the week, covering `month` (0-based) of `year`. An open day from today
  * on that falls on a best-slot weekday is marked as a slot.
  */
 export function monthWeeks(
@@ -153,7 +154,7 @@ export function monthWeeks(
 ): CalendarWeek[] {
   const slotDays = new Set(slots.map((s) => localSlot(s).weekday));
   const todayKey = dayKey(today);
-  const start = mondayOf(new Date(year, month, 1));
+  const start = weekStartOf(new Date(year, month, 1));
   const weeks: CalendarWeek[] = [];
   for (let w = 0; w < 6; w++) {
     const days: CalendarDay[] = [];

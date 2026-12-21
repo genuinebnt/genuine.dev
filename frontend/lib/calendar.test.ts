@@ -7,6 +7,7 @@ import {
   yearGridStart,
   yearGridYears,
 } from "./calendar";
+import { DEFAULT_TIME_SETTINGS, setTimeSettings } from "./dates";
 
 describe("calendar", () => {
   it("round-trips iso dates", () => {
@@ -30,6 +31,13 @@ describe("calendar", () => {
     // 1 December 2026 is a Tuesday: one blank before it.
     const cells = calendarGrid(2026, 12);
     expect(cells.slice(0, 3)).toEqual([null, 1, 2]);
+  });
+
+  it("calendarGrid starts the week on the owner's first day", () => {
+    setTimeSettings({ ...DEFAULT_TIME_SETTINGS, week_start: "sunday" });
+    // 1 December 2026 is a Tuesday: two blanks before it when Sunday comes first.
+    expect(calendarGrid(2026, 12).slice(0, 3)).toEqual([null, null, 1]);
+    setTimeSettings(DEFAULT_TIME_SETTINGS);
   });
 
   it("yearGridStart aligns to 12-year pages", () => {

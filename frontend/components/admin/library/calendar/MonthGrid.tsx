@@ -3,9 +3,10 @@
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import type { CalendarDay, CalendarWeek, DayEvent } from "../../../../lib/publishingCalendar";
 import { topicColor } from "../../../../lib/topic";
-import { KIND_COLOR, KIND_LABEL, pad, type Dragged } from "./constants";
+import { KIND_COLOR, KIND_LABEL, type Dragged } from "./constants";
+import { formatTime, weekOrder, weekdayName } from "../../../../lib/dates";
 
-const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+const weekdayHeads = () => weekOrder().map((weekday) => weekdayName(weekday).toUpperCase());
 
 const KIND_CLASS: Record<DayEvent["kind"], string> = {
   published: " has pub",
@@ -16,7 +17,7 @@ const KIND_CLASS: Record<DayEvent["kind"], string> = {
 };
 
 /**
- * The month grid (docs/redesign Calendar): six Monday-first weeks. It is one roving-focus grid (M332):
+ * The month grid (docs/redesign Calendar): six weeks from the owner's first day of the week. It is one roving-focus grid (M332):
  * Tab enters on the picked day, the arrow keys move between days, and Page Up and Page Down change month.
  */
 export default function MonthGrid({
@@ -94,7 +95,7 @@ export default function MonthGrid({
     <div ref={gridRef} className="c-grid" role="grid" aria-label={label} onKeyDown={onKeyDown}>
       <div className="c-row">
         <span />
-        {WEEKDAYS.map((d) => (
+        {weekdayHeads().map((d) => (
           <span key={d} className="c-dh">
             {d}
           </span>
@@ -219,7 +220,7 @@ function DayCell({
         <span>{day.date.getDate()}</span>
         {time && (
           <em className="pin">
-            ◷ {pad(time.getHours())}:{pad(time.getMinutes())}{event?.notify ? " ✉" : ""}
+            ◷ {formatTime(time, { local: true })}{event?.notify ? " ✉" : ""}
           </em>
         )}
       </span>
@@ -235,7 +236,7 @@ function DayCell({
           {event.topic}
         </span>
       )}
-      {digest && <span className="c-mail">✉ Digest {pad(new Date(digest).getHours())}:{pad(new Date(digest).getMinutes())}</span>}
+      {digest && <span className="c-mail">✉ Digest {formatTime(digest, { local: true })}</span>}
       {missing > 0 && event?.kind === "scheduled" && <span className="c-chk">⚠ {missing} to fix</span>}
       <span className="c-dots" aria-hidden="true">
         {day.events

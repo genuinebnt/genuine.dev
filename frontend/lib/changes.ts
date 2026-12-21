@@ -6,6 +6,7 @@
 
 import { API } from "./apiBase";
 import type { ReadEntry } from "./readHistory";
+import { formatDay } from "./dates";
 
 /** One note, as `/api/docs/{slug}` carries it. */
 export type ChangeEntry = { id: string; date: string; note: string; at: string; has_diff: boolean };
@@ -90,7 +91,7 @@ export function changedSinceRead(changedAt: string | null | undefined, read: Rea
   return Date.parse(changedAt) > Math.max(read.updatedAt, seenAt ?? 0);
 }
 
-/** "Oct 31", as the board dates changes; `day` is `YYYY-MM-DD`. Plain, so server components can call it too. */
+/** "31 Oct", as the board dates changes; `day` is `YYYY-MM-DD`. Plain, so server components can call it too. */
 export function changeDay(day: string): string {
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return formatDay(day);
 }

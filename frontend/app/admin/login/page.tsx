@@ -9,6 +9,7 @@ import { getSiteStatus, type SiteStatus } from "../../../lib/api";
 import { login } from "../../../lib/auth";
 import { signInWithPasskey, supportsPasskeys, type PasskeyResult } from "../../../lib/passkeys";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
+import { formatTime } from "../../../lib/dates";
 
 const MAX_ATTEMPTS = 5;
 const TYPE_MS = 90;
@@ -271,7 +272,7 @@ export default function Login() {
               <div className="lg-locked-t">Locked for 15 minutes</div>
               <p>
                 Five wrong passphrases from this network. The form opens again at{" "}
-                {state.until.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.
+                {formatTime(state.until, { local: true })}.
               </p>
             </div>
           )}

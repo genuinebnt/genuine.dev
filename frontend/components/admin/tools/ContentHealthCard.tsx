@@ -13,6 +13,7 @@ import {
 } from "../../../lib/admin/authorTools";
 import { failureReason } from "../../../lib/admin/client";
 import { timeAgo } from "../../../lib/admin/notifications";
+import { formatDay } from "../../../lib/dates";
 
 const editHref = (slug: string) => `/admin/edit/${encodeURIComponent(slug)}`;
 
@@ -164,7 +165,7 @@ function HealthDetail({ row, report }: { row: HealthRow; report: HealthReport })
         <li key={post.slug}>
           <Link href={editHref(post.slug)}>{post.title}</Link>
           <span>
-            last edited {new Date(post.updated_at).toLocaleDateString("en-GB", { month: "short", year: "numeric" })} ·{" "}
+            last edited {formatDay(post.updated_at, { local: true, year: "always" })} ·{" "}
             {post.views_30d} views last month
           </span>
         </li>

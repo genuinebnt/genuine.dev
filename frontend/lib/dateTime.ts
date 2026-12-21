@@ -1,4 +1,5 @@
 import { parseIsoDate, toIsoDate } from "./calendar";
+import { formatDay } from "./dates";
 
 /** A `YYYY-MM-DDTHH:mm` local value split into its date and time halves ("" when missing). */
 export function splitLocalInput(value: string): { date: string; time: string } {
@@ -52,9 +53,6 @@ export function chipLabel(value: string, now: Date): string {
   const { date, time } = splitLocalInput(value.includes("T") ? value : `${value}T`);
   const parsed = parseIsoDate(date);
   if (!parsed) return "";
-  const at = new Date(parsed.year, parsed.month - 1, parsed.day);
-  const parts = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" }).formatToParts(at);
-  const part = (type: string) => parts.find((piece) => piece.type === type)?.value ?? "";
-  const day = `${part("weekday")} ${part("day")} ${part("month")}${parsed.year === now.getFullYear() ? "" : ` ${parsed.year}`}`;
+  const day = formatDay(date, { weekday: "short", year: "auto", now });
   return value.includes("T") && time ? `${day} · ${time}` : day;
 }

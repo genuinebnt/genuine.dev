@@ -1,5 +1,6 @@
 import type { PostItem } from "./api";
 import { deriveTopic } from "./topic";
+import { formatDay, monthName as monthNameOf } from "./dates";
 
 /**
  * The Home page's derived numbers (docs/redesign Main board), as pure functions of the
@@ -142,10 +143,10 @@ function sortPosts(posts: PostItem[], sort: PostSort): PostItem[] {
   }
 }
 
-/** "Oct 29": the date as the Home cards print it. */
+/** "29 Oct": the date as the Home cards print it, in the owner's date style. */
 export function shortDate(date: string | null): string {
   if (!date) return "";
-  return new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return formatDay(date);
 }
 
 /** "1 post" / "14 posts". */
@@ -165,7 +166,7 @@ export function compactCount(count: number): string {
 
 /** "January": the month Home's "Most read" heading names. */
 export function monthName(date: Date): string {
-  return date.toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
+  return monthNameOf(date.getUTCMonth() + 1);
 }
 
 const NEW_POST_DAYS = 14;

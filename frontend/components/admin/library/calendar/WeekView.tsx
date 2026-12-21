@@ -20,8 +20,9 @@ import {
 } from "../../../../lib/calendarWeek";
 import type { CalendarDay, DayEvent } from "../../../../lib/publishingCalendar";
 import { topicColor } from "../../../../lib/topic";
+import { weekOrder, weekdayName } from "../../../../lib/dates";
 
-const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+const weekdayHeads = () => weekOrder().map((weekday) => weekdayName(weekday).toUpperCase());
 /** A pointer that moved less than this is a click on the block, not a drag. */
 const DRAG_THRESHOLD_PX = 4;
 
@@ -165,7 +166,7 @@ export default function WeekView({
         <span />
         {days.map((day, i) => (
           <button key={day.key} type="button" className={day.key === selected ? "on" : ""} aria-pressed={day.key === selected} onClick={(e) => onPick(day.key, e.currentTarget.getBoundingClientRect())}>
-            <b>{WEEKDAYS[i]}</b>
+            <b>{weekdayHeads()[i]}</b>
             {day.date.getDate()}
           </button>
         ))}

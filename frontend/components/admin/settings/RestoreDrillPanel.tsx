@@ -17,14 +17,14 @@ import {
   type DrillSource,
 } from "../../../lib/admin/restoreDrills";
 import { relativeTime } from "../../../lib/library";
+import { formatDateTime } from "../../../lib/dates";
 
 const POLL_MS = 3000;
 const GREEN = { "--c": "var(--grn)" } as CSSProperties;
 const BAD = { "--c": "var(--bad)" } as CSSProperties;
 const SOURCES: DrillSource[] = ["content", "dump"];
 
-const shortDate = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+const shortDate = (iso: string) => formatDateTime(iso, { local: true });
 
 /** The drills and their verdict; polls while one is queued or running. */
 export function useRestoreDrills() {

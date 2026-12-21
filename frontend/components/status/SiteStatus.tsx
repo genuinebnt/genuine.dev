@@ -5,6 +5,7 @@ import {
   dayBarHeight, formatUptime, relativeAge, restoreDrillLine, shortDuration, siteState,
   type DeployOutcome, type SiteState, type StatusHistory,
 } from "../../lib/siteStatus";
+import { formatDay, formatTime } from "../../lib/dates";
 
 const HEADLINES: Record<SiteState, { tone: string; title: ReactNode; lede: string }> = {
   operational: {
@@ -31,11 +32,11 @@ const OUTCOME_LABEL: Record<DeployOutcome, { label: string; className: string }>
 };
 
 function clock(iso: string): string {
-  return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+  return formatTime(iso);
 }
 
 function dayAndLength(startedAt: string, endedAt: string | null): string {
-  const day = new Date(startedAt).toLocaleDateString("en-GB", { month: "short", day: "numeric", timeZone: "UTC" });
+  const day = formatDay(startedAt);
   if (!endedAt) return `since ${clock(startedAt)}`;
   const minutes = Math.max(1, Math.round((Date.parse(endedAt) - Date.parse(startedAt)) / 60000));
   return `${day} · ${minutes} min`;
