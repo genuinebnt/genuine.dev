@@ -163,7 +163,7 @@ export function whereOf(id: string): { area: CheckArea; pos: number | null } {
   const block = BLOCK_CHECK.exec(id);
   const pos = block ? Number(block[2]) : null;
   const kind = block?.[1] ?? id;
-  if (kind === "alt") return { area: "media", pos };
+  if (kind === "alt" || kind.startsWith("access-")) return { area: "media", pos };
   if (kind === "claim") return { area: "claims", pos };
   if (["insecure", "dead", "vague", "mention", "syntax", "scheme", "own"].includes(kind) || kind.startsWith("link-")) return { area: "links", pos };
   if (["heading", "wall", "sentence", "no-headings"].includes(kind)) return { area: "structure", pos };
@@ -325,6 +325,18 @@ export function runChecks(input: CheckInput): Check[] {
       title: issue.title,
       detail: issue.detail,
       action: { label, ai: issue.remedy === "assist", run },
+    });
+  }
+
+  for (const issue of input.rendered?.access ?? []) {
+    // A top-level image is the document's own alt check above; only the ones inside a block are new here.
+    if (issue.rule === "image-alt" && !issue.nested) continue;
+    add({
+      id: `access-${issue.line}-${issue.rule}`,
+      severity: issue.severity === "error" ? "error" : issue.severity === "warn" ? "warning" : "note",
+      title: issue.title,
+      detail: `Line ${issue.line} · ${issue.detail}`,
+      action: { label: "go to", ai: false, run: { kind: "showLine", line: issue.line } },
     });
   }
 

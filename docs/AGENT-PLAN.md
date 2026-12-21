@@ -1039,6 +1039,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [ ] P3 W19 Fallbacks in the registry, audit tool; verify feeds and print output today
 - [ ] P6 W20 Preview service next to the runner, signed preview link, deterministic checks then vision critique, three-round limit, image handles, cost cap, ADR
 - [ ] P1 W21 Alt text and heading order; P3 SVG and motion rules from the registry; P6 axe in the browser pass
+  - *2026-12-21 partial, not ticked (lane H, ADR-199):* `render::access` runs the SVG and motion rules (figure text, reduced-motion path, autoplay over 5 s, flashing over 3/s, colour literals, token contrast across all 14 themes) with every render; the Checks tab, composer card and layout cards read it. Alt text and heading order were already in the Checks. Left: the rules are not yet generated from the registry entries (`a11y` field), no axe pass (W20), no one-press fixes.
 - [ ] P3 Board: block diff, `/ai` menu, directive linter, outputs panel, screenshot critique, a11y report (Agent board sections 11 to 16)
 
 ## 35. Depth the reusable crates add

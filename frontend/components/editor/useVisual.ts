@@ -78,7 +78,7 @@ export function useVisual(deps: {
           setState({ phase: "failed", asked, message: left[0] ? `Every layout was left out: ${left[0].why}.` : "The assistant had no layout to offer." });
           return;
         }
-        const reports = shown.map((layout) => layoutReport(asked.original, layout));
+        const reports = shown.map((layout) => layoutReport(asked.original, layout, renderer.accessIssues(layout.markdown, asked.original)));
         setState({ phase: "ready", asked, layouts: shown, reports, rejected: left, chosen: Math.max(0, reports.findIndex((report) => report.ok)), wide: false, stale: false });
       } catch (error) {
         if (ticket !== latest.current) return;
@@ -86,7 +86,7 @@ export function useVisual(deps: {
         aiFailed(error);
       }
     },
-    [editor, fields, aiFailed],
+    [editor, renderer, fields, aiFailed],
   );
 
   /** Lays out the selection, the section around the caret, or (`whole`) the whole post. */
