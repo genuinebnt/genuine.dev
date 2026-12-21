@@ -1,0 +1,2 @@
+## Sandboxed wasm tools stay in the API
+- Measured the runner alternative against #498 as the owner asked: a call in the API takes about 35 µs, the cheapest possible runner hop adds at least 105 µs (about 4 times slower), and the runner build is about 1000 production lines against 474, with the limits ceiling, call envelope, status numbering, bearer check and module files each held twice. It loses on both, so #498 stays and `claude/lane-p-wasm-runner-alt` is dropped, never merged. Numbers and reasoning are in the ADR `wasm-stays-in-the-api`.
