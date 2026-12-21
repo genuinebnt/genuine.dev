@@ -3,6 +3,7 @@
  * Skip, a reload) agrees on the rules. The five steps are the ones on the progress strip; a skipped step shows as a dash and
  * is never a failure. The state is plain JSON, kept per draft in this browser, so a reload keeps the place.
  */
+import type { ResearchNotes } from "../../admin/client";
 import { isPostKind, type PostKindId } from "./recipes";
 
 export const STEPS = ["kind", "promise", "material", "outline", "draft"] as const;
@@ -24,6 +25,9 @@ export type Shape = { name: string; sections: SectionPlan[]; leavesOut: string }
 /** A drafted section waiting for Accept, with what the checks found. */
 export type Proposal = { markdown: string; sources: string[]; todos: string[]; refused: { text: string; why: string }[] };
 
+/** What "Read this source" kept: the notes, private to this draft and never published. */
+export type SourceNote = { id: string; label: string; notes: ResearchNotes; reference: { title: string; author: string; url: string } | null; removed: number };
+
 export type SectionState = "todo" | "proposed" | "accepted" | "skipped";
 
 export type FlowState = {
@@ -40,6 +44,8 @@ export type FlowState = {
   facts: Fact[];
   /** Facts the owner struck, by `source:quote`, so a new facts run keeps them struck. */
   struck: string[];
+  /** Research notes from sources the owner had read. */
+  sources: SourceNote[];
   gaps: string[];
   shapes: Shape[];
   /** The shape in use: a pick from `shapes`, or a mix of sections taken from several. */
@@ -61,6 +67,7 @@ export const INITIAL_FLOW: FlowState = {
   turns: [],
   facts: [],
   struck: [],
+  sources: [],
   gaps: [],
   shapes: [],
   outline: null,
@@ -86,6 +93,8 @@ export type FlowAction =
   | { type: "skipQuestion" }
   | { type: "laterQuestion" }
   | { type: "factsLoaded"; pieces: Piece[]; facts: Fact[]; gaps: string[] }
+  | { type: "sourceRead"; note: SourceNote }
+  | { type: "sourceDropped"; id: string }
   | { type: "strike"; key: string }
   | { type: "restore"; key: string }
   | { type: "shapesLoaded"; shapes: Shape[] }
@@ -151,6 +160,10 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       return { ...state, turns: state.turns.map((turn, at) => (at === state.turns.length - 1 ? { ...turn, later: true } : turn)) };
     case "factsLoaded":
       return { ...state, pieces: action.pieces, facts: action.facts, gaps: action.gaps };
+    case "sourceRead":
+      return { ...state, sources: [...state.sources.filter((each) => each.id !== action.note.id), action.note] };
+    case "sourceDropped":
+      return { ...state, sources: state.sources.filter((each) => each.id !== action.id) };
     case "strike":
       return { ...state, struck: state.struck.includes(action.key) ? state.struck : [...state.struck, action.key] };
     case "restore":
@@ -211,6 +224,7 @@ export function parseFlow(raw: string | null): FlowState {
     turns: list<Turn>(stored.turns),
     facts: list<Fact>(stored.facts),
     struck: list<string>(stored.struck),
+    sources: list<SourceNote>(stored.sources),
     gaps: list<string>(stored.gaps),
     shapes: list<Shape>(stored.shapes),
     outline,

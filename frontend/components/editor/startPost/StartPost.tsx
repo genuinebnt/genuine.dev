@@ -1,10 +1,11 @@
 "use client";
 
-import { areaProps } from "@/lib/fieldKinds";
+import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { checkPromise, PROMISE_EXAMPLES, PROMISE_LIMIT } from "../../../lib/editor/startPost/promise";
-import { doneMeter, presentCount, RECIPES, type NeedResult, type PostKindId } from "../../../lib/editor/startPost/recipes";
+import { checkPromise, PROMISE_EXAMPLES, PROMISE_LIMIT, summaryFromPromise } from "../../../lib/editor/startPost/promise";
+import { changeFor, changeProblem, MAX_EXTRA_NEEDS, MAX_HEADINGS } from "../../../lib/editor/startPost/recipeChanges";
+import { doneMeter, presentCount, RECIPES, type NeedResult, type PostKindId, type Recipe } from "../../../lib/editor/startPost/recipes";
 import { currentSection, factKey, liveFacts, questionsAsked, STEPS, stepStatuses, type Fact, type SectionPlan, type Step } from "../../../lib/editor/startPost/flow";
 import { INTERVIEW_QUESTIONS } from "../../../lib/editor/startPost/interview";
 import type { EditorSession } from "../useEditorSession";
@@ -134,6 +135,10 @@ export function StartStrip({ session }: { session: EditorSession }) {
         </button>
         <span className="sp-m r">Esc leaves the flow; what you gave is kept in this browser</span>
       </div>
+      <div className="sp-row" style={{ marginTop: 6 }}>
+        <span className="sp-chip">Skipped steps show as a dash, not a failure</span>
+        <span className="sp-chip">Reload keeps your place</span>
+      </div>
     </div>
   );
 }
@@ -142,11 +147,18 @@ export function StartStrip({ session }: { session: EditorSession }) {
 export function PromiseBar({ session }: { session: EditorSession }) {
   const { flow, dispatch } = session.startPost;
   if (!flow.active || !flow.promise.trim()) return null;
+  const summary = summaryFromPromise(flow.promise);
+  const seeds = summary !== null && !session.fields.summary.trim();
   return (
     <div className="sp-card sp-promise" data-tile="start-post-promise">
       <div className="sp-row">
         <span className="sp-k">Promise</span>
         <span>{flow.promise}</span>
+        {seeds && (
+          <button type="button" className="sp-btn ghost sm" onClick={() => session.setField("summary", summary)}>
+            Use as summary
+          </button>
+        )}
         <button type="button" className="sp-btn ghost sm r" onClick={() => dispatch({ type: "goto", step: "promise" })}>
           Edit
         </button>
@@ -181,14 +193,78 @@ function DoneMeter({ results, name }: { results: NeedResult[]; name: string }) {
   );
 }
 
+/** Edit this recipe (board A1): the outline's headings and the extra things the kind needs, saved for every draft. */
+function RecipeEditor({ session, recipe, onClose }: { session: EditorSession; recipe: Recipe; onClose: () => void }) {
+  const { changeRecipe } = session.startPost;
+  const shipped = RECIPES.find((candidate) => candidate.id === recipe.id) ?? recipe;
+  const [skeleton, setSkeleton] = useState<string[]>(recipe.skeleton);
+  const [needs, setNeeds] = useState<string[]>(recipe.needs.filter((need) => need.id.startsWith("extra:")).map((need) => need.label));
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const problem = changeProblem(skeleton, needs);
+  const save = async (change: ReturnType<typeof changeFor>) => {
+    setSaving(true);
+    setFailure(null);
+    try {
+      await changeRecipe(recipe.id, change);
+      onClose();
+    } catch (error) {
+      setFailure(error instanceof Error ? error.message : "Could not save the recipe");
+    } finally {
+      setSaving(false);
+    }
+  };
+  const lines = (values: string[], set: (next: string[]) => void, label: string, limit: number) => (
+    <div className="sp-recipe-lines">
+      {values.map((value, at) => (
+        <div className="sp-row" key={at}>
+          <input {...fieldProps("text")} className="sp-in" aria-label={`${label} ${at + 1}`} value={value} onChange={(event) => set(values.map((line, i) => (i === at ? event.target.value : line)))} />
+          <button type="button" className="sp-btn ghost sm" aria-label={`Remove ${label.toLowerCase()} ${at + 1}`} onClick={() => set(values.filter((_, i) => i !== at))}>
+            Remove
+          </button>
+        </div>
+      ))}
+      {values.length < limit && (
+        <button type="button" className="sp-btn ghost sm" onClick={() => set([...values, ""])}>
+          Add
+        </button>
+      )}
+    </div>
+  );
+  return (
+    <div className="sp-card" role="group" aria-label={`Edit the ${recipe.name} recipe`} data-tile="start-post-recipe-editor">
+      <span className="sp-k">Edit the {recipe.name} recipe · saved for every draft</span>
+      <b>Outline headings</b>
+      {lines(skeleton, setSkeleton, "Heading", MAX_HEADINGS)}
+      <b>Also needs</b>
+      <span className="sp-m">Each is met by a heading that says it, and shows in the done meter.</span>
+      {lines(needs, setNeeds, "Extra need", MAX_EXTRA_NEEDS)}
+      {(problem || failure) && <span className="sp-m" role="alert">{failure ?? problem}</span>}
+      <div className="sp-btns">
+        <button type="button" className="sp-btn pri sm" disabled={saving || problem !== null} onClick={() => void save(changeFor(shipped, skeleton, needs))}>
+          {saving ? "Saving…" : "Save recipe"}
+        </button>
+        <button type="button" className="sp-btn ghost sm" disabled={saving} onClick={() => void save(null)}>
+          Back to the shipped recipe
+        </button>
+        <button type="button" className="sp-btn ghost sm" disabled={saving} onClick={onClose}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function KindStep({ session }: { session: EditorSession }) {
-  const { flow, dispatch } = session.startPost;
+  const { flow, dispatch, recipes } = session.startPost;
+  const [editing, setEditing] = useState(false);
   const chosen = flow.kind;
+  const chosenRecipe = recipes.find((recipe) => recipe.id === chosen);
   return (
     <>
       <p className="sp-lead">What kind of post is it? Each kind is a recipe: a skeleton, and a list of what that kind needs.</p>
       <div className="sp-kinds">
-        {RECIPES.map((recipe) => {
+        {recipes.map((recipe) => {
           const on = chosen === recipe.id;
           return (
             <button key={recipe.id} type="button" className={`sp-card sp-kind${on ? " on" : ""}`} aria-pressed={on} onClick={() => dispatch({ type: "chooseKind", kind: recipe.id as PostKindId })}>
@@ -211,12 +287,18 @@ function KindStep({ session }: { session: EditorSession }) {
       </div>
       <div className="sp-btns">
         <button type="button" className="sp-btn pri" disabled={!chosen} onClick={() => dispatch({ type: "next" })}>
-          {chosen ? `Use ${RECIPES.find((recipe) => recipe.id === chosen)?.name}` : "Pick a kind"}
+          {chosenRecipe ? `Use ${chosenRecipe.name}` : "Pick a kind"}
         </button>
+        {chosenRecipe && (
+          <button type="button" className="sp-btn ghost" aria-expanded={editing} onClick={() => setEditing(!editing)}>
+            Edit this recipe
+          </button>
+        )}
         <button type="button" className="sp-btn ghost" onClick={() => dispatch({ type: "skip" })}>
           No kind, just a blank outline
         </button>
       </div>
+      {editing && chosenRecipe && <RecipeEditor key={chosenRecipe.id} session={session} recipe={chosenRecipe} onClose={() => setEditing(false)} />}
       <span className="sp-m">The kind is one field on the draft; change it any time from the done meter.</span>
     </>
   );
@@ -312,6 +394,86 @@ function FactsList({ session }: { session: EditorSession }) {
         </button>
       </div>
     </>
+  );
+}
+
+/** Read this source (board A1, N3): research notes from pasted text or an arXiv id, private to this draft. */
+function SourceReader({ session }: { session: EditorSession }) {
+  const { flow, dispatch, readSource, addSourceAsReference, unread, busy } = session.startPost;
+  const [text, setText] = useState("");
+  const read = () => {
+    const value = text.trim();
+    if (!value) return;
+    // A short single line is an id or an address; anything longer is the source itself.
+    const isId = !value.includes("\n") && value.length <= 120 && /^(arxiv:|doi:|https?:\/\/|\d{4}\.\d{4,5}|10\.\d{4,9}\/)/i.test(value);
+    void readSource(isId ? { id: value } : { text: value }).then(() => setText(""));
+  };
+  return (
+    <div className="sp-tile-block" data-tile="start-post-source">
+      <span className="sp-k">Read this source</span>
+      <textarea {...areaProps("text")} className="sp-in" rows={3} aria-label="Source to read" placeholder="Paste text, or a DOI / arXiv id…" value={text} onChange={(event) => setText(event.target.value)} />
+      <div className="sp-btns">
+        <button type="button" className="sp-btn sm" disabled={text.trim() === "" || busy !== null} onClick={read}>
+          {busy === "source" ? "Reading…" : "Read it"}
+        </button>
+      </div>
+      {unread && <span className="sp-m">{unread}</span>}
+      {flow.sources.map((source) => (
+        <div className="sp-card" key={source.id} role="group" aria-label={`Research notes: ${source.label}`}>
+          <div className="sp-row">
+            <span className="sp-k">Research notes · private to this draft</span>
+            <button type="button" className="sp-btn ghost sm r" onClick={() => dispatch({ type: "sourceDropped", id: source.id })}>
+              Remove
+            </button>
+          </div>
+          <b>{source.label}</b>
+          <div className="sp-source-notes">
+            <span>
+              <b>Claims</b> · {source.notes.claims.length}, each with where it sits
+            </span>
+            {source.notes.claims.map((claim) => (
+              <span key={claim.quote} className="sp-m">
+                {claim.text} · line {claim.line}
+              </span>
+            ))}
+            {source.notes.definitions.length > 0 && (
+              <span>
+                <b>Definitions</b> · {source.notes.definitions.map((definition) => definition.term).join(", ")}
+              </span>
+            )}
+            {source.notes.quotes.length > 0 && (
+              <span>
+                <b>Quotes</b> · {source.notes.quotes.length}, <span className="sp-chip g">exact match ✓</span>
+              </span>
+            )}
+            {source.notes.quotes.map((quote) => (
+              <span key={quote.text} className="sp-m">
+                “{quote.text}” · line {quote.line}
+              </span>
+            ))}
+            {source.notes.open_questions.length > 0 && (
+              <span>
+                <b>Open questions</b> · {source.notes.open_questions.length}
+              </span>
+            )}
+            {source.notes.open_questions.map((question) => (
+              <span key={question} className="sp-m">
+                {question}
+              </span>
+            ))}
+            {source.notes.dropped > 0 && <span className="sp-m">{source.notes.dropped} proposed notes were left out because their text is not in the source.</span>}
+          </div>
+          {source.reference && (
+            <div className="sp-btns">
+              <button type="button" className="sp-btn sm" onClick={() => addSourceAsReference(source.reference!)}>
+                Add as reference
+              </button>
+            </div>
+          )}
+        </div>
+      ))}
+      <span className="sp-m">A web address waits for the hardened fetch; a paywalled page says unverifiable, never a guess.</span>
+    </div>
   );
 }
 
@@ -663,7 +825,12 @@ export function StartPanel({ session }: { session: EditorSession }) {
       )}
       {step === "kind" && <KindStep session={session} />}
       {step === "promise" && <PromiseStep session={session} />}
-      {step === "material" && <MaterialStep session={session} />}
+      {step === "material" && (
+        <>
+          <MaterialStep session={session} />
+          <SourceReader session={session} />
+        </>
+      )}
       {step === "outline" && <OutlineStep session={session} />}
       {step === "draft" && <DraftStep session={session} />}
       {busy !== null && (

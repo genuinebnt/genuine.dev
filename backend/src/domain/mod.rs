@@ -32,6 +32,7 @@ pub mod media_settings;
 mod navigation;
 pub mod owner_alerts;
 mod pinned;
+pub mod post_recipes;
 mod profile;
 mod projection;
 mod publishing;
