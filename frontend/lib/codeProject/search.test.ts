@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SEARCH, groupByFile, MAX_HITS, searchProject } from "./search";
+import { DEFAULT_SEARCH, globMatches, groupByFile, MAX_HITS, searchProject } from "./search";
 
 const files = [
   { path: "src/queue.rs", text: "struct Node<T> {\n    next: AtomicPtr<Node<T>>,\n}\nlet node = Node::boxed(None);" },
@@ -65,5 +65,23 @@ describe("searchProject", () => {
   it("groups hits by file", () => {
     const groups = groupByFile(searchProject(files, "Node", DEFAULT_SEARCH).hits);
     expect(groups.map((g) => [g.file, g.hits.length])).toEqual([["src/queue.rs", 4], ["tests/t.rs", 2]]);
+  });
+});
+
+describe("path filter", () => {
+  it("matches folders, extensions and names the way people write them", () => {
+    expect(globMatches("src/**", "src/io/reader.rs")).toBe(true);
+    expect(globMatches("src/**", "tests/t.rs")).toBe(false);
+    expect(globMatches("*.rs", "src/io/reader.rs")).toBe(true);
+    expect(globMatches("src/*.rs", "src/io/reader.rs")).toBe(false);
+    expect(globMatches("src", "src/main.rs")).toBe(true);
+    expect(globMatches("Cargo.toml", "Cargo.toml")).toBe(true);
+    expect(globMatches("*.py, *.go", "a/b.go")).toBe(true);
+    expect(globMatches("", "anything")).toBe(true);
+  });
+
+  it("limits a search to the files that match", () => {
+    const hits = searchProject(files, "Node", { ...DEFAULT_SEARCH, glob: "tests/**" }).hits;
+    expect(hits.map((h) => h.file)).toEqual(["tests/t.rs", "tests/t.rs"]);
   });
 });

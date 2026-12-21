@@ -235,6 +235,7 @@ export function createFindPanel(host: FindHost): FindPanel {
   const caseButton = toggle("Match case", "Aa");
   const wordButton = toggle("Whole word", "ab");
   const regexButton = toggle("Regular expression", ".*");
+  const globInput = el("input", { type: "text", "aria-label": "Only in files matching", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "Files: src/**, *.rs" });
   const count = el("span", { class: "n", role: "status", "aria-live": "polite" });
   const close = el("button", { type: "button", class: "ib on", "aria-label": "Close find", "data-tip": "Close find" });
   close.innerHTML =
@@ -245,6 +246,7 @@ export function createFindPanel(host: FindHost): FindPanel {
     { class: "cp-findp", role: "search", "aria-label": "Find in project", hidden: true },
     el("div", { class: "fbar" }, el("b", {}, "Find"), count, el("span", { class: "sp" }), close),
     el("div", { class: "sin" }, input, el("span", { class: "tg" }, caseButton, wordButton, regexButton)),
+    el("div", { class: "sin sg" }, globInput),
     list,
   );
 
@@ -260,7 +262,7 @@ export function createFindPanel(host: FindHost): FindPanel {
   }
 
   function render() {
-    const result = searchProject(host.files(), input.value, options);
+    const result = searchProject(host.files(), input.value, { ...options, glob: globInput.value });
     hits = result.hits;
     active = 0;
     list.replaceChildren();
@@ -318,7 +320,7 @@ export function createFindPanel(host: FindHost): FindPanel {
     if (hit) host.choose(hit);
   }
 
-  function flip(button: HTMLElement, key: keyof SearchOptions) {
+  function flip(button: HTMLElement, key: "caseSensitive" | "wholeWord" | "regex") {
     options = { ...options, [key]: !options[key] };
     button.setAttribute("aria-pressed", String(options[key]));
     button.classList.toggle("on", options[key]);
@@ -331,6 +333,7 @@ export function createFindPanel(host: FindHost): FindPanel {
   regexButton.addEventListener("click", () => flip(regexButton, "regex"));
   close.addEventListener("click", () => host.close());
   input.addEventListener("input", render);
+  globInput.addEventListener("input", render);
   input.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown") move(active + 1);
     else if (e.key === "ArrowUp") move(active - 1);

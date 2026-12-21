@@ -69,6 +69,8 @@ export type CodebaseWire = {
   files: { path: string; language: string; code: string; highlight: [number, number][]; ins: [number, number][]; del: [number, number][]; extra: string }[];
   steps: { file: string; ranges: [number, number][]; text: string }[];
   entry: string | null;
+  repo?: string | null;
+  repoPath?: string | null;
 };
 
 export type ParsedCodebaseWire = { project: CodebaseWire; problems: string[] };

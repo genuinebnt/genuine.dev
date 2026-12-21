@@ -43,6 +43,81 @@ const LANGUAGES: [(&str, &str, &str); 17] = [
     ("sql", "sql", "SQL"),
 ];
 
+/// Where the project lives on GitHub, from the optional `repo=owner/name` and `path=folder` words after the title.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct RepoLink {
+    pub repo: Option<String>,
+    pub path: Option<String>,
+}
+
+/// A `:::codebase` argument line read once for both the renderer and the editor codec.
+#[derive(Debug, Default)]
+pub(crate) struct BlockArgs {
+    /// The quoted title, when the line starts with one.
+    pub quoted_title: Option<String>,
+    /// Bare words that are neither a title nor an attribute (the legacy unquoted title).
+    pub loose_words: Vec<String>,
+    pub link: RepoLink,
+    /// Attribute values that were refused, worded for a person.
+    pub refused: Vec<String>,
+}
+
+/// `owner/name` as GitHub allows it, so the link built from it cannot point anywhere else.
+pub(crate) fn repo_problem(repo: &str) -> Option<&'static str> {
+    let valid = |part: &str| {
+        !part.is_empty()
+            && part.len() <= 100
+            && part != "."
+            && part != ".."
+            && part
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+    };
+    match repo.split_once('/') {
+        Some((owner, name)) if valid(owner) && valid(name) && !name.contains('/') => None,
+        _ => Some("must look like owner/name"),
+    }
+}
+
+/// A folder inside the repository, relative, with the characters a file path may have here.
+pub(crate) fn repo_path_problem(path: &str) -> Option<&'static str> {
+    if path.is_empty()
+        || path.len() > MAX_PATH_LEN
+        || path.starts_with('/')
+        || !path
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '/'))
+    {
+        return Some("must be a relative folder such as src/demo");
+    }
+    path.split('/')
+        .any(|part| part.is_empty() || part == "." || part == "..")
+        .then_some("has an empty, `.` or `..` part")
+}
+
+pub(crate) fn read_block_args(args: &Args) -> BlockArgs {
+    let mut out = BlockArgs::default();
+    for index in 0..args.len() {
+        let text = args.get(index).unwrap_or_default();
+        if index == 0 && args.quoted(0).is_some() {
+            out.quoted_title = Some(text.to_owned());
+        } else if let Some(repo) = args.word(index).and_then(|w| w.strip_prefix("repo=")) {
+            match repo_problem(repo) {
+                None => out.link.repo = Some(repo.to_owned()),
+                Some(why) => out.refused.push(format!("`repo={repo}` {why}")),
+            }
+        } else if let Some(path) = args.word(index).and_then(|w| w.strip_prefix("path=")) {
+            match repo_path_problem(path) {
+                None => out.link.path = Some(path.to_owned()),
+                Some(why) => out.refused.push(format!("`path={path}` {why}")),
+            }
+        } else {
+            out.loose_words.push(text.to_owned());
+        }
+    }
+    out
+}
+
 struct ProjectFile<'a> {
     /// The line of the file's fence in the page, which is how the entry is told apart from the rest.
     line: usize,
@@ -71,17 +146,21 @@ impl MarkdownRenderer {
         diagnostics: &mut Vec<Diagnostic>,
     ) -> String {
         let args = Args::parse(&block.arg, block.line, diagnostics);
-        let title = args.quoted(0).map_or_else(
-            || {
-                let rest = args.rest(0);
-                if rest.is_empty() {
-                    "Code project".to_owned()
-                } else {
-                    rest
-                }
-            },
-            str::to_owned,
-        );
+        let block_args = read_block_args(&args);
+        for refused in &block_args.refused {
+            diagnostics.push(Diagnostic {
+                line: block.line,
+                message: format!("{refused}; the GitHub link is left out"),
+            });
+        }
+        let title = block_args.quoted_title.clone().unwrap_or_else(|| {
+            let rest = block_args.loose_words.join(" ");
+            if rest.is_empty() {
+                "Code project".to_owned()
+            } else {
+                rest
+            }
+        });
 
         let uid = format!("cp{}", block.line);
         let id = match slug_id(&title) {
@@ -165,6 +244,7 @@ impl MarkdownRenderer {
             .map_or_else(String::new, |index| {
                 format!(r#"<button type="button" class="k-btn go xs cp-run" data-run="{index}">▶ Run</button>"#)
             });
+        let (github, repo_attrs) = github_parts(&block_args.link, &files[current].path);
         let entry_label = entry.map_or_else(String::new, |i| {
             format!(
                 r#"<span class="sp"></span><span>entry <b>{}</b></span>"#,
@@ -174,9 +254,9 @@ impl MarkdownRenderer {
 
         format!(
             concat!(
-                r#"<figure class="cp{solo}" id="{id}" data-cp="idle" data-title="{title_attr}" aria-label="{aria}">"#,
+                r#"<figure class="cp{solo}" id="{id}" data-cp="idle" data-title="{title_attr}"{repo_attrs} aria-label="{aria}">"#,
                 r#"<div class="cp-h"><b>{title_html}</b><span class="lab">code project · {count} file{plural}{language_label}</span><span class="sp"></span>"#,
-                r#"{run_button}<span class="cp-grp" role="group" aria-label="Look">{find}{view}{split}</span><span class="cp-grp" role="group" aria-label="Take">{copy_all}{zip}</span><span class="cp-grp" role="group" aria-label="Size">{expand}</span><button class="cp-leave" type="button" aria-label="Collapse project"><kbd>Esc</kbd> collapse</button></div>"#,
+                r#"{run_button}<span class="cp-grp" role="group" aria-label="Look">{find}{view}{split}</span><span class="cp-grp" role="group" aria-label="Take">{copy_all}{zip}{github}</span><span class="cp-grp" role="group" aria-label="Size">{expand}</span><button class="cp-leave" type="button" aria-label="Collapse project"><kbd>Esc</kbd> collapse</button></div>"#,
                 r#"{pane_bar}<div class="cp-body"><nav class="cp-tree tree" aria-label="Files">{filter}<div class="dir">{title_html}</div><div role="tree" aria-label="Files">{tree}</div></nav>"#,
                 r#"<div class="cp-grip" role="separator" aria-orientation="vertical" aria-label="Resize file list" tabindex="0"></div>"#,
                 r#"<div class="cp-main"><div class="cp-tabs" role="tablist" aria-label="Open files">{files_button}{tabs}</div>{panels}"#,
@@ -202,6 +282,8 @@ impl MarkdownRenderer {
             expand = EXPAND_BUTTON,
             copy_all = COPY_ALL_BUTTON,
             zip = ZIP_BUTTON,
+            github = github,
+            repo_attrs = repo_attrs,
             tree = tree,
             filter = filter,
             files_button = FILES_BUTTON,
@@ -221,6 +303,39 @@ impl MarkdownRenderer {
 /// A project with this many files gets a filter field above the explorer; fewer fit on screen without one.
 const FILTER_FROM_FILES: usize = 6;
 const FILTER_FIELD: &str = r#"<label class="cp-flt"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.25"/><path d="m10.25 10.25 3.25 3.25"/></svg><input type="search" data-cp-filter placeholder="Filter files" aria-label="Filter files" autocomplete="off" spellcheck="false"><kbd aria-hidden="true">/</kbd></label>"#;
+
+/// The file's address on GitHub, or the project's folder when `file` is `None`. `HEAD` follows the repository's default branch.
+pub(crate) fn github_url(link: &RepoLink, file: &str) -> Option<String> {
+    let repo = link.repo.as_deref()?;
+    let folder = link
+        .path
+        .as_deref()
+        .map(|p| format!("{p}/"))
+        .unwrap_or_default();
+    Some(format!(
+        "https://github.com/{repo}/blob/HEAD/{folder}{file}"
+    ))
+}
+
+/// The "Open in GitHub" link and the figure's data attributes, both empty when the block names no repository.
+fn github_parts(link: &RepoLink, file: &str) -> (String, String) {
+    let Some(url) = github_url(link, file) else {
+        return (String::new(), String::new());
+    };
+    let repo = escape_html(link.repo.as_deref().unwrap_or_default());
+    let path = link
+        .path
+        .as_deref()
+        .map(|p| format!(r#" data-repo-path="{}""#, escape_html(p)))
+        .unwrap_or_default();
+    (
+        format!(
+            r#"<a class="cp-x cp-gh" href="{}" target="_blank" rel="noopener noreferrer" data-tip="Open in GitHub" aria-label="Open in GitHub, new tab"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 8 8M7 3.5H4a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 4 13.5h7a1.5 1.5 0 0 0 1.5-1.5V9"/></svg></a>"#,
+            escape_html(&url)
+        ),
+        format!(r#" data-repo="{repo}"{path}"#),
+    )
+}
 
 const COPY_ALL_BUTTON: &str = r#"<button class="cp-x cp-copyall" type="button" data-tip="Copy all files" aria-label="Copy all files"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg></button>"#;
 const ZIP_BUTTON: &str = r#"<button class="cp-x cp-zip" type="button" data-tip="Download .zip" aria-label="Download project as a zip"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M5 7.25 8 10.25l3-3M2.5 11v2.5h11V11"/></svg></button>"#;
@@ -925,6 +1040,35 @@ mod tests {
         }
         many.push_str(":::\n");
         assert!(render(&many).html.contains("data-cp-filter"));
+    }
+
+    #[test]
+    fn a_repository_adds_an_open_in_github_link_to_the_current_file() {
+        let md = ":::codebase \"x\" repo=acme/ring path=demo\n```rust filename=\"src/main.rs\"\nfn main() {}\n```\n:::\n";
+        let html = render(md).html;
+        assert!(
+            html.contains(r#"data-repo="acme/ring" data-repo-path="demo""#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"href="https://github.com/acme/ring/blob/HEAD/demo/src/main.rs""#),
+            "{html}"
+        );
+        let plain = render(PROJECT).html;
+        assert!(
+            !plain.contains("cp-gh") && !plain.contains("data-repo"),
+            "{plain}"
+        );
+        let refused = render(
+            ":::codebase \"x\" repo=../evil\n```rust filename=\"a.rs\"\nfn a() {}\n```\n:::\n",
+        );
+        assert!(!refused.html.contains("github.com"), "{}", refused.html);
+        assert!(
+            refused
+                .diagnostics
+                .iter()
+                .any(|d| d.message.contains("owner/name"))
+        );
     }
 
     #[test]

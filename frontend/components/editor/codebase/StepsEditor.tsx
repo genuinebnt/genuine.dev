@@ -8,6 +8,7 @@ import type { ProjectCommand } from "../../../lib/codeProject/commands";
 import { baseName, findFile, MAX_BYTES, MAX_FILES, projectBytes, type CodeProject, type CodeStep } from "../../../lib/codeProject/model";
 import { checkProject } from "../../../lib/codeProject/problems";
 import { canRunFile, runBlocker } from "../../../lib/codeProject/runnable";
+import { repoPathProblem, repoProblem } from "../../../lib/codeProject/github";
 import { parseRanges, rangesLabel, type LineRange } from "../../../lib/codeProject/ranges";
 import { indexAfterMove, stepFromLines, stepIdAt } from "../../../lib/codeProject/steps";
 
@@ -125,6 +126,8 @@ export function StepsEditor({ project, dispatch }: { project: CodeProject; dispa
         )}
         <span className="k-help">{runBlocker(project) ?? "Runs in a sandbox with no network. A reader's edits are never run, only what you published."}</span>
       </div>
+
+      <RepoFields repo={project.repo ?? ""} path={project.repoPath ?? ""} onCommit={(repo, path) => dispatch({ type: "setRepo", repo, path })} />
 
       <div className="k-fld">
         <span className="k-fld-l">
@@ -256,5 +259,32 @@ function StepList({ steps, pickedId, onPick, onMove }: { steps: readonly CodeSte
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Optional "Open in GitHub" link: the repository and the folder inside it that the project's files sit in. */
+function RepoFields({ repo, path, onCommit }: { repo: string; path: string; onCommit: (repo: string, path: string) => boolean }) {
+  const [repoText, setRepoText] = useState(repo);
+  const [pathText, setPathText] = useState(path);
+  const [refused, setRefused] = useState(false);
+  const repoBad = repoText.trim() !== "" && repoProblem(repoText.trim()) !== null;
+  const pathBad = pathText.trim() !== "" && repoPathProblem(pathText.trim().replace(/\/+$/, "")) !== null;
+  const apply = () => {
+    if (repoBad || pathBad || (repoText.trim() === repo && pathText.trim() === path)) return;
+    setRefused(!onCommit(repoText, pathText));
+  };
+  const keys = (event: React.KeyboardEvent) => {
+    event.stopPropagation();
+    if (event.key === "Enter") apply();
+  };
+  return (
+    <div className="k-fld">
+      <span className="k-fld-l">GitHub</span>
+      <input {...fieldProps("code")} className={`k-inp mono${repoBad || refused ? " bad" : ""}`} aria-label="GitHub repository" aria-invalid={repoBad} placeholder="owner/name" value={repoText} onChange={(event) => { setRepoText(event.target.value); setRefused(false); }} onBlur={apply} onKeyDown={keys} />
+      {repoText.trim() !== "" && (
+        <input {...fieldProps("code")} className={`k-inp mono${pathBad || refused ? " bad" : ""}`} aria-label="Folder in the repository" aria-invalid={pathBad} placeholder="folder in the repo, e.g. src/demo" value={pathText} onChange={(event) => { setPathText(event.target.value); setRefused(false); }} onBlur={apply} onKeyDown={keys} />
+      )}
+      <span className="k-help">{repoBad ? "The repository must look like owner/name." : pathBad ? "The folder must be a relative path such as src/demo." : "Adds an Open in GitHub button and links each file. Leave empty for none."}</span>
+    </div>
   );
 }

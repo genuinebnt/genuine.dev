@@ -1,5 +1,6 @@
 import { visibleForFilter } from "./filter";
 import { foldRegions, foldTarget, hiddenLines } from "./fold";
+import { showToast } from "../toast";
 import { attachIntel } from "./intel";
 import { clampTreeWidth, hintSeen, loadMemory, markHintSeen, saveMemory } from "./memory";
 import { clearMatch, markMatch } from "./highlights";
@@ -18,6 +19,7 @@ import {
   type ReaderState,
   type Step,
 } from "./reader";
+import { githubUrl } from "./github";
 import { swipeDirection } from "./swipe";
 import { loadViewOptions, saveViewOptions } from "./viewOptions";
 import { buildZip, copyAllText, zipFileName } from "./zip";
@@ -217,10 +219,14 @@ function activateOne(figure: HTMLElement): () => void {
     { class: "cp-chip", role: "toolbar", "aria-label": "Selected lines", hidden: true },
     el("button", { type: "button", "data-chip": "link" }, "Copy link"),
     el("button", { type: "button", "data-chip": "lines" }, "Copy lines"),
+    ...(figure.dataset.repo
+      ? [el("a", { class: "chip-gh", "data-chip": "github", target: "_blank", rel: "noopener noreferrer" }, "Open on GitHub")]
+      : []),
   );
   // The board's two small icons, drawn once; the labels stay the buttons' names.
   const chipIcons: Record<string, string> = {
     link: '<path d="M6.5 9.5a2.5 2.5 0 0 0 3.5 0l2-2a2.5 2.5 0 0 0-3.5-3.5l-.7.7M9.5 6.5a2.5 2.5 0 0 0-3.5 0l-2 2a2.5 2.5 0 0 0 3.5 3.5l.7-.7"/>',
+    github: '<path d="M6 3.5H3.5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V10M9 2.5h4.5V7M13.5 2.5 7.5 8.5"/>',
     lines: '<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>',
   };
   chip.querySelectorAll<HTMLElement>("[data-chip]").forEach((button) => {
@@ -454,9 +460,27 @@ function activateOne(figure: HTMLElement): () => void {
       const panel = byPath.get(now.file)?.panel;
       if (panel && chip.parentElement !== panel) panel.append(chip);
       chip.hidden = false;
+      syncRepoLinks();
       placeChip();
     } else {
       chip.hidden = true;
+    }
+  }
+
+  /** Points the header's "Open in GitHub" and the chip's "Open on GitHub" at the file and lines in view. */
+  function syncRepoLinks() {
+    const repo = figure.dataset.repo;
+    if (!repo) return;
+    const folder = figure.dataset.repoPath;
+    const selection = state.selection;
+    if (state.active) {
+      const link = githubUrl(repo, folder, state.active);
+      figure.querySelectorAll<HTMLAnchorElement>("a.cp-gh").forEach((a) => link && (a.href = link));
+    }
+    const chipLink = chip.querySelector<HTMLAnchorElement>("a.chip-gh");
+    if (chipLink && selection) {
+      const url = githubUrl(repo, folder, selection.file, [selection.from, selection.to]);
+      if (url) chipLink.href = url;
     }
   }
 
@@ -560,6 +584,7 @@ function activateOne(figure: HTMLElement): () => void {
     const treePane = figure.querySelector<HTMLElement>(".cp-tree");
     if (activeRow && treePane) keepInView(treePane, activeRow, "y");
 
+    syncRepoLinks();
     const current = next.active ? byPath.get(next.active) : undefined;
     const lang = figure.querySelector<HTMLElement>("[data-cp-lang]");
     const lines = figure.querySelector<HTMLElement>("[data-cp-lines]");
@@ -714,11 +739,17 @@ function activateOne(figure: HTMLElement): () => void {
     figure.querySelector<HTMLElement>(".cp-view")?.setAttribute("aria-expanded", "true");
   }
 
+  /** A confirmation is the site's toast (bottom centre, announced), so nothing flashes inside the block. */
+  function notice(text: string, tone: "ok" | "error" = "ok") {
+    announce(text);
+    showToast({ text, tone });
+  }
+
   function copyText(text: string, done: string) {
-    if (!navigator.clipboard) return announce("Could not copy");
+    if (!navigator.clipboard) return notice("Could not copy", "error");
     void navigator.clipboard.writeText(text).then(
-      () => announce(done),
-      () => announce("Could not copy"),
+      () => notice(done),
+      () => notice("Could not copy", "error"),
     );
   }
 
@@ -763,20 +794,10 @@ function activateOne(figure: HTMLElement): () => void {
 
   function copyAll() {
     const entries = project.files.map((f) => ({ path: f.path, content: f.text }));
-    if (!navigator.clipboard) return announce("Could not copy");
+    if (!navigator.clipboard) return notice("Could not copy", "error");
     void navigator.clipboard.writeText(copyAllText(entries)).then(
-      () => {
-        announce(`Copied all ${entries.length} files`);
-        const button = figure.querySelector<HTMLElement>(".cp-copyall");
-        if (button) {
-          const original = button.dataset.tip ?? "";
-          button.dataset.tip = `Copied all ${entries.length} files`;
-          window.setTimeout(() => {
-            button.dataset.tip = original;
-          }, 1600);
-        }
-      },
-      () => announce("Could not copy"),
+      () => notice(`Copied ${entries.length} file${entries.length === 1 ? "" : "s"}`),
+      () => notice("Could not copy", "error"),
     );
   }
 
@@ -794,7 +815,7 @@ function activateOne(figure: HTMLElement): () => void {
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    announce("Downloaded the project as a zip");
+    notice(`Downloaded ${zipFileName(title)}`);
   }
 
   /** Closes a tab; if the keyboard was in the tab strip, it moves to the tab that took over (or the file list). */
@@ -825,6 +846,7 @@ function activateOne(figure: HTMLElement): () => void {
       return;
     }
     const chipButton = target.closest<HTMLElement>("[data-chip]");
+    if (chipButton?.dataset.chip === "github") return;
     if (chipButton) return copySelection(chipButton.dataset.chip === "link" ? "link" : "lines");
     const reference = target.closest<HTMLAnchorElement>("a.refchip, a.out-ref");
     if (reference) {

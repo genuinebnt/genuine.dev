@@ -131,7 +131,9 @@ is the standard complement, and pairing the two is the mainstream design.
 | `:::now-chips` | `NowChips` / `NowChip` |
 | `:::now-reading` | `NowReading` / `NowReadingRow` |
 
-`:::codebase "title"` (a code project: `filename=` fences plus positional `:::step <file> <lines>`) is not a
+`:::codebase "title" [repo=owner/name] [path=folder]` (a code project: `filename=` fences plus positional `:::step <file> <lines>`;
+`repo=` and `path=` are optional and turn on "Open in GitHub": each file links to `github.com/<repo>/blob/HEAD/<path>/<file>`,
+a value that could leave github.com or climb out of the folder is refused with a diagnostic) is not a
 structured block kind in the editor: it stays a `Directive` atom whose source the project form rewrites, like
 cards and timelines. The form reads and writes it through `render::project` (`parse_project`, `write_project`;
 WASM `codebase_parse`, `codebase_write`), with these rules: a file is a fence with a `filename=` (relative path,

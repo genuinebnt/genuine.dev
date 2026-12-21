@@ -153,6 +153,17 @@ describe("limits, language, title, entry, markers", () => {
   });
 });
 
+describe("the GitHub link", () => {
+  it("keeps a valid repository and folder, drops the folder with the repository, refuses the rest", () => {
+    const set = ok(project(), { type: "setRepo", repo: " acme/ring-log ", path: "demo/" }).project;
+    expect([set.repo, set.repoPath]).toEqual(["acme/ring-log", "demo"]);
+    const cleared = ok(set, { type: "setRepo", repo: "", path: "demo" }).project;
+    expect([cleared.repo, cleared.repoPath]).toEqual([null, null]);
+    expect(refused(project(), { type: "setRepo", repo: "acme", path: null }).code).toBe("InvalidValue");
+    expect(refused(project(), { type: "setRepo", repo: "acme/x", path: "../up" }).code).toBe("InvalidValue");
+  });
+});
+
 describe("steps", () => {
   it("adds a step with a generated id, at a position, with its lines checked", () => {
     const r = ok(project(), { type: "addStep", file: "src/main.rs", ranges: [[1, 1]], text: "  First.  ", index: 0 });

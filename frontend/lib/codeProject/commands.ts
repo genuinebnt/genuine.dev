@@ -15,6 +15,7 @@ import {
   type CodeProject,
   type CodeStep,
 } from "./model";
+import { repoPathProblem, repoProblem } from "./github";
 import type { LineRange } from "./ranges";
 
 /**
@@ -33,6 +34,8 @@ export type ProjectCommand =
   | { type: "setFileMarkers"; path: string; markers: Partial<Pick<CodeFile, "highlight" | "ins" | "del">> }
   | { type: "setTitle"; title: string }
   | { type: "setEntry"; path: string | null }
+  /** Where the files live on GitHub: `repo` as `owner/name` (or `null` for none) and the folder inside it. */
+  | { type: "setRepo"; repo: string | null; path: string | null }
   | { type: "importFiles"; files: readonly { path: string; text: string; language?: string }[]; conflicts: "skip" | "replace" | "rename" }
   | { type: "addStep"; id?: string; file: string; ranges?: readonly LineRange[]; text: string; index?: number }
   | { type: "editStep"; id: string; patch: Partial<{ file: string; ranges: readonly LineRange[]; text: string }> }
@@ -253,6 +256,15 @@ function run(project: CodeProject, command: ProjectCommand): Outcome {
       const title = command.title.trim();
       if (title.length > 120 || /[\r\n"]/.test(title)) refuse("InvalidValue", "A title is one line of at most 120 characters, without quotes");
       return { project: { ...project, title }, changes: [{ entity: "project", op: "changed", ref: "title" }], notes };
+    }
+    case "setRepo": {
+      const repo = command.repo?.trim() || null;
+      const path = repo ? command.path?.trim().replace(/\/+$/, "") || null : null;
+      const repoWhy = repo ? repoProblem(repo) : null;
+      if (repoWhy) refuse("InvalidValue", `The repository ${repoWhy}`);
+      const pathWhy = path ? repoPathProblem(path) : null;
+      if (pathWhy) refuse("InvalidValue", `The folder ${pathWhy}`);
+      return { project: { ...project, repo, repoPath: path }, changes: [{ entity: "project", op: "changed", ref: "repo" }], notes };
     }
     case "setEntry": {
       if (command.path !== null) requireFile(project, command.path);

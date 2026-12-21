@@ -37,6 +37,10 @@ export interface CodeProject {
   readonly steps: readonly CodeStep[];
   /** The path of the file `run="true"` is on, if any. */
   readonly entry: string | null;
+  /** `owner/name` on GitHub, for "Open in GitHub" (`repo=` on the block's opening line). Absent when the block names none. */
+  readonly repo?: string | null;
+  /** The folder of the repository the files sit in (`path=`). */
+  readonly repoPath?: string | null;
 }
 
 export const EMPTY_PROJECT: CodeProject = { title: "", files: [], steps: [], entry: null };

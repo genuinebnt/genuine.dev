@@ -28,9 +28,30 @@ export function activateRunnableBlocks(root: HTMLElement, slug: string | undefin
     const panel = outputPanel(frame);
     if (!slug) return say(panel, "Publish this page to run its code.", "meta");
 
-    const status = element("div", "st meta", "running…");
+    const isProject = frame.matches(".cp");
+    // A project's pane keeps what it showed: its scroll place between runs, or the bottom, which it then follows.
+    const before = panel.querySelector<HTMLElement>(":scope > .o");
+    const follow = !before || before.scrollHeight - before.scrollTop - before.clientHeight < 24;
+    const keptTop = before?.scrollTop ?? 0;
+    const status = element("div", isProject ? "st run" : "st meta", "running…");
     const output = element("div", "o");
-    panel.replaceChildren(status, output);
+    if (isProject) {
+      const close = element("button", "x", "×");
+      close.setAttribute("type", "button");
+      close.setAttribute("aria-label", "Close output");
+      close.addEventListener("click", () => panel.remove());
+      panel.replaceChildren(element("div", "oh", ""), output);
+      panel.firstElementChild?.append(element("b", "", "Output"), status, element("span", "sp"), close);
+    } else {
+      panel.replaceChildren(status, output);
+    }
+    const startedAt = performance.now();
+    const ticker = isProject ? window.setInterval(() => { status.textContent = `running · ${((performance.now() - startedAt) / 1000).toFixed(1)} s`; }, 100) : null;
+    const settle = () => {
+      if (ticker !== null) window.clearInterval(ticker);
+      if (follow) output.scrollTop = output.scrollHeight;
+      else output.scrollTop = keptTop;
+    };
     const projectFiles = frame.matches(".cp") ? new Set(Array.from(frame.querySelectorAll<HTMLElement>(".cp-file[data-path]"), (file) => file.dataset.path ?? "")) : null;
     const stop = new AbortController();
     // What the sandbox wrote to stderr, kept so the editor can offer "Fix this error" for this block.
@@ -45,11 +66,13 @@ export function activateRunnableBlocks(root: HTMLElement, slug: string | undefin
           if (event.event === "stdout" || event.event === "stderr") {
             output.append(outputSpan(event.event === "stderr" ? "err" : "", event.text, frame, projectFiles));
             if (event.event === "stderr") stderr += event.text;
+            if (follow) output.scrollTop = output.scrollHeight;
+            else output.scrollTop = keptTop;
           } else if (event.event === "finished") {
             const { ok, text } = describeFinish(event);
             rememberRun({ slug, block, code: codeOf(frame), ok, stderr });
             status.className = `st ${ok ? "ok" : "err"}`;
-            status.textContent = text;
+            status.textContent = isProject ? pillText(text) : text;
           } else {
             status.className = "st err";
             status.textContent = event.message;
@@ -57,7 +80,10 @@ export function activateRunnableBlocks(root: HTMLElement, slug: string | undefin
         },
         stop.signal,
       );
-      if (status.textContent === "running…") status.textContent = "The sandbox stopped answering.";
+      if (/^running/.test(status.textContent ?? "")) {
+        status.className = "st err";
+        status.textContent = "The sandbox stopped answering.";
+      }
     } catch (error) {
       if (stop.signal.aborted) {
         status.className = "st meta";
@@ -67,6 +93,7 @@ export function activateRunnableBlocks(root: HTMLElement, slug: string | undefin
         status.textContent = error instanceof RunRefused ? error.message : "Couldn't reach the sandbox.";
       }
     } finally {
+      settle();
       running.delete(button);
       button.textContent = "▶ Run";
     }
@@ -89,6 +116,11 @@ function codeOf(frame: HTMLElement): string {
     copy.querySelectorAll(".g").forEach((gutter) => gutter.remove());
     return copy.textContent ?? "";
   }).join("\n");
+}
+
+/** "✓ exited 0 · 0.3 s" as the pill says it: "exit 0 · 0.3 s". */
+function pillText(text: string): string {
+  return text.replace(/^[✓✗]\s+exited /, "exit ").replace(/^[✓✗]\s+/, "");
 }
 
 function outputPanel(frame: HTMLElement): HTMLElement {

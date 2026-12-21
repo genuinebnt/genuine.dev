@@ -1,7 +1,8 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
-import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { Typeahead } from "@/components/ui/Typeahead";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { visibleForFilter } from "../../../lib/codeProject/filter";
 import { folderOf, type CodeProject } from "../../../lib/codeProject/model";
@@ -61,6 +62,7 @@ const icon = (d: string) => (
  */
 export function FileTree({ project, activePath, collapsed, folders, stepCounts, onOpen, onToggle, onRename, onDelete, onSetEntry, onMove, onImport, onDropFiles, onAdd }: FileTreeProps) {
   const [query, setQuery] = useState("");
+  const fileSuggestions = useMemo(() => project.files.map((file) => ({ value: file.path })), [project.files]);
   const shown = visibleForFilter(project.files.map((f) => f.path), query);
   // While a filter is typed, folders are as open as the matches need, whatever was folded.
   const allRows = treeRows(project, shown ? new Set<string>() : collapsed, folders);
@@ -141,23 +143,19 @@ export function FileTree({ project, activePath, collapsed, folders, stepCounts, 
     {project.files.length >= FILTER_FROM_FILES && (
       <label className="cp-flt">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.25" /><path d="m10.25 10.25 3.25 3.25" /></svg>
-        <input
+        <Typeahead
           ref={filterRef}
-          type="search"
           placeholder="Filter files"
           aria-label="Filter files"
-          autoComplete="off"
-          spellCheck={false}
+          items={fileSuggestions}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={setQuery}
+          onSubmit={() => root.current?.querySelector<HTMLElement>(".it")?.focus()}
           onKeyDown={(event) => {
             if (event.key === "Escape" && query) {
               event.preventDefault();
               event.stopPropagation();
               setQuery("");
-            } else if (event.key === "ArrowDown") {
-              event.preventDefault();
-              root.current?.querySelector<HTMLElement>(".it")?.focus();
             }
           }}
         />

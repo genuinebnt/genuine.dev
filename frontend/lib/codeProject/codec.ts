@@ -18,6 +18,8 @@ export function fromWire(parsed: ParsedCodebaseWire): LoadedProject {
     project: {
       title: project.title,
       entry: project.entry,
+      repo: project.repo ?? null,
+      repoPath: project.repoPath ?? null,
       files: project.files.map((file) => ({
         path: file.path,
         language: file.language,
@@ -36,6 +38,8 @@ export function toWire(project: CodeProject): CodebaseWire {
   return {
     title: project.title,
     entry: project.entry,
+    repo: project.repo ?? null,
+    repoPath: project.repoPath ?? null,
     files: project.files.map((file) => ({
       path: file.path,
       language: file.language,

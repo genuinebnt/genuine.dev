@@ -3,6 +3,8 @@ export interface SearchOptions {
   readonly caseSensitive: boolean;
   readonly wholeWord: boolean;
   readonly regex: boolean;
+  /** Only files whose path matches one of these patterns (`src/**`, `*.rs`, separated by commas or spaces); empty means all. */
+  readonly glob?: string;
 }
 
 export const DEFAULT_SEARCH: SearchOptions = { caseSensitive: false, wholeWord: false, regex: false };
@@ -35,6 +37,26 @@ function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** `*` any run inside a folder name, `**` any run across folders, `?` one character; a pattern with no `/` matches the file name anywhere. */
+export function globMatches(patterns: string, path: string): boolean {
+  const list = patterns.split(/[\s,]+/).filter(Boolean);
+  if (list.length === 0) return true;
+  return list.some((pattern) => {
+    const source = pattern
+      .replace(/^\.?\//, "")
+      .split("")
+      .map((ch, i, all) => {
+        if (ch === "*") return all[i + 1] === "*" ? (all[i - 1] === "*" ? "" : ".*") : all[i - 1] === "*" ? "" : "[^/]*";
+        if (ch === "?") return "[^/]";
+        return escapeRegex(ch);
+      })
+      .join("");
+    const anywhere = pattern.includes("/") ? "^" : "(?:^|/)";
+    // A folder pattern such as `src/` or `src` covers what is inside it.
+    return new RegExp(`${anywhere}${source}(?:/.*)?$`).test(path);
+  });
+}
+
 /** The matcher for a query, or an error message when a regular expression does not parse. */
 export function buildMatcher(query: string, options: SearchOptions): RegExp | { error: string } {
   const source = options.regex ? query : escapeRegex(query);
@@ -61,6 +83,7 @@ export function searchProject(
   const filesWithHits = new Set<string>();
   let truncated = false;
   for (const file of files) {
+    if (options.glob && !globMatches(options.glob, file.path)) continue;
     const lines = file.text.split("\n");
     for (let i = 0; i < lines.length && !truncated; i++) {
       const text = lines[i];
