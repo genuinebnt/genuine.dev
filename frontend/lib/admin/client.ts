@@ -3,6 +3,7 @@ import { AUTH_REFUSED_EVENT, getToken, setToken } from "../auth/session";
 import type { ChangeEntry } from "../changes";
 import type { Layout as VisualLayout, Place as VisualPlace } from "../editor/visual";
 import type { ClaimVerdict } from "../editor/claimVerdicts";
+import type { CodeOutcome, FixAttempt, FixRound } from "../editor/codeResults";
 import type { OwnerGuestbookNote } from "../guestbook";
 import type { DraftParagraph, LookupAnswer, LookupItem, Suggestions } from "../referenceLookup";
 import type { HealthAnswer } from "../referenceHealth";
@@ -748,6 +749,17 @@ export const adminCheckReferences = async (urls: string[]): Promise<HealthAnswer
 /** Checks one claim of a draft against the page it cites; reads only addresses the draft itself cites. */
 export const adminVerifyClaim = async (document: string, claim: string): Promise<ClaimVerdict> =>
   (await authed("/api/admin/claims/verify", { method: "POST", body: JSON.stringify({ document, claim }) })).json();
+
+/** Whether the site has a sandbox runner, so "Test all blocks" can work; `reason` says why not. */
+export const adminCodeStatus = async (): Promise<{ available: boolean; reason: string | null }> => (await authed("/api/admin/code/status")).json();
+
+/** Runs the `block`-th runnable block of the draft twice in the sandbox and compares it with the output the post gives. */
+export const adminTestBlock = async (document: string, block: number): Promise<CodeOutcome> =>
+  (await authed("/api/admin/code/test", { method: "POST", body: JSON.stringify({ document, block }) })).json();
+
+/** One round of fixing a failing block; `attempts` are the rounds already tried, so the server keeps no state. */
+export const adminFixBlock = async (document: string, block: number, attempts: FixAttempt[]): Promise<FixRound> =>
+  (await authed("/api/admin/code/fix", { method: "POST", body: JSON.stringify({ document, block, attempts }) })).json();
 
 export const adminBackups = async (): Promise<BackupRun[]> => (await authed("/api/admin/backups")).json();
 

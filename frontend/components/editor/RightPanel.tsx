@@ -20,6 +20,7 @@ import { PanelGrip } from "./PanelGrip";
 import { PanelHeader } from "./PanelHeader";
 import { useFloatingPanels } from "./usePhoneEditor";
 import { ToolsTab } from "./ToolsTab";
+import { CodeBlocksGroup } from "./CodeBlocksGroup";
 import { VisualPassCard } from "./VisualPassCard";
 import { useViewSources } from "./ViewDrag";
 import type { EditorSession } from "./useEditorSession";
@@ -106,6 +107,7 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
           {check.action && <em className={check.action.ai ? "ai" : ""}>{check.action.label}</em>}
         </button>
       ))}
+      <CodeBlocksGroup session={session} />
       <VisualPassCard session={session} onAction={onAction} />
       {styleCounts && (
         <div className="ed-style" style={{ display: "grid", gap: 6, marginTop: 4 }}>

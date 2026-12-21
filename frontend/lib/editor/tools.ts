@@ -53,7 +53,7 @@ export type CheckId =
  * Tools that do more than send their instruction to the composer: they run rules in the browser first, or open a card. The
  * assistant ignores this and takes the instruction (the model path), so every tool stays runnable by it.
  */
-export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "visual" | "visual-pass" | "cite" | CodeHandler;
+export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "visual" | "visual-pass" | "cite" | "test-blocks" | CodeHandler;
 
 /** The code tools that open a card in the AI tab: each one runs rules in the browser and checks what the model says. */
 export type CodeHandler = "types-diagram" | "command" | "regex" | "complexity" | "version-stamp" | "error-decoder";
@@ -87,6 +87,8 @@ export type Tool = {
   strip?: boolean;
   /** True when the tool changes the shape of the text and must not change its words, so the card offers "keep every sentence". */
   keepsWords?: boolean;
+  /** True when the tool never asks the model (it runs rules or the sandbox), so it stays usable with no assistant set up. */
+  modelFree?: boolean;
 };
 
 type ToolSpec = Omit<Tool, "output" | "skill" | "checks" | "cost"> & Partial<Pick<Tool, "output" | "skill" | "checks" | "cost">>;
@@ -192,6 +194,20 @@ export const TOOLS: Tool[] = [
     output: "panel",
     cost: "model",
     handler: "visual",
+  }),
+  tool({
+    id: "test-blocks",
+    label: "Test all blocks",
+    hint: "runs each runnable code block twice in the sandbox",
+    group: "Code",
+    places: "document",
+    instruction: "Run every code block marked runnable in the sandbox, twice each, and report which pass, fail or give different output on the second run. Change nothing.",
+    scope: "start",
+    output: "panel",
+    checks: ["runner"],
+    cost: "local",
+    handler: "test-blocks",
+    modelFree: true,
   }),
   tool({
     id: "visual-pass",

@@ -854,6 +854,26 @@
   {
     "output": "panel",
     "skill": {
+      "name": "test-blocks",
+      "version": 1
+    },
+    "checks": [
+      "runner"
+    ],
+    "cost": "local",
+    "id": "test-blocks",
+    "label": "Test all blocks",
+    "hint": "runs each runnable code block twice in the sandbox",
+    "group": "Code",
+    "places": "document",
+    "instruction": "Run every code block marked runnable in the sandbox, twice each, and report which pass, fail or give different output on the second run. Change nothing.",
+    "scope": "start",
+    "handler": "test-blocks",
+    "modelFree": true
+  },
+  {
+    "output": "panel",
+    "skill": {
       "name": "visual-pass",
       "version": 1
     },

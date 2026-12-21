@@ -7,6 +7,7 @@ import type { Check } from "../../lib/editor/checks";
 import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
 import { AiTab } from "./AiTab";
 import { openFold } from "./Fold";
+import { CodeBlocksGroup } from "./CodeBlocksGroup";
 import { DocumentTab } from "./DocumentTab";
 import type { EditorSession } from "./useEditorSession";
 
@@ -130,6 +131,7 @@ function PhoneChecks({ session, onAction }: { session: EditorSession; onAction: 
           )}
         </CheckCard>
       ))}
+      <CodeBlocksGroup session={session} />
       {styleRows.map((rule) => (
         <CheckCard key={rule.kind} tone="var(--warn)" title={`${rule.label} · ${styleCounts?.[rule.kind]}`} detail={rule.hint}>
           <button type="button" onClick={() => editor.storage.grammar.revealStyle(rule.kind)}>

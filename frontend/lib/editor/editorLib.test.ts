@@ -90,7 +90,7 @@ describe("runChecks", () => {
     tagCount: 1,
     kind: "post",
     slugTaken: false,
-    rendered: { html: "", reading_min: 1, diagnostics: [], directives: [], access: [], claims: [], links: [] },
+    rendered: { html: "", reading_min: 1, diagnostics: [], directives: [], access: [], claims: [], runnable: [], links: [] },
   };
 
   it("warns about an image without alt text, and makes it an error when the owner requires alt text", () => {
@@ -157,6 +157,18 @@ describe("runChecks", () => {
     expect(note?.severity).toBe("warning");
   });
 
+  it("adds one report line for tested code blocks when one fails or flakes, and none when all pass", () => {
+    const run = { stdout: "", stderr: "", exit_code: 0, timed_out: false, output_truncated: false, duration_ms: 300 };
+    const outcome = (status: "passed" | "failed" | "flaky" | "skipped", block: number) => ({ pos: block * 10, outcome: { block, language: "rust", expected: null, status, reason: null, runs: [run], mismatch: null, message: null } });
+    const doc = testDoc([p(text("Hello."))]);
+    const clean = runChecks({ ...base, doc, codeResults: [outcome("passed", 0), outcome("skipped", 1)] });
+    expect(clean.some((check) => check.area === "code")).toBe(false);
+    const mixed = runChecks({ ...base, doc, codeResults: [outcome("passed", 0), outcome("failed", 1), outcome("flaky", 2), outcome("skipped", 3)] });
+    const line = mixed.find((check) => check.area === "code");
+    expect([line?.title, line?.detail, line?.severity]).toEqual(["Code: 1 of 3 blocks pass", "code · 1 fails · 1 flaky · 1 skipped", "warning"]);
+    expect(line?.action?.run).toEqual({ kind: "goToBlock", pos: 10 });
+  });
+
   it("warns on a link that never parsed, an address with no scheme, and a link to an unpublished page of its own", () => {
     const link = (href: string) => ({ type: "text", text: "the post", marks: [{ type: "link", attrs: { href } }] });
     const doc = testDoc([
@@ -220,7 +232,7 @@ describe("runChecks", () => {
         html: "",
         reading_min: 1,
         diagnostics: [],
-        directives: [], access: [], claims: [],
+        directives: [], access: [], claims: [], runnable: [],
         links: [
           { target: "hazard-pointers", label: "", resolved: false },
           { target: "hazard-pointers", label: "", resolved: false },
@@ -248,7 +260,7 @@ describe("runChecks", () => {
         html: "",
         reading_min: 1,
         diagnostics: [{ line: 3, message: "`[[hazard-pointers]]` links to a page that doesn't exist yet" }],
-        directives: [], access: [], claims: [],
+        directives: [], access: [], claims: [], runnable: [],
         links: [{ target: "hazard-pointers", label: "", resolved: false }],
       },
     });
@@ -262,7 +274,7 @@ describe("runChecks", () => {
         html: "",
         reading_min: 1,
         diagnostics: [],
-        claims: [],
+        claims: [], runnable: [],
         access: [],
         directives: [
           { line: 84, severity: "error", title: "Unclosed `:::callout` fence", detail: "line 84 · fix: close after line 91", remedy: "mend" },
@@ -283,7 +295,7 @@ describe("runChecks", () => {
     const issue = (line: number, rule: "motion" | "image-alt", nested: boolean) => ({ line, rule, severity: "warn" as const, title: `${rule} problem`, detail: "why", nested });
     const checks = runChecks({
       ...base,
-      rendered: { html: "", reading_min: 1, diagnostics: [], claims: [], directives: [], links: [], access: [issue(4, "motion", true), issue(9, "image-alt", false), issue(12, "image-alt", true)] },
+      rendered: { html: "", reading_min: 1, diagnostics: [], claims: [], runnable: [], directives: [], links: [], access: [issue(4, "motion", true), issue(9, "image-alt", false), issue(12, "image-alt", true)] },
     });
     expect(checks.map((c) => [c.id, c.area, c.action?.run.kind])).toEqual([
       ["access-4-motion", "media", "showLine"],
