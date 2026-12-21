@@ -4,9 +4,11 @@
 //! choice and the contract's own route stays behind it, so an agent that was working keeps working if the picked model is
 //! down. The owner may also name the model to try first when that one fails. Visitors' agents are never changed by this.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use sqlx::PgPool;
+
+use crate::domain::ModelTier;
 
 /// Where the model choices are kept in `site_settings`: a map from agent name to route name.
 pub const KEY: &str = "ai_agent_routes";
@@ -15,11 +17,16 @@ pub const KEY: &str = "ai_agent_routes";
 /// `KEY` unchanged.
 pub const FALLBACK_KEY: &str = "ai_agent_fallbacks";
 
-/// What the owner chose: per agent name, a route to run with and a route to try first if that one fails.
+/// Where the agents that move up a size when their tools keep failing are kept: a list of agent names.
+pub const ESCALATE_KEY: &str = "ai_agent_escalation";
+
+/// What the owner chose: per agent name, a route to run with and a route to try first if that one fails, and the agents that
+/// may ask a bigger model for a step when their tools have failed twice in a row.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Choices {
     pub models: BTreeMap<String, String>,
     pub fallbacks: BTreeMap<String, String>,
+    pub escalate: BTreeSet<String>,
 }
 
 /// The saved choices; empty when nothing was chosen or a stored value cannot be read.
@@ -27,7 +34,23 @@ pub async fn load(pool: &PgPool) -> Choices {
     Choices {
         models: load_map(pool, KEY).await,
         fallbacks: load_map(pool, FALLBACK_KEY).await,
+        escalate: load_escalate(pool).await,
     }
+}
+
+async fn load_escalate(pool: &PgPool) -> BTreeSet<String> {
+    let saved: Option<serde_json::Value> =
+        sqlx::query_scalar("select value from site_settings where key = $1")
+            .bind(ESCALATE_KEY)
+            .fetch_optional(pool)
+            .await
+            .unwrap_or_else(|error| {
+                tracing::warn!(%error, "the saved escalation choices could not be read");
+                None
+            });
+    saved
+        .and_then(|value| serde_json::from_value(value).ok())
+        .unwrap_or_default()
 }
 
 async fn load_map(pool: &PgPool, key: &str) -> BTreeMap<String, String> {
@@ -48,7 +71,16 @@ async fn load_map(pool: &PgPool, key: &str) -> BTreeMap<String, String> {
 /// Keeps the choices.
 pub async fn save(pool: &PgPool, choices: &Choices) -> Result<(), sqlx::Error> {
     save_map(pool, KEY, &choices.models).await?;
-    save_map(pool, FALLBACK_KEY, &choices.fallbacks).await
+    save_map(pool, FALLBACK_KEY, &choices.fallbacks).await?;
+    sqlx::query(
+        "insert into site_settings (key, value) values ($1, $2) \
+         on conflict (key) do update set value = excluded.value, updated_at = now()",
+    )
+    .bind(ESCALATE_KEY)
+    .bind(serde_json::json!(choices.escalate))
+    .execute(pool)
+    .await?;
+    Ok(())
 }
 
 async fn save_map(
@@ -98,6 +130,22 @@ pub fn effective(
     (primary, fallback)
 }
 
+/// The route one size up from `route`: `fast` then `balanced` then `deep`, an extra model counting as its own size. None when
+/// `route` is the biggest or is not one this host knows.
+pub fn one_size_up(route: &str, extra_sizes: &BTreeMap<String, ModelTier>) -> Option<&'static str> {
+    let size = match route {
+        "fast" => ModelTier::Fast,
+        "balanced" => ModelTier::Balanced,
+        "deep" => ModelTier::Deep,
+        other => *extra_sizes.get(other)?,
+    };
+    match size {
+        ModelTier::Fast => Some(ModelTier::Balanced.route()),
+        ModelTier::Balanced => Some(ModelTier::Deep.route()),
+        ModelTier::Deep => None,
+    }
+}
+
 /// `primary` and `fallback` without the models the owner switched off: the first one left runs, the rest follow. Nothing
 /// left means every model this agent may use is off, and the run cannot start.
 pub fn without_switched_off(
@@ -125,6 +173,7 @@ mod tests {
         Choices {
             models: one(model),
             fallbacks: one(fallback),
+            ..Choices::default()
         }
     }
 
@@ -220,5 +269,15 @@ mod tests {
             without_switched_off("fast".to_owned(), vec!["balanced".to_owned()], &off),
             None
         );
+    }
+
+    #[test]
+    fn one_size_up_climbs_fast_to_balanced_to_deep_and_stops_at_the_top() {
+        let extras = BTreeMap::from([("haiku".to_owned(), ModelTier::Fast)]);
+        assert_eq!(one_size_up("fast", &extras), Some("balanced"));
+        assert_eq!(one_size_up("balanced", &extras), Some("deep"));
+        assert_eq!(one_size_up("deep", &extras), None);
+        assert_eq!(one_size_up("haiku", &extras), Some("balanced"));
+        assert_eq!(one_size_up("gone", &extras), None);
     }
 }

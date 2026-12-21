@@ -14,7 +14,7 @@ use agent_runtime::capacity::Class;
 use agent_runtime::card_scrub::CardScrubber;
 use agent_runtime::hooks::{Audit, Hooks, Scrubber, TracingAudit};
 use agent_runtime::limit::Limited;
-use agent_runtime::router::Chain;
+use agent_runtime::router::Escalating;
 use agent_runtime::{Runtime, Tools};
 use agent_store_postgres::PgRunStore;
 use sqlx::PgPool;
@@ -146,7 +146,7 @@ impl<M: ModelPort> ModelPort for MeteredModel<M> {
 
 /// The runtime type the app drives.
 pub type AssistantRuntime =
-    Runtime<MeteredModel<Limited<Chain>>, Arc<PgRunStore>, HostAdmission, MonotonicClock>;
+    Runtime<MeteredModel<Limited<Escalating>>, Arc<PgRunStore>, HostAdmission, MonotonicClock>;
 
 /// Everything one run needs.
 pub struct Assistant {
@@ -211,6 +211,9 @@ fn config_error(what: &str, error: impl std::fmt::Display) -> AppError {
     AppError::Config(format!("the assistant's {what} is invalid: {error}"))
 }
 
+/// How many tool failures in a row make an agent that may move up a size ask the next one for its next step.
+const ESCALATE_AFTER_FAILURES: usize = 2;
+
 /// Builds the assistant for `audience` from its roster (what the contracts give that audience) and the provider settings.
 /// Its runs are of `class`, and share `governor`'s limit on model calls and its view of whether the owner is typing.
 pub async fn assemble(
@@ -246,9 +249,22 @@ pub async fn assemble(
                     "every model this agent may use is switched off in Settings > AI",
                 )
             })?;
-    let model = models
+    let usual = models
         .chain(&primary, &fallback)
         .map_err(|error| config_error("model route", error))?;
+    // An agent the owner allowed to move up a size asks the next one for a step when its tools have failed twice in a row.
+    let stronger = if chosen.escalate.contains(&roster.agent.name) {
+        let sizes = extras
+            .iter()
+            .map(|extra| (extra.route.clone(), extra.tier))
+            .collect();
+        super::route_choice::one_size_up(&primary, &sizes)
+            .filter(|route| !roster.switches.routes_off().contains(*route))
+            .and_then(|route| models.chain(route, &[]).ok())
+    } else {
+        None
+    };
+    let model = Escalating::new(usual, stronger, ESCALATE_AFTER_FAILURES);
     let tools = Tools::new(roster.tools, RESERVED_VERBS)
         .map_err(|error| config_error("tools", error))?
         .with_ledger(Arc::new(super::ledger(pool.clone())))

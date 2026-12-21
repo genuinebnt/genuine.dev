@@ -1221,6 +1221,22 @@ Cite sections as [§ Heading].</textarea>
           <span class="m"><span class="tp" style="--c: var(--warn)">removed</span><span>old-notes: its tools are gone for new runs</span></span>
           <span class="m"><span class="tp" style="--c: var(--bad)">kept as it was</span><span>stats: version 2 does not go above the running 2; bump <code>version</code></span></span>
         </div>
+  <!-- 22f. routing table and model picker -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · More models</div>
+    <h3>Which model each kind of work uses, and pick one from the provider&rsquo;s own list</h3>
+    <p class="why"><b>One row per agent, so you can see the whole routing at a glance.</b> Default keeps what the agent&rsquo;s own definition names. &ldquo;Move up a size&rdquo; is off until you turn it on: when that agent&rsquo;s tools fail twice in a row, its next step asks the next size up (fast, then balanced, then deep) and goes back down as soon as a tool works. Adding a model: after the key is entered, Load models asks the provider what it has and the name box suggests as you type.</p>
+    <div class="ag-pk">
+      <div class="ag-tbl" role="table" aria-label="Routing">
+        <div class="ag-tr th" style="grid-template-columns: minmax(0,1fr) 150px 150px 190px"><span>Agent</span><span>Model</span><span>If it fails</span><span>Move up a size after 2 tool failures</span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 150px 150px 190px"><span><b>assistant</b><br><span class="m">Your own assistant</span></span><span class="m">Default</span><span class="m">Default</span><span class="acts"><span class="sw on"><span class="tr0"></span>On</span></span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 150px 150px 190px"><span><b>recent_helper</b><br><span class="m">From your extra packs</span></span><span class="m">fast</span><span class="m">balanced</span><span class="acts"><span class="sw"><span class="tr0"></span>Off</span></span></div>
+      </div>
+      <div class="ag-cr">
+        <div class="ag-pkc"><b>Model name</b>
+          <div class="ag-tw"><span class="m" style="flex:1">claude-so</span><button class="btn xs" type="button">Load models</button></div>
+          <span class="m"><span>claude-sonnet-5-6</span></span><span class="m"><span>claude-sonnet-5-5</span></span>
+          <span class="ag-cnt">Left empty, the provider&rsquo;s own choice for the size is used. The key is used for this one request and is not kept.</span></div>
       </div>
     </div>
   </section>

@@ -83,12 +83,24 @@ export interface AgentRoutes {
   routes: string[];
   /** The routes the owner switched off for every agent. */
   off: string[];
+  /** The agents that ask the next size up for a step when their tools have failed twice in a row. */
+  escalate: string[];
 }
 
 export const adminAgentRoutes = async (): Promise<AgentRoutes> => (await authed("/api/admin/agent/routes")).json();
 
-export const adminPutAgentRoutes = async (choices: Record<string, string>, fallbacks: Record<string, string>): Promise<AgentRoutes> =>
-  (await authed("/api/admin/agent/routes", { method: "PUT", body: JSON.stringify({ choices, fallbacks }) })).json();
+export const adminPutAgentRoutes = async (choices: Record<string, string>, fallbacks: Record<string, string>, escalate: string[]): Promise<AgentRoutes> =>
+  (await authed("/api/admin/agent/routes", { method: "PUT", body: JSON.stringify({ choices, fallbacks, escalate }) })).json();
+
+/** The agents that move up a size, after `agent` is switched on or off. */
+export function withEscalation(escalate: string[], agent: string, on: boolean): string[] {
+  const without = escalate.filter((name) => name !== agent);
+  return on ? [...without, agent] : without;
+}
+
+/** What a provider offers for a key, from the provider's own list. The key is used for the one request and not kept. */
+export const adminAvailableModels = async (request: { provider: AiProviderKind; base_url?: string | null; api_key?: string; route?: string }): Promise<string[]> =>
+  (await authed("/api/admin/agent/models/available", { method: "POST", body: JSON.stringify(request) })).json();
 
 /** Switches one model on or off for every agent; from the next run each uses the next model behind it. */
 export const adminSwitchRoute = async (route: string, on: boolean): Promise<void> => {
