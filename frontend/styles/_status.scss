@@ -114,6 +114,15 @@ main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
   i.bad { background: var(--bad); }
   i.none { background: var(--line2); }
 }
+// M257: Site, API and Database answer times; the dot beats once per fresh reading, like Analytics' live dot.
+.su-hl { display: grid; gap: 8px; }
+.su-hlr {
+  display: grid; grid-template-columns: 8px 1fr auto; gap: 8px; align-items: center; font: 500 12.5px var(--sans); color: var(--fg);
+  i { width: 8px; height: 8px; border-radius: 50%; background: var(--grn); &.beat { animation: ax-beat 0.9s var(--ease); } }
+  b { font: 500 11.5px var(--mono); color: var(--dim); }
+  &[data-tone="slow"] i { background: var(--warn); }
+  &[data-tone="none"] i { background: var(--dim); }
+}
 .su-tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) 70px; }
 .su-inc {
   display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--line2);

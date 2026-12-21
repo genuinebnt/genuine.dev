@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import EmptyState from "../ui/EmptyState";
+import { LiveHealth } from "./LiveHealth";
 import {
   dayBarHeight, formatUptime, relativeAge, restoreDrillLine, shortDuration, siteState,
   type DeployOutcome, type SiteState, type StatusHistory,
@@ -73,6 +74,8 @@ export function SiteStatus({ history, now }: { history: StatusHistory; now: numb
           {running && <small>deployed {relativeAge(running.finished_at, now)}</small>}
         </div>
       </div>
+
+      <LiveHealth siteMs={probe?.ok && probe.latency_ms !== null ? probe.latency_ms : null} />
 
       <section className="ly-pn">
         <h5 className="ly-pnh">
