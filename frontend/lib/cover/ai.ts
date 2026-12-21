@@ -33,6 +33,14 @@ export function coverPromptText(context: CoverContext): string {
     .join("\n\n");
 }
 
+const BRIEF_LIMIT = 300;
+
+/** What the author asked the cover to show, as a line of the prompt; empty when they asked for nothing. It steers the choice only: the answer is still checked against the catalogue. */
+export function coverBriefText(brief: string): string {
+  const asked = brief.replace(/\s+/g, " ").trim().slice(0, BRIEF_LIMIT);
+  return asked ? `The author asks for: ${asked}. Choose the option that fits this best, then the article.` : "";
+}
+
 /** The motif and reason in a model answer, or `null` when it did not follow the schema. */
 export function parseCoverAnswer(answer: string): { spec: CoverSpec; reason: string } | null {
   const json = answer.match(/\{[\s\S]*\}/)?.[0];

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import DigestNotePanel from "../../../../components/admin/settings/DigestNotePanel";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import TestAction, { useTestAction } from "../../../../components/admin/settings/TestAction";
 import { Segmented, Switch } from "../../../../components/admin/settings/controls";
@@ -109,6 +110,8 @@ export default function NewsletterSettingsPage() {
   const [digestError, setDigestError] = useState<string | null>(null);
   const [sender, setSender] = useState(DEFAULT_SITE_PROFILE.brand);
   const [digest, setDigest] = useState<DigestSettings | null>(null);
+  // A saved note changes the digest email, so its count re-renders the preview.
+  const [noteSaves, setNoteSaves] = useState(0);
 
   useEffect(() => {
     void fetchSiteProfile().then((profile) => setSender(profile.brand));
@@ -128,7 +131,7 @@ export default function NewsletterSettingsPage() {
     adminEmailPreview(template).then(setPreview, () =>
       setError(template === "confirm" ? "Couldn't render this email." : "Publish a post to preview this email."),
     );
-  }, [template, cadence]);
+  }, [template, cadence, noteSaves]);
 
   async function changeDigest(next: Pick<DigestSettings, "enabled" | "cadence">) {
     setDigestError(null);
@@ -159,6 +162,7 @@ export default function NewsletterSettingsPage() {
         </div>
       </div>
       {digest && <DigestPanel settings={digest} error={digestError} onChange={(next) => void changeDigest(next)} />}
+      <DigestNotePanel goesOut={digest?.enabled ? sendTime(digest.next_send) : null} onSaved={() => setNoteSaves((count) => count + 1)} />
       <section className="ly-pn set-pn set-lead" aria-label="Test email">
         <h5 className="ly-pnh">
           <span>Test email</span>

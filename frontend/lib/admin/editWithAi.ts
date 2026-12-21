@@ -5,7 +5,7 @@ import { diffWords, type DiffOp } from "../editor/wordDiff";
  * The admin forms the assistant can reword (docs/AGENT-PLAN.md §65.3). Mirrors `domain::field_edit::EditKind`: the server
  * decides which fields of each form exist, so a field added here that the server does not list is refused.
  */
-export type EditKind = "document" | "series" | "topic" | "glossary_term" | "idea" | "reference" | "redirect" | "site_text" | "tag";
+export type EditKind = "document" | "series" | "topic" | "glossary_term" | "idea" | "reference" | "redirect" | "site_text" | "tag" | "digest_note";
 
 /** What each form is called in the words around the field, for "Edit this series with AI" and the count line. */
 export const KIND_NOUN: Record<EditKind, { one: string; many: string }> = {
@@ -18,6 +18,7 @@ export const KIND_NOUN: Record<EditKind, { one: string; many: string }> = {
   redirect: { one: "redirect", many: "redirects" },
   site_text: { one: "site text", many: "site texts" },
   tag: { one: "tag", many: "tags" },
+  digest_note: { one: "digest note", many: "digest notes" },
 };
 
 /** What the field is called on the form, for fields that have no change to show. Mirrors the server's labels. */
@@ -31,6 +32,7 @@ export const FIELD_LABEL: Record<EditKind, Record<string, string>> = {
   redirect: { to: "Target" },
   site_text: { tagline: "Tagline" },
   tag: { name: "Name", description: "Description" },
+  digest_note: { subject: "Subject", intro: "Intro" },
 };
 
 export interface FieldProposal {
