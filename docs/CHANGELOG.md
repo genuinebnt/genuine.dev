@@ -14,7 +14,7 @@ code changes both go here so the history is complete.
 - `POST /admin/references/health` (listed in `admin_ops`, T0): each address's state and copy.
 - Health card in the References fold ("References · 3 to look at"): "Wayback has a copy from 2023 · use it" (or "no copy · Remove it"), "Listed twice · Merge them", "Correct it to Paper"; all fine / checking / could not check states. Rules in `lib/referenceHealth.ts` with tests. Checked in a browser against a real backend.
 
-## 2026-12-21 — Refresh lane F, part 21: weekly digest for notifications (board 27: M208; ADR-189)
+## 2026-12-21 — Refresh lane F, part 21: weekly digest for notifications (board 27: M208; ADR-190)
 
 - Settings → Notifications: each event can now go to the tray, to email as it happens, to **Weekly** (one email on Monday morning gathering everything held since the last one; the tray item stays) or off. It needs the owner's address, like Email. Migration 0101 adds `notifications.digest_pending`.
 
@@ -60,8 +60,8 @@ code changes both go here so the history is complete.
 - Still two steps (change, then row, with the retry from ADR-168): the assistant's tools for records, series, settings, drafts made and status changes. Each saves through its own repository, so each needs its own noted save to follow.
 
 
-## 2026-12-21 — Edit with AI, the surfaces that had no screen, part 1: tag descriptions and an idea edit form (lane C, AGENT-PLAN §65.3 E1; ADR-189)
-- Tags can have a description (migration 0101 `tag_descriptions`, additive; at most 280 characters; empty means none). Settings → Tags shows it under each tag with Add/Edit, an in-place editor with "Edit with AI" and Save; selected tags can be described in bulk (one call each, "Accept N, save"; a rename in the same run still asks first). A rename or merge keeps the description with the surviving tag.
+## 2026-12-21 — Edit with AI, the surfaces that had no screen, part 1: tag descriptions and an idea edit form (lane C, AGENT-PLAN §65.3 E1; ADR-190)
+- Tags can have a description (migration 0102 `tag_descriptions`, additive; at most 280 characters; empty means none). Settings → Tags shows it under each tag with Add/Edit, an in-place editor with "Edit with AI" and Save; selected tags can be described in bulk (one call each, "Accept N, save"; a rename in the same run still asks first). A rename or merge keeps the description with the surviving tag.
 - Readers see it as the lede under the Articles list when it is filtered by that tag (`/writing?tag=`); `GET /tags/descriptions` is public, `PUT /admin/tags/description` is the owner's.
 - `EditKind::Tag` now allows `name` and `description` (backend test: the tag fields and limits).
 - The Calendar's ideas lane has an Edit button per idea: an in-place form for title, topic, target date and note with "Edit with AI" on title and note (no backend change; `PUT /admin/ideas/{id}` already existed).
