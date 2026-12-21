@@ -11,7 +11,7 @@ use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 
 use crate::app::ports::{
-    ContentRepository, DocumentIndexRepository, MediaRepository, RevisionRepository,
+    ChangeNote, ContentRepository, DocumentIndexRepository, MediaRepository, RevisionRepository,
     RevisionSnapshot, StorageBackend,
 };
 use crate::domain::{
@@ -67,6 +67,7 @@ pub struct SaveDocument<'a, C, R, V, L> {
     link_repo: &'a L,
     author: RevisionAuthor,
     expected_version: Option<DocumentVersion>,
+    note: Option<ChangeNote>,
 }
 
 impl<'a, C, R, V, L> SaveDocument<'a, C, R, V, L>
@@ -89,7 +90,15 @@ where
             link_repo,
             author: RevisionAuthor::You,
             expected_version: None,
+            note: None,
         }
+    }
+
+    /// Writes `note` (the assistant's journal row for this change) in the same transaction as the document, so a save
+    /// the journal could not record is not made at all.
+    pub fn noting(mut self, note: Option<ChangeNote>) -> Self {
+        self.note = note;
+        self
     }
 
     /// Refuses the save with `AppError::EditedElsewhere` when the stored document is no longer at
@@ -203,7 +212,10 @@ where
             updated_at: now,
         };
 
-        self.content_repo.upsert(&doc).await?;
+        match &self.note {
+            Some(note) => self.content_repo.upsert_noted(&doc, note).await?,
+            None => self.content_repo.upsert(&doc).await?,
+        }
         // The row's own save time (the database stamps it), so the version handed back is the one
         // the next save is compared against.
         let doc = match self.content_repo.get_by_slug(&slug).await? {
@@ -635,6 +647,14 @@ mod tests {
             docs.retain(|d| d.slug != doc.slug);
             docs.push(doc.clone());
             Ok(())
+        }
+
+        async fn upsert_noted(
+            &self,
+            doc: &Document,
+            _note: &crate::app::ports::ChangeNote,
+        ) -> Result<(), AppError> {
+            self.upsert(doc).await
         }
 
         async fn delete(&self, slug: &Slug) -> Result<(), AppError> {

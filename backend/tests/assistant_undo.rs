@@ -32,6 +32,7 @@ use support::fresh_database;
 /// One draft held in memory; a save replaces its text the way the save route would.
 struct Draft {
     body: Mutex<String>,
+    pool: PgPool,
 }
 
 impl AdminDispatch for Draft {
@@ -51,16 +52,26 @@ impl AdminDispatch for Draft {
         _verb: WriteVerb,
         _uri: String,
         request: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
-        if let Some(body) = request
-            .as_ref()
-            .and_then(|request| request.get("body"))
-            .and_then(Value::as_str)
-        {
-            *self.body.lock().expect("lock") = body.to_owned();
-        }
-        Box::pin(async { Ok((200, json!({}))) })
+        Box::pin(async move {
+            let (status, answer) = match &request {
+                Some(request) => support::save_note(&self.pool, &run, request).await,
+                None => (200, json!({})),
+            };
+            if status != 200 {
+                // The note could not be written, so the save was not made.
+                return Ok((status, answer));
+            }
+            if let Some(body) = request
+                .as_ref()
+                .and_then(|request| request.get("body"))
+                .and_then(Value::as_str)
+            {
+                *self.body.lock().expect("lock") = body.to_owned();
+            }
+            Ok((200, answer))
+        })
     }
 }
 
@@ -77,10 +88,11 @@ async fn undo_swaps_the_words_back_redo_puts_them_in_again_and_a_later_edit_is_n
     let pool = fresh_database().await;
     let draft = Arc::new(Draft {
         body: Mutex::new("The log protects commits. Then it flushes.".to_owned()),
+        pool: pool.clone(),
     });
     let run = Uuid::now_v7();
 
-    let tools = docs_pack::tools(draft.clone(), pool.clone()).expect("tools");
+    let tools = docs_pack::tools(draft.clone()).expect("tools");
     tools[0]
         .call(
             ToolContext::detached(RunId(run), CallId::new("c1").expect("id"), "k".into()),
@@ -178,9 +190,10 @@ async fn a_change_that_removed_words_cannot_be_undone_and_says_where_to_look() {
     let pool = fresh_database().await;
     let draft = Arc::new(Draft {
         body: Mutex::new("Keep this. Drop this.".to_owned()),
+        pool: pool.clone(),
     });
     let run = Uuid::now_v7();
-    let tools = docs_pack::tools(draft.clone(), pool.clone()).expect("tools");
+    let tools = docs_pack::tools(draft.clone()).expect("tools");
     tools[0]
         .call(
             ToolContext::detached(RunId(run), CallId::new("c1").expect("id"), "k".into()),

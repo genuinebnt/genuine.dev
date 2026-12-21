@@ -174,6 +174,18 @@ pub async fn mark_undone(
     key: Option<&str>,
 ) -> Result<Option<Entry>, sqlx::Error> {
     let mut tx = pool.begin().await?;
+    let inverse = take_back_in(&mut tx, entry, target, key).await?;
+    tx.commit().await?;
+    Ok(inverse)
+}
+
+/// `mark_undone` inside the caller's transaction.
+async fn take_back_in(
+    tx: &mut sqlx::PgConnection,
+    entry: &Entry,
+    target: Option<&str>,
+    key: Option<&str>,
+) -> Result<Option<Entry>, sqlx::Error> {
     let claimed = sqlx::query(
         "update action_journal set state = 'undone' where id = $1 and state = 'applied'",
     )
@@ -202,8 +214,69 @@ pub async fn mark_undone(
     .bind(key)
     .fetch_one(&mut *tx)
     .await?;
-    tx.commit().await?;
     Ok(Some(inverse))
+}
+
+/// Writes what a document save says about itself, in the save's own transaction (`ContentRepository::upsert_noted`).
+/// A change already taken back by someone else fails the save, so the words are never put back twice.
+pub async fn note_in(
+    tx: &mut sqlx::PgConnection,
+    note: &crate::app::ports::ChangeNote,
+) -> Result<(), crate::error::AppError> {
+    use crate::app::ports::ChangeNote;
+    match note {
+        ChangeNote::Made(made) => {
+            sqlx::query(
+                "insert into action_journal (id, run_id, tool, target_kind, target_id, before, after)
+                 values ($1, $2, $3, $4, $5, $6, $7) on conflict (id) do nothing",
+            )
+            .bind(made.id)
+            .bind(made.run)
+            .bind(&made.tool)
+            .bind(&made.target_kind)
+            .bind(&made.target_id)
+            .bind(&made.before)
+            .bind(&made.after)
+            .execute(&mut *tx)
+            .await?;
+        }
+        ChangeNote::TakenBack { entry, key } => {
+            let found: Option<Entry> = sqlx::query_as(concat!(
+                "select ",
+                columns!(),
+                " from action_journal where id = $1 for update"
+            ))
+            .bind(entry)
+            .fetch_optional(&mut *tx)
+            .await?;
+            let Some(found) = found else {
+                return Err(crate::error::AppError::Validation(
+                    "that change is no longer in the journal".to_owned(),
+                ));
+            };
+            if take_back_in(tx, &found, None, key.as_deref())
+                .await?
+                .is_none()
+            {
+                return Err(crate::error::AppError::Validation(
+                    "that change was already taken back".to_owned(),
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The newest row that takes `entry` back (or puts it back), when there is one.
+pub async fn inverse_of(pool: &PgPool, entry: Uuid) -> Result<Option<Entry>, sqlx::Error> {
+    sqlx::query_as(concat!(
+        "select ",
+        columns!(),
+        " from action_journal where parent_id = $1 order by created_at desc, id desc limit 1"
+    ))
+    .bind(entry)
+    .fetch_optional(pool)
+    .await
 }
 
 /// The row an Undo or Redo with this idempotency key produced, when there was one.

@@ -35,6 +35,8 @@ pub enum Reversal {
         target: Option<String>,
     },
     Refused(String),
+    /// Put back, and the reversal wrote the inverse row itself in the same transaction as what it put back.
+    Noted,
 }
 
 /// The row an earlier press with this key produced, as the answer to this one; `None` when the key is new.
@@ -54,6 +56,48 @@ async fn replay(pool: &PgPool, entry: &Entry, key: &str) -> Result<Option<Undo>,
             )
         }
     }))
+}
+
+/// A refusal, unless the entry was taken back in the meantime (another press got there first): then the answer is that press's.
+async fn refused(
+    pool: &PgPool,
+    entry: &Entry,
+    key: Option<&str>,
+    reason: String,
+) -> Result<Undo, ToolError> {
+    let now = journal::get(pool, entry.id).await.map_err(lookup_failed)?;
+    if now.is_some_and(|now| now.state != "applied") {
+        return match key {
+            Some(key) => Ok(replay(pool, entry, key)
+                .await?
+                .unwrap_or(Undo::AlreadyUndone)),
+            None => Ok(Undo::AlreadyUndone),
+        };
+    }
+    Ok(Undo::Refused(reason))
+}
+
+/// The inverse a reversal wrote with its own change.
+async fn noted(pool: &PgPool, entry: &Entry, key: Option<&str>) -> Result<Undo, ToolError> {
+    let inverse = match key {
+        Some(key) => journal::by_undo_key(pool, key).await,
+        None => journal::inverse_of(pool, entry.id).await,
+    }
+    .map_err(lookup_failed)?;
+    match inverse {
+        Some(made) => Ok(Undo::Done(Box::new(made))),
+        None => Err(ToolError {
+            class: ToolErrorClass::Failed,
+            message: "the change was taken back but its row could not be found".to_owned(),
+        }),
+    }
+}
+
+fn lookup_failed(error: sqlx::Error) -> ToolError {
+    ToolError {
+        class: ToolErrorClass::Failed,
+        message: format!("the journal could not be read: {error}"),
+    }
 }
 
 /// Takes `entry` back. `key` is the caller's idempotency key for this press: asked again with the same key the answer is the
@@ -82,7 +126,7 @@ pub async fn undo(
         )));
     }
     let reversal = match entry.tool.as_str() {
-        docs_pack::TOOL_NAME => docs_pack::reverse(dispatch, entry).await?,
+        docs_pack::TOOL_NAME => docs_pack::reverse(dispatch, entry, key).await?,
         ideas_pack::ADD | ideas_pack::UPDATE => ideas_pack::reverse(dispatch, entry).await?,
         glossary_pack::ADD | glossary_pack::UPDATE => {
             glossary_pack::reverse(dispatch, entry).await?
@@ -122,7 +166,8 @@ pub async fn undo(
     };
     let target = match reversal {
         Reversal::Reversed { target } => target,
-        Reversal::Refused(reason) => return Ok(Undo::Refused(reason)),
+        Reversal::Refused(reason) => return refused(pool, entry, key, reason).await,
+        Reversal::Noted => return noted(pool, entry, key).await,
     };
     match journal::mark_undone(pool, entry, target.as_deref(), key).await {
         Ok(Some(inverse)) => Ok(Undo::Done(Box::new(inverse))),

@@ -15,7 +15,6 @@ use agent_core::{
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::PgPool;
 
 use super::admin_ops::safe_segment;
 use super::admin_pack::AdminDispatch;
@@ -124,7 +123,6 @@ pub const TOOL_NAME: &str = "docs.replace_text";
 struct ReplaceText {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 #[derive(Deserialize)]
@@ -189,30 +187,43 @@ pub async fn plan_change(
 /// How a change ended.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Applied {
-    Changed,
+    /// Saved. The journal row written with the save, when the call asked for one.
+    Changed(Option<uuid::Uuid>),
     /// The draft already had it, so nothing was saved.
     AlreadyDone,
 }
 
 /// Replaces `quote` with `replacement` in a draft and saves it as the owner on behalf of the assistant. `run` is what the
 /// audit log shows as the actor's run. Undo is this with the two texts swapped.
+///
+/// `note` is what the journal says about the change; the save writes it in the same transaction as the document, so there is
+/// never a change without its row, and a row that could not be written means the draft is left as it was.
 pub async fn change_draft(
     dispatch: &dyn AdminDispatch,
     slug: &str,
     quote: &str,
     replacement: &str,
     run: String,
+    note: Option<Value>,
 ) -> Result<Applied, ToolError> {
-    let request = match plan_change(dispatch, slug, quote, replacement).await? {
+    let mut request = match plan_change(dispatch, slug, quote, replacement).await? {
         Plan::AlreadyDone => return Ok(Applied::AlreadyDone),
         Plan::Save { request } => request,
     };
+    if let (Some(note), Some(fields)) = (note, request.as_object_mut()) {
+        fields.insert("note".to_owned(), note);
+    }
     let (status, answer) = dispatch
         .post("/api/admin/docs".to_owned(), request, run)
         .await
         .map_err(failed)?;
     match status {
-        200..=299 => Ok(Applied::Changed),
+        200..=299 => Ok(Applied::Changed(
+            answer
+                .get("journal")
+                .and_then(Value::as_str)
+                .and_then(|id| id.parse().ok()),
+        )),
         400 | 409 | 422 => Err(invalid(format!(
             "the editor refused the change: {}",
             super::admin_pack::fit(answer, 300)
@@ -226,6 +237,7 @@ pub async fn change_draft(
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
     let text = |side: &Value| side.get("text").and_then(Value::as_str).map(str::to_owned);
     let (Some(put_in), Some(was)) = (text(&entry.after), text(&entry.before)) else {
@@ -241,8 +253,12 @@ pub async fn reverse(
     }
     // The audit actor column is short: the run id alone fits, and the journal route's own audit row says it was an undo.
     let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
-    match change_draft(dispatch, &entry.target_id, &put_in, &was, run).await {
-        Ok(_) => Ok(Reversal::Reversed { target: None }),
+    // The save takes the change back and writes its inverse row in one transaction (`SaveNote::Undo`).
+    let note = json!({ "undo": { "entry": entry.id, "key": key } });
+    match change_draft(dispatch, &entry.target_id, &put_in, &was, run, Some(note)).await {
+        Ok(Applied::Changed(_)) => Ok(Reversal::Noted),
+        // The draft already reads as it did before: nothing to save, so only the journal needs to catch up.
+        Ok(Applied::AlreadyDone) => Ok(Reversal::Reversed { target: None }),
         // Not the model's to retry: the owner is told what is in the way and nothing was overwritten.
         Err(error) if error.class == ToolErrorClass::InvalidInput => {
             Ok(Reversal::Refused(format!(
@@ -281,35 +297,26 @@ impl Tool for ReplaceText {
         Box::pin(async move {
             let args: Args =
                 serde_json::from_value(args).map_err(|error| invalid(error.to_string()))?;
+            let note = json!({ "made": {
+                "tool": TOOL_NAME,
+                "target_kind": "document",
+                "target_id": args.slug,
+                "before": { "text": args.quote },
+                "after": { "text": args.replacement },
+            } });
             let applied = change_draft(
                 &*self.dispatch,
                 &args.slug,
                 &args.quote,
                 &args.replacement,
                 context.run.0.to_string(),
+                Some(note),
             )
             .await?;
-            if applied == Applied::AlreadyDone {
+            let Applied::Changed(journal) = applied else {
                 return Ok(ToolOutput::content(
                     json!({ "changed": false, "note": "the draft already has the replacement" }),
                 ));
-            }
-            // The change is made; a journal that cannot be written is logged, not turned into a failure the model would retry.
-            let journal = match journal::record(
-                &self.pool,
-                context.run.0,
-                TOOL_NAME,
-                ("document", &args.slug),
-                &json!({ "text": args.quote }),
-                &json!({ "text": args.replacement }),
-            )
-            .await
-            {
-                Ok(id) => Some(id),
-                Err(error) => {
-                    tracing::error!(%error, slug = %args.slug, "an assistant change could not be journaled");
-                    None
-                }
             };
             Ok(ToolOutput::content(
                 json!({ "changed": true, "slug": args.slug, "journal": journal }),
@@ -319,10 +326,7 @@ impl Tool for ReplaceText {
 }
 
 /// The pack's tool, ready to register.
-pub fn tools(
-    dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
-) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     Ok(vec![Arc::new(ReplaceText {
         descriptor: ToolDescriptor {
             name: ToolName::new(TOOL_NAME)?,
@@ -349,7 +353,6 @@ pub fn tools(
             owner_when_tainted: false,
         },
         dispatch,
-        pool,
     })])
 }
 
@@ -440,14 +443,6 @@ mod tests {
         })
     }
 
-    /// A pool that cannot connect: the journal write fails fast and the tool still answers.
-    fn unreachable_pool() -> PgPool {
-        sqlx::postgres::PgPoolOptions::new()
-            .acquire_timeout(std::time::Duration::from_millis(100))
-            .connect_lazy("postgres://nobody@127.0.0.1:1/none")
-            .expect("a lazy pool")
-    }
-
     fn context() -> ToolContext {
         ToolContext::detached(
             RunId(uuid::Uuid::nil()),
@@ -461,7 +456,7 @@ mod tests {
         quote: &str,
         replacement: &str,
     ) -> Result<ToolOutput, ToolError> {
-        let tools = tools(fake.clone(), unreachable_pool()).expect("tools");
+        let tools = tools(fake.clone()).expect("tools");
         tools[0]
             .call(
                 context(),
@@ -484,6 +479,17 @@ mod tests {
             "The log is written first. Then the data page."
         );
         assert_eq!(saved[0].2, uuid::Uuid::nil().to_string());
+        // The journal row travels with the save, so the route writes both in one transaction.
+        assert_eq!(
+            saved[0].1["note"],
+            json!({ "made": {
+                "tool": "docs.replace_text",
+                "target_kind": "document",
+                "target_id": "wal",
+                "before": { "text": "Then the page." },
+                "after": { "text": "Then the data page." },
+            } })
+        );
     }
 
     #[tokio::test]
@@ -512,7 +518,7 @@ mod tests {
     #[tokio::test]
     async fn the_owner_is_not_asked_about_a_change_that_cannot_be_made() {
         let fake = draft("draft", "The log is written first.");
-        let tools = tools(fake.clone(), unreachable_pool()).expect("tools");
+        let tools = tools(fake.clone()).expect("tools");
         let missing = json!({ "slug": "wal", "quote": "not in the draft", "replacement": "x" });
         let error = tools[0]
             .preflight(&missing)
@@ -535,7 +541,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_tool_waits_for_the_owner() {
-        let tools = tools(draft("draft", ""), unreachable_pool()).expect("tools");
+        let tools = tools(draft("draft", "")).expect("tools");
         assert!(tools[0].descriptor().requires_owner);
         assert_eq!(tools[0].descriptor().effect, EffectClass::Propose);
     }
