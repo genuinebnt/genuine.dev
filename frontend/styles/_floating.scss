@@ -1,0 +1,51 @@
+@use "tokens" as *;
+@use "base" as *;
+
+// A pane that floats over the page (components/ui/FloatingFrame.tsx; docs/AGENT-PLAN.md §52). It is a layer placed with `transform`
+// alone while it moves, so the compositor does the work on the GPU and nothing in the page reflows. Its size and place come from the
+// component's inline style. It is a size container, so what is inside can ask how much room it has (a history rail needs 720px).
+.fl { position: fixed; top: 0; left: 0; /* physical: the stored x is pixels from the window's left edge and the transform is physical too */ z-index: 40; display: flex; flex-direction: column; min-height: 0; box-sizing: border-box; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel); box-shadow: 0 22px 50px -18px var(--shadow); overflow: hidden; contain: layout paint; container-type: inline-size; }
+.fl.moving { will-change: transform; border-color: var(--vio); box-shadow: 0 26px 60px -16px var(--shadow); }
+.fl.easing { transition: transform var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease); }
+@media (prefers-reduced-motion: reduce) { .fl.easing { transition: none; } }
+
+.fl-h { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--line2); flex: none; cursor: grab; touch-action: none; user-select: none; }
+.fl.moving .fl-h { cursor: grabbing; }
+.fl-h .sp { flex: 1; }
+.fl-grip { display: inline-flex; align-items: center; gap: 8px; min-width: 0; height: 32px; padding: 0 6px; border: 0; border-radius: 8px; background: none; font: 600 13.5px var(--sans); color: var(--fg); cursor: inherit; white-space: nowrap; overflow: hidden; }
+.fl-grip:focus-visible { outline: 2px solid var(--vio); outline-offset: 1px; }
+.fl-h .k-chip { cursor: pointer; background: none; text-decoration: none; flex: none; }
+.fl-h .k-chip[aria-expanded="true"], .fl-h .k-chip[aria-pressed="true"] { border-color: var(--vio); color: var(--vio); }
+.fl-h .k-mark { width: auto; height: auto; }
+.fl-x { width: 28px; height: 28px; display: grid; place-items: center; flex: none; border: 1px solid var(--line2); border-radius: 11px; background: none; color: var(--mut); font: 400 16px/1 var(--sans); cursor: pointer; transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast); }
+.fl-x:hover { border-color: var(--line); color: var(--fg); }
+
+.fl-body { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+
+// Resize handles sit inside the border: the frame clips what is outside it.
+.fl-rz { position: absolute; z-index: 7; touch-action: none; }
+.fl-rz.n, .fl-rz.s { left: 14px; right: 14px; height: 6px; cursor: ns-resize; }
+.fl-rz.e, .fl-rz.w { top: 14px; bottom: 14px; width: 6px; cursor: ew-resize; }
+.fl-rz.n { top: 0; } .fl-rz.s { bottom: 0; } .fl-rz.e { right: 0; } .fl-rz.w { left: 0; }
+.fl-rz.ne, .fl-rz.nw, .fl-rz.se, .fl-rz.sw { width: 18px; height: 18px; }
+.fl-rz.ne { top: 0; right: 0; cursor: nesw-resize; } .fl-rz.sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.fl-rz.nw { top: 0; left: 0; cursor: nwse-resize; } .fl-rz.se { bottom: 0; right: 0; cursor: nwse-resize; }
+
+// The layout menu opens over the chat, inside the frame, so the frame's clipping never cuts it.
+.fl-menu { position: absolute; z-index: 8; top: 52px; inset-inline-end: 8px; width: min(340px, calc(100% - 16px)); display: grid; gap: 4px; padding: 8px; box-sizing: border-box; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); box-shadow: 0 18px 40px -18px var(--shadow); animation: fl-pop var(--dur) var(--ease) both; }
+@keyframes fl-pop { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .fl-menu { animation: none; } }
+.fl-menu .grid { display: grid; gap: 2px; }
+.fl-menu .item, .fl-menu .dock { display: grid; grid-template-columns: 52px minmax(0, 1fr); column-gap: 10px; align-items: center; padding: 6px 8px; border: 0; border-radius: 8px; background: none; text-align: start; cursor: pointer; color: var(--fg); }
+.fl-menu .dock { grid-template-columns: minmax(0, 1fr); padding-inline: 10px; border-top: 1px solid var(--line2); border-radius: 0 0 8px 8px; margin-top: 4px; padding-top: 10px; }
+.fl-menu .item:hover, .fl-menu .dock:hover, .fl-menu .item:focus-visible, .fl-menu .dock:focus-visible { background: var(--raise); outline: 0; }
+.fl-menu b { font: 600 13px var(--sans); }
+.fl-menu small { font: 500 11.5px/1.35 var(--mono); color: var(--dim); grid-column: 2; }
+.fl-menu .dock small { grid-column: 1; }
+.fl-menu .item .fl-thumb { grid-row: span 2; }
+.fl-menu .note { margin: 4px 8px 2px; font: 500 11px var(--mono); color: var(--dim); }
+.fl-thumb { position: relative; width: 52px; height: 32px; border: 1px solid var(--line2); border-radius: 5px; background: var(--bg); }
+.fl-thumb i { position: absolute; border: 1px solid var(--vio); border-radius: 2px; background: color-mix(in oklab, var(--vio) 28%, transparent); }
+
+// Dropping a pane on the right edge docks it (the assistant's own extra).
+.fl-snap { position: fixed; z-index: 39; top: var(--nav-h); bottom: 0; inset-inline-end: 0; width: 380px; display: grid; place-items: center; border-inline-start: 2px dashed var(--vio); background: color-mix(in oklab, var(--vio) 10%, transparent); font: 600 12.5px var(--mono); color: var(--vio); pointer-events: none; }

@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { useLayer } from "../../hooks/useLayer";
+import { useViewport } from "../../hooks/useViewport";
+import { registerPageContent } from "../../lib/agent/pageContent";
 import { useEditorState } from "@tiptap/react";
 import { HeaderPlace } from "../header/HeaderPlace";
 import type { EditDoc, RevisionDetail } from "../../lib/admin/types";
@@ -12,7 +14,7 @@ import { isZen, rightViews } from "../../lib/editor/layout";
 import { loadRenderer } from "../../lib/editor/renderWasm";
 import { tabHref } from "../../lib/editor/openTabs";
 import { COLLECTIONS } from "../../lib/library";
-import { DEFAULT_WIDTHS, parseWidths, resized, widthFor, WIDTHS_STORAGE_KEY, type PanelSide, type PanelWidths } from "../../lib/editor/panelWidths";
+import { canvasRoom, DEFAULT_WIDTHS, MIN_CANVAS_PX, parseWidths, resized, RIGHT_EXPANDED, rightThatFitsBesideLeft, widestRight, widthFor, WIDTHS_STORAGE_KEY, type PanelSide, type PanelWidths } from "../../lib/editor/panelWidths";
 import { insertTargetAt } from "../../lib/editor/composeTargets";
 import { continueWriting, fieldId, requestRewrite, runCheckAction } from "./aiTasks";
 import { Canvas } from "./Canvas";
@@ -31,12 +33,16 @@ import { EDITOR_COMMAND_EVENT, EDITOR_INSERT_EVENT, type EditorCommand } from ".
 import { LeftPanel, useRevisions } from "./LeftPanels";
 import { ViewDragProvider } from "./ViewDrag";
 import { MarkdownView } from "./MarkdownView";
+import { PoppedAi } from "./PoppedAi";
 import { PanelRail, RightPanel } from "./RightPanel";
 import { useFloatingPanels, usePhoneEditor } from "./usePhoneEditor";
 import { useStagedEdits } from "./useStagedEdits";
 import { useEditorSession, type EditorSession } from "./useEditorSession";
 import { ActivityBar, DocBar, DocTabs, PhoneBar, StatusBar } from "./WorkspaceChrome";
 import { useVisualViewport } from "../../lib/useVisualViewport";
+
+/** Whether the AI chat floats over the page rather than sitting in the side panel. */
+const AI_POPPED_KEY = "editor-ai-popped";
 
 const KIND_TAB: Record<string, string> = { post: COLLECTIONS.posts.label, wiki: COLLECTIONS.wiki.label, page: COLLECTIONS.pages.label };
 
@@ -309,9 +315,23 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       // Storage blocked: the defaults stand.
     }
   }, []);
+  // The assistant's "look at the open page" reads the whole draft, not just the part scrolled into view.
+  const latest = useRef(session);
+  useEffect(() => {
+    latest.current = session;
+  });
+  useEffect(
+    () =>
+      registerPageContent(() => {
+        const { fields, markdown } = latest.current;
+        return { text: [`Title: ${fields.title}`, `Status: ${fields.status}`, "", markdown()].join("\n") };
+      }),
+    [],
+  );
+  const viewport = useViewport();
   const resizePanel = useCallback((side: PanelSide, width: number | null, final = false) => {
     setWidths((current) => {
-      const next = resized(current, side, layout.right, width);
+      const next = resized(current, side, layout.right, width, widestRight(viewport.width));
       if (final || width === null) {
         try {
           localStorage.setItem(WIDTHS_STORAGE_KEY, JSON.stringify(next));
@@ -321,9 +341,52 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       }
       return next;
     });
-  }, [layout.right]);
+  }, [layout.right, viewport.width]);
   const leftWidth = widthFor(widths, "left", layout.right);
   const rightWidth = widthFor(widths, "right", layout.right);
+
+  // A right panel wide enough to take the page's room sends the left panel away, and the left panel comes back when the room does.
+  // Opening the left panel by hand while the right one is wide narrows the right one instead: the owner just asked for the left.
+  const leftYielded = useRef(false);
+  useEffect(() => {
+    if (floating || onPhone) return;
+    const fits = canvasRoom(viewport.width, layout.leftOpen ? leftWidth : 0, layout.rightOpen ? rightWidth : 0) >= MIN_CANVAS_PX;
+    if (layout.leftOpen && !fits) {
+      if (leftYielded.current) {
+        leftYielded.current = false;
+        resizePanel("right", rightThatFitsBesideLeft(viewport.width, leftWidth), true);
+      } else if (layout.rightOpen) {
+        leftYielded.current = true;
+        dispatchLayout({ type: "toggleLeft" });
+      }
+    } else if (!layout.leftOpen && leftYielded.current && canvasRoom(viewport.width, leftWidth, layout.rightOpen ? rightWidth : 0) >= MIN_CANVAS_PX) {
+      leftYielded.current = false;
+      dispatchLayout({ type: "toggleLeft" });
+    }
+  }, [floating, onPhone, viewport.width, layout.leftOpen, layout.rightOpen, leftWidth, rightWidth, dispatchLayout, resizePanel]);
+
+  const wide = rightWidth >= RIGHT_EXPANDED;
+  const toggleWide = () => resizePanel("right", wide ? null : RIGHT_EXPANDED, true);
+
+  // The AI chat can float over the page instead of sitting in the side panel; where it was left is remembered.
+  const [aiPopped, setAiPopped] = useState(false);
+  useEffect(() => {
+    try {
+      setAiPopped(localStorage.getItem(AI_POPPED_KEY) === "yes");
+    } catch {
+      // Storage blocked: the chat starts in the panel.
+    }
+  }, []);
+  const popAi = (on: boolean) => {
+    setAiPopped(on);
+    try {
+      if (on) localStorage.setItem(AI_POPPED_KEY, "yes");
+      else localStorage.removeItem(AI_POPPED_KEY);
+    } catch {
+      // Storage blocked: it holds for this visit only.
+    }
+  };
+  const aiFloats = aiPopped && !onPhone;
   const zen = isZen(layout);
   const where = layout.view === "markdown" ? markdownWhere : blockWhere;
   const visual = layout.view === "visual";
@@ -358,10 +421,11 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
           )}
         </section>
         {floating && (layout.leftOpen || layout.rightOpen) && <div className="ed-pscrim" aria-hidden="true" onPointerDown={() => dispatchLayout({ type: "closePanels" })} />}
-        <RightPanel session={session} width={rightWidth} onResize={resizePanel} onResizing={setResizing} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />
+        <RightPanel session={session} width={rightWidth} onResize={resizePanel} onResizing={setResizing} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} wide={wide} onToggleWide={toggleWide} aiPopped={aiFloats} onPopOut={onPhone ? undefined : () => popAi(true)} onBringBack={() => popAi(false)} />
         <PanelRail session={session} />
         </ViewDragProvider>
       </div>
+      {aiFloats && <PoppedAi session={session} onAction={onCheckAction} onPublish={() => openPublish("now")} onBringBack={() => popAi(false)} />}
       {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />}
       {onPhone && <PhoneRewriteBar session={session} />}
       {onPhone && <PhoneSheetBar session={session} sheet={sheet} onToggle={(tab: SheetTab) => setSheet((current) => (current?.tab === tab ? null : { tab, size: "half" }))} />}

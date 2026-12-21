@@ -2825,14 +2825,14 @@ Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract th
 
 ## 67. The assistant beside the page: docked panel, sheet and jobs tray (2026-12-20, ADR-129)
 
-Owner: no floating chat window; the agent lives in the page's workflow (REFRESH-PLAN M98 to M102, boards 16 and 10). Built in refresh lane E.
+Owner: no floating chat window; the agent lives in the page's workflow (REFRESH-PLAN M98 to M102, boards 16 and 10). Built in refresh lane E. **Superseded 2026-12-21 (ADR-204):** the owner asked for the assistant to be a floating pane after all, with resize, expand, history panels and ready-made layouts; §52 is built on `FloatingFrame` and the docked column stays as a layout.
 
 **Design.** One panel, three places: a 380px column under the header on a desktop (the page makes room from 1400px), a full-height sheet with a scrim on a phone, and the full Assistant page. They share one thread (`AssistantProvider`). The header holds the ✦ button (changes waiting for you) and a jobs button (runs going); the jobs tray lists what runs, what waits and what ended. The panel's actions are the page's own (`lib/agent/actions.ts`); "Looking at" tells the assistant where the owner is.
 
 **Checklist.**
 - [x] Dock, phone sheet, header buttons, jobs tray, run card with step timings, proposal card (board 16 copy)
 - [x] `GET /admin/agent/jobs`, `Hub::live()`, `Frame::ToolDone`, contract 0.5.0
-- [x] Floating panel code deleted
+- [x] Floating panel code deleted (rebuilt 2026-12-21 as `FloatingFrame`, ADR-204: move, resize from eight handles, expand and shrink, five layouts, history rail when wide, place remembered per page kind; the editor's AI tab pops out into the same frame; `ui.snapshot` carries the page's own text. Not built from §52: the launcher pill, left docking, per-page-type size memory beyond the box, the sheet's drag to 90%, bench gates; checked in a browser on a demo page, not yet inside the signed-in admin)
 - [x] Pause on a running job: `RunState::Paused`, `Pause`/`Resume` events, `Hold`/`Release` effects, routes, tray button, contract 0.6.0 (ADR-132)
 - [x] ⌘K agent rows (M102): Ask row first, "On this post" / "On this page" actions, "Open in panel →" on an Ask answer
 - [ ] ⌘K inline answer with source chips in All, and ⇥ as "open in panel" (board 16 palette tile; built 2026-12-21, unit-tested but not yet driven in a browser, so not ticked): ↵ on the Ask row answers under the row (`InlineAnswer`), the sources are the site pages the answer links to or quotes by full title (`lib/agent/sources.ts`, matched against the search index so none is invented), ⇥ opens the conversation in the panel while an answer shows

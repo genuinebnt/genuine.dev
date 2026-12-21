@@ -9,7 +9,7 @@ code changes both go here so the history is complete.
 - Go to: Library tabs (Posts, Series, Wiki, Pages, short notes), Server analytics, Comments queue, Site health, Changelog, Feeds, Status, short notes, Glossary, Guestbook and Newsletter archive. The ones the owner can switch off (Settings → Features and words) disappear with their switch (`featureIsOn`, now also used by the glossary), and renamed sections use the owner's word (Articles, TIL, Guestbook).
 - Assistant (when switched on): Open the assistant, Show background jobs, Assistant inbox and Assistant memory.
 
-## 2026-12-21 — The assistant recalls its memories by meaning as well as by words (plan §5, §9; ADR-203)
+## 2026-12-21 — The assistant recalls its memories by meaning as well as by words (plan §5, §9; ADR-204)
 - Migration 0106 adds `embedding` and `embedding_model` to `agent_memories`. When an embedding provider is configured, a run's start embeds the question (only when there are more memories than are all shown) and ranks the memories by cosine similarity next to the words ranking; the two are fused with reciprocal rank fusion (`memory::fuse`, `recall_by_meaning`). The scope filter is part of every query, vectors of another model are never compared, and a failed embedding falls back to words.
 - Memories without a vector are embedded in the background when a run starts (`embed_in_background`, 20 at a time); editing a memory clears its vector.
 - The similarity cut-off (0.45) is a first guess, not measured on real memories, and no live provider call was made here (tests use a stand-in embedder).
@@ -61,6 +61,14 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — Pack switches on the Packs and agents screen (agent runtime, ADR-198)
 - Each pack that holds no agent has a switch (Settings → Packs and agents). Off takes its tools away from the owner's assistant from the next run and tells the model which packs are off; visitors' assistant is not affected. `POST /api/admin/agent/packs/{name}/switch`, kept in `site_settings.agent_packs_off` and read back at boot. The assistant and reader packs (they hold the agents) cannot be switched.
 - Tests: `tests/agent_pack_switches.rs` (off removes the tools, the choice survives a restart, an agent-holding or unknown pack is refused).
+
+## 2026-12-21 — Floating assistant pane, editor AI pop-out and wide inspector, page text for the assistant (ADR-204)
+- The assistant floats over the page by default instead of sitting in a side column. One `FloatingFrame` (`components/ui/`) moves by its header, resizes from every edge and corner, expands and shrinks (double-click the header, ⤢), and offers Corner, Column, Left column, Wide and Focus layouts from a Layouts menu with small drawings; arrow keys move it, Alt with arrows resizes, Home resets. It remembers its place for each kind of page (editor, Library, Settings …) and starts a new kind where it was last left. "Dock beside the page", or dropping it on the right edge, still gives the old column.
+- A Wide or Focus pane shows the conversation history beside the chat instead of over it (container query at 720px); choosing those layouts opens it.
+- Editor: the right panel has two new widths (560 and 720, a ⤢ button widens it) and the left panel hides itself when the page would keep less than 520px, coming back when the room does. The AI tab has a pop-out button (⧉) that floats the same chat in the same frame; the panel shows a way back while it is out.
+- The assistant's "look at the open page" tool now returns the page's own text: the whole Markdown of the open draft in the editor, the main area's text elsewhere (cut at 20,000 characters); the system prompt tells it to call the tool before answering about "this page".
+- Fix: Copy on an XML/SVG code block in an AI reply copied nothing. DOMPurify dropped `data-copy` when the code contained `</title>` or `]>`; the value is now kept aside and restored after sanitizing (`lib/agent/answer.ts`). Those blocks were also never highlighted for the same reason.
+- Removed: the assistant's own drag code and `lib/agent/dockFloat.ts` (now `lib/floating/box.ts`), the `.ag-dk.is-float` and `.ag-snap` styles.
 
 ## 2026-12-21 — Client action registry and the `ui` tools (agent runtime, §31)
 - The browser now answers the assistant's client tools from one registry (`lib/agent/clientActions.ts`): `ui.snapshot` (page address and kind, title, selection) and `ui.open_page` (only addresses under /admin). Nothing above T2 can be registered; a test enumerates the registry. `useAssistant` calls it instead of answering "no such tool".

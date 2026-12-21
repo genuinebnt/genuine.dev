@@ -23,11 +23,20 @@ const FORBID_TAGS = [
 const FORBID_ATTR = ["style", "srcset", "action", "formaction", "xlink:href", "background", "poster", "ping"];
 
 let purifier: ReturnType<typeof DOMPurify> | null = null;
+const copiedCode = new WeakMap<Element, string>();
 
 // An instance of its own, so the link hook never reaches other users of DOMPurify on the page.
 function answerPurifier(): ReturnType<typeof DOMPurify> {
   if (purifier) return purifier;
   purifier = DOMPurify();
+  // A code block's Copy button carries the code in `data-copy`. DOMPurify drops any attribute whose text could close a `<title>` or a
+  // `<style>` element, and a hook cannot overrule that, so an XML or SVG listing lost its Copy. The value is set aside here and put back
+  // by `answerHtml` once sanitizing is done; it is escaped text that only ever goes to the clipboard.
+  purifier.addHook("uponSanitizeAttribute", (node, data) => {
+    if (data.attrName !== "data-copy" || !node.classList.contains("cb-cp")) return;
+    copiedCode.set(node, data.attrValue);
+    data.attrValue = "";
+  });
   purifier.addHook("afterSanitizeAttributes", (node) => {
     if (node.tagName !== "A" || (node.getAttribute("href") ?? "").startsWith("#")) return;
     node.setAttribute("target", "_blank");
@@ -51,6 +60,10 @@ export function answerHtml(rendered: string, links: LinkPolicy = "anywhere"): st
     RETURN_DOM: true,
   });
   if (!body) return null;
+  body.querySelectorAll(".cb-cp[data-copy]").forEach((button) => {
+    const code = copiedCode.get(button);
+    if (code !== undefined) button.setAttribute("data-copy", code);
+  });
   // A chat has no page to run code on, and a heading anchor would point at nothing.
   body.querySelectorAll("button[data-run], a.anchor").forEach((element) => element.remove());
   body.querySelectorAll("a").forEach((anchor) => {
