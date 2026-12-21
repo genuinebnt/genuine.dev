@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
 import { decideCall } from "../../../lib/agent/client";
 import { listStaged } from "../../../lib/agent/staged";
-import { listInbox, rowsOf, type InboxRow, type Waiting } from "../../../lib/agent/inbox";
+import { answerProposal, listInbox, rowsOf, sourceWords, type InboxRow, type Waiting } from "../../../lib/agent/inbox";
 import { HeaderPlace } from "../../header/HeaderPlace";
 import { ago } from "../../../lib/agent/time";
 import { openAssistant } from "../../../lib/agent/dock";
@@ -51,7 +51,7 @@ export default function Inbox() {
   const decision = useOptimisticAction<{ row: Waiting; approve: boolean; index: number }>({
     keyOf: ({ row }) => row.call,
     apply: ({ row }) => setItems((current) => current && current.filter((item) => item.call !== row.call)),
-    send: ({ row, approve }) => decideCall(row.run, row.call, approve),
+    send: ({ row, approve }) => (row.proposal ? answerProposal(row.proposal.id, approve) : decideCall(row.run, row.call, approve)),
     rollback: ({ row, index }) =>
       setItems((current) => {
         if (!current || current.some((item) => item.call === row.call)) return current;
@@ -135,7 +135,8 @@ export default function Inbox() {
                 <b>{row.words.title}</b>
                 {row.subject && <small>{row.subject}</small>}
                 <small>
-                  {row.routine ? `from the routine “${row.routine}” · ` : ""}asked {ago(row.asked_at)}
+                  {row.routine ? `from the routine “${row.routine}” · ` : ""}
+                  {row.proposal && sourceWords(row.proposal.source) ? `${sourceWords(row.proposal.source)} · ` : ""}asked {ago(row.asked_at)}
                 </small>
                 {row.out_of_date && <small className="old">Out of date · {row.out_of_date}</small>}
                 {open === row.call && row.words.detail && <pre>{row.words.detail}</pre>}

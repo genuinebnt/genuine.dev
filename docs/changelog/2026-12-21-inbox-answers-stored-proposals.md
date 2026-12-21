@@ -1,0 +1,3 @@
+## Inbox answers stored proposals
+- Fix: the inbox listed stored proposals (#589) but Accept, Stage in editor and Discard sent the answer to a run's decision route with the proposal's id, which answered 404 and put the row back. The page now answers a stored proposal through `/admin/agent/proposals/{id}/accept` or `/reject`; the frontend half of #589 had not been merged with it. Found by driving the inbox in a browser.
+- A proposal row says where it was left from ("left by a background run", "left by an outside client"). Checked in a browser: Stage in editor on a live post's proposal records it as accepted and opens the editor with the edit as a card.

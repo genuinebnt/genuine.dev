@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kindOf, rowsOf, subjectOf } from "../../../lib/agent/inbox";
+import { kindOf, rowsOf, sourceWords, subjectOf } from "../../../lib/agent/inbox";
 
 describe("the inbox rows", () => {
   it("names the kind from the tool and the subject from its arguments", () => {
@@ -29,5 +29,13 @@ describe("the inbox rows", () => {
     ]);
     expect(row.stages).toBe(true);
     expect(row.routine).toBe("Monday check");
+  });
+  it("keeps a stored proposal's id and says where it was left from", () => {
+    const [row] = rowsOf([
+      { run: "p1", call: "proposal:p1", tool: "docs.replace_text", args: { slug: "wal" }, asked_at: "2026-12-20T03:00:00Z", proposal: { id: "p1", source: "background" } },
+    ]);
+    expect(row.proposal).toEqual({ id: "p1", source: "background" });
+    expect(sourceWords("background")).toBe("left by a background run");
+    expect(sourceWords("chat")).toBe("");
   });
 });
