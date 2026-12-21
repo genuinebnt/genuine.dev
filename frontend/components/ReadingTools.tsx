@@ -2,13 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useLayer } from "../hooks/useLayer";
 import { useFocusTrap } from "./ui/useFocusTrap";
 import type { Heading, PostNavItem } from "../lib/api";
-import { OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
+import { OPEN_COMPANION_EVENT, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
 import { minutesLeft, sectionStates } from "../lib/postOutline";
 import { measureSectionWords, sectionMinutes } from "../lib/sectionTimes";
-import { CODE_THEMES, FONT_SCALES, readReadingPrefs, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
+import { CODE_THEMES, FONT_SCALES, readReadingPrefs, SPACING_STEPS, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
 import { isLightTheme } from "../lib/theme";
+import { usePhone } from "../lib/phone";
 import { useReadingPace } from "../lib/useReadingPace";
 import { useCurrentSection, useScrollProgress } from "../lib/useReadingPosition";
 import { useReadingPrefs } from "./post/useReadingPrefs";
@@ -22,17 +24,23 @@ import { useReadAloud } from "./post/useReadAloud";
 import { useArticleSelection } from "./companion/useArticleSelection";
 import { usePlacement } from "./companion/usePlacement";
 import { Slider } from "./ui/Slider";
+import { copyPostMarkdown } from "../lib/postMarkdown";
+import { COPIED_MS } from "../lib/copyCheck";
 
 const WIDTHS: { id: ReadingPrefs["proseWidth"]; label: string }[] = [
   { id: "narrow", label: "Narrow" },
   { id: "standard", label: "Std" },
   { id: "wide", label: "Wide" },
 ];
-const FONTS: { id: ReadingPrefs["fontFamily"]; label: string; face?: string }[] = [
-  { id: "sans", label: "Sans" },
-  { id: "serif", label: "Serif", face: "Georgia, serif" },
-  { id: "mono", label: "Mono", face: "var(--mono)" },
+/** The face names are drawn in stand-in faces so opening Aa fetches nothing: Source Serif and Atkinson load only when picked (M345). */
+const FONTS: { id: ReadingPrefs["fontFamily"]; label: string; face: string; caption: string; tracking?: string }[] = [
+  { id: "sans", label: "Sans", face: "var(--sans)", caption: "Site font" },
+  { id: "serif", label: "Serif", face: "Georgia, serif", caption: "Source Serif" },
+  { id: "mono", label: "Mono", face: "var(--mono)", caption: "JetBrains" },
+  { id: "clear", label: "Clear", face: "Verdana, sans-serif", caption: "Atkinson Hyperlegible", tracking: ".04em" },
 ];
+const SPACING_LABELS: Record<(typeof SPACING_STEPS)[number], string> = { normal: "0", wide: "+", wider: "++" };
+const SPACING_OPTIONS = SPACING_STEPS.map((id) => ({ id, label: SPACING_LABELS[id] }));
 const LINES: { id: ReadingPrefs["lineSpacing"]; label: string }[] = [
   { id: "compact", label: "Tight" },
   { id: "default", label: "Normal" },
@@ -66,7 +74,7 @@ function Seg<T extends string>({
   onPick,
   label,
 }: {
-  options: { id: T; label: string; face?: string }[];
+  options: { id: T; label: string }[];
   value: T;
   onPick: (id: T) => void;
   label: string;
@@ -79,9 +87,35 @@ function Seg<T extends string>({
           type="button"
           className={value === o.id ? "on" : ""}
           aria-pressed={value === o.id}
-          style={o.face ? { fontFamily: o.face } : undefined}
           onClick={() => onPick(o.id)}
         >
+          {o.label}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+/** Four body faces as cards; the one in use says "current" where the others name their font (board 33, M345). */
+function FontCards({ value, onPick }: { value: ReadingPrefs["fontFamily"]; onPick: (id: ReadingPrefs["fontFamily"]) => void }) {
+  return (
+    <div className="rdl-fonts" role="group" aria-label="Font">
+      {FONTS.map((font) => (
+        <button key={font.id} type="button" className={value === font.id ? "on" : ""} aria-pressed={value === font.id} onClick={() => onPick(font.id)}>
+          <b style={{ fontFamily: font.face, letterSpacing: font.tracking }}>{font.label}</b>
+          <span>{value === font.id ? "current" : font.caption}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A small three-way switch: none, one step, two steps. */
+function Steps({ label, value, onPick }: { label: string; value: (typeof SPACING_STEPS)[number]; onPick: (id: (typeof SPACING_STEPS)[number]) => void }) {
+  return (
+    <span className="rdl-gl" role="group" aria-label={label}>
+      {SPACING_OPTIONS.map((o) => (
+        <button key={o.id} type="button" className={value === o.id ? "on" : ""} aria-pressed={value === o.id} onClick={() => onPick(o.id)}>
           {o.label}
         </button>
       ))}
@@ -146,9 +180,18 @@ function ReadingSettings({ prefs, moved, onResetPosition }: { prefs: ReadingPref
             <span className="k-lab">Page</span>
             <Seg label="Page colour" options={TONES} value={prefs.pageTone} onPick={(pageTone) => writeReadingPrefs({ pageTone })} />
           </div>
-          <div className="rdl-row">
-            <span className="k-lab">Font</span>
-            <Seg label="Font" options={FONTS} value={prefs.fontFamily} onPick={(fontFamily) => writeReadingPrefs({ fontFamily })} />
+          <div className="rdl-font" data-tile="reading-fonts">
+            <FontCards value={prefs.fontFamily} onPick={(fontFamily) => writeReadingPrefs({ fontFamily })} />
+            <div className="rdl-spacing">
+              <span className="rdl-pair">
+                <span className="k-lab">Letters</span>
+                <Steps label="Letter spacing" value={prefs.letterSpacing} onPick={(letterSpacing) => writeReadingPrefs({ letterSpacing })} />
+              </span>
+              <span className="rdl-pair">
+                <span className="k-lab">Words</span>
+                <Steps label="Word spacing" value={prefs.wordSpacing} onPick={(wordSpacing) => writeReadingPrefs({ wordSpacing })} />
+              </span>
+            </div>
           </div>
           <div className="rdl-row">
             <span className="k-lab">Lines</span>
@@ -244,6 +287,7 @@ function ContentsSheet({
   const sheetRef = useRef<HTMLDivElement>(null);
   const focusing = useRef({ opener: null as HTMLElement | null, openedAt: 0 });
   useFocusTrap(sheetRef);
+  useLayer(true, onClose);
   useEffect(() => {
     const state = focusing.current;
     state.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -379,6 +423,9 @@ export function ReadingTools({
   const [open, setOpen] = useState(false);
   // At most one of the pill's panels is open.
   const [panel, setPanel] = useState<PanelName | null>(null);
+  const phone = usePhone();
+  // On a phone a panel is a sheet over the page, so Back closes it; on a larger screen it is a popover.
+  useLayer(phone && open && panel !== null, () => setPanel(null));
   const [outline, setOutline] = useState(false);
   const [copied, setCopied] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -395,6 +442,15 @@ export function ReadingTools({
     };
     window.addEventListener(OPEN_READING_SETTINGS_EVENT, openSettings);
     return () => window.removeEventListener(OPEN_READING_SETTINGS_EVENT, openSettings);
+  }, []);
+
+  useEffect(() => {
+    const openCompanion = () => {
+      setOpen(true);
+      setPanel("companion");
+    };
+    window.addEventListener(OPEN_COMPANION_EVENT, openCompanion);
+    return () => window.removeEventListener(OPEN_COMPANION_EVENT, openCompanion);
   }, []);
 
   // A post without headings still opens the sheet from the bar: its tools live there on a phone.
@@ -429,6 +485,13 @@ export function ReadingTools({
     return () => document.removeEventListener("mousedown", onPointer);
   }, [panel]);
 
+  const [markdown, setMarkdown] = useState<"copied" | "failed" | null>(null);
+  async function copyMarkdown() {
+    setMarkdown((await copyPostMarkdown(slug)) ? "copied" : "failed");
+    window.setTimeout(() => setMarkdown(null), COPIED_MS * 2);
+  }
+  const markdownLabel = markdown === "copied" ? "Markdown copied" : markdown === "failed" ? "Couldn't copy" : "Copy as Markdown";
+
   async function copyLink() {
     await navigator.clipboard.writeText(window.location.href.split("#")[0]);
     setCopied(true);
@@ -447,6 +510,7 @@ export function ReadingTools({
     ...(listen.supported ? [{ id: "listen", label: "Listen", icon: "M3 10V8a5 5 0 0 1 10 0v2M3 10h2v3H3zM11 10h2v3h-2z", run: () => openPanel("listen") }] : []),
     { id: "companion", label: "Reading companion", icon: "M8 2.5 9.4 6.6 13.5 8 9.4 9.4 8 13.5 6.6 9.4 2.5 8 6.6 6.6z", run: () => openPanel("companion") },
     { id: "link", label: copied ? "Link copied" : "Copy link", icon: "M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1", run: () => void copyLink() },
+    { id: "markdown", label: markdownLabel, icon: "M2.5 12V4l2.5 3 2.5-3v8M10.5 4v8M8.5 10l2 2 2-2", run: () => void copyMarkdown() },
   ];
 
   return (
@@ -470,6 +534,12 @@ export function ReadingTools({
                 <path d="M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1" />
               </svg>
               <span className="tl">{copied ? "Copied" : "Copy link"}</span>
+            </button>
+            <button className={`rdl-b${markdown === "copied" ? " on" : ""}`} type="button" aria-label="Copy as Markdown" onClick={() => void copyMarkdown()}>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M2.5 12V4l2.5 3 2.5-3v8M10.5 4v8M8.5 10l2 2 2-2" />
+              </svg>
+              <span className="tl">{markdownLabel}</span>
             </button>
             <button className="rdl-b" type="button" aria-label="Print" onClick={() => window.print()}>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">

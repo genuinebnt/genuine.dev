@@ -60,7 +60,9 @@ impl OwnerAlerts {
             | "reembed_failed"
             | "review_link_expiring"
             | "agent_waiting"
-            | "agent_run_failed" => self.job,
+            | "agent_run_failed"
+            | "workflow_notice"
+            | "workflow_disabled" => self.job,
             "deploy_failed" => self.deploy_failed,
             "new_subscriber" => self.new_subscriber,
             "error_new" => self.errors,

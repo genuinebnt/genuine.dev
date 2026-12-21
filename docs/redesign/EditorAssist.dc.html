@@ -61,6 +61,9 @@
 .ea-sug small{font:500 11px var(--mono);color:var(--dim)}.ea-sug p{margin:0;font-size:12.5px;line-height:1.5;color:var(--mut)}.ea-sug .acts{display:flex;gap:6px;flex-wrap:wrap}
 .ea-sug.dim{opacity:.75}
 .ea-read{padding:14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);display:grid;gap:12px}.ea-read p{margin:0;font-size:14px;line-height:1.7;color:var(--mut)}
+.ea-tie{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:12px;color:var(--mut)}.ea-tie i{font:500 11px var(--mono);font-style:normal;color:var(--acc)}.ea-tie.gone i{color:var(--warn)}.ea-tie q{color:var(--dim);quotes:"“" "”"}
+.ea-phone{width:360px;max-width:100%;padding:12px;border:1px solid var(--line2);border-radius:18px;background:var(--bg);display:grid;gap:10px}
+.ea-bud{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--mut)}.ea-bud .k-inp{width:72px}
 .ea-cite{font:600 10px var(--mono);color:var(--acc);margin-left:1px}
 .ea-refs .hd{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
 .ea-refs .r{display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 8px;padding:6px 8px;border-radius:8px;font-size:12.5px}
@@ -138,6 +141,13 @@
 .ag-rv .row .acts button.go{background:var(--vio);border-color:var(--vio);color:var(--on-acc)}
 .ag-rv .row.done{opacity:.55}
 .ag-rv .grp{display:flex;align-items:center;gap:8px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding-top:4px}
+.ag-tbl{display:grid;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--panel)}
+.ag-tr{display:grid;gap:12px;align-items:center;min-height:40px;padding:0 14px;border-top:1px solid var(--line2);font-size:13px;color:var(--mut)}
+.ag-tr:first-child{border-top:0}
+.ag-tr.th{min-height:32px;background:var(--inset);font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.ag-tr b{color:var(--fg);font-weight:600}.ag-tr .m{font:500 12px var(--mono);color:var(--dim)}.ag-tr .acts{display:flex;gap:6px;justify-content:flex-end}
+.ag-cnt{font:500 11px var(--mono);color:var(--dim)}.ag-cnt.ok{color:var(--grn)}.ag-cnt.no{color:var(--bad)}
+.ead .ag-tbl .tp,.ead .ag-tr .tp{font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border-radius:100px;border:1px solid color-mix(in oklab,var(--c) 40%,var(--line2));color:var(--c);justify-self:start;white-space:nowrap}
 .ag-sv{width:10px;height:10px;border-radius:50%;margin-top:5px;background:var(--grn)}
 .ea-mixrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.ea-mixrow .n{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:var(--raise);font:700 11px var(--mono);color:var(--vio)}
 .ea-mixrow .chip.on{border-color:color-mix(in oklab,var(--vio) 55%,var(--line2));color:var(--fg)}
@@ -153,6 +163,13 @@
 .ag-serp .u{font:500 11.5px var(--mono);color:var(--dim)}
 .ag-serp .t{font-size:16px;font-weight:600;color:var(--acc)}
 .ag-serp .d{font-size:12.5px;line-height:1.5;color:var(--mut)}
+.ea-part{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);font-size:13px;color:var(--fg)}
+.ea-part .n{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:var(--raise);font:700 11px var(--mono);color:var(--vio)}
+.ea-part .t{font-weight:600}.ea-part small{grid-column:2/4;display:block;font:500 11.5px var(--mono);color:var(--dim)}.ea-part em{font:600 11px var(--mono);font-style:normal;color:var(--mut)}
+.ea-part .rc{grid-column:2/4;font-size:12px;color:var(--mut);line-height:1.5}
+.ea-vp{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg)}
+.ea-vp .top{display:flex;align-items:center;gap:8px;font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}.ea-vp .top .sp{flex:1}
+.ea-vp .acts{display:flex;gap:6px;flex-wrap:wrap}
 </style>
 </helmet>
 <div class="fx t-dark">
@@ -317,6 +334,68 @@
     </div>
   </section>
 
+  <!-- 3b. references: states -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · references · states</div>
+    <h3>A reference tied to its sentence, the states a search can end in, the daily limit, and the phone reader</h3>
+    <p class="why"><b>Tied to a sentence:</b> the row says which paragraph and quotes the sentence; if the sentence was rewritten so the quote can no longer be found, the row says “no longer in text”, the reader loses the mark (the reference stays in the list), and you can tie it again or remove the tie. <b>Searches are budgeted:</b> each Suggest more is one search of the day; the limit is a setting. Nothing here is a model’s guess at an address: every suggestion was fetched.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">Reference row · tied, and drifted</div>
+        <div class="ea-pn"><div class="pbody">
+          <div class="ea-ref"><span class="tp" style="--c: var(--vio)">Paper</span><b>Hazard pointers: safe memory reclamation</b><small>doi.org · Michael</small>
+            <div class="ea-tie" style="grid-column:2"><i>cited in ¶ 14</i><q>a recycled address looks identical to the old one</q><button class="chip sm" type="button">Remove tie</button></div></div>
+          <div class="ea-ref"><span class="tp" style="--c: var(--acc)">Blog</span><b>Crossbeam: epoch-based reclamation</b><small>aturon.github.io</small>
+            <div class="ea-tie gone" style="grid-column:2"><i>no longer in text</i><q>the counter lives in the spare bits</q><button class="chip sm" type="button">Remove tie</button></div></div>
+          <p class="sub" style="margin:0">The reference stays in the list. In the reader only a tied sentence that can be found gets a mark.</p>
+        </div></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Suggest more · searching, spent, no model, nothing</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Related references</span><span class="sp"></span><span class="tp" style="--c: var(--vio)">searching</span></div>
+          <p class="sub">Searching arXiv and OpenAlex, then opening each page to check its title…</p>
+        </div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Related references</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">limit reached</span></div>
+          <p class="sub">All 20 searches for today are used. It opens again at midnight UTC. <a href="#">Change the limit in Settings → AI</a></p>
+        </div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Related references</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">fetched · titles match</span></div>
+          <p class="sub">Searched arXiv, OpenAlex · 3 results kept of 9 · budget 3 of 20 searches today</p>
+          <div class="ea-sug"><div class="h"><span class="tp" style="--c: var(--vio)">Paper</span><b>Hazard pointers: safe memory reclamation</b></div><small>doi.org · Michael, 2004</small><p class="sub" style="margin:0">No model is set up, so there is no line on why it fits. <a href="#">Set one in Settings → AI</a></p><div class="acts"><button class="chip sm" type="button" style="--c: var(--vio)">Add</button><button class="chip sm" type="button">Not relevant</button></div></div>
+          <p class="sub"><button class="chip sm" type="button">Show 2 hidden</button> “Not relevant” is remembered for this post.</p>
+        </div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Related references</span><span class="sp"></span><span class="tp" style="--c: var(--dim)">nothing new</span></div>
+          <p class="sub">Searched arXiv, OpenAlex · 0 results kept of 7 · budget 4 of 20 searches today. Try a more specific title or add a tag.</p>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Settings · AI · Budget</div>
+        <div class="ag-cardx" style="background:var(--panel)">
+          <div class="ph"><span>Budget and privacy</span></div>
+          <div class="ea-bud"><b style="color:var(--fg)">Reference searches per day</b><input class="k-inp mono" value="20" aria-label="Reference searches per day"></div>
+          <p class="sub">Suggest more asks outside indexes and opens each result. It stops here and says so; the model line on why a result fits spends from the monthly cap.</p>
+        </div>
+        <div class="mono cap" style="margin-top:6px">Reader · phone</div>
+        <div class="ea-phone">
+          <div class="ea-read" style="padding:10px"><p>…a recycled address no longer looks identical to the old one<sup class="ea-cite">[1]</sup>.</p>
+            <div class="ea-refs"><div class="hd">Sources and further reading</div><div class="r on"><span>1</span><b>Hazard pointers</b><small>Paper · Michael</small></div><div class="r"><span>2</span><b>Crossbeam: epoch-based reclamation</b><small>Blog · aturon.github.io</small></div></div></div>
+          <p class="sub" style="margin:0">Tap the mark and its source lights up in the list; the list rows are the whole link.</p>
+        </div>
+        <div class="mono cap" style="margin-top:6px">Health · no copy, and clean</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ References · 1 to look at</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">1 dead link</span></div>
+          <div class="ag-ln"><i class="ag-sv w"></i><span><b>example.com/old-post</b>404 on last check<small>The Wayback Machine has no copy. <a href="#">Remove it</a></small></span><span class="mono cap">¶ 3</span></div>
+        </div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ References · checked</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">all fine</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- 4. style issues beside Harper's -->
   <section class="w3">
     <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · writing style</div>
@@ -391,6 +470,40 @@
           <div class="ai-acts"><button class="go" type="button">Accept 2, save</button><button type="button">Close</button></div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- 5b. edit with AI: states -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Admin · Edit with AI · every state</div>
+    <h3>Waiting, applied, nothing to change, refused, no key, many at once, and the phone</h3>
+    <p class="why"><b>One card, the same on every form.</b> It draws nothing until the AI check has answered; with no key or a spent budget the field stays but is off and says why. <b>Apply writes the form only:</b> after it the card says what was written and offers Undo, which puts back only the fields still holding what Apply wrote. A field the model answered wrongly (too long, two lines, a bad tag) is mended once by asking again; if it still fails it is named and left alone, never shown as a proposal. <b>Many at once</b> asks once per row, three at a time; each row shows its own wait, answer or failure, and “Accept N, save” saves only the accepted rows.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">Waiting for the answer</div>
+        <div class="ag-cardx" style="background:var(--panel);border-color:var(--line2)"><div class="ea-ins"><span class="ai-spark" style="width:13px;height:13px;color:var(--vio)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span><input value="make the description shorter" aria-label="Edit this series with AI"><kbd>↵</kbd></div><p class="sub" role="status">Reading the series and rewording what the instruction needs</p><div class="bar" aria-hidden="true"><u></u></div></div>
+        <div class="mono cap">Applied, with Undo</div>
+        <div class="ag-cardx" style="background:var(--panel);border-color:var(--line2)"><div class="ea-ins"><span class="ai-spark" style="width:13px;height:13px;color:var(--vio)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span><input value="make the description shorter" aria-label="Edit this series with AI"><kbd>↵</kbd></div><div class="ea-fd"><span class="sw on"><span class="tr0"></span>Description</span><div class="ag-rv"><div class="row"><div class="ch">Lock-free data structures in Rust.</div></div></div></div><div class="ai-acts"><button type="button">Undo</button><button type="button">Close</button></div><p class="sub">Applied 1 to the form. Press Save to keep it; Undo restores the saved text.</p></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Nothing to change</div>
+        <div class="ag-cardx" style="background:var(--panel);border-color:var(--line2)"><div class="ea-ins"><span class="ai-spark" style="width:13px;height:13px;color:var(--vio)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span><input value="fix typos" aria-label="Edit this series with AI"><kbd>↵</kbd></div><div class="ea-fd off"><span class="sw"><span class="tr0"></span>Description</span><span class="cap">unchanged</span></div><div class="ea-fd off"><span class="sw"><span class="tr0"></span>Title</span><span class="cap">unchanged</span></div><p class="sub">Nothing to change: the fields already say that.</p><div class="ai-acts"><button type="button">Try again</button><button type="button">Discard</button></div></div>
+        <div class="mono cap">A field refused after one repair</div>
+        <div class="ag-cardx" style="background:var(--panel);border-color:var(--line2)"><div class="ea-ins"><span class="ai-spark" style="width:13px;height:13px;color:var(--vio)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span><input value="write a long completion sentence" aria-label="Edit this series with AI"><kbd>↵</kbd></div><div class="ea-fd"><span class="sw on"><span class="tr0"></span>Description</span><div class="ag-rv"><div class="row"><div class="ch"><del>A long series.</del><ins>Lock-free in Rust.</ins></div></div></div></div><p class="sub">When finished is 312 characters, at most 280. Left as it is.</p><div class="ai-acts"><button class="go" type="button">Apply 1 to the form</button><button type="button">Try again</button><button type="button">Discard</button></div></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">No key, or the budget is spent</div>
+        <div class="ag-cardx" style="background:var(--panel);border-color:var(--line2)"><div class="ea-ins" style="opacity:.55"><span class="ai-spark" style="width:13px;height:13px;color:var(--dim)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span><input value="" placeholder="No AI provider is set up. Add a key in Settings → AI." aria-label="Edit this series with AI" disabled><kbd>↵</kbd></div></div>
+        <div class="mono cap">The call failed</div>
+        <div class="ag-cardx" style="background:var(--panel);border-color:var(--line2)"><div class="ea-ins"><span class="ai-spark" style="width:13px;height:13px;color:var(--vio)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span><input value="make it shorter" aria-label="Edit this series with AI"><kbd>↵</kbd></div><p class="sub" style="color:var(--bad)" role="alert">The assistant didn’t answer. Try again in a moment.</p></div>
+        <div class="mono cap">A list · the answers arrive row by row</div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Edit 3 tags</span><span class="sp"></span><span class="cap">3 calls · the model in Settings → AI</span></div><div class="ag-rv"><div class="grp">rust · name</div><div class="row done"><div class="ch">Waiting…</div></div><div class="grp">atomics · name</div><div class="row"><div class="ch"><del>Atomics</del><ins>atomics</ins></div><div class="acts"><button class="go" type="button">Accept</button><button type="button">Skip</button></div></div><div class="grp">perf · name</div><div class="row"><div class="ch" style="color:var(--bad)">The assistant didn’t answer.</div><div class="acts"><button type="button">Try again</button></div></div></div><div class="ai-acts"><button class="go" type="button">Accept 1, save</button><button type="button">Close</button></div></div>
+      </div>
+    </div>
+    <div class="mono cap">On a phone · the card sits at the top of the form and the diff stacks</div>
+    <div class="ag-phones">
+      <div class="ag-phone" style="width:300px;height:520px"><div class="top">Edit series</div><div class="pg" style="padding:12px"><div class="ag-cardx" style="background:var(--panel);border-color:var(--line2)"><div class="ea-ins"><span class="ai-spark" style="width:13px;height:13px;color:var(--vio)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg></span><input value="shorter, mention Rust" aria-label="Edit this series with AI"><kbd>↵</kbd></div><div class="ea-fd"><span class="sw on"><span class="tr0"></span>Description</span><div class="ag-rv"><div class="row"><div class="ch"><del>A long series about lock-free data structures.</del><ins>Lock-free in Rust.</ins></div></div></div></div><div class="ai-acts"><button class="go" type="button">Apply 1 to the form</button><button type="button">Try again</button><button type="button">Discard</button></div></div></div></div>
+      <ul class="nt" style="max-width:48ch"><li>The buttons wrap to two lines; each is at least 44px tall on touch and the field never goes under the keyboard.</li><li>In a list the selection bar is a sheet above the dock: “3 selected · ✦ Edit with AI”.</li><li>Tags have a name and no description in the data today, so the tag list edits the name (the Tags page’s own rename, with its preview and confirm); topic and glossary rows edit their description and definition.</li></ul>
     </div>
   </section>
 
@@ -536,7 +649,146 @@
         <div class="ag-phone" style="width:260px;height:300px"><div class="top">Editing</div><div class="pg"><div class="ea-sel"><div class="ea-img"><span>aba-timeline.png</span></div></div></div>
           <div class="sh"><div class="grab"></div><div class="chips" style="gap:6px;flex-wrap:wrap"><button class="chip sm" type="button" style="--c: var(--vio)">Alt text</button><button class="chip sm" type="button">Caption</button><button class="chip sm" type="button">Describe for a screen reader</button><button class="chip sm" type="button">Ask about this</button></div></div></div>
         <ul class="nt"><li>Same actions as the desktop bar for the kind, 48 px rows; code adds Explain, Tighten and Fix this error; a table, Summarise and Sort.</li><li>The result is the 44 px Accept / Reject bar above the toolbar, as for any proposal.</li></ul>
+  <!-- 8. claims, code results, contradictions (AGENT-PLAN §34 W3, W4, W5, W7; added 2026-12-20 by the claims lane) -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · claims and code blocks</div>
+    <h3>Check what the draft claims against the pages it cites, run every code block, and compare with your own posts</h3>
+    <p class="why"><b>Nothing is called “supported” without the page’s own sentence next to it.</b> A page that needs a login or a script is “could not read it”, never “wrong”. Only addresses your draft already links are fetched, one at a time, with the same safeguards as the link check. <b>Test all blocks</b> runs each runnable block twice in the sandbox (no network, standard library only), compares the output with the expected output if the post gives one, and a failure can be fixed in a loop of at most three rounds; the fix is a diff you accept. When the site has no sandbox the buttons say so and stay off.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">AI tab · Check claims</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Claims · 6 found</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">3 read</span></div>
+          <p class="sub">3 cite a page · 2 cite nothing · 1 is a study with no name. Checking reads the 3 pages your draft links, nothing else.</p>
+          <div class="ag-tbl">
+            <div class="ag-ln"><span class="ag-sv"></span><span><b>“Linux 6.1 added initial support for Rust …”</b><small>¶ 4 · the page says: “The 6.1 release added initial support for writing kernel drivers in Rust.”</small></span><span class="tp" style="--c: var(--grn)">supported</span></div>
+            <div class="ag-ln"><span class="ag-sv b"></span><span><b>“handled 70% more writes than the mutex version”</b><small>¶ 6 · the page says: “…handled 40 percent more writes per second than the mutex-protected version…”</small></span><span class="tp" style="--c: var(--bad)">differs</span></div>
+            <div class="ag-ln"><span class="ag-sv w"></span><span><b>“Studies show that most queues fail under contention.”</b><small>¶ 7 · cites nothing, so there is nothing to read</small></span><span class="tp" style="--c: var(--warn)">no source</span></div>
+            <div class="ag-ln"><span class="ag-sv i"></span><span><b>“Zhang et al. (2022) found the same pattern”</b><small>¶ 9 · example.org needs a login · could not read it</small></span><span class="tp" style="--c: var(--dim)">unverifiable</span></div>
+          </div>
+          <div class="ai-acts"><button class="go" type="button">Add the source as a reference</button><button type="button">Leave a note on ¶ 6</button><button type="button">Check again</button></div>
+        </div>
       </div>
+      <div class="ea-col">
+        <div class="mono cap">Checks tab · Code blocks, and under each block</div>
+        <div class="ea-fold"><b>Code blocks</b><span class="cap">4</span><span class="sp"></span><button class="chip sm" type="button" style="--c: var(--vio)">▶ Test all blocks</button></div>
+        <div class="ag-tbl">
+          <div class="ag-ln"><span class="ag-sv"></span><span><b>Rust · ring buffer</b><small>passes · 0.31 s · output matches</small></span><span class="ag-cnt ok">pass</span></div>
+          <div class="ag-ln"><span class="ag-sv b"></span><span><b>Rust · MPMC queue</b><small>panics at line 9 · exit 101 · 0.4 s</small></span><button class="btn xs go" type="button">Fix</button></div>
+          <div class="ag-ln"><span class="ag-sv w"></span><span><b>Python · timing</b><small>differs between two runs · flaky</small></span><button class="btn xs" type="button">Show both</button></div>
+          <div class="ag-ln"><span class="ag-sv i"></span><span><b>Shell · install</b><small>needs a language the sandbox does not run · skipped</small></span><span class="ag-cnt">skipped</span></div>
+        </div>
+        <div class="ea-q"><b style="font:600 10.5px var(--mono);letter-spacing:.1em;color:var(--dim)">UNDER THE BLOCK</b><br>● <b style="color:var(--bad)">fails</b> · exit 101 · 0.4 s · <u>output</u> · timings are indicative: one shared CPU</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Fix · round 2 of 3</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">passes now</span></div>
+          <p class="sub">Round 1 failed with “index out of bounds at line 9”; round 2 ran clean in 0.38 s. The diff below is the change to your block.</p>
+          <div class="ag-rv"><div class="row"><div class="ch">let last = items[<del>items.len()</del><ins>items.len() - 1</ins>];</div><div class="acts"><button class="go" type="button">Accept</button><button type="button">Reject</button></div></div></div>
+        </div>
+        <div class="ea-fd off"><label>Test all blocks</label><span class="ea-note">Running code isn’t set up on this site. It needs the sandbox runner (docs/RUNNABLE-CODE.md).</span></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Review report, and the inbox</div>
+        <div class="ag-tbl">
+          <div class="ag-ln"><span class="ag-sv b"></span><span><b>Code: 2 of 4 blocks pass</b><small>code · 1 fails · 1 flaky · 1 skipped · <u>Test again</u></small></span><button class="btn xs" type="button">Go to</button></div>
+          <div class="ag-ln"><span class="ag-sv w"></span><span><b>Claim: “reduces latency by 40%”</b><small>claims · you wrote “about 30%” in <u>the cache post</u></small></span><button class="btn xs" type="button">Show both</button></div>
+        </div>
+        <div class="ag-tbl" role="table" aria-label="Suggestions">
+          <div class="ag-tr th" role="row" style="grid-template-columns: 96px minmax(0,1.5fr) 150px"><span>Kind</span><span>Suggestion</span><span></span></div>
+          <div class="ag-tr" role="row" style="grid-template-columns: 96px minmax(0,1.5fr) 150px"><span class="tp" style="--c: var(--bad)">contradiction</span><span><b>This post says 40%; “The cache post” says about 30%</b><br><span class="m">both quotes inside · checked 12 s ago</span></span><span class="acts"><button class="btn xs" type="button">Review</button><button class="btn xs" type="button">Dismiss</button></span></div>
+          <div class="ag-tr" role="row" style="grid-template-columns: 96px minmax(0,1.5fr) 150px"><span class="tp" style="--c: var(--grn)">links</span><span><b>Link to 2 related posts</b><br><span class="m">Atomics cheat sheet · from your published posts</span></span><span class="acts"><button class="btn xs" type="button">Stage in editor</button><button class="btn xs" type="button">Dismiss</button></span></div>
+        </div>
+        <ul class="nt"><li>A contradiction always shows both sentences, each with its post. The judge errs in both directions, so it asks; it never edits.</li><li>The inbox row opens the post in the editor with both quotes on a card; nothing changes until you press.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. states and phone for claims and code results (added 2026-12-20 by the claims lane) -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · claims and code blocks · states and phone</div>
+    <h3>Empty, reading, failed and off states, and the same cards on a phone</h3>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">Claims · empty, reading, failed</div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Claims · none found</span></div><p class="sub">No figure, date, version, quote or “studies show” in this draft, so there is nothing to check.</p></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Reading the pages</span><span class="sp"></span><span class="ag-cnt">2 of 3</span></div><div class="bar"><u></u></div><p class="sub">Reading example.com · one page at a time · claims already read are kept below.</p><div class="ai-acts"><button type="button">Stop</button></div></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Claims</span><span class="sp"></span><span class="tp" style="--c: var(--bad)">could not finish</span></div><p class="sub">The page did not answer in 10 s, so that claim stays “could not read it”. The assistant is not set up: only the figures and quotes the page states word for word were checked.</p><div class="ai-acts"><button class="go" type="button">Try again</button></div></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Code blocks · loading, nothing runnable, off</div>
+        <div class="ag-tbl"><div class="ag-ln"><span class="ag-sv i"></span><span><b>Rust · ring buffer</b><small>running… first of two runs</small></span><span class="ag-cnt">0.2 s</span></div><div class="ag-ln"><span class="ag-sv i"></span><span><b>Rust · MPMC queue</b><small>waiting for a free sandbox slot</small></span><span class="ag-cnt">queued</span></div></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Code blocks · none</span></div><p class="sub">No block in this draft is marked “Readers can run it”. Mark one in the Block tab and it shows here.</p></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Fix · round 3 of 3</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">still failing</span></div><p class="sub">Three rounds did not make it pass. The closest attempt is below, with the last error; nothing was applied.</p><div class="ai-acts"><button type="button">Show the attempt</button><button type="button">Close</button></div></div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">On a phone · one sheet</div>
+        <div class="ag-phones"><div class="ag-phone"><div class="top">Checks</div><div class="pg"><span>Code blocks · 4</span></div><div class="sh"><div class="grab"></div><div class="ph mono cap">Code blocks</div><div class="ag-ln" style="padding:6px 0"><span class="ag-sv b"></span><span><b>Rust · MPMC queue</b><small>panics at line 9 · exit 101</small></span><button class="btn xs go" type="button">Fix</button></div><div class="ag-ln" style="padding:6px 0"><span class="ag-sv"></span><span><b>Rust · ring buffer</b><small>passes · 0.31 s</small></span><span class="ag-cnt ok">pass</span></div><div class="ai-acts"><button class="go" type="button">▶ Test all blocks</button></div></div></div></div>
+        <ul class="nt"><li>Under 560 px the claims card and code results open in the same bottom sheet as Checks; buttons are 44 px tall.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. visual pass, split into a series, and their states -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · visual pass, split into a series, and the states of all three</div>
+    <h3>Three quiet cards that propose and never publish</h3>
+    <p class="why"><b>Visual pass</b> sits in Checks as one quiet card: at most three places where a richer block would help, each a before-and-after you take or skip, then a diagram or cover suggestion. <b>Split into a series</b> shows the parts the post would become, with a title, the heading it starts at, the words it keeps and the recap it opens with; Accept makes drafts and a draft series, publishes nothing, and says how to undo it. Each card has a working, empty and failed state, and on a phone the same card fills the sheet.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">Visual pass · in Checks</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Visual pass</span><span class="sp"></span><span class="tp" style="--c: var(--vio)">2 places</span></div>
+          <p class="sub">Looked at 6 blocks with the editor’s own rules, then asked the assistant about 3. Nothing changes until you accept.</p>
+          <div class="ea-vp">
+            <div class="top"><span>Place 1 · after “Lock options”</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">same words</span></div>
+            <div class="pv"><table class="ea-mx"><thead><tr><th>Lock</th><th>Use</th></tr></thead><tbody><tr><td>Mutex</td><td>guards one value</td></tr><tr><td>RwLock</td><td>many readers</td></tr></tbody></table></div>
+            <p class="sub">A list of pairs reads better as a matrix.</p>
+            <div class="acts"><button class="go" type="button">Use matrix</button><button type="button">Skip</button><button type="button">Never suggest this</button></div>
+          </div>
+          <div class="ea-vp">
+            <div class="top"><span>Place 2 · “The request path”</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">same words</span></div>
+            <p class="sub">Four steps in a paragraph → a timeline. <button class="chip sm" type="button">Show</button></p>
+          </div>
+          <div class="ea-md"><b>Diagram</b><span>Under “The request path”: a flow of client → gateway → worker. <button class="chip sm" type="button">Draft it</button></span><b>Cover</b><span>No cover is chosen yet. <button class="chip sm" type="button">Choose one</button></span></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Split into a series · the proposal</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Split into a series</span><span class="sp"></span><span class="tp" style="--c: var(--vio)">3 parts · drafts</span></div>
+          <p class="sub">“Locks in Rust” is 4,200 words. Cut at headings so each part reads alone. Nothing is published.</p>
+          <div class="ea-part"><span class="n">1</span><span class="t">Why locks exist</span><em>1,350 w</em><small>from the start · to “Mutex”</small><span class="rc">Recap: the problem of shared state, and the two shapes of answer.</span></div>
+          <div class="ea-part"><span class="n">2</span><span class="t">Mutex and RwLock</span><em>1,500 w</em><small>from “Mutex” · to “Atomics”</small><span class="rc">Recap: what part 1 set up, in two sentences.</span></div>
+          <div class="ea-part"><span class="n">3</span><span class="t">Atomics and what to pick</span><em>1,350 w</em><small>from “Atomics” · to the end</small><span class="rc">Recap: the two lock kinds from part 2.</span></div>
+          <p class="sub">Each part links to the one before and after. The series is a draft named “Locks in Rust”.</p>
+          <div class="ai-acts"><button class="go" type="button">Create 3 drafts and the series</button><button type="button">Edit titles</button><button type="button">Close</button></div>
+        </div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Split into a series</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">made</span></div>
+          <p class="sub">3 drafts and the draft series “Locks in Rust” were made. The original post is untouched.</p>
+          <div class="ai-acts"><button type="button">Undo</button><button class="go" type="button">Open the series</button></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">States · working, nothing to do, failed</div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Make it visual</span><span class="sp"></span><span class="cap">gemini</span></div><p class="sub" role="status">Drawing three layouts for “Lock options”…</p><div class="bar"><u></u></div><div class="ai-acts"><button type="button">Stop</button></div></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Make it visual</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">2 of 3 shown</span></div><p class="sub">One layout was left out: it used a directive the site does not have. Say “Try again” for another.</p><div class="ai-acts"><button class="go" type="button">Try again</button><button type="button">Close</button></div></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Visual pass</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">nothing to add</span></div><p class="sub">No block here would read better than it does. Looked at 9 blocks.</p></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Split into a series</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">too short</span></div><p class="sub">This post is 900 words and has two headings. A series needs at least two parts of about 600 words; nothing was proposed.</p></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Make it visual</span><span class="sp"></span><span class="tp" style="--c: var(--bad)">failed</span></div><p class="sub" role="alert">The assistant did not answer in time. Nothing changed.</p><div class="ai-acts"><button class="go" type="button">Try again</button><button type="button">Close</button></div></div>
+      </div>
+    </div>
+    <div class="mono cap">On a phone · the same cards fill the sheet</div>
+    <div class="ag-phones">
+      <div class="ag-phone"><div class="top">✦ Make it visual</div><div class="pg"><p style="margin:0">Mutex guards one value. RwLock allows many readers…</p></div>
+        <div class="sh"><div class="grab"></div>
+          <div class="ea-lay on"><span class="n">1</span><div class="pv"><div class="ea-mini cards"><i></i><i></i><i></i></div></div><span>Cards<small>one per lock</small></span></div>
+          <div class="ea-lay"><span class="n">2</span><div class="pv"><div class="ea-mini tabs"><i></i><i></i><i></i></div></div><span>Tabs<small>one lock per tab</small></span></div>
+          <div class="ai-acts"><button class="go" type="button">Use layout 1</button><button type="button">Preview</button></div></div></div>
+      <div class="ag-phone"><div class="top">✦ Split into a series</div><div class="pg"></div>
+        <div class="sh"><div class="grab"></div>
+          <div class="ea-part"><span class="n">1</span><span class="t">Why locks exist</span><em>1,350 w</em><small>to “Mutex”</small></div>
+          <div class="ea-part"><span class="n">2</span><span class="t">Mutex and RwLock</span><em>1,500 w</em><small>to “Atomics”</small></div>
+          <div class="ai-acts"><button class="go" type="button">Create drafts</button><button type="button">Close</button></div></div></div>
     </div>
   </section>
 

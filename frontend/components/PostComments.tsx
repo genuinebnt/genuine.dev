@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useState, type ReactNode } from "react";
 import { CommentsProvider, useComments } from "../hooks/useComments";
 import { avatarColor, initials } from "../lib/avatar";
@@ -89,18 +90,17 @@ export function Comments() {
           }
         }}
       >
-        <input
+        <input {...fieldProps("honeypot")}
           className="hp-field"
           type="text"
           name="website"
           tabIndex={-1}
-          autoComplete="off"
           aria-hidden
           value={website}
           onChange={(e) => setWebsite(e.target.value)}
         />
-        <input type="text" placeholder="Name" aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} />
-        <textarea placeholder="Leave a comment…" aria-label="Comment" value={body} onChange={(e) => setBody(e.target.value)} required maxLength={4000} />
+        <input {...fieldProps("name")} type="text" placeholder="Name" aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} />
+        <textarea {...areaProps("text")} placeholder="Leave a comment…" aria-label="Comment" value={body} onChange={(e) => setBody(e.target.value)} required maxLength={4000} />
         {error && <p className="cm-err">{error}</p>}
         <button className="k-btn fg" type="submit" disabled={submitting}>
           {submitting ? "Posting…" : "Post comment"}

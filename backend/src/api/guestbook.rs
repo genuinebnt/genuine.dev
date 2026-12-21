@@ -21,11 +21,18 @@ const NOTES_PER_WINDOW: usize = 3;
 const WINDOW: Duration = Duration::from_secs(600);
 
 #[derive(Serialize)]
+pub struct ReplyOut {
+    body: String,
+    date: String,
+}
+
+#[derive(Serialize)]
 pub struct PublicNoteOut {
     id: Uuid,
     name: String,
     body: String,
     date: String,
+    reply: Option<ReplyOut>,
 }
 
 impl From<StoredNote> for PublicNoteOut {
@@ -35,6 +42,13 @@ impl From<StoredNote> for PublicNoteOut {
             name: stored.name,
             body: stored.body,
             date: stored.created_at.date().to_string(),
+            reply: stored
+                .reply
+                .zip(stored.replied_at)
+                .map(|(body, at)| ReplyOut {
+                    body,
+                    date: at.date().to_string(),
+                }),
         }
     }
 }
@@ -48,6 +62,9 @@ pub struct OwnerNoteOut {
     /// The exact moment, so a removed note can be put back at its place.
     #[serde(with = "time::serde::rfc3339")]
     created_at: time::OffsetDateTime,
+    /// The exact moment of the reply, so Undo can put it back as it was.
+    #[serde(with = "time::serde::rfc3339::option")]
+    replied_at: Option<time::OffsetDateTime>,
 }
 
 impl From<StoredNote> for OwnerNoteOut {
@@ -55,11 +72,13 @@ impl From<StoredNote> for OwnerNoteOut {
         let email = stored.email.clone();
         let approved = stored.approved;
         let created_at = stored.created_at;
+        let replied_at = stored.replied_at;
         Self {
             note: stored.into(),
             email,
             approved,
             created_at,
+            replied_at,
         }
     }
 }
@@ -161,6 +180,10 @@ pub struct RestoreNoteIn {
     approved: bool,
     #[serde(with = "time::serde::rfc3339")]
     created_at: time::OffsetDateTime,
+    #[serde(default)]
+    reply: Option<String>,
+    #[serde(default, with = "time::serde::rfc3339::option")]
+    replied_at: Option<time::OffsetDateTime>,
 }
 
 /// Puts a removed note back as it was. The Undo of removing one; the page has no button for it.
@@ -176,6 +199,8 @@ pub async fn restore(
         body: note.body,
         approved: note.approved,
         created_at: note.created_at,
+        reply: note.reply,
+        replied_at: note.replied_at,
     };
     if PgGuestbook::new(pool).restore(&stored).await? {
         Ok(StatusCode::NO_CONTENT)
@@ -183,6 +208,29 @@ pub async fn restore(
         Err(ApiError::Conflict(
             "a note with that id is there already".to_owned(),
         ))
+    }
+}
+
+#[derive(Deserialize)]
+pub struct ReplyIn {
+    reply: String,
+}
+
+/// Answers a note in public, under it on the guestbook; an empty reply takes the answer back.
+pub async fn reply(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+    Json(request): Json<ReplyIn>,
+) -> Result<StatusCode, ApiError> {
+    let reply = crate::domain::parse_guestbook_reply(&request.reply)?;
+    if PgGuestbook::new(pool)
+        .set_reply(id, reply.as_deref())
+        .await?
+    {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
     }
 }
 

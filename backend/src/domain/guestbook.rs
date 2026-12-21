@@ -6,6 +6,17 @@ pub const MAX_NAME: usize = 80;
 pub const MAX_NOTE: usize = 600;
 const MAX_EMAIL: usize = 254;
 
+/// The owner's public answer under a note: trimmed, and empty means "no reply".
+pub fn parse_reply(text: &str) -> Result<Option<String>, DomainError> {
+    let text = text.trim();
+    if text.chars().count() > MAX_NOTE {
+        return Err(DomainError::Validation(format!(
+            "a reply is at most {MAX_NOTE} characters"
+        )));
+    }
+    Ok((!text.is_empty()).then(|| text.to_owned()))
+}
+
 /// A note as a reader submitted it. The email is optional and only for the owner to reply.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GuestbookNote {
@@ -68,6 +79,16 @@ pub(crate) fn is_plausible_email(address: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_reply_is_trimmed_and_an_empty_one_clears_it() {
+        assert_eq!(
+            parse_reply("  Yes, next.  ").unwrap().as_deref(),
+            Some("Yes, next.")
+        );
+        assert_eq!(parse_reply("   ").unwrap(), None);
+        assert!(parse_reply(&"x".repeat(MAX_NOTE + 1)).is_err());
+    }
+
     use super::*;
 
     #[test]

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { fieldProps } from "@/lib/fieldKinds";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Select } from "@/components/ui/Select";
 import { Typeahead } from "@/components/ui/Typeahead";
 import { adminMetadata } from "../../lib/metadata";
@@ -21,6 +22,8 @@ import { FoundReferences } from "./FoundReferences";
 import { SuggestedReferences } from "./SuggestedReferences";
 import { toList } from "../../lib/editor/formState";
 import { blockAtLine } from "../../lib/editor/blockLines";
+import { draftBlockTexts } from "../../lib/editor/referenceTies";
+import { ReferenceTie } from "./ReferenceTie";
 import type { EditorSession } from "./useEditorSession";
 
 const KIND_OPTIONS = REFERENCE_KINDS.map((kind) => ({ value: kind, label: KIND_LABEL[kind] }));
@@ -54,6 +57,25 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
     [editor, renderer, markdown],
   );
 
+  // The draft's text is read again as it is edited (not on every key), so a row can say when its sentence is gone.
+  const anyTied = rows.some((row) => row.cite);
+  const [blocks, setBlocks] = useState<string[]>(() => draftBlockTexts(editor.state.doc));
+  useEffect(() => {
+    if (!anyTied) return;
+    let timer: number | undefined;
+    const read = () => setBlocks(draftBlockTexts(editor.state.doc));
+    const soon = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(read, 400);
+    };
+    read();
+    editor.on("update", soon);
+    return () => {
+      window.clearTimeout(timer);
+      editor.off("update", soon);
+    };
+  }, [editor, anyTied]);
+
   const change = (key: string, patch: Partial<ReferenceDraft>) =>
     setField("references", rows.map((row) => (row.key === key ? { ...row, ...patch } : row)));
   const saved = referencesFromDrafts(rows).length;
@@ -84,8 +106,8 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
                   ×
                 </button>
               </div>
-              <input className="k-inp" placeholder="Title" aria-label={`Reference ${index + 1} title`} maxLength={REFERENCE_LIMITS.title} value={row.title} onChange={(event) => change(row.key, { title: event.target.value })} />
-              <input
+              <input {...fieldProps("text")} className="k-inp" placeholder="Title" aria-label={`Reference ${index + 1} title`} maxLength={REFERENCE_LIMITS.title} value={row.title} onChange={(event) => change(row.key, { title: event.target.value })} />
+              <input {...fieldProps("url")}
                 className="k-inp mono"
                 placeholder="https://"
                 aria-label={`Reference ${index + 1} address`}
@@ -103,7 +125,8 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
                 onChange={(author) => change(row.key, { author })}
                 items={knownAuthors}
               />
-              <input className="k-inp" placeholder="Why it is listed (optional)" aria-label={`Reference ${index + 1} note`} maxLength={REFERENCE_LIMITS.note} value={row.note} onChange={(event) => change(row.key, { note: event.target.value })} />
+              <input {...fieldProps("text")} className="k-inp" placeholder="Why it is listed (optional)" aria-label={`Reference ${index + 1} note`} maxLength={REFERENCE_LIMITS.note} value={row.note} onChange={(event) => change(row.key, { note: event.target.value })} />
+              <ReferenceTie editor={editor} blocks={blocks} cite={row.cite} onChange={(cite) => change(row.key, { cite })} />
               {problem && <span className="k-help err">{problem}: this one is not saved yet.</span>}
             </div>
           );

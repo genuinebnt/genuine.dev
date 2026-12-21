@@ -4,6 +4,7 @@ mod ai_features;
 mod ai_settings;
 mod analytics;
 pub mod analytics_rules;
+pub mod calendar_feed;
 mod change_note;
 mod color;
 mod connect;
@@ -15,6 +16,7 @@ mod embedding_settings;
 mod error;
 mod featured;
 pub mod feed_settings;
+pub mod field_edit;
 mod fonts;
 mod glossary;
 mod goals;
@@ -44,6 +46,7 @@ pub mod search_settings;
 mod series;
 mod series_template;
 pub mod site_layout;
+pub mod site_notice;
 pub mod site_reading;
 mod slug;
 mod social;
@@ -73,8 +76,8 @@ pub use content_planning::{
 };
 pub use digest::{DigestCadence, DigestPost, DigestPreferences, DigestSettings};
 pub use document::{
-    Document, Kind, Lifecycle, Status, WRITING_PATH, emails_subscribers, metadata_tags,
-    metadata_topic, post_path, public_path, public_path_in_book, topic_path,
+    Document, DocumentVersion, Kind, Lifecycle, Status, WRITING_PATH, emails_subscribers,
+    metadata_tags, metadata_topic, post_path, public_path, public_path_in_book, topic_path,
 };
 pub use due_date::DueDate;
 pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};
@@ -89,7 +92,7 @@ pub use graph::{
     CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, MissingTarget,
     build_graph,
 };
-pub use guestbook::GuestbookNote;
+pub use guestbook::{GuestbookNote, parse_reply as parse_guestbook_reply};
 pub use health::{LinkHealth, PinnedCrate, is_outdated, pinned_crates};
 pub use history::{Change, HistoryEntry, Version, page_history};
 pub use import::{
@@ -108,8 +111,9 @@ pub use publishing::{BestSlot, HourlyViews, MIN_VIEWS_FOR_SLOTS, best_slots};
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
 pub use redirects::{RedirectKind, RedirectRule, find_loop};
 pub use references::{
-    MAX_REFERENCES, Reference, ReferenceKind, markdown_item as reference_markdown_item,
-    normalize_metadata as normalize_references, references_from_metadata,
+    MAX_REFERENCES, Reference, ReferenceKind, TextQuote, canonical_address,
+    markdown_item as reference_markdown_item, normalize_metadata as normalize_references,
+    references_from_metadata,
 };
 pub use related::{Related, RelatedReason, merge_related};
 pub use retirement::{Retirement, RetirementLink};

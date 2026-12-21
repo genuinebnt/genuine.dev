@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { DateTimeField } from "@/components/ui/DateTimeField";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { adminGetPublishSettings, adminNewsletterStats, adminPublishHistory, adminPublishingSlots, type PublishRun } from "../../lib/admin/client";
@@ -361,7 +362,7 @@ function SharedStep({ session, done, scheduleAt, url, onClose }: { session: Edit
   );
   const variant = variants.find((candidate) => candidate.id === variantId) ?? variants[0];
   const length = variant.id === "short" ? xLength(variant.text, url) : [...variant.text].length;
-  const card = socialImagePath(fields.slug, { title: fields.title, reading_min: stats.readingMinutes, cover_image: fields.coverImage, metadata: { topic: fields.topic, tags } });
+  const card = socialImagePath(fields.slug, { title: fields.title, reading_min: stats.readingMinutes, cover_image: fields.coverImage, metadata: { topic: fields.topic, tags, coverFocus: fields.coverFocus } });
 
   useEffect(() => {
     if (!emails) return;
@@ -395,7 +396,7 @@ function SharedStep({ session, done, scheduleAt, url, onClose }: { session: Edit
       {live && url && (
         <>
           <div className="cp">
-            <input className="k-inp mono" readOnly value={url} aria-label="Link to the post" onFocus={(event) => event.currentTarget.select()} />
+            <input {...fieldProps("url")} className="k-inp mono" readOnly value={url} aria-label="Link to the post" onFocus={(event) => event.currentTarget.select()} />
             <CopyButton text={url} label="Copy link" />
           </div>
           <div className="g2">

@@ -294,6 +294,7 @@
       "paragraph"
     ],
     "instruction": "Turn this paragraph into the :::callout directive that fits it best (pick the tone), keeping its meaning.",
+    "keepsWords": true,
     "scope": "block"
   },
   {
@@ -563,6 +564,7 @@
       "list"
     ],
     "instruction": "Turn this list into a numbered procedure, one clear step each, keeping every item.",
+    "keepsWords": true,
     "scope": "block"
   },
   {
@@ -583,6 +585,7 @@
       "list"
     ],
     "instruction": "Turn this list into a :::matrix table with sensible columns.",
+    "keepsWords": true,
     "scope": "block"
   },
   {
@@ -603,6 +606,7 @@
       "list"
     ],
     "instruction": "Turn this list into a :::cards block, one card per item.",
+    "keepsWords": true,
     "scope": "block"
   },
   {
@@ -643,6 +647,7 @@
       "table"
     ],
     "instruction": "Wrap this table in the :::matrix directive, unchanged.",
+    "keepsWords": true,
     "scope": "block"
   },
   {

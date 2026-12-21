@@ -305,3 +305,41 @@
   .ed-ws .ed-mrbar ~ .ed-mbar { display: none; }
 }
 .ed-why .ed-tweak { display: grid; gap: 8px; width: 100%; }
+
+// Suggest: three versions side by side, pick one or mix sentences (board "Editor · select anything").
+.ed-ws .ed-versions { display: grid; gap: 8px; }
+.ed-ws .ed-v {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: start; width: 100%; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 10px;
+  background: var(--bg); font-size: 13px; color: var(--mut); line-height: 1.5; text-align: start; cursor: pointer;
+  &.on { border-color: color-mix(in oklab, var(--vio) 55%, var(--line2)); box-shadow: 0 0 0 3px color-mix(in oklab, var(--vio) 12%, transparent); }
+  .n { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; background: var(--raise); font: 700 11px var(--mono); color: var(--vio); }
+  .m { font: 500 10.5px var(--mono); color: var(--dim); }
+}
+.ed-ws .ed-mixrow {
+  display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  .n { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; background: var(--raise); font: 700 11px var(--mono); color: var(--vio); }
+  .k-chip { height: auto; min-height: 26px; padding-block: 3px; text-align: start; white-space: normal; &.on { border-color: color-mix(in oklab, var(--vio) 55%, var(--line2)); color: var(--fg); } b { color: var(--vio); font: 700 11px var(--mono); } }
+}
+.ed-ws .ed-q { padding: 8px 10px; border-inline-start: 2px solid var(--vio); background: var(--raise); border-radius: 0 8px 8px 0; font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
+/* References · tied to a sentence (board: Editor assistant, "references · states"): which ¶ it supports, or that the words are gone. */
+.ed-ws .ed-tie {
+  display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; font-size: 12px; color: var(--mut);
+  i { font: 500 11px var(--mono); font-style: normal; color: var(--acc); }
+  q { min-width: 0; overflow-wrap: anywhere; color: var(--dim); quotes: "“" "”"; }
+  &.gone i { color: var(--warn); }
+}
+.ed-ws .ed-ref .ed-found-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+
+// "Turn into": a block's conversion menu (board "convert and make it visual"), inline in the Block tab. The panel is too narrow for a
+// note beside the label, so the note sits under it.
+.ed-ws .k-fld .ag-menu {
+  .mi {
+    width: 100%; height: auto; border: 0; background: none; text-align: start; cursor: pointer; font-family: var(--sans);
+    grid-template-columns: 22px minmax(0, 1fr); row-gap: 1px; padding-block: 6px; &:hover:not(:disabled) { background: var(--inset); color: var(--fg); }
+    i { grid-row: 1 / span 2; align-self: center; }
+    small { grid-column: 2; text-align: start; white-space: normal; }
+  }
+  .mi.dis { opacity: 0.45; cursor: not-allowed; }
+}
+// Meaning check under a result: what it dropped, with one press to put a sentence back.
+.ed-ws .ag-cardx .ed-md .ed-md-drop { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-inline-end: 8px; }

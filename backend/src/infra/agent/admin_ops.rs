@@ -179,6 +179,18 @@ pub const READS: &[ReadOp] = &[
         query: &[],
     },
     ReadOp {
+        name: "insights.list",
+        path: "/admin/insights",
+        summary: "The few things the site's checks think are worth a look now (stale draft, backup age, AI spend), each with the facts behind it.",
+        query: &[("surface", "articles")],
+    },
+    ReadOp {
+        name: "insights.checks",
+        path: "/admin/insights/prefs",
+        summary: "Every insight check, whether it is on, and how often its cards were shown and acted on over 30 days.",
+        query: &[],
+    },
+    ReadOp {
         name: "tags.overview",
         path: "/admin/tags",
         summary: "Every tag and topic with how many documents use it.",
@@ -408,6 +420,9 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/ai/reindex/pause", "T2"),
     ("POST", "/admin/ai/reply-draft", "T1"),
     ("POST", "/admin/library/brief", "T1"),
+    ("POST", "/admin/insights/refresh", "T0"),
+    ("POST", "/admin/insights/{key}/state", "T1"),
+    ("PUT", "/admin/insights/prefs/{detector}", "T2"),
     ("POST", "/admin/ai/reembed/{slug}", "T2"),
     ("PUT", "/admin/docs/{slug}/lifecycle", "T3"),
     ("DELETE", "/admin/docs/{slug}", "T3"),
@@ -439,6 +454,7 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("PUT", "/admin/writing-defaults", "T2"),
     ("PUT", "/admin/search-settings", "T2"),
     ("PUT", "/admin/media-settings", "T2"),
+    ("PUT", "/admin/site-notice", "T2"),
     ("POST", "/admin/newsletter/test", "T3"),
     ("PUT", "/admin/newsletter/digest", "T2"),
     ("PUT", "/admin/navigation", "T2"),
@@ -463,6 +479,7 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/references/lookup", "T0"),
     ("POST", "/admin/references/suggest", "T0"),
     ("PUT", "/admin/docs/{slug}/social", "T1"),
+    ("PUT", "/admin/docs/{slug}/due", "T1"),
     ("DELETE", "/admin/comments/{id}", "T3"),
     ("POST", "/admin/analytics/ask", "T0"),
     ("POST", "/admin/notifications/read", "T2"),
@@ -475,6 +492,16 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
 
 /// Operations the assistant never gets, with the reason.
 pub const EXCLUDED: &[(&str, &str, &str)] = &[
+    (
+        "GET",
+        "/admin/docs/{slug}/version",
+        "the editor's own freshness check, a few bytes asked while a document is open; docs.get already returns the version with the words",
+    ),
+    (
+        "POST",
+        "/admin/ai/edit-fields",
+        "proposes new words for the fields of the admin form the owner has open and writes nothing; the owner reads the field diffs and saves through the form. The assistant's own T1 tools (series.update, ideas.update, glossary.update, redirects.set) are the way it edits an item itself",
+    ),
     (
         "PUT",
         "/admin/docs/{slug}/revisions/{id}/name",
@@ -552,6 +579,11 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "hides a note again after Undo took its approval back; Undo calls it, a model never does",
     ),
     (
+        "PUT",
+        "/admin/guestbook/{id}/reply",
+        "answers a visitor in public in the owner's own name; the owner writes it, a model only drafts one in the reply helper",
+    ),
+    (
         "POST",
         "/admin/guestbook/restore",
         "puts a removed note back after Undo; Undo calls it, a model never does",
@@ -580,6 +612,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "POST",
         "/admin/import/github-zip",
         "returns a repository's zip to the import dialog, bytes the assistant cannot read; it would also let a model fetch any public repository",
+    ),
+    (
+        "GET",
+        "/admin/calendar/feed",
+        "carries the private calendar link, a bearer secret",
+    ),
+    (
+        "POST",
+        "/admin/calendar/feed/token",
+        "replaces the private calendar link, which breaks every calendar subscribed to the old one",
     ),
     (
         "GET",
@@ -638,6 +680,11 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "GET",
         "/admin/media-settings",
         "the owner's own image rules, read by Settings and the editor",
+    ),
+    (
+        "GET",
+        "/admin/site-notice",
+        "the owner's own notice and deploy switches, read by Settings",
     ),
     (
         "GET",

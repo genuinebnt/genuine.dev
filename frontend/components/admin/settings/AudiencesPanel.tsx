@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useState } from "react";
 import { adminPutAiFeatures, type AiFeature, type AiFeaturesView } from "../../../lib/admin/client";
 import { MAX_GUEST_PER_HOUR, parseGuestPerHour } from "../../../lib/admin/aiSettings";
@@ -75,10 +76,9 @@ export function AudiencesPanel({
         help={`Each answer is at most ${GUEST_STEPS} steps and ${GUEST_CENTS}¢, and counts against the monthly cap. These two are fixed, and a guest can never be given a tool that writes.`}
         error={parsed === null ? `Enter a whole number from 1 to ${MAX_GUEST_PER_HOUR}.` : failed === "hourly" ? NOT_SAVED : null}
       >
-        <input
+        <input {...fieldProps("number")}
           id="guest-hourly-input"
           className={`k-inp mono${parsed === null ? " err" : ""}`}
-          inputMode="numeric"
           style={{ width: 88 }}
           value={hourly}
           onChange={(e) => setHourly(e.target.value)}

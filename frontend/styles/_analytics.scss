@@ -4,7 +4,7 @@
 // both views, plus the Readers view's funnel and heatmap (`an-*`). Panels, the page
 // frame and controls come from `_kit.scss`.
 
-.ax-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
+.ax-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; :is(button, a) { padding: 0 4px; } }
 .ax-ok {
   display: flex; gap: 6px; flex-wrap: wrap;
   span { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; }

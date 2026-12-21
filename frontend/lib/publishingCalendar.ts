@@ -18,6 +18,8 @@ export type DayEvent = {
   topic?: string;
   /** RFC 3339; set for published and scheduled events. */
   at?: string;
+  /** A scheduled post that emails subscribers when it goes out. */
+  notify?: boolean;
 };
 
 export type CalendarDay = {
@@ -99,7 +101,7 @@ export function eventsByDay(
       continue;
     }
     const at = row.status === "published" ? row.published_at : row.status === "scheduled" ? row.scheduled_at : null;
-    if (at) add(dayKey(new Date(at)), { kind: row.status === "published" ? "published" : "scheduled", ...common, at });
+    if (at) add(dayKey(new Date(at)), { kind: row.status === "published" ? "published" : "scheduled", ...common, at, ...(row.status === "scheduled" ? { notify: row.metadata.notify !== false } : {}) });
   }
   for (const idea of ideas) {
     if (idea.target_date) add(idea.target_date, { kind: "idea", ideaId: idea.id, title: idea.title, topic: idea.topic ?? "" });

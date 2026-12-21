@@ -3,7 +3,7 @@
 **Status:** boards approved by the owner on 2026-12-20 ("lets build and ensure 1-1 parity with mockup and no deviation"). The plan,
 with every idea, the owner's review log (R1 to R39) and the reasons, is [REFRESH-PLAN.md](REFRESH-PLAN.md). This file is the build map.
 
-Open `Refresh01-...` to `Refresh33-...` in a browser (they use `folio.css` and `refresh.css`, no server). The canvas copy is
+Open `Refresh01-...` to `Refresh38-...` in a browser (they use `folio.css` and `refresh.css`, no server). The canvas copy is
 <https://claude.ai/artifact/92VM7ao1FfRQuxPaijFcEH>.
 
 ## Rules for building from these boards
@@ -59,13 +59,14 @@ Open `Refresh01-...` to `Refresh33-...` in a browser (they use `folio.css` and `
 | 31 | Areas never drawn: comments, TIL, guestbook, welcome email, 404, error, sign-in, status, Deploy/Backup/Security | M246 to M258 | F (after the owner's keep, change or drop) |
 | 32 | Calendar extras: goal meter, week with hours, year view, ideas on the grid, feed, keyboard, phone agenda | M320 to M339 | C (Library area), after the owner's keep, change or drop; M320 and M322 first |
 | 33 | More components and states: browser colour, back closes the top layer, landscape, tablet, pull to refresh, reading fonts, one selection menu, cite and copy Markdown, no one-word last lines, container cards, input keyboards, graph as list, date picker, health board, session and draft, same post elsewhere, cover focal point, instant actions | M340 to M358 | B (reader items), C (shell), D (editor), F (admin) |
+| 37 | Explore round 2: Graph panel like Discover, Path mode, Reading path / Map / Surprise me without embeddings, phone dock, GPU nav scroll, resizable ⌘K | M409 to M416 | C |
 
 Board 31 (2026-12-20) draws M246 to M258; lane F builds each tile after the owner answers keep, change or drop. Comments are switched off on master (native comments wait for Discussions), so M246 to M250 are built when they return.
 
 ## Lanes (each touches its own files, so they do not collide)
 
 - **Lane 0, foundations (small, lands first).** Status label (READ / IN PROGRESS / NEW, M111), rank numbers (M259, M260), one focus ring (M161), tabular numbers (M149), motion tokens and the interruptible/one-moment rules (M170 to M174), EmptyState, IconButton, the ✦ agent mark and its five states (M276). Files: `styles/_kit.scss`, `_tokens.scss`, `_motion.scss`, `components/ui/*`.
-- **Lane A, Home and lists.** Boards 1, 2, 3, 4, 11, 12, 18. Files: `components/home/*`, `components/writing/*`, `components/series/*`, `components/topic/*`, `styles/_home.scss _writing.scss _series.scss _series-tags.scss _content-lists.scss _topic.scss`.
+- **Lane A, Home and lists.** Boards 1, 2, 3, 4, 11, 12, 18. Owner change 2026-12-21: Home's third column (board 18) and the desktop Articles page of board 4 are not built; both keep the original layouts (see the notes on those boards). Files: `components/home/*`, `components/writing/*`, `components/series/*`, `components/topic/*`, `styles/_home.scss _writing.scss _series.scss _series-tags.scss _content-lists.scss _topic.scss`.
 - **Lane B, Reader.** Boards 5, 15, reading items of 24, 26, 29. Files: `components/post/*`, `components/header/ReaderBar.tsx`, `components/ReadingTools.tsx`, `lib/reading*`, `styles/_post.scss _reader.scss _reading-blocks.scss _reading-kit.scss _comfort.scss`.
 - **Lane C, Shell and explore.** Boards 6, 7, 8, 17, 19, 20, the area bar in 29. Files: `components/header/*`, `components/navbar/*`, `components/footer/*`, `components/discover/*`, `components/graph/*`, `components/search/*`, `lib/navigation.ts`, `app/layout.tsx`, `styles/_header.scss _footer.scss _explore.scss _graph.scss _search.scss`, the page-frame settings in `app/admin/settings/appearance`.
 - **Lane D, Editor.** Boards 9, 21, 30 and the Visual / Markdown switch fix (M299). Files: `components/editor/*`, `lib/editor/*`, `styles/_editor.scss _editor-inline.scss _editor-assistant.scss`.

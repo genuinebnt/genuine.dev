@@ -111,7 +111,7 @@ function DiagramBody({ model }: { model: SocialCardModel }) {
         alt=""
         width={480}
         height={300}
-        style={{ objectFit: "cover", borderRadius: 18, border: `2px solid ${C.line}` }}
+        style={{ objectFit: "cover", objectPosition: model.imagePosition, borderRadius: 18, border: `2px solid ${C.line}` }}
       />
     </div>
   );

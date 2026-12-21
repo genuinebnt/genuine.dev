@@ -17,6 +17,7 @@ use agent_domain::{
 };
 use agent_pack::{CompiledSpec, PackSet};
 use agent_ports::{BoxFuture, Tool};
+use agent_runtime::hub::Hub;
 use agent_spec::Tier;
 use agent_spec::prompt::SegmentKind;
 use sqlx::PgPool;
@@ -25,6 +26,7 @@ use super::admin_ops;
 use super::admin_pack;
 use super::assistant::Audience;
 use super::dir_files::DirFiles;
+use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
 use super::router_port::{LateRouter, RouterPort};
 use super::{
     calendar_pack, docs_pack, drafts_pack, editor_pack, glossary_pack, grammar_pack, ideas_pack,
@@ -36,7 +38,7 @@ use super::{memory_pack, site_pack};
 use crate::error::AppError;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 24] = [
+const BUILT_IN: [&str; 25] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -60,6 +62,7 @@ const BUILT_IN: [&str; 24] = [
     include_str!("domains/github/domain.json"),
     include_str!("domains/admin/domain.json"),
     include_str!("domains/editor/domain.json"),
+    include_str!("domains/research/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
 
@@ -106,6 +109,8 @@ struct Shared {
     outside: Arc<Connectors>,
     origins: Vec<String>,
     secret_names: BTreeSet<String>,
+    /// Starts the helper runs of `research.ask`; attached once the visitors' roster exists.
+    researcher: Arc<LateResearcher>,
 }
 
 /// Sends a request to the app's own router or to a connector client, by where it is for.
@@ -146,6 +151,8 @@ pub struct Roster {
     pub agent: CompiledSpec,
     /// The system prompt segments the audience is given.
     pub system_prompt: String,
+    /// What the audience's runs may use in a day: the tightest of the host's ceiling and every contract's own quota.
+    pub quota: Quota,
 }
 
 impl AgentDomains {
@@ -178,6 +185,7 @@ impl AgentDomains {
             ),
             origins: settings.allowed_origins.clone(),
             secret_names: secrets.names().map(str::to_owned).collect(),
+            researcher: Arc::new(LateResearcher::default()),
         };
         let guest_port = Arc::new(RouterPort::visitor(router.clone()));
         build(
@@ -235,6 +243,14 @@ impl AgentDomains {
         )
         .map_err(|error| config_error("contracts", error))?;
         shared
+            .researcher
+            .attach(Researcher::new(
+                pool.clone(),
+                Hub::with_limit(LIVE_HELPERS),
+                guest.clone(),
+            ))
+            .map_err(|why| AppError::Config(why.to_owned()))?;
+        shared
             .outside
             .register(contracts.iter().map(|loaded| {
                 (
@@ -259,6 +275,14 @@ impl AgentDomains {
             .map_err(|why| AppError::Config(why.to_owned()))
     }
 
+    /// The hub the helper runs of `research.ask` live in, for the shutdown to drain with the others.
+    pub fn helper_hub(&self) -> Option<Hub> {
+        self.shared
+            .researcher
+            .get()
+            .map(|researcher| researcher.hub().clone())
+    }
+
     /// The port of one owner's run: the router with that owner's token.
     pub fn owner_port(&self, token: String) -> Arc<RouterPort> {
         Arc::new(RouterPort::owner(self.router.clone(), token))
@@ -273,6 +297,16 @@ impl AgentDomains {
                 .iter()
                 .any(|decl| decl.spec.name == name && decl.audience == audience.name())
         })
+    }
+
+    /// The names of `audience`'s agents, which a saved routine may ask to run.
+    pub fn agent_names(&self, audience: Audience) -> Vec<String> {
+        self.contracts
+            .iter()
+            .flat_map(|loaded| loaded.contract.agents.iter())
+            .filter(|decl| decl.audience == audience.name())
+            .map(|decl| decl.spec.name.clone())
+            .collect()
     }
 
     /// The contracts that were found but not accepted, with why.
@@ -426,6 +460,10 @@ fn build(
         packs,
         agent: compiled.spec,
         system_prompt: segments.join("\n\n"),
+        quota: domains
+            .iter()
+            .map(|domain| domain.quota_for(name))
+            .fold(Quota::default(), Quota::tighter),
     })
 }
 
@@ -556,12 +594,15 @@ fn host_bindings(
             .map_err(|error| config_error("tools", error))?,
     );
     let editor = editor_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
+    let research = research_pack::tools(shared.researcher.clone())
+        .map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),
         coded(memory, Tier::T1, &["admin"]),
         coded(admin, Tier::T0, &["admin"]),
         coded(editor, Tier::T1, &["admin"]),
+        coded(research, Tier::T0, &["admin"]),
         coded(docs, Tier::T1, &["admin"]),
         coded(ideas, Tier::T1, &["admin"]),
         coded(glossary, Tier::T1, &["admin"]),
@@ -614,7 +655,14 @@ impl Audience {
                     max_consecutive_tool_errors: 2,
                     ..Limits::default()
                 },
-                quota: Quota::default(),
+                // Anyone can ask, so the day's use is bounded: the owner's monthly cap is the last line, this keeps one
+                // busy day from spending a month. The owner is not limited here.
+                quota: Quota {
+                    runs_per_day: Some(500),
+                    tokens_per_day: None,
+                    cost_micros_per_day: Some(3_000_000),
+                    tool_calls_per_minute: Some(120),
+                },
             },
         }
     }
@@ -655,6 +703,15 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_guests_day_is_limited_by_the_host_and_the_owners_is_not() {
+        let guest = roster(Audience::Guest).quota;
+
+        assert_eq!(guest.runs_per_day, Some(500));
+        assert!(guest.cost_micros_per_day.is_some() && guest.tool_calls_per_minute.is_some());
+        assert!(roster(Audience::Admin).quota.is_unlimited());
+    }
+
+    #[tokio::test]
     async fn each_audience_gets_its_tools_and_only_the_admin_reaches_memory_and_the_admin_pages() {
         let admin = roster(Audience::Admin);
         let guest = roster(Audience::Guest);
@@ -667,6 +724,7 @@ mod tests {
                 "admin.read",
                 "backup.run",
                 "calendar.move_post",
+                "calendar.set_due",
                 "comments.delete",
                 "docs.add_change_note",
                 "docs.delete",
@@ -696,6 +754,7 @@ mod tests {
                 "notifications.mark_read",
                 "redirects.delete",
                 "redirects.set",
+                "research.ask",
                 "reviews.create_link",
                 "reviews.reply",
                 "reviews.resolve_comment",
@@ -734,7 +793,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 56);
+        assert_eq!(registered(&admin).len(), 58);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 
@@ -840,6 +899,7 @@ mod tests {
             ),
             origins: Vec::new(),
             secret_names: BTreeSet::new(),
+            researcher: Arc::new(LateResearcher::default()),
         };
         host_bindings(
             &lazy_pool(),

@@ -35,12 +35,27 @@ export type MendedDirectives = { markdown: string; mended: number; left: Directi
 
 export type RenderedLink = { target: string; label: string; resolved: boolean };
 
+/** What a sentence claims, which decides how it can be checked (`render::claims`). */
+export type ClaimKind = "number" | "date" | "version" | "study" | "quote" | "absolute";
+
+/** A sentence that states something a reader may want a source for, with the addresses it cites. */
+export type ExtractedClaim = {
+  kind: ClaimKind;
+  text: string;
+  figures: string[];
+  cited: string[];
+  paragraph: number;
+  line: number;
+};
+
 export type Rendered = {
   html: string;
   reading_min: number;
   diagnostics: RenderDiagnostic[];
   /** The diagnostics sorted by what can be done about each (every one but a missing wikilink target). */
   directives: DirectiveIssue[];
+  /** Every claim in the text, found by rules; whether one is true is checked against the page it cites. */
+  claims: ExtractedClaim[];
   links: RenderedLink[];
 };
 

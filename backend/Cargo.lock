@@ -81,6 +81,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "agent-insights"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "time",
+]
+
+[[package]]
 name = "agent-model-rig"
 version = "0.1.0"
 dependencies = [
@@ -170,6 +179,17 @@ dependencies = [
  "serde_json",
  "tokio",
  "uuid",
+]
+
+[[package]]
+name = "agent-workflow"
+version = "0.1.0"
+dependencies = [
+ "jiff",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3295,12 +3315,14 @@ dependencies = [
  "agent-connect",
  "agent-core",
  "agent-domain",
+ "agent-insights",
  "agent-model-rig",
  "agent-pack",
  "agent-ports",
  "agent-runtime",
  "agent-spec",
  "agent-store-postgres",
+ "agent-workflow",
  "argon2",
  "axum",
  "axum-prometheus",
@@ -4221,6 +4243,7 @@ dependencies = [
  "defmt",
  "jiff-core",
  "jiff-static",
+ "jiff-tzdb",
  "jiff-tzdb-platform",
  "log",
  "portable-atomic",

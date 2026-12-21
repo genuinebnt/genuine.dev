@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState } from "react";
 import type { ProjectCommand } from "../../../lib/codeProject/commands";
 import type { CodeProject } from "../../../lib/codeProject/model";
@@ -93,7 +94,7 @@ export function CommandPalette({ project, activePath, onClose, onAction, onComma
     >
       <div className="in">
         {prompt && <span className="cpe-pal-lab">{PROMPTS[prompt].label}</span>}
-        <input
+        <input {...fieldProps("search")}
           ref={input}
           value={query}
           role={prompt ? undefined : "combobox"}
@@ -102,7 +103,6 @@ export function CommandPalette({ project, activePath, onClose, onAction, onComma
           aria-activedescendant={prompt || rows.length === 0 ? undefined : `cpe-pal-${current}`}
           aria-label={prompt ? PROMPTS[prompt].label : "Search commands"}
           placeholder={prompt ? PROMPTS[prompt].placeholder : "Type a command or a file"}
-          spellCheck={false}
           onChange={(e) => { setQuery(e.target.value); setActive(0); }}
           onKeyDown={(event) => {
             if (event.key === "Enter") {

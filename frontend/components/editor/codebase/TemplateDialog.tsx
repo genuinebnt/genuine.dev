@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useState } from "react";
 import { toWire } from "../../../lib/codeProject/codec";
 import { startProject, TEMPLATES } from "../../../lib/codeProject/templates";
@@ -80,12 +81,12 @@ export function CodebaseTemplateDialog({ session, onClose }: { session: EditorSe
       >
         <div className="k-fld">
           <label htmlFor="cpt-title">Project name</label>
-          <input id="cpt-title" className="k-inp" value={title} placeholder="msqueue" spellCheck={false} onChange={(event) => setTitle(event.target.value)} />
+          <input {...fieldProps("slug")} id="cpt-title" className="k-inp" value={title} placeholder="msqueue" onChange={(event) => setTitle(event.target.value)} />
         </div>
         {template.asksForFile && (
           <div className="k-fld">
             <label htmlFor="cpt-file">First file</label>
-            <input id="cpt-file" className="k-inp mono" value={firstFile} placeholder="src/main.rs" spellCheck={false} onChange={(event) => setFirstFile(event.target.value)} />
+            <input {...fieldProps("code")} id="cpt-file" className="k-inp mono" value={firstFile} placeholder="src/main.rs" onChange={(event) => setFirstFile(event.target.value)} />
           </div>
         )}
         <button type="submit" hidden />

@@ -56,7 +56,7 @@ describe("buildDocMetadata", () => {
       topic: "",
       glyph: "",
       cover: null,
-      wordGoal: "", readFirst: "", level: "",
+      wordGoal: "", readFirst: "", level: "", due: "",
       wikiBook: "",
       wikiParent: "",
       ctfEvent: "",
@@ -66,7 +66,7 @@ describe("buildDocMetadata", () => {
       ctfPoints: "",
       tags: "",
       kind: "post",
-      coverAlt: "",
+      coverAlt: "", coverFocus: null,
       metaDescription: "",
       ogImage: "", ogTitle: "",
       canonical: "",
@@ -117,7 +117,7 @@ describe("BLANK_DOC", () => {
 });
 
 describe("cover metadata", () => {
-  const fields = { ...{ topic: "", glyph: "", cover: null, wordGoal: "", readFirst: "", level: "", wikiBook: "", wikiParent: "", ctfEvent: "", ctfCategory: "", ctfDifficulty: "", ctfPlatform: "", ctfPoints: "", tags: "", kind: "post", coverAlt: "", metaDescription: "", ogImage: "", ogTitle: "", canonical: "", noindex: false, emailSubscribers: true, references: [] } };
+  const fields = { ...{ topic: "", glyph: "", cover: null, wordGoal: "", readFirst: "", level: "", due: "", wikiBook: "", wikiParent: "", ctfEvent: "", ctfCategory: "", ctfDifficulty: "", ctfPlatform: "", ctfPoints: "", tags: "", kind: "post", coverAlt: "", coverFocus: null, metaDescription: "", ogImage: "", ogTitle: "", canonical: "", noindex: false, emailSubscribers: true, references: [] } };
 
   it("stores only the motif and seed of a chosen cover", () => {
     const md = buildDocMetadata({}, { ...fields, cover: { motif: "sec-rop", seed: 7 } });
@@ -129,13 +129,38 @@ describe("cover metadata", () => {
   });
 });
 
+describe("due date metadata", () => {
+  const fields = { ...{ topic: "", glyph: "", cover: null, wordGoal: "", readFirst: "", level: "", due: "", wikiBook: "", wikiParent: "", ctfEvent: "", ctfCategory: "", ctfDifficulty: "", ctfPlatform: "", ctfPoints: "", tags: "", kind: "post", coverAlt: "", coverFocus: null, metaDescription: "", ogImage: "", ogTitle: "", canonical: "", noindex: false, emailSubscribers: true, references: [] } };
+
+  it("stores the Calendar's due date and keeps it when the field is unchanged", () => {
+    expect(buildDocMetadata({}, { ...fields, due: "2026-12-29" }).due).toBe("2026-12-29");
+  });
+
+  it("drops the stored due date when it is cleared", () => {
+    expect(buildDocMetadata({ due: "2026-12-29" }, fields).due).toBeUndefined();
+  });
+});
+
+describe("cover focal point metadata", () => {
+  const fields = { ...{ topic: "", glyph: "", cover: null, wordGoal: "", readFirst: "", level: "", due: "", wikiBook: "", wikiParent: "", ctfEvent: "", ctfCategory: "", ctfDifficulty: "", ctfPlatform: "", ctfPoints: "", tags: "", kind: "post", coverAlt: "", coverFocus: null, metaDescription: "", ogImage: "", ogTitle: "", canonical: "", noindex: false, emailSubscribers: true, references: [] } };
+
+  it("round-trips the point through metadata", () => {
+    const md = buildDocMetadata({}, { ...fields, coverFocus: { x: 62, y: 42 } });
+    expect(fieldsFromDoc({ ...BASE, metadata: md }).coverFocus).toEqual({ x: 62, y: 42 });
+  });
+
+  it("drops the stored point when the author clears it", () => {
+    expect(buildDocMetadata({ coverFocus: { x: 62, y: 42 } }, fields).coverFocus).toBeUndefined();
+  });
+});
+
 describe("ctf metadata", () => {
   const blank = {
       featured: false,
       topic: "",
       glyph: "",
       cover: null,
-      wordGoal: "", readFirst: "", level: "",
+      wordGoal: "", readFirst: "", level: "", due: "",
       wikiBook: "",
       wikiParent: "",
       ctfEvent: "",
@@ -146,7 +171,7 @@ describe("ctf metadata", () => {
       tags: "",
       kind: "post",
       scheduleAt: "",
-      coverAlt: "",
+      coverAlt: "", coverFocus: null,
       metaDescription: "",
       ogImage: "", ogTitle: "",
       canonical: "",
@@ -192,7 +217,7 @@ describe("parseWordGoal", () => {
 });
 
 describe("share title in metadata.social", () => {
-  const fields = { topic: "", glyph: "", cover: null, wordGoal: "", readFirst: "", level: "", wikiBook: "", wikiParent: "", ctfEvent: "", ctfCategory: "", ctfDifficulty: "", ctfPlatform: "", ctfPoints: "", tags: "", kind: "post", coverAlt: "", metaDescription: "", ogImage: "", ogTitle: "", canonical: "", noindex: false, emailSubscribers: true, references: [] };
+  const fields = { topic: "", glyph: "", cover: null, wordGoal: "", readFirst: "", level: "", due: "", wikiBook: "", wikiParent: "", ctfEvent: "", ctfCategory: "", ctfDifficulty: "", ctfPlatform: "", ctfPoints: "", tags: "", kind: "post", coverAlt: "", coverFocus: null, metaDescription: "", ogImage: "", ogTitle: "", canonical: "", noindex: false, emailSubscribers: true, references: [] };
 
   it("keeps the layout and quote the Social card tool set while changing the title", () => {
     const md = buildDocMetadata({ social: { layout: "quote", quote: "A line" } }, { ...fields, ogTitle: " A shorter title " });

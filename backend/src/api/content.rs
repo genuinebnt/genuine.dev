@@ -5,7 +5,8 @@ use std::time::Duration;
 
 use axum::Json;
 use axum::extract::{Path, Query, State};
-use axum::http::HeaderMap;
+use axum::http::{HeaderMap, HeaderName, HeaderValue, header};
+use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 use sqlx::PgPool;
@@ -60,7 +61,11 @@ pub(crate) async fn readable_doc(
     content_repo: &SharedContentRepo,
     slug: &str,
 ) -> Result<Document, ApiError> {
-    let doc = published_doc(content_repo, slug).await?;
+    ensure_not_retired(published_doc(content_repo, slug).await?)
+}
+
+/// 410 for a page the owner has retired, with the notice the gateway shows; the document otherwise.
+fn ensure_not_retired(doc: Document) -> Result<Document, ApiError> {
     match Retirement::from_metadata(&doc.metadata) {
         Some(retirement) => Err(ApiError::Gone(GoneNotice {
             title: doc.title,
@@ -235,15 +240,40 @@ pub async fn list_posts(
     ))
 }
 
-/// Every published TIL, newest first.
+/// A TIL with the post it grew into, when one links to it.
+#[derive(Serialize)]
+pub struct TilItem {
+    #[serde(flatten)]
+    note: PostItem,
+    grew_into: Option<PostNavItem>,
+}
+
+/// Every published TIL, newest first. A note that a published post links to with `[[slug]]`
+/// carries that post, so the list can say "Grew into a post".
 pub async fn list_til(
     State(content_repo): State<SharedContentRepo>,
-) -> Result<Json<Vec<PostItem>>, ApiError> {
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<TilItem>>, ApiError> {
     let mut notes = content_repo
         .list_published_by_kind(Kind::Til.as_str())
         .await?;
     notes.sort_by_key(|note| std::cmp::Reverse(note.published_at()));
-    Ok(Json(notes.into_iter().map(item).collect()))
+    let slugs: Vec<String> = notes.iter().map(|note| note.slug.to_string()).collect();
+    let mut grown = crate::infra::repo::first_post_linking_to(&pool, &slugs).await?;
+    Ok(Json(
+        notes
+            .into_iter()
+            .map(|note| {
+                let grew_into = grown
+                    .remove(&note.slug.to_string())
+                    .map(|(slug, title)| PostNavItem { slug, title });
+                TilItem {
+                    note: item(note),
+                    grew_into,
+                }
+            })
+            .collect(),
+    ))
 }
 
 /// What the footer shows: confirmed readers, recent publishing pace, and the newest post.
@@ -385,6 +415,49 @@ pub async fn get_doc(
 ) -> Result<Json<PostDetail>, ApiError> {
     let doc = readable_doc(&content_repo, &slug).await?;
     Ok(Json(assemble_detail(pool, doc).await?))
+}
+
+/// The text of a post as one Markdown file: its title as the heading, then the body as written.
+/// "Copy post as Markdown" copies this same text, so the file and the button never differ.
+fn markdown_document(title: &str, body_markdown: &str) -> String {
+    format!("# {title}\n\n{}\n", body_markdown.trim())
+}
+
+/// A published post's own Markdown (`/writing/<slug>.md`). Only public posts: a draft, a page or an
+/// unknown slug is a 404, so the file never reveals that a draft exists. Marked `noindex` with the post
+/// as canonical, so search engines keep indexing the page and not this copy.
+pub async fn get_post_markdown(
+    State(content_repo): State<SharedContentRepo>,
+    Path(slug): Path<String>,
+) -> Result<Response, ApiError> {
+    let slug = crate::api::parse_slug_or_404(&slug)?;
+    let doc = content_repo
+        .get_published_by_slug(&slug)
+        .await?
+        .filter(|doc| doc.kind == Kind::Post)
+        .ok_or(ApiError::NotFound)?;
+    let doc = ensure_not_retired(doc)?;
+    let canonical = format!(
+        "{}{}",
+        crate::config::site_url(),
+        crate::domain::post_path(&doc.slug)
+    );
+    let headers = [
+        (
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("text/markdown; charset=utf-8"),
+        ),
+        (
+            HeaderName::from_static("x-robots-tag"),
+            HeaderValue::from_static("noindex"),
+        ),
+        (
+            header::LINK,
+            HeaderValue::from_str(&format!("<{canonical}>; rel=\"canonical\""))
+                .map_err(|_| ApiError::NotFound)?,
+        ),
+    ];
+    Ok((headers, markdown_document(&doc.title, &doc.body_markdown)).into_response())
 }
 
 /// One retired page, as the frontend's gateway needs it to answer 410 itself.
@@ -625,4 +698,21 @@ pub async fn create_reaction(
     }
     let (counts, mine) = reactions.summary(&slug, &req.reactor).await?;
     Ok(Json(reaction_summary(counts, mine)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::markdown_document;
+
+    #[test]
+    fn markdown_document_puts_the_title_over_the_body_and_ends_with_one_newline() {
+        let text = markdown_document(
+            "Hazard pointers",
+            "\nFirst paragraph.\n\n```rust\nlet x = 1;\n```\n\n",
+        );
+        assert_eq!(
+            text,
+            "# Hazard pointers\n\nFirst paragraph.\n\n```rust\nlet x = 1;\n```\n"
+        );
+    }
 }

@@ -1,8 +1,10 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import { SuggestTopic } from "./SuggestTopic";
+import { useLayer } from "../../hooks/useLayer";
 import { getSearchIndex, searchSite, type SearchIndex, type SearchResponse } from "../../lib/api";
 import { useSignedIn } from "../../lib/auth/useSignedIn";
 import { insertIntoEditor } from "../../lib/editor/commands";
@@ -31,11 +33,16 @@ import { deriveTopic, topicColor } from "../../lib/topic";
 import { useRunAction } from "../../lib/useRunAction";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { AskPanel, type AskQuestion } from "./AskPanel";
+import { InlineAnswer, type InlineAsk } from "./InlineAnswer";
 import { actionsFor, type AgentAction } from "../../lib/agent/actions";
 import { useAssistantOn } from "../../lib/agent/available";
-import { openAssistant } from "../../lib/agent/dock";
+import { askAssistant } from "../../lib/agent/ask";
+import { dockAvailable, openAssistant } from "../../lib/agent/dock";
+import { sourcesOf } from "../../lib/agent/sources";
+import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { KeyHint } from "../KeyHint";
 import { useVisualViewport } from "../../lib/useVisualViewport";
+import { usePaletteResize } from "../../hooks/usePaletteResize";
 import EmptyState from "../ui/EmptyState";
 
 /** Long enough to skip the keystrokes of a word being typed, short enough to feel live. */
@@ -235,6 +242,9 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   // Read from the page when the palette opens, so the list matches what is on screen.
   const [headings, setHeadings] = useState<PageHeading[]>([]);
   const [question, setQuestion] = useState<AskQuestion | null>(null);
+  // A question asked from the Ask row of All: its answer sits under that row, and the results stay below it.
+  const [inline, setInline] = useState<InlineAsk | null>(null);
+  const inlineRun = useRef<AbortController | null>(null);
   // The type-ahead runs in the keystroke handler, where it can be timed.
   const [ahead, setAhead] = useState<{ query: string; hits: TypeaheadHit[]; ms: number }>({ query: "", hits: [], ms: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
@@ -299,6 +309,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
 
   // The palette is sized by the visible height, so its results scroll above a phone's keyboard instead of hiding under it.
   useVisualViewport(state.open);
+  const { palette: paletteRef, chip: sizeChipRef, style: paletteStyle, startDrag, reset: resetSize, onKey: onResizeKey } = usePaletteResize();
 
   // Pages read are the palette's "Recent" before anything is typed, however the reader got there.
   useEffect(() => {
@@ -406,8 +417,42 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   }
 
   function close() {
+    inlineRun.current?.abort();
+    setInline(null);
     dispatch({ type: "close" });
   }
+
+  /** Asks the assistant what was typed and shows the answer under the Ask row, with the pages it used as sources. */
+  function askInline(text: string) {
+    const asked = text.trim();
+    if (!asked || (inline?.phase === "asking" && inline.query === asked)) return;
+    inlineRun.current?.abort();
+    const run = new AbortController();
+    inlineRun.current = run;
+    const id = (inline?.id ?? 0) + 1;
+    setInline({ id, query: asked, phase: "asking" });
+    const open = window.__getEditorDoc?.();
+    askAssistant(asked, { thread: null, context: open ? `Title: ${open.title}\n\n${open.body}` : undefined, signal: run.signal })
+      .then((answer) => {
+        if (run.signal.aborted) return;
+        const pages = documents.map((doc) => ({ title: doc.title, href: doc.href }));
+        setInline({ id, query: asked, phase: "done", text: answer.text, thread: answer.thread, sources: sourcesOf(answer.text, pages) });
+      })
+      .catch((error: unknown) => {
+        if (run.signal.aborted) return;
+        setInline({ id, query: asked, phase: "failed", error: aiErrorMessage(error) });
+      });
+  }
+
+  /** The answer shown for what is typed now: typing something else puts it away. */
+  const inlineShown = inline && inline.query === state.query.trim() && scope === "all" ? inline : null;
+  const panelThread = inlineShown?.phase === "done" && inlineShown.thread && dockAvailable(pathname) ? inlineShown.thread : null;
+  function openInPanel() {
+    if (!panelThread) return;
+    close();
+    openAssistant({ thread: panelThread });
+  }
+  const { dismiss } = useLayer(state.open, close);
 
   function activate(item: PaletteItem, newTab = false) {
     if (item.type === "tool") {
@@ -425,16 +470,15 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
       return;
     }
     if (item.type === "command" && item.command.section === "ask") {
-      // Asking stays in the palette: the question moves to the ✦ Ask tab, where the answer arrives.
-      dispatch({ type: "scope", scope: "ask" });
-      setQuestion((q) => ({ id: (q?.id ?? 0) + 1, text: state.query }));
-      typeQuery("");
+      // Asking stays in the palette: the answer arrives under the Ask row, and ✦ Ask is still one ⇥ away for a conversation.
+      askInline(state.query);
       return;
     }
     if (item.type === "command") {
       recordUse(`cmd:${item.command.id}`);
       close();
-      item.command.run();
+      // Commands navigate; the palette's history entry is gone first so the page it opens is not the one popped.
+      void dismiss().then(() => item.command.run());
       return;
     }
     rememberSearch(state.query);
@@ -443,10 +487,14 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
       item.type === "doc" ? withSearchMarks(item.doc.href, state.query) : item.type === "code" ? item.hit.href : `/writing?tag=${encodeURIComponent(item.tag)}`;
     close();
     if (newTab) window.open(href, "_blank", "noopener");
-    else router.push(href);
+    else void dismiss().then(() => router.push(href));
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (onResizeKey(e)) {
+      e.preventDefault();
+      return;
+    }
     switch (e.key) {
       case "ArrowDown":
       case "ArrowUp":
@@ -466,7 +514,9 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
         break;
       case "Tab":
         e.preventDefault();
-        dispatch({ type: "cycle", scopes, by: e.shiftKey ? -1 : 1 });
+        // With an answer showing, ⇥ carries it to the panel (board 20); otherwise it moves between scopes.
+        if (panelThread && !e.shiftKey) openInPanel();
+        else dispatch({ type: "cycle", scopes, by: e.shiftKey ? -1 : 1 });
         break;
       case "Escape":
         e.preventDefault();
@@ -499,10 +549,18 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
 
   return (
     <div className="sp-veil" onMouseDown={close}>
-      <div className="sp-pal" role="dialog" aria-modal="true" aria-label="Search" onMouseDown={(e) => e.stopPropagation()}>
+      <div
+        ref={paletteRef}
+        className="sp-pal"
+        style={paletteStyle}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
         <div className="sp-in">
           <SearchIcon />
-          <input
+          <input {...fieldProps("search")}
             ref={inputRef}
             value={state.query}
             onChange={(e) => typeQuery(e.target.value)}
@@ -513,8 +571,6 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
             aria-expanded="true"
             aria-controls="sp-results"
             aria-activedescendant={!asking && selected ? `sp-opt-${selectedIndex}` : undefined}
-            autoComplete="off"
-            spellCheck={false}
           />
           <span className="sp-ct">{countText}</span>
           <button type="button" className="sp-x" aria-label="Close search" onClick={close}>
@@ -576,6 +632,16 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
                   <span className="sp-grp">
                     {group.label} · {group.items.length}
                   </span>
+                  {group.key === "cmd-ask" && inlineShown && (
+                    <InlineAnswer
+                      ask={inlineShown}
+                      onOpenPanel={panelThread ? openInPanel : null}
+                      onOpen={(href) => {
+                        close();
+                        void dismiss().then(() => router.push(href));
+                      }}
+                    />
+                  )}
                   <ul role="group" aria-label={group.label}>
                     {group.items.map((item) => {
                       position += 1;
@@ -656,7 +722,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
             <KeyHint>↵</KeyHint> {asking ? "ask" : "open"}
           </KeyHint>
           <KeyHint as="span">
-            <KeyHint>⇥</KeyHint> scope
+            <KeyHint>⇥</KeyHint> {panelThread && !asking ? "open in panel" : "scope"}
           </KeyHint>
           {!asking && (
             <KeyHint as="span">
@@ -672,6 +738,10 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
             {query && !asking ? (ahead.ms < 1 ? "typed ahead in under 1 ms" : `typed ahead in ${Math.round(ahead.ms)} ms`) : ""}
           </span>
         </div>
+        {(["w", "e", "s", "sw", "se"] as const).map((edge) => (
+          <span key={edge} className={`sp-rz ${edge}`} data-edge={edge} aria-hidden="true" onPointerDown={startDrag} onDoubleClick={resetSize} />
+        ))}
+        <span ref={sizeChipRef} className="sp-size" aria-hidden="true" />
       </div>
     </div>
   );

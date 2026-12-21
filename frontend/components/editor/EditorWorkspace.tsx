@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
+import { useLayer } from "../../hooks/useLayer";
 import { useEditorState } from "@tiptap/react";
 import { HeaderPlace } from "../header/HeaderPlace";
 import type { EditDoc, RevisionDetail } from "../../lib/admin/types";
@@ -17,6 +18,8 @@ import { continueWriting, fieldId, requestRewrite, runCheckAction } from "./aiTa
 import { Canvas } from "./Canvas";
 import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
 import { CodebaseTemplateDialog } from "./codebase/TemplateDialog";
+import { SavedElsewhere } from "./SavedElsewhere";
+import { SessionGuard } from "./SessionGuard";
 import { CompareDialog, FromNotesDialog, InsertMenu, MediaDialog, NewDocumentMenu, ShortcutSheet, Toasts } from "./Dialogs";
 import { PhoneSheet, PhoneSheetBar, type SheetState, type SheetTab } from "./PhoneSheet";
 import { PreviewPane } from "./PreviewPane";
@@ -133,6 +136,9 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const [sheet, setSheet] = useState<SheetState>(null);
   const onPhone = usePhoneEditor();
   const floating = useFloatingPanels();
+  // Panels that float over the text and the phone's sheet are layers: Back closes them before it leaves the editor.
+  useLayer(floating && (layout.leftOpen || layout.rightOpen), () => dispatchLayout({ type: "closePanels" }));
+  useLayer(onPhone && sheet !== null, () => setSheet(null));
   const [markdownWhere, setMarkdownWhere] = useState("");
   const [jumpLine, setJumpLine] = useState<number | null>(null);
   const blockWhere = useBlockWhere(session);
@@ -333,6 +339,8 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         <ActivityBar session={session} historyCount={revisions?.length ?? 0} />
         <LeftPanel session={session} width={leftWidth} onResize={resizePanel} onResizing={setResizing} history={history} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />
         <section className="pane c">
+          <SessionGuard session={session} />
+          <SavedElsewhere session={session} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} />
           {preview ? (
             <PreviewPane session={session} onClose={() => setPreview(false)} />
           ) : visual ? (

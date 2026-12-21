@@ -42,6 +42,8 @@ main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
   font: 400 12px/1.75 var(--mono-code); color: var(--mut); overflow-wrap: anywhere;
   b { color: var(--c); font-weight: 500; }
 }
+.st-search { display: block; inline-size: 100%; max-inline-size: 460px; margin-block-start: 14px; }
+.st-cap { font: 500 10.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); overflow-wrap: anywhere; }
 .st-links { display: grid; gap: 8px; margin-top: 14px; max-width: 460px; }
 
 // Centred variant: the States board's newsletter screens.
@@ -111,6 +113,15 @@ main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
   i { display: block; height: var(--h); border-radius: 2px; background: var(--grn); }
   i.bad { background: var(--bad); }
   i.none { background: var(--line2); }
+}
+// M257: Site, API and Database answer times; the dot beats once per fresh reading, like Analytics' live dot.
+.su-hl { display: grid; gap: 8px; }
+.su-hlr {
+  display: grid; grid-template-columns: 8px 1fr auto; gap: 8px; align-items: center; font: 500 12.5px var(--sans); color: var(--fg);
+  i { width: 8px; height: 8px; border-radius: 50%; background: var(--grn); &.beat { animation: ax-beat 0.9s var(--ease); } }
+  b { font: 500 11.5px var(--mono); color: var(--dim); }
+  &[data-tone="slow"] i { background: var(--warn); }
+  &[data-tone="none"] i { background: var(--dim); }
 }
 .su-tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) 70px; }
 .su-inc {

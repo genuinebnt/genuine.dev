@@ -59,7 +59,12 @@ pub async fn run() -> Result<(), BoxError> {
             state.notifications.clone(),
         ),
     );
+    crate::infra::events::spawn(
+        state.pool.clone(),
+        crate::infra::agent::workflows::WorkflowEvents::new(state.pool.clone()),
+    );
     crate::infra::events::spawn_trimming(state.pool.clone());
+    crate::infra::insights::run::spawn(state.pool.clone(), state.content_repo.clone());
     crate::infra::health::spawn_health_checks(
         state.pool.clone(),
         state.link_checker.clone(),
@@ -72,7 +77,12 @@ pub async fn run() -> Result<(), BoxError> {
 
     // Runs a stop cut off carry on from their logs (plan §62 B3); the hub refuses nothing yet, so this can start at once.
     tokio::spawn(crate::api::resume_unfinished(state.clone()));
-    let hubs = (state.agent_hub.clone(), state.guest_hub.0.clone());
+    crate::api::spawn_workflow_worker(state.clone());
+    let hubs = (
+        state.agent_hub.clone(),
+        state.guest_hub.0.clone(),
+        state.agent_domains.helper_hub(),
+    );
 
     // The assistants' endpoint tools go through the app's own routes; they exist only now.
     state
@@ -182,6 +192,10 @@ fn build_router(state: AppState, upload_dir: String) -> Router {
         .service(ServeFile::new(crate::config::render_wasm_path()).precompressed_gzip());
 
     crate::api::router()
+        .route_layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::api::site_notice::hold_admin_writes_during_deploy,
+        ))
         // Route-level, not router-level: the audit log needs the matched route pattern, which
         // only exists once routing has run.
         .route_layer(axum::middleware::from_fn_with_state(
@@ -376,7 +390,11 @@ async fn seed_admin(pool: &sqlx::PgPool, config: &Config) -> Result<(), BoxError
 /// Waits for Ctrl-C or, on Unix, SIGTERM (what `docker stop` and a deploy send), then stops the hubs taking new runs and
 /// gives the live ones a little time to end (plan §62 A3).
 async fn shutdown_signal(
-    hubs: (agent_runtime::hub::Hub, agent_runtime::hub::Hub),
+    hubs: (
+        agent_runtime::hub::Hub,
+        agent_runtime::hub::Hub,
+        Option<agent_runtime::hub::Hub>,
+    ),
     drained: tokio::sync::oneshot::Sender<()>,
 ) {
     let interrupt = async {
@@ -398,9 +416,19 @@ async fn shutdown_signal(
         () = terminate => {}
     }
     tracing::info!("shutdown signal received, draining");
-    let (owner, guests) = hubs;
-    let (owner_left, guests_left) =
-        tokio::join!(owner.drain(DRAIN_PATIENCE), guests.drain(DRAIN_PATIENCE));
+    let (owner, guests, helpers) = hubs;
+    let (owner_left, guests_left, helpers_left) = tokio::join!(
+        owner.drain(DRAIN_PATIENCE),
+        guests.drain(DRAIN_PATIENCE),
+        async {
+            match &helpers {
+                Some(hub) => hub.drain(DRAIN_PATIENCE).await,
+                None => 0,
+            }
+        }
+    );
+    // A helper's parent is the owner's run, which the next start carries on, and that run asks again.
+    let _ = helpers_left;
     if owner_left + guests_left > 0 {
         tracing::info!(
             owner_left,

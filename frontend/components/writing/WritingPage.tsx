@@ -13,10 +13,10 @@ import { postPath } from "../../lib/cmsPages";
 import type { PopularPost } from "../../lib/popular";
 import { READ_PERCENT, useReadHistory, type ReadHistory } from "../../lib/readHistory";
 import { toggleSaved, useSavedPosts } from "../../lib/savedPosts";
+import { seriesTopic, type SeriesRecord } from "../../lib/series";
 import { isTyping } from "../../lib/shortcuts";
 import { deriveTopic, topicColor, type Topic } from "../../lib/topic";
 import {
-  DEFAULT_QUERY,
   activityGrid,
   activityTotal,
   commonestTag,
@@ -26,7 +26,6 @@ import {
   paginate,
   parseWritingQuery,
   readPercent,
-  readingStats,
   selectPosts,
   splitPinned,
   recentlyRevised,
@@ -47,7 +46,8 @@ import { PostCover } from "../cover/PostCover";
 import EmptyState from "../ui/EmptyState";
 import StatusLabel from "../ui/StatusLabel";
 import { ArticlesPhone, FilterSheet } from "./WritingPhone";
-import { activeFilterCount } from "./filters";
+import { articleInsights, type ArticleInsight } from "../../lib/articleInsights";
+import { AgentCaption, AgentInsightCards, useAgentInsights } from "./AgentInsights";
 import { isNewPost } from "../../lib/home";
 import { postStatus } from "../../lib/statusLabel";
 import { Select } from "@/components/ui/Select";
@@ -139,11 +139,13 @@ function seriesLabel(post: PostItem): string {
 export default function WritingPage({
   posts,
   topics,
+  series,
   popular,
   featured,
 }: {
   posts: PostItem[];
   topics: Topic[];
+  series: SeriesRecord[];
   popular: PopularPost[];
   /** Home's featured slugs, in order: the first few also lead this page. */
   featured: string[];
@@ -200,13 +202,25 @@ export default function WritingPage({
         onSheet={setSheet}
         onFilter={go}
       />
-      <WritingTitle posts={posts} reader={reader} query={query} />
+      <WritingHead posts={posts} reader={reader} />
+      <InsightsPanel posts={posts} series={series} history={history} lookup={lookup} />
 
-      <div className="wri-lay">
-        <TopicsPane posts={posts} query={query} history={history} lookup={lookup} text={text} onText={setText} suggestions={suggestions} />
+      <div className="ly-lay">
+        <WritingRail
+          posts={posts}
+          shown={selected.length}
+          topics={topics}
+          series={series}
+          query={query}
+          history={history}
+          lookup={lookup}
+          text={text}
+          onText={setText}
+          suggestions={suggestions}
+        />
 
-        <div className="wri-main">
-          <FilterRow query={query} posts={posts} topicChips={topicChips} lookup={lookup} go={go} onSheet={setSheet} />
+        <div className="ly-cp">
+          <FilterBar query={query} lookup={lookup} go={go} />
 
           {selected.length === 0 ? (
             <EmptyState
@@ -223,7 +237,7 @@ export default function WritingPage({
           ) : query.view === "list" ? (
             <PostTable posts={page.items} pinned={leading} lookup={lookup} reader={reader} current={current} dense={query.density === "compact"} />
           ) : query.view === "grid" ? (
-            <PostCards posts={[...leading, ...page.items]} pinned={leading} lookup={lookup} history={history} now={now} />
+            <PostGrid posts={[...leading, ...page.items]} pinned={leading} lookup={lookup} history={history} now={now} />
           ) : (
             <Timeline posts={selected} lookup={lookup} />
           )}
@@ -238,32 +252,68 @@ export default function WritingPage({
             </div>
           )}
         </div>
+
+        <aside className="ly-rp">
+          <RecentlyRevised posts={posts} />
+          {popular.length > 0 && <MostRead popular={popular} />}
+          <Follow current={current} />
+        </aside>
       </div>
 
       <ActivityHeatmap posts={posts} />
-      <aside className="wri-more">
-        <RecentlyRevised posts={posts} />
-        {popular.length > 0 && <MostRead popular={popular} />}
-        <Follow current={current} />
-      </aside>
       {sheet && <FilterSheet query={query} shown={selected.length} onFilter={go} onClose={() => setSheet(false)} />}
     </div>
   );
 }
 
-const SORT_WORDS: Record<Sort, string> = { newest: "newest first", oldest: "oldest first", shortest: "shortest first", longest: "longest first" };
-
-/** The page's name with the counts under it (board 4): "26 posts · 9 read · newest first". */
-function WritingTitle({ posts, reader, query }: { posts: PostItem[]; reader: ReaderState; query: WritingQuery }) {
-  const { read } = readingStats(posts, reader.history);
+function WritingHead({ posts, reader }: { posts: PostItem[]; reader: ReaderState }) {
+  // Counted after mount: "this year" and the reader's history are the visitor's, not the server's.
+  const [today, setToday] = useState<Date | null>(null);
+  useEffect(() => setToday(new Date()), []);
+  const tiles = writingTiles(posts, reader, today ?? new Date(0));
+  const readPercentShown = Math.round(tiles.readShare * 100);
   return (
-    <div className="wri-dh">
-      <h1>
-        All <em>articles.</em>
-      </h1>
-      <span className="cap">
-        {posts.length} {posts.length === 1 ? "post" : "posts"} · {read} read · {SORT_WORDS[query.sort]}
-      </span>
+    <div className="ly-head">
+      <div className="ly-ttl">
+        <div className="ly-crumb" style={{ "--c": "var(--acc)" } as CSSProperties}>
+          <span>Articles</span>
+          <i>/</i>
+          <span>All articles</span>
+        </div>
+        <h1 className="ly-h1">
+          All <em className="rgb">articles.</em>
+        </h1>
+      </div>
+      <div className="ly-tiles">
+        <div className="ly-tl">
+          <em>Posts</em>
+          <strong>{tiles.posts}</strong>
+          {tiles.since && <small>since {day(tiles.since, monthYear)}</small>}
+        </div>
+        <div className="ly-tl ring">
+          <span className="ly-bigring" style={{ "--p": readPercentShown, "--c": "var(--grn)" } as CSSProperties}>
+            <b>{tiles.read}</b>
+          </span>
+          <span>
+            <em>Read</em>
+            <strong>{readPercentShown}%</strong>
+            <small>{tiles.started} in progress</small>
+          </span>
+        </div>
+        <div className="ly-tl hot" style={{ "--c": "var(--acc)" } as CSSProperties}>
+          <em>Saved</em>
+          <strong>{tiles.saved}</strong>
+          <small>
+            <span className="ly-dotp" style={{ "--c": "var(--acc)" } as CSSProperties} />
+            for later
+          </small>
+        </div>
+        <div className="ly-tl">
+          <em>This year</em>
+          <strong>{today ? tiles.thisYear : "–"}</strong>
+          <small>{today ? `about ${Math.round(tiles.perMonth)} a month` : "\u00a0"}</small>
+        </div>
+      </div>
     </div>
   );
 }
@@ -276,9 +326,11 @@ function share(done: number, total: number): string {
   return `${total ? Math.round((done / total) * 100) : 0}%`;
 }
 
-/** The left pane (board 4): the find field, then every topic with how much of it this reader has read. */
-function TopicsPane({
+function WritingRail({
   posts,
+  shown,
+  topics,
+  series,
   query,
   history,
   lookup,
@@ -287,6 +339,10 @@ function TopicsPane({
   suggestions,
 }: {
   posts: PostItem[];
+  /** How many posts the filters leave, so typing in the field answers beside it. */
+  shown: number;
+  topics: Topic[];
+  series: SeriesRecord[];
   query: WritingQuery;
   history: ReadHistory;
   lookup: TopicLookup;
@@ -294,114 +350,179 @@ function TopicsPane({
   onText: (value: string) => void;
   suggestions: Suggestion[];
 }) {
-  const rows = [
-    { key: null, label: "All articles", color: "var(--fg)", slugs: posts.map((p) => p.slug) },
-    ...topicCounts(posts).map(({ key }) => ({
-      key,
-      label: lookup(key).label,
-      color: lookup(key).color,
-      slugs: posts.filter((p) => deriveTopic(p.metadata) === key).map((p) => p.slug),
-    })),
-  ];
+  const postsByTopic = new Map<string, PostItem[]>();
+  for (const post of posts) {
+    const key = deriveTopic(post.metadata);
+    if (key) postsByTopic.set(key, [...(postsByTopic.get(key) ?? []), post]);
+  }
+  const description = new Map(topics.map((t) => [t.key, t.description]));
+  const topicRows = [...postsByTopic.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  const allRead = readCount(posts.map((p) => p.slug), history);
+  const shownSeries = series.filter((s) => s.parts.length > 0);
+
   return (
-    <aside className="wri-pane" aria-label="Topics">
-      <Typeahead
-        className="rail-in wri-fd"
-        value={text}
-        onChange={onText}
-        items={suggestions}
-        recentScope="writing"
-        placeholder="Filter posts…"
-        aria-label="Filter posts"
-        data-page-filter
-      />
-      <b className="lab">Topics</b>
-      {rows.map(({ key, label, color, slugs }) => {
-        const done = readCount(slugs, history);
-        const on = (query.topic ?? null) === key;
-        return (
+    <aside className="ly-lp rail" aria-label="Topics and series">
+      <div className="rail-head">
+        <div className="rail-h">Browse by</div>
+        <Typeahead
+          className="rail-in"
+          value={text}
+          onChange={onText}
+          items={suggestions}
+          recentScope="writing"
+          placeholder="Filter posts…"
+          aria-label="Filter posts"
+          data-page-filter
+        />
+        <div className="cap" role="status">
+          {shown} {shown === 1 ? "post" : "posts"}
+        </div>
+      </div>
+      <div className="rail-list">
+        <div className="rail-g">
+          <div className="rail-gh">
+            <span>Topics</span>
+            <span>{topicRows.length}</span>
+          </div>
           <Link
-            key={key ?? "all"}
-            className={`wri-mini${on ? " on" : ""}`}
-            href={writingHref(query, { topic: key })}
-            aria-current={on ? "true" : undefined}
-            style={{ "--c": color, "--r": done, "--u": slugs.length - done } as CSSProperties}
+            className={`rail-row${query.topic ? "" : " on"}`}
+            href={writingHref(query, { topic: null })}
+            style={{ "--c": "var(--fg)", "--w": share(allRead, posts.length), "--i": 0 } as CSSProperties}
           >
-            <b>{label}</b>
-            <span>
-              {done} / {slugs.length}
+            <span className="rail-top">
+              <span className="rail-t">All articles</span>
+              <span className="rail-m">{posts.length}</span>
             </span>
-            <u className="segs">
-              <i />
-              <i />
-            </u>
+            <span className="rail-bar">
+              <u />
+            </span>
+            <span className="rail-why">Every post and series part, newest first.</span>
+            <span className="rail-tags">
+              <span className="rail-tp">{allRead} read</span>
+              <span className="rail-k">all</span>
+            </span>
           </Link>
-        );
-      })}
+          {topicRows.map(([key, topicPosts], i) => {
+            const topic = lookup(key);
+            const done = readCount(topicPosts.map((p) => p.slug), history);
+            const tag = commonestTag(topicPosts);
+            return (
+              <Link
+                key={key}
+                className={`rail-row${query.topic === key ? " on" : ""}`}
+                href={writingHref(query, { topic: key })}
+                style={{ "--c": topic.color, "--w": share(done, topicPosts.length), "--i": i + 1 } as CSSProperties}
+              >
+                <span className="rail-top">
+                  <span className="rail-t">{topic.label}</span>
+                  <span className="rail-m">{topicPosts.length}</span>
+                </span>
+                <span className="rail-bar">
+                  <u />
+                </span>
+                {description.get(key) && <span className="rail-why">{description.get(key)}</span>}
+                <span className="rail-tags">
+                  {tag && <span className="rail-tp">#{tag}</span>}
+                  <span className="rail-k">topic · {done} read</span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+        {shownSeries.length > 0 && (
+          <div className="rail-g">
+            <div className="rail-gh">
+              <span>Series</span>
+              <span>{shownSeries.length}</span>
+            </div>
+            {shownSeries.map((s) => {
+              const done = readCount(s.parts.map((p) => p.slug), history);
+              const topicKey = seriesTopic(s);
+              const status = done === s.parts.length ? "read" : s.status === "complete" ? "complete" : "in progress";
+              return (
+                <Link
+                  key={s.slug}
+                  className="rail-row"
+                  href={`/series/${s.slug}`}
+                  style={{ "--c": "var(--vio)", "--w": share(done, s.parts.length) } as CSSProperties}
+                >
+                  <span className="rail-top">
+                    <span className="rail-t">{s.name}</span>
+                    <span className="rail-m">
+                      {done}/{s.parts.length}
+                    </span>
+                  </span>
+                  <span className="rail-bar">
+                    <u />
+                  </span>
+                  {s.description && <span className="rail-why">{s.description}</span>}
+                  <span className="rail-tags">
+                    {topicKey && <span className="rail-tp">{lookup(topicKey).label}</span>}
+                    <span className="rail-k">series · {status}</span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </aside>
   );
 }
 
-/** Topic chips, an "Unread only" toggle, the Filters sheet, the sort and the view, on one row (board 4). */
-function FilterRow({
+function FilterBar({
   query,
-  posts,
-  topicChips,
   lookup,
   go,
-  onSheet,
 }: {
   query: WritingQuery;
-  posts: PostItem[];
-  topicChips: { key: string; count: number }[];
   lookup: TopicLookup;
   go: (patch: Partial<WritingQuery>) => void;
-  onSheet: (open: boolean) => void;
 }) {
-  const extra = activeFilterCount({ ...query, sort: DEFAULT_QUERY.sort, state: query.state === "unread" ? "all" : query.state });
   const chips: { label: string; color: string; clear: Partial<WritingQuery> }[] = [
+    ...(query.topic ? [{ label: lookup(query.topic).label, color: lookup(query.topic).color, clear: { topic: null } }] : []),
     ...(query.tag ? [{ label: `#${query.tag}`, color: "var(--acc)", clear: { tag: null } }] : []),
     ...(query.q ? [{ label: `“${query.q}”`, color: "var(--fg)", clear: { q: "" } }] : []),
   ];
   return (
-    <div className="wri-fr">
-      <div className="wri-chips" role="group" aria-label="Topic">
-        <Link className={`wri-chip${query.topic ? "" : " on"}`} href={writingHref(query, { topic: null })} aria-current={query.topic ? undefined : "true"}>
-          All {posts.length}
-        </Link>
-        {topicChips.map(({ key, count }) => (
-          <Link
-            key={key}
-            className={`wri-chip${query.topic === key ? " on" : ""}`}
-            href={writingHref(query, { topic: key })}
-            aria-current={query.topic === key ? "true" : undefined}
-            style={{ "--c": lookup(key).color } as CSSProperties}
-          >
-            <i />
-            {lookup(key).label} {count}
-          </Link>
-        ))}
+    <>
+    <div className="k-kbar wri-kbar">
+      <span className="wri-lab">Filters</span>
+      {chips.map((chip) => (
         <button
+          key={chip.label}
           type="button"
-          className={`wri-chip${query.state === "unread" ? " on" : ""}`}
-          aria-pressed={query.state === "unread"}
-          onClick={() => go({ state: query.state === "unread" ? "all" : "unread" })}
+          className="k-chip sm on"
+          style={{ "--c": chip.color } as CSSProperties}
+          onClick={() => go(chip.clear)}
+          aria-label={`Remove filter ${chip.label}`}
         >
-          Unread only
+          {chip.label}
+          <span className="x" aria-hidden="true">
+            ×
+          </span>
         </button>
-        {chips.map((chip) => (
-          <button key={chip.label} type="button" className="wri-chip on" style={{ "--c": chip.color } as CSSProperties} aria-label={`Remove filter ${chip.label}`} onClick={() => go(chip.clear)}>
-            {chip.label}
-            <span aria-hidden="true">×</span>
+      ))}
+      {chips.length > 0 && (
+        <button className="k-btn ghost xs" type="button" onClick={() => go({ topic: null, tag: null, q: "" })}>
+          Clear all
+        </button>
+      )}
+      <span className="wri-gap" />
+      <div className="k-seg" role="group" aria-label="Read state">
+        {STATE_LABELS.map(([state, label]) => (
+          <button key={state} type="button" className={query.state === state ? "on" : ""} aria-pressed={query.state === state} onClick={() => go({ state })}>
+            {label}
           </button>
         ))}
       </div>
-      <button className="wri-fbtn" type="button" aria-label={extra > 0 ? `Filters, ${extra} on` : "Filters"} aria-haspopup="dialog" onClick={() => onSheet(true)}>
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-          <path d="M2 4.5h12M4.5 8h7M7 11.5h2" />
-        </svg>
-        {extra > 0 && <u aria-hidden="true" />}
-      </button>
+      <div className="k-seg mono" role="group" aria-label="Length">
+        {LENGTH_LABELS.map(([length, label]) => (
+          <button key={length} type="button" className={query.length === length ? "on" : ""} aria-pressed={query.length === length} onClick={() => go({ length })}>
+            {label}
+          </button>
+        ))}
+      </div>
       <Select
         className="wri-sort"
         ariaLabel="Sort"
@@ -418,6 +539,27 @@ function FilterRow({
         ))}
       </div>
     </div>
+    <div className="k-kbar wri-kbar wri-kbar-sub">
+      <span className="wri-lab">Show</span>
+      <div className="k-seg" role="group" aria-label="Kind">
+        {KIND_LABELS.map(([kind, label]) => (
+          <button key={kind} type="button" className={query.kind === kind ? "on" : ""} aria-pressed={query.kind === kind} onClick={() => go({ kind })}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <span className="wri-gap" />
+      {query.view === "list" && (
+        <div className="k-seg" role="group" aria-label="Density">
+          {DENSITY_LABELS.map(([density, label]) => (
+            <button key={density} type="button" className={query.density === density ? "on" : ""} aria-pressed={query.density === density} onClick={() => go({ density })}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+    </>
   );
 }
 
@@ -515,44 +657,40 @@ function PostTable({
   );
 }
 
-/** The posts as board 4's cards: meta line, title, two lines of summary, a 64px cover and one progress bar. */
-function PostCards({ posts, pinned, lookup, history, now }: { posts: PostItem[]; pinned: PostItem[]; lookup: TopicLookup; history: ReadHistory; now: Date | null }) {
+function PostGrid({ posts, pinned, lookup, history, now }: { posts: PostItem[]; pinned: PostItem[]; lookup: TopicLookup; history: ReadHistory; now: Date | null }) {
   const pinnedSlugs = new Set(pinned.map((post) => post.slug));
   const changedSinceRead = useChangedSinceRead();
   return (
-    <div className="wri-cards k-stag">
+    <div className="k-g3 k-stag">
       {posts.map((post, i) => {
         const topicKey = deriveTopic(post.metadata);
         const topic = lookup(topicKey);
-        const percent = history[post.slug] ? readPercent(history, post.slug) : null;
-        const status = postStatus(percent, now !== null && isNewPost(post.date, now));
+        const glyph = typeof post.metadata?.glyph === "string" ? post.metadata.glyph : "";
+        const status = postStatus(history[post.slug] ? readPercent(history, post.slug) : null, now !== null && isNewPost(post.date, now));
         return (
-          <article key={post.slug} className="wri-card" style={{ "--c": topic.color, "--i": Math.min(i, 12) } as CSSProperties}>
-            <div className="m">
+          <article key={post.slug} className="k-pc k-lift" style={{ "--c": topic.color, "--i": i } as CSSProperties}>
+            <Link className="cv" href={postPath(post.slug)} aria-label={post.title}>
               {topicKey && (
-                <span className="k-tp" style={{ "--c": topic.color } as CSSProperties}>
+                <span className="bdg tp" style={{ "--c": topic.color } as CSSProperties}>
                   {topic.label}
                 </span>
               )}
-              <span>{post.reading_min} min</span>
-              <span>{day(post.date)}</span>
-              {status && (
-                <span className="k">
-                  <StatusLabel kind={status.kind} percent={status.percent} />
-                </span>
-              )}
-            </div>
-            {seriesLabel(post) && <span className="sr wri-series">{seriesLabel(post)}</span>}
+              <PostCover metadata={post.metadata} topicCover={topic.cover} caption={glyph} />
+            </Link>
             <h3>
               {pinnedSlugs.has(post.slug) && <span className="wri-pin">◆ Pinned</span>}
               <Link href={postPath(post.slug)}>{post.title}</Link>
-              {changedSinceRead(post.slug, post.changed) && <span className="badge-upd">● updated</span>}
             </h3>
             {post.summary && <p>{post.summary}</p>}
-            <span className="tn" aria-hidden="true">
-              <PostCover metadata={post.metadata} topicCover={topic.cover} />
-            </span>
-            <span className="bar" style={{ "--w": `${percent ?? 0}%` } as CSSProperties} />
+            <div className="ft">
+              <span>
+                {day(post.date)} · {post.reading_min} min
+              </span>
+              {changedSinceRead(post.slug, post.changed) && <span className="badge-upd">● updated</span>}
+              <span className="wri-series">{seriesLabel(post)}</span>
+              {status && <StatusLabel kind={status.kind} percent={status.percent} />}
+            </div>
+            <span className="prog" style={{ "--w": `${readPercent(history, post.slug)}%` } as CSSProperties} />
           </article>
         );
       })}
@@ -635,6 +773,59 @@ function RecentlyRevised({ posts }: { posts: PostItem[] }) {
     </section>
   );
 }
+
+/**
+ * The slot the publishing heat map used to fill. The owner, signed in, sees the agent's insights about the site
+ * (`components/writing/AgentInsights`, AGENT-PLAN §38); every other visitor sees insights from their own reading
+ * history (`lib/articleInsights`), worked out in the browser after mount. Until either is known the panel holds its
+ * height with a line of the same size.
+ */
+function InsightsPanel({ posts, series, history, lookup }: { posts: PostItem[]; series: SeriesRecord[]; history: ReadHistory; lookup: TopicLookup }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  const agent = useAgentInsights("articles");
+  const insights: ArticleInsight[] = ready && agent.state.mode === "reader" ? articleInsights(posts, series, history, (key) => lookup(key).label) : [];
+  return (
+    <section className="ly-pn wri-ins" aria-label="Insights">
+      <h5 className="ly-pnh">
+        <span>Insights</span>
+        {agent.state.mode === "agent" ? (
+          <AgentCaption fetchedAt={agent.state.fetchedAt} busy={agent.state.busy} onRefresh={() => agent.reload(true)} />
+        ) : (
+          <span className="wri-cap">From your reading, on this device</span>
+        )}
+      </h5>
+      {agent.state.mode === "agent" ? (
+        <AgentInsightCards data={agent.state.data} onAnswer={agent.answer} />
+      ) : insights.length === 0 ? (
+        <p className="wri-ins-none">{ready && agent.state.mode === "reader" ? "Nothing to point out yet. Read a few posts and this fills in." : "\u00a0"}</p>
+      ) : (
+        <div className="wri-ins-grid">
+          {insights.map((insight) => (
+            <Link key={insight.key} className="wri-ins-card k-lift" href={insight.action.href} style={{ "--c": insight.topic ? topicColor(insight.topic) : "var(--acc)" } as CSSProperties}>
+              <span className="kind">
+                <i aria-hidden="true" />
+                {INSIGHT_KINDS[insight.kind]}
+              </span>
+              <b>{insight.headline}</b>
+              <span className="why">{insight.evidence}</span>
+              <span className="go">{insight.action.label} →</span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+const INSIGHT_KINDS: Record<ArticleInsight["kind"], string> = {
+  resume: "Unfinished",
+  series: "Series",
+  fresh: "New",
+  topic: "Topic",
+  short: "A quick one",
+  start: "Where to start",
+};
 
 /** A year of publishing at a glance: one cell per day, shaded by how many posts went out. */
 function ActivityHeatmap({ posts }: { posts: PostItem[] }) {

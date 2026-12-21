@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { undoMany, undoSummary, changesOf, type JournalEntry } from "./journal";
+import { describe, expect, it, vi } from "vitest";
+import { undoChange, undoMany, undoSummary, changesOf, type JournalEntry } from "./journal";
 
 function row(id: string, parent: string | null, before: string, after: string, state: "applied" | "undone" = "applied"): JournalEntry {
   return {
@@ -286,5 +286,51 @@ describe("replies, notifications and the Calendar", () => {
       "Marked 1 notification read",
       "Moved wal to Dec 25, 2026, 9:00 AM UTC",
     ]);
+  });
+});
+
+describe("undoChange", () => {
+  it("sends the same idempotency key again when the first press got no answer", async () => {
+    const keys: (string | null)[] = [];
+    const fetchStub = vi.fn(async (_url: string, init: RequestInit) => {
+      keys.push(new Headers(init.headers).get("idempotency-key"));
+      if (keys.length === 1) throw new TypeError("network lost");
+      return new Response("{}", { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchStub);
+    await undoChange("row-1");
+    vi.unstubAllGlobals();
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it("uses a new key for each press", async () => {
+    const keys: (string | null)[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      keys.push(new Headers(init.headers).get("idempotency-key"));
+      return new Response("{}", { status: 200 });
+    });
+    await undoChange("row-1");
+    await undoChange("row-1");
+    vi.unstubAllGlobals();
+    expect(keys[0]).not.toBe(keys[1]);
+  });
+});
+
+describe("memory", () => {
+  it("names the note that was kept", () => {
+    const base = row("a", null, "", "");
+    const kept = { ...base, tool: "memory.remember", target_kind: "memory", target_id: "m", before: { memory: null }, after: { memory: { body: "Prefers short posts", always: false } } };
+    expect(changesOf([kept]).map((change) => change.label)).toEqual(["Remembered “Prefers short posts”"]);
+  });
+});
+
+describe("due dates", () => {
+  it("names the draft and the date", () => {
+    const base = row("a", null, "", "");
+    const set = { ...base, tool: "calendar.set_due", target_kind: "due", target_id: "wal", before: { due: null }, after: { due: "2027-01-02" } };
+    const cleared = { ...base, id: "b", tool: "calendar.set_due", target_kind: "due", target_id: "wal", before: { due: "2027-01-02" }, after: { due: null } };
+    expect(changesOf([set, cleared]).map((change) => change.label)).toEqual(["Set the due date of wal to 2027-01-02", "Cleared the due date of wal"]);
   });
 });

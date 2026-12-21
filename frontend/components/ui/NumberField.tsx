@@ -1,14 +1,13 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { digitsOnly, stepDigits } from "@/lib/numberField";
 
 /** Replaces the browser number input for whole numbers: no browser spinner; Arrow Up/Down step. */
 export function NumberField({ value, onChange, ariaLabel, min = 0, placeholder, width }: { value: string; onChange: (value: string) => void; ariaLabel: string; min?: number; placeholder?: string; width?: number }) {
   return (
-    <input
+    <input {...fieldProps("number")}
       className="k-inp mono"
-      inputMode="numeric"
-      autoComplete="off"
       aria-label={ariaLabel}
       placeholder={placeholder}
       style={width ? { width } : undefined}

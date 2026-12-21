@@ -106,6 +106,15 @@ pub async fn keep(
     Ok(Ok(Kept::New(id)))
 }
 
+/// One memory by id, trashed or not; `None` when there is none.
+pub async fn get(pool: &PgPool, id: Uuid) -> Result<Option<Memory>, AppError> {
+    let sql = format!("select {COLUMNS} from agent_memories where id = $1");
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(id)
+        .fetch_optional(pool)
+        .await?)
+}
+
 /// Escapes `%`, `_` and `\` so a search for them finds them.
 fn like_pattern(query: &str) -> String {
     let mut out = String::from("%");
