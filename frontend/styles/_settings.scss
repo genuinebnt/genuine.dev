@@ -546,8 +546,8 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
 .pk-tools {
   display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; max-height: 220px; overflow-y: auto; overscroll-behavior: contain;
   font: 500 11px var(--mono); color: var(--dim);
-  li { display: flex; justify-content: space-between; gap: 8px; }
-  code { color: var(--fg); overflow-wrap: anywhere; }
+  li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  code { color: var(--fg); overflow-wrap: anywhere; margin-inline-end: auto; }
 }
 .pk-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .pk-row {

@@ -1142,6 +1142,32 @@ Cite sections as [§ Heading].</textarea>
     </div>
   </section>
 
+  <!-- 22b. kill switches -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · Packs and agents · Kill switches</div>
+    <h3>Turn one tool or one model off, without a deploy</h3>
+    <p class="why"><b>A pack switch takes tools from your own assistant. A kill switch is for a tool or a model that is misbehaving, and it holds for everyone.</b> A call to a switched-off tool is refused at once with a plain sentence, in your runs and in visitors&rsquo;; a switched-off model is skipped and the next one behind it is used. Switches can only take power away; turning one back on restores what the contract says. Nothing here is a percentage rollout: it is on or off.</p>
+    <div class="ag-pk">
+      <div class="ag-cr">
+        <div class="ag-pkc"><b>docs <span class="m" style="display:inline">· 9 tools</span></b><span class="sw on"><span class="tr0"></span>On</span>
+          <div class="ag-tbl" role="table" aria-label="Tools in docs" style="grid-column:1/-1">
+            <div class="ag-tr" role="row" style="grid-template-columns: minmax(0,1fr) 70px 74px"><b class="m">docs.get</b><span class="m">read</span><span class="sw on"><span class="tr0"></span>On</span></div>
+            <div class="ag-tr" role="row" style="grid-template-columns: minmax(0,1fr) 70px 74px"><b class="m">docs.search</b><span class="m">read</span><span class="sw on"><span class="tr0"></span>On</span></div>
+            <div class="ag-tr" role="row" style="grid-template-columns: minmax(0,1fr) 70px 74px;opacity:.75"><b class="m">docs.replace_text</b><span class="m">propose</span><span class="sw"><span class="tr0"></span>Off</span></div>
+          </div>
+          <span class="m"><span class="tp" style="--c: var(--warn)">1 tool off for everyone</span><span>asked for it: the run is told it is switched off, and goes on without it</span></span>
+        </div>
+      </div>
+      <div class="ag-tbl" role="table" aria-label="Models">
+        <div class="ag-tr th" style="grid-template-columns: minmax(0,1fr) 120px 74px"><span>Model</span><span>Used by</span><span>Switch</span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 120px 74px"><b class="m">balanced</b><span class="m">4 agents</span><span class="sw on"><span class="tr0"></span>On</span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 120px 74px"><b class="m">fast</b><span class="m">3 agents</span><span class="sw on"><span class="tr0"></span>On</span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 120px 74px;opacity:.75"><b class="m">opus</b><span class="m">1 agent</span><span class="sw"><span class="tr0"></span>Off</span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr)"><span class="m">An agent that picked a switched-off model uses the next one behind it. If every model an agent may use is off, its run says so and does not start.</span></div>
+      </div>
+    </div>
+  </section>
+
   <!-- 23. capacity -->
   <section class="w3">
     <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · Capacity</div>
