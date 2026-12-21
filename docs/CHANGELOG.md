@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Code project workbench lane 4: find by file pattern, a real output pane, toasts, Open in GitHub (board CodebaseWorkbench, renderer v18)
+- Find in project takes a "Files" pattern (`src/**, *.rs`); the search skips files it does not match (`globMatches`).
+- The Run output of a code project is a pane with a header: status pill (running with a live timer, then `exit 0 · 0.3 s` or the failure), close button, and its scroll place kept between runs unless it was following the bottom.
+- Copy link / lines / all / zip confirm with the shared toast instead of a button tooltip.
+- Optional `repo=owner/name path=folder` on `:::codebase`: the header gets an Open in GitHub link that follows the open file, and the line-selection chip gets "Open on GitHub" at the selected lines (`#L3-L5`). The renderer refuses values that could leave github.com (`..`, extra slashes), the editor's steps panel has a GitHub field with the same checks (`setRepo` command), old posts are unchanged. Renderer version 17 → 18, the editor WASM must be rebuilt.
+- The file filter in the project explorer is the shared Typeahead with the file names as suggestions (fixes `fieldKinds` and `typeaheadCoverage` on master).
+- Not built, on purpose: run presets and reader scratch edits. The runner only runs published source and changing the sandbox protocol cannot be tested without Docker.
 ## 2026-12-21 — Status pill no longer runs under the pin star; status columns fit the pill (owner bug screenshot)
 - Editor Explorer pinned and recent cards: `.ed-ws .tree .it.pr` now grows to the pill (36 px minimum) and keeps 30 px at the end for the pin star, so a Live pill never overlaps it.
 - Library table, wiki chapters and series parts: the status column is 116 px (was 94) so Scheduled fits the new pill.

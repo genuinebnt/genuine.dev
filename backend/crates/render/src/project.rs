@@ -15,7 +15,10 @@ use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 
-use crate::codebase::{MAX_BYTES, MAX_FILES, parse_ranges, path_problem};
+use crate::codebase::{
+    MAX_BYTES, MAX_FILES, parse_ranges, path_problem, read_block_args, repo_path_problem,
+    repo_problem,
+};
 use crate::directive::{self, Args, Block, Node};
 
 /// One file of a project: a fence with a `filename=`.
@@ -53,6 +56,12 @@ pub struct ProjectData {
     pub steps: Vec<ProjectStepData>,
     /// The path of the file marked `run="true"`.
     pub entry: Option<String>,
+    /// `owner/name` of the repository the files came from (`repo=` on the opening line), for "Open in GitHub".
+    #[serde(default)]
+    pub repo: Option<String>,
+    /// The folder of the repository the project's files sit in (`path=`); none means the top.
+    #[serde(default)]
+    pub repo_path: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -184,15 +193,18 @@ pub fn parse_project(source: &str) -> Option<ParsedProject> {
 
     let mut ignored = Vec::new();
     let args = Args::parse(&block.arg, block.line, &mut ignored);
-    let title = match args.quoted(0) {
+    let block_args = read_block_args(&args);
+    let title = match &block_args.quoted_title {
         Some(title) => {
-            if args.len() > 1 {
+            if !block_args.loose_words.is_empty() {
                 problems.push("the title is followed by more text".to_owned());
             }
-            title.to_owned()
+            title.clone()
         }
-        None => args.rest(0),
+        None => block_args.loose_words.join(" "),
     };
+    // A refused value would be lost on writing back, so it is a reason to offer the source instead.
+    problems.extend(block_args.refused.iter().cloned());
 
     let (files, entries) = read_files(&block, &mut problems);
     if entries.len() > 1 {
@@ -255,6 +267,8 @@ pub fn parse_project(source: &str) -> Option<ParsedProject> {
             files,
             steps,
             entry,
+            repo: block_args.link.repo,
+            repo_path: block_args.link.path,
         },
         problems,
     })
@@ -300,6 +314,21 @@ pub fn write_project(project: &ProjectData) -> String {
     let title = project.title.trim().replace(['"', '\n', '\r'], "");
     if !title.is_empty() {
         out.push_str(&format!(" \"{title}\""));
+    }
+    // Values the grammar would refuse are not written, so what is saved always reads back.
+    if let Some(repo) = project
+        .repo
+        .as_deref()
+        .filter(|r| repo_problem(r).is_none())
+    {
+        out.push_str(&format!(" repo={repo}"));
+        if let Some(path) = project
+            .repo_path
+            .as_deref()
+            .filter(|p| repo_path_problem(p).is_none())
+        {
+            out.push_str(&format!(" path={path}"));
+        }
     }
     out.push('\n');
     for file in &project.files {
@@ -438,6 +467,8 @@ mod tests {
             }],
             steps: vec![],
             entry: None,
+            repo: None,
+            repo_path: None,
         };
         let source = write_project(&project);
         assert!(
@@ -454,6 +485,30 @@ mod tests {
         let again = parsed(&write_project(&p));
         assert_eq!(again.project.steps[0].text, "Before\n:::note\nAfter");
         assert!(again.problems.is_empty());
+    }
+
+    #[test]
+    fn a_repository_link_round_trips_and_a_bad_one_is_reported() {
+        let source = ":::codebase \"t\" repo=acme/ring path=demo/src\n```rust filename=\"a.rs\"\nfn a() {}\n```\n:::";
+        let read = parsed(source);
+        assert_eq!(
+            (
+                read.project.repo.as_deref(),
+                read.project.repo_path.as_deref()
+            ),
+            (Some("acme/ring"), Some("demo/src"))
+        );
+        assert!(read.problems.is_empty(), "{:?}", read.problems);
+        assert_eq!(write_project(&read.project), source);
+
+        let bad =
+            parsed(":::codebase \"t\" repo=nope\n```rust filename=\"a.rs\"\nfn a() {}\n```\n:::");
+        assert!(
+            bad.problems.iter().any(|p| p.contains("owner/name")),
+            "{:?}",
+            bad.problems
+        );
+        assert_eq!(bad.project.repo, None);
     }
 
     #[test]
@@ -573,6 +628,8 @@ mod tests {
                     files,
                     steps,
                     entry,
+                    repo: None,
+                    repo_path: None,
                 }
             })
     }

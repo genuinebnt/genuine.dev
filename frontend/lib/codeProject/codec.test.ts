@@ -5,6 +5,8 @@ const wire = {
   project: {
     title: "msqueue",
     entry: "src/main.rs",
+    repo: "acme/msqueue" as string | null,
+    repoPath: "demo" as string | null,
     files: [
       { path: "src/main.rs", language: "rust", code: "fn main() {}", highlight: [[1, 1]] as [number, number][], ins: [], del: [], extra: "" },
       { path: "src/queue.rs", language: "", code: "x", highlight: [], ins: [[1, 1]] as [number, number][], del: [], extra: 'wrap="true"' },
