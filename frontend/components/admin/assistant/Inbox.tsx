@@ -26,6 +26,8 @@ export default function Inbox() {
   const [deckOn, setDeckOn] = useState(false);
   const { jobs } = useJobs();
   const rows = useMemo<InboxRow[]>(() => rowsOf(items ?? []), [items]);
+  // A change that can no longer be made is shown, but only Discard is left; it never goes into the one-by-one deck.
+  const current = useMemo(() => rows.filter((row) => !row.out_of_date), [rows]);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -62,9 +64,9 @@ export default function Inbox() {
 
   const threadOf = (call: string) => jobs.needs_you.find((job) => job.call === call)?.thread ?? null;
   const cards = useMemo(
-    () => rows.map((row) => deckCardOf(row, { ask: (thread) => openAssistant({ thread }), thread: threadOf(row.call) })),
+    () => current.map((row) => deckCardOf(row, { ask: (thread) => openAssistant({ thread }), thread: threadOf(row.call) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rows, jobs.needs_you],
+    [current, jobs.needs_you],
   );
 
   return (
@@ -88,14 +90,14 @@ export default function Inbox() {
             {failed}
           </p>
         )}
-        {rows.length > 1 && (
+        {current.length > 1 && (
           <div className="ag-rd-switch">
             <button type="button" className="k-btn xs" aria-pressed={deckOn} onClick={() => setDeckOn(!deckOn)}>
-              {deckOn ? "Show as a list" : `Review one by one · ${rows.length}`}
+              {deckOn ? "Show as a list" : `Review one by one · ${current.length}`}
             </button>
           </div>
         )}
-        {deckOn && rows.length > 1 && (
+        {deckOn && current.length > 1 && (
           <ReviewDeck
             cards={cards}
             onVerdict={(call, verdict) => {
@@ -106,28 +108,33 @@ export default function Inbox() {
         )}
         {deckOn &&
           decision.refusals.map(([call, refusal]) => (
-            <RefusedNote key={call} reason={refusal.reason ?? undefined} onRetry={() => void decision.retry(call)} />
+            <RefusedNote key={call} reason={refusal.reason} onRetry={() => void decision.retry(call)} />
           ))}
-        <ul className="list" aria-label="Suggestions" hidden={deckOn && rows.length > 1}>
+        <ul className="list" aria-label="Suggestions" hidden={deckOn && current.length > 1}>
           {items === null && !failed && <li className="none">Loading…</li>}
           {items?.length === 0 && <li className="none">Nothing is waiting for you. When the assistant suggests a change, it shows here until you answer it.</li>}
           {rows.map((row) => (
-            <li key={row.call} className={open === row.call ? "on" : ""}>
+            <li key={row.call} className={[open === row.call ? "on" : "", row.out_of_date ? "stale" : ""].filter(Boolean).join(" ")}>
               <span className="tp">{row.kind}</span>
               <span className="what">
                 <b>{row.words.title}</b>
                 {row.subject && <small>{row.subject}</small>}
                 <small>asked {ago(row.asked_at)}</small>
+                {row.out_of_date && <small className="old">Out of date · {row.out_of_date}</small>}
                 {open === row.call && row.words.detail && <pre>{row.words.detail}</pre>}
                 {decision.refusalOf(row.call) && <RefusedNote reason={decision.refusalOf(row.call)?.reason} onRetry={() => void decision.retry(row.call)} />}
               </span>
               <span className="acts">
-                <button type="button" className="k-btn xs go" onClick={() => void answer(row, true)}>
-                  Accept
-                </button>
-                <button type="button" className="k-btn xs" aria-expanded={open === row.call} onClick={() => setOpen(open === row.call ? null : row.call)}>
-                  Review
-                </button>
+                {!row.out_of_date && (
+                  <button type="button" className="k-btn xs go" onClick={() => void answer(row, true)}>
+                    Accept
+                  </button>
+                )}
+                {!row.out_of_date && (
+                  <button type="button" className="k-btn xs" aria-expanded={open === row.call} onClick={() => setOpen(open === row.call ? null : row.call)}>
+                    Review
+                  </button>
+                )}
                 <button type="button" className="k-btn xs" onClick={() => void answer(row, false)}>
                   Discard
                 </button>

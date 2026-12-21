@@ -2,6 +2,7 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import EditWithAi from "../../../../components/admin/editAi/EditWithAi";
 import ErrorsPanel from "../../../../components/admin/settings/ErrorsPanel";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
@@ -87,6 +88,7 @@ export default function SiteSettingsPage() {
         <SettingField id="site-tagline" label="Tagline" labelFor="site-tagline-input" wide {...field("tagline")}>
           <input {...fieldProps("text")} id="site-tagline-input" className="k-inp" maxLength={140} value={profile.tagline} onChange={(e) => set("tagline", e.target.value)} />
         </SettingField>
+        <EditWithAi kind="site_text" values={{ tagline: profile.tagline }} onChange={(changes) => changes.tagline !== undefined && set("tagline", changes.tagline)} />
         <SettingField
           id="site-domain"
           label="Canonical domain"

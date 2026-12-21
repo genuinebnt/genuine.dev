@@ -20,6 +20,9 @@ pub struct StoredNote {
     pub body: String,
     pub approved: bool,
     pub created_at: OffsetDateTime,
+    /// The owner's public answer, shown under the note.
+    pub reply: Option<String>,
+    pub replied_at: Option<OffsetDateTime>,
 }
 
 impl PgGuestbook {
@@ -43,7 +46,7 @@ impl PgGuestbook {
     /// Approved notes, newest first, without the email.
     pub async fn list_approved(&self) -> Result<Vec<StoredNote>, AppError> {
         Ok(sqlx::query_as::<_, StoredNote>(
-            "select id, name, null::text as email, body, true as approved, created_at \
+            "select id, name, null::text as email, body, true as approved, created_at, reply, replied_at \
              from guestbook_notes where approved_at is not null order by created_at desc",
         )
         .fetch_all(&self.pool)
@@ -53,7 +56,7 @@ impl PgGuestbook {
     /// Every note for the owner, waiting ones first.
     pub async fn list_all(&self) -> Result<Vec<StoredNote>, AppError> {
         Ok(sqlx::query_as::<_, StoredNote>(
-            "select id, name, email, body, approved_at is not null as approved, created_at \
+            "select id, name, email, body, approved_at is not null as approved, created_at, reply, replied_at \
              from guestbook_notes order by approved_at is not null, created_at desc",
         )
         .fetch_all(&self.pool)
@@ -84,8 +87,8 @@ impl PgGuestbook {
     /// is there already.
     pub async fn restore(&self, note: &StoredNote) -> Result<bool, AppError> {
         let done = sqlx::query(
-            "insert into guestbook_notes (id, name, email, body, approved_at, created_at) \
-             values ($1, $2, $3, $4, case when $5 then now() end, $6) on conflict (id) do nothing",
+            "insert into guestbook_notes (id, name, email, body, approved_at, created_at, reply, replied_at) \
+             values ($1, $2, $3, $4, case when $5 then now() end, $6, $7, $8) on conflict (id) do nothing",
         )
         .bind(note.id)
         .bind(&note.name)
@@ -93,6 +96,21 @@ impl PgGuestbook {
         .bind(&note.body)
         .bind(note.approved)
         .bind(note.created_at)
+        .bind(&note.reply)
+        .bind(note.replied_at)
+        .execute(&self.pool)
+        .await?;
+        Ok(done.rows_affected() > 0)
+    }
+
+    /// Sets the owner's reply, or clears it with `None`; `false` when there is no such note.
+    pub async fn set_reply(&self, id: Uuid, reply: Option<&str>) -> Result<bool, AppError> {
+        let done = sqlx::query(
+            "update guestbook_notes set reply = $2, replied_at = case when $2::text is null then null else now() end \
+             where id = $1",
+        )
+        .bind(id)
+        .bind(reply)
         .execute(&self.pool)
         .await?;
         Ok(done.rows_affected() > 0)

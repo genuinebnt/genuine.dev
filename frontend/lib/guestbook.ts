@@ -1,7 +1,13 @@
 import { API } from "./api";
 
 /** One approved note on the guestbook page (`GET /api/guestbook`). The email is never served. */
-export type GuestbookNote = { id: string; name: string; body: string; date: string };
+/** The longest note or reply, as the server holds it. */
+export const MAX_REPLY = 600;
+
+/** The owner's public answer under a note. */
+export type GuestbookReply = { body: string; date: string };
+
+export type GuestbookNote = { id: string; name: string; body: string; date: string; reply: GuestbookReply | null };
 
 /** A note as the owner sees it in the queue: with the optional email, and whether it is shown yet. */
 export type OwnerGuestbookNote = GuestbookNote & { email: string | null; approved: boolean };

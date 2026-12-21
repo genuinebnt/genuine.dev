@@ -8,9 +8,10 @@ import AskAiButton from "./AskAiButton";
 
 /**
  * "Draft a reply" under a reader's message: the draft opens in an editable box with a copy
- * button, since replies are sent from wherever the conversation lives. Nothing is posted.
+ * button, since replies are sent from wherever the conversation lives. Nothing is posted; where
+ * the reply can be written in place (`onUse`), "Use as reply" hands the text to that box to edit.
  */
-export default function ReplyDraft({ source, message, postTitle }: { source: "comment" | "guestbook"; message: string; postTitle?: string }) {
+export default function ReplyDraft({ source, message, postTitle, onUse }: { source: "comment" | "guestbook"; message: string; postTitle?: string; onUse?: (text: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +51,19 @@ export default function ReplyDraft({ source, message, postTitle }: { source: "co
           <div className="h">Draft reply</div>
           <textarea {...areaProps("text")} className="k-inp rd-text" aria-label="Draft reply" value={draft} onChange={(event) => setDraft(event.target.value)} />
           <div className="k-ai-acts">
-            <button className="go" type="button" onClick={() => void copy()}>
+            {onUse && (
+              <button
+                className="go"
+                type="button"
+                onClick={() => {
+                  onUse(draft);
+                  setDraft(null);
+                }}
+              >
+                Use as reply
+              </button>
+            )}
+            <button className={onUse ? undefined : "go"} type="button" onClick={() => void copy()}>
               {copied ? "Copied" : "Copy"}
             </button>
             <button type="button" disabled={busy} onClick={() => void write()}>

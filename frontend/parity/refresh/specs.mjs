@@ -865,6 +865,44 @@ export const TILES = [
     tolerancePx: 40,
   },
   {
+    id: "M356",
+    name: "Editor: edited on another device, with Compare, Take theirs and Keep mine",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M356')) .mx8-in",
+    viewport: EDITOR_DESKTOP,
+    // The board's third line explains the tile to the reader of the board; it is not part of the banner.
+    board_setup: async (page) => {
+      await page.evaluate(() => {
+        const tile = [...document.querySelectorAll(".mx3-t")].find((candidate) => candidate.textContent.includes("M356"));
+        tile?.querySelector(".mx8-meta")?.remove();
+        // The board draws its buttons as spans; the app's are buttons.
+        tile?.querySelectorAll(".mx8-btn").forEach((span) => {
+          const button = document.createElement("button");
+          button.className = span.className;
+          button.innerHTML = span.innerHTML;
+          span.replaceWith(button);
+        });
+      });
+    },
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-elsewhere]",
+      setup: async (page) => {
+        await editorReady(page);
+        // Another device saved two minutes ago: the editor's next freshness check finds a newer version.
+        await page.route("**/api/admin/docs/*/version", (route) => route.fulfill({ json: { version: "1", saved_at: Math.floor(Date.now() / 1000) - 120 } }));
+        await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+        await page.waitForSelector("[data-tile=editor-elsewhere]");
+      },
+    },
+    // The banner spans the canvas and the board's tile is its 312 px stage.
+    text: "ignore",
+    maxPixelRatio: 0.7,
+    tolerancePx: 40,
+  },
+
+  {
     id: "M352",
     name: "Graph as a list: switch, sort and pages grouped by topic",
     board: REFRESH33,
