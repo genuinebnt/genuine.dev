@@ -119,7 +119,7 @@
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; font: 600 12px var(--mono); color: var(--mut);
   span { display: inline-flex; align-items: center; gap: 7px; text-transform: capitalize; }
   i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
-  small { flex-basis: 100%; font: 500 12px var(--sans); color: var(--dim); text-wrap: pretty; }
+  small { flex-basis: 100%; font: 500 12px var(--sans); color: var(--dim); }
 }
 
 // The map: pages placed by meaning, topics as soft patches.
