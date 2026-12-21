@@ -6,7 +6,7 @@
 //! against the asking run, so delegating never buys more budget. It runs on a hub of its own, so visitors' questions
 //! cannot crowd it out and it cannot crowd them.
 
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, RwLock};
 
 use agent_core::{
     Effect, EffectClass, Frame, IdError, Idempotency, RunId, Site, ToolDescriptor, ToolErrorClass,
@@ -42,8 +42,9 @@ const OUTPUT_CAP_BYTES: u32 = 24 * 1024;
 pub struct Researcher {
     pool: PgPool,
     hub: Hub,
-    /// The visitors' roster: published posts, read-only. A helper never has more than a visitor does.
-    helper: Roster,
+    /// The visitors' roster: published posts, read-only. A helper never has more than a visitor does. Replaced when the
+    /// contracts are reloaded; a helper already running keeps the one it started with.
+    helper: RwLock<Roster>,
     governor: Arc<Governor>,
 }
 
@@ -52,9 +53,17 @@ impl Researcher {
         Self {
             pool,
             hub,
-            helper,
+            helper: RwLock::new(helper),
             governor,
         }
+    }
+
+    /// Gives helpers that start from now on the visitors' roster built from the reloaded contracts.
+    pub fn replace_helper(&self, helper: Roster) {
+        *self
+            .helper
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = helper;
     }
 
     /// The helpers' hub, so a shutdown can wait for them like any other run.
@@ -64,11 +73,16 @@ impl Researcher {
 
     async fn ask(&self, parent: &ToolContext, question: &str) -> Result<ToolOutput, ToolError> {
         let settings = ai::load_settings(&self.pool).await.map_err(failed)?;
+        let roster = self
+            .helper
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
         let mut helper = assistant::assemble(
             &self.pool,
             &settings,
             Audience::Admin,
-            self.helper.clone(),
+            roster,
             // The asking run is waiting for the answer, so the helper is as urgent as that run's own step.
             Class::Interactive,
             &self.governor,

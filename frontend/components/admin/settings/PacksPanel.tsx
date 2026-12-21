@@ -8,6 +8,9 @@ import { SkillsPanel } from "./SkillsPanel";
 import { Switch } from "./controls";
 import {
   adminPacks,
+  adminReloadPacks,
+  reloadLine,
+  type ReloadReport,
   adminToolUsage,
   usageByTool,
   usageWords,
@@ -41,6 +44,8 @@ export default function PacksPanel() {
   const [busy, setBusy] = useState<string | null>(null);
   const confirm = useConfirm();
 
+  const [reloaded, setReloaded] = useState<ReloadReport | null>(null);
+
   const [usage, setUsage] = useState<Map<string, number>>(new Map());
 
   const load = () => adminPacks().then(setCatalogue, () => setError("Couldn't load the packs."));
@@ -49,6 +54,27 @@ export default function PacksPanel() {
     // The counts are a nicety: without them the rows read "not used", so a failed fetch says nothing rather than a wrong thing.
     adminToolUsage().then((rows) => setUsage(usageByTool(rows)), () => undefined);
   }, []);
+
+  const reloadNote = !reloaded
+    ? null
+    : reloaded.folder === null
+      ? "No extra packs folder is set, so there is nothing to read."
+      : reloaded.packs.every((row) => row.status === "unchanged")
+        ? "Nothing changed in the extra packs."
+        : null;
+
+  async function reload() {
+    setBusy("reload");
+    setError(null);
+    try {
+      setReloaded(await adminReloadPacks());
+      await load();
+    } catch (err) {
+      setError(failureReason(err, "The packs folder was not read again."));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function switchPack(name: string, on: boolean) {
     setBusy(name);
@@ -105,6 +131,32 @@ export default function PacksPanel() {
           <b>An agent may use only what its definition lists.</b> A pack names the capabilities it needs; if one is missing the app says so at start, not
           in the middle of a run. Tier ceilings come from your policy, and an agent definition cannot raise its own. This page shows what was loaded when the app started. A switch takes a pack&rsquo;s tools away from your own assistant from its next run; the visitors&rsquo; assistant is not affected.
         </p>
+        <div className="pk-add-actions">
+          <button type="button" className="k-btn" disabled={busy === "reload"} onClick={() => void reload()}>
+            {busy === "reload" ? "Reading…" : "Reload extra packs"}
+          </button>
+          <span className="pk-meta">Reads the extra packs folder again. Runs already going are not touched.</span>
+        </div>
+        {reloadNote && (
+          <p className="pk-why" role="status">
+            {reloadNote}
+          </p>
+        )}
+        {reloaded && reloaded.packs.some((row) => row.status !== "unchanged") && (
+          <ul className="pk-list" aria-label="What the reload came to">
+            {reloaded.packs
+              .filter((row) => row.status !== "unchanged")
+              .map((row) => {
+                const line = reloadLine(row);
+                return (
+                  <li key={row.pack} className="pk-row">
+                    <span className="pk-name">{line.label}</span>
+                    <span className="pk-meta">{line.detail}</span>
+                  </li>
+                );
+              })}
+          </ul>
+        )}
         {error && (
           <p className="pk-error" role="alert">
             {error}
