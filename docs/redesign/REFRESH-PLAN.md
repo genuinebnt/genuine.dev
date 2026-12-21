@@ -686,7 +686,7 @@ One agent design language, used on every card, row, chip and tray.
 
 ### The area bar under the header (R37: "Anything on this bar?", `owner-review/16-library-bar.jpg`)
 The bar is the shared area sub-nav (`frontend/lib/navigation.ts`, `case "library"`): six collections with counts, then Calendar, Glossary, Guestbook and Author tools. On the MacBook, Guestbook is cut off and Author tools can't be seen at all.
-- **M300. Nothing is ever cut off.** Items that don't fit go into a "More ▾" at the right end, which is always visible, and the edge fades (M10). Phone: one chip row that scrolls, with the fade.
+- **M300. Nothing is ever cut off.** Items that don't fit go into a "More ▾" at the right end, which shows only while something is folded into it (owner 2026-12-21: no "More" with nothing inside), and the edge fades (M10). Phone: one chip row that scrolls, with the fade.
 - **M301. Two groups.** Collections with their totals on the left. After a thin divider come the tools (Calendar, Glossary, Guestbook, Author tools), which show only what needs you: "Guestbook 2" in the accent means two notes are waiting. A tool with nothing waiting shows no number.
 - **M302. Say "Library" once.** Today the crumb says "Library / Everything", the selected tab says "Everything" again, and the heading says "ADMIN / LIBRARY · The library." Keep the heading and let the bar show where you are. The crumb's second part goes.
 - **M303. The selected tab matches the others.** Today it's a taller filled box with a white count, so the bar looks uneven. Use the same sliding pill as the main nav (M109): same height, the count keeps its style, and you can press and drag across.
@@ -793,6 +793,7 @@ Owner's list: "All drafts schedules live", "Topic items in lists", "remove the b
 - **M456** (built 2026-12-21) One status label (Live, Draft, Scheduled, In progress, Stale): tinted pill with a dot, same recipe as the topic pill.
 - **M457** (built 2026-12-21) One progress bar: 8 px track with end knob and a value that names its unit; series parts as segments. The 3 px lines are deleted.
 - **M464** (built 2026-12-21) Series outcome cards ("What you'll be able to do"): tinted stage with the diagram drawn 1.5 times larger, a 20 px bold title and a 34 px "Part N" button that opens the part.
+- **M470** (built 2026-12-21) Editor Explorer (board 42 section 16): Pinned and Recent as two-line cards (title, status pill, edited-ago) with the star in its own column; section labels with count badges; topic-colour dots, an accent bar on the open file, an "Unsaved" pill; one quiet drag hint; the filter shows a file count.
 
 ## The assistant in the public navbar (owner, 2026-12-21; board 43)
 - **M458** Owner only, and only when the assistant is on: the ✦ button shows in the public header for the signed-in owner when Settings → AI has the assistant on; nothing for anyone else.

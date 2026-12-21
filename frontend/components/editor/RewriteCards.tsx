@@ -279,9 +279,11 @@ export function PhoneRewriteBar({ session }: { session: EditorSession }) {
       <button type="button" onClick={() => editor.chain().focus().rejectRewrite(first.id).run()}>
         Reject
       </button>
-      <button type="button" className="more" aria-label="More" aria-haspopup="dialog" onClick={(event) => setMore(more ? null : event.currentTarget)}>
-        ⋯
-      </button>
+      {(tweakable || rewrites.length > 1) && (
+        <button type="button" className="more" aria-label="More" aria-haspopup="dialog" onClick={(event) => setMore(more ? null : event.currentTarget)}>
+          ⋯
+        </button>
+      )}
       {more && (
         <Popover anchor={more} align="end" onClose={() => setMore(null)} className="ed-why">
           {tweakable && (

@@ -24,11 +24,9 @@ function ToolMark({ icon }: { icon: ToolIcon }) {
   );
 }
 
-/** Width the "More" button keeps free at the right end while any tab is folded into it. */
-
 /**
  * The Library's bar under the header (board 29, M300 to M305, M319): six collections with their totals, a divider, then the
- * four tools. Nothing is ever cut off: what does not fit moves into a "More" menu that stays visible. One tinted pill
+ * four tools. Nothing is ever cut off: what does not fit moves into a "More" menu, which shows only while something is folded into it. One tinted pill
  * slides to the current tab; the keys 1 to 6 jump between the collections.
  */
 export function LibraryBar({ tabs, current }: { tabs: HeaderTab[]; current: HeaderTab | undefined }) {
@@ -109,7 +107,7 @@ export function LibraryBar({ tabs, current }: { tabs: HeaderTab[]; current: Head
           );
         })}
       </div>
-      {(
+      {foldedTabs.length > 0 && (
         <>
           <button ref={moreButton} type="button" className="hd-lib-more" aria-label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
             More ▾
@@ -122,7 +120,6 @@ export function LibraryBar({ tabs, current }: { tabs: HeaderTab[]; current: Head
                 className="k-menu"
                 style={{ top: placement?.top ?? 0, left: placement?.left ?? 0, width: placement?.width, maxHeight: placement?.maxHeight, visibility: placement ? "visible" : "hidden" }}
               >
-                {foldedTabs.length === 0 && <p className="hd-lib-none">Everything fits in the bar.</p>}
                 {foldedTabs.map((tab) => (
                   <Link key={tab.href} role="menuitem" href={tab.href} className="hd-lib-item" onClick={() => setOpen(false)}>
                     {tab.tool && <ToolMark icon={tab.tool} />}
