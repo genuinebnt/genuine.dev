@@ -14,6 +14,8 @@ export type Waiting = {
   routine?: string;
   /** An edit to a post that is live or scheduled: accepting it stages the edit in the editor and saves nothing. */
   stages?: boolean;
+  /** Set when the change was left in the inbox rather than asked by a run's card (a routine, Claude Desktop): it is answered through the proposals routes. */
+  proposal?: { id: string; source: string };
   /** Why the change can no longer be made (its passage was edited since, its post is gone); only Discard is left. */
   out_of_date?: string;
 };
@@ -29,6 +31,26 @@ export async function listInbox(signal?: AbortSignal): Promise<Waiting[]> {
     throw new AgentRefused(res.status, body?.error ?? "The inbox couldn't be loaded. Try again in a moment.");
   }
   return (await res.json()) as Waiting[];
+}
+
+/** Where a stored proposal was left from, in the words the row shows. */
+export function sourceWords(source: string): string {
+  if (source === "background") return "left by a background run";
+  if (source === "mcp") return "left by an outside client";
+  return "";
+}
+
+/** The owner's answer to a stored proposal: accepting makes the change (or stages it for a live post), rejecting drops it. */
+export async function answerProposal(id: string, approve: boolean): Promise<void> {
+  const res = await fetch(`${API}/api/admin/agent/proposals/${encodeURIComponent(id)}/${approve ? "accept" : "reject"}`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${getToken() ?? ""}`, "content-type": "application/json" },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+    throw new AgentRefused(res.status, body?.error ?? body?.message ?? "That change couldn't be saved. Try again in a moment.");
+  }
 }
 
 /** The kind column of the board: what sort of change it is, from the tool's own name. */
