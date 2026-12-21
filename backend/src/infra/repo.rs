@@ -6,7 +6,7 @@ use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use crate::app::ports::{Backlink, ContentRepository, DueScheduledPost};
+use crate::app::ports::{Backlink, ChangeNote, ContentRepository, DueScheduledPost};
 use crate::domain::{
     Document, Kind, Lifecycle, Related, RelatedReason, SeriesPlacement, Slug, Status, merge_related,
 };
@@ -185,6 +185,49 @@ impl PgContentRepository {
     }
 }
 
+/// The document's row and its series placement, inside the caller's transaction.
+async fn write_document(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    doc: &Document,
+) -> Result<(), AppError> {
+    // `returning id`: on a slug conflict the row keeps its own id, which is
+    // the one the series placement has to update.
+    let id: Uuid = sqlx::query_scalar(
+        "insert into documents \
+         (id, slug, kind, title, summary, body_markdown, body_html, search_text, \
+          reading_min, status, cover_image, metadata, published_at, scheduled_at, updated_at) \
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, now()) \
+         on conflict (slug) do update set \
+           kind = excluded.kind, title = excluded.title, summary = excluded.summary, \
+           body_markdown = excluded.body_markdown, body_html = excluded.body_html, \
+           search_text = excluded.search_text, \
+           reading_min = excluded.reading_min, status = excluded.status, \
+           cover_image = excluded.cover_image, metadata = excluded.metadata, \
+           published_at = excluded.published_at, scheduled_at = excluded.scheduled_at, \
+           origin = 'owner', updated_at = now() \
+         returning id",
+    )
+    .bind(doc.id)
+    .bind(&doc.slug)
+    .bind(doc.kind.as_str())
+    .bind(&doc.title)
+    .bind(&doc.summary)
+    .bind(&doc.body_markdown)
+    .bind(&doc.body_html)
+    // Derived here, at the one place a document is written, so it can never drift from the HTML.
+    .bind(reader_text(&doc.body_html))
+    .bind(doc.reading_min)
+    .bind(doc.status().as_str())
+    .bind(&doc.cover_image)
+    .bind(&doc.metadata)
+    .bind(doc.published_at())
+    .bind(doc.lifecycle.scheduled_at())
+    .fetch_one(&mut **tx)
+    .await?;
+    place_in_series(tx, id, doc.series.as_ref()).await?;
+    Ok(())
+}
+
 impl ContentRepository for PgContentRepository {
     async fn create(&self, doc: &Document) -> Result<(), AppError> {
         let mut tx = self.pool.begin().await?;
@@ -218,41 +261,15 @@ impl ContentRepository for PgContentRepository {
 
     async fn upsert(&self, doc: &Document) -> Result<(), AppError> {
         let mut tx = self.pool.begin().await?;
-        // `returning id`: on a slug conflict the row keeps its own id, which is
-        // the one the series placement has to update.
-        let id: Uuid = sqlx::query_scalar(
-            "insert into documents \
-             (id, slug, kind, title, summary, body_markdown, body_html, search_text, \
-              reading_min, status, cover_image, metadata, published_at, scheduled_at, updated_at) \
-             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, now()) \
-             on conflict (slug) do update set \
-               kind = excluded.kind, title = excluded.title, summary = excluded.summary, \
-               body_markdown = excluded.body_markdown, body_html = excluded.body_html, \
-               search_text = excluded.search_text, \
-               reading_min = excluded.reading_min, status = excluded.status, \
-               cover_image = excluded.cover_image, metadata = excluded.metadata, \
-               published_at = excluded.published_at, scheduled_at = excluded.scheduled_at, \
-               origin = 'owner', updated_at = now() \
-             returning id",
-        )
-        .bind(doc.id)
-        .bind(&doc.slug)
-        .bind(doc.kind.as_str())
-        .bind(&doc.title)
-        .bind(&doc.summary)
-        .bind(&doc.body_markdown)
-        .bind(&doc.body_html)
-        // Derived here, at the one place a document is written, so it can never drift from the HTML.
-        .bind(reader_text(&doc.body_html))
-        .bind(doc.reading_min)
-        .bind(doc.status().as_str())
-        .bind(&doc.cover_image)
-        .bind(&doc.metadata)
-        .bind(doc.published_at())
-        .bind(doc.lifecycle.scheduled_at())
-        .fetch_one(&mut *tx)
-        .await?;
-        place_in_series(&mut tx, id, doc.series.as_ref()).await?;
+        write_document(&mut tx, doc).await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
+    async fn upsert_noted(&self, doc: &Document, note: &ChangeNote) -> Result<(), AppError> {
+        let mut tx = self.pool.begin().await?;
+        write_document(&mut tx, doc).await?;
+        crate::infra::agent::journal::note_in(&mut tx, note).await?;
         tx.commit().await?;
         Ok(())
     }

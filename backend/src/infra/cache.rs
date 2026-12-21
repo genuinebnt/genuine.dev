@@ -15,7 +15,7 @@ use moka::future::Cache;
 use serde_json::Value as JsonValue;
 use tokio::sync::Notify;
 
-use crate::app::ports::{ContentRepository, DueScheduledPost, SiteSettingsRepository};
+use crate::app::ports::{ChangeNote, ContentRepository, DueScheduledPost, SiteSettingsRepository};
 use crate::domain::{Document, Slug};
 use crate::error::AppError;
 use crate::infra::repo::{PgContentRepository, PgSiteSettingsRepository};
@@ -104,6 +104,12 @@ impl<R: ContentRepository> ContentRepository for CachedContentRepository<R> {
 
     async fn upsert(&self, doc: &Document) -> Result<(), AppError> {
         self.inner.upsert(doc).await?;
+        self.invalidate_all().await;
+        Ok(())
+    }
+
+    async fn upsert_noted(&self, doc: &Document, note: &ChangeNote) -> Result<(), AppError> {
+        self.inner.upsert_noted(doc, note).await?;
         self.invalidate_all().await;
         Ok(())
     }
@@ -272,6 +278,14 @@ mod tests {
             docs.retain(|d| d.slug != doc.slug);
             docs.push(doc.clone());
             Ok(())
+        }
+
+        async fn upsert_noted(
+            &self,
+            doc: &Document,
+            _note: &crate::app::ports::ChangeNote,
+        ) -> Result<(), AppError> {
+            self.upsert(doc).await
         }
 
         async fn delete(&self, slug: &Slug) -> Result<(), AppError> {

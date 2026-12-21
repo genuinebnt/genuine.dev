@@ -23,13 +23,15 @@ use support::fresh_database;
 struct Draft {
     body: Mutex<String>,
     saves: Mutex<u32>,
+    pool: sqlx::PgPool,
 }
 
 impl Draft {
-    fn new(body: &str) -> Arc<Self> {
+    fn new(pool: &sqlx::PgPool, body: &str) -> Arc<Self> {
         Arc::new(Self {
             body: Mutex::new(body.to_owned()),
             saves: Mutex::new(0),
+            pool: pool.clone(),
         })
     }
 
@@ -55,25 +57,35 @@ impl AdminDispatch for Draft {
         _verb: WriteVerb,
         _uri: String,
         request: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
-        if let Some(body) = request
-            .as_ref()
-            .and_then(|request| request.get("body"))
-            .and_then(Value::as_str)
-        {
-            *self.body.lock().expect("lock") = body.to_owned();
-            *self.saves.lock().expect("lock") += 1;
-        }
-        Box::pin(async { Ok((200, json!({}))) })
+        Box::pin(async move {
+            let (status, answer) = match &request {
+                Some(request) => support::save_note(&self.pool, &run, request).await,
+                None => (200, json!({})),
+            };
+            if status != 200 {
+                // The note could not be written, so the save was not made.
+                return Ok((status, answer));
+            }
+            if let Some(body) = request
+                .as_ref()
+                .and_then(|request| request.get("body"))
+                .and_then(Value::as_str)
+            {
+                *self.body.lock().expect("lock") = body.to_owned();
+                *self.saves.lock().expect("lock") += 1;
+            }
+            Ok((200, answer))
+        })
     }
 }
 
 async fn changed_draft() -> (Arc<Draft>, sqlx::PgPool, Uuid) {
     let pool = fresh_database().await;
-    let draft = Draft::new("The log protects commits.");
+    let draft = Draft::new(&pool, "The log protects commits.");
     let run = Uuid::now_v7();
-    let tools = docs_pack::tools(draft.clone(), pool.clone()).expect("tools");
+    let tools = docs_pack::tools(draft.clone()).expect("tools");
     tools[0]
         .call(
             ToolContext::detached(RunId(run), CallId::new("c1").expect("id"), "k".into()),
