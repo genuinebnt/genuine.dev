@@ -1357,7 +1357,7 @@ the hardened fetcher with per-domain limits and run rarely.
 
 - [ ] P0 Verify which data exists: scroll depth, search queries and zero-result counts, referrers, newsletter opens, 404s; note what each detector can use
 - [ ] P0 Read `ai/brief.rs`, `ai/analytics.rs`, `health.rs` and `ideas.rs` to list what the engine replaces or reuses
-- [x] P1 `agent-insights` crate: `Detector` trait, ranking, suppression, lifecycle, number verifier; table tests (2026-12-21, ADR-176; the store is a host adapter in `infra/insights/store.rs`, not a port in the crate, until a second host needs one)
+- [x] P1 `agent-insights` crate: `Detector` trait, ranking, suppression, lifecycle, number verifier; table tests (2026-12-21, ADR-178; the store is a host adapter in `infra/insights/store.rs`, not a port in the crate, until a second host needs one)
 - [x] P1 Migration for `insights`, `insight_events`, `insight_prefs`; Postgres adapter (2026-12-21, migration 0097)
 - [x] P1 Detectors on data we have today: stale draft, missing cover, summary or alt, orphan post, publishing gap, backup age, AI spend against cap (2026-12-21; "nearly done" and the calendar gap on the grid are not built, the gap detector reads the published rhythm instead)
 - [ ] P1 Library "This week" card becomes a surface of the engine; delete the bespoke brief logic; admin home strip (partial 2026-12-21: the Articles slot is the first surface, `GET /admin/insights?surface=articles`; `brief.rs` and the admin home strip are still to move)
