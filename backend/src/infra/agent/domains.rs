@@ -26,6 +26,7 @@ use super::admin_ops;
 use super::admin_pack;
 use super::assistant::Audience;
 use super::dir_files::DirFiles;
+use super::lookup_pack::{self, Lookups};
 use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
 use super::router_port::{LateRouter, RouterPort};
 use super::{
@@ -36,9 +37,10 @@ use super::{
 };
 use super::{memory_pack, site_pack};
 use crate::error::AppError;
+use crate::infra::reference_sources::RegistryClient;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 26] = [
+const BUILT_IN: [&str; 27] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -63,6 +65,7 @@ const BUILT_IN: [&str; 26] = [
     include_str!("domains/admin/domain.json"),
     include_str!("domains/editor/domain.json"),
     include_str!("domains/research/domain.json"),
+    include_str!("domains/lookup/domain.json"),
     include_str!("domains/ui/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
@@ -112,6 +115,8 @@ struct Shared {
     secret_names: BTreeSet<String>,
     /// Starts the helper runs of `research.ask`; attached once the visitors' roster exists.
     researcher: Arc<LateResearcher>,
+    /// The registry lookups, with their answers remembered between runs.
+    lookups: Arc<Lookups<RegistryClient>>,
 }
 
 /// Sends a request to the app's own router or to a connector client, by where it is for.
@@ -206,6 +211,10 @@ impl AgentDomains {
             origins: settings.allowed_origins.clone(),
             secret_names: secrets.names().map(str::to_owned).collect(),
             researcher: Arc::new(LateResearcher::default()),
+            lookups: Arc::new(Lookups::new(
+                RegistryClient::new(&crate::config::site_url())
+                    .map_err(|error| config_error("lookups", error))?,
+            )),
         };
         let guest_port = Arc::new(RouterPort::visitor(router.clone()));
         build(
@@ -710,6 +719,8 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let grammar = grammar_pack::tools(port.clone(), pool.clone(), settings_without_card)
         .map_err(|error| config_error("tools", error))?;
+    let grammar_check =
+        grammar_pack::read_tools(pool).map_err(|error| config_error("tools", error))?;
     let mut views = views_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
     views.extend(
@@ -753,6 +764,8 @@ fn host_bindings(
     let editor = editor_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let research = research_pack::tools(shared.researcher.clone())
         .map_err(|error| config_error("tools", error))?;
+    let lookup = lookup_pack::tools(shared.lookups.clone())
+        .map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),
@@ -761,6 +774,7 @@ fn host_bindings(
         coded(admin, Tier::T0, &["admin"]),
         coded(editor, Tier::T1, &["admin"]),
         coded(research, Tier::T0, &["admin"]),
+        coded(lookup, Tier::T0, &["admin"]),
         coded(docs, Tier::T1, &["admin"]),
         coded(ideas, Tier::T1, &["admin"]),
         coded(glossary, Tier::T1, &["admin"]),
@@ -771,6 +785,7 @@ fn host_bindings(
         coded(drafts, Tier::T1, &["admin"]),
         coded(settings, Tier::T2, &["admin"]),
         coded(grammar, Tier::T2, &["admin"]),
+        coded(grammar_check, Tier::T0, &["admin"]),
         coded(views, Tier::T2, &["admin"]),
         coded(hard, Tier::T3, &["admin"]),
     ]
@@ -913,6 +928,7 @@ mod tests {
                 "glossary.delete",
                 "glossary.update",
                 "grammar.add_word",
+                "grammar.check",
                 "grammar.remove_word",
                 "grammar.set_rule",
                 "guestbook.approve",
@@ -922,6 +938,8 @@ mod tests {
                 "ideas.make_draft",
                 "ideas.update",
                 "library.save_view",
+                "lookup.advisories",
+                "lookup.package",
                 "media.delete",
                 "memory.remember",
                 "memory.review",
@@ -971,7 +989,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 62);
+        assert_eq!(registered(&admin).len(), 65);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 
@@ -1099,6 +1117,9 @@ mod tests {
             origins: Vec::new(),
             secret_names: BTreeSet::new(),
             researcher: Arc::new(LateResearcher::default()),
+            lookups: Arc::new(Lookups::new(
+                RegistryClient::new("https://example.org").expect("client"),
+            )),
         };
         host_bindings(
             &lazy_pool(),

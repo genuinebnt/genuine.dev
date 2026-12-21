@@ -11,6 +11,8 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use super::admin_pack::{AdminDispatch, WriteVerb};
+use crate::infra::grammar::HarperChecker;
+use crate::infra::grammar_settings::PgGrammarSettings;
 use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::Request;
@@ -20,6 +22,7 @@ use super::writes::{asks_words, journal_change, send, within_daily_limit};
 pub const ADD_WORD: &str = "grammar.add_word";
 pub const REMOVE_WORD: &str = "grammar.remove_word";
 pub const SET_RULE: &str = "grammar.set_rule";
+pub const CHECK: &str = "grammar.check";
 
 const SIDE: &str = "grammar";
 const SETTINGS_URI: &str = "/api/admin/grammar/settings";
@@ -318,4 +321,110 @@ pub fn tools(
         }) as Arc<dyn Tool>)
     })
     .collect()
+}
+
+/// The longest passage `grammar.check` takes: a post's section, not a book.
+const CHECK_MAX_CHARS: usize = 20_000;
+/// How many issues one answer lists; the rest are counted.
+const CHECK_MAX_ISSUES: usize = 40;
+
+/// `grammar.check` (T0, read-only): runs the writing checker, with the owner's dictionary and switched-off rules, on a
+/// passage and lists what it finds with each span's text and its suggested fix, so a fix can be proposed with
+/// `docs.replace_text`. Local and free: Harper runs in-process.
+struct Check {
+    descriptor: ToolDescriptor,
+    pool: PgPool,
+}
+
+#[derive(Deserialize)]
+struct CheckArgs {
+    text: String,
+}
+
+impl Tool for Check {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn call<'a>(
+        &'a self,
+        _context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let CheckArgs { text } =
+                serde_json::from_value(args).map_err(|error| invalid(error.to_string()))?;
+            if text.trim().is_empty() {
+                return Err(invalid("`text` is empty"));
+            }
+            if text.chars().count() > CHECK_MAX_CHARS {
+                return Err(invalid(format!(
+                    "`text` is over {CHECK_MAX_CHARS} characters; check one section at a time"
+                )));
+            }
+            let profile = PgGrammarSettings::new(self.pool.clone())
+                .profile()
+                .await
+                .map_err(|error| failed(error.to_string()))?;
+            let checked = text.clone();
+            let issues =
+                tokio::task::spawn_blocking(move || HarperChecker::check_with(&checked, &profile))
+                    .await
+                    .map_err(|_| failed("the check was interrupted"))?;
+            let listed: Vec<Value> = issues
+                .iter()
+                .take(CHECK_MAX_ISSUES)
+                .map(|issue| {
+                    let quote: String = text
+                        .chars()
+                        .skip(issue.start)
+                        .take(issue.end.saturating_sub(issue.start))
+                        .collect();
+                    json!({
+                        "quote": quote,
+                        "kind": issue.kind,
+                        "rule": issue.rule,
+                        "message": issue.message,
+                        "fix": issue.fix,
+                    })
+                })
+                .collect();
+            Ok(ToolOutput::content(json!({
+                "issues": listed,
+                "total": issues.len(),
+                "note": if issues.is_empty() {
+                    "the checker found nothing; it does not judge style or facts"
+                } else {
+                    "suggestions from a rule-based checker, some of them wrong; the quote is the exact words to replace"
+                },
+            })))
+        })
+    }
+}
+
+/// The checker's read-only tool, registered at T0 apart from the dictionary tools above (a pack has one tier).
+pub fn read_tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+    Ok(vec![Arc::new(Check {
+        descriptor: ToolDescriptor {
+            name: ToolName::new(CHECK)?,
+            description: "Runs the writing checker (grammar, spelling, repeated words) on a passage, with the owner's \
+                          dictionary and rules applied, and lists each issue with the exact words, a message and a suggested \
+                          fix. Free and offline. Use it before proposing a wording fix; copy the quote exactly into \
+                          docs.replace_text. It does not judge style, tone or facts."
+                .to_owned(),
+            input_schema: json!({
+                "type": "object",
+                "properties": { "text": { "type": "string", "description": "The passage to check, plain text" } },
+                "required": ["text"]
+            }),
+            effect: EffectClass::Read,
+            site: Site::Server,
+            timeout_ms: TIMEOUT_MS,
+            output_cap_bytes: 8 * 1024,
+            idempotency: Idempotency::Natural,
+            requires_owner: false,
+            owner_when_tainted: false,
+        },
+        pool: pool.clone(),
+    })])
 }

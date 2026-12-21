@@ -20,6 +20,7 @@ pub mod jobs;
 pub mod journal;
 pub mod lifecycle_pack;
 pub mod media_pack;
+pub mod lookup_pack;
 pub mod memory;
 pub mod memory_cleanup;
 pub mod memory_pack;
