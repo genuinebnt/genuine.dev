@@ -13,6 +13,25 @@ export interface PackTool {
   requires_owner: boolean;
   /** For a tool the browser runs: its action in the browser's registry. */
   client_action: string | null;
+  /** For a sandboxed (WASM) tool: what the owner reviews. */
+  sandbox?: Sandbox | null;
+}
+
+export interface Sandbox {
+  module: string;
+  sha256: string;
+  bytes: number;
+  /** The host functions the contract lets it call. */
+  allowed: { name: string; verb: string; path: string }[];
+  /** What the module imports, as it says. */
+  imports: string[];
+  exports: string[];
+  readable: boolean;
+  fuel: number;
+  memory_pages: number;
+  host_calls: number;
+  timeout_ms: number | null;
+  output_cap_bytes: number | null;
 }
 
 export interface Quota {
