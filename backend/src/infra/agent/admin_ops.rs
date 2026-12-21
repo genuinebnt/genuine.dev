@@ -181,8 +181,18 @@ pub const READS: &[ReadOp] = &[
     ReadOp {
         name: "insights.list",
         path: "/admin/insights",
-        summary: "The few things the site's checks think are worth a look now (stale draft, backup age, AI spend), each with the facts behind it.",
-        query: &[("surface", "articles")],
+        summary: "The few things the site's checks think are worth a look now (stale draft, traffic spike, dead link, backup age, AI spend), each with the facts behind it and a prepared question. Narrow it to one post with subject_kind post and subject_id its slug, to see what is known about a post before editing it.",
+        query: &[
+            (
+                "surface",
+                "articles, library, home, analytics, editor, graph, calendar, settings or palette",
+            ),
+            (
+                "subject_kind",
+                "post, day, series, source, path or search; with subject_id",
+            ),
+            ("subject_id", "the slug, date or name"),
+        ],
     },
     ReadOp {
         name: "insights.checks",

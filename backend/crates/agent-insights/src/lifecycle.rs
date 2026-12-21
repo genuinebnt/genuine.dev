@@ -208,6 +208,7 @@ mod tests {
             value: 0.8,
             confidence: 0.9,
             valid_until: None,
+            ask: None,
         }
     }
 

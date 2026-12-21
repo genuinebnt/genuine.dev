@@ -11,10 +11,28 @@ code changes both go here so the history is complete.
 - Pins: a star on every document and command row, ⌘D on the selected row; Pinned heads the opening list. Kept in this browser (`lib/search/pins.ts`).
 - Phone: the palette is the bottom sheet (78% of the visible height, on the keyboard, grip pulled down closes, same `shouldClose` as the assistant sheet). Drawn in `docs/redesign/Refresh45-Search-more.dc.html` first.
 
+## 2026-12-21 — Checklist sync, batch 2: §31 to §66 of the agent plan ticked against the code
+- Lane S pass over the later sections of `docs/AGENT-PLAN.md`. Ticked (7): `arc-swap` for the live domain, `documents.version` (built as the `updated_at` version, no migration; ADR-172), the conversation migration and old-chat removal, ⌘K Ask as a thread, the worker lease with drain and auto-resume, and hot reload of a contract (§66).
+- Eight lines that are only partly built got a dated "partial, not ticked" note naming what exists and what is missing (kill switches, revision provenance, text-quote anchors, the panel shell, stream events, the tool-result seam, skill format, `grammar.check`, the CI half of the host wiring).
+- Docs only; no code changed.
+
+## 2026-12-21 — Checklist sync, batch 1: §2 to §27 of the agent plan ticked against the code
+- Lane S pass over `docs/AGENT-PLAN.md`: each open line was checked against the code, its tests and the changelog before it was ticked; a line that is only partly built stays open with a dated partial note naming what exists and what is missing.
+- Ticked (16 lines in their own sections): the `Tool` trait and registry, the guest-roster test, `AiFeature::Agent`, the retention job, `agent_memories`, `agent_ledger`, the role type, `admit` before every model call, replayable steps and the redaction hook, `fold`, nudge then stop, parallel read tools, `ReplayModel`, persisted waiting states, the run caps and bounded channels, the scrubber on stored steps. Four §29 lines were ticked to match.
+- §29 gets a status line (ticked and open counts) that is kept correct in every sync PR.
+- `ARCHITECTURE.md`: ER lines for `agent_ledger` and `agent_memories`, which had no relationship in the diagram.
+- Docs only; no code changed.
+
 ## 2026-12-21 — ⌘K: reader actions, focus timer, and it follows Settings → Navigation
 - Reading a post: Save this post / Remove from saved, Next part and Previous part (series order from `/api/nav`), Open the reading companion. Go to: saved posts (`/writing?state=saved`).
 - Start or pause the timer, Reset the timer (only while the header shows the timer).
 - Areas the owner renamed (Articles, Series, Wiki) use their name, and areas switched off in Settings → Navigation are no longer offered. The palette asks `/api/navigation` and `/api/nav` once, on first open (`useSiteShape`).
+
+## 2026-12-21 — Agent insights, part 3: analytics detectors, prepared questions, the chart chip (AGENT-PLAN §38, ADR-205)
+- Nine analytics checks in `infra/insights/analytics.rs`: traffic spike (a recent day far above the median, with the source when one brings 40% of it), traffic drop (a week under half the usual, with the referrer class that fell), fading post (half the views of the four weeks before while the site held), new source (a host's first readers), best time to publish (readers read on days you do not publish), series drop-off, where readers leave a post (scroll depth, with the section they re-read), searches with no result that readers asked for as a topic, and dead addresses under `/writing` (views, no document, no redirect). Every check names its minimum data and says nothing below it; the Settings → Insights list shows them with the rest.
+- A finding can carry a prepared question (`ask`, migration 0107). Cards show a ✦ button that opens the assistant with the question drafted, never sent. `insights.list` for the assistant takes `subject_kind` and `subject_id`, so it can ask what is known about one post before editing it; the owner-only list route does the same and caps a surface at three except the graph (12), calendar (4) and palette (8).
+- Analytics: a chip per finding above the Visitors chart (board 38 H), with Why, Snooze, Dismiss and ✦, and a ring on the day a finding names.
+- Tests: pure tables for each check (spikes, quiet blogs, young history, noise, sources), a verifier pass over every sentence, and `tests/insights_store.rs` runs every analytics query and the ask and subject filter on a real Postgres. Data audit written into the plan: newsletter opens, subscriber churn dates and per-proposal outcomes are not recorded, so those checks are not built.
 
 ## 2026-12-21 — ⌘K catches up with the app
 - Settings: the palette now lists all 31 sections (it had 7). The rail's list moved to `lib/admin/settingsSections.ts` and feeds both, and a test fails when a `settings/*` page is missing from it. Only the header's six tabs show before typing.
