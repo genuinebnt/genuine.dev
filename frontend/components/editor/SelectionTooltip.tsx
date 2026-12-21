@@ -6,6 +6,7 @@ import { useEditorState } from "@tiptap/react";
 import { AI_ACTIONS } from "./FormatStrip";
 import { requestEdit, requestRewrite } from "./aiTasks";
 import { askAboutSelection } from "./askAbout";
+import { errorDigest } from "../../lib/runnerReport";
 import { runnerErrorAt } from "./blockAssist";
 import { BlockActions, type BlockMode } from "./BlockActions";
 import { addColumnInstruction } from "../../lib/editor/blockActions";
@@ -43,9 +44,6 @@ const Spark = () => (
     <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
   </svg>
 );
-
-/** The last lines of an error, where the cause is, for the "Fix this error" box. */
-const errorTail = (error: string) => error.trim().split("\n").slice(-4).join("\n");
 
 /**
  * The tooltip that floats over a selection (Agent board "Editor · selection tooltip and block composer", EditorAssist
@@ -149,7 +147,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   // Opening the error box fills it with what the runner reported, so the fix is one key away.
   const reported = report;
   useEffect(() => {
-    if (mode === "error" && reported) setQuestion(errorTail(reported));
+    if (mode === "error" && reported) setQuestion(errorDigest(reported));
   }, [mode, reported]);
 
   if (!open || !editor || !selection) return null;

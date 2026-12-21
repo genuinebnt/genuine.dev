@@ -26,10 +26,16 @@ code changes both go here so the history is complete.
 - New built-in contract `domains/ui/domain.json` with those two tools (T0, read, owner only), added to the assistant's packs and system prompt. `GET /api/admin/agent/packs` gives each tool's `client_action`, which is how the browser maps the tool a frame names to its action.
 - Fix: an agent could not use a tool declared by another contract (`HostBindings.other_tools` was never filled). The host now fills it from every contract, so extra contracts' tools can be listed by the assistant's packs.
 
+## 2026-12-21 — Select anything: the diff state machine under test, "Fix this error" keeps the error's headline
+- `aiSuggestion.test.tsx`: a table-driven test of the multi-block state machine (show, put, remove, dismiss, typing in one block, deleting one, a paragraph above, layout kept, ghost text, accepting from the last block backwards), run against the plugin's state without a view.
+- "Fix this error" (desktop bar and phone sheet) started with only the last four lines of the runner's report, which drops a compiler's headline (`error[E0308]: mismatched types`). `errorDigest` (lib/runnerReport.ts, tested) keeps a short report whole and a long one as its first line plus the last four; one function replaces two copies.
+- Browser-checked what lane A had left unverified: runner-report prefill, Fix its arguments (rule mend, assistant repair, both), Convert in the tooltip's Turn into for a directive, and on the phone the directive rows, Convert ›, Fix this error and Add a column views. On the phone a directive's Turn into is still the Make-block list with no exact preview (open owner decision).
+
 ## 2026-12-21 — Select anything S11: the proactive chip (AGENT-PLAN §64.2)
 - `ProactiveChip` (class `ed-pchip`, board `ea-pchip`) under a text selection that has paused for 2 s: the likeliest action (Shorten? or Expand?) as a button, "Never suggest this", and a close. At most one chip per selection, desktop only, waits while a bar menu is open; clicking runs the strip's own rewrite as a W1 diff, so nothing is applied without Accept.
 - `useProactiveChip` reads the setting and the never list when the pause ends, so Settings changes need no reload. The pure policy (`lib/editor/proactiveChip.ts`) was already on master.
 - Settings > AI > "While you select" (`ProactivePanel`): the switch (off by default) and a Reset for the never list, kept in this browser like the style rules.
+
 ## 2026-12-21 — The inbox says which saved routine asked (plan §21, board Agent "Inbox")
 - A change that a saved routine's run left waiting for your yes already showed in the inbox (a routine's run is an ordinary admin run); each row now says "from the routine “name”" beside when it was asked (`Waiting.routine`, read from the routine's slot, `inbox::name_routines`). Conversations show nothing extra.
 - Still not built: items from Claude Desktop (no MCP server yet) and "Stage in editor" for a published post.
