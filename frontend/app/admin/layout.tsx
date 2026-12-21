@@ -4,8 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AdminSessionGuard } from "../../components/admin/session/AdminSessionGuard";
-import { AssistantProvider } from "../../components/admin/assistant/AssistantProvider";
-import AssistantDock from "../../components/admin/assistant/AssistantDock";
 import { StatusFrame } from "../../components/status/StatusFrame";
 import ConnectionBar from "../../components/ui/ConnectionBar";
 import { getToken } from "../../lib/auth";
@@ -33,12 +31,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (isPublic || gate === "open") {
     return (
-      <AssistantProvider>
+      <>
         <ConnectionBar />
         {!isPublic && !hasOwnSessionGuard && <AdminSessionGuard />}
         {children}
-        {!isPublic && <AssistantDock />}
-      </AssistantProvider>
+      </>
     );
   }
   if (gate === "checking") return null;

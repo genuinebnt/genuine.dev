@@ -163,6 +163,8 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-dk-main .bd::-webkit-scrollbar { display: none; }
 .ag-dk-main .ctx { display: flex; gap: 8px; align-items: center; font: 500 12px var(--mono); color: var(--dim); }
 .ag-dk-main .ctx .k-chip { color: var(--fg); background: none; cursor: pointer; }
+// A post's title can be longer than the panel: the chip gives way with an ellipsis, and the lead-in never wraps.
+:is(.ag-dk-main, .ag-sheet) .ctx { min-width: 0; white-space: nowrap; > .k-chip { flex: 0 1 auto; min-width: 0; .lk { min-width: 0; overflow: hidden; text-overflow: ellipsis; } } > :not(.k-chip) { flex: none; } }
 // The words the owner selected in the editor and asked about (AGENT-PLAN §64.1 S3).
 .ag-dk-main .ag-quote { padding: 8px 10px; border-inline-start: 2px solid var(--vio); background: var(--raise); border-radius: 0 8px 8px 0; font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
 .ag-dk-main .ctx .k-chip.off { color: var(--dim); }

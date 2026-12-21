@@ -31,6 +31,10 @@ const BY_PAGE: Record<PageKind, AgentAction[]> = {
     { id: "check-links", label: "Check links", prompt: "Check the links in the draft I have open and tell me which are broken.", tray: true },
     { id: "related", label: "Suggest related posts", prompt: "Suggest posts of mine that relate to the draft I have open." },
   ],
+  reader: [
+    { id: "summarise-read", label: "Summarise this post", prompt: "Summarise the post I am reading in two sentences." },
+    { id: "check-claims", label: "Check the claims", prompt: "Check the claims in the post I am reading and tell me which have no figure or source." },
+  ],
   analytics: [{ id: "top-posts", label: "Which posts do readers finish?", prompt: "Which of my posts do readers finish most often?" }],
   settings: [],
   other: [],
