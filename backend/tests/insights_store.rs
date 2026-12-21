@@ -1,0 +1,133 @@
+//! The insights tables and the analytics queries against a real Postgres (migrations 0097 and 0105).
+//!
+//! Uses `TEST_DATABASE_SERVER_URL` like `restore_drill.rs`. The detectors are pure and tested beside their code; what
+//! only a database can prove is that every query runs and that a finding survives the round trip through the store.
+
+mod support;
+
+use agent_insights::{Action, Ask, Fact, Finding, Plan, Severity, Subject};
+use genuine_dev::infra::insights::gather_analytics;
+use genuine_dev::infra::insights::store::PgInsightStore;
+use time::{Duration, OffsetDateTime};
+
+use support::fresh_database;
+
+fn finding(detector: &str, subject: Subject, surface: &str) -> Finding {
+    Finding {
+        detector: detector.to_owned(),
+        subject,
+        severity: Severity::Note,
+        facts: vec![Fact::new("views", 12, "page_views")],
+        headline: "headline".to_owned(),
+        body: "body".to_owned(),
+        action: Some(Action {
+            label: "Open".to_owned(),
+            href: "/admin".to_owned(),
+        }),
+        ask: Some(Ask {
+            label: "Explain".to_owned(),
+            prompt: "Explain it".to_owned(),
+        }),
+        surfaces: vec![surface.to_owned()],
+        value: 0.5,
+        confidence: 0.9,
+        valid_until: None,
+    }
+}
+
+#[tokio::test]
+async fn a_finding_keeps_its_ask_and_is_listed_by_surface_and_subject() {
+    let pool = fresh_database().await;
+    let store = PgInsightStore::new(pool);
+    let now = OffsetDateTime::now_utc();
+    let plan = Plan {
+        insert: vec![
+            finding(
+                "traffic_spike",
+                Subject::new("day", "2026-12-18"),
+                "analytics",
+            ),
+            finding("stale_draft", Subject::new("post", "raft"), "editor"),
+        ],
+        ..Plan::default()
+    };
+    store.apply(&plan, now).await.expect("apply");
+
+    let on_analytics = store.live("analytics", None, now).await.expect("live");
+    assert_eq!(on_analytics.len(), 1);
+    assert_eq!(on_analytics[0].ask_prompt.as_deref(), Some("Explain it"));
+    assert_eq!(on_analytics[0].subject_kind, "day");
+
+    let post = Subject::new("post", "raft");
+    let for_post = store.live("editor", Some(&post), now).await.expect("live");
+    assert_eq!(for_post.len(), 1);
+    let other = Subject::new("post", "paxos");
+    assert!(
+        store
+            .live("editor", Some(&other), now)
+            .await
+            .expect("live")
+            .is_empty()
+    );
+}
+
+#[tokio::test]
+async fn every_analytics_query_runs_and_reads_what_was_recorded() {
+    let pool = fresh_database().await;
+    let now = OffsetDateTime::now_utc();
+    let empty = gather_analytics::analytics(&pool, now)
+        .await
+        .expect("empty site");
+    assert_eq!(empty.history_days, 0);
+
+    for (path, host, days_ago) in [
+        ("/writing/gone", Some("lobste.rs"), 40),
+        ("/writing/gone", Some("lobste.rs"), 1),
+        ("/writing/gone", Some("lobste.rs"), 1),
+        ("/writing/gone", None, 2),
+        ("/writing/covered", None, 2),
+    ] {
+        sqlx::query(
+            "insert into page_views (path, referrer_host, occurred_at) values ($1, $2, $3)",
+        )
+        .bind(path)
+        .bind(host)
+        .bind(now - Duration::days(days_ago))
+        .execute(&pool)
+        .await
+        .expect("view");
+    }
+    sqlx::query(
+        "insert into redirects (from_path, to_path, kind) values ('/writing/covered', '/writing/x', 'manual')",
+    )
+    .execute(&pool)
+    .await
+    .expect("redirect");
+    sqlx::query(
+        "insert into search_suggestions (query_key, query, asked) values ('crdt', 'crdt', 4)",
+    )
+    .execute(&pool)
+    .await
+    .expect("search");
+
+    let facts = gather_analytics::analytics(&pool, now)
+        .await
+        .expect("facts");
+    assert_eq!(facts.history_days, 40);
+    assert_eq!(
+        facts.daily_views.iter().map(|day| day.views).sum::<i64>(),
+        5
+    );
+    assert_eq!(facts.empty_searches.len(), 1);
+    assert_eq!(facts.empty_searches[0].asked, 4);
+    // A path no document lives at and a redirect does not cover; the covered one is not listed.
+    assert_eq!(facts.missing_pages.len(), 1);
+    assert_eq!(facts.missing_pages[0].path, "/writing/gone");
+    assert_eq!(facts.missing_pages[0].views, 3);
+    assert_eq!(
+        facts.missing_pages[0].from_host.as_deref(),
+        Some("lobste.rs")
+    );
+    // lobste.rs first appeared 40 days ago, so it is not new this week.
+    assert!(facts.new_sources.is_empty());
+}

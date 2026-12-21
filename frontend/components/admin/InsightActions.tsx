@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import type { AgentInsight } from "../../lib/admin/insights";
+import { openAssistant } from "../../lib/agent/dock";
 import { Tip } from "../ui/Tip";
 import { useFloatingMenu } from "../ui/useFloatingMenu";
 
@@ -20,6 +21,7 @@ export function snoozeEnds(days: number, from = new Date()): string {
 }
 
 const ICONS = {
+  ask: <path d="M8 1.8l1.5 3.9 3.9 1.5-3.9 1.5L8 12.6 6.5 8.7 2.6 7.2l3.9-1.5L8 1.8Zm4.2 8.4l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6.6-1.5Z" />,
   why: <path d="M8 7.2v3.6M8 5.1v.1M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8Z" />,
   snooze: <path d="M8 3a5.6 5.6 0 1 0 0 11.2A5.6 5.6 0 0 0 8 3Zm0 2.6v3l2 1.2M3 2.6l2 1.4M13 2.6l-2 1.4" />,
   dismiss: <path d="M4 4l8 8M12 4l-8 8" />,
@@ -86,6 +88,22 @@ export function InsightActions({
         </Link>
       )}
       <span className="sp" />
+      {insight.ask && (
+        <Tip label={`${insight.ask.label} with the assistant`}>
+          <button
+            type="button"
+            className="ins-ib"
+            aria-label={`${insight.ask.label} with the assistant`}
+            onClick={() => {
+              // Drafted, not sent: the owner reads the question and sends it.
+              openAssistant({ draft: insight.ask?.prompt });
+              onAct();
+            }}
+          >
+            <Icon name="ask" />
+          </button>
+        </Tip>
+      )}
       {onWhy && (
         <Tip label={why ? "Back" : "Why this card"}>
           <button type="button" className={why ? "ins-ib on" : "ins-ib"} aria-pressed={why} onClick={onWhy}>

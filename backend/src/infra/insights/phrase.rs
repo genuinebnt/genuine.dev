@@ -43,7 +43,7 @@ struct Wording {
 pub async fn phrase_pending(pool: &PgPool) {
     let store = PgInsightStore::new(pool.clone());
     for surface in SURFACES {
-        let Ok(rows) = store.live(surface, OffsetDateTime::now_utc()).await else {
+        let Ok(rows) = store.live(surface, None, OffsetDateTime::now_utc()).await else {
             return;
         };
         for row in best(rows, CARDS_PER_SURFACE) {
