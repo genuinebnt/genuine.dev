@@ -1,0 +1,125 @@
+import type { Node } from "@tiptap/pm/model";
+import type { Linkable } from "./linkSuggestions";
+
+/** A term the post may lean on: from the glossary (with the author's own definition) or the lead words of another post's title. */
+export type TermSource = { term: string; definition?: string; page?: Linkable };
+
+/** What the scan found about one term. `before`: defined, but after the first use. `never`: used more than once and never explained. */
+export type TermNote = {
+  kind: "before" | "never";
+  term: string;
+  uses: number;
+  /** The first use: the stretch of text, and the top-level block it is in. */
+  from: number;
+  to: number;
+  text: string;
+  block: number;
+  blockPos: number;
+  blockEnd: number;
+  /** Where the explanation is, for `before`. */
+  definedBlock: number | null;
+  definedPos: number | null;
+  definition?: string;
+  page?: Linkable;
+};
+
+/** A term used this often with no explanation is worth a note; once could be a passing word. */
+const NEVER_MIN_USES = 2;
+const MAX_NOTES = 5;
+const MIN_TERM_CHARS = 3;
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** `Hazard pointers, drawn` names the term `hazard pointers`; a long title names no single term. */
+export function termOfTitle(title: string): string | null {
+  const lead = title.split(/[,:–—]| - /)[0].trim();
+  const words = lead.split(/\s+/).filter(Boolean);
+  return lead.length >= MIN_TERM_CHARS + 3 && words.length <= 4 ? lead : null;
+}
+
+/** The glossary's entries and the lead of every page's title, each as something a reader could be expected to know already. */
+export function termSources(glossary: { term: string; definition: string }[], pages: Linkable[], ownSlug: string): TermSource[] {
+  const fromGlossary = glossary.filter((entry) => entry.term.trim().length >= MIN_TERM_CHARS).map((entry) => ({ term: entry.term.trim(), definition: entry.definition.trim() }));
+  const known = new Set(fromGlossary.map((source) => source.term.toLowerCase()));
+  const fromPages = pages.flatMap((page) => {
+    const term = page.slug === ownSlug ? null : termOfTitle(page.title);
+    return term && !known.has(term.toLowerCase()) ? [{ term, page }] : [];
+  });
+  return [...fromGlossary, ...fromPages];
+}
+
+function definitionPatterns(term: string): RegExp[] {
+  const t = `${escape(term)}(?:s|es)?`;
+  const edge = "(?<![\\p{L}\\p{N}])";
+  return [
+    new RegExp(`${edge}${t}(?![\\p{L}\\p{N}])\\s*(?:\\([^)]*\\)\\s*)?(?:is|are)\\s+(?:a|an|the|any|when|what|called|how)\\b`, "iu"),
+    new RegExp(`${edge}${t}(?![\\p{L}\\p{N}])\\s+(?:means|refers to|stands for|denotes|describes)\\b`, "iu"),
+    new RegExp(`\\b(?:called|known as|termed|dubbed|so-called)\\s+["“'‘]?${t}(?![\\p{L}\\p{N}])`, "iu"),
+    new RegExp(`${edge}${t}(?![\\p{L}\\p{N}])\\s*\\((?:short for|i\\.e\\.|or |meaning )`, "iu"),
+  ];
+}
+
+type Use = { block: number; blockPos: number; blockEnd: number; from: number; to: number; text: string; defines: boolean; linked: boolean };
+
+/**
+ * Terms the draft leans on without explaining: found by whole-word match in plain prose (code, headings and links are not
+ * uses), an explanation being bold text, "X is a …", "X means …", "called X", or a heading that is the term. A term the post links
+ * to is taken as explained there. Nothing is guessed; each note carries what its fix would use.
+ */
+export function termNotes(doc: Node, sources: TermSource[]): TermNote[] {
+  const notes: TermNote[] = [];
+  const candidates = sources
+    .filter((source) => source.term.length >= MIN_TERM_CHARS)
+    .map((source) => ({ source, find: new RegExp(`(?<![\\p{L}\\p{N}])${escape(source.term)}(?:s|es)?(?![\\p{L}\\p{N}])`, "giu"), defines: definitionPatterns(source.term) }));
+  if (candidates.length === 0) return notes;
+  const uses = new Map<string, Use[]>();
+  const headingDefines = new Map<string, number>();
+
+  let block = 0;
+  doc.forEach((top, offset) => {
+    block += 1;
+    const blockEnd = offset + top.nodeSize;
+    if (top.type.name === "codeBlock") return;
+    if (top.type.name === "heading") {
+      const text = top.textContent.trim().toLowerCase();
+      for (const { source } of candidates) if (text === source.term.toLowerCase() && !headingDefines.has(source.term)) headingDefines.set(source.term, block);
+      return;
+    }
+    const blockText = top.textContent;
+    top.descendants((node, pos) => {
+      if (node.type.name === "codeBlock") return false;
+      if (!node.isText) return true;
+      const code = node.marks.some((mark) => mark.type.name === "code");
+      if (code) return true;
+      const linked = node.marks.some((mark) => ["link", "wikilink"].includes(mark.type.name));
+      const bold = node.marks.some((mark) => ["bold", "strong"].includes(mark.type.name));
+      const text = node.text ?? "";
+      for (const { source, find, defines } of candidates) {
+        find.lastIndex = 0;
+        for (let match = find.exec(text); match; match = find.exec(text)) {
+          const from = offset + 1 + pos + match.index;
+          const list = uses.get(source.term) ?? [];
+          list.push({ block, blockPos: offset, blockEnd, from, to: from + match[0].length, text: match[0], defines: bold || defines.some((pattern) => pattern.test(blockText)), linked });
+          uses.set(source.term, list);
+        }
+      }
+      return true;
+    });
+  });
+
+  for (const { source } of candidates) {
+    const found = uses.get(source.term);
+    if (!found?.length) continue;
+    if (found.some((use) => use.linked)) continue;
+    const first = found[0];
+    const defining = found.find((use) => use.defines);
+    const definedBlock = defining ? defining.block : (headingDefines.get(source.term) ?? null);
+    const base = { term: source.term, uses: found.length, from: first.from, to: first.to, text: first.text, block: first.block, blockPos: first.blockPos, blockEnd: first.blockEnd, definition: source.definition, page: source.page };
+    if (definedBlock === null) {
+      if (found.length >= NEVER_MIN_USES) notes.push({ ...base, kind: "never", definedBlock: null, definedPos: null });
+    } else if (definedBlock > first.block) {
+      notes.push({ ...base, kind: "before", definedBlock, definedPos: defining ? defining.blockPos : null });
+    }
+  }
+  return notes.sort((a, b) => a.from - b.from).slice(0, MAX_NOTES);
+}

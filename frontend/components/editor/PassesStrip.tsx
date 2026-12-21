@@ -67,6 +67,8 @@ export function PassesStrip({ session, onAction, phone = false }: { session: Edi
             type="button"
             className={status.state === "on" ? "on" : status.state}
             aria-current={status.state === "on" ? "step" : undefined}
+            aria-label={`${status.label}: ${status.state === "done" ? "done" : `${status.left} left`}`}
+            title={`${status.label}: ${status.state === "done" ? "done" : `${status.left} left`}`}
             onClick={() => dispatch({ type: "pick", pass: status.id })}
           >
             <span className={`ab-k ${status.state === "done" ? "g" : status.state === "on" ? "a" : ""}`}>{status.state === "done" ? "✓" : index + 1}</span>
@@ -99,6 +101,11 @@ export function PassesStrip({ session, onAction, phone = false }: { session: Edi
                 Go to it
               </button>
             )}
+            {now.item.check?.more?.map((button) => (
+              <button key={button.label} type="button" className="ab-btn sm" onClick={() => onAction({ ...now.item!.check!, action: button })}>
+                {button.label}
+              </button>
+            ))}
             {now.total > 1 && (
               <button type="button" className="ab-btn sm ghost" onClick={() => dispatch({ type: "next" })}>
                 Next item

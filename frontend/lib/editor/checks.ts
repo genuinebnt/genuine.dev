@@ -19,6 +19,7 @@ import { reportDetail, reportTitle, summarise, type CodeOutcome } from "./codeRe
 import { brokenSyntaxIn, ownSiteProblem, schemeProblem, type OwnPage } from "./linkChecks";
 import { readingGrade, repeatedWord } from "./readability";
 import { proseCodeFindings } from "./proseCode";
+import { termNotes, type TermNote, type TermSource } from "./assumedTerms";
 import type { StyleKind } from "./styleChecks";
 import { STYLE_RULES } from "./styleSettings";
 import type { DocDrift } from "./voiceDrift";
@@ -43,6 +44,8 @@ export type CheckAction =
   | { kind: "linkMention"; from: number; to: number; text: string; slug: string }
   /** Swaps a stretch of text for another, only while it still says what the check saw. */
   | { kind: "replaceText"; from: number; to: number; text: string; with: string }
+  /** Puts new Markdown between two top-level blocks, at document position `at`. */
+  | { kind: "insertMarkdown"; at: number; markdown: string }
   /** A directive problem with one obvious syntax fix (a misspelt name, a fence that never closes). */
   | { kind: "mendDirective"; line: number }
   /** A directive problem the assistant repairs by rewriting the block, checked again by the renderer. */
@@ -62,6 +65,8 @@ export type Check = {
   detail: string;
   /** The button's words, e.g. "fix", and what it does. */
   action: { label: string; ai: boolean; run: CheckAction } | null;
+  /** Other ways to settle the same note, shown beside the first in the passes strip. */
+  more?: { label: string; ai: boolean; run: CheckAction }[];
 };
 
 export type CheckInput = {
@@ -98,6 +103,8 @@ export type CheckInput = {
   style?: { counts: Partial<Record<StyleKind, number>> | null; drift: DocDrift[] };
   /** What testing each runnable code block found, with where the block is; only blocks tested with the code they hold now. */
   codeResults?: { pos: number; outcome: CodeOutcome }[];
+  /** Terms the post may assume its reader knows (glossary entries, other posts' leading words); absent until they have loaded. */
+  terms?: TermSource[];
 };
 
 export type DocumentStats = {
@@ -174,7 +181,7 @@ function isBlank(doc: Node): boolean {
 }
 
 /** The ids below are the contract: a block check's id ends in the block's position. */
-const BLOCK_CHECK = /^(alt|repeat|wall|sentence|insecure|dead|vague|heading|mention|claim|syntax|scheme|own|drift|mismatch)-(\d+)/;
+const BLOCK_CHECK = /^(alt|repeat|wall|sentence|insecure|dead|vague|heading|mention|claim|syntax|scheme|own|drift|mismatch|term)-(\d+)/;
 
 /** Which part of the report a check belongs to, and which block it is about. */
 export function whereOf(id: string): { area: CheckArea; pos: number | null } {
@@ -187,7 +194,7 @@ export function whereOf(id: string): { area: CheckArea; pos: number | null } {
   if (kind === "mismatch") return { area: "code", pos };
   if (["insecure", "dead", "vague", "mention", "syntax", "scheme", "own"].includes(kind) || kind.startsWith("link-")) return { area: "links", pos };
   if (["heading", "wall", "sentence", "no-headings"].includes(kind)) return { area: "structure", pos };
-  if (["repeat", "readability", "drift", "style"].includes(kind)) return { area: "prose", pos };
+  if (["repeat", "readability", "drift", "style", "term"].includes(kind)) return { area: "prose", pos };
   if (kind.startsWith("directive-")) return { area: "directives", pos };
   if (["empty-body", "title", "slug"].includes(kind)) return { area: "basics", pos };
   return { area: "seo", pos };
@@ -415,6 +422,8 @@ export function runChecks(input: CheckInput): Check[] {
     });
   }
 
+  for (const note of termNotes(input.doc, input.terms ?? [])) addTermCheck(add, note);
+
   const rank: Record<CheckSeverity, number> = { error: 0, warning: 1, note: 2 };
   return checks.sort((a, b) => rank[a.severity] - rank[b.severity]);
 }
@@ -496,3 +505,24 @@ export function passedChecks(
 
 /** More than this is a lecture on sourcing; the report names the first few. */
 const MAX_CLAIM_NOTES = 4;
+
+type Button = NonNullable<Check["action"]>;
+
+/** The ways to settle an assumed-knowledge note: link the author's own post, put the definition in an aside, or say what the post assumes. */
+function addTermCheck(add: (check: Omit<Check, "area" | "pos">) => void, note: TermNote): void {
+  const link: Button | null = note.page ? { label: "link my post", ai: false, run: { kind: "linkMention", from: note.from, to: note.to, text: note.text, slug: note.page.slug } } : null;
+  const aside: Button | null = note.definition ? { label: "define in an aside", ai: false, run: { kind: "insertMarkdown", at: note.blockEnd, markdown: `:::aside\n**${note.term}.** ${note.definition}\n:::` } } : null;
+  const prerequisite: Button | null = note.page
+    ? { label: "add a prerequisites line", ai: false, run: { kind: "insertMarkdown", at: 0, markdown: `*Before you start: this post assumes you know ${note.term} (see [[${note.page.slug}]]).*` } }
+    : null;
+  const there: Button | null = note.definedPos !== null ? { label: "go to the definition", ai: false, run: { kind: "goToBlock", pos: note.definedPos } } : null;
+  const [first, ...rest] = [link, aside, prerequisite, there].filter((button): button is Button => button !== null);
+  add({
+    id: `term-${note.blockPos}-${note.term}`,
+    severity: "note",
+    title: note.kind === "before" ? `“${note.term}” is used before it is defined` : `“${note.term}” is never defined`,
+    detail: note.kind === "before" ? `Block ${note.block} uses it, block ${note.definedBlock} explains it` : `${note.uses} use${note.uses === 1 ? "" : "s"}, first in block ${note.block}; a reader new to it has nowhere to look`,
+    action: first ?? { label: "go to", ai: false, run: { kind: "goToBlock", pos: note.blockPos } },
+    more: rest,
+  });
+}

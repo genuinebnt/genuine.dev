@@ -42,7 +42,17 @@ button.ab-btn:disabled { opacity: .5; cursor: default; }
 .ab-passes { display: grid; gap: 8px; margin: 0 0 12px; }
 .ab-passes.phone { margin: 0 12px 12px; }
 .ab-passes .ab-flow { container-type: inline-size; }
-/* a narrow column or the phone sheet shows the pass you are in, with a count on the bar */
-@container (max-width: 520px) { .ab-flow > button:not(.on) { display: none; } .ab-flow > button { border-right: 1px solid var(--line2); border-radius: 12px !important; } }
-.ab-flow.phone > button:not(.on) { display: none; }
-.ab-flow.phone > button { border-right: 1px solid var(--line2); border-radius: 12px; }
+/* a narrow column or the phone sheet keeps every step as its number, and spells out only the pass you are in */
+@container (max-width: 520px) {
+  .ab-flow > button:not(.on) { flex: 0 0 auto; padding: 12px 10px; align-content: center; }
+  .ab-flow > button:not(.on) b, .ab-flow > button:not(.on) span:last-child { display: none; }
+}
+.ab-flow.phone > button:not(.on) { flex: 0 0 auto; padding: 12px 10px; align-content: center; }
+.ab-flow.phone > button:not(.on) b, .ab-flow.phone > button:not(.on) span:last-child { display: none; }
+
+/* a list of rows, the board's "ab-list" (cut budget, term notes) */
+.ab-list { display: grid; gap: 0; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); overflow: hidden; }
+.ab-list > div { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--line2); font-size: 13px; min-width: 0; }
+.ab-list > div:first-child { border-top: 0; }
+.ab-list > div .r { margin-left: auto; }
+.ab-list > p { padding: 8px 12px; border-top: 1px solid var(--line2); }

@@ -1,0 +1,53 @@
+import { Schema } from "@tiptap/pm/model";
+import { describe, expect, it } from "vitest";
+import { termNotes, termOfTitle, termSources } from "./assumedTerms";
+
+const schema = new Schema({
+  nodes: {
+    doc: { content: "block+" },
+    paragraph: { group: "block", content: "text*" },
+    heading: { group: "block", content: "text*", attrs: { level: { default: 2 } } },
+    codeBlock: { group: "block", content: "text*" },
+    text: {},
+  },
+  marks: { bold: {}, code: {}, link: { attrs: { href: {} } } },
+});
+const p = (...parts: (string | [string, string])[]) => schema.node("paragraph", null, parts.map((part) => (typeof part === "string" ? schema.text(part) : schema.text(part[0], [schema.marks[part[1]].create(part[1] === "link" ? { href: "/x" } : undefined)]))));
+const h = (text: string) => schema.node("heading", { level: 2 }, [schema.text(text)]);
+const code = (text: string) => schema.node("codeBlock", null, [schema.text(text)]);
+const doc = (...blocks: ReturnType<typeof p>[]) => schema.node("doc", null, blocks);
+
+const epoch = [{ term: "epoch", definition: "A numbered period of the reclaimer." }];
+
+describe("termNotes", () => {
+  it("flags a term used before the block that defines it", () => {
+    const notes = termNotes(doc(p("Wait one grace period."), p("A grace period is the time every reader needs to move on.")), [{ term: "grace period" }]);
+    expect(notes).toMatchObject([{ kind: "before", term: "grace period", definedBlock: 2, block: 1 }]);
+  });
+
+  it("flags a term used twice and never explained, carrying the glossary definition", () => {
+    const notes = termNotes(doc(p("Each thread reads the epoch."), p("Bump the epoch when idle.")), epoch);
+    expect(notes).toMatchObject([{ kind: "never", term: "epoch", uses: 2, definition: "A numbered period of the reclaimer." }]);
+  });
+
+  it("leaves a term used once, a defined one, a linked one and one in code alone", () => {
+    expect(termNotes(doc(p("It reads the epoch.")), epoch)).toEqual([]);
+    expect(termNotes(doc(p("The ", ["epoch", "bold"], " is a number."), p("Read the epoch.")), epoch)).toEqual([]);
+    expect(termNotes(doc(p("Read the ", ["epoch", "link"], "."), p("The epoch again.")), epoch)).toEqual([]);
+    expect(termNotes(doc(code("epoch epoch epoch"), p("Nothing here.")), epoch)).toEqual([]);
+  });
+
+  it("takes a heading that is the term as its explanation, and a plural as a use", () => {
+    const notes = termNotes(doc(p("Epochs advance. The epoch moves on."), h("Epoch"), p("It is a counter.")), epoch);
+    expect(notes).toMatchObject([{ kind: "before", term: "epoch", uses: 2 }]);
+  });
+});
+
+describe("termSources", () => {
+  it("names a post's term from the lead of its title and lets the glossary win", () => {
+    expect(termOfTitle("Hazard pointers, drawn")).toBe("Hazard pointers");
+    expect(termOfTitle("A very long title about many different things indeed")).toBeNull();
+    const sources = termSources([{ term: "Epoch", definition: "d" }], [{ slug: "e", title: "Epoch: a tour" }, { slug: "h", title: "Hazard pointers, drawn" }, { slug: "me", title: "Own thing" }], "me");
+    expect(sources.map((source) => source.term)).toEqual(["Epoch", "Hazard pointers"]);
+  });
+});

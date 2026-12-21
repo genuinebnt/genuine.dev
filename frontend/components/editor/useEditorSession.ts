@@ -37,6 +37,8 @@ import { useImageAssist } from "./useImageAssist";
 import { useAssistantThread } from "../admin/assistant/AssistantProvider";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
+import { termSources } from "../../lib/editor/assumedTerms";
+import { glossaryEntries } from "../../lib/editor/glossaryTerms";
 import { buildDocMetadata, fieldsFromDoc, seriesFromFields, toList, type EditorFields } from "../../lib/editor/formState";
 import {
   DEFAULT_LAYOUT,
@@ -131,6 +133,7 @@ export function useEditorSession(initial: EditDoc) {
   const saveRef = useRef<SaveState>(save);
   const [layout, dispatchLayoutState] = useReducer(layoutReducer, DEFAULT_LAYOUT);
   const [docs, setDocs] = useState<AdminItem[]>([]);
+  const [glossary, setGlossary] = useState<{ term: string; definition: string }[]>([]);
   const [series, setSeries] = useState<SeriesRecord[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
   const aiGate = useAiGate("rewrite");
@@ -330,6 +333,7 @@ export function useEditorSession(initial: EditDoc) {
   useEffect(() => {
     void refreshDocs();
     adminListSeries().then(setSeries).catch(() => {});
+    glossaryEntries().then(setGlossary).catch(() => {});
     fetchTopics().then(setTopics).catch(() => {});
     scheduleRender(markdown);
   }, [refreshDocs, scheduleRender, markdown]);
@@ -696,10 +700,11 @@ export function useEditorSession(initial: EditDoc) {
             claimVerdicts,
             comparisons,
             codeResults,
+            terms: termSources(glossary, docs.filter((doc) => doc.status === "published").map((doc) => ({ slug: doc.slug, title: doc.title })), initial.slug),
             style: { counts: styleCounts, drift },
           })
         : [],
-    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts, comparisons, codeResults],
+    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts, comparisons, codeResults, glossary],
   );
 
   // Ask the server about outbound links a moment after the render settles, only the ones not

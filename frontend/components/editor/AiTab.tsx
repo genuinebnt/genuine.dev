@@ -14,6 +14,7 @@ import { ContradictionsCard } from "./ContradictionsCard";
 import { LinksCard } from "./LinksCard";
 import { MetadataCard } from "./MetadataCard";
 import { PendingProposals } from "./PendingProposals";
+import { CutCard } from "./CutCard";
 import { ReportCard } from "./ReportCard";
 import { runTool } from "./runTool";
 import { CodeToolCard } from "./CodeToolCard";
@@ -33,6 +34,7 @@ type Card =
   | { kind: "reader"; run: number; reader: ReviewReader }
   | { kind: "metadata"; run: number }
   | { kind: "report"; run: number }
+  | { kind: "cut"; run: number }
   | { kind: "section"; doc: Node; from: number; to: number; heading: string; markdown: string; delta: number };
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
@@ -105,6 +107,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
     ...TOOLS.filter((tool) => tool.chip).map((tool) => ({ label: tool.label, go: () => runTool(session, tool), tone: "var(--vio)" })),
     ...CHAT_PROMPTS.map((chip) => ({ label: chip.label, go: () => void sendChat(chip.prompt, chip.label) })),
     { label: "Tighten section", go: tightenSection },
+    { label: "Cut to N", go: () => setCard({ kind: "cut", run: Date.now() }), tone: "var(--vio)" },
     { label: "Continue writing", go: continueFromCursor },
     { label: "Review the whole draft", go: () => setCard({ kind: "review", run: Date.now() }), tone: "var(--vio)" },
     { label: "Suggest links", go: () => setCard({ kind: "links", run: Date.now() }), tone: "var(--vio)" },
@@ -161,6 +164,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
         )}
 
         {card?.kind === "metadata" && <MetadataCard key={card.run} session={session} onClose={() => setCard(null)} />}
+        {card?.kind === "cut" && <CutCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "report" && <ReportCard key={card.run} session={session} onAction={onAction} onPublish={onPublish} onClose={() => setCard(null)} />}
         {card?.kind === "review" && <ReviewCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "claims" && <ClaimsCard key={card.run} session={session} onClose={() => setCard(null)} />}

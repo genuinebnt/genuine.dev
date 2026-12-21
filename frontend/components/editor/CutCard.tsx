@@ -1,0 +1,150 @@
+"use client";
+
+import { fieldProps } from "@/lib/fieldKinds";
+import { useMemo, useState } from "react";
+import type { CSSProperties } from "react";
+import { cutBlocks, cutInstruction, parseCutAnswer, planCut, proseWords, targetWords, type CutMode, type CutProposal } from "../../lib/editor/cutToN";
+import { passMaterial } from "../../lib/editor/flaggedPass";
+import { inlineAnswer } from "./aiTasks";
+import { createRewrite, type Rewrite } from "./extensions/aiSuggestion";
+import { paragraphMarkdown } from "./passTools";
+import type { EditorSession } from "./useEditorSession";
+
+const MODES: { id: CutMode; label: string; unit: string }[] = [
+  { id: "percent", label: "Cut %", unit: "%" },
+  { id: "words", label: "Words", unit: "words" },
+  { id: "minutes", label: "Minutes", unit: "min" },
+];
+
+type Phase =
+  | { phase: "plan" }
+  | { phase: "asking" }
+  | { phase: "proposed"; shown: number; saved: number; held: CutProposal[]; tooMany: boolean }
+  | { phase: "failed"; message: string };
+
+/**
+ * Cut to N (board A4, N7): say how much to take out, see the budget per section first (no model), then one diff per paragraph
+ * that carries the cut. A cut that would drop a number, code span or link of the keep list is held back and listed; nothing
+ * leaves unless the diff is accepted.
+ */
+export function CutCard({ session, onClose }: { session: EditorSession; onClose: () => void }) {
+  const { editor } = session;
+  const [mode, setMode] = useState<CutMode>("percent");
+  const [value, setValue] = useState("20");
+  const [state, setState] = useState<Phase>({ phase: "plan" });
+  const doc = editor?.state.doc;
+  const current = useMemo(() => (doc ? proseWords(doc) : 0), [doc]);
+  const target = targetWords(mode, Number(value.replace(/,/g, "")), current);
+  const plan = useMemo(() => (doc && target !== null ? planCut(doc, target) : null), [doc, target]);
+
+  const showDiffs = (proposals: CutProposal[]): number => {
+    if (!editor || proposals.length === 0) return 0;
+    const now = editor.state.doc;
+    const rewrites: Rewrite[] = [];
+    for (const { block, text } of proposals) {
+      if (block.to > now.content.size) continue;
+      const content = inlineAnswer(session, text);
+      if (typeof content !== "string") rewrites.push(createRewrite(now, { from: block.from, to: block.to, content, kind: "Cut to N" }));
+    }
+    if (rewrites.length > 0) editor.commands.showRewrites(rewrites);
+    return rewrites.length;
+  };
+
+  const run = async () => {
+    if (!editor || !doc || !plan) return;
+    const { blocks, tooMany } = cutBlocks(plan);
+    if (blocks.length === 0) {
+      setState({ phase: "failed", message: "No paragraph is long enough to carry a cut." });
+      return;
+    }
+    setState({ phase: "asking" });
+    const markdownOf = (block: (typeof blocks)[number]) => paragraphMarkdown(session, doc, block);
+    try {
+      const answer = await session.ask(cutInstruction(), passMaterial(blocks, markdownOf), { before: "", after: "" });
+      const { proposals, unreadable } = parseCutAnswer(answer, blocks, markdownOf);
+      if (unreadable) throw new Error("The answer was not a list of paragraphs. Nothing was changed; try again.");
+      const clean = proposals.filter((proposal) => proposal.drops.length === 0);
+      const shown = showDiffs(clean);
+      setState({ phase: "proposed", shown, saved: clean.reduce((sum, proposal) => sum + proposal.saved, 0), held: proposals.filter((proposal) => proposal.drops.length > 0), tooMany });
+    } catch (error) {
+      session.aiFailed(error);
+      setState({ phase: "failed", message: error instanceof Error ? error.message : "The assistant could not answer." });
+    }
+  };
+
+  const resolveHeld = (held: CutProposal, dropAnyway: boolean) => {
+    if (dropAnyway) showDiffs([held]);
+    setState((now) => (now.phase === "proposed" ? { ...now, held: now.held.filter((other) => other !== held), shown: now.shown + (dropAnyway ? 1 : 0) } : now));
+  };
+
+  const mark = (color: string) => ({ "--c": color }) as CSSProperties;
+  const unit = MODES.find((candidate) => candidate.id === mode)!.unit;
+
+  return (
+    <div className="ag-cardx" role="group" aria-label="Cut to N" data-tile="cut-to-n">
+      <div className="ph">
+        <span>✦ Cut to N</span>
+        <span className="sp" />
+        <span className="cap">{current.toLocaleString("en-US")} words now</span>
+      </div>
+      <div className="k-seg" role="radiogroup" aria-label="Measure the cut in">
+        {MODES.map((candidate) => (
+          <button key={candidate.id} type="button" role="radio" aria-checked={candidate.id === mode} className={candidate.id === mode ? "on" : ""} onClick={() => setMode(candidate.id)}>
+            {candidate.label}
+          </button>
+        ))}
+      </div>
+      <label className="ab-row">
+        <span className="ab-k">{mode === "percent" ? "Take out" : "End at"}</span>
+        <input className="k-in" style={{ width: 90 }} value={value} onChange={(event) => setValue(event.target.value)} aria-label={`Amount in ${unit}`} {...fieldProps("number")} />
+        <span className="ab-m">{unit}</span>
+        {target !== null && <span className="ab-m r">→ {target.toLocaleString("en-US")} words</span>}
+      </label>
+      {plan ? (
+        <div className="ab-list" aria-label="Budget per section">
+          {plan.sections.filter((section) => section.cut > 0).map((section) => (
+            <div key={section.heading}>
+              <span style={{ minWidth: 0 }}>{section.heading}</span>
+              <span className="ab-m r">−{section.cut}</span>
+            </div>
+          ))}
+          {plan.reach > plan.target && <p className="ab-m">The prose here can give up to {(plan.total - plan.reach).toLocaleString("en-US")} words; code and headings stay.</p>}
+        </div>
+      ) : (
+        <p className="sub">Enter an amount that makes the post shorter.</p>
+      )}
+
+      {state.phase === "proposed" && (
+        <>
+          <p className="sub" role="status">
+            {state.shown > 0 ? `${state.shown} diff${state.shown === 1 ? "" : "s"} shown in the text, about ${state.saved} words out.` : "Nothing to show yet."}
+            {state.tooMany ? " Run again for the next paragraphs." : ""}
+          </p>
+          {state.held.length > 0 && (
+            <div className="ab-card w">
+              <span className="ab-k w">Would drop · {state.held.reduce((sum, proposal) => sum + proposal.drops.length, 0)} of your keep list</span>
+              {state.held.map((held) => (
+                <div key={held.block.id} className="ab-row" style={mark("var(--warn)")}>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <small className="ab-m" style={{ display: "block" }}>“{(doc?.textBetween(held.block.from, held.block.to) ?? "").split(/\s+/).slice(0, 8).join(" ")}…” −{held.saved} words</small>
+                    {held.drops.map((item) => <code key={item}>{item} </code>)}
+                  </span>
+                  <button type="button" className="ab-btn sm" onClick={() => resolveHeld(held, false)}>Keep both</button>
+                  <button type="button" className="ab-btn sm ghost" onClick={() => resolveHeld(held, true)}>Drop anyway</button>
+                </div>
+              ))}
+              <p className="ab-m">Numbers, identifiers, links and code start on a keep list. Nothing leaves unless you accept.</p>
+            </div>
+          )}
+        </>
+      )}
+      {state.phase === "failed" && <p className="sub" role="alert">{state.message}</p>}
+      <div className="k-ai-acts">
+        <button type="button" className="go" disabled={!plan || state.phase === "asking" || !session.aiModel} onClick={() => void run()}>
+          {state.phase === "asking" ? "Cutting…" : state.phase === "proposed" ? "Run again" : "Propose cuts"}
+        </button>
+        <button type="button" onClick={onClose}>Close</button>
+      </div>
+    </div>
+  );
+}
