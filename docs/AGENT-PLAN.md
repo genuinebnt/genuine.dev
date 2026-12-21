@@ -700,7 +700,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Explorer, code-project, references, reader and preset actions; action lint (§31)
 - [ ] Ghost cursor, FLIP moves, dwell queue, Fast setting, B7 agent-sequence case (§32)
 - [ ] B6 and B7 gates; streamed-argument proposal cards (§8)
-- [ ] Domain packs `design`, `directives`, `seo`, `repurpose`, `ui`; Packs and Agents screen (§36)
+- [ ] Domain packs `design`, `directives`, `seo`, `repurpose`, `ui`; Packs and Agents screen (§36) (partial 2026-12-21: read-only screen at Settings → Packs and agents; per-pack switches open)
 - [ ] Slash menu from the registry; owner decisions on `steps`, `diff`, fallback applied (§34.0)
 - [ ] Diagram spec compiler and SVG emitter; choreography compiler; SVG cleaner; fallbacks and audit; smart block upgrades; repurposing outputs; code-project to draft; a11y and motion rules (§34: W8, W10, W12, W13, W14, W15, W16, W19, W21)
 
@@ -1140,7 +1140,7 @@ screen is on the Agent board.
 - [ ] P1 CI job: load every spec, resolve packs and tools, ceiling check, golden traces; startup refuses on a missing capability (2026-12-18: `PackSet::compose` refuses a missing capability or a clash and `compile` enforces the ceiling and caps, both tested; the CI job that loads the host's real specs and the golden traces are open)
 - [ ] P1 `arc-swap` for specs, policy table and kill switches
 - [ ] P2 Pack `memory`; spec `curator` (proposes memories, never writes)
-- [ ] P3 Domain packs `design`, `directives`, `seo`, `repurpose`, `ui`; spec `designer`; the Packs and Agents screen (settings) on the board
+- [ ] P3 Domain packs `design`, `directives`, `seo`, `repurpose`, `ui`; spec `designer`; the Packs and Agents screen (settings) on the board (partial 2026-12-21: read-only screen at Settings → Packs and agents; per-pack switches open)
 - [ ] P4 Specs for `verifier`, `researcher`, `coder` (code packs), per-spec eval gates, spec version recorded on every run, A/B between two versions on the eval set
 - [ ] P5 Pack `web`; `agent-mcp`: **mount** an MCP server as a pack (allowlist, pinned schemas, caps, concurrency limit) and **expose** chosen packs as a server (token model §24)
 - [ ] P5 Owner screen: approve or reject changed MCP schemas; per-pack and per-tool switches
@@ -2652,7 +2652,7 @@ Rules kept: nothing is applied without Accept; published posts edit a working co
 - [x] S3 Ask about this, answer only, in the panel (2026-12-21: `Ask about this` in the tooltip opens the docked assistant with the selection attached as a quote and a chip, sent with each question until dropped; "Suggest a fix as a diff" turns the answer into W1 block diffs, "Find a source" asks for a real link; checked in a browser against a mock run stream)
 - [x] S4 code actions in fences and code projects (2026-12-21: over code the bar offers Explain (quotes the code; a quote that is not in the selection is flagged, W13), Add comments (flagged when it changes more than comments), Add a test, Tighten, Convert ▾, and Fix this error, prefilled with the runner's last error for that block (`lib/runnerReport.ts`, kept 24 h) or pasted; edits are W1 diffs in a fence and a diff card under the file in a code project (`CodeAssistCard`, via `editor.storage.bridge.codeAssist`); checked in a browser against the board; the runner-report prefill is unit-tested only)
 - [x] S5 image actions; S6 table actions; S7 directive actions (2026-12-21: selecting an image offers Alt text and Describe for a screen reader (a card with Now / Proposed, an honest note that the model sees the file name and nearby text, not the picture, Tweak, Use ⌘↵) and Caption (an italic line after it, in the composer card); a table offers Summarise (registry `table-summary`), Add a column (asks what it holds; the card shows what changed and any cell it dropped), Sort (by any column, up or down, numbers as numbers, header kept, no model, one undo step) and Turn into; a directive block offers Change variant (a callout's tone, no model), Turn into (the conversion catalogue's exact conversions with their preview, else the Make-block list) and Fix its arguments (the W11 linter's rule fixes first, the assistant only for what is left, its answer re-linted before the card); checked in a browser against the board)
-- [ ] S8 tooltip in the Markdown view
+- [x] S8 tooltip in the Markdown view (2026-12-21: selecting text in the Markdown view shows Ask, Rewrite, Shorten, Expand, Fix tone and Suggest over the lines; the selection is mapped through the codec (`lib/editor/markdownSelection.ts`): words inside one paragraph or heading stay exact, anything touching a fence, directive or list widens to the whole block, and nothing shows when the codec rewrites a block so it cannot be found; the answer is a diff card under the lines (three versions for Suggest), linted first, and Accept inserts it into the textarea as one edit so ⌘Z takes it back; checked in a browser)
 - [x] S9 ⌘I and keyboard path (2026-12-21: ⌘I over a selection takes the focus into the bar, Tab and Shift+Tab go round it, Esc closes it and keeps the selection, listed in ⌘/; italic stays on the strip and `*text*`; checked in a browser)
 - [ ] S10 phone placement and sheet for the new kinds
 - [ ] S11 proactive chip behind a setting, off by default
@@ -2814,7 +2814,7 @@ Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract th
 - [ ] Host wiring, still to do: the write verb storing a proposal (§60 T1), the `agent-domain` check in CI (`scripts/check-agent-crates.py` knows the crate)
 - [x] Built-in `site`, `memory` and `admin` packs described by contracts (ADR-118); their code stays behind `host` bindings, since they read the database and the admin table directly
 - [x] Connector clients (ADR-121): the `agent-connect` crate (web API and MCP over streamable HTTP; https only, no redirects, allow_paths, secret in one header, size and time caps, calls at once and a minute, pinned MCP schemas) wired in genuine.dev through `AGENT_ALLOWED_ORIGINS` and `AGENT_SECRET_<NAME>`
-- [ ] Hot reload of a contract with `arc-swap` (§36 rule 6); Packs and Agents screen (board first)
+- [ ] Hot reload of a contract with `arc-swap` (§36 rule 6); Packs and Agents screen (board first) (partial 2026-12-21: read-only screen at Settings → Packs and agents; per-pack switches open)
 - [ ] `wasm` binding for sandboxed functions (§58 rung 9); `trigger` and `workflow` parts of the contract (§45)
 - [ ] CI gate for B17 against a committed baseline
 - [x] Opus review of the schema for gaps, expandability and pluggability (2026-12-19, "Review" above; holes fixed, ADR-114)

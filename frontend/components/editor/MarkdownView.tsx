@@ -3,6 +3,7 @@
 import { areaProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { highlightMarkdown, lineAndColumn, offsetOfLine } from "../../lib/editor/markdownLines";
+import { MarkdownAssist } from "./MarkdownAssist";
 import type { EditorSession } from "./useEditorSession";
 
 const ROUND_TRIP_DELAY_MS = 600;
@@ -28,6 +29,7 @@ export function MarkdownView({
   const text = markdownText ?? "";
   const area = useRef<HTMLTextAreaElement>(null);
   const [cursor, setCursor] = useState(0);
+  const [selected, setSelected] = useState({ start: 0, end: 0, dragging: false });
   const [roundTrips, setRoundTrips] = useState<boolean | null>(null);
   const lines = useMemo(() => highlightMarkdown(text), [text]);
   const current = lineAndColumn(text, cursor);
@@ -62,7 +64,18 @@ export function MarkdownView({
     onJumped();
   }, [jumpLine, text, onJumped]);
 
-  const track = () => setCursor(area.current?.selectionStart ?? 0);
+  const track = () => {
+    const field = area.current;
+    setCursor(field?.selectionStart ?? 0);
+    setSelected((now) => ({ ...now, start: field?.selectionStart ?? 0, end: field?.selectionEnd ?? 0 }));
+  };
+
+  // A drag in progress is not a finished selection: the tooltip waits for the mouse to come up.
+  useEffect(() => {
+    const up = () => setSelected((now) => (now.dragging ? { ...now, dragging: false } : now));
+    window.addEventListener("mouseup", up);
+    return () => window.removeEventListener("mouseup", up);
+  }, []);
 
   return (
     <div className="mdsrc-wrap">
@@ -85,6 +98,7 @@ export function MarkdownView({
             setCursor(event.target.selectionStart);
           }}
           onSelect={track}
+          onMouseDown={() => setSelected((now) => ({ ...now, dragging: true }))}
           onKeyUp={track}
           onClick={track}
           onKeyDown={(event) => {
@@ -97,6 +111,7 @@ export function MarkdownView({
             window.requestAnimationFrame(() => target.setSelectionRange(selectionStart + 2, selectionStart + 2));
           }}
         />
+        <MarkdownAssist session={session} text={text} area={area} selection={selected} onEdit={editMarkdown} />
       </div>
     </div>
   );

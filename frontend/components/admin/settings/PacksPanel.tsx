@@ -1,0 +1,212 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  adminPacks,
+  agentsFor,
+  connectorWords,
+  effectWords,
+  quotaWords,
+  tierRange,
+  toolCount,
+  type Catalogue,
+  type ConnectorState,
+  type Pack,
+} from "../../../lib/admin/packs";
+
+const STATE_COLOUR: Record<ConnectorState, string> = {
+  ready: "var(--grn)",
+  not_tried: "var(--dim)",
+  unavailable: "var(--bad)",
+  changed: "var(--warn)",
+};
+
+/** Settings → Packs and agents (docs/redesign Agent board, "Settings · AI · Packs and agents"): what the assistant is built from. */
+export default function PacksPanel() {
+  const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    adminPacks().then(setCatalogue, () => setError("Couldn't load the packs."));
+  }, []);
+
+  return (
+    <>
+      <section className="ly-pn set-pn">
+        <h5 className="ly-pnh">
+          <span>Agents are data, tools come in packs</span>
+        </h5>
+        <p className="pk-why">
+          <b>An agent may use only what its definition lists.</b> A pack names the capabilities it needs; if one is missing the app says so at start, not
+          in the middle of a run. Tier ceilings come from your policy, and an agent definition cannot raise its own. This page shows what was loaded when the app started.
+        </p>
+        {error && (
+          <p className="pk-error" role="alert">
+            {error}
+          </p>
+        )}
+      </section>
+
+      {catalogue && catalogue.refused.length > 0 && (
+        <section className="ly-pn set-pn">
+          <h5 className="ly-pnh">
+            <span>Not accepted</span>
+          </h5>
+          <p className="pk-why">These extra packs were found and left out. Nothing in them runs.</p>
+          <ul className="pk-refused">
+            {catalogue.refused.map((item) => (
+              <li key={item.name}>
+                <b>{item.name}</b> <span>{item.why}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {catalogue && (
+        <section className="ly-pn set-pn">
+          <h5 className="ly-pnh">
+            <span>Packs</span>
+            <span className="pk-count">{catalogue.packs.length}</span>
+          </h5>
+          <div className="pk-grid">
+            {catalogue.packs.map((pack) => (
+              <PackCard key={pack.name} pack={pack} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {catalogue && catalogue.connectors.length > 0 && (
+        <section className="ly-pn set-pn">
+          <h5 className="ly-pnh">
+            <span>Outside servers</span>
+            <span className="pk-count">{catalogue.connectors.length}</span>
+          </h5>
+          <p className="pk-why">
+            A pack reaches an outside server only through a connector it names, for the audiences it lists. A tool whose schema no longer matches the one in
+            the pack stays off until the pack is updated.
+          </p>
+          <ul className="pk-list">
+            {catalogue.connectors.map((connector) => (
+              <li key={`${connector.domain}/${connector.name}`} className="pk-row">
+                <span className="pk-name">
+                  {connector.domain} · {connector.name}
+                </span>
+                <span className="pk-meta">
+                  {connector.kind === "mcp" ? `MCP, ${connector.pinned} pinned` : "web API"} · {connector.origin} · for {connector.audiences.join(", ")}
+                </span>
+                <span className="k-tp" style={{ "--c": STATE_COLOUR[connector.state] } as React.CSSProperties}>
+                  {connectorWords(connector)}
+                </span>
+                {connector.detail.length > 0 && <span className="pk-detail">{connector.detail.join(", ")}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {catalogue && (
+        <section className="ly-pn set-pn">
+          <h5 className="ly-pnh">
+            <span>Agents</span>
+            <span className="pk-count">{catalogue.agents.length}</span>
+          </h5>
+          <table className="pk-agents">
+            <thead>
+              <tr>
+                <th scope="col">Agent</th>
+                <th scope="col">For</th>
+                <th scope="col">Packs</th>
+                <th scope="col">Ceiling</th>
+                <th scope="col">Steps</th>
+              </tr>
+            </thead>
+            <tbody>
+              {agentsFor(catalogue.agents).map((agent) => (
+                <tr key={`${agent.audience}/${agent.name}`}>
+                  <th scope="row">{agent.name}</th>
+                  <td>{agent.audience === "admin" ? "You" : "Visitors"}</td>
+                  <td>{agent.packs.join(", ")}</td>
+                  <td>{agent.tier_ceiling}</td>
+                  <td>{agent.steps ?? "default"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+    </>
+  );
+}
+
+function PackCard({ pack }: { pack: Pack }) {
+  const [open, setOpen] = useState(false);
+  const limits = quotaWords(pack.quota);
+  const effect = effectWords(pack.tools);
+  return (
+    <article className="pk-card" aria-label={pack.name}>
+      <header className="pk-head">
+        <b>{pack.name}</b>
+        <span className="k-tp" style={{ "--c": "var(--acc)" } as React.CSSProperties}>
+          {toolCount(pack)}
+        </span>
+      </header>
+      <p className="pk-why">{pack.description}</p>
+      <dl className="pk-facts">
+        <div>
+          <dt>Tier</dt>
+          <dd>{tierRange(pack.tools)}</dd>
+        </div>
+        {effect && (
+          <div>
+            <dt>Does</dt>
+            <dd>{effect}</dd>
+          </div>
+        )}
+        {pack.needs.length > 0 && (
+          <div>
+            <dt>Needs</dt>
+            <dd>{pack.needs.join(", ")}</dd>
+          </div>
+        )}
+        {pack.memory_scopes.length > 0 && (
+          <div>
+            <dt>Memory</dt>
+            <dd>{pack.memory_scopes.join(", ")}</dd>
+          </div>
+        )}
+        {limits.map((line) => (
+          <div key={line}>
+            <dt>Limit</dt>
+            <dd>{line}</dd>
+          </div>
+        ))}
+        {!pack.built_in && (
+          <div>
+            <dt>From</dt>
+            <dd>your folder of packs</dd>
+          </div>
+        )}
+      </dl>
+      {pack.tools.length > 0 && (
+        <button type="button" className="k-btn pk-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "Hide tools" : "Show tools"}
+        </button>
+      )}
+      {open && (
+        <ul className="pk-tools">
+          {pack.tools.map((tool) => (
+            <li key={tool.name}>
+              <code>{tool.name}</code>
+              <span>
+                {tool.tier} · {tool.effect}
+                {tool.requires_owner ? " · asks you first" : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
+  );
+}
