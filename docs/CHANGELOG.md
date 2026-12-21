@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Board 39: Ask answers with room to open (M417–M436)
+- New board `docs/redesign/Refresh39-Ask-answers.dc.html` (desktop and phone, light and dark): lists every Ask slot, and proposes one rule for all of them, a card that keeps its size (question, two-line preview, Open) with the full answer in the assistant dock, a reader answer drawer, or a phone bottom sheet. Why: the analytics card's answer ran down a 300 px rail. The owner approved it; the board gains a rich-replies section (Markdown, highlighted code, `:::` directives in every AI reply, light and dark, M432–M436), drops the allowance pill (the API reports no count) and matches the dock's overlay rule below 1400 px.
+
 ## 2026-12-21 — Code project block: edit-mode fixes (owner's screenshots)
 - The block's form keeps the explorer beside the code down to a 480px block (a 176px column from 640px); only a phone-width block stacks it, at most 160px tall. It used to stack at 640px and the code got a few lines. The reader's phone rules (single column, explorer hidden) are overridden in `_editor.scss`, since editing has no files sheet.
 - The pink bands over the code were the browser painting the code area's text as selected when the block is selected as a whole (a node selection puts it inside the page's selection range). An unfocused code area now paints no selection.
@@ -16,9 +19,6 @@ code changes both go here so the history is complete.
 - The end-of-post "Get the next one" card (`PostSubscribe`) is no longer in the page until the post is finished (the same 90% line as the Finished moment), so a reader who skimmed to the foot never sees it. It rises in with the next step after the Finished moment.
 - New `lib/subscribePrompt.ts` (tested): "Not now" hides the card for 30 days instead of for ever; a sign-up, a confirmation link opened in this browser or an "already subscribed" answer hides it for good; the unsubscribe page clears the answer. The old plain `"hidden"` value is ignored, so a reader who tapped Not now before is asked once more after finishing a post.
 - Removed the `.nlp-pv` preview box (M88) and its style; the series line "Next up: …" now sits in the paragraph.
-
-## 2026-12-21 — Board 39: Ask answers with room to open (M417–M426), proposed
-- New board `docs/redesign/Refresh39-Ask-answers.dc.html` (desktop and phone, light and dark): lists every Ask slot, and proposes one rule for all of them, a card that keeps its size (question, two-line preview, Open) with the full answer in the assistant dock, a reader answer drawer, or a phone bottom sheet. Why: the analytics card's answer ran down a 300 px rail. Nothing is built; it waits for the owner's keep or change.
 
 ## 2026-12-21 — Check the pages a draft cites (AGENT-PLAN §34 W3, partly)
 - New route `POST /admin/claims/verify` (T0, 40 a minute): takes the draft and one claim id, reads the pages that claim cites (own posts from the database, other sites through the hardened link checker, 1 MiB cap) and answers supported / unsupported / contradicted / cannot tell, with the page's own sentence shown. Never "verified" without that sentence; a paywalled or script-built page is "could not read it" (ADR-191).
