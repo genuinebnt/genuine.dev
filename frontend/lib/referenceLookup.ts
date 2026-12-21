@@ -6,6 +6,7 @@
  */
 import { canonicalAddress, guessKind, type DetectedReference } from "./referenceDetect";
 import { blankReference, REFERENCE_LIMITS, type ReferenceDraft } from "./references";
+import type { TextQuote } from "./textQuote";
 
 export type LookupSource = "page" | "arxiv" | "doi" | "crate" | "npm" | "title";
 
@@ -117,12 +118,40 @@ export interface Suggested {
   url: string;
   year: number | null;
   source: string;
+  /** `checked`: the page was opened and its title matches. `paywalled`: it needs a subscription, so the title could not be read. */
+  verification?: "checked" | "paywalled";
+  /** What it gives the post, written by the model; absent when no model wrote it. */
+  why?: string;
+  /** The words of the post it supports, copied from the draft. */
+  quote?: string;
+  /** The ¶ of the draft that holds the quote. */
+  paragraph?: number;
 }
 
 export interface Suggestions {
   results: Suggested[];
   searched: string[];
   failed: string[];
+  /** Distinct results the indexes returned before anything was checked. */
+  found: number;
+  kept: number;
+  budget: { used: number; limit: number };
+  model_line: boolean;
+  model_note: string | null;
+}
+
+/** A top-level block of the draft as the server is told about it. */
+export interface DraftParagraph {
+  n: number;
+  text: string;
+}
+
+/** The header line under a search: what was asked, how many results survived the checks, and the day's budget. */
+export function searchSummary(suggestions: Suggestions): string {
+  const asked = suggestions.searched.filter((name) => !suggestions.failed.includes(name)).join(", ") || "nothing";
+  const failed = suggestions.failed.length ? ` (${suggestions.failed.join(" and ")} did not answer)` : "";
+  const { used, limit } = suggestions.budget;
+  return `Searched ${asked}${failed} · ${suggestions.kept} result${suggestions.kept === 1 ? "" : "s"} kept of ${suggestions.found} · budget ${used} of ${limit} searches today`;
 }
 
 const QUERY_TAGS = 2;
@@ -145,7 +174,8 @@ export function newSuggestions(results: Suggested[], listed: { url: string }[], 
   });
 }
 
-export function draftFromSuggestion(suggestion: Suggested): ReferenceDraft {
+/** The row to add for a suggestion, optionally tied to the passage it supports. */
+export function draftFromSuggestion(suggestion: Suggested, cite: TextQuote | null = null): ReferenceDraft {
   return {
     ...blankReference(),
     kind: "paper",
@@ -153,5 +183,6 @@ export function draftFromSuggestion(suggestion: Suggested): ReferenceDraft {
     url: clip(suggestion.url, REFERENCE_LIMITS.url),
     author: clip(suggestion.author, REFERENCE_LIMITS.author),
     note: "",
+    cite,
   };
 }

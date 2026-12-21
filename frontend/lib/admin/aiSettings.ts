@@ -108,3 +108,6 @@ export function parseWholeIn(text: string, min: number, max: number): number | n
   const value = Number(trimmed);
   return value >= min && value <= max ? value : null;
 }
+
+/** The most reference searches a day the server accepts. */
+export const MAX_REFERENCE_SEARCHES_PER_DAY = 200;

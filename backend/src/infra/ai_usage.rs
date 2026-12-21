@@ -75,6 +75,46 @@ pub async fn admit(pool: &PgPool, feature: AiFeature) -> Result<AiFeatures, AppE
     Ok(features)
 }
 
+/// `ai_calls.feature` of a reference search; one row per search is the day's tally.
+const REFERENCE_SEARCH_KEY: &str = "reference-search";
+
+/// How many reference searches have run since midnight UTC.
+pub async fn reference_searches_today(pool: &PgPool) -> Result<u32, AppError> {
+    let searches: i64 = sqlx::query_scalar(
+        "select count(*) from ai_calls where feature = $1 \
+         and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'",
+    )
+    .bind(REFERENCE_SEARCH_KEY)
+    .fetch_one(pool)
+    .await?;
+    Ok(u32::try_from(searches).unwrap_or(u32::MAX))
+}
+
+/// Where today's reference searches stand, for the card that says "budget 2 of 20 searches today".
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+pub struct SearchBudget {
+    pub used: u32,
+    pub limit: u32,
+}
+
+/// Takes one search from today's budget, or refuses when it is spent. The search is written down
+/// before it runs, so a request that fails halfway still counts: it already opened other sites.
+pub async fn take_reference_search(pool: &PgPool, label: &str) -> Result<SearchBudget, AppError> {
+    let features = load_features(pool).await;
+    let used = reference_searches_today(pool).await?;
+    if !features.within_search_budget(used) {
+        return Err(AppError::AiPaused(format!(
+            "all {} reference searches for today are used; it opens again at midnight UTC, or raise the limit in Settings → AI",
+            features.reference_searches_per_day
+        )));
+    }
+    record(pool, CallKind::ReferenceSearch, label, &AiUsage::default()).await;
+    Ok(SearchBudget {
+        used: used + 1,
+        limit: features.reference_searches_per_day,
+    })
+}
+
 /// What a logged call was for: a switchable feature, or upkeep that only the
 /// cap governs (embedding pages on save or reindex, the connection test).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,6 +122,8 @@ pub enum CallKind {
     Feature(AiFeature),
     Embeddings,
     ConnectionTest,
+    /// A "Suggest more" search of outside indexes: no tokens, counted against the daily search budget.
+    ReferenceSearch,
 }
 
 impl CallKind {
@@ -90,6 +132,7 @@ impl CallKind {
             CallKind::Feature(feature) => feature.key(),
             CallKind::Embeddings => "embeddings",
             CallKind::ConnectionTest => "test",
+            CallKind::ReferenceSearch => REFERENCE_SEARCH_KEY,
         }
     }
 }
