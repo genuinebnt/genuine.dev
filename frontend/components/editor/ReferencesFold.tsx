@@ -84,7 +84,7 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
     <Fold id="references" title="References" keywords="sources citations papers links" hint={saved ? String(saved) : undefined} startsOpen={saved > 0}>
       <div className="k-fld">
         <FoundReferences markdown={markdown} rows={rows} paragraphAt={paragraphAt} onAdd={(drafts) => setField("references", [...rows, ...drafts])} />
-        <SuggestedReferences title={fields.title} tags={toList(fields.tags)} rows={rows} onAdd={(draft) => setField("references", [...rows, draft])} />
+        <SuggestedReferences title={fields.title} tags={toList(fields.tags)} rows={rows} editor={editor} storageKey={fields.slug || "new"} onAdd={(draft) => setField("references", [...rows, draft])} />
         {rows.map((row, index) => {
           const problem = draftProblem(row);
           return (
