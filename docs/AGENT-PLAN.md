@@ -316,7 +316,7 @@ OpenAI-compatible), and embeddings stay separate (ADR-026). Tier names are setti
 
 - [x] P1 Role type with prompt, skills, registry, tier; writer and reader roles (2026-12-21: `AgentSpec` (`agent-spec`) names the prompt segments, skills, packs and tier ceiling, `agent-pack` compiles it to a tool allowlist, and `domains/assistant/domain.json` holds the owner's agent (named `assistant`, not `writer`) and the visitors' `reader`; tests in `agent-spec/src/spec_tests.rs`, `agent-pack/src/pack_tests.rs`)
 - [ ] P4 Designer, verifier, researcher, librarian roles
-- [ ] P4 Settings → AI: role to model table with a fallback model per role — partial, not ticked (2026-12-21: each agent's `route` picks its model (`agent_runtime::router`, ADR-155) and Settings → AI has a Fast model with the main model behind it; there is no table of roles to models and no per-role fallback setting)
+- [x] P4 Settings → AI: role to model table with a fallback model per role (2026-12-21: each of the owner's agents has a model choice and an "if it fails" choice in Settings → AI, `route_choice::{Choices, effective}`, tests `a_chosen_fallback_is_tried_before_the_agents_own_routes` and others; the roles are the agents, laid out as two rows each rather than the board's one three-column table)
 - [ ] P4 Test: each role's registry is exactly what its definition lists
 
 ## 11. Context compaction and tool-output offloading

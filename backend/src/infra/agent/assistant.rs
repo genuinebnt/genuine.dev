@@ -224,7 +224,7 @@ pub async fn assemble(
     let route = &roster.agent.route;
     let extras = crate::infra::ai::load_extra_models(pool).await?;
     let models = super::models_from_settings(settings, &extras).await?;
-    // The owner may have chosen another model for their own agents; visitors' agents keep what their contract says.
+    // The owner may have chosen another model, and a fallback, for their own agents; visitors' agents keep what their contract says.
     let chosen = match audience {
         Audience::Admin => super::route_choice::load(pool).await,
         Audience::Guest => Default::default(),

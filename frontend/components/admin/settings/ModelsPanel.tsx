@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { fieldProps } from "@/lib/fieldKinds";
 import SettingField from "./SettingField";
 import { Segmented } from "./controls";
@@ -82,7 +82,10 @@ export function ModelsPanel() {
     run(() => adminPutExtraModels(keepAll((models ?? []).filter((m) => m.route !== route))), "That model couldn't be removed.");
 
   const chooseRoute = (agent: string, route: string | null) =>
-    run(async () => void (await adminPutAgentRoutes(withChoice(agentRoutes?.choices ?? {}, agent, route))), "That choice couldn't be saved.");
+    run(async () => void (await adminPutAgentRoutes(withChoice(agentRoutes?.choices ?? {}, agent, route), agentRoutes?.fallbacks ?? {})), "That choice couldn't be saved.");
+
+  const chooseFallback = (agent: string, route: string | null) =>
+    run(async () => void (await adminPutAgentRoutes(agentRoutes?.choices ?? {}, withChoice(agentRoutes?.fallbacks ?? {}, agent, route))), "That choice couldn't be saved.");
 
   const chooseSize = (size: number) => run(async () => void (await adminPutSwarm(size)), "The panel size couldn't be saved.");
 
@@ -120,15 +123,26 @@ export function ModelsPanel() {
         <>
           <h6 className="set-sub-h">Model for each agent</h6>
           {agentRoutes.agents.map((agent) => (
-            <SettingField key={agent} id={`agent-model-${agent}`} label={agent} help="Default uses the model its contract names; a choice here goes first and the default stays behind it if that model is down.">
-              <Segmented
-                label={`Model for ${agent}`}
-                value={agentRoutes.choices[agent] ?? ""}
-                options={[{ value: "", label: "Default" }, ...agentRoutes.routes.map((route) => ({ value: route, label: route }))]}
-                onChange={(route) => void chooseRoute(agent, route === "" ? null : route)}
-                color="var(--vio)"
-              />
-            </SettingField>
+            <Fragment key={agent}>
+              <SettingField id={`agent-model-${agent}`} label={agent} help="Default uses the model its contract names; a choice here goes first and the default stays behind it if that model is down.">
+                <Segmented
+                  label={`Model for ${agent}`}
+                  value={agentRoutes.choices[agent] ?? ""}
+                  options={[{ value: "", label: "Default" }, ...agentRoutes.routes.map((route) => ({ value: route, label: route }))]}
+                  onChange={(route) => void chooseRoute(agent, route === "" ? null : route)}
+                  color="var(--vio)"
+                />
+              </SettingField>
+              <SettingField id={`agent-fallback-${agent}`} label={`${agent}: if it fails`} help="Default keeps what its contract names behind it; a choice here is tried first when the model above is down.">
+                <Segmented
+                  label={`Fallback model for ${agent}`}
+                  value={agentRoutes.fallbacks[agent] ?? ""}
+                  options={[{ value: "", label: "Default" }, ...agentRoutes.routes.map((route) => ({ value: route, label: route }))]}
+                  onChange={(route) => void chooseFallback(agent, route === "" ? null : route)}
+                  color="var(--vio)"
+                />
+              </SettingField>
+            </Fragment>
           ))}
         </>
       )}
