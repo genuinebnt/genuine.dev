@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Assistant: undo keys, remembered notes in the journal (plan §56; ADR-161)
+- Undo and Redo send an `Idempotency-Key` (new `action_journal.undo_key`, migration 0093): pressing again with the same key after a lost answer returns the first press's row instead of undoing twice or saying "already taken back"; a key is never accepted for another change. The page repeats the same key once on a network failure.
+- A crash between putting the words back and writing the journal is covered by a test: asking again finishes the undo.
+- `calendar.set_due` (T2): sets or clears a draft's due date through the Calendar's own route; Undo puts the old date back unless it changed since. (Another thread's due-date route had no decision in the assistant's catalogue and failed the router test; it is now planned and built.)
+- `memory.remember` now writes a journal row: Undo moves the note to the Memory page's Trash unless the owner edited or pinned it since; Redo brings it back. No assistant tool is left without a journal row.
+- `journal::record` retries a failed write twice with the same row id. Not done: the row inside the save's own transaction; the document save spans several repositories, so it needs the save use case on a unit of work first.
+
 ## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-158)
 - The Calendar's first tile now measures the month against the writing goal: one segment per post (live, scheduled, still to plan), a tick for how far the month is, pace in words and a twelve-month strip (M320). Tiles read "Drafts due" like the board.
 - Plan the month (M322): the draft due soonest (else the latest touched) goes to the next open best slot, one tap, with Undo. A rule, not a model.
@@ -62,13 +69,13 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — The working strip on an item's card: one bar, no ring (lane E)
 - The strip drew a progress ring with "2/5" inside and a line along the bottom, and said "2 of 5" a third time. It is now two rows: the assistant's mark, what it is doing (two lines) and Stop, then one rounded bar with the count on its right. A job that counts nothing shows its step count and no bar, so no progress is made up. Paused shows the still mark.
 
-## 2026-12-20 — Assistant tools: reply to a reviewer, mark notifications read, move a scheduled post (plan §60; ADR-154)
+## 2026-12-20 — Assistant tools: reply to a reviewer, mark notifications read, move a scheduled post (plan §60; ADR-160)
 - `reviews.reply` (T3): the assistant proposes a reply under a reviewer's comment; the Allow card shows the words, the reviewer reads it on their link. The link's secret and the reviewer's words never reach the model. Undo withdraws the reply (new owner-only `DELETE /admin/review-comments/{id}`, which refuses a reviewer's comment); Redo posts it again, and is refused with a reason once the link is closed.
 - `notifications.mark_read` (T2): marks the newest 50 unread notifications (or named ids) read and journals exactly which; Undo puts those back to unread (new owner-only `POST /admin/notifications/unread`), so a notification the owner had already read stays read.
 - `calendar.move_post` (T2): moves an already scheduled post to another slot; scheduling, publishing and unscheduling stay `docs.set_status` (T3). Undo puts the old time back unless the post was changed since.
 - The per-day limit in Settings → AI (now "Preference changes per day") counts every T2 tool, not only settings and dictionary words: saved views, comment resolving, calendar moves and notification changes too. A test fails when a T2 tool is not counted.
 
-## 2026-12-20 — Refresh lane F, part 14: Media settings (board 27, M212; ADR-154)
+## 2026-12-20 — Refresh lane F, part 14: Media settings (board 27, M212; ADR-160)
 - Settings → Media: widest original kept (1600 / 2400 / 3200 / as uploaded), quality of the WebP and AVIF copies, remove location data from JPEGs, and require alt text (the editor's missing-alt check becomes an error). Applies to new uploads. `GET/PUT /api/admin/media-settings`, tracked in Settings history, Reset panel. The media library records the stored size.
 
 ## 2026-12-20 — Refresh lane F, part 13: Search settings (board 27, M210; ADR-151)

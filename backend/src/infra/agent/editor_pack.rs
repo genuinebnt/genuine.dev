@@ -463,7 +463,7 @@ mod tests {
             "é".repeat(NEIGHBOUR_CHARS),
             "é".repeat(NEIGHBOUR_CHARS)
         );
-        let job = plan_job(&editor_tool("tighten"), &body, "é".repeat(1).as_str());
+        let job = plan_job(&editor_tool("tighten"), &body, "é");
         // The passage appears many times, which is refused without a panic on a split character.
         assert!(job.is_err());
         let unique = format!(

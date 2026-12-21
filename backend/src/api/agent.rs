@@ -11,7 +11,7 @@ use axum::Json;
 use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::extract::{Path, Query, State};
-use axum::http::{HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::Response;
 use axum::routing::{get, post};
 use serde::Deserialize;
@@ -577,21 +577,37 @@ pub async fn jobs(
     }))
 }
 
+/// The idempotency key the caller sent, when it sent one: a line of printable characters, at most 100.
+fn idempotency_key(headers: &HeaderMap) -> Result<Option<String>, ApiError> {
+    let Some(value) = headers.get("idempotency-key") else {
+        return Ok(None);
+    };
+    let key = value
+        .to_str()
+        .ok()
+        .map(str::trim)
+        .filter(|key| !key.is_empty() && key.len() <= 100)
+        .ok_or_else(|| ApiError::BadRequest("the Idempotency-Key is not usable".to_owned()))?;
+    Ok(Some(key.to_owned()))
+}
+
 /// Takes one change back, or puts back a change that was taken back (the same call: Redo undoes the undo). A passage the
 /// owner has edited since is refused with the reason and left as it is.
 pub async fn undo_change(
     user: AuthUser,
     State(pool): State<PgPool>,
     State(state): State<AppState>,
+    headers: HeaderMap,
     Path(id): Path<Uuid>,
 ) -> Result<Json<journal::Entry>, ApiError> {
+    let key = idempotency_key(&headers)?;
     let entry = journal::get(&pool, id)
         .await
         .map_err(crate::error::AppError::from)?
         .ok_or(ApiError::NotFound)?;
     let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
     let port = state.agent_domains.owner_port(token);
-    match undo::undo(&*port, &pool, &entry).await {
+    match undo::undo(&*port, &pool, &entry, key.as_deref()).await {
         Ok(Undo::Done(inverse)) => Ok(Json(*inverse)),
         Ok(Undo::AlreadyUndone) => Err(ApiError::Conflict(
             "that change was already taken back".to_owned(),
