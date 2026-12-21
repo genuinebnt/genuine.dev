@@ -1,7 +1,7 @@
 # Five major topics
 
 - Date: 2026-12-21
-- Status: ✅ accepted
+- Status: ⛔ superseded by 2026-12-21-seven-major-topics
 - Supersedes: none
 
 ## Context
