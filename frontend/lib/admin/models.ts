@@ -1,0 +1,75 @@
+import { authed } from "./client";
+import type { AiProviderKind } from "./client";
+
+/** Wire shapes of `/api/admin/ai/models` and `/api/admin/agent/swarm` (backend `api/ai/extra_models.rs`, `api/agent.rs`). */
+export type ModelTier = "fast" | "balanced" | "deep";
+
+export interface ExtraModelView {
+  route: string;
+  provider: AiProviderKind;
+  model: string | null;
+  /** What will be asked for: the name typed, or the provider's default for the tier. */
+  model_in_use: string | null;
+  tier: ModelTier;
+  api_key_masked: string | null;
+  base_url: string | null;
+}
+
+/** What is sent for one model. A key left out keeps the stored one. */
+export interface ExtraModelUpdate {
+  route: string;
+  provider: AiProviderKind;
+  model: string | null;
+  tier: ModelTier;
+  api_key?: string;
+  base_url: string | null;
+}
+
+export interface Swarm {
+  /** How many models may sit on a panel; 1 means none. */
+  size: number;
+  max: number;
+  /** The main model and the extras. */
+  models: number;
+}
+
+/** The route names the built-in models use; an extra model cannot take one. */
+export const RESERVED_ROUTES = ["balanced", "fast", "deep"];
+
+/** Where the host knows a default name for a provider's tier (Anthropic); elsewhere the owner must name the model. */
+const DEFAULTS: Partial<Record<AiProviderKind, Record<ModelTier, string>>> = {
+  anthropic: { fast: "claude-haiku-5-5", balanced: "claude-sonnet-5-5", deep: "claude-opus-5-5" },
+};
+
+export function defaultModel(provider: AiProviderKind, tier: ModelTier): string | null {
+  return DEFAULTS[provider]?.[tier] ?? null;
+}
+
+/** Why a route name cannot be used, in the owner's words, or null when it can. */
+export function routeProblem(route: string, existing: string[]): string | null {
+  if (!/^[a-z][a-z0-9-]{0,31}$/.test(route)) return "Use lowercase letters, digits and dashes, starting with a letter.";
+  if (RESERVED_ROUTES.includes(route)) return `"${route}" is already used by the built-in models.`;
+  if (existing.includes(route)) return "A model with this name exists already.";
+  return null;
+}
+
+/** What is saved for the models already there: everything as it is, with their keys left alone. */
+export function keepAll(models: ExtraModelView[]): ExtraModelUpdate[] {
+  return models.map((m) => ({ route: m.route, provider: m.provider, model: m.model, tier: m.tier, base_url: m.base_url }));
+}
+
+/** Whether a panel could use this size: it needs that many models set up. */
+export function sizeNeedsMoreModels(size: number, models: number): boolean {
+  return size > 1 && size > models;
+}
+
+export const adminExtraModels = async (): Promise<ExtraModelView[]> => (await authed("/api/admin/ai/models")).json();
+
+export const adminPutExtraModels = async (models: ExtraModelUpdate[]): Promise<void> => {
+  await authed("/api/admin/ai/models", { method: "PUT", body: JSON.stringify(models) });
+};
+
+export const adminSwarm = async (): Promise<Swarm> => (await authed("/api/admin/agent/swarm")).json();
+
+export const adminPutSwarm = async (size: number): Promise<Swarm> =>
+  (await authed("/api/admin/agent/swarm", { method: "PUT", body: JSON.stringify({ size }) })).json();
