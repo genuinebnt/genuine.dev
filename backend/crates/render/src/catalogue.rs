@@ -8,6 +8,13 @@
 //! first step of the plan's directive registry (docs/AGENT-PLAN.md §34.0); the renderer does not
 //! yet dispatch from it.
 
+mod conversions;
+
+pub use conversions::{
+    ArgumentChoices, CHOICES, Conversion, Route, SHAPES, ShapeSpec, choice_problems, conversions,
+    page_only_directives, shape_named,
+};
+
 /// Where a directive makes sense.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scope {

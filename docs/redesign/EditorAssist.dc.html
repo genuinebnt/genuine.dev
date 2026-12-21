@@ -156,6 +156,13 @@
 .ea-pchip{display:inline-flex;align-items:center;gap:4px;padding:3px;border:1px solid color-mix(in oklab,var(--vio) 35%,var(--line2));border-radius:100px;background:var(--panel);box-shadow:0 12px 30px -18px var(--shadow)}
 .ea-pchip button{height:26px;padding:0 12px;border:0;border-radius:100px;background:none;font:600 12px var(--sans);color:var(--vio)}.ea-pchip button.x{color:var(--dim);font-weight:500;padding:0 8px}
 .ag-sv.w{background:var(--warn)}.ag-sv.b{background:var(--bad)}.ag-sv.i{background:var(--dim)}
+.ea-part{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);font-size:13px;color:var(--fg)}
+.ea-part .n{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:var(--raise);font:700 11px var(--mono);color:var(--vio)}
+.ea-part .t{font-weight:600}.ea-part small{grid-column:2/4;display:block;font:500 11.5px var(--mono);color:var(--dim)}.ea-part em{font:600 11px var(--mono);font-style:normal;color:var(--mut)}
+.ea-part .rc{grid-column:2/4;font-size:12px;color:var(--mut);line-height:1.5}
+.ea-vp{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg)}
+.ea-vp .top{display:flex;align-items:center;gap:8px;font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}.ea-vp .top .sp{flex:1}
+.ea-vp .acts{display:flex;gap:6px;flex-wrap:wrap}
 </style>
 </helmet>
 <div class="fx t-dark">
@@ -710,6 +717,71 @@
         <div class="ag-phones"><div class="ag-phone"><div class="top">Checks</div><div class="pg"><span>Code blocks · 4</span></div><div class="sh"><div class="grab"></div><div class="ph mono cap">Code blocks</div><div class="ag-ln" style="padding:6px 0"><span class="ag-sv b"></span><span><b>Rust · MPMC queue</b><small>panics at line 9 · exit 101</small></span><button class="btn xs go" type="button">Fix</button></div><div class="ag-ln" style="padding:6px 0"><span class="ag-sv"></span><span><b>Rust · ring buffer</b><small>passes · 0.31 s</small></span><span class="ag-cnt ok">pass</span></div><div class="ai-acts"><button class="go" type="button">▶ Test all blocks</button></div></div></div></div>
         <ul class="nt"><li>Under 560 px the claims card and code results open in the same bottom sheet as Checks; buttons are 44 px tall.</li></ul>
       </div>
+    </div>
+  </section>
+
+  <!-- 7. visual pass, split into a series, and their states -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · visual pass, split into a series, and the states of all three</div>
+    <h3>Three quiet cards that propose and never publish</h3>
+    <p class="why"><b>Visual pass</b> sits in Checks as one quiet card: at most three places where a richer block would help, each a before-and-after you take or skip, then a diagram or cover suggestion. <b>Split into a series</b> shows the parts the post would become, with a title, the heading it starts at, the words it keeps and the recap it opens with; Accept makes drafts and a draft series, publishes nothing, and says how to undo it. Each card has a working, empty and failed state, and on a phone the same card fills the sheet.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">Visual pass · in Checks</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Visual pass</span><span class="sp"></span><span class="tp" style="--c: var(--vio)">2 places</span></div>
+          <p class="sub">Looked at 6 blocks with the editor’s own rules, then asked the assistant about 3. Nothing changes until you accept.</p>
+          <div class="ea-vp">
+            <div class="top"><span>Place 1 · after “Lock options”</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">same words</span></div>
+            <div class="pv"><table class="ea-mx"><thead><tr><th>Lock</th><th>Use</th></tr></thead><tbody><tr><td>Mutex</td><td>guards one value</td></tr><tr><td>RwLock</td><td>many readers</td></tr></tbody></table></div>
+            <p class="sub">A list of pairs reads better as a matrix.</p>
+            <div class="acts"><button class="go" type="button">Use matrix</button><button type="button">Skip</button><button type="button">Never suggest this</button></div>
+          </div>
+          <div class="ea-vp">
+            <div class="top"><span>Place 2 · “The request path”</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">same words</span></div>
+            <p class="sub">Four steps in a paragraph → a timeline. <button class="chip sm" type="button">Show</button></p>
+          </div>
+          <div class="ea-md"><b>Diagram</b><span>Under “The request path”: a flow of client → gateway → worker. <button class="chip sm" type="button">Draft it</button></span><b>Cover</b><span>No cover is chosen yet. <button class="chip sm" type="button">Choose one</button></span></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Split into a series · the proposal</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Split into a series</span><span class="sp"></span><span class="tp" style="--c: var(--vio)">3 parts · drafts</span></div>
+          <p class="sub">“Locks in Rust” is 4,200 words. Cut at headings so each part reads alone. Nothing is published.</p>
+          <div class="ea-part"><span class="n">1</span><span class="t">Why locks exist</span><em>1,350 w</em><small>from the start · to “Mutex”</small><span class="rc">Recap: the problem of shared state, and the two shapes of answer.</span></div>
+          <div class="ea-part"><span class="n">2</span><span class="t">Mutex and RwLock</span><em>1,500 w</em><small>from “Mutex” · to “Atomics”</small><span class="rc">Recap: what part 1 set up, in two sentences.</span></div>
+          <div class="ea-part"><span class="n">3</span><span class="t">Atomics and what to pick</span><em>1,350 w</em><small>from “Atomics” · to the end</small><span class="rc">Recap: the two lock kinds from part 2.</span></div>
+          <p class="sub">Each part links to the one before and after. The series is a draft named “Locks in Rust”.</p>
+          <div class="ai-acts"><button class="go" type="button">Create 3 drafts and the series</button><button type="button">Edit titles</button><button type="button">Close</button></div>
+        </div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Split into a series</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">made</span></div>
+          <p class="sub">3 drafts and the draft series “Locks in Rust” were made. The original post is untouched.</p>
+          <div class="ai-acts"><button type="button">Undo</button><button class="go" type="button">Open the series</button></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">States · working, nothing to do, failed</div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Make it visual</span><span class="sp"></span><span class="cap">gemini</span></div><p class="sub" role="status">Drawing three layouts for “Lock options”…</p><div class="bar"><u></u></div><div class="ai-acts"><button type="button">Stop</button></div></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Make it visual</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">2 of 3 shown</span></div><p class="sub">One layout was left out: it used a directive the site does not have. Say “Try again” for another.</p><div class="ai-acts"><button class="go" type="button">Try again</button><button type="button">Close</button></div></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Visual pass</span><span class="sp"></span><span class="tp" style="--c: var(--grn)">nothing to add</span></div><p class="sub">No block here would read better than it does. Looked at 9 blocks.</p></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Split into a series</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">too short</span></div><p class="sub">This post is 900 words and has two headings. A series needs at least two parts of about 600 words; nothing was proposed.</p></div>
+        <div class="ag-cardx"><div class="ph"><span>✦ Make it visual</span><span class="sp"></span><span class="tp" style="--c: var(--bad)">failed</span></div><p class="sub" role="alert">The assistant did not answer in time. Nothing changed.</p><div class="ai-acts"><button class="go" type="button">Try again</button><button type="button">Close</button></div></div>
+      </div>
+    </div>
+    <div class="mono cap">On a phone · the same cards fill the sheet</div>
+    <div class="ag-phones">
+      <div class="ag-phone"><div class="top">✦ Make it visual</div><div class="pg"><p style="margin:0">Mutex guards one value. RwLock allows many readers…</p></div>
+        <div class="sh"><div class="grab"></div>
+          <div class="ea-lay on"><span class="n">1</span><div class="pv"><div class="ea-mini cards"><i></i><i></i><i></i></div></div><span>Cards<small>one per lock</small></span></div>
+          <div class="ea-lay"><span class="n">2</span><div class="pv"><div class="ea-mini tabs"><i></i><i></i><i></i></div></div><span>Tabs<small>one lock per tab</small></span></div>
+          <div class="ai-acts"><button class="go" type="button">Use layout 1</button><button type="button">Preview</button></div></div></div>
+      <div class="ag-phone"><div class="top">✦ Split into a series</div><div class="pg"></div>
+        <div class="sh"><div class="grab"></div>
+          <div class="ea-part"><span class="n">1</span><span class="t">Why locks exist</span><em>1,350 w</em><small>to “Mutex”</small></div>
+          <div class="ea-part"><span class="n">2</span><span class="t">Mutex and RwLock</span><em>1,500 w</em><small>to “Atomics”</small></div>
+          <div class="ai-acts"><button class="go" type="button">Create drafts</button><button type="button">Close</button></div></div></div>
     </div>
   </section>
 

@@ -70,6 +70,8 @@ export type Tool = {
   cost: Cost;
   /** One of the selection strip's buttons (and the tooltip's), which are these tools and no list of their own. */
   strip?: boolean;
+  /** True when the tool changes the shape of the text and must not change its words, so the card offers "keep every sentence". */
+  keepsWords?: boolean;
 };
 
 type ToolSpec = Omit<Tool, "output" | "skill" | "checks" | "cost"> & Partial<Pick<Tool, "output" | "skill" | "checks" | "cost">>;
@@ -117,7 +119,7 @@ export const TOOLS: Tool[] = [
   tool({ id: "tighten", label: "Tighten", hint: "same meaning, fewer words", group: "Clarity", places: ["paragraph"], instruction: "Tighten this paragraph. Keep every fact, its voice and its Markdown.", scope: "block" }),
   tool({ id: "expand-paragraph", label: "Expand the paragraph", hint: "a sentence or two more", group: "Clarity", places: ["paragraph"], instruction: "Expand this paragraph with a sentence or two more detail, in the same voice.", scope: "block" }),
   tool({ id: "explain-simply", label: "Explain it more simply", hint: "for a newcomer", group: "Clarity", places: ["paragraph"], instruction: "Rewrite this paragraph so a newcomer would follow it, without losing accuracy.", scope: "block" }),
-  tool({ id: "to-callout", label: "Turn it into a callout", hint: "block", group: "Structure", places: ["paragraph"], instruction: "Turn this paragraph into the :::callout directive that fits it best (pick the tone), keeping its meaning.", scope: "block" }),
+  tool({ id: "to-callout", label: "Turn it into a callout", hint: "block", group: "Structure", places: ["paragraph"], instruction: "Turn this paragraph into the :::callout directive that fits it best (pick the tone), keeping its meaning.", keepsWords: true, scope: "block" }),
   tool({ id: "diagram-for", label: "Add a diagram for it", hint: "mermaid or SVG", group: "Structure", places: ["paragraph"], instruction: "Write a diagram that illustrates this paragraph: a :::mermaid block if it is nodes and edges, otherwise a small :::diagram SVG. Answer with the diagram only.", scope: "after" }),
   tool({ id: "define-term", label: "Define this term", hint: "an aside after the paragraph", group: "Clarity", places: ["paragraph"], needsSelection: true, instruction: "Write a one or two sentence definition of the selected term as an :::aside placed after this paragraph. Define only what the draft and the site already say it means.", scope: "after" }),
 
@@ -133,12 +135,12 @@ export const TOOLS: Tool[] = [
   tool({ id: "regex-explainer", label: "Explain the regular expression", hint: "part by part", group: "Code", places: ["code"], needsSelection: true, instruction: "Explain the selected regular expression part by part in a short list after the block, with two example strings it matches and one it does not. If the selection is not a regular expression, say so in one sentence.", scope: "after" }),
   WRITE_BEFORE,
 
-  tool({ id: "list-steps", label: "Turn it into numbered steps", hint: "", group: "Structure", places: ["list"], instruction: "Turn this list into a numbered procedure, one clear step each, keeping every item.", scope: "block" }),
-  tool({ id: "list-matrix", label: "Turn it into a table", hint: "matrix", group: "Structure", places: ["list"], instruction: "Turn this list into a :::matrix table with sensible columns.", scope: "block" }),
-  tool({ id: "list-cards", label: "Turn it into cards", hint: "block", group: "Structure", places: ["list"], instruction: "Turn this list into a :::cards block, one card per item.", scope: "block" }),
+  tool({ id: "list-steps", label: "Turn it into numbered steps", hint: "", group: "Structure", places: ["list"], instruction: "Turn this list into a numbered procedure, one clear step each, keeping every item.", keepsWords: true, scope: "block" }),
+  tool({ id: "list-matrix", label: "Turn it into a table", hint: "matrix", group: "Structure", places: ["list"], instruction: "Turn this list into a :::matrix table with sensible columns.", keepsWords: true, scope: "block" }),
+  tool({ id: "list-cards", label: "Turn it into cards", hint: "block", group: "Structure", places: ["list"], instruction: "Turn this list into a :::cards block, one card per item.", keepsWords: true, scope: "block" }),
 
   tool({ id: "table-summary", label: "Summarise the table", hint: "a paragraph after it", group: "Structure", places: ["table"], instruction: "Write a short paragraph after this table that says what it shows and the one thing to take from it.", scope: "after" }),
-  tool({ id: "table-matrix", label: "Style it as a matrix", hint: "block", group: "Structure", places: ["table"], instruction: "Wrap this table in the :::matrix directive, unchanged.", scope: "block" }),
+  tool({ id: "table-matrix", label: "Style it as a matrix", hint: "block", group: "Structure", places: ["table"], instruction: "Wrap this table in the :::matrix directive, unchanged.", keepsWords: true, scope: "block" }),
 
   tool({ id: "write-after", label: "Write the next paragraph", hint: "", group: "Write", places: ["directive", "other"], instruction: "Write the paragraph that should follow this block.", scope: "after" }),
 

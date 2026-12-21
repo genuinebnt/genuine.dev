@@ -2,7 +2,7 @@
 
 use axum::Json;
 use axum::extract::{Multipart, Path, Query, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use time::OffsetDateTime;
@@ -21,7 +21,7 @@ use crate::app::ports::{
     CommentRepository, ContentRepository, MediaRepository, RevisionRepository, StorageBackend,
 };
 use crate::domain::media_settings::MediaSettings;
-use crate::domain::{Document, RevisionAuthor, RevisionName};
+use crate::domain::{Document, DocumentVersion, RevisionAuthor, RevisionName};
 use crate::error::AppError;
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::document_index::PgDocumentIndexRepository;
@@ -68,6 +68,8 @@ pub struct EditDoc {
     metadata: serde_json::Value,
     /// Whether Home's featured list holds this document (the list, not metadata, is the record).
     featured: bool,
+    /// The saved state the editor holds; sent back as `If-Match` so a save on top of someone else's is refused.
+    version: String,
 }
 
 #[derive(Deserialize)]
@@ -142,6 +144,7 @@ pub async fn get(
     doc.map(|d| {
         Json(EditDoc {
             featured: featured.slugs.contains(&d.slug),
+            version: DocumentVersion::of(d.updated_at).to_string(),
             slug: d.slug,
             kind: d.kind.as_str().to_owned(),
             title: d.title,
@@ -159,6 +162,13 @@ pub async fn get(
 
 #[derive(Serialize)]
 pub struct SaveOut {
+    slug: String,
+    /// The saved state now; the next save's `If-Match`.
+    version: String,
+}
+
+#[derive(Serialize)]
+pub struct DuplicateOut {
     slug: String,
 }
 
@@ -201,8 +211,10 @@ pub async fn save(
     State(content_repo): State<SharedContentRepo>,
     State(hub): State<NotificationHub>,
     State(settings): State<SharedSiteSettingsRepo>,
+    headers: HeaderMap,
     Json(req): Json<SaveReq>,
 ) -> Result<Json<SaveOut>, ApiError> {
+    let expected_version = expected_version(&headers)?;
     let featured = req.featured;
     rename_if_slug_changed(
         &pool,
@@ -218,6 +230,7 @@ pub async fn save(
     let targets = load_slug_index(&pool).await?;
     let saved = SaveDocument::new(content_repo.as_ref(), &renderer, &revision_repo, &link_repo)
         .authored_by(RevisionAuthor::from_request(req.author.as_deref()))
+        .expecting_version(expected_version)
         .execute(
             SaveDocumentInput {
                 slug: req.slug,
@@ -249,8 +262,50 @@ pub async fn save(
         spawn_publish_notification(&pool, &saved.doc.slug);
     }
     Ok(Json(SaveOut {
+        version: DocumentVersion::of(saved.doc.updated_at).to_string(),
         slug: saved.doc.slug,
     }))
+}
+
+#[derive(Serialize)]
+pub struct VersionOut {
+    version: String,
+    /// Unix seconds, for "edited 2 min ago".
+    saved_at: i64,
+}
+
+/// Where a document stands now, a few bytes: the editor asks while it is open to find out whether
+/// another device saved the post since it loaded.
+pub async fn version(
+    _user: AuthUser,
+    State(content_repo): State<SharedContentRepo>,
+    Path(slug): Path<String>,
+) -> Result<Json<VersionOut>, ApiError> {
+    let slug = crate::api::parse_slug_or_404(&slug)?;
+    let doc = content_repo
+        .get_by_slug(&slug)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    Ok(Json(VersionOut {
+        version: DocumentVersion::of(doc.updated_at).to_string(),
+        saved_at: doc.updated_at.unix_timestamp(),
+    }))
+}
+
+/// The version the editor loaded, from `If-Match`; no header means a client that does not track
+/// versions (a new document, an import) and saves without the check.
+fn expected_version(headers: &HeaderMap) -> Result<Option<DocumentVersion>, ApiError> {
+    let Some(value) = headers.get(axum::http::header::IF_MATCH) else {
+        return Ok(None);
+    };
+    value
+        .to_str()
+        .ok()
+        .and_then(DocumentVersion::parse)
+        .map(Some)
+        .ok_or_else(|| {
+            ApiError::BadRequest("If-Match is not a version this server issued".to_owned())
+        })
 }
 
 /// Moves the document the editor opened to the slug now in the form, so the save that follows
@@ -418,7 +473,7 @@ pub async fn duplicate(
     State(content_repo): State<SharedContentRepo>,
     State(hub): State<NotificationHub>,
     Path(slug): Path<String>,
-) -> Result<Json<SaveOut>, ApiError> {
+) -> Result<Json<DuplicateOut>, ApiError> {
     let renderer = MarkdownRenderer::new();
     let targets = load_slug_index(&pool).await?;
     let doc = DuplicateDocument::new(content_repo.as_ref(), &renderer)
@@ -431,7 +486,7 @@ pub async fn duplicate(
     // to save it again.
     spawn_reembed(&pool, &hub, &doc);
 
-    Ok(Json(SaveOut { slug: doc.slug }))
+    Ok(Json(DuplicateOut { slug: doc.slug }))
 }
 
 /// Fire-and-forget: a stale/missing embedding degrades retrieval, it doesn't

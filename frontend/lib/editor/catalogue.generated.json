@@ -1,0 +1,867 @@
+{
+  "directives": [
+    {
+      "name": "callout",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
+      "name": "aside",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
+      "name": "quote",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
+      "name": "details",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
+      "name": "section",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
+      "name": "diagram",
+      "aliases": [
+        "svg"
+      ],
+      "children": [],
+      "content": true
+    },
+    {
+      "name": "diagram-sequence",
+      "aliases": [],
+      "children": [
+        "step"
+      ],
+      "content": true
+    },
+    {
+      "name": "mermaid",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
+      "name": "math",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
+      "name": "timeline",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
+      "name": "tabs",
+      "aliases": [],
+      "children": [
+        "tab",
+        "concept"
+      ],
+      "content": true
+    },
+    {
+      "name": "accordion",
+      "aliases": [],
+      "children": [
+        "decision"
+      ],
+      "content": true
+    },
+    {
+      "name": "signals",
+      "aliases": [],
+      "children": [
+        "signal"
+      ],
+      "content": true
+    },
+    {
+      "name": "grid",
+      "aliases": [],
+      "children": [
+        "gitem"
+      ],
+      "content": true
+    },
+    {
+      "name": "cards",
+      "aliases": [],
+      "children": [
+        "card"
+      ],
+      "content": true
+    },
+    {
+      "name": "matrix",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
+      "name": "stack",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
+      "name": "meta-pills",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
+      "name": "icon-cards",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
+      "name": "eyebrow",
+      "aliases": [],
+      "children": [],
+      "content": false
+    },
+    {
+      "name": "uses-section",
+      "aliases": [],
+      "children": [],
+      "content": false
+    },
+    {
+      "name": "now-status",
+      "aliases": [],
+      "children": [],
+      "content": false
+    },
+    {
+      "name": "now-progress",
+      "aliases": [],
+      "children": [],
+      "content": false
+    },
+    {
+      "name": "now-chips",
+      "aliases": [],
+      "children": [],
+      "content": false
+    },
+    {
+      "name": "now-reading",
+      "aliases": [],
+      "children": [],
+      "content": false
+    }
+  ],
+  "shapes": [
+    {
+      "id": "prose",
+      "label": "Paragraph",
+      "directive": null,
+      "pairs": false,
+      "gives_up": null,
+      "takes": []
+    },
+    {
+      "id": "bullets",
+      "label": "Bulleted list",
+      "directive": null,
+      "pairs": true,
+      "gives_up": null,
+      "takes": []
+    },
+    {
+      "id": "numbers",
+      "label": "Numbered list",
+      "directive": null,
+      "pairs": true,
+      "gives_up": null,
+      "takes": []
+    },
+    {
+      "id": "stack",
+      "label": "Stack",
+      "directive": "stack",
+      "pairs": true,
+      "gives_up": null,
+      "takes": [
+        "each item needs a label and a text"
+      ]
+    },
+    {
+      "id": "meta-pills",
+      "label": "Meta pills",
+      "directive": "meta-pills",
+      "pairs": true,
+      "gives_up": null,
+      "takes": [
+        "each item needs a label and a text"
+      ]
+    },
+    {
+      "id": "icon-cards",
+      "label": "Icon cards",
+      "directive": "icon-cards",
+      "pairs": true,
+      "gives_up": "drops the icons",
+      "takes": [
+        "gives every card the same icon",
+        "each item needs a label and a text"
+      ]
+    },
+    {
+      "id": "timeline",
+      "label": "Timeline",
+      "directive": "timeline",
+      "pairs": true,
+      "gives_up": "drops the current marker and icons",
+      "takes": [
+        "each item must start with a year",
+        "each item needs a label and a text"
+      ]
+    },
+    {
+      "id": "matrix",
+      "label": "Matrix",
+      "directive": "matrix",
+      "pairs": true,
+      "gives_up": "drops the heading row",
+      "takes": [
+        "adds a heading row"
+      ]
+    },
+    {
+      "id": "grid",
+      "label": "Grid",
+      "directive": "grid",
+      "pairs": true,
+      "gives_up": null,
+      "takes": [
+        "each item needs a label and a text"
+      ]
+    },
+    {
+      "id": "signals",
+      "label": "Signals",
+      "directive": "signals",
+      "pairs": true,
+      "gives_up": null,
+      "takes": [
+        "each item needs a label and a text"
+      ]
+    },
+    {
+      "id": "cards",
+      "label": "Cards",
+      "directive": "cards",
+      "pairs": false,
+      "gives_up": null,
+      "takes": []
+    },
+    {
+      "id": "callout",
+      "label": "Callout",
+      "directive": "callout",
+      "pairs": false,
+      "gives_up": null,
+      "takes": []
+    },
+    {
+      "id": "details",
+      "label": "Details",
+      "directive": "details",
+      "pairs": false,
+      "gives_up": null,
+      "takes": []
+    },
+    {
+      "id": "quote",
+      "label": "Quote",
+      "directive": "quote",
+      "pairs": false,
+      "gives_up": null,
+      "takes": []
+    },
+    {
+      "id": "code",
+      "label": "Code block",
+      "directive": null,
+      "pairs": false,
+      "gives_up": null,
+      "takes": []
+    },
+    {
+      "id": "code-project",
+      "label": "Code project",
+      "directive": null,
+      "pairs": false,
+      "gives_up": null,
+      "takes": []
+    }
+  ],
+  "conversions": [
+    {
+      "from": "bullets",
+      "to": "numbers",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "bullets",
+      "to": "stack",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "bullets",
+      "to": "meta-pills",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "bullets",
+      "to": "icon-cards",
+      "route": "shape",
+      "note": "gives every card the same icon; each item needs a label and a text"
+    },
+    {
+      "from": "bullets",
+      "to": "timeline",
+      "route": "shape",
+      "note": "each item must start with a year; each item needs a label and a text"
+    },
+    {
+      "from": "bullets",
+      "to": "matrix",
+      "route": "shape",
+      "note": "adds a heading row"
+    },
+    {
+      "from": "bullets",
+      "to": "grid",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "bullets",
+      "to": "signals",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "numbers",
+      "to": "bullets",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "numbers",
+      "to": "stack",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "numbers",
+      "to": "meta-pills",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "numbers",
+      "to": "icon-cards",
+      "route": "shape",
+      "note": "gives every card the same icon; each item needs a label and a text"
+    },
+    {
+      "from": "numbers",
+      "to": "timeline",
+      "route": "shape",
+      "note": "each item must start with a year; each item needs a label and a text"
+    },
+    {
+      "from": "numbers",
+      "to": "matrix",
+      "route": "shape",
+      "note": "adds a heading row"
+    },
+    {
+      "from": "numbers",
+      "to": "grid",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "numbers",
+      "to": "signals",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "stack",
+      "to": "bullets",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "stack",
+      "to": "numbers",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "stack",
+      "to": "meta-pills",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "stack",
+      "to": "icon-cards",
+      "route": "shape",
+      "note": "gives every card the same icon; each item needs a label and a text"
+    },
+    {
+      "from": "stack",
+      "to": "timeline",
+      "route": "shape",
+      "note": "each item must start with a year; each item needs a label and a text"
+    },
+    {
+      "from": "stack",
+      "to": "matrix",
+      "route": "shape",
+      "note": "adds a heading row"
+    },
+    {
+      "from": "stack",
+      "to": "grid",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "stack",
+      "to": "signals",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "meta-pills",
+      "to": "bullets",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "meta-pills",
+      "to": "numbers",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "meta-pills",
+      "to": "stack",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "meta-pills",
+      "to": "icon-cards",
+      "route": "shape",
+      "note": "gives every card the same icon; each item needs a label and a text"
+    },
+    {
+      "from": "meta-pills",
+      "to": "timeline",
+      "route": "shape",
+      "note": "each item must start with a year; each item needs a label and a text"
+    },
+    {
+      "from": "meta-pills",
+      "to": "matrix",
+      "route": "shape",
+      "note": "adds a heading row"
+    },
+    {
+      "from": "meta-pills",
+      "to": "grid",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "meta-pills",
+      "to": "signals",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "icon-cards",
+      "to": "bullets",
+      "route": "shape",
+      "note": "drops the icons"
+    },
+    {
+      "from": "icon-cards",
+      "to": "numbers",
+      "route": "shape",
+      "note": "drops the icons"
+    },
+    {
+      "from": "icon-cards",
+      "to": "stack",
+      "route": "shape",
+      "note": "drops the icons; each item needs a label and a text"
+    },
+    {
+      "from": "icon-cards",
+      "to": "meta-pills",
+      "route": "shape",
+      "note": "drops the icons; each item needs a label and a text"
+    },
+    {
+      "from": "icon-cards",
+      "to": "timeline",
+      "route": "shape",
+      "note": "drops the icons; each item must start with a year; each item needs a label and a text"
+    },
+    {
+      "from": "icon-cards",
+      "to": "matrix",
+      "route": "shape",
+      "note": "drops the icons; adds a heading row"
+    },
+    {
+      "from": "icon-cards",
+      "to": "grid",
+      "route": "shape",
+      "note": "drops the icons; each item needs a label and a text"
+    },
+    {
+      "from": "icon-cards",
+      "to": "signals",
+      "route": "shape",
+      "note": "drops the icons; each item needs a label and a text"
+    },
+    {
+      "from": "timeline",
+      "to": "bullets",
+      "route": "shape",
+      "note": "drops the current marker and icons"
+    },
+    {
+      "from": "timeline",
+      "to": "numbers",
+      "route": "shape",
+      "note": "drops the current marker and icons"
+    },
+    {
+      "from": "timeline",
+      "to": "stack",
+      "route": "shape",
+      "note": "drops the current marker and icons; each item needs a label and a text"
+    },
+    {
+      "from": "timeline",
+      "to": "meta-pills",
+      "route": "shape",
+      "note": "drops the current marker and icons; each item needs a label and a text"
+    },
+    {
+      "from": "timeline",
+      "to": "icon-cards",
+      "route": "shape",
+      "note": "drops the current marker and icons; gives every card the same icon; each item needs a label and a text"
+    },
+    {
+      "from": "timeline",
+      "to": "matrix",
+      "route": "shape",
+      "note": "drops the current marker and icons; adds a heading row"
+    },
+    {
+      "from": "timeline",
+      "to": "grid",
+      "route": "shape",
+      "note": "drops the current marker and icons; each item needs a label and a text"
+    },
+    {
+      "from": "timeline",
+      "to": "signals",
+      "route": "shape",
+      "note": "drops the current marker and icons; each item needs a label and a text"
+    },
+    {
+      "from": "matrix",
+      "to": "bullets",
+      "route": "shape",
+      "note": "drops the heading row"
+    },
+    {
+      "from": "matrix",
+      "to": "numbers",
+      "route": "shape",
+      "note": "drops the heading row"
+    },
+    {
+      "from": "matrix",
+      "to": "stack",
+      "route": "shape",
+      "note": "drops the heading row; each item needs a label and a text"
+    },
+    {
+      "from": "matrix",
+      "to": "meta-pills",
+      "route": "shape",
+      "note": "drops the heading row; each item needs a label and a text"
+    },
+    {
+      "from": "matrix",
+      "to": "icon-cards",
+      "route": "shape",
+      "note": "drops the heading row; gives every card the same icon; each item needs a label and a text"
+    },
+    {
+      "from": "matrix",
+      "to": "timeline",
+      "route": "shape",
+      "note": "drops the heading row; each item must start with a year; each item needs a label and a text"
+    },
+    {
+      "from": "matrix",
+      "to": "grid",
+      "route": "shape",
+      "note": "drops the heading row; each item needs a label and a text"
+    },
+    {
+      "from": "matrix",
+      "to": "signals",
+      "route": "shape",
+      "note": "drops the heading row; each item needs a label and a text"
+    },
+    {
+      "from": "grid",
+      "to": "bullets",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "grid",
+      "to": "numbers",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "grid",
+      "to": "stack",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "grid",
+      "to": "meta-pills",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "grid",
+      "to": "icon-cards",
+      "route": "shape",
+      "note": "gives every card the same icon; each item needs a label and a text"
+    },
+    {
+      "from": "grid",
+      "to": "timeline",
+      "route": "shape",
+      "note": "each item must start with a year; each item needs a label and a text"
+    },
+    {
+      "from": "grid",
+      "to": "matrix",
+      "route": "shape",
+      "note": "adds a heading row"
+    },
+    {
+      "from": "grid",
+      "to": "signals",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "signals",
+      "to": "bullets",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "signals",
+      "to": "numbers",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "signals",
+      "to": "stack",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "signals",
+      "to": "meta-pills",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "signals",
+      "to": "icon-cards",
+      "route": "shape",
+      "note": "gives every card the same icon; each item needs a label and a text"
+    },
+    {
+      "from": "signals",
+      "to": "timeline",
+      "route": "shape",
+      "note": "each item must start with a year; each item needs a label and a text"
+    },
+    {
+      "from": "signals",
+      "to": "matrix",
+      "route": "shape",
+      "note": "adds a heading row"
+    },
+    {
+      "from": "signals",
+      "to": "grid",
+      "route": "shape",
+      "note": "each item needs a label and a text"
+    },
+    {
+      "from": "code",
+      "to": "code-project",
+      "route": "shape",
+      "note": "gives the file a name from its language"
+    },
+    {
+      "from": "code-project",
+      "to": "code",
+      "route": "shape",
+      "note": "needs a single file with no walkthrough"
+    },
+    {
+      "from": "prose",
+      "to": "callout",
+      "route": "model",
+      "note": "needs a tone and a title"
+    },
+    {
+      "from": "prose",
+      "to": "details",
+      "route": "model",
+      "note": "needs a summary line"
+    },
+    {
+      "from": "prose",
+      "to": "quote",
+      "route": "model",
+      "note": "needs an attribution"
+    },
+    {
+      "from": "prose",
+      "to": "bullets",
+      "route": "model",
+      "note": "splits the paragraph into points"
+    },
+    {
+      "from": "bullets",
+      "to": "cards",
+      "route": "model",
+      "note": "needs a colour and a responsibility for each"
+    },
+    {
+      "from": "numbers",
+      "to": "cards",
+      "route": "model",
+      "note": "needs a colour and a responsibility for each"
+    },
+    {
+      "from": "cards",
+      "to": "bullets",
+      "route": "model",
+      "note": "drops the colour and tags"
+    },
+    {
+      "from": "cards",
+      "to": "matrix",
+      "route": "model",
+      "note": "drops the colour and tags"
+    },
+    {
+      "from": "callout",
+      "to": "details",
+      "route": "model",
+      "note": "needs a summary line"
+    },
+    {
+      "from": "callout",
+      "to": "prose",
+      "route": "model",
+      "note": "drops the tone"
+    },
+    {
+      "from": "details",
+      "to": "callout",
+      "route": "model",
+      "note": "needs a tone"
+    },
+    {
+      "from": "details",
+      "to": "prose",
+      "route": "model",
+      "note": "drops the summary line"
+    },
+    {
+      "from": "quote",
+      "to": "prose",
+      "route": "model",
+      "note": "drops the attribution"
+    }
+  ],
+  "choices": [
+    {
+      "directive": "callout",
+      "argument": "tone",
+      "values": [
+        "note",
+        "info",
+        "tip",
+        "warn",
+        "danger",
+        "success"
+      ],
+      "or_title": true
+    },
+    {
+      "directive": "card",
+      "argument": "colour",
+      "values": [
+        "blue",
+        "teal",
+        "green",
+        "purple",
+        "amber",
+        "pink"
+      ],
+      "or_title": false
+    }
+  ]
+}

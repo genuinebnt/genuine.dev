@@ -42,6 +42,8 @@ main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
   font: 400 12px/1.75 var(--mono-code); color: var(--mut); overflow-wrap: anywhere;
   b { color: var(--c); font-weight: 500; }
 }
+.st-search { display: block; inline-size: 100%; max-inline-size: 460px; margin-block-start: 14px; }
+.st-cap { font: 500 10.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); overflow-wrap: anywhere; }
 .st-links { display: grid; gap: 8px; margin-top: 14px; max-width: 460px; }
 
 // Centred variant: the States board's newsletter screens.

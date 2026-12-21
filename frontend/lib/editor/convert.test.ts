@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONVERSION_MATRIX, SHAPE_LABEL, conversionInstruction, convertShapeOnly, meaningDelta, shapeOf, shapeOnlyTargets } from "./convert";
+import { CONVERSION_MATRIX, SHAPE_LABEL, conversionInstruction, convertShapeOnly, keepEverySentenceInstruction, keepSentence, meaningDelta, shapeOf, shapeOnlyTargets } from "./convert";
 
 const LIST = "- Mutex: guards one value\n- RwLock: many readers or one writer\n- Atomic: lock-free for one word";
 
@@ -64,6 +64,30 @@ describe("convertShapeOnly", () => {
   });
 });
 
+describe("code and its project", () => {
+  const FENCE = "```rust\nfn main() {}\n```";
+  const PROJECT = ':::codebase "main.rs"\n```rust filename="main.rs"\nfn main() {}\n```\n:::';
+
+  it("names a code fence as a one-file project and takes the name off again", () => {
+    expect(convertShapeOnly(FENCE, "code-project")).toBe(PROJECT);
+    expect(convertShapeOnly(PROJECT, "code")).toBe(FENCE);
+  });
+
+  it("does not turn a fence of an unknown language into a project, since the file would have no name", () => {
+    expect(convertShapeOnly("```brainfuck\n+++\n```", "code-project")).toBeNull();
+  });
+
+  it("leaves a project with a walkthrough or a second file alone", () => {
+    const walkthrough = ':::codebase "x"\n```rust filename="main.rs"\nfn main() {}\n```\n:::step main.rs 1\nStart here.\n:::\n:::';
+    expect(shapeOf(walkthrough)).toBeNull();
+    expect(shapeOf(':::codebase "x"\n```rust filename="a.rs"\n1\n```\n```rust filename="b.rs"\n2\n```\n:::')).toBeNull();
+  });
+
+  it("keeps every line of the code when it changes shape", () => {
+    expect(meaningDelta(FENCE, convertShapeOnly(FENCE, "code-project")!).dropped).toEqual([]);
+  });
+});
+
 describe("shapeOf", () => {
   it("names the shape of a list and of each directive it reads", () => {
     expect(shapeOf(LIST)).toBe("bullets");
@@ -74,6 +98,19 @@ describe("shapeOf", () => {
 });
 
 describe("CONVERSION_MATRIX", () => {
+  it("is the catalogue's: every exact conversion it lists is one this module can write", () => {
+    const sample = "- 2026 Shipped: the reader\n- 2025 Started: the editor";
+    const unwritten: string[] = [];
+    for (const [from, conversions] of Object.entries(CONVERSION_MATRIX)) {
+      const exact = conversions.filter((conversion) => conversion.route === "shape");
+      if (exact.length === 0) continue;
+      const source = from === "bullets" ? sample : convertShapeOnly(sample, from) ?? (from === "code" ? "```rust\nx\n```" : null);
+      if (!source) continue;
+      for (const conversion of exact) if (convertShapeOnly(source, conversion.to) === null) unwritten.push(`${from} -> ${conversion.to}`);
+    }
+    expect(unwritten).toEqual([]);
+  });
+
   it("marks every exact conversion as shape and every one that must choose wording as model", () => {
     expect(CONVERSION_MATRIX.prose.every((conversion) => conversion.route === "model")).toBe(true);
     expect(CONVERSION_MATRIX.stack.every((conversion) => conversion.route === "shape")).toBe(true);
@@ -108,6 +145,52 @@ describe("meaningDelta", () => {
 
   it("counts a repeated sentence, so deleting one copy is noticed", () => {
     expect(meaningDelta("Yes. Yes.", "Yes.").dropped).toEqual(["Yes."]);
+  });
+});
+
+describe("meaningDelta edge cases", () => {
+  it("ignores order, case, punctuation and markup", () => {
+    expect(meaningDelta("**Use a mutex.** It is simple!", "- it is simple\n- use a MUTEX")).toEqual({ dropped: [], added: [] });
+  });
+
+  it("reads the code inside a fence as text, so a changed line is noticed, and ignores the fence markers", () => {
+    expect(meaningDelta("```rust\nlet a = 1;\n```", "```ts\nlet a = 1;\n```")).toEqual({ dropped: [], added: [] });
+    expect(meaningDelta("```rust\nlet a = 1;\n```", "```rust\nlet b = 2;\n```")).toEqual({ dropped: ["let a = 1;"], added: ["let b = 2;"] });
+  });
+
+  it("finds a dropped sentence when a paragraph becomes a callout that kept only the first", () => {
+    const delta = meaningDelta("The queue is bounded. It was fixed in 5.10.", ':::callout note "Bounded"\nThe queue is bounded.\n:::');
+    expect(delta.dropped).toEqual(["It was fixed in 5.10."]);
+    expect(delta.added).toEqual(["Bounded"]);
+  });
+
+  it("finds a sentence the model invented", () => {
+    expect(meaningDelta("Locks are slow.", "Locks are slow. They are also unsafe.").added).toEqual(["They are also unsafe."]);
+  });
+
+  it("finds nothing in an empty answer except everything dropped", () => {
+    expect(meaningDelta("One. Two.", "").dropped).toEqual(["One.", "Two."]);
+  });
+});
+
+describe("keepSentence", () => {
+  it("puts a sentence back inside a callout, before its closing line", () => {
+    expect(keepSentence(':::callout note "A"\nOne.\n:::', "Two.")).toBe(':::callout note "A"\nOne.\nTwo.\n:::');
+  });
+
+  it("puts it after a block whose body is not prose, so the structure is not broken", () => {
+    expect(keepSentence(":::cards\n:::card blue \"A\" \"b\"\nx\n:::\n:::", "Two.")).toMatch(/:::\n\nTwo\.$/);
+    expect(keepSentence("One.", "Two.")).toBe("One.\n\nTwo.");
+  });
+
+  it("makes the meaning check come out clean again", () => {
+    const before = "One. Two.";
+    const kept = keepSentence('Plain: One.', "Two.");
+    expect(meaningDelta(before, kept).dropped).toEqual([]);
+  });
+
+  it("names every dropped sentence in the retry instruction", () => {
+    expect(keepEverySentenceInstruction(["It was fixed in 5.10."])).toContain("“It was fixed in 5.10.”");
   });
 });
 
