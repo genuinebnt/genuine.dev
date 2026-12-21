@@ -439,6 +439,7 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("PUT", "/admin/writing-defaults", "T2"),
     ("PUT", "/admin/search-settings", "T2"),
     ("PUT", "/admin/media-settings", "T2"),
+    ("PUT", "/admin/site-notice", "T2"),
     ("POST", "/admin/newsletter/test", "T3"),
     ("PUT", "/admin/newsletter/digest", "T2"),
     ("PUT", "/admin/navigation", "T2"),
@@ -639,6 +640,11 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "GET",
         "/admin/media-settings",
         "the owner's own image rules, read by Settings and the editor",
+    ),
+    (
+        "GET",
+        "/admin/site-notice",
+        "the owner's own notice and deploy switches, read by Settings",
     ),
     (
         "GET",
