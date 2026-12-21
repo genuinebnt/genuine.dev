@@ -39,6 +39,8 @@ export type NewDocumentChoice = {
   template: string | null;
   /** A drafted body (from "✦ From an outline or notes"). */
   body: string | null;
+  /** `?due=YYYY-MM-DD`: the draft's own deadline, set from the Calendar's quick add. */
+  due?: string | null;
 };
 
 /** `defaults` are the owner's Writing defaults: where a post that is not a series part starts, and what its body starts with. */
@@ -57,5 +59,6 @@ export function newDocument(choice: NewDocumentChoice, series: SeriesRecord[], d
     doc.metadata = { ...doc.metadata, tags: ["bug-bounty"] };
   }
   if (choice.body) doc.body_markdown = choice.body;
+  if (choice.due && /^\d{4}-\d{2}-\d{2}$/.test(choice.due)) doc.metadata = { ...doc.metadata, due: choice.due };
   return doc;
 }

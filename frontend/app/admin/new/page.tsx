@@ -47,7 +47,7 @@ function NewDocument() {
     const defaults = fetchWritingDefaults().catch(() => undefined);
     const start = async (list: Awaited<ReturnType<typeof adminListSeries>>) => {
       const loaded = await defaults;
-      if (!cancelled) setDoc(newDocument({ series, template: params.get("template"), body }, list, loaded));
+      if (!cancelled) setDoc(newDocument({ series, template: params.get("template"), body, due: params.get("due") }, list, loaded));
     };
     if (series) adminListSeries().then(start, () => start([]));
     else void start([]);
