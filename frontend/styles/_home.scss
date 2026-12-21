@@ -130,8 +130,8 @@
 .hm-tr { grid-template-columns: 22px 80px minmax(0, 1fr) 150px 70px 34px; }
 .hm-save { display: grid; place-items: center; color: var(--dim); &.on { color: var(--acc); svg { fill: currentColor; } } }
 
-// Topics: the shared topic card (`.tc`, styles/_topic.scss) five across, three on a tablet, one on a phone.
-.hm-topics { --n: 5; }
+// Topics: the shared topic card (`.tc`, styles/_topic.scss) four across (seven topics fall 4 + 3), three on a tablet, one on a phone.
+.hm-topics { --n: 4; }
 
 // The year at a glance.
 .hm-year {
