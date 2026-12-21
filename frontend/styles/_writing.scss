@@ -210,7 +210,7 @@
 .wri-fr { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .wri-fr .wri-chips { display: flex; flex: 1; flex-wrap: wrap; gap: 8px; min-width: 0; }
 button.wri-chip { appearance: none; background: none; cursor: pointer; .x { opacity: 0.7; } }
-.wri-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.wri-cards { --grid-min: 400px; --grid-gap: 16px; --grid-max-cols: 2; }
 .wri-card {
   position: relative; display: flex; flex-direction: column; gap: 8px; padding: 14px 15px 15px;
   border: 1px solid var(--line2); border-radius: 14px; background: var(--panel); overflow: hidden; transition: border-color var(--dur-fast) var(--ease);
@@ -232,12 +232,15 @@ button.wri-chip { appearance: none; background: none; cursor: pointer; .x { opac
   .bar { height: 3px; margin-top: auto; flex: none; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--w), var(--line2) 0); }
   @media (hover: hover) { &:hover { border-color: color-mix(in oklab, var(--c) 45%, var(--line)); } }
 }
+// A cell too narrow for the cover gives the text its width back (a rail, a sheet).
+@container card (max-width: 319px) {
+  .wri-card { > :not(.tn, .bar) { margin-inline-end: 0; } .tn { display: none; } }
+}
 .wri-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; align-items: start; margin-top: 28px; }
 .wri-heat { margin-top: 28px; }
 @media (max-width: 900px) {
   .wri-lay { grid-template-columns: minmax(0, 1fr); }
   .wri-pane { position: static; max-height: none; }
-  .wri-cards { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 701px) {
   .wri-sheet {

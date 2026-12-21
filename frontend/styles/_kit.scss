@@ -771,3 +771,7 @@ html[data-motion="reduce"] { @include mark-still; }
   p { margin: 0; }
   code { font: 500 11.5px var(--mono); color: var(--fg); overflow-wrap: anywhere; }
 }
+
+// A card's own cell: the size container its tiers are measured against (`@container card`), so a card changes with the
+// room it is given, not with the screen. Grid, rail and sheet all use the same cell and the same card.
+.k-cell { container: card / inline-size; display: grid; min-width: 0; }

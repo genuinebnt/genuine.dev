@@ -520,40 +520,42 @@ function PostCards({ posts, pinned, lookup, history, now }: { posts: PostItem[];
   const pinnedSlugs = new Set(pinned.map((post) => post.slug));
   const changedSinceRead = useChangedSinceRead();
   return (
-    <div className="wri-cards k-stag">
+    <div className="feat-grid wri-cards k-stag">
       {posts.map((post, i) => {
         const topicKey = deriveTopic(post.metadata);
         const topic = lookup(topicKey);
         const percent = history[post.slug] ? readPercent(history, post.slug) : null;
         const status = postStatus(percent, now !== null && isNewPost(post.date, now));
         return (
-          <article key={post.slug} className="wri-card" style={{ "--c": topic.color, "--i": Math.min(i, 12) } as CSSProperties}>
-            <div className="m">
-              {topicKey && (
-                <span className="k-tp" style={{ "--c": topic.color } as CSSProperties}>
-                  {topic.label}
-                </span>
-              )}
-              <span>{post.reading_min} min</span>
-              <span>{day(post.date)}</span>
-              {status && (
-                <span className="k">
-                  <StatusLabel kind={status.kind} percent={status.percent} />
-                </span>
-              )}
-            </div>
-            {seriesLabel(post) && <span className="sr wri-series">{seriesLabel(post)}</span>}
-            <h3>
-              {pinnedSlugs.has(post.slug) && <span className="wri-pin">◆ Pinned</span>}
-              <Link href={postPath(post.slug)}>{post.title}</Link>
-              {changedSinceRead(post.slug, post.changed) && <span className="badge-upd">● updated</span>}
-            </h3>
-            {post.summary && <p>{post.summary}</p>}
-            <span className="tn" aria-hidden="true">
-              <PostCover metadata={post.metadata} topicCover={topic.cover} />
-            </span>
-            <span className="bar" style={{ "--w": `${percent ?? 0}%` } as CSSProperties} />
-          </article>
+          <div key={post.slug} className="k-cell" style={{ "--c": topic.color, "--i": Math.min(i, 12) } as CSSProperties}>
+            <article className="wri-card">
+              <div className="m">
+                {topicKey && (
+                  <span className="k-tp" style={{ "--c": topic.color } as CSSProperties}>
+                    {topic.label}
+                  </span>
+                )}
+                <span>{post.reading_min} min</span>
+                <span>{day(post.date)}</span>
+                {status && (
+                  <span className="k">
+                    <StatusLabel kind={status.kind} percent={status.percent} />
+                  </span>
+                )}
+              </div>
+              {seriesLabel(post) && <span className="sr wri-series">{seriesLabel(post)}</span>}
+              <h3>
+                {pinnedSlugs.has(post.slug) && <span className="wri-pin">◆ Pinned</span>}
+                <Link href={postPath(post.slug)}>{post.title}</Link>
+                {changedSinceRead(post.slug, post.changed) && <span className="badge-upd">● updated</span>}
+              </h3>
+              {post.summary && <p>{post.summary}</p>}
+              <span className="tn" aria-hidden="true">
+                <PostCover metadata={post.metadata} topicCover={topic.cover} />
+              </span>
+              <span className="bar" style={{ "--w": `${percent ?? 0}%` } as CSSProperties} />
+            </article>
+          </div>
         );
       })}
     </div>

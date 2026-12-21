@@ -28,7 +28,7 @@ export function SeriesCards({ series }: { series: SeriesRecord[] }) {
   const percentOf = (slug: string) => history[slug]?.percent ?? null;
 
   return (
-    <div className="hm-sc-list k-stag">
+    <div className="feat-grid hm-sc-list k-stag">
       {series.map((s, i) => {
         const stage = seriesStage(s, percentOf);
         const status = STATUS[s.status];
@@ -36,38 +36,40 @@ export function SeriesCards({ series }: { series: SeriesRecord[] }) {
         const now = standing(stage, planned);
         const names = [...s.parts.map((p) => p.label ?? String(p.part)), ...s.planned_parts];
         return (
-          <Link key={s.slug} className="hm-sc" href={`/series/${s.slug}`} style={{ "--c": status.color, "--i": i } as CSSProperties}>
-            <span className="top">
-              <b>{s.name}</b>
-              <StatusLabel kind={status.kind} />
-            </span>
-            <span className="steps">
-              {stage.parts.map((state, n) => (
-                <Fragment key={n}>
-                  {n > 0 && <i>→</i>}
-                  <span className={BOX[state]}>
-                    {names[n]}
-                    {state === "planned" && <small>soon</small>}
-                  </span>
-                </Fragment>
-              ))}
-            </span>
-            <p>{s.description}</p>
-            <span className="pg">
-              <span className="l">
-                <b className={now.dim ? "dim" : undefined}>{now.label}</b>
-                <span>
-                  {stage.read} of {stage.total}
-                  {planned > 0 && " published"} · {formatMinutes(totalReadingMin(s))}
-                </span>
+          <div key={s.slug} className="k-cell" style={{ "--c": status.color, "--i": i } as CSSProperties}>
+            <Link className="hm-sc" href={`/series/${s.slug}`}>
+              <span className="top">
+                <b>{s.name}</b>
+                <StatusLabel kind={status.kind} />
               </span>
-              <span className="segs" style={{ gridTemplateColumns: `repeat(${stage.parts.length}, 1fr)` }}>
+              <span className="steps">
                 {stage.parts.map((state, n) => (
-                  <span key={n} className={state === "read" ? "y" : state === "planned" ? "p" : undefined} />
+                  <Fragment key={n}>
+                    {n > 0 && <i>→</i>}
+                    <span className={BOX[state]}>
+                      {names[n]}
+                      {state === "planned" && <small>soon</small>}
+                    </span>
+                  </Fragment>
                 ))}
               </span>
-            </span>
-          </Link>
+              <p>{s.description}</p>
+              <span className="pg">
+                <span className="l">
+                  <b className={now.dim ? "dim" : undefined}>{now.label}</b>
+                  <span>
+                    {stage.read} of {stage.total}
+                    {planned > 0 && " published"} · {formatMinutes(totalReadingMin(s))}
+                  </span>
+                </span>
+                <span className="segs" style={{ gridTemplateColumns: `repeat(${stage.parts.length}, 1fr)` }}>
+                  {stage.parts.map((state, n) => (
+                    <span key={n} className={state === "read" ? "y" : state === "planned" ? "p" : undefined} />
+                  ))}
+                </span>
+              </span>
+            </Link>
+          </div>
         );
       })}
     </div>
