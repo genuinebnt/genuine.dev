@@ -34,7 +34,7 @@ impl Severity {
     }
 }
 
-/// What a finding is about: a kind of thing and which one ("post", "raft-leader-election").
+/// What a finding is about: a kind of thing and which one ("document", "raft-leader-election").
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Subject {
     /// The kind of thing.

@@ -27,6 +27,8 @@ ALLOWED = {
     "agent-pack": ("domain", {"agent-core", "agent-spec"}),
     # Saved routines (plan §45): definitions, schedule maths and the missed, overlap and failure rules; no IO.
     "agent-workflow": ("domain", set()),
+    # Insights engine (plan §38): detector trait, finding lifecycle and ranking; knows nothing about posts, so no agent-* deps.
+    "agent-insights": ("domain", set()),
     "agent-ports": ("application", {"agent-core"}),
     "agent-domain": ("application", {"agent-core", "agent-pack", "agent-ports", "agent-spec"}),
     # The one place that talks to servers outside the app; it answers `agent-domain`'s dispatch port for connector targets.
