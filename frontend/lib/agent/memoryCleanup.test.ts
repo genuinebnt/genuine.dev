@@ -13,6 +13,7 @@ const note = (id: string): MemoryItem => ({
   last_used_at: null,
   trashed_at: null,
   created_at: "2026-12-01T00:00:00Z",
+  origin: null,
 });
 
 describe("memory clean-up", () => {
@@ -65,5 +66,7 @@ describe("the assistant's checks of the notes", () => {
     expect(suggestSentence({ available: true, read: 0, proposed: [] })).toMatch(/Nothing new/);
     expect(suggestSentence({ available: true, failed: true })).toMatch(/didn’t answer/);
     expect(suggestSentence({ available: true, read: 4, proposed: [note("a")] })).toBe("Read 4 messages: 1 note is waiting under Proposed.");
+    expect(suggestSentence({ available: true, read: 1, proposed: [] }, "posts")).toBe("Read 1 post: nothing worth keeping.");
+    expect(suggestSentence({ available: true, read: 0, proposed: [] }, "posts")).toMatch(/No published post is new/);
   });
 });
