@@ -34,7 +34,7 @@ pub use settings::{
 pub use split::names as split_names;
 pub use start_post::{
     facts as start_facts, outlines as start_outlines, promise_check as start_promise_check,
-    question as start_question, section as start_section,
+    question as start_question, section as start_section, source as start_source,
 };
 pub use visual::{layouts as visual_layouts, pass as visual_pass};
 

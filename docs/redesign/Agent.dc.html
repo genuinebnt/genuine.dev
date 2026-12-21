@@ -1356,6 +1356,36 @@ Cite sections as [§ Heading].</textarea>
         <div class="ag-hist"><div><span>Weekly review</span><span>Mondays 08:00</span><button class="btn xs go" type="button">Add</button></div><div><span>After you publish</span><span>A post is published</span><button class="btn xs go" type="button">Add</button></div><div><span>Stale draft nudge</span><span>Idle 14 days</span><button class="btn xs go" type="button">Add</button></div><div><span>Pre-publish gate</span><span>Manual</span><button class="btn xs go" type="button">Add</button></div><div><span>Nightly freshness</span><span>Nightly 02:00</span><span class="tp" style="--c: var(--dim)">added</span></div></div>
         <span class="help">An added recipe is a normal workflow you can edit; it starts switched off.</span></div>
     </div>
+    <div class="ag-det" style="margin-top:14px;padding:0;gap:0"><b style="color:var(--fg);padding:12px 14px 0">Canvas · the same steps as boxes (List | Canvas switch above the steps)</b>
+      <div class="ag-wf" style="grid-template-columns:minmax(0,1fr) 280px;height:330px;border:0;border-radius:0;background:transparent">
+        <div class="ag-cv">
+          <div class="ag-trig"><span class="lab">When</span><b>0 9 * * mon · Asia/Kolkata</b></div>
+          <svg viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
+            <path class="on" d="M 190 150 C 215 150 215 150 240 150"></path>
+            <path d="M 410 150 C 440 150 440 125 470 125"></path>
+            <path d="M 410 150 C 440 150 440 225 470 225"></path>
+            <path d="M 640 125 C 670 125 670 150 700 150"></path>
+            <path d="M 640 225 C 670 225 670 150 700 150"></path>
+          </svg>
+          <div class="ag-nd" style="left:20px;top:112px;width:170px"><span class="k" style="--c: var(--grn)">Check</span><b>drafts.stale</b><small>finds count, oldest_days</small></div>
+          <div class="ag-nd sel" style="left:240px;top:112px;width:170px"><span class="k" style="--c: var(--acc)">If</span><b>look.count &gt; 0</b><small>yes · no</small></div>
+          <div class="ag-nd" style="left:470px;top:88px;width:170px"><span class="k" style="--c: var(--vio)">Ask the assistant</span><b>Which matters most?</b><small>yes</small></div>
+          <div class="ag-nd" style="left:470px;top:196px;width:170px;border-style:dashed;background:none"><span class="k">Nothing</span><small>no</small></div>
+          <div class="ag-nd" style="left:700px;top:112px;width:170px"><span class="k" style="--c: var(--acc)">For each</span><b>look · up to 3</b><small>then Wait 1 h</small></div>
+        </div>
+        <aside class="r" style="border-left:1px solid var(--line2);padding:14px;display:flex;flex-direction:column;gap:10px">
+          <span class="lab">If · step</span>
+          <div class="fld"><span class="lb">Fact</span><button class="selbtn" type="button" style="width:100%">look.count</button></div>
+          <div class="fld"><span class="lb">Is</span><button class="selbtn" type="button" style="width:100%">more than</button></div>
+          <div class="btns" style="margin:0;gap:8px"><button class="btn xs" type="button">Earlier</button><button class="btn xs" type="button">Later</button><button class="btn xs" type="button">Remove</button></div>
+          <span class="help">Pick a box to edit it below the canvas on the Settings page; “After: …” adds a step next to it. A way with no steps shows as a dashed “Nothing” box.</span>
+        </aside>
+      </div>
+    </div>
+    <div class="ag-det" style="margin-top:14px"><b style="color:var(--fg)">Describe it · draft from words</b>
+      <div class="fld"><span class="lb">Describe it</span><textarea class="inp" rows="2" aria-label="Describe it" style="width:100%">Every Monday, tell me which drafts I have not touched for two weeks.</textarea></div>
+      <div class="btns" style="margin:0;gap:8px"><button class="btn sm go" type="button">Draft it</button></div>
+      <span class="help">The assistant drafts a routine and opens it in the editor, unsaved and off. If its answer cannot be opened as a routine, a line says so; the editor lists anything the server would refuse, so nothing reaches “Save” unchecked.</span></div>
     <div class="ag-split" style="margin-top:14px">
       <div class="ag-det"><b style="color:var(--fg)">⌘K · type “run”</b>
         <div class="ag-hist"><div><span>Run “weekly-review”</span><span>On · on a schedule · Look at my week</span></div><div><span>Run “stale-drafts”</span><span>Off · by hand · Nudge stale drafts</span></div></div>

@@ -102,6 +102,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       return true;
     case "title-lab":
     case "tldr":
+    case "repurpose":
       session.showToolCard({ kind: tool.handler });
       return true;
     case "types-diagram":
@@ -117,6 +118,19 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
         return true;
       }
       session.showToolCard({ kind: "code-tool", tool: tool.handler, code });
+      return true;
+    }
+    case "clean-svg": {
+      // A drawing is a block of its own, so clicking it selects the whole node, which sits between blocks rather than inside one.
+      const selected = editor.state.doc.nodeAt(from);
+      const block = selected?.isBlock && to - from === selected.nodeSize ? { from, to } : blockRangeAt(editor.state.doc, from);
+      if (!block) {
+        session.notify({ icon: "</>", tone: "var(--warn)", text: "Put the caret in the SVG's block", detail: "Clean this SVG reads the block under it" });
+        return true;
+      }
+      const slice = editor.state.doc.slice(block.from, block.to).content;
+      const markdown = session.renderer.serialize(editor.schema.topNodeType.create(null, slice));
+      session.showToolCard({ kind: "clean-svg", doc: editor.state.doc, block, markdown });
       return true;
     }
     case "visual":

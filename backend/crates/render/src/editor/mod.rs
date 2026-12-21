@@ -18,10 +18,12 @@
 use serde::Serialize;
 
 mod read;
+mod text;
 mod wire;
 mod write;
 
 pub use read::parse_markdown;
+pub use text::block_texts;
 pub use wire::{WireError, from_wire};
 pub use write::to_markdown;
 

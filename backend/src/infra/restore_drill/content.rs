@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Duration;
 
+use serde_json::Value;
 use sqlx::postgres::PgPoolOptions;
 use sqlx::{Connection, PgConnection, PgPool};
 use time::OffsetDateTime;
@@ -108,13 +109,86 @@ async fn check(
     ));
     checks.push(published_documents_render(restored).await?);
     checks.push(referenced_uploads_exist(restored, upload_dir).await?);
+    checks.push(routines_restored(files, restored).await?);
+
+    let mut diff = document_diff(&live_documents, &restored_documents);
+    diff.push(DiffLine {
+        label: "routines".to_owned(),
+        live: routine_count(live).await?,
+        restored: routine_count(restored).await?,
+    });
 
     Ok(DrillResult {
         backup_ref: None,
         backup_taken_at: None,
         checks,
-        diff: document_diff(&live_documents, &restored_documents),
+        diff,
         error: None,
+    })
+}
+
+async fn routine_count(pool: &PgPool) -> Result<i64, AppError> {
+    Ok(sqlx::query_scalar("select count(*) from agent_workflows")
+        .fetch_one(pool)
+        .await?)
+}
+
+/// Every routine in the backup came back with the same definition and all its saved versions, and came back switched off.
+async fn routines_restored(
+    files: &BTreeMap<String, Vec<u8>>,
+    restored: &PgPool,
+) -> Result<DrillCheck, AppError> {
+    let name = "Every routine and its versions were restored".to_owned();
+    let Some(bytes) = files.get("content/workflows.json") else {
+        return Ok(DrillCheck {
+            name,
+            ok: true,
+            detail: "this backup holds no routines".to_owned(),
+        });
+    };
+    let Ok(Value::Array(saved)) = serde_json::from_slice::<Value>(bytes) else {
+        return Ok(DrillCheck {
+            name,
+            ok: false,
+            detail: "content/workflows.json is not a list".to_owned(),
+        });
+    };
+    let came_back: Vec<(String, String, i64, bool)> = sqlx::query_as(
+        "select w.name, w.hash, (select count(*) from agent_workflow_versions v where v.workflow_id = w.id), w.enabled \
+         from agent_workflows w order by w.name",
+    )
+    .fetch_all(restored)
+    .await?;
+
+    let mut wrong: Vec<String> = Vec::new();
+    for routine in &saved {
+        let routine_name = routine["name"].as_str().unwrap_or("?");
+        let versions = routine["versions"].as_array().map_or(0, |list| list.len()) as i64;
+        let matches = came_back
+            .iter()
+            .any(|(restored_name, hash, restored_versions, enabled)| {
+                restored_name == routine_name
+                    && routine["hash"].as_str() == Some(hash.as_str())
+                    && *restored_versions == versions
+                    && !enabled
+            });
+        if !matches {
+            wrong.push(routine_name.to_owned());
+        }
+    }
+    let ok = wrong.is_empty() && came_back.len() == saved.len();
+    Ok(DrillCheck {
+        name,
+        ok,
+        detail: if wrong.is_empty() {
+            format!(
+                "{} in the backup, {} restored",
+                saved.len(),
+                came_back.len()
+            )
+        } else {
+            named(&wrong, "routines came back different or missing")
+        },
     })
 }
 

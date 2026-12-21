@@ -154,7 +154,7 @@ async fn writing_model(pool: &PgPool) -> Result<ConfiguredModel, String> {
     Ok(ConfiguredModel(settings))
 }
 
-fn lookup_client(checker: Arc<LinkChecker>) -> Result<ReferenceLookup, ApiError> {
+pub(crate) fn lookup_client(checker: Arc<LinkChecker>) -> Result<ReferenceLookup, ApiError> {
     ReferenceLookup::new(checker, &crate::config::site_url()).map_err(|error| {
         tracing::error!(%error, "the reference lookup client could not be built");
         ApiError::Internal

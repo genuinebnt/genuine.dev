@@ -37,3 +37,17 @@ export const PROMISE_EXAMPLES: Record<string, string> = {
   comparison: "pick between X and Y for their own case.",
   explainer: "explain X to someone else in a sentence.",
 };
+
+/** Meta-description length the summary field holds; the same limit the Metadata card measures against. */
+const SUMMARY_FIT = 160;
+
+/** The promise as the summary a list or search result shows, in the author's own words; null when it would not fit. */
+export function summaryFromPromise(promise: string): string | null {
+  const clause = promise.trim().replace(/[.!?]+$/, "");
+  if (!clause) return null;
+  const summary = `After this post, the reader can ${clause}.`;
+  return summary.length <= SUMMARY_FIT ? summary : null;
+}
+
+/** Said to the TL;DR writer so the one line leads with what the author promised the reader. */
+export const tldrPromiseNote = (promise: string): string => (promise.trim() ? `\n\nThe author promises the reader: "${promise.trim()}". Lead the one line with that if the post delivers it.` : "");

@@ -12,12 +12,13 @@ use crate::error::AppError;
 
 /// Settings keys that are content or presentation the owner chose. Anything not listed (API
 /// keys, the backup's own token, caches, counters) is never exported.
-pub const EXPORTED_SETTINGS: [&str; 5] = [
+pub const EXPORTED_SETTINGS: [&str; 6] = [
     "site_profile",
     "site_theme",
     "navigation",
     "home_featured",
     "writing_goal",
+    "ai_workflow_switches",
 ];
 
 pub struct Collection {
@@ -29,7 +30,7 @@ pub struct Collection {
     import_sql: &'static str,
 }
 
-pub const COLLECTIONS: [Collection; 8] = [
+pub const COLLECTIONS: [Collection; 9] = [
     Collection {
         file: "content/series.json",
         export_sql: "select coalesce(jsonb_agg(to_jsonb(s) order by s.slug), '[]'::jsonb) from \
@@ -109,6 +110,32 @@ pub const COLLECTIONS: [Collection; 8] = [
                 note text, promoted_slug text, created_at timestamptz) \
             where not exists (select 1 from content_ideas c where c.title = x.title and c.created_at = x.created_at) \
             returning 1) select count(*) from added",
+    },
+    Collection {
+        file: "content/workflows.json",
+        // The definitions and every saved version, nothing that ran: slots, timers, runs and inbound tokens are runtime state
+        // (a token is a secret, and a restored routine must be switched on again on purpose).
+        export_sql: "select coalesce(jsonb_agg(to_jsonb(w) order by w.name), '[]'::jsonb) from \
+            (select w.name, w.version, w.definition, w.hash, w.created_at, \
+                coalesce((select jsonb_agg(jsonb_build_object('version', v.version, 'definition', v.definition, \
+                    'hash', v.hash, 'created_at', v.created_at) order by v.version) \
+                    from agent_workflow_versions v where v.workflow_id = w.id), '[]'::jsonb) as versions \
+             from agent_workflows w) w",
+        import_sql: "with incoming as (\
+                select x.name, x.version, x.definition, x.hash, x.created_at, x.versions \
+                from jsonb_to_recordset($1::jsonb) as x(name text, version integer, definition jsonb, \
+                    hash text, created_at timestamptz, versions jsonb)), \
+            added as (\
+                insert into agent_workflows (name, enabled, version, definition, hash, created_at) \
+                select name, false, version, definition, hash, created_at from incoming \
+                on conflict (name) do nothing returning id, name), \
+            kept as (\
+                insert into agent_workflow_versions (workflow_id, version, definition, hash, created_at) \
+                select added.id, (v->>'version')::integer, v->'definition', v->>'hash', (v->>'created_at')::timestamptz \
+                from added join incoming on incoming.name = added.name, \
+                    jsonb_array_elements(incoming.versions) v \
+                returning 1) \
+            select count(*) from added",
     },
     Collection {
         file: "content/settings.json",

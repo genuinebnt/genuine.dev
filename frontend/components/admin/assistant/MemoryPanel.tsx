@@ -16,7 +16,7 @@ import {
   type MemoryItem,
   type ScopeFilter,
 } from "../../../lib/agent/memory";
-import { checkConflicts, conflictCount, conflictSentence, forgetLabel, forgetMemories, forgetSentence, memoryScopes, redundantNotes, reviewMemories, suggestionCount, suggestMemories, suggestSentence, UNUSED_DAYS, type Conflicts, type MemoryReview, type ScopeCount } from "../../../lib/agent/memoryCleanup";
+import { checkConflicts, downloadMemories, conflictCount, conflictSentence, forgetLabel, forgetMemories, forgetSentence, memoryScopes, redundantNotes, reviewMemories, suggestionCount, seedMemories, suggestMemories, suggestSentence, UNUSED_DAYS, type Conflicts, type MemoryReview, type ScopeCount } from "../../../lib/agent/memoryCleanup";
 import { Checkbox } from "../../ui/Checkbox";
 import { Typeahead } from "../../ui/Typeahead";
 import { HeaderPlace } from "../../header/HeaderPlace";
@@ -43,7 +43,7 @@ export default function MemoryPanel() {
   const [forgetting, setForgetting] = useState<ScopeCount | "all" | null>(null);
   const [looking, setLooking] = useState<"duplicates" | "unused" | "contradicts" | "covered" | null>(null);
   const [conflicts, setConflicts] = useState<Conflicts | null>(null);
-  const [asking, setAsking] = useState<"check" | "suggest" | null>(null);
+  const [asking, setAsking] = useState<"check" | "suggest" | "seed" | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const suggestions = useMemo(() => known.map((value) => ({ value })), [known]);
 
@@ -103,7 +103,7 @@ export default function MemoryPanel() {
     setConflicts(null);
   });
 
-  const ask = (what: "check" | "suggest") => {
+  const ask = (what: "check" | "suggest" | "seed") => {
     setAsking(what);
     setSaid(null);
     void run(async () => {
@@ -113,7 +113,7 @@ export default function MemoryPanel() {
           setConflicts(answer.available ? answer.found : null);
           setSaid(conflictSentence(answer));
         } else {
-          setSaid(suggestSentence(await suggestMemories()));
+          setSaid(what === "seed" ? suggestSentence(await seedMemories(), "posts") : suggestSentence(await suggestMemories()));
           if (segment === "all") setSegment("proposed");
         }
       } finally {
@@ -188,6 +188,11 @@ export default function MemoryPanel() {
         {!trashed && (
           <button type="button" className="k-btn xs" disabled={asking !== null} onClick={() => ask("suggest")}>
             {asking === "suggest" ? "Reading your chats…" : "Suggest from my chats"}
+          </button>
+        )}
+        {!trashed && (
+          <button type="button" className="k-btn xs" disabled={asking !== null} onClick={() => ask("seed")}>
+            {asking === "seed" ? "Reading your posts…" : "Learn from my posts"}
           </button>
         )}
         {!trashed && rows && rows.length > 0 && (
@@ -330,7 +335,11 @@ export default function MemoryPanel() {
           )}
           <b>Forget</b>
           <div className="ag-cl">
-            <span>Choose what to clear. Each says what goes and what stays.</span>
+            <span>Choose what to clear. Each says what goes and what stays. Keep a copy first if you may want them back.</span>
+            <div className="a">
+              <button type="button" className="k-btn xs ghost" onClick={() => void run(() => downloadMemories("md"))}>Export Markdown</button>
+              <button type="button" className="k-btn xs ghost" onClick={() => void run(() => downloadMemories("json"))}>Export JSON</button>
+            </div>
             <div className="a">
               {scopes.map((item) => (
                 <button key={`${item.scope}:${item.reference ?? ""}`} type="button" className="k-btn xs" onClick={() => setForgetting(item)}>
@@ -389,6 +398,7 @@ export default function MemoryPanel() {
             ) : (
               <p>{item.body}</p>
             )}
+            {item.origin && <p className="why">{item.origin}</p>}
             <div className="meta">
               {item.always && <span className="tp" style={{ ["--c" as string]: "var(--vio)" }}>always</span>}
               {!trashed && (

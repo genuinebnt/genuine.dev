@@ -8,6 +8,7 @@ use agent_core::{CallId, RunId};
 use agent_ports::ToolContext;
 use genuine_dev::infra::agent::memory::{self, Kept, Patch, Refused};
 use genuine_dev::infra::agent::memory_cleanup;
+use genuine_dev::infra::agent::memory_export;
 use genuine_dev::infra::agent::memory_judge;
 use genuine_dev::infra::agent::memory_pack;
 use genuine_dev::infra::agent::threads;
@@ -769,6 +770,10 @@ async fn a_suggestion_adds_a_proposed_note_once_and_never_again_after_it_is_reje
             .await
             .expect("source");
     assert_eq!(source, Some(run));
+    assert_eq!(
+        first.proposed[0].origin.as_deref(),
+        Some("You said: “never use semicolons”")
+    );
     // The proposal is not recalled until the owner approves it.
     assert!(
         memory::recall(&pool, "semicolons", &[])
@@ -903,4 +908,115 @@ async fn candidates_are_alike_but_not_duplicates_and_stay_within_one_scope() {
         "Keep posts under 800 words",
         "Keep every post under 800 words"
     )));
+}
+
+async fn publish(pool: &PgPool, slug: &str, title: &str, body: &str, origin: &str, days_ago: i32) {
+    sqlx::query(
+        "insert into documents (id, slug, kind, title, body_markdown, body_html, status, published_at, origin)
+         values ($1, $2, 'post', $3, $4, '', 'published', now() - make_interval(days => $5), $6)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(slug)
+    .bind(title)
+    .bind(body)
+    .bind(days_ago)
+    .bind(origin)
+    .execute(pool)
+    .await
+    .expect("post");
+}
+
+#[tokio::test]
+async fn seeding_proposes_habits_from_the_owners_posts_only_and_reads_each_post_once() {
+    let pool = fresh_database().await;
+    publish(
+        &pool,
+        "queues",
+        "Lock-free queues",
+        "We say cache line, never cacheline.",
+        "owner",
+        3,
+    )
+    .await;
+    publish(
+        &pool,
+        "sample",
+        "A sample post",
+        "Sample text that says never cacheline too.",
+        "seed",
+        2,
+    )
+    .await;
+    let model =
+        Says(r#"{"notes":[{"note":"Write cache line as two words.","quote":"never cacheline"}]}"#);
+
+    let first = memory_judge::seed(&pool, &model)
+        .await
+        .expect("db")
+        .expect("model answered");
+
+    assert_eq!(first.read, 1, "the sample post is not read");
+    assert_eq!(first.proposed.len(), 1);
+    assert_eq!(first.proposed[0].state, "proposed");
+    assert_eq!(
+        first.proposed[0].origin.as_deref(),
+        Some("“never cacheline” in Lock-free queues")
+    );
+    let source: Option<Uuid> =
+        sqlx::query_scalar("select source_run from agent_memories where id = $1")
+            .bind(first.proposed[0].id)
+            .fetch_one(&pool)
+            .await
+            .expect("source");
+    assert_eq!(source, None);
+
+    let again = memory_judge::seed(&pool, &model)
+        .await
+        .expect("db")
+        .expect("no model needed");
+    assert_eq!(again.read, 0);
+
+    publish(
+        &pool,
+        "atomics",
+        "Atomics",
+        "Each part ends with a short recap.",
+        "owner",
+        0,
+    )
+    .await;
+    let later = memory_judge::seed(&pool, &Says(
+        r#"{"notes":[{"note":"End each part with a recap.","quote":"ends with a short recap"}]}"#,
+    ))
+    .await
+    .expect("db")
+    .expect("answered");
+    assert_eq!(later.read, 1);
+    assert_eq!(later.proposed.len(), 1);
+}
+
+#[tokio::test]
+async fn an_export_holds_every_note_except_rejected_proposals() {
+    let pool = fresh_database().await;
+    let kept = keep(&pool, "Prefers short posts").await;
+    let trashed = keep(&pool, "Old habit").await;
+    let rejected = keep(&pool, "Never proposed again").await;
+    sqlx::query("update agent_memories set trashed_at = now() where id = $1")
+        .bind(trashed)
+        .execute(&pool)
+        .await
+        .expect("trash");
+    sqlx::query("update agent_memories set state = 'rejected' where id = $1")
+        .bind(rejected)
+        .execute(&pool)
+        .await
+        .expect("reject");
+
+    let exported = memory_export::all(&pool).await.expect("export");
+
+    let mut ids: Vec<Uuid> = exported.iter().map(|m| m.id).collect();
+    ids.sort();
+    let mut expected = vec![kept, trashed];
+    expected.sort();
+    assert_eq!(ids, expected);
 }

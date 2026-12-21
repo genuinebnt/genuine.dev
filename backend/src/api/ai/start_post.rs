@@ -408,6 +408,293 @@ fn judge_facts(
     Ok((facts, gaps, dropped))
 }
 
+// ── read this source ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+const MAX_CLAIMS: usize = 12;
+const MAX_DEFINITIONS: usize = 8;
+const MAX_QUOTES: usize = 6;
+const MAX_OPEN_QUESTIONS: usize = 5;
+const MAX_QUOTE_CHARS: usize = 400;
+
+#[derive(Deserialize)]
+pub struct SourceReq {
+    /// Pasted text of the paper, RFC, docs page or transcript.
+    #[serde(default)]
+    text: String,
+    /// An arXiv id, a DOI or an address, in place of text.
+    #[serde(default)]
+    id: String,
+}
+
+/// Where a note sits in the source: its line, counted from 1.
+#[derive(Serialize, Debug, PartialEq, Eq)]
+pub struct Claim {
+    text: String,
+    quote: String,
+    line: usize,
+}
+
+#[derive(Serialize, Debug, PartialEq, Eq)]
+pub struct Definition {
+    term: String,
+    quote: String,
+    line: usize,
+}
+
+#[derive(Serialize, Debug, PartialEq, Eq)]
+pub struct SourceQuote {
+    text: String,
+    line: usize,
+}
+
+#[derive(Serialize, Debug, PartialEq, Eq, Default)]
+pub struct ResearchNotes {
+    claims: Vec<Claim>,
+    definitions: Vec<Definition>,
+    /// Passages copied from the source; each was found in it character for character.
+    quotes: Vec<SourceQuote>,
+    /// The model's own questions the source leaves open; they claim nothing about the source.
+    open_questions: Vec<String>,
+    dropped: usize,
+}
+
+#[derive(Serialize)]
+pub struct SourceReference {
+    title: String,
+    author: String,
+    url: String,
+}
+
+#[derive(Serialize)]
+pub struct SourceOut {
+    /// The text the notes were read from, with secrets masked; notes' lines count in it.
+    text: String,
+    removed: Vec<RemovedOut>,
+    notes: Option<ResearchNotes>,
+    /// Set when a paper's address could be made into a reference.
+    reference: Option<SourceReference>,
+    /// Why nothing was read, in the words the card shows; never a guess at what the source says.
+    unverifiable: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct RawNotes {
+    #[serde(default)]
+    claims: Vec<RawClaim>,
+    #[serde(default)]
+    definitions: Vec<RawDefinition>,
+    #[serde(default)]
+    quotes: Vec<String>,
+    #[serde(default)]
+    open_questions: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct RawClaim {
+    #[serde(default)]
+    text: String,
+    #[serde(default)]
+    quote: String,
+}
+
+#[derive(Deserialize)]
+struct RawDefinition {
+    #[serde(default)]
+    term: String,
+    #[serde(default)]
+    quote: String,
+}
+
+const SOURCE_SYSTEM: &str = "You read one source (a paper, RFC, documentation page or transcript) for a technical author and write research notes from \
+it. Answer with only a JSON object {\"claims\": [{\"text\": ..., \"quote\": ...}], \"definitions\": [{\"term\": ..., \"quote\": ...}], \"quotes\": [...], \
+\"open_questions\": [...]}. A claim is one thing the source says it shows or states; a definition is a term the source defines. Every `quote` \
+is copied exactly, character for character, from the source and is the shortest span that holds the claim or definition; a number in `text` \
+must be in its `quote`. `quotes` are up to six passages worth quoting, copied exactly. `open_questions` are up to five things the source leaves \
+open. Say only what the source says; never add what you know from elsewhere.";
+
+/// Where a source that cannot be read is told so: the card says it instead of guessing.
+const URL_WAITS: &str = "A web address is not read yet: it waits for the hardened fetch. Paste the text, or give an arXiv id.";
+const DOI_HAS_NO_TEXT: &str = "A DOI names a paper but does not carry its text. Paste the abstract or the passage, or give an arXiv id.";
+
+/// Reads pasted text, or an arXiv abstract, into research notes whose every claim, definition and quote is located in it.
+pub async fn source(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    State(checker): State<Arc<crate::infra::linkcheck::LinkChecker>>,
+    headers: HeaderMap,
+    Json(req): Json<SourceReq>,
+) -> Result<Json<SourceOut>, ApiError> {
+    check_max_len("source", &req.text, MAX_PIECE_CHARS)?;
+    check_max_len("source id", &req.id, 300)?;
+    let (text, reference) = match (req.text.trim(), req.id.trim()) {
+        ("", "") => {
+            return Err(ApiError::BadRequest(
+                "paste some text or give an arXiv id".to_owned(),
+            ));
+        }
+        (text, "") => (text.to_owned(), None),
+        (_, id) => match source_id(id) {
+            SourceId::Arxiv(arxiv) => {
+                let lookup = crate::api::references::lookup_client(checker)?;
+                match lookup.arxiv_abstract(&arxiv).await {
+                    Some(paper) => (
+                        format!("{}\n\n{}", paper.title, paper.abstract_text),
+                        Some(SourceReference {
+                            title: paper.title,
+                            author: paper.author,
+                            url: paper.url,
+                        }),
+                    ),
+                    None => {
+                        return Ok(Json(unread(
+                            "arXiv has no abstract for that id, or could not be reached. Paste the text instead.",
+                        )));
+                    }
+                }
+            }
+            SourceId::Doi => return Ok(Json(unread(DOI_HAS_NO_TEXT))),
+            SourceId::Address => return Ok(Json(unread(URL_WAITS))),
+            SourceId::Unknown => {
+                return Err(ApiError::BadRequest(
+                    "that is not an arXiv id, a DOI or an address".to_owned(),
+                ));
+            }
+        },
+    };
+    let scrubbed = start_post::scrub_secrets(&text);
+    let removed: Vec<RemovedOut> = scrubbed
+        .removed
+        .into_iter()
+        .map(|removed| RemovedOut {
+            kind: removed.kind,
+            preview: removed.preview,
+        })
+        .collect();
+    let read = scrubbed.text;
+    let user = format!("[source]\n{}\n", read.trim());
+    let notes = ask_judged(
+        &pool,
+        &limiter,
+        &headers,
+        "start a post: read a source",
+        format!("{SOURCE_SYSTEM}\n\n{TRACE_RULE}"),
+        user,
+        |answer| judge_notes(answer, &read),
+    )
+    .await?;
+    Ok(Json(SourceOut {
+        text: read,
+        removed,
+        notes: Some(notes),
+        reference,
+        unverifiable: None,
+    }))
+}
+
+fn unread(why: &str) -> SourceOut {
+    SourceOut {
+        text: String::new(),
+        removed: Vec::new(),
+        notes: None,
+        reference: None,
+        unverifiable: Some(why.to_owned()),
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum SourceId {
+    Arxiv(String),
+    Doi,
+    Address,
+    Unknown,
+}
+
+fn source_id(id: &str) -> SourceId {
+    let id = id.trim();
+    let bare = id
+        .strip_prefix("arXiv:")
+        .or_else(|| id.strip_prefix("arxiv:"))
+        .or_else(|| id.strip_prefix("https://arxiv.org/abs/"))
+        .unwrap_or(id);
+    if crate::infra::reference_lookup::valid_arxiv_id(bare) {
+        SourceId::Arxiv(bare.to_owned())
+    } else if id.starts_with("http://") || id.starts_with("https://") {
+        SourceId::Address
+    } else if crate::infra::reference_lookup::valid_doi(id.strip_prefix("doi:").unwrap_or(id)) {
+        SourceId::Doi
+    } else {
+        SourceId::Unknown
+    }
+}
+
+/// Keeps the notes whose quote is in the source (and whose numbers are in their quote); counts the rest.
+fn judge_notes(answer: &str, source: &str) -> Result<ResearchNotes, String> {
+    let raw: RawNotes = json_object(answer)?;
+    let mut notes = ResearchNotes::default();
+    for claim in raw.claims {
+        let text = clean_line(&claim.text);
+        match start_post::locate(source, &claim.quote) {
+            Some(line)
+                if !text.is_empty()
+                    && start_post::unsupported_literals(&text, &[claim.quote.as_str()])
+                        .is_empty()
+                    && notes.claims.len() < MAX_CLAIMS =>
+            {
+                notes.claims.push(Claim {
+                    text,
+                    quote: claim.quote.trim().to_owned(),
+                    line,
+                });
+            }
+            _ => notes.dropped += 1,
+        }
+    }
+    for definition in raw.definitions {
+        let term = clean_line(&definition.term);
+        match start_post::locate(source, &definition.quote) {
+            Some(line)
+                if !term.is_empty()
+                    && term.chars().count() <= MAX_TITLE_CHARS
+                    && notes.definitions.len() < MAX_DEFINITIONS =>
+            {
+                notes.definitions.push(Definition {
+                    term,
+                    quote: definition.quote.trim().to_owned(),
+                    line,
+                });
+            }
+            _ => notes.dropped += 1,
+        }
+    }
+    for quote in raw.quotes {
+        match start_post::locate(source, &quote) {
+            Some(line)
+                if quote.chars().count() <= MAX_QUOTE_CHARS && notes.quotes.len() < MAX_QUOTES =>
+            {
+                notes.quotes.push(SourceQuote {
+                    text: quote.trim().to_owned(),
+                    line,
+                });
+            }
+            _ => notes.dropped += 1,
+        }
+    }
+    notes.open_questions = raw
+        .open_questions
+        .iter()
+        .map(|question| clean_line(question))
+        .filter(|question| !question.is_empty() && question.chars().count() <= MAX_NOTE_CHARS)
+        .take(MAX_OPEN_QUESTIONS)
+        .collect();
+    if notes.claims.is_empty() && notes.quotes.is_empty() {
+        return Err(
+            "no claim or quote could be found in the source; copy each quote exactly.".to_owned(),
+        );
+    }
+    Ok(notes)
+}
+
 // ── interview question ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 #[derive(Deserialize)]
@@ -1134,6 +1421,52 @@ fn assemble_review(
 mod tests {
     use super::*;
     use std::sync::Mutex;
+
+    const PAPER: &str = "Hazard pointers let a thread announce what it reads.\nReclamation waits until no announcement names the node.\nOur scan took 46 ms at 8 threads.";
+
+    #[test]
+    fn notes_keep_only_what_is_found_in_the_source_with_its_line() {
+        let answer = r#"{"claims":[
+            {"text":"A scan took 46 ms with 8 threads","quote":"Our scan took 46 ms at 8 threads."},
+            {"text":"The scan took 40 ms","quote":"Our scan took 46 ms at 8 threads."},
+            {"text":"Hazard pointers are lock free","quote":"Hazard pointers are lock free."}],
+          "definitions":[{"term":"hazard pointer","quote":"Hazard pointers let a thread announce what it reads."}],
+          "quotes":["Reclamation waits until no announcement names the node.","Not in the paper."],
+          "open_questions":["Does it hold on ARM?"]}"#;
+        let notes = judge_notes(answer, PAPER).unwrap();
+        assert_eq!(notes.claims.len(), 1);
+        assert_eq!(notes.claims[0].line, 3);
+        assert_eq!(notes.definitions[0].line, 1);
+        assert_eq!(notes.quotes.len(), 1);
+        assert_eq!(notes.quotes[0].line, 2);
+        assert_eq!(notes.dropped, 3);
+        assert_eq!(notes.open_questions, vec!["Does it hold on ARM?"]);
+    }
+
+    #[test]
+    fn notes_with_no_claim_and_no_quote_in_the_source_are_asked_again() {
+        let answer = r#"{"claims":[{"text":"X","quote":"Invented."}],"quotes":["Also invented."]}"#;
+        assert!(
+            judge_notes(answer, PAPER)
+                .unwrap_err()
+                .contains("copy each quote")
+        );
+    }
+
+    #[test]
+    fn a_source_id_is_an_arxiv_id_a_doi_an_address_or_nothing_we_know() {
+        assert_eq!(
+            source_id("arXiv:1706.03762"),
+            SourceId::Arxiv("1706.03762".to_owned())
+        );
+        assert_eq!(
+            source_id("https://arxiv.org/abs/1706.03762"),
+            SourceId::Arxiv("1706.03762".to_owned())
+        );
+        assert_eq!(source_id("10.1145/3292500.3330701"), SourceId::Doi);
+        assert_eq!(source_id("https://example.com/paper"), SourceId::Address);
+        assert_eq!(source_id("my notes"), SourceId::Unknown);
+    }
 
     fn scripted(
         answers: Vec<&'static str>,

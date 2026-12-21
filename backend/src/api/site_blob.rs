@@ -17,6 +17,7 @@ use crate::domain::feed_settings::FeedSettings;
 use crate::domain::home_layout::HomeLayout;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
+use crate::domain::post_recipes::PostRecipes;
 use crate::domain::search_settings::SearchSettings;
 use crate::domain::site_features::{SiteFeatures, SiteWords};
 use crate::domain::site_health::SiteHealthSettings;
@@ -93,6 +94,14 @@ impl SiteBlob for SiteNotice {
 
     fn validate(&self) -> Result<(), DomainError> {
         SiteNotice::validate(self)
+    }
+}
+
+impl SiteBlob for PostRecipes {
+    const KEY: &'static str = PostRecipes::SETTINGS_KEY;
+
+    fn validate(&self) -> Result<(), DomainError> {
+        PostRecipes::validate(self)
     }
 }
 

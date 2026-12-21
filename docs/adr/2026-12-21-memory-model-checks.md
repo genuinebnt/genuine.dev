@@ -19,6 +19,7 @@ sourced from loose text must never become active unreviewed.
   message (ignoring case and spacing, at least 8 characters) and it passes `memory::clean`; the quote names the run kept as
   `source_run`. A text already held in any state, trashed or rejected included, is not proposed again. Rows are `state = 'proposed'`:
   never recalled until Approve. Only the owner's own messages are read, never tool output or pages.
+- **Seeding (plan §48).** `POST /admin/agent/memories/seed` is the same run over the owner's published posts (`origin = 'owner'`, so sample content is never read): the latest 12 not read before (`site_settings` `agent_memory_seeded_until`), 2,500 characters of each, at most eight habits of their writing, each with a quote that must be in a post. Every proposal stores its `origin` (migration `memory_origin`, a nullable text: `You said: “…”` or `“…” in <post title>`) and the Memory page shows it under the note, so Approve is made knowing why the note exists.
 - **Conflicts.** `POST /admin/agent/memories/conflicts` takes pairs of approved notes of one scope and one embedding model whose
   cosine is from 0.55 up to the 0.92 duplicate threshold (at most 12, most alike first) and asks a judge in a fresh context, seeing
   only the two notes: `contradicts`, `a_covered_by_b`, or `unrelated`. A contradiction needs a quote from each note, a cover a quote

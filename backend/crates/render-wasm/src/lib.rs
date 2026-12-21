@@ -270,6 +270,30 @@ pub unsafe extern "C" fn access_issues(pointer: *mut u8, len: usize, capacity: u
     }
 }
 
+/// A pasted SVG cleaned: sanitized, colours mapped to theme tokens, semantic ids, and a report of what changed
+/// (`render::svg`). The request is `{"svg": "...", "title"?: "...", "desc"?: "..."}`; the answer is `{"ok": {...}}` or
+/// `{"error": "why it could not be read"}`.
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn clean_svg(pointer: *mut u8, len: usize, capacity: usize) {
+    #[derive(Deserialize)]
+    struct Request {
+        svg: String,
+        #[serde(flatten)]
+        options: render::svg::Options,
+    }
+    let json = unsafe { take_input(pointer, len, capacity) };
+    match serde_json::from_str::<Request>(&json) {
+        Ok(request) => match render::svg::clean(&request.svg, &request.options) {
+            Ok(cleaned) => write_json(&serde_json::json!({ "ok": cleaned })),
+            Err(error) => write_json(&serde_json::json!({ "error": error.to_string() })),
+        },
+        Err(_) => write_bytes(Vec::new()),
+    }
+}
+
 /// Markdown with every `:::` block turned into the plain Markdown a feed, a print or a cross-post can show
 /// (`render::fallback`).
 ///

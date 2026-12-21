@@ -544,6 +544,7 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("PUT", "/admin/feed-settings", "T2"),
     ("PUT", "/admin/time-settings", "T2"),
     ("PUT", "/admin/writing-defaults", "T2"),
+    ("PUT", "/admin/post-recipes", "T2"),
     ("PUT", "/admin/search-settings", "T2"),
     ("PUT", "/admin/site-health/settings", "T2"),
     ("PUT", "/admin/media-settings", "T2"),
@@ -611,6 +612,36 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "GET",
         "/admin/docs/{slug}/version",
         "the editor's own freshness check, a few bytes asked while a document is open; docs.get already returns the version with the words",
+    ),
+    (
+        "POST",
+        "/admin/ai/start/facts",
+        "sorts material pasted into the Start a post panel into facts, each with a quote found in it; it proposes to the panel the owner has open and writes nothing, and what is kept is a section the owner accepts",
+    ),
+    (
+        "POST",
+        "/admin/ai/start/question",
+        "the next interview question of Start a post; it proposes to the panel the owner has open and writes nothing, and what is kept is a section the owner accepts",
+    ),
+    (
+        "POST",
+        "/admin/ai/start/outlines",
+        "two or three outline shapes for the facts Start a post holds; it proposes to the panel the owner has open and writes nothing, and what is kept is a section the owner accepts",
+    ),
+    (
+        "POST",
+        "/admin/ai/start/section",
+        "one section of a Start a post draft, every sentence cited to a fact or left as a TODO: you note; it proposes to the panel the owner has open and writes nothing, and what is kept is a section the owner accepts",
+    ),
+    (
+        "POST",
+        "/admin/ai/start/promise",
+        "reads a draft's sections against the promise Start a post was given; notes only; it proposes to the panel the owner has open and writes nothing, and what is kept is a section the owner accepts",
+    ),
+    (
+        "POST",
+        "/admin/ai/start/source",
+        "reads pasted text or an arXiv abstract into research notes for Start a post; it proposes to the panel the owner has open and writes nothing",
     ),
     (
         "POST",
@@ -851,6 +882,11 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "GET",
         "/admin/search-settings",
         "the owner's own search rules, read by Settings",
+    ),
+    (
+        "GET",
+        "/admin/post-recipes",
+        "the owner's changes to the Start a post recipes, read by the editor",
     ),
     (
         "GET",

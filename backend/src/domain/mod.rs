@@ -32,6 +32,7 @@ pub mod media_settings;
 mod navigation;
 pub mod owner_alerts;
 mod pinned;
+pub mod post_recipes;
 mod profile;
 mod projection;
 mod publishing;
@@ -127,7 +128,7 @@ pub use redirects::{RedirectKind, RedirectRule, find_loop};
 pub use reference_search::{ReferenceSearchSettings, ReferenceSearchView, SearchProviderKind};
 pub use reference_suggestion::{Suggested, Verification};
 pub use references::{
-    MAX_REFERENCES, Reference, ReferenceKind, TextQuote, canonical_address,
+    CiteState, MAX_REFERENCES, Reference, ReferenceKind, TextQuote, canonical_address,
     markdown_item as reference_markdown_item, normalize_metadata as normalize_references,
     references_from_metadata,
 };

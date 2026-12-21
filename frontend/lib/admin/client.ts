@@ -497,6 +497,30 @@ export async function adminStartPromise(req: { promise: string; sections: { anch
   return res.json();
 }
 
+/** "Read this source" (N3): notes whose every claim, definition and quote the server found in the source. */
+export interface ResearchNotes {
+  claims: { text: string; quote: string; line: number }[];
+  definitions: { term: string; quote: string; line: number }[];
+  quotes: { text: string; line: number }[];
+  open_questions: string[];
+  dropped: number;
+}
+
+export interface SourceRead {
+  text: string;
+  removed: { kind: string; preview: string }[];
+  notes: ResearchNotes | null;
+  /** A paper's details, when the source was an arXiv id: enough to add it as a reference. */
+  reference: { title: string; author: string; url: string } | null;
+  /** Why nothing was read (a DOI or address cannot be read yet), in the words the card shows. */
+  unverifiable: string | null;
+}
+
+export async function adminStartSource(req: { text?: string; id?: string }): Promise<SourceRead> {
+  const res = await authed("/api/admin/ai/start/source", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
 /** The parts to make drafts of, in order, and the series that holds them. */
 export interface SeriesSplitReq {
   name: string;
