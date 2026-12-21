@@ -218,6 +218,7 @@ pub async fn reverse_due(
         dispatch,
         entry,
         key,
+        None,
         due_request(&entry.target_id, then),
         "the due date could not be put back",
     )

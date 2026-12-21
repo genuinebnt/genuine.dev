@@ -707,12 +707,11 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let reviews = reviews_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
-    let ideas = ideas_pack::tools(port.clone(), pool.clone())
-        .map_err(|error| config_error("tools", error))?;
-    let glossary = glossary_pack::tools(port.clone(), pool.clone())
-        .map_err(|error| config_error("tools", error))?;
-    let redirects = redirects_pack::tools(port.clone(), pool.clone())
-        .map_err(|error| config_error("tools", error))?;
+    let ideas = ideas_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
+    let glossary =
+        glossary_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
+    let redirects =
+        redirects_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let tags = tags_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
     let series = series_pack::tools(port.clone(), pool.clone())

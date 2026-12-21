@@ -8,13 +8,14 @@ use agent_core::{EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolNa
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use uuid::Uuid;
 
 use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::{self, Record, Request};
 use super::undo::Reversal;
+use super::writes::{send, with_note};
 use crate::domain::GlossaryEntry;
 
 pub const ADD: &str = "glossary.add";
@@ -125,24 +126,22 @@ impl Record for Terms {
         }
     }
 
-    /// The add route answers with the new id as a bare JSON string.
-    fn key_in(&self, answer: &Value) -> Option<String> {
-        answer.as_str().map(str::to_owned)
+    /// A removed term comes back under the id it had.
+    fn restore(&self, key: &str, fields: &Value) -> Request {
+        let mut request = self.create(fields);
+        if let Some(body) = request.body.as_mut().and_then(Value::as_object_mut) {
+            body.insert("id".to_owned(), json!(key));
+        }
+        request
     }
 }
 
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
-    records::reverse(dispatch, &Terms, entry).await
-}
-
-fn refused(answer: Value) -> ToolError {
-    invalid(format!(
-        "the glossary refused it: {}",
-        super::admin_pack::fit(answer, 300)
-    ))
+    records::reverse_noted(dispatch, &Terms, entry, key).await
 }
 
 /// A term already defined is changed with `glossary.update`, not added twice.
@@ -168,7 +167,6 @@ struct AddArgs {
 struct Add {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 impl Tool for Add {
@@ -195,32 +193,21 @@ impl Tool for Add {
                 serde_json::from_value(args).map_err(|error| invalid(error.to_string()))?;
             let fields = entry(&args.term, &args.definition)?;
             ensure_new(&*self.dispatch, &args.term).await?;
-            let request = Terms.create(&fields);
-            let (status, answer) = self
-                .dispatch
-                .write(
-                    request.verb,
-                    request.uri,
-                    request.body,
-                    context.run.0.to_string(),
-                )
-                .await
-                .map_err(failed)?;
-            match status {
-                200..=299 => {}
-                400 | 409 | 422 => return Err(refused(answer)),
-                _ => {
-                    return Err(failed(format!(
-                        "adding the term failed with status {status}"
-                    )));
-                }
-            }
-            let id = Terms
-                .key_in(&answer)
-                .ok_or_else(|| failed("the glossary answered without the term's id"))?;
-            let entry =
-                records::journaled(&self.pool, &context, ADD, &Terms, &id, Value::Null, fields)
-                    .await;
+            // The term's id is chosen here, so the route can write the journal row with it in the same transaction.
+            let id = Uuid::now_v7().to_string();
+            let entry = Uuid::now_v7();
+            let request = with_note(
+                Terms.restore(&id, &fields),
+                records::made_note_for(&Terms, entry, ADD, &id, &Value::Null, &fields),
+            );
+            send(
+                &*self.dispatch,
+                &context,
+                request,
+                "adding the term",
+                "the glossary could not be found",
+            )
+            .await?;
             Ok(ToolOutput::content(
                 json!({ "added": true, "id": id, "journal": entry }),
             ))
@@ -239,7 +226,6 @@ struct UpdateArgs {
 struct Update {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 /// The term as it is now and as it would be, or why it cannot change.
@@ -288,29 +274,19 @@ impl Tool for Update {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let (id, current, next) = plan_update(&*self.dispatch, &args).await?;
-            let request = Terms.update(&id, &next);
-            let (status, answer) = self
-                .dispatch
-                .write(
-                    request.verb,
-                    request.uri,
-                    request.body,
-                    context.run.0.to_string(),
-                )
-                .await
-                .map_err(failed)?;
-            match status {
-                200..=299 => {}
-                404 => return Err(invalid("that term is no longer in the glossary")),
-                400 | 409 | 422 => return Err(refused(answer)),
-                _ => {
-                    return Err(failed(format!(
-                        "changing the term failed with status {status}"
-                    )));
-                }
-            }
-            let entry =
-                records::journaled(&self.pool, &context, UPDATE, &Terms, &id, current, next).await;
+            let entry = Uuid::now_v7();
+            let request = with_note(
+                Terms.update(&id, &next),
+                records::made_note_for(&Terms, entry, UPDATE, &id, &current, &next),
+            );
+            send(
+                &*self.dispatch,
+                &context,
+                request,
+                "changing the term",
+                "that term is no longer in the glossary",
+            )
+            .await?;
             Ok(ToolOutput::content(
                 json!({ "changed": true, "id": id, "journal": entry }),
             ))
@@ -338,10 +314,7 @@ fn descriptor(
 }
 
 /// The pack's tools, ready to register.
-pub fn tools(
-    dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
-) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     let term = json!({ "type": "string", "description": "The word or phrase being defined" });
     let definition =
         json!({ "type": "string", "description": "A short definition, one or two sentences" });
@@ -354,7 +327,6 @@ pub fn tools(
                 json!({ "type": "object", "properties": { "term": term, "definition": definition }, "required": ["term", "definition"] }),
             )?,
             dispatch: dispatch.clone(),
-            pool: pool.clone(),
         }),
         Arc::new(Update {
             descriptor: descriptor(
@@ -364,7 +336,6 @@ pub fn tools(
                 json!({ "type": "object", "properties": { "term": { "type": "string", "description": "The term as it is in the glossary now" }, "new_term": { "type": "string", "description": "A new spelling or name for it" }, "definition": definition }, "required": ["term"] }),
             )?,
             dispatch,
-            pool,
         }),
     ])
 }

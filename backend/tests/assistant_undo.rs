@@ -211,12 +211,14 @@ async fn a_change_that_removed_words_cannot_be_undone_and_says_where_to_look() {
 
 /// The ideas lane held in memory, answering the way the calendar's routes do.
 struct Lane {
+    pool: PgPool,
     ideas: Mutex<Vec<Value>>,
 }
 
 impl Lane {
-    fn new() -> Arc<Self> {
+    fn new(pool: &PgPool) -> Arc<Self> {
         Arc::new(Self {
+            pool: pool.clone(),
             ideas: Mutex::new(Vec::new()),
         })
     }
@@ -253,33 +255,50 @@ impl AdminDispatch for Lane {
         verb: WriteVerb,
         uri: String,
         body: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
-        let mut ideas = self.ideas.lock().expect("lock");
-        let id = uri.rsplit('/').next().unwrap_or("").to_owned();
-        let answer = match verb {
-            WriteVerb::Post => {
-                let mut idea = body.unwrap_or_default();
-                idea["id"] = json!(Uuid::now_v7().to_string());
-                ideas.push(idea.clone());
-                (201, idea)
-            }
-            WriteVerb::Put => match ideas.iter_mut().find(|idea| idea["id"] == id.as_str()) {
-                Some(idea) => {
-                    let mut changed = body.unwrap_or_default();
-                    changed["id"] = json!(id);
-                    *idea = changed.clone();
-                    (200, changed)
+        Box::pin(async move {
+            // A journal note is written with the change, as the route's transaction does; one that cannot be written
+            // means the change is not made.
+            if let Some(body) = &body {
+                let (status, answer) = support::save_note(&self.pool, &run, body).await;
+                if status != 200 {
+                    return Ok((status, answer));
                 }
-                None => (404, json!({})),
-            },
-            WriteVerb::Delete => {
-                let before = ideas.len();
-                ideas.retain(|idea| idea["id"] != id.as_str());
-                (if ideas.len() < before { 204 } else { 404 }, json!({}))
             }
-        };
-        Box::pin(async move { Ok(answer) })
+            let mut ideas = self.ideas.lock().expect("lock");
+            let id = uri.rsplit('/').next().unwrap_or("").to_owned();
+            Ok(match verb {
+                WriteVerb::Post => {
+                    let mut idea = body.unwrap_or_default();
+                    if idea.get("id").is_none() {
+                        idea["id"] = json!(Uuid::now_v7().to_string());
+                    }
+                    if let Some(fields) = idea.as_object_mut() {
+                        fields.remove("journal");
+                    }
+                    ideas.push(idea.clone());
+                    (201, idea)
+                }
+                WriteVerb::Put => match ideas.iter_mut().find(|idea| idea["id"] == id.as_str()) {
+                    Some(idea) => {
+                        let mut changed = body.unwrap_or_default();
+                        changed["id"] = json!(id);
+                        if let Some(fields) = changed.as_object_mut() {
+                            fields.remove("journal");
+                        }
+                        *idea = changed.clone();
+                        (200, changed)
+                    }
+                    None => (404, json!({})),
+                },
+                WriteVerb::Delete => {
+                    let before = ideas.len();
+                    ideas.retain(|idea| idea["id"] != id.as_str());
+                    (if ideas.len() < before { 204 } else { 404 }, json!({}))
+                }
+            })
+        })
     }
 }
 
@@ -288,11 +307,11 @@ fn ctx(run: Uuid) -> ToolContext {
 }
 
 #[tokio::test]
-async fn an_added_idea_is_taken_back_put_back_with_a_new_id_and_taken_back_again() {
+async fn an_added_idea_is_taken_back_put_back_under_the_same_id_and_taken_back_again() {
     let pool = fresh_database().await;
-    let lane = Lane::new();
+    let lane = Lane::new(&pool);
     let run = Uuid::now_v7();
-    let tools = ideas_pack::tools(lane.clone(), pool.clone()).expect("tools");
+    let tools = ideas_pack::tools(lane.clone()).expect("tools");
     tools[0]
         .call(
             ctx(run),
@@ -309,14 +328,13 @@ async fn an_added_idea_is_taken_back_put_back_with_a_new_id_and_taken_back_again
     };
     assert!(lane.titles().is_empty());
 
-    // Redo puts it back under a new id, and the chain follows that id.
+    // Redo puts it back under the id it had, so the chain never moves.
     let Undo::Done(redone) = undo(&*lane, &pool, &inverse, None).await.expect("redo") else {
         panic!("the idea should come back");
     };
     assert_eq!(lane.titles(), ["Lock-free queues"]);
-    let second = lane.id_of("Lock-free queues");
-    assert_ne!(first, second);
-    assert_eq!(redone.target_id, second);
+    assert_eq!(lane.id_of("Lock-free queues"), first);
+    assert_eq!(redone.target_id, first);
 
     let Undo::Done(_) = undo(&*lane, &pool, &redone, None)
         .await
@@ -330,9 +348,9 @@ async fn an_added_idea_is_taken_back_put_back_with_a_new_id_and_taken_back_again
 #[tokio::test]
 async fn an_idea_edited_since_is_left_alone_and_an_untouched_one_goes_back_as_it_was() {
     let pool = fresh_database().await;
-    let lane = Lane::new();
+    let lane = Lane::new(&pool);
     let run = Uuid::now_v7();
-    let tools = ideas_pack::tools(lane.clone(), pool.clone()).expect("tools");
+    let tools = ideas_pack::tools(lane.clone()).expect("tools");
     tools[0]
         .call(ctx(run), json!({ "title": "Queues" }))
         .await
@@ -373,8 +391,8 @@ async fn an_idea_edited_since_is_left_alone_and_an_untouched_one_goes_back_as_it
 #[tokio::test]
 async fn a_request_the_lane_would_refuse_never_reaches_the_owner() {
     let pool = fresh_database().await;
-    let lane = Lane::new();
-    let tools = ideas_pack::tools(lane.clone(), pool).expect("tools");
+    let lane = Lane::new(&pool);
+    let tools = ideas_pack::tools(lane.clone()).expect("tools");
     let empty = tools[0].preflight(&json!({ "title": "  " })).await;
     assert!(empty.is_err(), "an idea needs a title");
     let bad_date = tools[0]
@@ -395,6 +413,7 @@ async fn a_request_the_lane_would_refuse_never_reaches_the_owner() {
 
 /// The glossary held in memory, answering the way its routes do (the add route answers with the new id alone).
 struct Book {
+    pool: PgPool,
     terms: Mutex<Vec<Value>>,
 }
 
@@ -409,33 +428,44 @@ impl AdminDispatch for Book {
         verb: WriteVerb,
         uri: String,
         body: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
-        let mut terms = self.terms.lock().expect("lock");
-        let id = uri.rsplit('/').next().unwrap_or("").to_owned();
-        let answer = match verb {
-            WriteVerb::Post => {
-                let id = Uuid::now_v7().to_string();
-                let mut term = body.unwrap_or_default();
-                term["id"] = json!(id);
-                terms.push(term);
-                (201, json!(id))
+        Box::pin(async move {
+            if let Some(body) = &body {
+                let (status, answer) = support::save_note(&self.pool, &run, body).await;
+                if status != 200 {
+                    return Ok((status, answer));
+                }
             }
-            WriteVerb::Put => match terms.iter_mut().find(|term| term["id"] == id.as_str()) {
-                Some(term) => {
-                    let mut changed = body.unwrap_or_default();
-                    changed["id"] = json!(id);
-                    *term = changed;
+            let mut terms = self.terms.lock().expect("lock");
+            let id = uri.rsplit('/').next().unwrap_or("").to_owned();
+            let mut fields = body.unwrap_or_default();
+            if let Some(map) = fields.as_object_mut() {
+                map.remove("journal");
+            }
+            Ok(match verb {
+                WriteVerb::Post => {
+                    let id = fields["id"]
+                        .as_str()
+                        .map_or_else(|| Uuid::now_v7().to_string(), str::to_owned);
+                    fields["id"] = json!(id);
+                    terms.push(fields);
+                    (201, json!(id))
+                }
+                WriteVerb::Put => match terms.iter_mut().find(|term| term["id"] == id.as_str()) {
+                    Some(term) => {
+                        fields["id"] = json!(id);
+                        *term = fields;
+                        (204, json!({}))
+                    }
+                    None => (404, json!({})),
+                },
+                WriteVerb::Delete => {
+                    terms.retain(|term| term["id"] != id.as_str());
                     (204, json!({}))
                 }
-                None => (404, json!({})),
-            },
-            WriteVerb::Delete => {
-                terms.retain(|term| term["id"] != id.as_str());
-                (204, json!({}))
-            }
-        };
-        Box::pin(async move { Ok(answer) })
+            })
+        })
     }
 }
 
@@ -443,10 +473,11 @@ impl AdminDispatch for Book {
 async fn a_defined_term_is_found_by_name_changed_and_both_are_taken_back() {
     let pool = fresh_database().await;
     let book = Arc::new(Book {
+        pool: pool.clone(),
         terms: Mutex::new(Vec::new()),
     });
     let run = Uuid::now_v7();
-    let tools = glossary_pack::tools(book.clone(), pool.clone()).expect("tools");
+    let tools = glossary_pack::tools(book.clone()).expect("tools");
     tools[0]
         .call(
             ctx(run),
@@ -501,6 +532,7 @@ async fn a_defined_term_is_found_by_name_changed_and_both_are_taken_back() {
 
 /// Redirect rules held in memory, keyed by their old path.
 struct Rules {
+    pool: PgPool,
     rules: Mutex<Vec<Value>>,
 }
 
@@ -515,23 +547,34 @@ impl AdminDispatch for Rules {
         verb: WriteVerb,
         uri: String,
         body: Option<Value>,
-        _run: String,
+        run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
-        let mut rules = self.rules.lock().expect("lock");
-        match verb {
-            WriteVerb::Put => {
-                let mut rule = body.unwrap_or_default();
-                rule["kind"] = json!("manual");
-                rules.retain(|existing| existing["from"] != rule["from"]);
-                rules.push(rule);
+        Box::pin(async move {
+            if let Some(body) = &body {
+                let (status, answer) = support::save_note(&self.pool, &run, body).await;
+                if status != 200 {
+                    return Ok((status, answer));
+                }
             }
-            WriteVerb::Delete => {
-                let from = uri.split("from=").nth(1).unwrap_or("").replace("%2F", "/");
-                rules.retain(|existing| existing["from"] != from.as_str());
+            let mut rules = self.rules.lock().expect("lock");
+            match verb {
+                WriteVerb::Put => {
+                    let mut rule = body.unwrap_or_default();
+                    if let Some(fields) = rule.as_object_mut() {
+                        fields.remove("journal");
+                    }
+                    rule["kind"] = json!("manual");
+                    rules.retain(|existing| existing["from"] != rule["from"]);
+                    rules.push(rule);
+                }
+                WriteVerb::Delete => {
+                    let from = uri.split("from=").nth(1).unwrap_or("").replace("%2F", "/");
+                    rules.retain(|existing| existing["from"] != from.as_str());
+                }
+                WriteVerb::Post => {}
             }
-            WriteVerb::Post => {}
-        }
-        Box::pin(async { Ok((204, json!({}))) })
+            Ok((204, json!({})))
+        })
     }
 }
 
@@ -539,12 +582,13 @@ impl AdminDispatch for Rules {
 async fn a_redirect_is_set_changed_and_taken_back_but_an_automatic_one_is_never_overwritten() {
     let pool = fresh_database().await;
     let rules = Arc::new(Rules {
+        pool: pool.clone(),
         rules: Mutex::new(vec![
             json!({ "from": "/renamed", "to": "/now", "kind": "rename" }),
         ]),
     });
     let run = Uuid::now_v7();
-    let tools = redirects_pack::tools(rules.clone(), pool.clone()).expect("tools");
+    let tools = redirects_pack::tools(rules.clone()).expect("tools");
     assert!(
         tools[0]
             .preflight(&json!({ "from": "/renamed", "to": "/elsewhere" }))
@@ -2143,13 +2187,13 @@ async fn deleting_an_idea_a_term_and_a_redirect_is_taken_back_and_done_again_by_
     let run = Uuid::now_v7();
 
     // An idea: removed by id, put back under a new id, removed again.
-    let lane = Lane::new();
+    let lane = Lane::new(&pool);
     let idea = hard_tool(
         removals_pack::tools(lane.clone(), pool.clone()).expect("tools"),
         removals_pack::IDEAS,
     );
     assert!(idea.descriptor().requires_owner && !idea.descriptor().owner_when_tainted);
-    ideas_pack::tools(lane.clone(), pool.clone()).expect("tools")[0]
+    ideas_pack::tools(lane.clone()).expect("tools")[0]
         .call(ctx(run), json!({ "title": "A post about vacuum" }))
         .await
         .expect("added");
@@ -2175,10 +2219,11 @@ async fn deleting_an_idea_a_term_and_a_redirect_is_taken_back_and_done_again_by_
 
     // A term: found by its name, whatever the case.
     let book = Arc::new(Book {
+        pool: pool.clone(),
         terms: Mutex::new(Vec::new()),
     });
     let run = Uuid::now_v7();
-    glossary_pack::tools(book.clone(), pool.clone()).expect("tools")[0]
+    glossary_pack::tools(book.clone()).expect("tools")[0]
         .call(
             ctx(run),
             json!({ "term": "Checkpoint", "definition": "A point the log is flushed to" }),
@@ -2206,6 +2251,7 @@ async fn deleting_an_idea_a_term_and_a_redirect_is_taken_back_and_done_again_by_
 
     // A redirect: a hand-made one goes, an automatic one from a rename never does.
     let rules = Arc::new(Rules {
+        pool: pool.clone(),
         rules: Mutex::new(vec![
             json!({ "from": "/renamed", "to": "/now", "kind": "rename" }),
             json!({ "from": "/old", "to": "/new", "kind": "manual" }),
