@@ -22,7 +22,8 @@ use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::Request;
 use super::undo::Reversal;
-use super::writes::{journal_change, send};
+use super::writes::{made_note, send, take_back, with_note};
+use crate::app::ports::{ChangeNote, MadeChange};
 use crate::domain::{Document, Slug};
 
 pub const DUPLICATE: &str = "docs.duplicate";
@@ -92,6 +93,24 @@ pub async fn journal_split(
     }
 }
 
+/// `note` with the drafts the write really made as what the row says it made, and `target` as the thing it is about when
+/// only the write knows it (a copy's address). The slugs and fields of a draft are settled by the save, so the tool cannot
+/// say them beforehand; what Redo needs to make them again (`again`) is the tool's. A note that takes a change back is as it was.
+pub fn noting_made(note: &ChangeNote, made: Vec<Value>, target: Option<&str>) -> ChangeNote {
+    match note {
+        ChangeNote::Made(change) => {
+            let (before, after) = made_side(made, change.after[SIDE]["again"].clone());
+            ChangeNote::Made(MadeChange {
+                before,
+                after,
+                target_id: target.map_or_else(|| change.target_id.clone(), str::to_owned),
+                ..change.clone()
+            })
+        }
+        taken_back @ ChangeNote::TakenBack { .. } => taken_back.clone(),
+    }
+}
+
 /// Whether the tool made a series along with its drafts, so Undo removes the series too.
 fn makes_series(tool: &str) -> bool {
     matches!(tool, FROM_TEMPLATE | SPLIT)
@@ -156,10 +175,12 @@ async fn all_untouched(
     Ok(Ok(()))
 }
 
-/// Takes the change back (removes what it made) or, for a redo, makes it again.
+/// Takes the change back (removes what it made) or, for a redo, makes it again. Undo removes several things in turn; the
+/// last removal carries the journal note, so the row is claimed only once everything is gone. Redo is one write.
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
     let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
     let (Some(now), Some(then)) = (drafts_of(&entry.after), drafts_of(&entry.before)) else {
@@ -200,42 +221,53 @@ pub async fn reverse(
             }
             _ => {}
         }
-        for draft in now {
+        let last = now.len() - 1;
+        for (index, draft) in now.iter().enumerate() {
             let slug = draft
                 .get("slug")
                 .and_then(Value::as_str)
                 .unwrap_or_default();
-            let (status, _) = dispatch
-                .write(
-                    WriteVerb::Delete,
-                    format!("{DOCS}/{slug}"),
+            let request = Request {
+                verb: WriteVerb::Delete,
+                uri: format!("{DOCS}/{slug}"),
+                body: None,
+            };
+            // A series' own removal is the last write and carries the note; otherwise the last draft does.
+            if index == last && !makes_series(&entry.tool) {
+                return take_back(
+                    dispatch,
+                    entry,
+                    key,
                     None,
-                    run.clone(),
+                    request,
+                    &format!("`{slug}` could not be removed"),
                 )
+                .await;
+            }
+            let (status, _) = dispatch
+                .write(request.verb, request.uri, request.body, run.clone())
                 .await
                 .map_err(failed)?;
             if !(200..300).contains(&status) {
                 return refuse(format!("`{slug}` could not be removed ({status})"));
             }
         }
-        if makes_series(&entry.tool) {
-            let (status, _) = dispatch
-                .write(
-                    WriteVerb::Delete,
-                    format!("/api/admin/series/{}", entry.target_id),
-                    None,
-                    run,
-                )
-                .await
-                .map_err(failed)?;
-            if !(200..300).contains(&status) {
-                return refuse(format!("the series could not be removed ({status})"));
-            }
-        }
-        return Ok(Reversal::Reversed { target: None });
+        return take_back(
+            dispatch,
+            entry,
+            key,
+            None,
+            Request {
+                verb: WriteVerb::Delete,
+                uri: format!("/api/admin/series/{}", entry.target_id),
+                body: None,
+            },
+            "the series could not be removed",
+        )
+        .await;
     }
     if now.is_empty() && !then.is_empty() {
-        return redo(dispatch, entry, &again, then, run).await;
+        return redo(dispatch, entry, key, &again, then).await;
     }
     refuse("this change was not written down in a way that can be taken back".to_owned())
 }
@@ -278,23 +310,21 @@ async fn series_holds_only(
     Ok(Ok(()))
 }
 
-/// Makes the drafts again the way the tool first did, from what the journal kept.
+/// Makes the drafts again the way the tool first did, from what the journal kept. The route that makes them writes the
+/// inverse journal row in the same transaction.
 async fn redo(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
     again: &Value,
     made: &[Value],
-    run: String,
 ) -> Result<Reversal, ToolError> {
-    let fail = |what: &str, status: u16| {
-        Ok(Reversal::Refused(format!(
-            "{what} ({status}). Nothing was changed"
-        )))
-    };
     match entry.tool.as_str() {
         DUPLICATE => {
             let Some(draft) = made.first() else {
-                return fail("there is nothing to make again", 0);
+                return Ok(Reversal::Refused(
+                    "there is nothing to make again (0). Nothing was changed".to_owned(),
+                ));
             };
             let mut body = json!({
                 "slug": draft["slug"], "kind": draft["kind"], "title": draft["title"], "summary": draft["summary"],
@@ -304,30 +334,34 @@ async fn redo(
             if body["metadata"].is_null() {
                 body["metadata"] = json!({});
             }
-            let (status, _) = dispatch
-                .write(WriteVerb::Post, DOCS.to_owned(), Some(body), run)
-                .await
-                .map_err(failed)?;
-            if !(200..300).contains(&status) {
-                return fail("the copy could not be made again", status);
-            }
-            Ok(Reversal::Reversed { target: None })
+            take_back(
+                dispatch,
+                entry,
+                key,
+                None,
+                Request {
+                    verb: WriteVerb::Post,
+                    uri: DOCS.to_owned(),
+                    body: Some(body),
+                },
+                "the copy could not be made again",
+            )
+            .await
         }
         MAKE_DRAFT => {
-            let (status, answer) = dispatch
-                .write(
-                    WriteVerb::Post,
-                    format!("/api/admin/ideas/{}/draft", entry.target_id),
-                    None,
-                    run,
-                )
-                .await
-                .map_err(failed)?;
-            if !(200..300).contains(&status) {
-                return fail("the draft could not be made again", status);
-            }
-            let _ = answer;
-            Ok(Reversal::Reversed { target: None })
+            take_back(
+                dispatch,
+                entry,
+                key,
+                None,
+                Request {
+                    verb: WriteVerb::Post,
+                    uri: format!("/api/admin/ideas/{}/draft", entry.target_id),
+                    body: None,
+                },
+                "the draft could not be made again",
+            )
+            .await
         }
         tool => {
             let route = if tool == SPLIT {
@@ -335,14 +369,19 @@ async fn redo(
             } else {
                 "/api/admin/series/from-template"
             };
-            let (status, _) = dispatch
-                .write(WriteVerb::Post, route.to_owned(), Some(again.clone()), run)
-                .await
-                .map_err(failed)?;
-            if !(200..300).contains(&status) {
-                return fail("the series could not be made again", status);
-            }
-            Ok(Reversal::Reversed { target: None })
+            take_back(
+                dispatch,
+                entry,
+                key,
+                None,
+                Request {
+                    verb: WriteVerb::Post,
+                    uri: route.to_owned(),
+                    body: Some(again.clone()),
+                },
+                "the series could not be made again",
+            )
+            .await
         }
     }
 }
@@ -357,7 +396,6 @@ struct SlugArgs {
 struct Duplicate {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 async fn plan_duplicate(dispatch: &dyn AdminDispatch, args: &Value) -> Result<String, ToolError> {
@@ -385,14 +423,20 @@ impl Tool for Duplicate {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let slug = plan_duplicate(&*self.dispatch, &args).await?;
+            // The copy's address is settled by the route, which fills in the drafts the row says were made.
+            let entry = Uuid::now_v7();
+            let (before, after) = made_side(Vec::new(), json!({ "from": slug }));
             let answer = send(
                 &*self.dispatch,
                 &context,
-                Request {
-                    verb: WriteVerb::Post,
-                    uri: format!("{DOCS}/{slug}/duplicate"),
-                    body: None,
-                },
+                with_note(
+                    Request {
+                        verb: WriteVerb::Post,
+                        uri: format!("{DOCS}/{slug}/duplicate"),
+                        body: None,
+                    },
+                    made_note(entry, DUPLICATE, ("drafts", ""), &before, &after),
+                ),
                 "duplicating the document",
                 "there is no such document",
             )
@@ -402,19 +446,6 @@ impl Tool for Duplicate {
                 .and_then(Value::as_str)
                 .ok_or_else(|| failed("the copy came back without its address"))?
                 .to_owned();
-            let draft = fetch_snapshot(&*self.dispatch, &copy)
-                .await?
-                .ok_or_else(|| failed("the copy is not there"))?;
-            let (before, after) = made_side(vec![draft], json!({ "from": slug }));
-            let entry = journal_change(
-                &self.pool,
-                &context,
-                DUPLICATE,
-                ("drafts", &copy),
-                &before,
-                &after,
-            )
-            .await;
             Ok(ToolOutput::content(
                 json!({ "copied": true, "draft": copy, "journal": entry }),
             ))
@@ -432,7 +463,6 @@ struct IdeaArgs {
 struct MakeDraft {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 /// The idea, if it is still on the lane (not yet a draft).
@@ -479,14 +509,19 @@ impl Tool for MakeDraft {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let id = plan_make_draft(&*self.dispatch, &args).await?;
+            let entry = Uuid::now_v7();
+            let (before, after) = made_side(Vec::new(), json!({ "idea": id }));
             let answer = send(
                 &*self.dispatch,
                 &context,
-                Request {
-                    verb: WriteVerb::Post,
-                    uri: format!("/api/admin/ideas/{id}/draft"),
-                    body: None,
-                },
+                with_note(
+                    Request {
+                        verb: WriteVerb::Post,
+                        uri: format!("/api/admin/ideas/{id}/draft"),
+                        body: None,
+                    },
+                    made_note(entry, MAKE_DRAFT, ("idea", &id), &before, &after),
+                ),
                 "making the draft",
                 "there is no such idea",
             )
@@ -496,19 +531,6 @@ impl Tool for MakeDraft {
                 .and_then(Value::as_str)
                 .ok_or_else(|| failed("the draft came back without its address"))?
                 .to_owned();
-            let snapshot = fetch_snapshot(&*self.dispatch, &draft)
-                .await?
-                .ok_or_else(|| failed("the draft is not there"))?;
-            let (before, after) = made_side(vec![snapshot], json!({ "idea": id }));
-            let entry = journal_change(
-                &self.pool,
-                &context,
-                MAKE_DRAFT,
-                ("idea", &id),
-                &before,
-                &after,
-            )
-            .await;
             Ok(ToolOutput::content(
                 json!({ "made": true, "draft": draft, "journal": entry }),
             ))
@@ -529,7 +551,6 @@ struct TemplateArgs {
 struct FromTemplate {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 /// The request for the route, once the template exists and the series' address is free.
@@ -608,41 +629,27 @@ impl Tool for FromTemplate {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let (slug, body) = plan_template(&*self.dispatch, &args).await?;
+            let entry = Uuid::now_v7();
+            let (before, after) = made_side(Vec::new(), body.clone());
             let answer = send(
                 &*self.dispatch,
                 &context,
-                Request {
-                    verb: WriteVerb::Post,
-                    uri: "/api/admin/series/from-template".to_owned(),
-                    body: Some(body.clone()),
-                },
+                with_note(
+                    Request {
+                        verb: WriteVerb::Post,
+                        uri: "/api/admin/series/from-template".to_owned(),
+                        body: Some(body),
+                    },
+                    made_note(entry, FROM_TEMPLATE, ("series", &slug), &before, &after),
+                ),
                 "starting the series",
                 "there is no such template",
             )
             .await?;
-            let mut made = Vec::new();
-            for part in answer
+            let count = answer
                 .get("parts")
                 .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-            {
-                let draft = part.get("slug").and_then(Value::as_str).unwrap_or_default();
-                if let Some(snapshot) = fetch_snapshot(&*self.dispatch, draft).await? {
-                    made.push(snapshot);
-                }
-            }
-            let count = made.len();
-            let (before, after) = made_side(made, body);
-            let entry = journal_change(
-                &self.pool,
-                &context,
-                FROM_TEMPLATE,
-                ("series", &slug),
-                &before,
-                &after,
-            )
-            .await;
+                .map_or(0, Vec::len);
             Ok(ToolOutput::content(
                 json!({ "started": true, "series": slug, "drafts": count, "journal": entry }),
             ))
@@ -670,10 +677,7 @@ fn descriptor(
 }
 
 /// The pack's tools, ready to register.
-pub fn tools(
-    dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
-) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     Ok(vec![
         Arc::new(Duplicate {
             descriptor: descriptor(
@@ -683,7 +687,6 @@ pub fn tools(
                 json!({ "type": "object", "properties": { "slug": { "type": "string", "description": "The document to copy" } }, "required": ["slug"] }),
             )?,
             dispatch: dispatch.clone(),
-            pool: pool.clone(),
         }),
         Arc::new(MakeDraft {
             descriptor: descriptor(
@@ -693,7 +696,6 @@ pub fn tools(
                 json!({ "type": "object", "properties": { "id": { "type": "string", "description": "The idea's id" } }, "required": ["id"] }),
             )?,
             dispatch: dispatch.clone(),
-            pool: pool.clone(),
         }),
         Arc::new(FromTemplate {
             descriptor: descriptor(
@@ -712,7 +714,6 @@ pub fn tools(
                 }),
             )?,
             dispatch,
-            pool,
         }),
     ])
 }
