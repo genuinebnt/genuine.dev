@@ -89,7 +89,7 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-rich { display: grid; gap: 10px; min-width: 0; }
 // A `:::` block still being written waits as the plain lines the model sent, until its closing line arrives (board 39, M434).
 .ag-held { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 500 12.5px/1.6 var(--code); color: var(--mut); }
-.ag-held.streaming::after { content: ""; display: inline-block; width: 7px; height: 15px; margin-inline-start: 2px; vertical-align: -2px; border-radius: 2px; background: var(--vio); animation: ag-blink 1s steps(2, jump-none) infinite; }
+.ag-held.streaming::after { content: ""; display: inline-block; width: 7px; height: 15px; margin-inline-start: 2px; vertical-align: -2px; border-radius: 2px; background: var(--vio); animation: ag-blink 1s steps(2, jump-none) infinite; } /* motion: caret blink is a texture, not a response to input */
 .ag-ans :is(h1, h2, h3, h4) { margin: 6px 0 0; font: 600 15px/1.4 var(--sans); color: var(--fg); }
 .ag-ans :is(b, strong) { color: var(--fg); font-weight: 600; }
 .ag-ans :is(ol, ul) { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; }
