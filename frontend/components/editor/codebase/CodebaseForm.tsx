@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { languageFor } from "../../../lib/codeProject/highlight";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { useConfirm } from "../../ui/ConfirmDialog";
@@ -17,6 +17,7 @@ import { runBlocker, suggestedEntry } from "../../../lib/codeProject/runnable";
 import { stepFromLines, stepIdAt } from "../../../lib/codeProject/steps";
 import type { TreeRow } from "../../../lib/codeProject/tree";
 import { moveFrom } from "../../../lib/codeProject/popup";
+import { clampTreeWidth, loadMemory, saveMemory } from "../../../lib/codeProject/memory";
 import { CodeArea } from "./CodeArea";
 import { FileTree } from "./FileTree";
 import { ImportDialog } from "./ImportDialog";
@@ -61,6 +62,21 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
   const step = project.steps.find((s) => s.id === ui.stepId);
 
   useEffect(() => () => setCodebaseUi(CLOSED_UI), []);
+
+  // A file that is new, or whose text differs from what this editor opened with, wears the amber dot on its tab.
+  const [opened] = useState(() => new Map(project.files.map((f) => [f.path, f.code])));
+  const isDirty = (path: string) => {
+    const now = findFile(project, path);
+    return now !== undefined && opened.get(path) !== now.code;
+  };
+
+  // The popup's explorer edge: drag or arrow keys; the width is remembered for this browser, not in the post.
+  const treeStorage = typeof window === "undefined" ? null : window.localStorage;
+  const [treeWidth, setTreeWidth] = useState<number | null>(() => loadMemory(treeStorage, "editor", "popup").treeWidth ?? null);
+  const gripFrom = useRef<{ x: number; width: number } | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const sizeTree = (width: number) => setTreeWidth(clampTreeWidth(width, bodyRef.current?.clientWidth ?? 1000));
+  const keepTreeWidth = (width: number) => saveMemory(treeStorage, "editor", "popup", { treeWidth: Math.round(width) });
 
   // The popup is the same block drawn over the page, so the page keeps the block's room: `slot` is held at the block's height while it is inline.
   const expanded = ui.expanded;
@@ -368,7 +384,40 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
               ))}
             </div>
           )}
-          <div className="cp-body">
+          <div className="cp-body" ref={bodyRef} style={expanded && treeWidth !== null ? ({ "--tw": `${treeWidth}px` } as CSSProperties) : undefined}>
+            {expanded && (
+              <div
+                className="cp-grip"
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize file list"
+                tabIndex={0}
+                onPointerDown={(event) => {
+                  const tree = event.currentTarget.parentElement?.querySelector(".cp-tree");
+                  if (!tree) return;
+                  gripFrom.current = { x: event.clientX, width: tree.getBoundingClientRect().width };
+                  bodyRef.current?.classList.add("sizing");
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  event.preventDefault();
+                }}
+                onPointerMove={(event) => {
+                  if (gripFrom.current) sizeTree(gripFrom.current.width + event.clientX - gripFrom.current.x);
+                }}
+                onPointerUp={(event) => {
+                  if (!gripFrom.current) return;
+                  gripFrom.current = null;
+                  bodyRef.current?.classList.remove("sizing");
+                  keepTreeWidth(event.currentTarget.parentElement?.querySelector(".cp-tree")?.getBoundingClientRect().width ?? treeWidth ?? 230);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                  event.preventDefault();
+                  const width = (event.currentTarget.parentElement?.querySelector(".cp-tree")?.getBoundingClientRect().width ?? 230) + (event.key === "ArrowRight" ? 16 : -16);
+                  sizeTree(width);
+                  keepTreeWidth(width);
+                }}
+              />
+            )}
             {replacing && (
               <ReplacePanel
                 project={project}
@@ -402,7 +451,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
             <div className="cp-main">
               <div className="cp-tabs" role="tablist" aria-label="Open files">
                 {openTabs.map((path) => (
-                  <div key={path} className={`cp-tab${path === activePath ? " on" : ""}`}>
+                  <div key={path} className={`cp-tab${path === activePath ? " on" : ""}${isDirty(path) ? " dirty" : ""}`}>
                     <button type="button" role="tab" aria-selected={path === activePath} data-tip={path} onClick={() => open(path)}>{baseName(path)}</button>
                     <button type="button" className="x" aria-label={`Close ${path}`} data-tip="Close" onClick={() => close(path)}>×</button>
                   </div>
