@@ -41,12 +41,12 @@ use super::{
     operations_pack, redirects_pack, removals_pack, reply_pack, resolve_pack, reviews_pack,
     sample_pack, series_pack, settings_pack, social_pack, tags_pack, views_pack,
 };
-use super::{memory_pack, site_pack};
+use super::{memory_pack, run_notes, site_pack};
 use crate::error::AppError;
 use crate::infra::reference_sources::RegistryClient;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 30] = [
+const BUILT_IN: [&str; 31] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -75,6 +75,7 @@ const BUILT_IN: [&str; 30] = [
     include_str!("domains/code/domain.json"),
     include_str!("domains/asm/domain.json"),
     include_str!("domains/models/domain.json"),
+    include_str!("domains/run/domain.json"),
     include_str!("domains/ui/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
@@ -888,6 +889,7 @@ fn host_bindings(
     let asm = asm_pack::tools(shared.asm.clone()).map_err(|error| config_error("tools", error))?;
     let panel = panel_pack::tools(pool.clone(), shared.swarm.clone())
         .map_err(|error| config_error("tools", error))?;
+    let run_notes = run_notes::tools(pool).map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),
@@ -900,6 +902,7 @@ fn host_bindings(
         coded(code, Tier::T0, &["admin"]),
         coded(asm, Tier::T0, &["admin"]),
         coded(panel, Tier::T0, &["admin"]),
+        coded(run_notes, Tier::T0, &["admin"]),
         coded(docs, Tier::T1, &["admin"]),
         coded(ideas, Tier::T1, &["admin"]),
         coded(glossary, Tier::T1, &["admin"]),
@@ -1107,6 +1110,8 @@ mod tests {
                 "reviews.reply",
                 "reviews.resolve_comment",
                 "reviews.revoke_link",
+                "run.notes.get",
+                "run.notes.set",
                 "sample.set_shown",
                 "series.create",
                 "series.delete",
@@ -1143,7 +1148,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 72);
+        assert_eq!(registered(&admin).len(), 74);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 
