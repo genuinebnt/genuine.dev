@@ -868,7 +868,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 // Expand: the block as a popup, the page minus 20px. Files and code on the left, the whole walkthrough on the right (board CodebaseExpand §2).
 :root.cp-expanded {
   overflow: hidden;
-  &::after { content: ""; position: fixed; inset: 0; z-index: 89; background: oklch(0 0 0 / 0.5); backdrop-filter: blur(3px); animation: cp-fade 0.3s; }
+  &::after { content: ""; position: fixed; inset: 0; z-index: 89; background: oklch(0 0 0 / 0.5); backdrop-filter: blur(3px); animation: cp-fade var(--dur-slow); }
 }
 .cp-spacer { max-width: 1040px; margin: 28px 0; }
 .cp.expanded {
