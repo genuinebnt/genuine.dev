@@ -442,6 +442,7 @@ where
                 tracing::warn!(run = %state.run.id, %reject, "the run ignored an outside event it was not waiting for");
             }
         }
+        self.tools.hooks.on_stop(&state.run);
         Ok(Finished {
             run: state.run,
             messages: state.messages,
@@ -673,6 +674,28 @@ where
         }
     }
 
+    /// Asks the hooks whether a proposal the tool made may stand; a refused one is a failed call, so the log holds no
+    /// proposal for it.
+    fn proposal_stands(
+        &self,
+        call: &ToolCall,
+        output: ToolOutput,
+    ) -> Result<ToolOutput, ToolError> {
+        let Some(range) = output.proposal_range else {
+            return Ok(output);
+        };
+        match self.tools.hooks.on_proposal(call, range) {
+            hooks::Gate::Allow => Ok(output),
+            hooks::Gate::Block(reason) => Err(ToolError {
+                class: ToolErrorClass::Failed,
+                message: format!(
+                    "the proposal from {} was refused by a hook ({reason})",
+                    call.tool
+                ),
+            }),
+        }
+    }
+
     fn run_tool(&self, context: ToolRun, call: ToolCall) -> ToolDone<'_> {
         Box::pin(async move {
             let ToolRun {
@@ -766,7 +789,8 @@ where
                                     call.tool
                                 ),
                             })
-                    }),
+                    })
+                    .and_then(|output| self.proposal_stands(&call, output)),
                 Ok(Err(_panic)) => Err(ToolError {
                     class: ToolErrorClass::Failed,
                     message: format!("{} panicked", call.tool),

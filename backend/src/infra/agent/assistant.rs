@@ -12,7 +12,7 @@ use agent_ports::{
 use agent_runtime::activity::OwnerActivity;
 use agent_runtime::capacity::Class;
 use agent_runtime::card_scrub::CardScrubber;
-use agent_runtime::hooks::{Hooks, Scrubber};
+use agent_runtime::hooks::{Audit, Hooks, Scrubber, TracingAudit};
 use agent_runtime::limit::Limited;
 use agent_runtime::router::Chain;
 use agent_runtime::{Runtime, Tools};
@@ -224,7 +224,7 @@ pub async fn assemble(
     let route = &roster.agent.route;
     let extras = crate::infra::ai::load_extra_models(pool).await?;
     let models = super::models_from_settings(settings, &extras).await?;
-    // The owner may have chosen another model for their own agents; visitors' agents keep what their contract says.
+    // The owner may have chosen another model, and a fallback, for their own agents; visitors' agents keep what their contract says.
     let chosen = match audience {
         Audience::Admin => super::route_choice::load(pool).await,
         Audience::Guest => Default::default(),
@@ -254,7 +254,9 @@ pub async fn assemble(
                     ),
                 )))
                 // A card number in a note, a comment or the owner's own message has no business reaching a provider.
-                .with(Arc::new(CardScrubber)),
+                .with(Arc::new(CardScrubber))
+                // Last, so it records what was delivered: names and sizes only, under the log target `audit`.
+                .with(Arc::new(Audit::new(Arc::new(TracingAudit)))),
         );
     roster
         .packs
@@ -262,10 +264,15 @@ pub async fn assemble(
         .map_err(|error| config_error("packs", error))?;
     let quota = roster.quota;
     let compiled = roster.agent;
+    // The owner's own agents may have been given other limits in Settings; visitors' agents keep what their contract says.
+    let limits = match audience {
+        Audience::Admin => super::run_limits::load(pool).await.over(compiled.limits),
+        Audience::Guest => compiled.limits,
+    };
 
     let config = Config {
         role: compiled.role.clone(),
-        limits: compiled.limits,
+        limits,
         policy: Policy::new().with_role(compiled.role.clone(), compiled.role_policy.clone()),
         registry: tools.registry().clone(),
         detectors: DetectorConfig::default(),

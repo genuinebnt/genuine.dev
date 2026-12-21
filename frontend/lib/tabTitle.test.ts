@@ -44,4 +44,15 @@ describe("createTitleKeeper", () => {
     keeper.setPrefix(null);
     expect(doc.title).toBe("B");
   });
+
+  it("lets two owners show state at once and clears each without touching the other", () => {
+    const { doc, keeper } = fakeDocument("Home");
+    keeper.setPrefix("10:00 · Focus", "timer");
+    keeper.setPrefix("Working", "assistant");
+    expect(doc.title).toBe("10:00 · Focus — Working — Home");
+    keeper.setPrefix(null, "timer");
+    expect(doc.title).toBe("Working — Home");
+    keeper.setPrefix(null, "assistant");
+    expect(doc.title).toBe("Home");
+  });
 });

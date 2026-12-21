@@ -130,9 +130,6 @@
 .hm-tr { grid-template-columns: 22px 80px minmax(0, 1fr) 150px 70px 34px; }
 .hm-save { display: grid; place-items: center; color: var(--dim); &.on { color: var(--acc); svg { fill: currentColor; } } }
 
-// Topics: the shared topic card (`.tc`, styles/_topic.scss) four across (seven topics fall 4 + 3), three on a tablet, one on a phone.
-.hm-topics { --n: 4; }
-
 // The year at a glance.
 .hm-year {
   display: grid; grid-template-columns: 170px minmax(0, 1fr) 150px; gap: 20px;
@@ -158,13 +155,11 @@
 @container room (max-width: 1100px) {
   .hm-hero { grid-template-columns: minmax(0, 1fr); }
   .ft-lead { min-height: 0; }
-  .hm-topics { --n: 3; }
 }
 @container room (max-width: 900px) {
   .hm-year { grid-template-columns: minmax(0, 1fr); > .k-cap { text-align: left; } }
   .hm-tr { grid-template-columns: 22px minmax(0, 1fr) 70px; > :nth-child(2), > :nth-child(4), > :nth-child(6) { display: none; } }
 }
-@media (max-width: 760px) { .hm-topics { --n: 1; } }
 // Phones follow the Mobile board: the headline, a compact lead story, topic chips and posts as rail rows.
 @media (max-width: 640px) {
   .hm-intro { padding-top: 20px; .k-eyebrow, .k-lead, .ly-tiles { display: none; } .k-h1 { margin-top: 0; font-size: 30px; line-height: 1.05; } }

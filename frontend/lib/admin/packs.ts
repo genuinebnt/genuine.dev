@@ -58,6 +58,8 @@ export interface PackConnector {
   state: ConnectorState;
   detail: string[];
   pinned: number;
+  /** Pinned tools the server offers differently now. */
+  changes: { tool: string; offered_sha256: string | null }[];
 }
 
 export interface Catalogue {
@@ -144,3 +146,14 @@ export function connectorWords(connector: PackConnector): string {
 export function agentsFor(agents: PackAgent[]): PackAgent[] {
   return [...agents].sort((a, b) => (a.audience === b.audience ? a.name.localeCompare(b.name) : a.audience === "admin" ? -1 : 1));
 }
+
+/** Approves the schema an MCP server now offers for a pinned tool. The hash is the one the screen showed, so a schema that changed again is refused. */
+export async function adminApproveTool(connector: PackConnector, tool: string, schemaSha256: string): Promise<void> {
+  await authed("/api/admin/agent/connectors/approve", {
+    method: "POST",
+    body: JSON.stringify({ domain: connector.domain, connector: connector.name, tool, schema_sha256: schemaSha256 }),
+  });
+}
+
+/** The first eight characters of a schema hash: enough to tell two apart on a screen. */
+export const shortHash = (hash: string): string => hash.slice(0, 8);

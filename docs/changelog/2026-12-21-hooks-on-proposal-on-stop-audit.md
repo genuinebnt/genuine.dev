@@ -1,0 +1,3 @@
+## Hooks: on proposal, on stop, and an audit hook
+- `Hook` has two more points. `on_proposal` runs when a tool's result names a text range it targeted; a block turns the call into a failure, so the log holds no proposal and the model is told why. `on_stop` runs once when the run ends and only observes.
+- `Audit` is a built-in hook that records each tool start and finish (name, call, result size), each proposal and how the run ended, to an `AuditSink`; `TracingAudit` writes them under the log target `audit`. It never records arguments or results. The assistant registers it last. Why: a place to answer "what did the run do" that does not depend on reading the whole log.

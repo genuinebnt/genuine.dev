@@ -109,13 +109,6 @@
   display: flex; flex-wrap: wrap; gap: var(--tc-gap);
   > .tc, > .tc-fold { flex: 1 1 calc((100% - (var(--n) - 1) * var(--tc-gap)) / var(--n) - 1px); min-width: 0; }
 }
-// Five topics: the first is a wide feature card beside a 2 x 2.
-.tc-five {
-  @media (min-width: 1000px) {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--tc-gap);
-    > .tc:first-child { grid-row: 1 / 3; }
-  }
-}
 .tc {
   position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden;
   border: 1px solid var(--line2); border-radius: 16px; background: var(--panel);
@@ -157,19 +150,51 @@ a.tc-lead:hover .tc-t, .tc-rows a:hover .tc-t { color: var(--c); }
 .tc-read { margin: auto 20px 0; padding: 14px 0 18px; }
 // The index card opens the topic as a whole: the name's link covers the card, and nothing else on it is a link.
 .tc-index .tc-name::after { content: ""; position: absolute; inset: 0; }
-@media (min-width: 1000px) {
-.tc-feature {
-  .tc-wash { padding: 26px 28px 18px; }
-  .tc-name { font-size: 28px; }
-  .tc-num b { font-size: 44px; }
-  .tc-why { font-size: 16px; }
-  :is(.tc-meta, .tc-lead, .tc-rows, .tc-read) { margin-inline: 28px; }
-  .tc-lead .tc-t { font-size: 24px; -webkit-line-clamp: 4; }
-  .tc-lead p { font-size: 15px; -webkit-line-clamp: 5; }
+// The lead card (board 48): three columns on a wide screen, the regular card's order when narrow.
+.tc-grid { display: grid; gap: var(--tc-gap, 14px); }
+.tc-grid > .tc-top { margin: 0; }
+.tc-rest { --n: var(--rest, 3); }
+.tc-nx, .tc-open {
+  font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim);
 }
+.tc-nx { margin: 12px 20px 0; }
+.tc-open {
+  display: flex; justify-content: space-between; align-items: baseline; margin: 4px 20px 0; padding: 12px 0; border-top: 1px solid var(--line2); color: var(--c); text-decoration: none;
+  letter-spacing: 0; text-transform: none; font: 600 12.5px var(--sans);
+  em { font: 500 11px var(--mono); font-style: normal; color: var(--dim); }
 }
-// Below the feature layout the card is a regular one, without the extra rows.
-@media (max-width: 999px) { .tc-feature .tc-rows { display: none; } }
+.tc-top { padding: 0; gap: 0; }
+.tc-l1 { display: contents; }
+.tc-l2, .tc-l3 { display: contents; }
+// With the columns undone, the pieces keep the regular card's order: head, meta, newest post, the rows, the read share.
+.tc-top .tc-wash { order: 0; }
+.tc-top .tc-meta { order: 1; }
+.tc-top .tc-lead { order: 2; }
+.tc-top :is(.tc-nx, .tc-rows, .tc-open) { order: 3; }
+.tc-top .tc-read { order: 9; }
+@container room (min-width: 1001px) {
+  .tc-top { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.2fr) minmax(0, 1fr); }
+  .tc-l1 {
+    display: flex; flex-direction: column; gap: 12px; padding: 26px 28px 22px;
+    background: linear-gradient(90deg, color-mix(in oklab, var(--c) 17%, transparent), transparent);
+    .tc-wash { padding: 0; background: none; gap: 12px; }
+    .tc-name { font-size: 28px; }
+    .tc-num b { font-size: 44px; }
+    .tc-why { font-size: 16px; -webkit-line-clamp: 4; }
+    .tc-meta, .tc-read { margin: 0; }
+    .tc-read { margin-top: auto; padding: 0; }
+  }
+  .tc-l2 { display: grid; align-content: center; padding: 26px 28px; border-inline-start: 1px solid var(--line2); }
+  .tc-l2 .tc-lead { margin: 0; padding: 0; border-top: 0; gap: 8px; }
+  .tc-l2 .tc-lead .tc-t { font-size: 24px; -webkit-line-clamp: 4; }
+  .tc-l2 .tc-lead p { font-size: 15px; -webkit-line-clamp: 5; }
+  .tc-l3 { display: flex; flex-direction: column; padding: 26px 28px 22px; border-inline-start: 1px solid var(--line2); }
+  .tc-l3 .tc-nx { margin: 0 0 6px; }
+  .tc-l3 .tc-rows { margin: 0; }
+  .tc-l3 .tc-open { margin: auto 0 0; }
+}
+@container room (max-width: 1100px) { .tc-rest { --n: min(var(--rest, 3), 2); } }
+@media (max-width: 760px) { .tc-rest { --n: 1; } }
 // A phone folds a Home card into one row; the chevron on an open card folds it again.
 .tc-fold {
   display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 16px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel);
@@ -182,6 +207,36 @@ a.tc-lead:hover .tc-t, .tc-rows a:hover .tc-t { color: var(--c); }
   position: relative; inline-size: 34px; block-size: 34px; flex: none; margin-inline-start: 4px; border: 0; background: none;
   &::after { content: ""; position: absolute; inset: 13px 12px 0; inline-size: 7px; block-size: 7px; border-left: 1.5px solid var(--dim); border-top: 1.5px solid var(--dim); rotate: 45deg; }
 }
-@media (max-width: 760px) {
-  .tc-index-grid { --n: 1; }
+
+
+// The Topics page's search and its index rows (board 49).
+.topic-q {
+  display: flex; align-items: center; gap: 10px; flex: 1 1 320px; max-inline-size: 460px; block-size: 42px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);
+  &:focus-within { border-color: color-mix(in oklab, var(--acc) 45%, var(--line2)); }
+  svg { inline-size: 15px; block-size: 15px; flex: none; fill: none; stroke: var(--dim); stroke-width: 1.8; }
+  input { flex: 1; min-inline-size: 0; border: 0; outline: none; background: none; color: var(--fg); font: 400 14px var(--sans); }
+  kbd { font: 500 11px var(--mono); padding: 2px 6px; border: 1px solid var(--line2); border-radius: 6px; color: var(--dim); }
 }
+.tc-sec {
+  display: flex; align-items: center; gap: 14px; margin: 26px 0 14px; font: 600 12px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg);
+  &::after { content: ""; flex: 1; block-size: 1px; background: var(--line2); order: 2; }
+  span { order: 3; font: 500 12px var(--mono); letter-spacing: 0; text-transform: none; color: var(--dim); }
+}
+.tc-more { margin-top: 12px; }
+.tc-ix { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+.tc-az { grid-column: 1 / -1; padding: 14px 4px 2px; font: 700 11px var(--mono); letter-spacing: 0.16em; color: var(--dim); }
+.tc-ix-row {
+  display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; min-block-size: 44px; padding: 13px 4px; border-top: 1px solid var(--line2); color: inherit; text-decoration: none;
+  .dot { grid-row: 1 / 3; inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--c); }
+  b { font: 700 15px var(--sans); color: var(--c, var(--fg)); }
+  span { grid-column: 3; grid-row: 1; text-align: end; font: 500 11.5px var(--mono); color: var(--mut); }
+  p { margin: 0; grid-column: 2; font: 400 13px/1.4 var(--sans); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  small { grid-column: 3; grid-row: 2; text-align: end; font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; }
+  &:hover b { text-decoration: underline; }
+}
+.tc-status {
+  display: flex; align-items: center; gap: 12px; margin: 18px 0 0; font: 500 12px var(--mono); color: var(--dim);
+  button { border: 0; border-bottom: 1px solid var(--dim); background: none; padding: 0; font: inherit; color: var(--fg); cursor: pointer; }
+}
+.tc-none { display: grid; gap: 10px; justify-items: start; padding: 40px 4px; b { font: 800 20px var(--sans); color: var(--fg); } p { margin: 0; max-inline-size: 520px; font: 400 14px/1.55 var(--sans); color: var(--mut); } }
+@media (max-width: 760px) { .tc-ix { grid-template-columns: minmax(0, 1fr); } }

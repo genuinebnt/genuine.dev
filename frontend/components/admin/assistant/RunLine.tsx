@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useNow } from "../../../hooks/useNow";
+import { useSilence } from "../../../hooks/useSilence";
 import type { RunView } from "../../../lib/agent/reducer";
 import { stepLabel, took } from "../../../lib/agent/steps";
 
@@ -25,6 +26,8 @@ export default function RunLine({ view, askedAt }: { view: RunView; askedAt: num
   const [open, setOpen] = useState(false);
   const streaming = view.status === "streaming";
   const now = useNow(streaming);
+  const silent = useSilence(view);
+  const stalled = silent !== null;
   if (!streaming && view.steps.length === 0 && !view.run) return null;
 
   const steps = view.run?.steps ?? view.steps.length;
@@ -33,10 +36,10 @@ export default function RunLine({ view, askedAt }: { view: RunView; askedAt: num
   const summary = view.steps.slice(0, 2).map((step) => stepLabel(step.call)).join(" · ");
 
   return (
-    <div className={`ag-run${streaming ? " live" : ""}${open ? " open" : ""}`} style={{ margin: 0 }}>
+    <div className={`ag-run${streaming ? " live" : ""}${stalled ? " stalled" : ""}${open ? " open" : ""}`} style={{ margin: 0 }}>
       <button type="button" className="rh" aria-expanded={open} disabled={view.steps.length === 0} onClick={() => setOpen(!open)}>
-        <b>{streaming ? "Working" : `${steps} ${steps === 1 ? "step" : "steps"}`}</b>
-        <span className="what">{streaming ? nowDoing(view) : summary}</span>
+        <b>{stalled ? "Stalled" : streaming ? "Working" : `${steps} ${steps === 1 ? "step" : "steps"}`}</b>
+        <span className="what">{stalled ? `No progress for ${silent} s` : streaming ? nowDoing(view) : summary}</span>
         <span className="sp" />
         {elapsed && <span>{elapsed}</span>}
         {!streaming && view.run && <span>{cents(view.run.usage.cost_micros)}</span>}

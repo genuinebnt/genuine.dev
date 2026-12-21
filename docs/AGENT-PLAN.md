@@ -65,9 +65,9 @@ reviewed in a PR like code and versioned: a run records which skill versions it 
 
 **Lives in.** `backend/agent/skills/*.md` (include_str! at build), loader in `backend/src/infra/agent/skills.rs`.
 
-- [ ] P1 Loader, `load_skill` tool, skill version recorded on each run — partial, not ticked (2026-12-21: loader and tool are built and tested, the tool is named `skills.load` to keep the `group.name` rule: contracts include skill files (`include.skills`), `agent_runtime::shelf::{SkillShelf, LoadSkill}`, the prompt lists names and one line, `the_owner_is_told_which_skills_exist_and_a_visitor_is_told_of_none`; the version is in the `skills.load` result, so the run log has it, but a field on the run itself is not built)
+- [x] P1 Loader, `load_skill` tool, skill version recorded on each run (2026-12-21: contracts include skill files (`include.skills`); `agent_runtime::shelf::{SkillShelf, LoadSkill}` and the tool `skills.load` (named to keep the `group.name` rule); the prompt lists names and one line; the first load of each skill version in a run is written to `agent_run_skills` by `infra::agent::skill_log::PgSkillLog` (`backend/tests/agent_skill_log.rs`, `agent-runtime/tests/shelf.rs`), trimmed after 30 days)
 - [x] P1 `voice` skill (from `docs/VOICE.md`) and `editor-review` (2026-12-21: `domains/skills/voice.md` and `editor-review.md`, loaded for the owner only; `editor-review` follows the order of the editor's own review in `api/ai/review.rs`; `scripts/check-skills.py` and the roster test)
-- [ ] P3 `genuine-design-language`, `cover-animations`, `svg-for-articles`, `article-blocks`, `design-critic`
+- [x] P3 `genuine-design-language`, `cover-animations`, `svg-for-articles`, `article-blocks`, `design-critic` (2026-12-21: all five are in `backend/src/infra/agent/domains/skills/` and the admin contract, each passes `scripts/check-skills.py`; `cover-animations` says plainly that there is no cover tool yet, so it covers briefing and review only)
 - [x] P3 CI check: every skill has a Verification section and the files it links to exist (2026-12-21: `scripts/check-skills.py`, CI step "Skills": front matter, name matches file, Verification, links read from the repo root, each file listed by exactly one contract; `agent-spec` and `agent-runtime::catalogue` check the same text again at start-up)
 - [ ] P4 Skills per role (designer, researcher) once roles exist
 
@@ -316,7 +316,7 @@ OpenAI-compatible), and embeddings stay separate (ADR-026). Tier names are setti
 
 - [x] P1 Role type with prompt, skills, registry, tier; writer and reader roles (2026-12-21: `AgentSpec` (`agent-spec`) names the prompt segments, skills, packs and tier ceiling, `agent-pack` compiles it to a tool allowlist, and `domains/assistant/domain.json` holds the owner's agent (named `assistant`, not `writer`) and the visitors' `reader`; tests in `agent-spec/src/spec_tests.rs`, `agent-pack/src/pack_tests.rs`)
 - [ ] P4 Designer, verifier, researcher, librarian roles
-- [ ] P4 Settings → AI: role to model table with a fallback model per role — partial, not ticked (2026-12-21: each agent's `route` picks its model (`agent_runtime::router`, ADR-155) and Settings → AI has a Fast model with the main model behind it; there is no table of roles to models and no per-role fallback setting)
+- [x] P4 Settings → AI: role to model table with a fallback model per role (2026-12-21: each of the owner's agents has a model choice and an "if it fails" choice in Settings → AI, `route_choice::{Choices, effective}`, tests `a_chosen_fallback_is_tried_before_the_agents_own_routes` and others; the roles are the agents, laid out as two rows each rather than the board's one three-column table)
 - [ ] P4 Test: each role's registry is exactly what its definition lists
 
 ## 11. Context compaction and tool-output offloading
@@ -365,7 +365,7 @@ wall time, tokens, cents, consecutive tool errors, repeated identical call, no p
 `budget_stopped` is resumable after the cap is raised; the rest are final.
 
 - [x] P1 `Policy` with default deny and per-role allowlists; unit tests for each deny path (2026-12-18: `agent-core/src/policy.rs`)
-- [ ] P1 Stop rules enum with limits in Settings → AI; reason surfaced in the UI — partial, not ticked (2026-12-21: the enum and its limits are in `agent-core::stop` and the chat says why a run ended (`RULE_STOPS` in `frontend/lib/agent/reducer.ts`); the limits are contract and code data, not editable in Settings → AI)
+- [x] P1 Stop rules enum with limits in Settings → AI; reason surfaced in the UI (2026-12-21: the enum and its default limits are in `agent-core::stop`; Settings → AI has Limits per run (steps, seconds, tokens, cents) that replace each of the owner's agents' own limits from the next run (`infra::agent::run_limits`, `RunLimitsPanel`, `GET/PUT /admin/agent/limits`, tests `run_limits::tests`, `tests/agent_run_limits.rs`, `lib/admin/runLimits.test.ts`); the chat says why a run ended (`RULE_STOPS` in `frontend/lib/agent/reducer.ts`). The other stop rules (consecutive tool errors, stagnation) stay in code)
 - [x] P1 `admit` before every model call (not once per run); test that a long run cannot overshoot the cap (2026-12-21: `Admission::admit` runs before each model step (`agent-runtime/src/lib.rs`); `the_cost_limit_stops_the_run_and_cannot_be_overshot_by_a_long_run` and `a_denied_admission_suspends_and_raising_the_cap_resumes_the_same_step` (`agent-core`), `a_refused_budget_pauses_the_run_and_raising_it_resumes_the_same_step` (`agent-runtime`) and `a_spent_day_denies_the_next_model_call_without_waiting` (`tests/agent_quota.rs`))
 - [x] P1 Owner Cancel stops the stream and the run (2026-12-18: `agent-runtime` tests `stop_ends_the_run_even_while_the_model_is_still_thinking`, `a_client_that_goes_away_cancels_the_run`; the HTTP route is still open)
 - [ ] P1 Audit-log events for run start, stop, accept (ADR-090)
@@ -516,7 +516,7 @@ are not ledgered.
 - [x] P1 Concurrency semaphore, bounded stream channel, per-run caps (2026-12-21: the hub caps live runs (4 owner, 6 guests, a 429 over it; `a_full_hub_refuses_a_launch_until_a_run_ends`), a run's inbox is bounded (`INBOX_DEPTH`) and watchers read one shared frame list, so a slow client cannot grow memory; per-run limits are `agent-core::stop`)
   - *2026-12-21 partial, not ticked:* the hub admits by class with per-class caps and a slot kept for the owner, and refuses with a reason and `Retry-After` (429); B12 shows 20 of 20 interactive launches admitted while 32 background launches take one slot (before: 20 of 20 refused with four background runs holding the four slots). The stream is not a bounded channel (a run keeps its frames in a list that each watcher reads at its own place, so a slow client costs no extra memory) and there is no per-run frame cap yet.
 - [ ] P1 Pool reservation and a test that saturated agent work leaves page requests answering
-- [ ] P2 Public helper global cap and queue depth — partial, not ticked (2026-12-21: at most 6 visitor runs are live at once (the guest hub's cap, a 429 over it), plus a burst guard per address, the hourly allowance and the monthly cap; there is no queue, an over-cap request is refused (`a_full_hub_refuses_a_launch_until_a_run_ends`, `agent_guest.rs`))
+- [x] P2 Public helper global cap and queue depth (2026-12-21: the guest hub caps live runs at 6; a launch over the cap now waits in a bounded line (`Hub::with_waiting_room`, depth 8, patience 15 s, first come first served) and is refused with the 429 only when the line is full or the wait runs out; tests `hub_tests::{a_refused_launch_waits_for_room_and_goes_in_when_a_slot_frees, a_launch_that_waits_out_its_patience_is_refused_after_all, a_full_line_refuses_the_next_launch_without_waiting, launches_are_admitted_in_the_order_they_arrived}`; plus the burst guard per address, the hourly allowance and the monthly cap)
 - [ ] P5 Outbound per-domain buckets
 - [ ] P1 Memory check: run a long session under the container limit and record the peak
   - *2026-12-21 partial, not ticked:* B15 records resident memory for 8, 16 and 32 concurrent streaming runs (+4.7, +9.5, +18.8 MB, about 0.59 MB a run with 2,000 frames each) and the hub now holds the frames of live and just-ended runs under a byte budget; no run was held for a long session inside a 256 MB container ([perf/agent-capacity.md](perf/agent-capacity.md)).
@@ -580,7 +580,7 @@ truncate, validate, audit, count). The model cannot add or remove them. **Errors
 
 Retries are safe because of the ledger (§22).
 
-- [ ] P1 Hook points and registration; scrub, truncate, audit hooks — partial, not ticked (2026-12-21: `before_model` and `after_model` now exist beside `before_tool` and `after_tool` (ADR-125); there is still no on-proposal or on-stop point and no audit hook)
+- [x] P1 Hook points and registration; scrub, truncate, audit hooks (2026-12-21: all six points exist, `before_model`, `after_model`, `before_tool`, `after_tool`, `on_proposal`, `on_stop`; built-ins `Scrubber`, `CardScrubber`, `LengthLimit`, `Audit` (an `AuditSink`, `TracingAudit` writes the log target `audit`); tests `a_hook_that_refuses_a_proposal_turns_the_call_into_a_failure_the_model_hears_about` and `the_audit_hook_records_each_call_each_proposal_and_how_the_run_ended`; the assistant registers the audit hook last; an `on_proposal` block fails the call but the tool has already stored its proposal, so a host that blocks there must be able to discard it)
   - *2026-12-18 partial, not ticked:* `agent-runtime::hooks` has the `Hook` trait with two points, `before_tool` (allow or block) and `after_tool` (deliver, revise or withhold), registered with `Tools::with_hooks`; built-ins `Scrubber` (masks known secrets in any string of a result) and `LengthLimit` (withholds an over-long result; it withholds rather than truncates). No before-model, after-model, on-proposal or on-stop points and no audit hook yet. The assistant registers the scrubber with the provider key.
 - [ ] P1 Error classes, retry policy, repair limit
 - [ ] P1 Test: retries use the ledger; repair stops after two tries
@@ -684,7 +684,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Context assembler and compaction (§11)
 - [ ] Memories with approval; style sheet; recall; run search (§5)
 - [ ] Hybrid retrieval tool; reader helper retrieval; scope filter tests (§9)
-- [ ] Public helper global cap (§23)
+- [x] Public helper global cap (§23)
 - [ ] Auto-apply mode with run snapshot and Undo run (§31)
 - [ ] Retrieval benchmark B4, query-embedding cache, early embed (§8)
 - [ ] Memory pack and `curator` spec; `agent-memory-pgvector`; extraction rehearsal (§33, §36)
@@ -2032,7 +2032,7 @@ Extra capabilities from the "what else" pass (2026-12-17). Each builds on someth
 **Still out, as stated before:** anything spoken or listened to; posting to outside accounts; per-reader personalisation; autonomous publishing.
 
 - [ ] P3 X1 Review-link triage with anchored grouping and draft replies; X3 reader feedback insights; X7 capture endpoint and idea-garden filing (text only)
-  - Partial, not ticked (2026-12-21, board A7): X7 quick capture dialog files an idea with tags and a topic guess (no clustering, share sheet or "Start a post from it"); X1 triage groups comments By passage and By reviewer without a model (no By theme, draft replies or conflict detection); X3 not built.
+  - Partial, not ticked (2026-12-21, board A7): X7 quick capture dialog files an idea with tags and a topic guess (no clustering, share sheet or "Start a post from it"); X1 triage groups comments By passage and By reviewer without a model, and By theme with a model (`lib/admin/reviewThemes.ts`: the grouping is checked in code, every comment once, no invented ids, a conflict needs two reviewers and takes no side; scripted model only, no live run) plus Draft a reply through the existing reply drafter (fills the box, never sends); not built: duplicate detection; X3 not built because no data exists for it (comments and Discover questions carry no passage, reactions are per post, so per-paragraph counts would need new tracking, which the board rules out; questions many readers asked is already the §38 community insight).
 - [ ] P4 X2 error explainer and brief generator; X4 performance insights; X5 newsletter co-pilot (prepare only); X8 quality trends; X10 link rot proposals
 - [ ] P5 X6 anneal reuse decision; X9 version watch
 
@@ -2123,7 +2123,7 @@ Asked on 2026-12-18: loading icons, animations and effects, never looking stuck 
 **Budgets (bench gates).** First visible feedback within 100 ms of pressing send; heartbeat jitter under 1 s; a looping animation costs under 1% of one core when visible and zero when hidden; the stalled state appears within 35 s of the last heartbeat; closing and reopening the tab mid-run shows the same step within 500 ms.
 
 **Checklist**
-- [ ] P1 `heartbeat`, `progress` and `partial` events in the run log and the stream; stall detection; tab title and launcher states — partial, not ticked (2026-12-21: `Heartbeat`, `Progress` and `Partial` frames are in the stream (`agent-core/src/frame.rs`, `hub.rs`, ADR-124) and the reducer reads `partial`; they are held by the hub, not written to the run log, and there is no stall indicator or tab-title state)
+- [ ] P1 `heartbeat`, `progress` and `partial` events in the run log and the stream; stall detection; tab title and launcher states — partial, not ticked (2026-12-21: `Heartbeat`, `Progress` and `Partial` frames are in the stream (`agent-core/src/frame.rs`, `hub.rs`, ADR-124) and the reducer reads `partial`; they are held by the hub, not written to the run log; 2026-12-21: the screen now stops claiming the run is working after 30 s without a frame ("Stalled · No progress for N s", the bar stops: `lib/agent/stall.ts`, `useSilence`, `RunLine`) and the tab title shows Working, Stalled or Needs you through one shared title keeper with named layers (`tabTitleKeeper`, shared with the focus timer); not built: writing the frames to the run log, the launcher ring state, the stalled choices (wait, retry this step, see the trace; Stop is the composer's)
 - [ ] P1 Skeleton, spark, bars, wave, message and proposal animations as one small CSS module with a reduced-motion twin; one shared clock
 - [ ] P1 C1 steer or queue, C3 keep working, C5 progress on the page
 - [ ] P2 `run_stats` and ETA ranges; C2 plan first; C4 partial results; C8 follow-up chips; C11 slash previews
@@ -2169,7 +2169,7 @@ Every item is versioned by content hash, a run records the versions it used, and
 - [ ] P3 Skills and prompts: custom versions in the database, diff, Test, lint, rollback; "Make this a skill" from a chat; instruction-only enforcement test
 - [ ] P4 Toolsets: schema, validator, dry run with recorded responses, permission summary, turn on; test that a toolset cannot use a tool its agent may not use
 - [ ] P4 Agent specs UI: form and TOML, spec checks, eval status; test that a draft cannot raise its own ceiling
-  - Board A11 reviewed 2026-12-21, not built: the specs editor needs specs stored as versioned rows first (today they live in the built-in contracts, `agent-spec` has TOML parse and `agent-pack::compile` refuses a spec above the host's caps, but nothing stores a draft). The workflow canvas, runs calendar, versions and auto-disable parts of A11 were built by the workflow lane (§45), and the Tools coverage and left-out list is Settings → Packs and agents → "What the assistant can reach" (board 46).
+  - Board A11 specs editor built 2026-12-21 (ADR 2026-12-21-agent-specs-editor): `agent_specs` versioned rows, Settings → Agent specs with form and TOML, checks in `agent-pack::spec_check`, diff and save-as-next-version; NOT built: "Turn on" and "Run on sample tasks" (the runtime does not load stored specs, no eval cases are stored), so a saved spec is a draft only. The workflow canvas, runs calendar, versions and auto-disable parts of A11 were built by the workflow lane (§45), and the Tools coverage and left-out list is Settings → Packs and agents → "What the assistant can reach" (board 46).
 - [ ] P4 Autonomy settings ("turn on and tell me" for low-risk drafts, Undo 30 days); import and export
 - [ ] P5 Web and servers: search provider and budget, allow and deny list, mounting proposals with pinned tool lists
 - [ ] P5 Start a run from Agents; fork, save as workflow, mark as eval case
@@ -2412,6 +2412,7 @@ How it is held. The harness has agent roles, not people; **who a person is stays
 - [x] P5 Prepare-a-pull-request dialog from a brief (copy, prefilled issue or branch; prepare only) (2026-12-21, Library → Extend; the prefilled-issue path is unit-tested, the sandbox has no repository connected so only copy and branch were clicked)
 - [ ] P5 Rung 6: domain pack drafts (skills, specs, evals, golden traces, manifest) under the spec checks; "turn off the pack" test
 - [ ] P5 Web vetting pipeline (provenance, pin, static scan, capability summary, sandbox trial, rewrite as own skill); adversarial set of malicious skills and servers in CI; test that a changed hash disables the item
+  - Approval of a changed MCP tool list built 2026-12-21 (ADR 2026-12-21-connector-tool-approval): the owner approves the exact new schema hash from Settings → Packs and agents; the rest of the pipeline is below.
 - [ ] P6 Agent-opened pull request through a development agent from a brief; CI checks the brief's tests are present
 - [ ] P3 Rung 9 (adopted): WASM runtime in the runner, manifest and host-function allowlist, fuel and memory caps, escape and exhaustion tests, source-and-capabilities review screen; admin-only (§58.5) (partial 2026-12-21, ADR 2026-12-21-wasm-tools: the `wasm` binding (format 1.3), the `agent-wasm` runner on wasmi (in its own crate, not in the code runner service: it runs no Docker and no network), the import allowlist through the contract, fuel, deadline, memory, call and answer caps, hash pin, admin-only audiences and a first example `text_stats` are built and tested, with 17 escape and exhaustion tests; **not built**: the source-and-capabilities review screen, the toolchain that writes and compiles a module for the assistant, the passing-tests-before-offer sandbox trial)
 

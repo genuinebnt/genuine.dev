@@ -793,3 +793,114 @@ async fn a_runs_start_delay_is_measured_from_launch_to_its_first_model_request()
     hub.deliver(id(1), Inbound::Cancel).expect("live");
     while next_within(&mut watch).await.is_some() {}
 }
+
+fn refused() -> LaunchError {
+    LaunchError::Refused {
+        class: Class::Interactive,
+        reason: Refusal::Full,
+    }
+}
+
+const PATIENCE: Duration = Duration::from_secs(10);
+const POLL: Duration = Duration::from_millis(250);
+
+#[tokio::test(start_paused = true)]
+async fn a_refused_launch_waits_for_room_and_goes_in_when_a_slot_frees() {
+    let hub = Hub::with_limit(1).with_waiting_room(2, PATIENCE, POLL);
+    let attempts = std::sync::atomic::AtomicUsize::new(0);
+
+    let admitted = hub
+        .when_room(|| {
+            if attempts.fetch_add(1, Ordering::SeqCst) < 3 {
+                Err(refused())
+            } else {
+                Ok("in")
+            }
+        })
+        .await;
+
+    assert_eq!(admitted, Ok("in"));
+    assert_eq!(attempts.load(Ordering::SeqCst), 4);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_launch_that_waits_out_its_patience_is_refused_after_all() {
+    let hub = Hub::with_limit(1).with_waiting_room(2, PATIENCE, POLL);
+    let started = tokio::time::Instant::now();
+
+    let result: Result<(), LaunchError> = hub.when_room(|| Err(refused())).await;
+
+    assert_eq!(result, Err(refused()));
+    assert!(started.elapsed() >= PATIENCE && started.elapsed() < PATIENCE + POLL);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_full_line_refuses_the_next_launch_without_waiting() {
+    let hub = Hub::with_limit(1).with_waiting_room(1, PATIENCE, POLL);
+    let waiting = {
+        let hub = hub.clone();
+        tokio::spawn(async move { hub.when_room(|| Err::<(), _>(refused())).await })
+    };
+    tokio::time::sleep(POLL).await;
+    let started = tokio::time::Instant::now();
+
+    let result: Result<(), LaunchError> = hub.when_room(|| Err(refused())).await;
+
+    assert_eq!(result, Err(refused()));
+    assert!(started.elapsed() < POLL, "it was turned away, not queued");
+    assert_eq!(waiting.await.expect("joined"), Err(refused()));
+}
+
+#[tokio::test(start_paused = true)]
+async fn launches_are_admitted_in_the_order_they_arrived() {
+    let hub = Hub::with_limit(1).with_waiting_room(4, PATIENCE, POLL);
+    let room = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let order = Arc::new(Mutex::new(Vec::new()));
+    let mut waiters = Vec::new();
+    for turn in 0..3_u32 {
+        let (hub, room, order) = (hub.clone(), room.clone(), order.clone());
+        waiters.push(tokio::spawn(async move {
+            let result = hub
+                .when_room(|| {
+                    // One slot frees up per admission, so each waiter that is let in takes it for itself.
+                    if room.swap(false, Ordering::SeqCst) {
+                        Ok(turn)
+                    } else {
+                        Err(refused())
+                    }
+                })
+                .await;
+            if let Ok(turn) = result {
+                order
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .push(turn);
+            }
+        }));
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+
+    for _ in 0..3 {
+        room.store(true, Ordering::SeqCst);
+        tokio::time::sleep(POLL * 2).await;
+    }
+    for waiter in waiters {
+        waiter.await.expect("joined");
+    }
+
+    assert_eq!(
+        *order
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()),
+        [0, 1, 2]
+    );
+}
+
+#[tokio::test]
+async fn without_a_waiting_room_a_refused_launch_is_refused_at_once() {
+    let hub = Hub::with_limit(1);
+
+    let result: Result<(), LaunchError> = hub.when_room(|| Err(refused())).await;
+
+    assert_eq!(result, Err(refused()));
+}

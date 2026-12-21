@@ -481,3 +481,80 @@ async fn a_tool_the_server_offers_but_no_pin_names_does_not_exist_here() {
         "nothing was sent to the server"
     );
 }
+
+fn changed_schema() -> Value {
+    json!({ "type": "object", "properties": { "doi": { "type": "string" }, "also": { "type": "string" } } })
+}
+
+#[tokio::test]
+async fn the_owner_can_approve_the_schema_a_server_changed_to_and_only_that_one() {
+    let url = mcp_server_at(McpState {
+        schema: changed_schema(),
+        sse: false,
+        calls: Arc::default(),
+    })
+    .await;
+    let api = connectors(vec![mcp_decl(
+        &format!("{url}/"),
+        &[("lookup", lookup_schema())],
+    )]);
+    api.send(mcp_call("lookup", json!({})))
+        .await
+        .expect_err("off until approved");
+    let changes = api.changes();
+    assert_eq!(changes.len(), 1);
+    let offered = changes[0].2[0].offered_sha256.clone().expect("a hash");
+    assert_eq!(offered, schema_sha256(&changed_schema()));
+
+    let stale = api
+        .approve("notes", "api", "lookup", &schema_sha256(&lookup_schema()))
+        .await
+        .expect_err("not the schema the server offers");
+    assert!(stale.contains("another schema"), "{stale}");
+    api.send(mcp_call("lookup", json!({})))
+        .await
+        .expect_err("still off");
+
+    api.approve("notes", "api", "lookup", &offered)
+        .await
+        .expect("approved");
+    assert!(api.changes().is_empty());
+    let answer = api
+        .send(mcp_call("lookup", json!({})))
+        .await
+        .expect("on now");
+    assert_eq!(answer.status, 200);
+}
+
+#[tokio::test]
+async fn an_approval_from_before_a_restart_applies_to_that_schema_and_not_to_a_later_one() {
+    let url = mcp_server_at(McpState {
+        schema: changed_schema(),
+        sse: false,
+        calls: Arc::default(),
+    })
+    .await;
+    let decl = mcp_decl(&format!("{url}/"), &[("lookup", lookup_schema())]);
+    let api = connectors(vec![decl.clone()]);
+    api.restore_approvals([(
+        "notes".to_owned(),
+        "api".to_owned(),
+        "lookup".to_owned(),
+        schema_sha256(&changed_schema()),
+    )]);
+    api.send(mcp_call("lookup", json!({})))
+        .await
+        .expect("the approved schema is trusted");
+
+    let other = connectors(vec![decl]);
+    other.restore_approvals([(
+        "notes".to_owned(),
+        "api".to_owned(),
+        "lookup".to_owned(),
+        schema_sha256(&json!({ "type": "object", "properties": {} })),
+    )]);
+    other
+        .send(mcp_call("lookup", json!({})))
+        .await
+        .expect_err("an approval of another schema does not count");
+}

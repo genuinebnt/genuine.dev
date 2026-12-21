@@ -52,6 +52,17 @@ pub async fn trim_artifacts(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::
     .rows_affected())
 }
 
+/// Deletes the notes of which skills runs were given once they are older than `keep_days`.
+pub async fn trim_skill_notes(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::Error> {
+    Ok(sqlx::query(
+        "delete from agent_run_skills where first_loaded_at < now() - make_interval(days => $1)",
+    )
+    .bind(keep_days)
+    .execute(pool)
+    .await?
+    .rows_affected())
+}
+
 /// Deletes the row of every run that ended more than `keep_days` ago and whose step log is already gone, and returns how many
 /// went. A run that another run names as its parent stays until that child goes, so a child never points at nothing.
 pub async fn trim_summaries(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::Error> {
@@ -84,6 +95,9 @@ pub fn spawn_trimming(pool: PgPool) {
                     );
                 }
                 Err(error) => tracing::warn!(%error, "old assistant run logs could not be deleted"),
+            }
+            if let Err(error) = trim_skill_notes(&pool, KEEP_DAYS).await {
+                tracing::warn!(%error, "old notes of the skills runs were given could not be deleted");
             }
             match trim_artifacts(&pool, KEEP_DAYS).await {
                 Ok(0) => {}

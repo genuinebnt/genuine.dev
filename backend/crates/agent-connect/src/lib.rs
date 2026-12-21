@@ -21,6 +21,7 @@ use agent_domain::{AuthDecl, ConnectorDecl, ConnectorKind, Dispatch, Request, Re
 use agent_ports::BoxFuture;
 use reqwest::header::{HeaderName, HeaderValue};
 
+pub use mcp::ToolChange;
 pub use secrets::Secrets;
 
 const DEFAULT_TIMEOUT_MS: u32 = 10_000;
@@ -194,6 +195,51 @@ impl Connectors {
                 (domain.clone(), connector.clone(), condition)
             })
             .collect()
+    }
+
+    /// The pinned tools each MCP server offers differently from their pin, as `(domain, connector, changes)`.
+    pub fn changes(&self) -> Vec<(String, String, Vec<ToolChange>)> {
+        let Some(table) = self.table.get() else {
+            return Vec::new();
+        };
+        table
+            .iter()
+            .filter_map(|((domain, connector), entry)| match entry {
+                Entry::Mcp(mcp) => Some((domain.clone(), connector.clone(), mcp.changes())),
+                _ => None,
+            })
+            .filter(|(_, _, changes)| !changes.is_empty())
+            .collect()
+    }
+
+    /// Gives back the approvals the owner made before a restart, as `(domain, connector, tool, schema hash)`. Call after
+    /// [`Connectors::register`]; an approval for a connector that is no longer declared is ignored.
+    pub fn restore_approvals(
+        &self,
+        approvals: impl IntoIterator<Item = (String, String, String, String)>,
+    ) {
+        let Some(table) = self.table.get() else {
+            return;
+        };
+        for (domain, connector, tool, hash) in approvals {
+            if let Some(Entry::Mcp(mcp)) = table.get(&(domain, connector)) {
+                mcp.restore([(tool, hash)]);
+            }
+        }
+    }
+
+    /// The owner approves the schema an MCP server now offers for a pinned tool. See [`mcp::Mcp::approve`].
+    pub async fn approve(
+        &self,
+        domain: &str,
+        connector: &str,
+        tool: &str,
+        schema_sha256: &str,
+    ) -> Result<(), String> {
+        match self.entry(domain, connector)? {
+            Entry::Mcp(mcp) => mcp.approve(tool, schema_sha256).await,
+            _ => Err(format!("connector `{connector}` is not an MCP server")),
+        }
     }
 
     fn entry(&self, domain: &str, connector: &str) -> Result<&Entry, String> {

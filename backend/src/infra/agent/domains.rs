@@ -39,6 +39,7 @@ use super::lookup_pack::{self, Lookups};
 use super::panel_pack::{self, DEFAULT_SWARM_SIZE};
 use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
 use super::router_port::{LateRouter, RouterPort};
+use super::skill_log::PgSkillLog;
 use super::{
     blocks_pack, calendar_pack, docs_pack, drafts_pack, editor_pack, glossary_pack, grammar_pack,
     ideas_pack, lifecycle_pack, media_pack, metadata_pack, moderation_pack, notes_pack,
@@ -59,6 +60,26 @@ fn built_in_files() -> InMemoryFiles {
         (
             "editor-review.md".to_owned(),
             include_str!("domains/skills/editor-review.md").to_owned(),
+        ),
+        (
+            "article-blocks.md".to_owned(),
+            include_str!("domains/skills/article-blocks.md").to_owned(),
+        ),
+        (
+            "svg-for-articles.md".to_owned(),
+            include_str!("domains/skills/svg-for-articles.md").to_owned(),
+        ),
+        (
+            "cover-animations.md".to_owned(),
+            include_str!("domains/skills/cover-animations.md").to_owned(),
+        ),
+        (
+            "design-critic.md".to_owned(),
+            include_str!("domains/skills/design-critic.md").to_owned(),
+        ),
+        (
+            "genuine-design-language.md".to_owned(),
+            include_str!("domains/skills/genuine-design-language.md").to_owned(),
         ),
     ]))
 }
@@ -399,6 +420,7 @@ impl AgentDomains {
             self.built_in,
             &self.refused,
             &self.shared.outside.conditions(),
+            &self.shared.outside.changes(),
             &self.switched_off(),
         )
     }
@@ -427,6 +449,47 @@ impl AgentDomains {
             .read()
             .map(|off| off.clone())
             .unwrap_or_else(|poisoned| poisoned.into_inner().clone())
+    }
+
+    /// Gives the connectors the approvals the owner made before, at boot.
+    pub async fn restore_connector_approvals(&self, pool: &PgPool) {
+        let rows: Vec<(String, String, String, String)> = sqlx::query_as(
+            "select domain, connector, tool, schema_sha256 from connector_approvals",
+        )
+        .fetch_all(pool)
+        .await
+        .unwrap_or_else(|error| {
+            tracing::warn!(%error, "the saved connector approvals could not be read");
+            Vec::new()
+        });
+        self.shared.outside.restore_approvals(rows);
+    }
+
+    /// The owner approves the schema an MCP server now offers for a pinned tool, and the approval is kept.
+    pub async fn approve_connector_tool(
+        &self,
+        pool: &PgPool,
+        domain: &str,
+        connector: &str,
+        tool: &str,
+        schema_sha256: &str,
+    ) -> Result<(), String> {
+        self.shared
+            .outside
+            .approve(domain, connector, tool, schema_sha256)
+            .await?;
+        sqlx::query(
+            "insert into connector_approvals (domain, connector, tool, schema_sha256) values ($1, $2, $3, $4) \
+             on conflict (domain, connector, tool) do update set schema_sha256 = excluded.schema_sha256, approved_at = now()",
+        )
+        .bind(domain)
+        .bind(connector)
+        .bind(tool)
+        .bind(schema_sha256)
+        .execute(pool)
+        .await
+        .map_err(|error| format!("the approval could not be saved: {error}"))?;
+        Ok(())
     }
 
     /// Reads the saved switches, at boot. A name that is no longer a pack, or now holds an agent, is dropped.
@@ -935,11 +998,11 @@ fn host_bindings(
     let artifacts = vec![Arc::new(
         ReadArtifact::new(artifact_store(pool)).map_err(|error| config_error("tools", error))?,
     ) as Arc<dyn Tool>];
-    let skills =
-        vec![
-            Arc::new(LoadSkill::new(shelf.clone()).map_err(|error| config_error("tools", error))?)
-                as Arc<dyn Tool>,
-        ];
+    let skills = vec![Arc::new(
+        LoadSkill::new(shelf.clone())
+            .map_err(|error| config_error("tools", error))?
+            .noting_in(Arc::new(PgSkillLog::new(pool.clone()))),
+    ) as Arc<dyn Tool>];
     host.host_tools = [
         coded(artifacts, Tier::T0, &["admin", "guest"]),
         coded(skills, Tier::T0, &["admin"]),
