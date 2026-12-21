@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Reader lane, board 33 part 2: reading fonts in Aa (M345; ADR-160)
+- Aa > Font is four cards (Sans, Serif, Mono, Clear) as the board draws them, with Letters and Words as two small 0 / + / ++ switches under them. Clear is Atkinson Hyperlegible (already self-hosted for Comfort > readable font); Serif is now Source Serif 4 instead of Georgia (self-hosted woff2, `public/fonts`, OFL licence beside it).
+- Letter spacing steps are 0, 0.02em, 0.05em; word spacing 0, 0.08em, 0.16em (under WCAG 1.4.12's 0.12em and 0.16em). They apply to prose (`.px`) and the editor's writing surface; code keeps its own spacing. The choice joins the reading presets; a preset saved before this gets the defaults for the two new settings, so it still matches.
+- Nothing loads for readers who do not pick a face: the `@font-face` rules cost nothing until text uses them, `font-display: swap` never holds the text back, and the Aa cards are drawn in stand-in faces (Georgia, Verdana as the board does), so opening Aa fetches nothing either. Mono stays the site's mono (JetBrains Mono), so no new file.
+- Tile spec M345 (`frontend/parity/refresh/specs.mjs`) with a wide tolerance: the board's stage lets a long caption widen a card, the app's panel column wraps it.
+
 ## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-158)
 - The Calendar's first tile now measures the month against the writing goal: one segment per post (live, scheduled, still to plan), a tick for how far the month is, pace in words and a twelve-month strip (M320). Tiles read "Drafts due" like the board.
 - Plan the month (M322): the draft due soonest (else the latest touched) goes to the next open best slot, one tap, with Undo. A rule, not a model.
