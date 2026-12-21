@@ -1,0 +1,4 @@
+## Change notes are journaled in their own transaction (AGENT-PLAN §56, §60 T1; ADR 2026-12-21-notes-journal-in-transaction)
+- `docs.add_change_note` (and its Undo and Redo) now writes the assistant's journal row in the same transaction as the note: `PgDocumentChanges::add` and `remove` take an optional `ChangeNote`, and `POST /admin/docs/{slug}/changes` and `DELETE …/changes/{id}` read `Noted<T>` / `NoteOnly`.
+- The add route takes an optional `id` so the tool names the note before the answer; Redo (which adds a note again) names its new note too and the inverse row points at it.
+- Tests: a real-repository test that a note and its row stand or fall together, that removing it claims the row and a second press claims nothing, and that an unwritable row adds no note; the existing add/undo/redo/draft test runs through the new path.

@@ -483,3 +483,17 @@
   i { flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--c); }
   span { color: var(--mut); overflow-wrap: anywhere; }
 }
+
+// One piece of repurposed text (a tweet, a post, a blurb, an article): the words, then its count against the channel's limit,
+// what is wrong with it, and Copy.
+.ed-ws .ag-cardx .ag-out {
+  display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);
+  .tx { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.55; color: var(--fg); max-block-size: 220px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .tx::-webkit-scrollbar { display: none; }
+  .ft { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .ft .sp { flex: 1; }
+  .ag-cnt.ok { color: var(--grn); }
+  .ag-cnt.bad { color: var(--bad); }
+  button { block-size: 26px; padding-inline: 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--fg); font: 600 11.5px var(--sans); cursor: pointer; }
+}
+.ed-ws .ag-cardx .nt { margin: 0; padding-inline-start: 18px; font-size: 12.5px; line-height: 1.55; color: var(--mut); }

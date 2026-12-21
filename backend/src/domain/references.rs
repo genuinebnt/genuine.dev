@@ -12,8 +12,6 @@ const TITLE_MAX: usize = 200;
 const AUTHOR_MAX: usize = 120;
 const NOTE_MAX: usize = 400;
 const URL_MAX: usize = 2000;
-const QUOTE_MAX: usize = 300;
-const QUOTE_CONTEXT_MAX: usize = 80;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -24,34 +22,26 @@ pub enum ReferenceKind {
     Video,
 }
 
-/// A passage of the post a reference supports, found again by its text rather than its position
-/// (a text-quote anchor, AGENT-PLAN §39): the exact words and a little text either side to tell
-/// repeats apart. If the words are rewritten the anchor stops matching and the reader shows no mark.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct TextQuote {
-    pub quote: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub prefix: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub suffix: Option<String>,
-}
+/// A reference's `cite` is a text-quote anchor (AGENT-PLAN §39), found again by its words rather than its position;
+/// the type and the search live in `agent-core` so the editor, the reader and this backend agree on both. If the
+/// words are rewritten the anchor stops matching and the reader shows no mark.
+pub use agent_core::anchor::TextQuote;
+use agent_core::anchor::{CONTEXT_MAX as QUOTE_CONTEXT_MAX, QUOTE_MAX};
 
-impl TextQuote {
-    fn parse(raw: TextQuote) -> Result<Self, DomainError> {
-        Ok(Self {
-            quote: bounded(&raw.quote, "a cited passage", QUOTE_MAX, true)?,
-            prefix: optional(
-                raw.prefix,
-                "the text before a cited passage",
-                QUOTE_CONTEXT_MAX,
-            )?,
-            suffix: optional(
-                raw.suffix,
-                "the text after a cited passage",
-                QUOTE_CONTEXT_MAX,
-            )?,
-        })
-    }
+fn parse_quote(raw: TextQuote) -> Result<TextQuote, DomainError> {
+    Ok(TextQuote {
+        quote: bounded(&raw.quote, "a cited passage", QUOTE_MAX, true)?,
+        prefix: optional(
+            raw.prefix,
+            "the text before a cited passage",
+            QUOTE_CONTEXT_MAX,
+        )?,
+        suffix: optional(
+            raw.suffix,
+            "the text after a cited passage",
+            QUOTE_CONTEXT_MAX,
+        )?,
+    })
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -91,8 +81,37 @@ impl Reference {
             ),
             author: optional(raw.author, "an author", AUTHOR_MAX)?,
             note: optional(raw.note, "a note", NOTE_MAX)?,
-            cite: raw.cite.map(TextQuote::parse).transpose()?,
+            cite: raw.cite.map(parse_quote).transpose()?,
         })
+    }
+}
+
+/// Where a reference's cited sentence is in the body now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CiteState {
+    /// The reference is not tied to a sentence.
+    Untied,
+    /// The sentence is in the body, in the `block`-th top-level block (from 0); `exact` is false when its words were
+    /// lightly edited since the anchor was made.
+    Found { block: usize, exact: bool },
+    /// The words are gone: the reader shows no mark and the editor says "no longer in text".
+    Gone,
+}
+
+impl Reference {
+    /// Whether the sentence this reference supports can still be found in the body's blocks (each block's text, as the
+    /// editor reads it).
+    pub fn cite_state<B: AsRef<str>>(&self, blocks: &[B]) -> CiteState {
+        let Some(cite) = &self.cite else {
+            return CiteState::Untied;
+        };
+        match agent_core::anchor::locate_quote(blocks, cite) {
+            Some(found) => CiteState::Found {
+                block: found.block,
+                exact: found.exact,
+            },
+            None => CiteState::Gone,
+        }
     }
 }
 
@@ -485,6 +504,33 @@ mod tests {
         assert_eq!(
             item,
             "- [Lock-free \\[queues\\]](https://e.com/a_(b%29) — Michael, Scott. The original algorithm"
+        );
+    }
+
+    #[test]
+    fn a_reference_without_a_cite_is_untied_and_one_whose_sentence_was_rewritten_is_gone() {
+        let blocks = ["Queues are fast.", "Locks are not."];
+        assert_eq!(
+            reference("https://e.com/a").cite_state(&blocks),
+            CiteState::Untied
+        );
+
+        let mut tied = reference("https://e.com/a");
+        tied.cite = Some(TextQuote {
+            quote: "Locks are not.".to_owned(),
+            prefix: None,
+            suffix: None,
+        });
+        assert_eq!(
+            tied.cite_state(&blocks),
+            CiteState::Found {
+                block: 1,
+                exact: true
+            }
+        );
+        assert_eq!(
+            tied.cite_state(&["Entirely different words."]),
+            CiteState::Gone
         );
     }
 }

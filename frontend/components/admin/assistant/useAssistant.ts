@@ -18,7 +18,6 @@ export function useAssistant() {
     navigate: (path) => router.push(path),
     read: () => ({ pathname: window.location.pathname, title: document.title, selection: window.getSelection()?.toString() ?? "", content: readPageContent() }),
   });
-  pageContext.current.navigate = (path) => router.push(path);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [thread, setThread] = useState<{ id: string; title: string } | null>(null);
   /** Counts up whenever the list of conversations changed, so an open list knows to load again. */

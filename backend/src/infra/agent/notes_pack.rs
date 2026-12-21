@@ -9,7 +9,7 @@ use agent_core::{EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolNa
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use uuid::Uuid;
 
 use super::admin_ops::safe_segment;
 use super::admin_pack::{AdminDispatch, WriteVerb};
@@ -17,7 +17,7 @@ use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::Request;
 use super::undo::Reversal;
-use super::writes::{journal_change, send};
+use super::writes::{made_note, send, take_back, with_note};
 use crate::domain::ChangeNote;
 
 pub const ADD: &str = "docs.add_change_note";
@@ -64,13 +64,14 @@ fn side(slug: &str, note: &str, date: &str) -> Value {
     json!({ SIDE: { "slug": slug, "note": note, "date": date } })
 }
 
-/// Takes the note back (removes it) or, for a redo, writes it again.
+/// Takes the note back (removes it) or, for a redo, writes it again. The route writes the inverse journal row in the same
+/// transaction as the note.
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
     let (now, then) = (entry.after.get(SIDE), entry.before.get(SIDE));
-    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
     let refuse = |reason: &str| Ok(Reversal::Refused(reason.to_owned()));
     match (now, then) {
         (Some(now), Some(Value::Null)) => {
@@ -90,43 +91,38 @@ pub async fn reverse(
             if !present {
                 return Ok(Reversal::Reversed { target: None });
             }
-            let (status, _) = dispatch
-                .write(
-                    WriteVerb::Delete,
-                    format!("/api/admin/docs/{slug}/changes/{}", entry.target_id),
-                    None,
-                    run,
-                )
-                .await
-                .map_err(failed)?;
-            if (200..300).contains(&status) {
-                Ok(Reversal::Reversed { target: None })
-            } else {
-                refuse(&format!(
-                    "the note could not be removed ({status}). Nothing was changed"
-                ))
-            }
+            take_back(
+                dispatch,
+                entry,
+                key,
+                None,
+                Request {
+                    verb: WriteVerb::Delete,
+                    uri: format!("/api/admin/docs/{slug}/changes/{}", entry.target_id),
+                    body: None,
+                },
+                "the note could not be removed",
+            )
+            .await
         }
         (Some(Value::Null), Some(then)) => {
             let slug = then.get("slug").and_then(Value::as_str).unwrap_or_default();
             let note = then.get("note").and_then(Value::as_str).unwrap_or_default();
-            let (status, answer) = dispatch
-                .write(
-                    WriteVerb::Post,
-                    format!("/api/admin/docs/{slug}/changes"),
-                    Some(json!({ "note": note })),
-                    run,
-                )
-                .await
-                .map_err(failed)?;
-            if !(200..300).contains(&status) {
-                return refuse(&format!(
-                    "the note could not be added again ({status}). Nothing was changed"
-                ));
-            }
-            Ok(Reversal::Reversed {
-                target: answer.get("id").and_then(Value::as_str).map(str::to_owned),
-            })
+            // A note added again is a new note, named here so the journal row can point at it.
+            let added = Uuid::now_v7().to_string();
+            take_back(
+                dispatch,
+                entry,
+                key,
+                Some(&added),
+                Request {
+                    verb: WriteVerb::Post,
+                    uri: format!("/api/admin/docs/{slug}/changes"),
+                    body: Some(json!({ "note": note, "id": added })),
+                },
+                "the note could not be added again",
+            )
+            .await
         }
         _ => refuse("this change was not written down in a way that can be taken back"),
     }
@@ -135,7 +131,6 @@ pub async fn reverse(
 struct AddNote {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 impl Tool for AddNote {
@@ -154,35 +149,31 @@ impl Tool for AddNote {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let (slug, note) = plan(&*self.dispatch, &args).await?;
+            // The note's id is chosen here so the journal row, written in the note's own transaction, can name it.
+            let (entry, added) = (Uuid::now_v7(), Uuid::now_v7().to_string());
+            let date = time::OffsetDateTime::now_utc().date().to_string();
             let answer = send(
                 &*self.dispatch,
                 &context,
-                Request {
-                    verb: WriteVerb::Post,
-                    uri: format!("/api/admin/docs/{slug}/changes"),
-                    body: Some(json!({ "note": note })),
-                },
+                with_note(
+                    Request {
+                        verb: WriteVerb::Post,
+                        uri: format!("/api/admin/docs/{slug}/changes"),
+                        body: Some(json!({ "note": note, "id": added })),
+                    },
+                    made_note(
+                        entry,
+                        ADD,
+                        (SIDE, &added),
+                        &json!({ SIDE: null }),
+                        &side(&slug, &note, &date),
+                    ),
+                ),
                 "adding the note",
                 "there is no such document",
             )
             .await?;
-            let id = answer
-                .get("id")
-                .and_then(Value::as_str)
-                .ok_or_else(|| failed("the change notes answered without the note's id"))?;
-            let date = answer
-                .get("date")
-                .and_then(Value::as_str)
-                .unwrap_or_default();
-            let entry = journal_change(
-                &self.pool,
-                &context,
-                ADD,
-                (SIDE, id),
-                &json!({ SIDE: null }),
-                &side(&slug, &note, date),
-            )
-            .await;
+            let date = answer.get("date").and_then(Value::as_str).unwrap_or(&date);
             Ok(ToolOutput::content(
                 json!({ "added": true, "date": date, "journal": entry }),
             ))
@@ -191,10 +182,7 @@ impl Tool for AddNote {
 }
 
 /// The pack's tool, ready to register.
-pub fn tools(
-    dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
-) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     Ok(vec![Arc::new(AddNote {
         descriptor: ToolDescriptor {
             name: ToolName::new(ADD)?,
@@ -219,6 +207,5 @@ pub fn tools(
             owner_when_tainted: false,
         },
         dispatch,
-        pool,
     })])
 }

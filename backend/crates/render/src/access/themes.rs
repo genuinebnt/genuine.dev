@@ -2,7 +2,7 @@
 //! A test in the parent module reads that stylesheet and fails when this table drifts from it.
 
 /// One theme variant: the page it paints and the colour each token has on it.
-pub(super) struct Theme {
+pub(crate) struct Theme {
     pub name: &'static str,
     pub bg: u32,
     pub panel: u32,
@@ -10,7 +10,7 @@ pub(super) struct Theme {
 }
 
 /// The default family first, then the others in the stylesheet's order.
-pub(super) const THEMES: [Theme; 14] = [
+pub(crate) const THEMES: [Theme; 14] = [
     Theme {
         name: "genuine",
         bg: 0x06080d,

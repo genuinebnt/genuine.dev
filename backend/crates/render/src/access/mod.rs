@@ -11,7 +11,7 @@
 
 use serde::Serialize;
 
-mod themes;
+pub(crate) mod themes;
 
 /// Longest a moving figure may play on its own before a reader needs a way to stop it (WCAG 2.2.2).
 const AUTOPLAY_LIMIT_SECONDS: f64 = 5.0;
