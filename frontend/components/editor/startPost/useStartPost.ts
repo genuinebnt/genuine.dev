@@ -1,17 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
-import { adminStartFacts, adminStartOutlines, adminStartPromise, adminStartQuestion, adminStartSection, ApiRequestError, type PromiseReview } from "../../../lib/admin/client";
+import { adminStartFacts, adminStartOutlines, adminStartPromise, adminStartQuestion, adminStartSection, adminStartSource, ApiRequestError, type PromiseReview } from "../../../lib/admin/client";
 import { aiErrorMessage } from "../../../lib/editor/aiErrorMessage";
 import type { EditorFields } from "../../../lib/editor/formState";
 import type { Renderer as MarkdownRenderer } from "../../../lib/editor/renderWasm";
 import { currentSection, factKey, flowReducer, flowStorageKey, INITIAL_FLOW, liveFacts, parseFlow, type FlowAction, type Proposal } from "../../../lib/editor/startPost/flow";
-import { isPostKind, recipeOf, type Recipe } from "../../../lib/editor/startPost/recipes";
+import { fetchRecipeChanges, NO_CHANGES, saveRecipeChanges, withChanges, type RecipeChange, type RecipeChanges } from "../../../lib/editor/startPost/recipeChanges";
+import { isPostKind, type PostKindId, type Recipe } from "../../../lib/editor/startPost/recipes";
+import { blankReference } from "../../../lib/references";
 import { applyAnswer } from "../applyAnswer";
 
 /** What the flow is waiting on from the server; one call at a time. */
-export type Busy = "facts" | "question" | "outlines" | "section" | "promise" | null;
+export type Busy = "facts" | "question" | "outlines" | "section" | "promise" | "source" | null;
 
 /** The Settings → AI cap is monthly; its refusal is the only 403 the flow treats as "the limit is used". */
 export const isCapReached = (error: unknown): boolean => error instanceof ApiRequestError && error.status === 403 && /paused|cap/i.test(error.reason ?? "");
@@ -72,7 +74,27 @@ export function useStartPost(deps: {
   }, [flow, key, loaded]);
   useEffect(() => onActiveChange(flow.active), [flow.active, onActiveChange]);
 
-  const recipe: Recipe | null = flow.kind ? recipeOf(flow.kind) : null;
+  const [changes, setChanges] = useState<RecipeChanges>(NO_CHANGES);
+  const recipes = useMemo(() => withChanges(changes), [changes]);
+  // The owner's recipe changes are read once, when the flow first opens.
+  const readChanges = useRef(false);
+  useEffect(() => {
+    if (!flow.active || readChanges.current) return;
+    readChanges.current = true;
+    fetchRecipeChanges().then(setChanges, () => undefined);
+  }, [flow.active]);
+  /** Saves one kind's change (null puts the shipped recipe back); rejects with the server's reason. */
+  const changeRecipe = useCallback(
+    async (kind: PostKindId, change: RecipeChange | null) => {
+      const kinds = { ...changes.kinds };
+      if (change) kinds[kind] = change;
+      else delete kinds[kind];
+      await saveRecipeChanges({ kinds });
+      setChanges({ kinds });
+    },
+    [changes],
+  );
+  const recipe: Recipe | null = flow.kind ? (recipes.find((candidate) => candidate.id === flow.kind) ?? null) : null;
   const context = useCallback(() => ({ kind: flow.kind ?? "", promise: flow.promise, needs: recipe ? recipe.needs.map((need) => need.label) : [] }), [flow.kind, flow.promise, recipe]);
 
   const dispatch = useCallback(
@@ -108,6 +130,40 @@ export function useStartPost(deps: {
     latest.current += 1;
     setBusy(null);
   }, []);
+
+  const [unread, setUnread] = useState<string | null>(null);
+  /** Reads one source (pasted text, or an arXiv id) into research notes kept in this draft's flow. */
+  const readSource = useCallback(
+    (input: { text?: string; id?: string }) => {
+      setUnread(null);
+      return call(
+        "source",
+        () => adminStartSource(input),
+        (read) => {
+          if (read.unverifiable || !read.notes) {
+            setUnread(read.unverifiable ?? "Nothing could be read from that.");
+            return;
+          }
+          const sourceCount = flowRef.current.sources.length + 1;
+          dispatchFlow({ type: "sourceRead", note: { id: `s${sourceCount}`, label: read.reference?.title ?? (input.text ?? "").trim().slice(0, 48), notes: read.notes, reference: read.reference, removed: read.removed.length } });
+        },
+      );
+    },
+    [call],
+  );
+  /** Adds the paper a source was read from to the post's references. */
+  const addSourceAsReference = useCallback(
+    (reference: { title: string; author: string; url: string }) => {
+      const references = fields().references;
+      if (references.some((existing) => existing.url === reference.url)) {
+        notify({ icon: "✓", tone: "var(--grn)", text: "Already in the references", detail: reference.title });
+        return;
+      }
+      setField("references", [...references, { ...blankReference(), kind: "paper", title: reference.title, url: reference.url, author: reference.author }]);
+      notify({ icon: "✓", tone: "var(--grn)", text: "Added to references", detail: reference.title });
+    },
+    [fields, setField, notify],
+  );
 
   const findFacts = useCallback(
     () =>
@@ -202,7 +258,7 @@ export function useStartPost(deps: {
   );
 
   const progress = { section: currentSection(flow), total: flow.outline?.length ?? 0 };
-  return { flow, dispatch, recipe, busy, error, setError, removed, interviewDone, review, progress, cancel, findFacts, askNext, makeOutlines, draftSection, accept, checkPromise, factKey };
+  return { flow, dispatch, recipe, recipes, changeRecipe, readSource, addSourceAsReference, unread, busy, error, setError, removed, interviewDone, review, progress, cancel, findFacts, askNext, makeOutlines, draftSection, accept, checkPromise, factKey };
 }
 
 export type StartPost = ReturnType<typeof useStartPost>;

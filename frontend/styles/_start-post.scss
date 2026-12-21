@@ -61,7 +61,8 @@ a.sp-btn { text-decoration: none; }
 button.sp-chip { cursor: pointer; }
 textarea.sp-in, textarea.sp-ta { display: block; width: 100%; box-sizing: border-box; resize: none; overscroll-behavior: contain; font-family: inherit; outline: none; }
 textarea.sp-ta { font: 500 12px/1.6 var(--code); }
-textarea.sp-in:focus { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-bg); }
+input.sp-in { flex: 1; min-width: 0; box-sizing: border-box; font-family: inherit; outline: none; }
+input.sp-in:focus, textarea.sp-in:focus { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-bg); }
 textarea.sp-in::placeholder, textarea.sp-ta::placeholder { color: var(--dim); }
 
 .sp-panel { display: grid; gap: 12px; align-content: start; min-width: 0; padding: 14px; }
@@ -95,3 +96,9 @@ textarea.sp-in::placeholder, textarea.sp-ta::placeholder { color: var(--dim); }
   .sp-entry { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .sp-panel *, .sp-card * { animation: none !important; transition: none !important; } }
+
+.sp-recipe-lines { display: grid; gap: 6px; }
+.sp-recipe-lines .sp-in { min-height: 32px; padding: 4px 10px; }
+.sp-tile-block { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.sp-source-notes { display: grid; gap: 7px; font-size: 12.5px; color: var(--mut); }
+.sp-source-notes b { color: var(--fg); }
