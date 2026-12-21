@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Status pill no longer runs under the pin star; status columns fit the pill (owner bug screenshot)
+- Editor Explorer pinned and recent cards: `.ed-ws .tree .it.pr` now grows to the pill (36 px minimum) and keeps 30 px at the end for the pin star, so a Live pill never overlaps it.
+- Library table, wiki chapters and series parts: the status column is 116 px (was 94) so Scheduled fits the new pill.
+
 ## 2026-12-21 — Nav group is Articles, Series, Wiki, Explore; Wiki and Articles pages untouched (owner "So its articles series wiki and explore", ADR 196)
 - Reverts the tab folding of ADR 195 (#433): Graph and Discover are Explore's own tabs again, Explore is the fourth pill in the same capsule (desktop) and dock (phone), last, labelled "Explore". The Wiki and Articles tab rows, header crumbs and Settings > Navigation row are as they were. The phone-only Graph/Discover tabs from #353 are gone (`phoneExploreTab`, `dockArea`).
 - Kept from #433: the nav pill drop settles by transform and navigates on `transitionend`, so there is no stutter.

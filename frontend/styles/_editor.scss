@@ -229,7 +229,8 @@
 .ed-ws .ed-fcards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 10px; }
 .ed-ws .ed-fk { font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); &:not(:first-child) { margin-top: 4px; } }
 .ed-ws .tree .it.pr {
-  box-sizing: border-box; height: auto; min-height: 28px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); color: var(--fg); font: 500 12px var(--sans);
+  // The pin star keeps its own 30 px at the end, so the status pill never runs under it.
+  box-sizing: border-box; height: auto; min-height: 36px; padding-block: 4px; padding-inline: 8px 30px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); color: var(--fg); font: 500 12px var(--sans);
   &:hover { background: var(--raise); }
   &.on { border-color: color-mix(in oklab, var(--acc) 45%, var(--line2)); background: color-mix(in oklab, var(--acc) 10%, var(--raise)); }
   .b { font: inherit; }
