@@ -8,6 +8,7 @@ import { threadFromSearch, withoutHandoff } from "../../../lib/agent/handoff";
 import { dockAvailable, dockPlacements, openAssistant, restoreDock, setDockMode, setDockOpen, toggleDock, useDockMode, useDockOpen } from "../../../lib/agent/dock";
 import { pageKind } from "../../../lib/agent/looking";
 import { shouldClose } from "../../../lib/agent/sheetDrag";
+import { clampDockWidth, DOCK_DEFAULT_PX, saveDockWidth, savedDockWidth } from "../../../lib/agent/dockWidth";
 import { PHONE_QUERY } from "../../../lib/phone";
 import AgentMark from "../../ui/AgentMark";
 import FloatingFrame from "../../ui/FloatingFrame";
@@ -61,6 +62,15 @@ export default function AssistantDock() {
       openAssistant({ thread });
       window.history.replaceState(null, "", `${window.location.pathname}${withoutHandoff(window.location.search)}${window.location.hash}`);
     }
+  }, []);
+
+  // The column's width is a property of the page, so the page's padding and the column read the same number.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--ag-dock-w", `${savedDockWidth()}px`);
+    return () => {
+      root.style.removeProperty("--ag-dock-w");
+    };
   }, []);
 
   // The page makes room only beside the panel; a sheet covers the page and leaves it where it is.
@@ -157,6 +167,28 @@ export default function AssistantDock() {
     );
   }
 
+  const resizeDock = (event: PointerEvent<HTMLElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const root = document.documentElement;
+    const handle = event.currentTarget;
+    handle.setPointerCapture(event.pointerId);
+    let width = box.current?.offsetWidth ?? DOCK_DEFAULT_PX;
+    const move = (moved: globalThis.PointerEvent) => {
+      width = clampDockWidth(window.innerWidth - moved.clientX);
+      root.style.setProperty("--ag-dock-w", `${width}px`);
+    };
+    const end = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+      saveDockWidth(width);
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+  };
+
   const header = (
     <>
       {mark}
@@ -213,6 +245,7 @@ export default function AssistantDock() {
 
   return (
     <aside ref={box} className="ag-dk" aria-label="Assistant" data-tile="dock">
+      <div className="ag-dk-rz" role="separator" aria-orientation="vertical" aria-label="Resize the assistant" onPointerDown={resizeDock} />
       <div className="ph">
         {mark}
         Assistant
@@ -221,8 +254,8 @@ export default function AssistantDock() {
         <button type="button" className="k-chip sm" aria-label="Float over the page" onClick={() => setDockMode("float")} data-tip="Float over the page">
           ⇱
         </button>
-        <Link className="k-chip sm" href="/admin/assistant" onClick={() => setDockOpen(false)}>
-          ⇤ Undock to page
+        <Link className="k-chip sm" href="/admin/assistant" aria-label="Open as a page" data-tip="Open as a page" onClick={() => setDockOpen(false)}>
+          ⇤
         </Link>
         <button type="button" className="ag-ibx" aria-label="Close the assistant" onClick={() => setDockOpen(false)}>
           ×
