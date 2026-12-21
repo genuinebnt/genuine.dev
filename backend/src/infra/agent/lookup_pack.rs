@@ -3,7 +3,8 @@
 //! needs a newer toolchain; `lookup.advisories` lists the known advisories (OSV.dev) for one version. Both only read, at fixed
 //! hosts through the references' hardened client (no redirects, a size cap, a timeout), and keep an answer for a while so a
 //! post that names a package twice asks once. What a registry says is outside text: a package's description is written by
-//! its author, so the result is marked and never read as an instruction.
+//! its author, so the result is marked and never read as an instruction. `lookup.paper` fills a paper's title, authors and
+//! address from an arXiv number or a DOI through the editor's own references route, so it answers exactly as "Find in draft" does.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -16,11 +17,18 @@ use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::infra::reference_lookup::{valid_crate_name, valid_npm_name};
+use super::admin_pack::AdminDispatch;
+use super::browser_support;
+use super::docs_lookup;
+use crate::infra::reference_lookup::{valid_arxiv_id, valid_crate_name, valid_doi, valid_npm_name};
 use crate::infra::reference_sources::RegistryClient;
 
 pub const PACKAGE: &str = "lookup.package";
 pub const ADVISORIES: &str = "lookup.advisories";
+pub const PAPER: &str = "lookup.paper";
+pub const DOCS: &str = "lookup.docs";
+pub const BROWSER_SUPPORT: &str = "lookup.browser_support";
+const REFERENCES_URI: &str = "/api/admin/references/lookup";
 
 const TIMEOUT_MS: u32 = 20_000;
 const OUTPUT_CAP_BYTES: u32 = 4 * 1024;
@@ -31,6 +39,10 @@ const ADVISORIES_KEPT: Duration = Duration::from_secs(60 * 60);
 const MAX_KEPT: usize = 256;
 const MAX_ADVISORIES: usize = 10;
 const MAX_VERSION_CHARS: usize = 64;
+/// How much of a rustdoc page is read: the longest in std (`str`) is under 700 KB, and what is wanted is near the top of each
+/// item or in its member list.
+const PAGE_BYTES: usize = 1_500_000;
+const DOCS_KEPT: Duration = Duration::from_secs(6 * 60 * 60);
 const SUMMARY_CHARS: usize = 300;
 
 /// Where the answers come from. The registry client in production; a stand-in in tests, which must not reach the network.
@@ -42,9 +54,15 @@ pub trait Fetch: Send + Sync + 'static {
         url: &'a str,
         body: &'a Value,
     ) -> BoxFuture<'a, Result<Option<String>, ()>>;
+    /// A documentation page: larger than a registry answer, so the start of it is read, up to `PAGE_BYTES`.
+    fn page<'a>(&'a self, url: &'a str) -> BoxFuture<'a, Result<Option<String>, ()>>;
 }
 
 impl Fetch for RegistryClient {
+    fn page<'a>(&'a self, url: &'a str) -> BoxFuture<'a, Result<Option<String>, ()>> {
+        Box::pin(self.get_page(url, PAGE_BYTES))
+    }
+
     fn get<'a>(&'a self, url: &'a str) -> BoxFuture<'a, Result<Option<String>, ()>> {
         Box::pin(self.get_text(url))
     }
@@ -317,6 +335,108 @@ impl<F: Fetch> Lookups<F> {
     }
 }
 
+impl<F: Fetch> Lookups<F> {
+    /// The first page that exists among `pages`, with what kind of page it is.
+    async fn first_page(
+        &self,
+        pages: Vec<(&'static str, String)>,
+    ) -> Result<Option<(&'static str, String, String)>, ToolError> {
+        let answers =
+            futures_util::future::join_all(pages.iter().map(|(_, url)| self.fetch.page(url))).await;
+        let mut unreachable = false;
+        for ((kind, url), answer) in pages.into_iter().zip(answers) {
+            match answer {
+                Ok(Some(html)) => return Ok(Some((kind, url, html))),
+                Ok(None) => {}
+                Err(()) => unreachable = true,
+            }
+        }
+        if unreachable {
+            Err(unavailable())
+        } else {
+            Ok(None)
+        }
+    }
+
+    async fn docs(&self, path: &str, version: Option<&str>) -> Result<Value, ToolError> {
+        let segments = docs_lookup::segments(path).map_err(invalid)?;
+        let key = format!("docs:{path}:{}", version.unwrap_or(""));
+        if let Some(answer) = self.remembered(&key, DOCS_KEPT) {
+            return Ok(answer);
+        }
+        let crate_name = &segments[0];
+        let (base, release) = if matches!(crate_name.as_str(), "std" | "core" | "alloc") {
+            (docs_lookup::base_for(crate_name, None), None)
+        } else {
+            if !valid_crate_name(crate_name) {
+                return Err(invalid(format!("`{crate_name}` is not a crate name")));
+            }
+            let release = match version {
+                Some(version) => version.to_owned(),
+                None => {
+                    let url = format!("https://crates.io/api/v1/crates/{crate_name}");
+                    match self
+                        .json(&url)
+                        .await?
+                        .as_ref()
+                        .and_then(newest_crate_version)
+                    {
+                        Some(newest) => newest,
+                        None => {
+                            return Ok(
+                                json!({ "found": false, "note": format!("no crate named `{crate_name}`") }),
+                            );
+                        }
+                    }
+                }
+            };
+            (
+                docs_lookup::base_for(crate_name, Some(&release)),
+                Some(release),
+            )
+        };
+        let Some(base) = base else {
+            return Err(invalid(
+                "a crate other than std, core and alloc needs a release",
+            ));
+        };
+        let inside = &segments[1..];
+        let (last, before) = inside
+            .split_last()
+            .ok_or_else(|| invalid("name an item after the crate"))?;
+        let mut answer = None;
+        if let Some((kind, url, html)) = self
+            .first_page(docs_lookup::item_pages(&base, before, last))
+            .await?
+        {
+            answer = Some(docs_lookup::read_item(kind, &url, &html));
+        } else if let Some((owner, mods)) = before.split_last()
+            && let Some((_, url, html)) = self
+                .first_page(docs_lookup::item_pages(&base, mods, owner))
+                .await?
+        {
+            answer = Some(docs_lookup::read_member(&url, &html, last).unwrap_or_else(|| {
+                json!({
+                    "found": false,
+                    "page": url,
+                    "note": format!(
+                        "`{owner}` is documented but its page has no member `{last}`; it may have been renamed or removed, \
+                         or come from a trait, so check the trait's page before saying so"
+                    ),
+                })
+            }));
+        }
+        let mut answer = answer.unwrap_or_else(|| {
+            json!({ "found": false, "note": "no documentation page for that path in this release; it may be renamed, removed or private" })
+        });
+        answer["path"] = json!(path);
+        answer["release"] = json!(release);
+        // A missing page is kept briefly too, so a loop over a list of wrong paths does not ask again and again.
+        self.remember(key, answer.clone());
+        Ok(answer)
+    }
+}
+
 /// The advisories of an OSV answer, each with its id, its aliases (CVE and GHSA numbers), the first line of what it says,
 /// the releases that fix it and where to read it. Cut to the first few; says how many there were.
 fn advisories_of(name: &str, version: &str, document: &Value) -> Value {
@@ -382,6 +502,143 @@ fn fixed_versions(vuln: &Value) -> Vec<String> {
     fixed
 }
 
+/// `lookup.paper`: one arXiv number or DOI, answered by the editor's references route (arXiv's API, Crossref).
+struct Paper {
+    descriptor: ToolDescriptor,
+    dispatch: Arc<dyn AdminDispatch>,
+}
+
+/// What kind of identifier `id` is, and the identifier itself without a `arXiv:` or `doi:` prefix or a doi.org address.
+fn paper_item(id: &str) -> Result<Value, ToolError> {
+    let id = id.trim();
+    let id = id
+        .strip_prefix("https://doi.org/")
+        .or_else(|| id.strip_prefix("doi:"))
+        .unwrap_or(id);
+    let arxiv = id
+        .strip_prefix("arXiv:")
+        .or_else(|| id.strip_prefix("arxiv:"))
+        .or_else(|| id.strip_prefix("https://arxiv.org/abs/"))
+        .unwrap_or(id);
+    if valid_arxiv_id(arxiv) {
+        Ok(json!({ "key": "paper", "source": "arxiv", "value": arxiv }))
+    } else if valid_doi(id) {
+        Ok(json!({ "key": "paper", "source": "doi", "value": id }))
+    } else {
+        Err(invalid(format!(
+            "`{id}` is neither an arXiv number nor a DOI"
+        )))
+    }
+}
+
+impl Tool for Paper {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn call<'a>(
+        &'a self,
+        context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let id = args
+                .get("id")
+                .and_then(Value::as_str)
+                .ok_or_else(|| invalid("`id` is required"))?;
+            let item = paper_item(id)?;
+            let (status, answer) = self
+                .dispatch
+                .post(
+                    REFERENCES_URI.to_owned(),
+                    json!({ "items": [item] }),
+                    context.run.0.to_string(),
+                )
+                .await
+                .map_err(|why| ToolError {
+                    class: ToolErrorClass::Failed,
+                    message: why,
+                })?;
+            if !(200..300).contains(&status) {
+                return Err(ToolError {
+                    class: ToolErrorClass::Failed,
+                    message: format!("the lookup failed with status {status}"),
+                });
+            }
+            let found = answer.get(0).cloned().unwrap_or(Value::Null);
+            Ok(ToolOutput {
+                outside_text: true,
+                ..ToolOutput::content(json!({
+                    "result": found,
+                    "note": "title and authors as the source gives them; propose it as a reference, the owner accepts",
+                }))
+            })
+        })
+    }
+}
+
+/// `lookup.browser_support`: reads the bundled Baseline table; no network.
+struct BrowserSupport {
+    descriptor: ToolDescriptor,
+}
+
+impl Tool for BrowserSupport {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn call<'a>(
+        &'a self,
+        _context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let feature = args
+                .get("feature")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|feature| !feature.is_empty())
+                .ok_or_else(|| invalid("`feature` is required"))?;
+            Ok(ToolOutput::content(browser_support::lookup(feature)))
+        })
+    }
+}
+
+/// `lookup.docs`: what rustdoc says about one API item.
+struct Docs<F: Fetch> {
+    descriptor: ToolDescriptor,
+    lookups: Arc<Lookups<F>>,
+}
+
+impl<F: Fetch> Tool for Docs<F> {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn call<'a>(
+        &'a self,
+        _context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let path = args
+                .get("path")
+                .and_then(Value::as_str)
+                .ok_or_else(|| invalid("`path` is required"))?;
+            let version = args.get("version").and_then(Value::as_str);
+            if let Some(version) = version
+                && !valid_version(version)
+            {
+                return Err(invalid(format!("`{version}` is not a version number")));
+            }
+            Ok(ToolOutput {
+                outside_text: true,
+                ..ToolOutput::content(self.lookups.docs(path, version).await?)
+            })
+        })
+    }
+}
+
 enum Question {
     Package,
     Advisories,
@@ -433,7 +690,10 @@ fn descriptor(name: &str, description: &str, schema: Value) -> Result<ToolDescri
 }
 
 /// The pack's tools over `lookups`.
-pub fn tools<F: Fetch>(lookups: Arc<Lookups<F>>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn tools<F: Fetch>(
+    lookups: Arc<Lookups<F>>,
+    dispatch: Arc<dyn AdminDispatch>,
+) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     let ecosystem = json!({ "type": "string", "enum": ["crates", "npm"], "description": "crates for a Rust crate on crates.io, npm for an npm package" });
     Ok(vec![
         Arc::new(LookupTool {
@@ -473,8 +733,55 @@ pub fn tools<F: Fetch>(lookups: Arc<Lookups<F>>) -> Result<Vec<Arc<dyn Tool>>, I
                     "required": ["ecosystem", "name", "version"]
                 }),
             )?,
-            lookups,
+            lookups: lookups.clone(),
             question: Question::Advisories,
+        }),
+        Arc::new(Docs {
+            descriptor: descriptor(
+                DOCS,
+                "Looks up a Rust API item in its rustdoc page, at doc.rust-lang.org for std, core and alloc and at docs.rs for a \
+                 crate: its declaration, the release it became stable in, and whether it is deprecated or nightly-only. Use it to \
+                 check a snippet's API calls (`std::collections::HashMap::entry`, `serde::Serialize`) before a post relies on \
+                 them. When a member is not on its type's page it says so plainly; a trait method may be on the trait's page. \
+                 Quote the declaration it returns, never recall one.",
+                json!({
+                    "type": "object",
+                    "properties": {
+                        "path": { "type": "string", "description": "The item's Rust path, e.g. std::collections::HashMap::entry" },
+                        "version": { "type": "string", "description": "For a crate other than std: the release to read; the newest when left out" }
+                    },
+                    "required": ["path"]
+                }),
+            )?,
+            lookups: lookups.clone(),
+        }),
+        Arc::new(BrowserSupport {
+            descriptor: descriptor(
+                BROWSER_SUPPORT,
+                "Says whether a web platform feature (a CSS property, an HTML element, a JavaScript API) is Baseline: widely \
+                 available, newly available or limited, since when, and the first Chrome, Edge, Firefox and Safari release that \
+                 shipped it. Offline, from the web-features data (named in the answer). Use it before a post says a feature is \
+                 'supported everywhere' or 'new'.",
+                json!({
+                    "type": "object",
+                    "properties": { "feature": { "type": "string", "description": "The feature's usual name, e.g. container queries, :has(), or its web-features id" } },
+                    "required": ["feature"]
+                }),
+            )?,
+        }),
+        Arc::new(Paper {
+            descriptor: descriptor(
+                PAPER,
+                "Looks up a paper by its arXiv number (2401.01234) or DOI (10.1145/…): title, authors and a clean address, the \
+                 same answer the editor's Find in draft gives. Use it to fill or check a reference before proposing it. Says \
+                 'not found' rather than guessing a title.",
+                json!({
+                    "type": "object",
+                    "properties": { "id": { "type": "string", "description": "An arXiv number or a DOI" } },
+                    "required": ["id"]
+                }),
+            )?,
+            dispatch,
         }),
     ])
 }
@@ -502,6 +809,10 @@ mod tests {
     }
 
     impl Fetch for Arc<Canned> {
+        fn page<'a>(&'a self, url: &'a str) -> BoxFuture<'a, Result<Option<String>, ()>> {
+            self.get(url)
+        }
+
         fn get<'a>(&'a self, url: &'a str) -> BoxFuture<'a, Result<Option<String>, ()>> {
             self.asked.lock().expect("lock").push(url.to_owned());
             let answer = self.answers.get(url).cloned();
@@ -641,6 +952,126 @@ mod tests {
         ] {
             assert!(Args::read(bad.clone()).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_paper_is_asked_for_by_arxiv_number_or_doi_and_nothing_else() {
+        assert_eq!(
+            paper_item("arXiv:2401.01234").expect("arxiv")["source"],
+            "arxiv"
+        );
+        assert_eq!(
+            paper_item("https://arxiv.org/abs/2401.01234").expect("arxiv")["value"],
+            "2401.01234"
+        );
+        let doi = paper_item("https://doi.org/10.1145/3341301.3359657").expect("doi");
+        assert_eq!(doi["source"], "doi");
+        assert_eq!(doi["value"], "10.1145/3341301.3359657");
+        assert!(paper_item("a title in words").is_err());
+    }
+
+    struct Fake {
+        sent: Mutex<Vec<(String, Value)>>,
+    }
+
+    impl AdminDispatch for Fake {
+        fn get(&self, _uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+            Box::pin(async { Ok((404, Value::Null)) })
+        }
+
+        fn write(
+            &self,
+            _verb: super::super::admin_pack::WriteVerb,
+            uri: String,
+            body: Option<Value>,
+            _run: String,
+        ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+            self.sent
+                .lock()
+                .expect("lock")
+                .push((uri, body.unwrap_or(Value::Null)));
+            Box::pin(async {
+                Ok((
+                    200,
+                    json!([{ "key": "paper", "status": "found", "title": "Attention Is All You Need" }]),
+                ))
+            })
+        }
+    }
+
+    #[test]
+    fn the_paper_tool_asks_the_references_route_and_marks_the_answer_as_outside_text() {
+        let fake = Arc::new(Fake {
+            sent: Mutex::new(Vec::new()),
+        });
+        let tool = Paper {
+            descriptor: descriptor(PAPER, "", json!({})).expect("descriptor"),
+            dispatch: fake.clone(),
+        };
+
+        let output = run(tool.call(
+            ToolContext::detached(
+                agent_core::RunId(uuid::Uuid::now_v7()),
+                agent_core::CallId::new("c1").expect("id"),
+                "k".into(),
+            ),
+            json!({ "id": "arXiv:1706.03762" }),
+        ))
+        .expect("answer");
+
+        assert!(output.outside_text);
+        assert_eq!(
+            output.content["result"]["title"],
+            "Attention Is All You Need"
+        );
+        let sent = fake.sent.lock().expect("lock");
+        assert_eq!(sent[0].0, "/api/admin/references/lookup");
+        assert_eq!(sent[0].1["items"][0]["source"], "arxiv");
+    }
+
+    #[test]
+    fn a_member_is_found_on_its_types_page_and_a_missing_one_is_not_called_removed() {
+        let page = r#"<div class="main-heading"></div><section id="method.entry" class="method"><span class="since" title="Stable since Rust version 1.0.0">1.0.0</span><h4 class="code-header">pub fn entry(&amp;mut self)</h4></section><div class="docblock">x</div>"#;
+        let canned = Arc::new(Canned::new(&[(
+            "https://doc.rust-lang.org/std/collections/struct.HashMap.html",
+            page,
+        )]));
+        let lookups = Lookups::new(canned.clone());
+
+        let found = run(lookups.docs("std::collections::HashMap::entry", None)).expect("answer");
+        let missing = run(lookups.docs("std::collections::HashMap::insert_or_nothing", None))
+            .expect("answer");
+        let nothing = run(lookups.docs("std::collections::Nope::x", None)).expect("answer");
+
+        assert_eq!(found["found"], true);
+        assert_eq!(found["declaration"], "pub fn entry(&mut self)");
+        assert_eq!(found["stability"]["stable_since"], "1.0.0");
+        assert_eq!(missing["found"], false);
+        assert!(
+            missing["note"]
+                .as_str()
+                .expect("note")
+                .contains("check the trait's page")
+        );
+        assert_eq!(nothing["found"], false);
+    }
+
+    #[test]
+    fn a_crate_path_is_read_at_the_newest_release_from_docs_rs() {
+        let canned = Arc::new(Canned::new(&[
+            ("https://crates.io/api/v1/crates/serde", SERDE),
+            (
+                "https://docs.rs/serde/1.0.200/serde/trait.Serialize.html",
+                r#"<div class="main-heading"></div><pre class="rust item-decl"><code>pub trait Serialize { }</code></pre><div class="docblock"></div>"#,
+            ),
+        ]));
+        let lookups = Lookups::new(canned);
+
+        let found = run(lookups.docs("serde::Serialize", None)).expect("answer");
+
+        assert_eq!(found["kind"], "trait");
+        assert_eq!(found["release"], "1.0.200");
+        assert_eq!(found["declaration"], "pub trait Serialize { }");
     }
 
     #[test]

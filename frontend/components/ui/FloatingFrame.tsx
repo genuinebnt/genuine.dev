@@ -15,6 +15,8 @@ const NUDGE_PX = 16;
 const NUDGE_BIG_PX = 64;
 /** `will-change` stays on this long after a drag, so the last frame is still composited (docs/AGENT-PLAN.md §52). */
 const SETTLE_MS = 150;
+const DOUBLE_TAP_MS = 320;
+const GESTURE_GUARD_MS = 600;
 
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
@@ -63,6 +65,7 @@ export default function FloatingFrame({ placements, scope, label, className = ""
   const frame = useRef<HTMLElement>(null);
   const drag = useRef<{ x: number; y: number; box: FloatBox; edge: Edge | null; frame: number; moved: boolean } | null>(null);
   const settle = useRef<number | undefined>(undefined);
+  const lastTap = useRef(0);
   const [snapping, setSnapping] = useState(false);
   const [menu, setMenu] = useState(false);
   const [moving, setMoving] = useState(false);
@@ -93,6 +96,14 @@ export default function FloatingFrame({ placements, scope, label, className = ""
     else place({ box: expandedBox(viewport, nav), compact: box });
   };
 
+  // A double tap can arrive as both a pointer pair and a `dblclick`; whichever comes first expands, the other must not undo it.
+  const lastGesture = useRef(-Infinity);
+  const expandByGesture = (at: number) => {
+    if (at - lastGesture.current < GESTURE_GUARD_MS) return;
+    lastGesture.current = at;
+    toggleExpanded();
+  };
+
   const apply = (layout: FloatLayout) => {
     place({ box: clampFloat(layout.place(viewport, nav), viewport, nav) });
     onLayout?.(layout);
@@ -101,7 +112,7 @@ export default function FloatingFrame({ placements, scope, label, className = ""
 
   const begin = (event: PointerEvent<HTMLElement>, edge: Edge | null) => {
     if (event.button !== 0) return;
-    if (edge === null && (event.target as HTMLElement).closest("button, a, input, textarea")) return;
+    if (edge === null && (event.target as HTMLElement).closest("button:not(.fl-grip), a, input, textarea")) return;
     drag.current = { x: event.clientX, y: event.clientY, box, edge, frame: 0, moved: false };
     event.currentTarget.setPointerCapture(event.pointerId);
     window.clearTimeout(settle.current);
@@ -137,7 +148,14 @@ export default function FloatingFrame({ placements, scope, label, className = ""
     settle.current = window.setTimeout(() => setMoving(false), SETTLE_MS);
     if (!grab) return;
     cancelAnimationFrame(grab.frame);
-    if (!grab.moved || (event.clientX === grab.x && event.clientY === grab.y)) return;
+    if (!grab.moved || (event.clientX === grab.x && event.clientY === grab.y)) {
+      // A double-click is the mouse's way to expand; a finger gets none from the browser while the header holds `touch-action: none`.
+      if (!grab.edge && event.pointerType === "touch") {
+        if (event.timeStamp - lastTap.current < DOUBLE_TAP_MS) expandByGesture(event.timeStamp);
+        lastTap.current = event.timeStamp;
+      }
+      return;
+    }
     if (onDockDrop && !grab.edge && snapsToDock(event.clientX, viewport)) {
       if (frame.current) frame.current.style.transform = "";
       onDockDrop();
@@ -194,7 +212,7 @@ export default function FloatingFrame({ placements, scope, label, className = ""
         aria-label={label}
         data-tile={tile}
       >
-        <div className="fl-h" onPointerDown={(event) => begin(event, null)} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onDoubleClick={(event) => !(event.target as HTMLElement).closest("button, a") && toggleExpanded()}>
+        <div className="fl-h" onPointerDown={(event) => begin(event, null)} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onDoubleClick={(event) => !(event.target as HTMLElement).closest("button:not(.fl-grip), a") && expandByGesture(event.timeStamp)}>
           <button type="button" className="fl-grip" data-tip="Move: drag, or arrow keys. Alt with arrows resizes" onKeyDown={onKeyDown}>
             {title}
           </button>

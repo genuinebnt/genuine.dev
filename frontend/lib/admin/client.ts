@@ -3,6 +3,7 @@ import { AUTH_REFUSED_EVENT, getToken, setToken } from "../auth/session";
 import type { ChangeEntry } from "../changes";
 import type { Layout as VisualLayout, Place as VisualPlace } from "../editor/visual";
 import type { ClaimVerdict } from "../editor/claimVerdicts";
+import type { CodeOutcome, FixAttempt, FixRound } from "../editor/codeResults";
 import type { OwnerGuestbookNote } from "../guestbook";
 import type { DraftParagraph, LookupAnswer, LookupItem, Suggestions } from "../referenceLookup";
 import type { HealthAnswer } from "../referenceHealth";
@@ -417,6 +418,35 @@ export async function adminAiVisualPass(req: AiVisualPassReq): Promise<{ places:
   return res.json();
 }
 
+/** The post as the editor cut it at headings; the server only names each part and writes the recap that opens it. */
+export interface AiSplitReq {
+  title: string;
+  parts: { heading: string; markdown: string }[];
+}
+
+export async function adminAiSplitNames(req: AiSplitReq): Promise<{ parts: { title: string; recap: string }[] }> {
+  const res = await authed("/api/admin/ai/split", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
+/** The parts to make drafts of, in order, and the series that holds them. */
+export interface SeriesSplitReq {
+  name: string;
+  description: string;
+  parts: { title: string; recap: string; body: string }[];
+}
+
+/** The series that was made and the journal row Undo takes back (absent when the change could not be journaled). */
+export interface SeriesSplitOut {
+  series: SeriesRecord;
+  journal: string | null;
+}
+
+export async function adminSeriesSplit(req: SeriesSplitReq): Promise<SeriesSplitOut> {
+  const res = await authed("/api/admin/series/split", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
 export type ReviewKind = "fact" | "code" | "directive" | "wording" | "flow";
 /** Who reads the section for `adminReviewSection`: flow findings only, no fixes. */
 export type ReviewReader = "skimmer" | "beginner" | "scraper";
@@ -748,6 +778,17 @@ export const adminCheckReferences = async (urls: string[]): Promise<HealthAnswer
 /** Checks one claim of a draft against the page it cites; reads only addresses the draft itself cites. */
 export const adminVerifyClaim = async (document: string, claim: string): Promise<ClaimVerdict> =>
   (await authed("/api/admin/claims/verify", { method: "POST", body: JSON.stringify({ document, claim }) })).json();
+
+/** Whether the site has a sandbox runner, so "Test all blocks" can work; `reason` says why not. */
+export const adminCodeStatus = async (): Promise<{ available: boolean; reason: string | null }> => (await authed("/api/admin/code/status")).json();
+
+/** Runs the `block`-th runnable block of the draft twice in the sandbox and compares it with the output the post gives. */
+export const adminTestBlock = async (document: string, block: number): Promise<CodeOutcome> =>
+  (await authed("/api/admin/code/test", { method: "POST", body: JSON.stringify({ document, block }) })).json();
+
+/** One round of fixing a failing block; `attempts` are the rounds already tried, so the server keeps no state. */
+export const adminFixBlock = async (document: string, block: number, attempts: FixAttempt[]): Promise<FixRound> =>
+  (await authed("/api/admin/code/fix", { method: "POST", body: JSON.stringify({ document, block, attempts }) })).json();
 
 export const adminBackups = async (): Promise<BackupRun[]> => (await authed("/api/admin/backups")).json();
 

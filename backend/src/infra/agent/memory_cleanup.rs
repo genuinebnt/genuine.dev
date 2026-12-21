@@ -134,3 +134,56 @@ fn group(memories: &[Memory], pairs: &[(Uuid, Uuid)]) -> Vec<Duplicates> {
         })
         .collect()
 }
+
+/// How many un-trashed memories one scope holds: `global`, or a series or a document with its name or slug.
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct ScopeCount {
+    pub scope: String,
+    pub reference: Option<String>,
+    pub count: i64,
+}
+
+/// What the owner may ask to forget at once.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Forgetting {
+    Everything,
+    /// One scope: `global` (no reference), or a `series` or `document` with its reference.
+    Scope {
+        scope: String,
+        reference: Option<String>,
+    },
+}
+
+/// Every scope that holds a memory the owner could forget, the largest first.
+pub async fn scopes(pool: &PgPool) -> Result<Vec<ScopeCount>, AppError> {
+    Ok(sqlx::query_as(
+        "select scope, scope_ref as reference, count(*) as count
+         from agent_memories where trashed_at is null
+         group by scope, scope_ref order by count(*) desc, scope, scope_ref",
+    )
+    .fetch_all(pool)
+    .await?)
+}
+
+/// Moves what `what` names to the Trash and drops its vectors at once, so nothing of it is recalled or matched by meaning
+/// while it waits. Returns how many went. A restored memory is embedded again by the next run.
+pub async fn forget(pool: &PgPool, what: &Forgetting) -> Result<u64, AppError> {
+    let (everything, scope, reference) = match what {
+        Forgetting::Everything => (true, None, None),
+        Forgetting::Scope { scope, reference } => {
+            (false, Some(scope.as_str()), reference.as_deref())
+        }
+    };
+    Ok(sqlx::query(
+        "update agent_memories
+         set trashed_at = now(), embedding = null, embedding_model = null, updated_at = now()
+         where trashed_at is null
+           and ($1 or (scope = $2 and scope_ref is not distinct from $3))",
+    )
+    .bind(everything)
+    .bind(scope)
+    .bind(reference)
+    .execute(pool)
+    .await?
+    .rows_affected())
+}

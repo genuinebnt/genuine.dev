@@ -1625,6 +1625,24 @@
           "type": "object"
         },
         {
+          "description": "The model called `give_up`: it judged the task cannot be done and said why, instead of looping or guessing.",
+          "properties": {
+            "reason": {
+              "description": "The model's reason, trimmed and capped at [`GIVE_UP_REASON_MAX_CHARS`].",
+              "type": "string"
+            },
+            "rule": {
+              "const": "gave_up",
+              "type": "string"
+            }
+          },
+          "required": [
+            "rule",
+            "reason"
+          ],
+          "type": "object"
+        },
+        {
           "description": "The owner cancelled it.",
           "properties": {
             "rule": {

@@ -439,6 +439,7 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/ai/compose", "T1"),
     ("POST", "/admin/ai/review/sections", "T0"),
     ("POST", "/admin/ai/review", "T0"),
+    ("POST", "/admin/ai/split", "T0"),
     ("POST", "/admin/ai/visual", "T0"),
     ("POST", "/admin/ai/visual/pass", "T0"),
     ("POST", "/admin/ai/reindex", "T2"),
@@ -470,6 +471,7 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("DELETE", "/admin/ideas/{id}", "T3"),
     ("POST", "/admin/ideas/{id}/draft", "T1"),
     ("POST", "/admin/series/from-template", "T1"),
+    ("POST", "/admin/series/split", "T1"),
     ("PUT", "/admin/fonts", "T2"),
     ("PUT", "/admin/layout", "T2"),
     ("PUT", "/admin/reading-defaults", "T2"),
@@ -700,6 +702,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "carries the AI provider key, even masked",
     ),
     ("PUT", "/admin/ai/settings", "sets the AI provider key"),
+    (
+        "GET",
+        "/admin/ai/models",
+        "carries the keys of the extra models, even masked",
+    ),
+    (
+        "PUT",
+        "/admin/ai/models",
+        "sets the keys and providers of the extra models, which decide where the owner's money goes",
+    ),
     (
         "GET",
         "/admin/ai/embedding-settings",

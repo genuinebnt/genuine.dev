@@ -53,12 +53,12 @@ export type CheckId =
  * Tools that do more than send their instruction to the composer: they run rules in the browser first, or open a card. The
  * assistant ignores this and takes the instruction (the model path), so every tool stays runnable by it.
  */
-export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "visual" | "visual-pass" | CodeHandler;
+export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "visual" | "visual-pass" | "split" | "cite" | "test-blocks" | CodeHandler;
 
 /** The code tools that open a card in the AI tab: each one runs rules in the browser and checks what the model says. */
 export type CodeHandler = "types-diagram" | "command" | "regex" | "complexity" | "version-stamp" | "error-decoder";
 
-/** `local` runs in the browser and never waits; `cheap` is one small model call; `model` is a larger or repeated one. */
+/** `local` runs in the browser (or asks only a registry) and never uses the model; `cheap` is one small model call; `model` is a larger or repeated one. */
 export type Cost = "local" | "cheap" | "model";
 
 /** A tool's prompt as versioned data (AGENT-PLAN §54): bump `version` when the instruction changes meaning. */
@@ -87,6 +87,8 @@ export type Tool = {
   strip?: boolean;
   /** True when the tool changes the shape of the text and must not change its words, so the card offers "keep every sentence". */
   keepsWords?: boolean;
+  /** True when the tool never asks the model (it runs rules or the sandbox), so it stays usable with no assistant set up. */
+  modelFree?: boolean;
 };
 
 type ToolSpec = Omit<Tool, "output" | "skill" | "checks" | "cost"> & Partial<Pick<Tool, "output" | "skill" | "checks" | "cost">>;
@@ -165,6 +167,7 @@ export const TOOLS: Tool[] = [
 
   tool({ id: "write-after", label: "Write the next paragraph", hint: "", group: "Write", places: ["directive", "other"], instruction: "Write the paragraph that should follow this block.", scope: "after" }),
 
+  tool({ id: "cite-this", label: "Cite this", hint: "a link, DOI or arXiv id becomes a reference, tied to the passage", group: "Evidence", places: ["paragraph", "heading", "list"], needsSelection: true, instruction: "Cite the source named in the selected text (a link, a DOI or an arXiv id): write one short sentence after this paragraph that links to it, using only the address in the selection.", scope: "after", output: "note", cost: "local", checks: ["parse", "renderer"], handler: "cite" }),
   tool({ id: "title-lab", label: "Title and hook lab", hint: "five titles and openings, lengths measured", group: "Structure", places: "document", instruction: LAB_INSTRUCTION, scope: "start", output: "panel", checks: ["length"], handler: "title-lab", chip: true }),
   tool({ id: "tldr", label: "TL;DR", hint: "a short summary callout for the top", group: "Structure", places: "document", instruction: "Write a :::callout note titled \"TL;DR\" for the top of this post: one sentence, then at most three bullets, using only what the post says.", scope: "start", checks: ["length", "renderer"], handler: "tldr", chip: true }),
 
@@ -193,6 +196,20 @@ export const TOOLS: Tool[] = [
     handler: "visual",
   }),
   tool({
+    id: "test-blocks",
+    label: "Test all blocks",
+    hint: "runs each runnable code block twice in the sandbox",
+    group: "Code",
+    places: "document",
+    instruction: "Run every code block marked runnable in the sandbox, twice each, and report which pass, fail or give different output on the second run. Change nothing.",
+    scope: "start",
+    output: "panel",
+    checks: ["runner"],
+    cost: "local",
+    handler: "test-blocks",
+    modelFree: true,
+  }),
+  tool({
     id: "visual-pass",
     label: "Visual pass",
     hint: "up to three places a richer block would help",
@@ -203,6 +220,18 @@ export const TOOLS: Tool[] = [
     output: "panel",
     cost: "model",
     handler: "visual-pass",
+  }),
+  tool({
+    id: "split-series",
+    label: "Split into a series",
+    hint: "parts cut at headings, made as drafts",
+    group: "Structure",
+    places: "document",
+    instruction: "Propose how to split this long post into a series: the parts, cut at its headings, a title for each, and the recap that opens each part. Make nothing.",
+    scope: "start",
+    output: "panel",
+    cost: "model",
+    handler: "split",
   }),
 ];
 

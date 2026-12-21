@@ -29,6 +29,14 @@ production). Rust **edition 2024**.
   fixed-hex accents).
 - Ships auth + browser editor and newsletter (double opt-in, notify-on-publish).
 
+## Sandbox (cloud/agent sessions): start here
+Run `scripts/sandbox.sh setup` once in a fresh container (about a minute, idempotent), then `scripts/sandbox.sh up` for
+Postgres 16 + pgvector, the API on :3001 and Next on :3107, and `scripts/sandbox.sh down` to stop what `up` started, by pid.
+`eval "$(scripts/sandbox.sh env)"` gives your shell the same env (`TEST_DATABASE_SERVER_URL`, `CARGO_INCREMENTAL=0`,
+`CHROMIUM_PATH`, `localhost` site URLs); `scripts/sandbox.sh test` runs the backend tests, `scripts/sandbox.sh wasm` rebuilds the
+editor's renderer WASM after any change under `backend/crates/render*`. Docker is not available, so container-backed tests
+run only in CI. Full table and gotchas: [docs/SANDBOX.md](docs/SANDBOX.md). Do not hand-roll Postgres or WASM setup.
+
 ## Architecture — hexagonal-leaning (ports & adapters), backend only
 Dependencies point **inward**. Keep business logic free of framework/IO types.
 The frontend is a separate app and isn't part of this layering — see

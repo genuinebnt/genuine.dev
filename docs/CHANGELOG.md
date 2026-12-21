@@ -170,6 +170,11 @@ code changes both go here so the history is complete.
 - Each pack that holds no agent has a switch (Settings → Packs and agents). Off takes its tools away from the owner's assistant from the next run and tells the model which packs are off; visitors' assistant is not affected. `POST /api/admin/agent/packs/{name}/switch`, kept in `site_settings.agent_packs_off` and read back at boot. The assistant and reader packs (they hold the agents) cannot be switched.
 - Tests: `tests/agent_pack_switches.rs` (off removes the tools, the choice survives a restart, an agent-holding or unknown pack is refused).
 
+## 2026-12-21 — Floating pane on touch: drag by the title, double-tap to expand, finger-sized handles
+- The title of a floating pane (the grip button) could not be dragged because the header ignored every press that began on a button; only the empty part of the header moved it. It now moves from the title too.
+- Touch: a double tap on the header expands and shrinks the pane (the mouse's double-click already did, and a `dblclick` that follows a double tap no longer undoes it); on a coarse pointer the resize edges are 20px, the corners 34px and the header buttons 36px.
+- If the pane cannot be expanded on a deployed site, the build is older than PR 466 (the first floating version, #430, could only be moved); production deploys are manual while CI cannot start.
+
 ## 2026-12-21 — Floating assistant pane, editor AI pop-out and wide inspector, page text for the assistant (ADR-204)
 - The assistant floats over the page by default instead of sitting in a side column. One `FloatingFrame` (`components/ui/`) moves by its header, resizes from every edge and corner, expands and shrinks (double-click the header, ⤢), and offers Corner, Column, Left column, Wide and Focus layouts from a Layouts menu with small drawings; arrow keys move it, Alt with arrows resizes, Home resets. It remembers its place for each kind of page (editor, Library, Settings …) and starts a new kind where it was last left. "Dock beside the page", or dropping it on the right edge, still gives the old column.
 - A Wide or Focus pane shows the conversation history beside the chat instead of over it (container query at 720px); choosing those layouts opens it.

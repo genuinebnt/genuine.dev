@@ -8,8 +8,11 @@
 //! first step of the plan's directive registry (docs/AGENT-PLAN.md §34.0); the renderer does not
 //! yet dispatch from it.
 
+mod arguments;
 mod conversions;
 mod manifest;
+
+pub use arguments::{ArgumentRule, RULES as ARGUMENT_RULES, broken_by as broken_arguments};
 
 pub use conversions::{
     ArgumentChoices, CHOICES, Conversion, Route, SHAPES, ShapeSpec, choice_problems, conversions,

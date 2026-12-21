@@ -18,6 +18,7 @@ Dependencies point inward. `scripts/check-agent-crates.py` fails CI when they do
 | Domain | `agent-spec` | `AgentSpec` (TOML), validation, limits over the host's defaults | core | built, 5 tests (§36) |
 | Domain | `agent-pack` | Pack manifests, composition (capability and clash checks), registry cross-check, `compile` of a spec against the host's caps | core, spec | built, 10 tests (§36) |
 | Adapters | `agent-model-rig`, `agent-store-postgres`, `agent-http-axum` | The only crates that may name sqlx, axum, rig or an HTTP client | ports, core | `agent-store-postgres` and `agent-model-rig` built; `agent-http-axum` planned |
+| Adapter | `agent-wasm` | The wasmi interpreter that runs a contract's `wasm` tools: fuel, deadline, memory and call limits, no host access beyond the imports the contract declares (ADR 2026-12-21-wasm-tools) | domain, ports | built, 17 tests |
 | Example | `agent-example-host` | A tiny notes app: one pack of three tools, one spec, host caps; its walkthrough test runs an agent end to end through the public API | everything | built, 2 tests |
 
 **Banned on purpose.** The domain crate may not depend on a database, web framework, model SDK, HTTP client, async runtime or thread pool,

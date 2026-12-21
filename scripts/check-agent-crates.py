@@ -33,6 +33,8 @@ ALLOWED = {
     "agent-domain": ("application", {"agent-core", "agent-pack", "agent-ports", "agent-spec"}),
     # The one place that talks to servers outside the app; it answers `agent-domain`'s dispatch port for connector targets.
     "agent-connect": ("connector-adapter", {"agent-core", "agent-domain", "agent-ports"}),
+    # The one place a WebAssembly module runs (ADR-900): it answers `agent-domain`'s `WasmRuntime` port and owns the interpreter.
+    "agent-wasm": ("sandbox-adapter", {"agent-domain", "agent-ports"}),
     "agent-runtime": ("application", {"agent-core", "agent-ports", "agent-spec"}),
     "agent-testkit": ("support", {"agent-core", "agent-ports"}),
     "agent-store-postgres": ("store-adapter", {"agent-core", "agent-ports"}),
@@ -53,6 +55,7 @@ BANNED = {
     "store-adapter": {"axum", "rig-core", "rig-agent", "reqwest"},
     "model-adapter": {"sqlx", "axum", "rig-agent"},
     "connector-adapter": {"sqlx", "axum", "rig-core", "rig-agent"},
+    "sandbox-adapter": {"sqlx", "axum", "rig-core", "rig-agent", "reqwest"},
 }
 
 HOST_CRATES = {"genuine-dev", "genuine-render", "genuine-render-wasm", "genuine-runner"}
