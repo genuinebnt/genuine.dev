@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { Heading, PostNavItem } from "../../lib/api";
@@ -186,7 +187,7 @@ export function CompanionPanel({
       {ai !== "off" && (
         <>
           <form className="cmp-ask" onSubmit={submitQuestion}>
-            <input
+            <input {...fieldProps("chat")}
               type="text"
               value={question}
               maxLength={500}
@@ -244,7 +245,7 @@ export function CompanionPanel({
                 saveHighlight(note.trim());
               }}
             >
-              <input type="text" value={note} autoFocus placeholder="Your note" aria-label="Note for this highlight" onChange={(e) => setNote(e.target.value)} />
+              <input {...fieldProps("text")} type="text" value={note} autoFocus placeholder="Your note" aria-label="Note for this highlight" onChange={(e) => setNote(e.target.value)} />
               <button type="submit" className="k-btn xs">
                 Save
               </button>

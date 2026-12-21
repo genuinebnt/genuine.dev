@@ -24,7 +24,7 @@ pub const SYNC_GITHUB: &str = "github.sync";
 /// A backup copies every post and may wait for the repository; a mail waits for the mail server.
 const TIMEOUT_MS: u32 = 90_000;
 const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
-const TEMPLATES: [&str; 3] = ["new-post", "confirm", "digest"];
+const TEMPLATES: [&str; 4] = ["new-post", "confirm", "welcome", "digest"];
 
 pub fn owns(tool: &str) -> bool {
     matches!(tool, SEND_TEST | RUN_BACKUP | SYNC_GITHUB)

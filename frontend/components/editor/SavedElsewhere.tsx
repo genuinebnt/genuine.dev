@@ -28,7 +28,7 @@ export function SavedElsewhere({ session, onCompare }: { session: EditorSession;
   };
 
   return (
-    <div className="ed-elsewhere" role="alert" data-tile="editor-elsewhere">
+    <div className="ed-banner ed-elsewhere" role="alert" data-tile="editor-elsewhere">
       <div className="ed-strip">{elsewhereSentence(elsewhere, now)}</div>
       <div className="ed-elsewhere-actions">
         <button type="button" className="ed-sbtn p" onClick={() => void compare()}>

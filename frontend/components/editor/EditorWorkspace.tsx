@@ -19,6 +19,7 @@ import { Canvas } from "./Canvas";
 import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
 import { CodebaseTemplateDialog } from "./codebase/TemplateDialog";
 import { SavedElsewhere } from "./SavedElsewhere";
+import { SessionGuard } from "./SessionGuard";
 import { CompareDialog, FromNotesDialog, InsertMenu, MediaDialog, NewDocumentMenu, ShortcutSheet, Toasts } from "./Dialogs";
 import { PhoneSheet, PhoneSheetBar, type SheetState, type SheetTab } from "./PhoneSheet";
 import { PreviewPane } from "./PreviewPane";
@@ -338,6 +339,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         <ActivityBar session={session} historyCount={revisions?.length ?? 0} />
         <LeftPanel session={session} width={leftWidth} onResize={resizePanel} onResizing={setResizing} history={history} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />
         <section className="pane c">
+          <SessionGuard session={session} />
           <SavedElsewhere session={session} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} />
           {preview ? (
             <PreviewPane session={session} onClose={() => setPreview(false)} />

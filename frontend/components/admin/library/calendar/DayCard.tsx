@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { DateTimeField } from "@/components/ui/DateTimeField";
 import Link from "next/link";
 import { useState, type CSSProperties, type FormEvent } from "react";
@@ -223,7 +224,7 @@ export default function DayCard({
       )}
 
       <form className="c-acts" onSubmit={submitIdea}>
-        <input
+        <input {...fieldProps("text")}
           className="k-inp c-idea-in"
           value={ideaTitle}
           onChange={(e) => setIdeaTitle(e.target.value)}

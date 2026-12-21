@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { decideCall } from "../../../lib/agent/client";
@@ -219,7 +220,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
       <div className="ag-cp">
         {phone ? (
           <div className="ag-in">
-            <input ref={field} aria-label="Message" placeholder="Ask, or say what to change" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onKeyDown} enterKeyHint="send" />
+            <input {...fieldProps("chat")} ref={field} aria-label="Message" placeholder="Ask, or say what to change" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onKeyDown} />
             <button className="go" type="button" disabled={!draft.trim() || busy} onClick={() => submit(draft)}>
               Send
             </button>
@@ -233,7 +234,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
                 </button>
               ))}
             </div>
-            <textarea ref={field} aria-label="Message" placeholder="Ask, or say what to change…" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onKeyDown} />
+            <textarea {...areaProps("chat")} ref={field} aria-label="Message" placeholder="Ask, or say what to change…" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onKeyDown} />
           </>
         )}
       </div>

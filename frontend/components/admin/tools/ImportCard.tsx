@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import {
@@ -136,7 +137,7 @@ export default function ImportCard({ onImported }: { onImported: () => void }) {
         >
           <label htmlFor="at-gist">Gist address</label>
           <div className="k-inpw" style={{ "--pr": "96px" } as CSSProperties}>
-            <input
+            <input {...fieldProps("url")}
               id="at-gist"
               className="k-inp mono"
               placeholder="gist.github.com/you/1f2e3d…"

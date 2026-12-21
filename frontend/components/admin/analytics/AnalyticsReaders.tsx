@@ -1,9 +1,13 @@
 "use client";
 
+import { areaProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import AskAiButton from "../../ai/AskAiButton";
 import { useAiGate } from "../../../lib/ai/useAiGate";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import PullToRefresh from "../../ui/PullToRefresh";
+import RefreshButton from "../../ui/RefreshButton";
+import { DateTimeField } from "../../ui/DateTimeField";
 import { currentHeatCell } from "../../../lib/admin/liveMotion";
 import {
   READER_RANGES,
@@ -13,6 +17,7 @@ import {
   compactNumber,
   fetchReaders,
   heatLevel,
+  rangeSince,
   pointsText,
   postSlug,
   slotText,
@@ -42,6 +47,9 @@ const fnc = { "--c": "var(--fnc)" } as CSSProperties;
 function useReaders(range: ReaderRange, compare: boolean, topic: string | null) {
   const [data, setData] = useState<Readers | null>(null);
   const [failed, setFailed] = useState(false);
+  const [reloads, setReloads] = useState(0);
+  // Reading the figures again, for the pull to refresh: the effect below runs afresh and the returned promise settles with its first answer.
+  const waiting = useRef<(() => void)[]>([]);
   useEffect(() => {
     let live = true;
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -52,15 +60,21 @@ function useReaders(range: ReaderRange, compare: boolean, topic: string | null) 
           setData(next);
           setFailed(false);
         })
-        .catch(() => live && setFailed(true));
+        .catch(() => live && setFailed(true))
+        .finally(() => waiting.current.splice(0).forEach((done) => done()));
     void load();
     const timer = window.setInterval(load, REFRESH_MS);
     return () => {
       live = false;
       window.clearInterval(timer);
     };
-  }, [range, compare, topic]);
-  return { data, failed };
+  }, [range, compare, topic, reloads]);
+  const reload = () =>
+    new Promise<void>((done) => {
+      waiting.current.push(done);
+      setReloads((count) => count + 1);
+    });
+  return { data, failed, reload };
 }
 
 function dayLabel(iso: string, bucket: Readers["bucket"]): string {
@@ -73,144 +87,161 @@ function dayLabel(iso: string, bucket: Readers["bucket"]): string {
 /** The Readers view of the Analytics board. */
 export default function AnalyticsReaders() {
   const [range, setRange] = useState<ReaderRange>("30d");
+  // "Since a date" is a window as long as the days back to it; the field stays open while that is the range.
+  const [since, setSince] = useState<string | null>(null);
+  const pickRange = (next: ReaderRange) => {
+    setSince(null);
+    setRange(next);
+  };
+  const pickSince = (date: string) => {
+    setSince(date);
+    const window = date ? rangeSince(date, new Date()) : null;
+    if (window) setRange(window);
+  };
   const [compare, setCompare] = useState(true);
   const [topic, setTopic] = useState<string | null>(null);
-  const { data, failed } = useReaders(range, compare, topic);
+  const { data, failed, reload } = useReaders(range, compare, topic);
   const [openPost, setOpenPost] = useState<string | null>(null);
   const rules = useAnalyticsRules();
   const live = useAnalyticsLive(data?.reading_now ?? [], data, rules.live_view);
 
   return (
-    <div className="k-ly-page">
-      <AnalyticsHead view="readers" />
-      {failed && !data && <EmptyState title="Couldn’t load the figures" text="Retrying every 30 seconds." />}
-      {data && !data.has_views && <BeforeTraffic data={data} />}
-      {data?.has_views && (
-        <div className="k-ly-lay">
-          <aside className="k-ly-lp">
-            <section className="k-pn">
-              <h5 className="k-pnh">
-                <span>Range</span>
-              </h5>
-              <div className="k-seg mono ax-seg">
-                {READER_RANGES.map((r) => (
-                  <button key={r} type="button" className={r === range ? "on" : ""} style={fnc} onClick={() => setRange(r)}>
-                    {r}
+    <PullToRefresh onRefresh={reload}>
+      <div className="k-ly-page">
+        <AnalyticsHead view="readers" />
+        {failed && !data && <EmptyState title="Couldn’t load the figures" text="Retrying every 30 seconds." />}
+        {data && !data.has_views && <BeforeTraffic data={data} />}
+        {data?.has_views && (
+          <div className="k-ly-lay">
+            <aside className="k-ly-lp">
+              <section className="k-pn">
+                <h5 className="k-pnh">
+                  <span>Range</span>
+                </h5>
+                <div className="k-seg mono ax-seg">
+                  {READER_RANGES.map((r) => (
+                    <button key={r} type="button" className={since === null && r === range ? "on" : ""} style={fnc} onClick={() => pickRange(r)}>
+                      {r}
+                    </button>
+                  ))}
+                  <button type="button" className={since !== null ? "on" : ""} style={fnc} aria-expanded={since !== null} onClick={() => (since === null ? pickSince("") : pickRange("30d"))}>
+                    Since
                   </button>
-                ))}
-              </div>
-              <button type="button" className="k-switch" role="switch" aria-checked={compare} onClick={() => setCompare((c) => !c)}>
-                <span className="k-track" />
-                Compare with previous
-              </button>
-            </section>
-            <section className="k-pn">
-              <h5 className="k-pnh">
-                <span>Topic</span>
-              </h5>
-              <div style={{ display: "grid", gap: 1 }}>
-                <button
-                  className={`k-frow${topic === null ? " on" : ""}`}
-                  type="button"
-                  style={{ "--c": "var(--fg)" } as CSSProperties}
-                  onClick={() => setTopic(null)}
-                >
-                  <span>
-                    <i className="k-dot" />
-                    All topics
-                  </span>
-                  <span>{compactNumber(data.all_views)}</span>
+                </div>
+                {since !== null && <DateTimeField dateOnly clearable ariaLabel="Since" example="10 dec" looking="back" value={since} onChange={pickSince} />}
+                <button type="button" className="k-switch" role="switch" aria-checked={compare} onClick={() => setCompare((c) => !c)}>
+                  <span className="k-track" />
+                  Compare with previous
                 </button>
-                {data.topics.map((t) => (
+              </section>
+              <section className="k-pn">
+                <h5 className="k-pnh">
+                  <span>Topic</span>
+                </h5>
+                <div style={{ display: "grid", gap: 1 }}>
                   <button
-                    key={t.key}
-                    className={`k-frow${topic === t.key ? " on" : ""}`}
+                    className={`k-frow${topic === null ? " on" : ""}`}
                     type="button"
-                    style={{ "--c": topicColor(t.key) } as CSSProperties}
-                    onClick={() => setTopic(t.key)}
+                    style={{ "--c": "var(--fg)" } as CSSProperties}
+                    onClick={() => setTopic(null)}
                   >
                     <span>
                       <i className="k-dot" />
-                      {topicLabel(t.key)}
+                      All topics
                     </span>
-                    <span>{compactNumber(t.views)}</span>
+                    <span>{compactNumber(data.all_views)}</span>
                   </button>
-                ))}
-              </div>
-            </section>
-            <AskAnalytics query={{ range, compare, topic, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }} />
-          </aside>
+                  {data.topics.map((t) => (
+                    <button
+                      key={t.key}
+                      className={`k-frow${topic === t.key ? " on" : ""}`}
+                      type="button"
+                      style={{ "--c": topicColor(t.key) } as CSSProperties}
+                      onClick={() => setTopic(t.key)}
+                    >
+                      <span>
+                        <i className="k-dot" />
+                        {topicLabel(t.key)}
+                      </span>
+                      <span>{compactNumber(t.views)}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+              <AskAnalytics query={{ range, compare, topic, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }} />
+            </aside>
 
-          <div className="k-ly-cp">
-            <ReaderKpis data={data} liveViews={live.viewsSince} rules={rules} />
-            <section className="k-pn">
-              <h5 className="k-pnh">
-                <span>Visitors per {data.bucket === "hour" ? "hour" : "day"}</span>
-                <span className="ax-leg">
-                  <i style={{ background: "var(--acc)" }} />
-                  this period
-                  {data.compare && (
-                    <>
-                      <i style={{ background: "var(--dim)" }} />
-                      previous
-                    </>
-                  )}
-                </span>
-              </h5>
-              <VisitorsChart
-                key={`${data.range}-${data.compare}`}
-                points={data.visitors.map((v) => ({
-                  label: dayLabel(v.at, data.bucket),
-                  value: v.visitors,
-                  previous: v.previous,
-                  note: v.top_title,
-                }))}
-              />
-              <Axis labels={axisLabels(data)} />
-            </section>
-            {openPost && <PostPerformancePanel slug={openPost} range={range} onClose={() => setOpenPost(null)} />}
-            <TopContent data={data} onOpenPost={setOpenPost} readLabel={readShareLabel(rules)} />
-            <div className="ax-grid">
-              <Referrers data={data} />
-              <DepthFunnel depth={data.depth} />
+            <div className="k-ly-cp">
+              <ReaderKpis data={data} liveViews={live.viewsSince} rules={rules} />
+              <section className="k-pn">
+                <h5 className="k-pnh">
+                  <span>Visitors per {data.bucket === "hour" ? "hour" : "day"}</span>
+                  <span className="ax-leg">
+                    <i style={{ background: "var(--acc)" }} />
+                    this period
+                    {data.compare && (
+                      <>
+                        <i style={{ background: "var(--dim)" }} />
+                        previous
+                      </>
+                    )}
+                  </span>
+                </h5>
+                <VisitorsChart
+                  key={`${data.range}-${data.compare}`}
+                  points={data.visitors.map((v) => ({
+                    label: dayLabel(v.at, data.bucket),
+                    value: v.visitors,
+                    previous: v.previous,
+                    note: v.top_title,
+                  }))}
+                />
+                <Axis labels={axisLabels(data)} />
+              </section>
+              {openPost && <PostPerformancePanel slug={openPost} range={range} onClose={() => setOpenPost(null)} />}
+              <TopContent data={data} onOpenPost={setOpenPost} readLabel={readShareLabel(rules)} />
+              <div className="ax-grid">
+                <Referrers data={data} />
+                <DepthFunnel depth={data.depth} />
+              </div>
+              <ReadingHours hours={data.hours} viewsSince={live.viewsSince} />
             </div>
-            <ReadingHours hours={data.hours} viewsSince={live.viewsSince} />
-          </div>
 
-          <aside className="k-ly-rp">
-            <LiveReading live={live} />
-            <Newsletter newsletter={data.newsletter} />
-            <section className="k-pn">
-              <h5 className="k-pnh">
-                <span>Reactions and comments</span>
-              </h5>
-              <div className="k-kv ax-kv">
-                <div>
-                  <span>Likes · {data.range}</span>
-                  <b>{data.engagement.reactions.like.toLocaleString()}</b>
+            <aside className="k-ly-rp">
+              <LiveReading live={live} />
+              <Newsletter newsletter={data.newsletter} />
+              <section className="k-pn">
+                <h5 className="k-pnh">
+                  <span>Reactions and comments</span>
+                </h5>
+                <div className="k-kv ax-kv">
+                  <div>
+                    <span>Likes · {data.range}</span>
+                    <b>{data.engagement.reactions.like.toLocaleString()}</b>
+                  </div>
+                  <div>
+                    <span>Useful · {data.range}</span>
+                    <b>{data.engagement.reactions.useful.toLocaleString()}</b>
+                  </div>
+                  <div>
+                    <span>Clear · {data.range}</span>
+                    <b>{data.engagement.reactions.clear.toLocaleString()}</b>
+                  </div>
+                  <div>
+                    <span>Made me think · {data.range}</span>
+                    <b>{data.engagement.reactions.thought.toLocaleString()}</b>
+                  </div>
+                  <div>
+                    <span>Comments · {data.range}</span>
+                    <b>{data.engagement.comments.toLocaleString()}</b>
+                  </div>
                 </div>
-                <div>
-                  <span>Useful · {data.range}</span>
-                  <b>{data.engagement.reactions.useful.toLocaleString()}</b>
-                </div>
-                <div>
-                  <span>Clear · {data.range}</span>
-                  <b>{data.engagement.reactions.clear.toLocaleString()}</b>
-                </div>
-                <div>
-                  <span>Made me think · {data.range}</span>
-                  <b>{data.engagement.reactions.thought.toLocaleString()}</b>
-                </div>
-                <div>
-                  <span>Comments · {data.range}</span>
-                  <b>{data.engagement.comments.toLocaleString()}</b>
-                </div>
-              </div>
-            </section>
-          </aside>
-        </div>
-      )}
-    </div>
+              </section>
+            </aside>
+          </div>
+        )}
+      </div>
+    </PullToRefresh>
   );
 }
 
@@ -505,7 +536,7 @@ function AskAnalytics({ query }: { query: ReadersQuery }) {
         </svg>
         Ask your analytics
       </div>
-      <textarea
+      <textarea {...areaProps("chat")}
         className="ax-ask"
         aria-label="Question about your analytics"
         placeholder={`"${SAMPLE_QUESTION}"`}

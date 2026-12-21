@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useState, type ReactNode } from "react";
 import SettingField from "./SettingField";
 
@@ -124,11 +125,10 @@ export function SecretField({
     >
       {replacing ? (
         <div className="k-inpw" style={{ "--pr": "120px" } as React.CSSProperties}>
-          <input
+          <input {...fieldProps("password", { autoComplete: "off" })}
             id={`${id}-input`}
             className="k-inp mono"
             type="password"
-            autoComplete="off"
             placeholder={placeholder}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -146,7 +146,7 @@ export function SecretField({
         </div>
       ) : (
         <div className="k-inpw">
-          <input id={`${id}-input`} className="k-inp mono ok" value={masked ?? ""} readOnly />
+          <input {...fieldProps("secret")} id={`${id}-input`} className="k-inp mono ok" value={masked ?? ""} readOnly />
           <span className="suf">
             <button className="set-btn" type="button" onClick={() => setReplacing(true)}>
               Replace

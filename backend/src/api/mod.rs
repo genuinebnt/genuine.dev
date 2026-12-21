@@ -9,6 +9,7 @@ mod ai;
 mod analytics;
 mod analytics_live;
 pub mod auth;
+mod calendar_feed;
 mod changes;
 mod content;
 mod content_backup;
@@ -24,6 +25,7 @@ mod guestbook;
 mod health;
 mod ideas;
 mod import;
+mod insights;
 mod library;
 mod navigation;
 mod newsletter;
@@ -195,6 +197,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/security/csp", get(security::csp_violations))
         .route("/auth/login", post(auth::login))
         .route("/auth/me", get(auth::me))
+        .route("/auth/renew", post(auth::renew))
         .route("/admin/auth/password", put(auth::change_password))
         .route(
             "/admin/auth/sign-out-everywhere",
@@ -246,6 +249,9 @@ fn api_routes() -> Router<AppState> {
             put(library::change_lifecycle),
         )
         .route("/admin/calendar/slots", get(library::best_publishing_slots))
+        .route("/admin/calendar/feed", get(calendar_feed::current_link))
+        .route("/admin/calendar/feed/token", post(calendar_feed::new_link))
+        .route("/calendar/{file}", get(calendar_feed::feed))
         .route("/admin/docs/{slug}", get(admin::get).delete(admin::delete))
         .route("/admin/docs/{slug}/version", get(admin::version))
         .route("/admin/docs/{slug}/rendered", get(content::get_doc_admin))
@@ -306,6 +312,11 @@ fn api_routes() -> Router<AppState> {
             get(saved_views::list).post(saved_views::save),
         )
         .route("/admin/library/views/remove", post(saved_views::remove))
+        .route("/admin/insights", get(insights::list))
+        .route("/admin/insights/refresh", post(insights::refresh))
+        .route("/admin/insights/prefs", get(insights::prefs))
+        .route("/admin/insights/prefs/{detector}", put(insights::set_pref))
+        .route("/admin/insights/{key}/state", post(insights::change_state))
         .route("/admin/suggestions", get(suggestions::list))
         .route("/admin/pins", get(pins::list).post(pins::create))
         .route("/admin/pins/{id}", delete(pins::remove))

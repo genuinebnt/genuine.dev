@@ -284,5 +284,8 @@ export function editHref(pathname: string): string | null {
 /** Fired by the header to open the reading pill's typography panel on reading pages. */
 export const OPEN_READING_SETTINGS_EVENT = "open-reading-settings";
 
+/** Fired by the selection menu's Ask ✦ to open the reading companion, which picks up the selected passage. */
+export const OPEN_COMPANION_EVENT = "open-companion";
+
 /** Fired by the phone header's reading bar to open the contents sheet. */
 export const OPEN_CONTENTS_EVENT = "open-contents";

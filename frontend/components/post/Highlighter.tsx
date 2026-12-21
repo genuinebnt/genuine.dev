@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
@@ -16,6 +17,10 @@ import {
 import { loadGlossary, termForSelection, usedInLabel, type GlossaryTerm } from "../../lib/glossary";
 import { placeCard, type Box } from "../../lib/placement";
 import { isTyping } from "../../lib/shortcuts";
+import { OPEN_COMPANION_EVENT } from "../../lib/navigation";
+import { useReaderAiGate } from "../../lib/ai/useAiGate";
+import { useMediaQuery } from "../../lib/phone";
+import { SelectionMenu, type SelectionMenuAction, type SelectionMenuExtra } from "../ui/SelectionMenu";
 import { drawHighlights, quoteUrl, selectionInArticle, type Selected } from "./highlightDom";
 
 /** Matches the quote route's limit; the card truncates the quote itself. */
@@ -51,16 +56,39 @@ function useFloating(anchor: Box | null, prefer: "above" | "below") {
     );
   }, [anchor, prefer]);
   const style: CSSProperties = { top: at?.top ?? 0, left: at?.left ?? 0, visibility: at ? "visible" : "hidden" };
-  return { ref, style };
+  // Where it landed, which can differ from `prefer` when there was no room.
+  const side = anchor && at && at.top >= anchor.bottom ? "below" : "above";
+  return { ref, style, side } as const;
 }
 
 type BubbleDone = { made?: Highlight; openNote?: boolean };
 
-function SelectionBubble({ selected, page, onDone }: { selected: Selected; page: HighlightPage; onDone: (done?: BubbleDone) => void }) {
+/** The system's own selection handles hang below the text; on a touch screen the menu clears them. */
+const TOUCH_HANDLE_CLEARANCE = 20;
+
+type AskState = "ready" | "paused" | "hidden";
+
+function SelectionBubble({
+  selected,
+  page,
+  ask,
+  touch,
+  onDone,
+}: {
+  selected: Selected;
+  page: HighlightPage;
+  ask: AskState;
+  touch: boolean;
+  onDone: (done?: BubbleDone) => void;
+}) {
   const [copied, setCopied] = useState<"link" | null>(null);
   const [sharing, setSharing] = useState(false);
-  // Where the selection was when the bubble opened; it stays put while the reader picks.
-  const [anchor] = useState(() => selected.range.getBoundingClientRect());
+  // Where the selection was when the menu opened; it stays put while the reader picks. On a touch
+  // screen the system's callout sits above the text, so the menu goes under it (and under its handles).
+  const [anchor] = useState(() => {
+    const box = selected.range.getBoundingClientRect();
+    return touch ? { top: box.top, bottom: box.bottom + TOUCH_HANDLE_CLEARANCE, left: box.left, width: box.width } : box;
+  });
   // "Define" appears only when the selection is a glossary term.
   const [term, setTerm] = useState<GlossaryTerm | null>(null);
   const [defining, setDefining] = useState(false);
@@ -71,7 +99,7 @@ function SelectionBubble({ selected, page, onDone }: { selected: Selected; page:
       live = false;
     };
   }, [selected.quote]);
-  const { ref, style } = useFloating(anchor, "above");
+  const { ref, style, side } = useFloating(anchor, touch ? "below" : "above");
 
   const highlight = (colour: HighlightColour) =>
     addHighlight({ ...page, block: selected.block, offset: selected.offset, quote: selected.quote, colour });
@@ -85,7 +113,7 @@ function SelectionBubble({ selected, page, onDone }: { selected: Selected; page:
   if (sharing) {
     const cardUrl = `/social/${encodeURIComponent(page.slug)}/quote?q=${encodeURIComponent(selected.quote.trim().slice(0, QUOTE_QUERY_MAX))}`;
     return (
-      <div ref={ref} className="ed-pop note-pop hl-share" style={style} role="dialog" aria-label="Share quote" onMouseDown={(e) => e.preventDefault()}>
+      <div ref={ref} className="ed-pop note-pop hl-share" style={style} role="dialog" aria-label="Quote card" onMouseDown={(e) => e.preventDefault()}>
         <div className="k-lab">Quote card</div>
         {/* The card is drawn by the server; next/image has nothing to optimise in a generated PNG. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -102,36 +130,46 @@ function SelectionBubble({ selected, page, onDone }: { selected: Selected; page:
     );
   }
 
+  const actions: SelectionMenuAction[] = [
+    { id: "highlight", label: "Highlight", glyph: "◐", onSelect: () => onDone({ made: highlight("y") }) },
+    { id: "note", label: "Note", glyph: "✎", onSelect: () => onDone({ made: highlight("y"), openNote: true }) },
+    { id: "quote", label: "Quote", glyph: "❝", onSelect: () => setSharing(true) },
+    { id: "link", label: copied === "link" ? "Copied" : "Copy link", glyph: "#", onSelect: () => copy(quoteUrl(page.href, selected.quote), "link") },
+  ];
+  if (ask !== "hidden") {
+    actions.push({
+      id: "ask",
+      label: "Ask",
+      glyph: "✦",
+      disabled: ask === "paused",
+      reason: "AI answers are paused until next month.",
+      onSelect: () => {
+        window.dispatchEvent(new Event(OPEN_COMPANION_EVENT));
+        onDone();
+      },
+    });
+  }
+  // The colours beyond yellow, and the definition when the selection is a glossary term, live behind "⋯".
+  const extras: SelectionMenuExtra[] = HIGHLIGHT_COLOURS.filter((colour) => colour !== "y").map((colour) => ({
+    id: colour,
+    label: `${SWATCH[colour].label} highlight`,
+    swatch: SWATCH[colour].colour,
+    onSelect: () => onDone({ made: highlight(colour) }),
+  }));
+  if (term) extras.push({ id: "define", label: "Define", glyph: "Aa", expanded: defining, onSelect: () => setDefining((open) => !open) });
+
   return (
     // Pressing a button must not clear the selection it acts on.
-    <div ref={ref} className="ed-pop ed-bub" style={style} role="toolbar" aria-label="Highlight" onMouseDown={(e) => e.preventDefault()}>
-      {HIGHLIGHT_COLOURS.map((colour) => (
-        <button key={colour} type="button" aria-label={SWATCH[colour].label} onClick={() => onDone({ made: highlight(colour) })}>
-          <span style={{ width: 14, height: 14, borderRadius: "50%", background: SWATCH[colour].colour }} />
-        </button>
-      ))}
-      <i />
-      <button type="button" onClick={() => onDone({ made: highlight("y"), openNote: true })}>
-        <span className="tx">Note</span>
-      </button>
-      {term && (
-        <button type="button" aria-expanded={defining} onClick={() => setDefining((open) => !open)}>
-          <span className="tx">Define</span>
-        </button>
-      )}
-      <button type="button" onClick={() => copy(quoteUrl(page.href, selected.quote), "link")}>
-        <span className="tx">{copied === "link" ? "Copied" : "Copy link"}</span>
-      </button>
-      <button type="button" onClick={() => setSharing(true)}>
-        <span className="tx">Share quote</span>
-      </button>
-      {term && defining && (
-        <div className="sel-def" role="note">
-          <b>{term.term}</b>
-          <p>{term.definition}</p>
-          <Link href={`/glossary#${term.id}`}>{usedInLabel(term.used_in)} →</Link>
-        </div>
-      )}
+    <div ref={ref} className="sel-float" style={style} onMouseDown={(e) => e.preventDefault()}>
+      <SelectionMenu actions={actions} extras={extras} ariaLabel="Selection" side={side}>
+        {term && defining && (
+          <div className="sel-def" role="note">
+            <b>{term.term}</b>
+            <p>{term.definition}</p>
+            <Link href={`/glossary#${term.id}`}>{usedInLabel(term.used_in)} →</Link>
+          </div>
+        )}
+      </SelectionMenu>
     </div>
   );
 }
@@ -142,7 +180,7 @@ function NotePopover({ highlight, anchor, onClose }: { highlight: Highlight; anc
   return (
     <div ref={ref} className="ed-pop note-pop" style={style} role="dialog" aria-label="Note on your highlight">
       <div className="k-lab">Note on your highlight</div>
-      <textarea className="k-inp" aria-label="Note" value={note} autoFocus onChange={(e) => setNote(e.target.value)} />
+      <textarea {...areaProps("text")} className="k-inp" aria-label="Note" value={note} autoFocus onChange={(e) => setNote(e.target.value)} />
       <div className="hl-note-acts">
         <button
           className="k-btn ghost xs"
@@ -170,14 +208,17 @@ function NotePopover({ highlight, anchor, onClose }: { highlight: Highlight; anc
 }
 
 /**
- * Highlights and notes (ReaderPlus board) on a reading page: select text for the bubble
- * (three colours, Note, Copy link, Share quote, or H for yellow), click a highlight for its
- * note. Everything stays in this browser.
+ * Highlights and notes (ReaderPlus board) on a reading page: select text for the one selection menu
+ * (Highlight, Note, Ask ✦, Quote, then Copy link and the other colours behind "⋯"; H highlights in
+ * yellow), click a highlight for its note. Everything stays in this browser.
  */
 export function Highlighter({ rootRef, page }: { rootRef: RefObject<HTMLElement | null>; page: HighlightPage }) {
   const all = useHighlights();
   const [selected, setSelected] = useState<Selected | null>(null);
   const [noting, setNoting] = useState<{ id: string; anchor: Box } | null>(null);
+  const gate = useReaderAiGate();
+  const ask: AskState = gate.state === "ready" ? "ready" : gate.state === "cap-reached" ? "paused" : "hidden";
+  const touch = useMediaQuery("(pointer: coarse)");
 
   // Drawn after the article's own scripts (PostBody's effect) have run, and redrawn on any change.
   useEffect(() => {
@@ -235,7 +276,7 @@ export function Highlighter({ rootRef, page }: { rootRef: RefObject<HTMLElement 
   useEffect(() => {
     if (!selected && !noting) return;
     const onDown = (e: MouseEvent) => {
-      if ((e.target as Element | null)?.closest(".ed-pop")) return;
+      if ((e.target as Element | null)?.closest(".ed-pop, .sel-float")) return;
       setSelected(null);
       setNoting(null);
     };
@@ -255,6 +296,8 @@ export function Highlighter({ rootRef, page }: { rootRef: RefObject<HTMLElement 
           key={`${selected.block}:${selected.offset}:${selected.quote.length}`}
           selected={selected}
           page={page}
+          ask={ask}
+          touch={touch}
           onDone={(done) => {
             const anchor = selected.range.getBoundingClientRect();
             window.getSelection()?.removeAllRanges();

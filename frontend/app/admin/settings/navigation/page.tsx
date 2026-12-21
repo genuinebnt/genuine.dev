@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
@@ -136,7 +137,7 @@ export default function NavigationSettingsPage() {
                     ⋮⋮
                   </button>
                   <i className="dot" />
-                  <input
+                  <input {...fieldProps("text")}
                     className="inline"
                     value={row.label}
                     placeholder={area.label}

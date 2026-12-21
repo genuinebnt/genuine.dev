@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
@@ -135,10 +136,10 @@ export default function SearchSettingsPage() {
         </SettingsList>
         <div className="k-lab">Add a synonym</div>
         <SettingField id="synonym-term" label="When someone types" labelFor="synonym-term-input" wide>
-          <input id="synonym-term-input" className="k-inp mono" placeholder="pg" value={term} onChange={(event) => setTerm(event.target.value)} />
+          <input {...fieldProps("code")} id="synonym-term-input" className="k-inp mono" placeholder="pg" value={term} onChange={(event) => setTerm(event.target.value)} />
         </SettingField>
         <SettingField id="synonym-means" label="Also find" labelFor="synonym-means-input" wide>
-          <input id="synonym-means-input" className="k-inp mono" placeholder="postgres" value={means} onChange={(event) => setMeans(event.target.value)} />
+          <input {...fieldProps("code")} id="synonym-means-input" className="k-inp mono" placeholder="postgres" value={means} onChange={(event) => setMeans(event.target.value)} />
         </SettingField>
         <div className="ct-acts">
           <button
@@ -189,7 +190,7 @@ export default function SearchSettingsPage() {
         </SettingsList>
         <div className="k-lab">Pin a result</div>
         <SettingField id="pin-query" label="When someone searches" labelFor="pin-query-input" wide>
-          <input id="pin-query-input" className="k-inp" placeholder="getting started" maxLength={60} value={query} onChange={(event) => setQuery(event.target.value)} />
+          <input {...fieldProps("search")} id="pin-query-input" className="k-inp" placeholder="getting started" maxLength={60} value={query} onChange={(event) => setQuery(event.target.value)} />
         </SettingField>
         <SettingField id="pin-slug" label="Show first" wide>
           <Select ariaLabel="Show first" value={slug} onChange={setSlug} options={pages} placeholder="Choose a published page" />

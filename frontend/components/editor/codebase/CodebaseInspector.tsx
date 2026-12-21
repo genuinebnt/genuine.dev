@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useMemo, useState } from "react";
 import { Select } from "@/components/ui/Select";
 import { setCodebaseUi, useCodebaseUi } from "../../../lib/codeProject/editorUi";
@@ -84,7 +85,7 @@ export function CodebaseInspector({ source, commit }: { source: string; commit: 
               />
               <StepLines key={`${step.id}:${rangesLabel(step.ranges)}`} initial={rangesLabel(step.ranges).replaceAll("–", "-")} onCommit={(ranges) => dispatch({ type: "editStep", id: step.id, patch: { ranges } })} />
             </div>
-            <textarea
+            <textarea {...areaProps("text")}
               key={`${step.id}:${step.text}`}
               className={`k-inp${narrationRefused ? " bad" : ""}`}
               rows={4}
@@ -207,13 +208,12 @@ function StepLines({ initial, onCommit }: { initial: string; onCommit: (ranges: 
     if (ranges && text.trim() !== initial) setRefused(!onCommit(ranges));
   };
   return (
-    <input
+    <input {...fieldProps("code")}
       className={`k-inp mono${bad ? " bad" : ""}`}
       aria-label="Lines the step points at"
       aria-invalid={bad}
       placeholder="whole file"
       value={text}
-      spellCheck={false}
       onChange={(event) => {
         setText(event.target.value);
         setRefused(false);

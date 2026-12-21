@@ -4,7 +4,7 @@ import type { PublishingSlot } from "../admin/types";
 import { localSlot } from "../publishingCalendar";
 
 /** The next time, after `now`, that the busiest reading slot comes round, as a
- *  `datetime-local` value in the browser's zone. */
+ *  local date-and-time value in the browser's zone. */
 export function nextSlot(slots: PublishingSlot[], now: Date): string | null {
   const best = [...slots].sort((a, b) => b.lift_percent - a.lift_percent)[0];
   if (!best) return null;

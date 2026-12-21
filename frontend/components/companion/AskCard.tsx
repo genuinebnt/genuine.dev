@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useState, type FormEvent } from "react";
 import type { Heading } from "../../lib/api";
 import { fetchCompanionState, type CompanionRequest } from "../../lib/companion/client";
@@ -56,7 +57,7 @@ export default function AskCard({
     <section className="cmp-askcard" data-tile={tile} aria-label={about}>
       <span className="k">{kicker}</span>
       <form className="f" onSubmit={submit}>
-        <input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder={placeholder} aria-label={about} maxLength={400} />
+        <input {...fieldProps("chat")} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder={placeholder} aria-label={about} maxLength={400} />
         <button type="submit" disabled={busy || !question.trim()}>
           Ask
         </button>

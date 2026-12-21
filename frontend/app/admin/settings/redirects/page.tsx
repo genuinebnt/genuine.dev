@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useCallback, useEffect, useState } from "react";
 import InlineEdit from "../../../../components/admin/settings/InlineEdit";
@@ -107,10 +108,10 @@ export default function RedirectSettingsPage() {
 
         <div className="k-lab">Add a redirect</div>
         <SettingField id="redirect-from" label="From" labelFor="redirect-from-input" wide>
-          <input id="redirect-from-input" className="k-inp mono" placeholder="/writing/old-name" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <input {...fieldProps("code")} id="redirect-from-input" className="k-inp mono" placeholder="/writing/old-name" value={from} onChange={(e) => setFrom(e.target.value)} />
         </SettingField>
         <SettingField id="redirect-to" label="To" labelFor="redirect-to-input" wide error={error}>
-          <input id="redirect-to-input" className="k-inp mono" placeholder="/writing/new-name" value={to} onChange={(e) => setTo(e.target.value)} />
+          <input {...fieldProps("code")} id="redirect-to-input" className="k-inp mono" placeholder="/writing/new-name" value={to} onChange={(e) => setTo(e.target.value)} />
         </SettingField>
         <div className="ct-acts">
           <button type="button" className="set-btn p" disabled={saving || !from.trim() || !to.trim()} onClick={() => void add()}>

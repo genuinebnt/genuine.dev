@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
@@ -91,13 +92,13 @@ function PassphrasePanel() {
         <span>Passphrase</span>
       </h5>
       <SettingField id="pw-current" label="Current" labelFor="pw-current-input" wide>
-        <input id="pw-current-input" className="k-inp" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+        <input {...fieldProps("password", { autoComplete: "current-password" })} id="pw-current-input" className="k-inp" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} />
       </SettingField>
       <SettingField id="pw-new" label="New" labelFor="pw-new-input" help="At least 8 characters." wide>
-        <input id="pw-new-input" className="k-inp" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+        <input {...fieldProps("password", { autoComplete: "new-password" })} id="pw-new-input" className="k-inp" type="password" value={next} onChange={(e) => setNext(e.target.value)} />
       </SettingField>
       <SettingField id="pw-confirm" label="New, again" labelFor="pw-confirm-input" wide error={message && !message.ok ? message.text : null}>
-        <input id="pw-confirm-input" className="k-inp" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+        <input {...fieldProps("password", { autoComplete: "new-password" })} id="pw-confirm-input" className="k-inp" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
       </SettingField>
       <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
         <button className="set-btn p" type="button" disabled={busy || !current || !next || !confirm} onClick={() => void submit()}>

@@ -179,6 +179,18 @@ pub const READS: &[ReadOp] = &[
         query: &[],
     },
     ReadOp {
+        name: "insights.list",
+        path: "/admin/insights",
+        summary: "The few things the site's checks think are worth a look now (stale draft, backup age, AI spend), each with the facts behind it.",
+        query: &[("surface", "articles")],
+    },
+    ReadOp {
+        name: "insights.checks",
+        path: "/admin/insights/prefs",
+        summary: "Every insight check, whether it is on, and how often its cards were shown and acted on over 30 days.",
+        query: &[],
+    },
+    ReadOp {
         name: "tags.overview",
         path: "/admin/tags",
         summary: "Every tag and topic with how many documents use it.",
@@ -414,6 +426,9 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/ai/reindex/pause", "T2"),
     ("POST", "/admin/ai/reply-draft", "T1"),
     ("POST", "/admin/library/brief", "T1"),
+    ("POST", "/admin/insights/refresh", "T0"),
+    ("POST", "/admin/insights/{key}/state", "T1"),
+    ("PUT", "/admin/insights/prefs/{detector}", "T2"),
     ("POST", "/admin/ai/reembed/{slug}", "T2"),
     ("PUT", "/admin/docs/{slug}/lifecycle", "T3"),
     ("DELETE", "/admin/docs/{slug}", "T3"),
@@ -604,6 +619,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "POST",
         "/admin/import/github-zip",
         "returns a repository's zip to the import dialog, bytes the assistant cannot read; it would also let a model fetch any public repository",
+    ),
+    (
+        "GET",
+        "/admin/calendar/feed",
+        "carries the private calendar link, a bearer secret",
+    ),
+    (
+        "POST",
+        "/admin/calendar/feed/token",
+        "replaces the private calendar link, which breaks every calendar subscribed to the old one",
     ),
     (
         "GET",

@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useState, type CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
 import type { Node } from "@tiptap/pm/model";
@@ -139,7 +140,7 @@ export function BlockTab({ session }: { session: EditorSession }) {
           </div>
           <div className="k-fld">
             <label htmlFor="ins-title">Title</label>
-            <input id="ins-title" className="k-inp" value={String(attrs.title ?? "")} onChange={(event) => setAttrs(pos, { title: event.target.value })} />
+            <input {...fieldProps("text")} id="ins-title" className="k-inp" value={String(attrs.title ?? "")} onChange={(event) => setAttrs(pos, { title: event.target.value })} />
           </div>
         </>
       )}
@@ -148,11 +149,11 @@ export function BlockTab({ session }: { session: EditorSession }) {
         <>
           <div className="k-fld">
             <label htmlFor="ins-avatar">Avatar</label>
-            <input id="ins-avatar" className="k-inp mono" maxLength={3} value={String(attrs.avatar ?? "")} onChange={(event) => setAttrs(pos, { avatar: event.target.value })} />
+            <input {...fieldProps("code")} id="ins-avatar" className="k-inp mono" maxLength={3} value={String(attrs.avatar ?? "")} onChange={(event) => setAttrs(pos, { avatar: event.target.value })} />
           </div>
           <div className="k-fld">
             <label htmlFor="ins-who">Who</label>
-            <input id="ins-who" className="k-inp" value={String(attrs.title ?? "")} onChange={(event) => setAttrs(pos, { title: event.target.value })} />
+            <input {...fieldProps("text")} id="ins-who" className="k-inp" value={String(attrs.title ?? "")} onChange={(event) => setAttrs(pos, { title: event.target.value })} />
           </div>
         </>
       )}
@@ -200,7 +201,7 @@ export function BlockTab({ session }: { session: EditorSession }) {
         <>
           <div className="k-fld">
             <label htmlFor="ins-file">File name</label>
-            <input id="ins-file" className="k-inp mono" placeholder="src/main.rs" value={String(attrs.filename ?? "")} onChange={(event) => setAttrs(pos, { filename: event.target.value || null })} />
+            <input {...fieldProps("code")} id="ins-file" className="k-inp mono" placeholder="src/main.rs" value={String(attrs.filename ?? "")} onChange={(event) => setAttrs(pos, { filename: event.target.value || null })} />
           </div>
           <div className="k-fld">
             <label htmlFor="ins-lang">Language</label>
@@ -214,7 +215,7 @@ export function BlockTab({ session }: { session: EditorSession }) {
           </div>
           <div className="k-fld">
             <label htmlFor="ins-hl">Highlighted lines</label>
-            <input id="ins-hl" className="k-inp mono" placeholder="3-6, 9" value={String(attrs.highlight ?? "")} onChange={(event) => setAttrs(pos, { highlight: event.target.value || null })} />
+            <input {...fieldProps("code")} id="ins-hl" className="k-inp mono" placeholder="3-6, 9" value={String(attrs.highlight ?? "")} onChange={(event) => setAttrs(pos, { highlight: event.target.value || null })} />
           </div>
           <div className="k-fld">
             <span className="k-fld-l">Behaviour</span>
@@ -266,7 +267,7 @@ export function BlockTab({ session }: { session: EditorSession }) {
               {altBusy ? "✦ writing…" : "✦ write"}
             </button>
           </label>
-          <textarea id="ins-alt" className="k-inp" value={String(image.attrs.alt ?? "")} onChange={(event) => setImageAlt(session, imagePos, event.target.value)} />
+          <textarea {...areaProps("text")} id="ins-alt" className="k-inp" value={String(image.attrs.alt ?? "")} onChange={(event) => setImageAlt(session, imagePos, event.target.value)} />
           <span className={`k-help${image.attrs.alt ? "" : " err"}`}>{image.attrs.alt ? "Read aloud in place of the image" : "Screen readers skip an image with no alt text"}</span>
         </div>
       )}
@@ -278,7 +279,7 @@ export function BlockTab({ session }: { session: EditorSession }) {
       {node.type.name === "directive" && (
         <div className="k-fld">
           <label htmlFor="ins-src">Source</label>
-          <textarea id="ins-src" className="k-inp mono" rows={8} value={String(attrs.source ?? "")} onChange={(event) => setAttrs(pos, { source: event.target.value })} />
+          <textarea {...areaProps("code")} id="ins-src" className="k-inp mono" rows={8} value={String(attrs.source ?? "")} onChange={(event) => setAttrs(pos, { source: event.target.value })} />
           <span className="k-help">The site renders this block from its source.</span>
         </div>
       )}

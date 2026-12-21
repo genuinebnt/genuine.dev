@@ -4,6 +4,7 @@ mod ai_features;
 mod ai_settings;
 mod analytics;
 pub mod analytics_rules;
+pub mod calendar_feed;
 mod change_note;
 mod color;
 mod connect;

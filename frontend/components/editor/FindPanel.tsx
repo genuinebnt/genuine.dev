@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useMemo, useState } from "react";
 import { useEditorState } from "@tiptap/react";
 import { findMatches, groupBySection, replaceMatches, replacementFor, type FindOptions } from "../../lib/editor/find";
@@ -43,14 +44,14 @@ export function Find({ session }: { session: EditorSession }) {
   return (
     <div className="ed-find">
       <div className="ed-ff" data-tile="editor-find-field">
-        <input className="k-inp" value={options.query} placeholder="Find" aria-label="Find" autoFocus onChange={(event) => setOptions({ ...options, query: event.target.value })} onKeyDown={(event) => event.key === "Enter" && select((current + 1) % Math.max(1, total))} />
+        <input {...fieldProps("search")} className="k-inp" value={options.query} placeholder="Find" aria-label="Find" autoFocus onChange={(event) => setOptions({ ...options, query: event.target.value })} onKeyDown={(event) => event.key === "Enter" && select((current + 1) % Math.max(1, total))} />
         {options.query && !result.error && (
           <span className="meta">
             {total} in {sections} section{sections === 1 ? "" : "s"}
           </span>
         )}
       </div>
-      <input className="k-inp" value={replacement} placeholder="Replace" aria-label="Replace" onChange={(event) => setReplacement(event.target.value)} />
+      <input {...fieldProps("code")} className="k-inp" value={replacement} placeholder="Replace" aria-label="Replace" onChange={(event) => setReplacement(event.target.value)} />
       <div className="chips">
         <button className={`k-chip sm${options.caseSensitive ? " on" : ""}`} type="button" aria-pressed={options.caseSensitive} onClick={() => toggle("caseSensitive")}>
           Aa

@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
@@ -87,6 +88,7 @@ export default function SiteNoticeSettingsPage() {
           onReset={() => reset("message")}
         >
           <textarea
+            {...areaProps("text")}
             className="k-inp set-area"
             rows={2}
             maxLength={NOTICE_LIMIT}
