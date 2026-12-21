@@ -1897,6 +1897,98 @@ async fn a_hook_that_blocks_stops_the_tool_from_running_and_the_model_hears_why(
     );
 }
 
+fn proposing_tool() -> Arc<dyn Tool> {
+    Arc::new(FnTool::new(
+        descriptor("propose_edit", EffectClass::Read, Site::Server),
+        |_| {
+            Ok(ToolOutput {
+                proposal_range: Some(7),
+                ..ToolOutput::content(json!({ "ok": true }))
+            })
+        },
+    ))
+}
+
+async fn run_one_proposal(hooks: crate::hooks::Hooks) -> Finished {
+    let tools = tools(vec![proposing_tool()]).with_hooks(hooks);
+    let config = config(&tools, Limits::default());
+    let runtime = runtime(
+        tools,
+        ScriptedModel::new([
+            answer("", vec![call("c1", "propose_edit", json!({}))]),
+            answer("done", vec![]),
+        ]),
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("runs")
+}
+
+#[tokio::test]
+async fn a_hook_that_refuses_a_proposal_turns_the_call_into_a_failure_the_model_hears_about() {
+    struct NoEdits;
+    impl crate::hooks::Hook for NoEdits {
+        fn name(&self) -> &str {
+            "no-edits"
+        }
+        fn on_proposal(&self, _call: &ToolCall, _range: u64) -> crate::hooks::Gate {
+            crate::hooks::Gate::Block("edits are frozen".into())
+        }
+    }
+
+    let finished = run_one_proposal(crate::hooks::Hooks::new().with(Arc::new(NoEdits))).await;
+
+    let result = tool_result_parts(&finished.messages)[0].1.clone();
+    assert!(
+        result["message"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("no-edits: edits are frozen"),
+        "{result}"
+    );
+}
+
+#[tokio::test]
+async fn the_audit_hook_records_each_call_each_proposal_and_how_the_run_ended() {
+    use crate::hooks::{Audit, AuditEntry, AuditSink};
+    struct Collected(std::sync::Mutex<Vec<AuditEntry>>);
+    impl AuditSink for Collected {
+        fn record(&self, entry: AuditEntry) {
+            if let Ok(mut entries) = self.0.lock() {
+                entries.push(entry);
+            }
+        }
+    }
+    let sink = Arc::new(Collected(std::sync::Mutex::new(Vec::new())));
+
+    run_one_proposal(crate::hooks::Hooks::new().with(Arc::new(Audit::new(sink.clone())))).await;
+
+    let entries = sink.0.lock().expect("entries").clone();
+    let kinds: Vec<&str> = entries
+        .iter()
+        .map(|entry| match entry {
+            AuditEntry::ToolStarted { .. } => "started",
+            AuditEntry::ToolFinished { .. } => "finished",
+            AuditEntry::ProposalMade { .. } => "proposal",
+            AuditEntry::RunStopped { .. } => "stopped",
+        })
+        .collect();
+    assert_eq!(kinds, ["started", "finished", "proposal", "stopped"]);
+    assert!(matches!(
+        entries.last(),
+        Some(AuditEntry::RunStopped { state, .. }) if state == "done"
+    ));
+}
+
 #[tokio::test]
 async fn the_scrubber_keeps_a_secret_out_of_what_the_model_and_the_log_receive() {
     let tool: Arc<dyn Tool> = Arc::new(FnTool::new(
