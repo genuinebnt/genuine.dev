@@ -27,6 +27,28 @@
       }
     },
     {
+      "name": "lookup.browser_support",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "lookup.docs",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
       "name": "lookup.paper",
       "tier": "T0",
       "effect": "read",

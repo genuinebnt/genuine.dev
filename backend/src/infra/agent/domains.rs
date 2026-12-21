@@ -991,6 +991,8 @@ mod tests {
                 "ideas.update",
                 "library.save_view",
                 "lookup.advisories",
+                "lookup.browser_support",
+                "lookup.docs",
                 "lookup.package",
                 "lookup.paper",
                 "media.delete",
@@ -1042,7 +1044,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 67);
+        assert_eq!(registered(&admin).len(), 69);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 
