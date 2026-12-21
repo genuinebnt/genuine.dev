@@ -43,6 +43,11 @@ pub enum ApiError {
     /// 429 rather than folded into `AiProvider`'s 502, so the client can tell
     /// "wait and retry" apart from "something is actually broken."
     AiRateLimited(String),
+    /// The assistant is carrying all it may right now; the message says what to do and the client is told when to try again.
+    AssistantBusy {
+        message: String,
+        retry_after: std::time::Duration,
+    },
     /// A switched-off feature or a spent monthly cap: the owner's own setting, so a
     /// 403 that says which, not a provider failure.
     AiPaused(String),
@@ -83,6 +88,10 @@ impl IntoResponse for ApiError {
             ApiError::BadRequest(m) => message(StatusCode::BAD_REQUEST, &m),
             ApiError::AiProvider(m) => message(StatusCode::BAD_GATEWAY, &m),
             ApiError::AiRateLimited(m) => message(StatusCode::TOO_MANY_REQUESTS, &m),
+            ApiError::AssistantBusy {
+                message,
+                retry_after,
+            } => too_many_requests(&message, retry_after),
             ApiError::AiPaused(m) => message(StatusCode::FORBIDDEN, &m),
             ApiError::Unavailable(m) => message(StatusCode::SERVICE_UNAVAILABLE, &m),
             ApiError::Internal => message(StatusCode::INTERNAL_SERVER_ERROR, "internal error"),

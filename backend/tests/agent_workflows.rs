@@ -409,7 +409,7 @@ async fn a_slot_still_running_when_the_server_stopped_is_closed_as_failed_and_no
     assert_eq!(state_of(&pool, id).await, "failed");
 }
 
-// --- steps and triggers added by migration 0108 -----------------------------------------------------------------
+// --- steps and triggers added by migration 0109 -----------------------------------------------------------------
 
 use agent_workflow::Progress;
 use agent_workflow::step::{Compare, Predicate};

@@ -7,18 +7,22 @@
 //! Every frame a run sends is kept until shortly after it ends, so a watcher can join late and read from any frame on.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use agent_core::{CONTRACT_VERSION, CallId, Config, Effect, Frame, Message, RunId, Site, ToolCall};
 use agent_ports::{Admission, ChunkSink, Clock, Inbound, Inbox, ModelPort, RunStore};
 use tokio::sync::{Notify, mpsc};
 
+use crate::capacity::{Capacity, Class, DecisionKind, DecisionLog, Recent, Refusal};
 use crate::{DriverError, Runtime};
 
 /// How many outside events may wait for one run. Answers and Stop are rare; a full queue means a client is misbehaving.
 const INBOX_DEPTH: usize = 32;
+
+/// What a live run is assumed to hold at least: a typical run keeps well under this, so it is a safe sum to budget with.
+const RUN_MEMORY_RESERVE: usize = 512 * 1024;
 
 /// How long an ended run's frames stay readable, for a watcher that reconnects just after the end.
 const KEEP_ENDED: Duration = Duration::from_secs(120);
@@ -43,9 +47,14 @@ pub enum LaunchError {
     /// A run with this id is already known to the hub.
     #[error("a run with this id already exists")]
     Duplicate,
-    /// The hub already has as many live runs as it allows.
-    #[error("too many runs are live")]
-    Busy,
+    /// The hub did not take the run: its class is at its limit, the hub is full, or the runs hold all the memory they may.
+    #[error("the {} runs are not taking more right now", .class.name())]
+    Refused {
+        /// The class that asked.
+        class: Class,
+        /// Why it was refused.
+        reason: Refusal,
+    },
     /// The process is shutting down and takes no new runs (plan §62 A3).
     #[error("the hub is draining")]
     Draining,
@@ -59,13 +68,37 @@ struct Feed {
     waiting: HashSet<CallId>,
 }
 
-#[derive(Default)]
 struct Shared {
     feed: Mutex<Feed>,
     changed: Notify,
+    /// What this run's frames weigh, counted into the hub's `memory` while the run is known.
+    bytes: AtomicUsize,
+    memory: Arc<AtomicUsize>,
+}
+
+impl Drop for Shared {
+    fn drop(&mut self) {
+        self.memory
+            .fetch_sub(self.bytes.load(Ordering::Relaxed), Ordering::Relaxed);
+    }
 }
 
 impl Shared {
+    fn new(memory: Arc<AtomicUsize>) -> Self {
+        Self {
+            feed: Mutex::default(),
+            changed: Notify::new(),
+            bytes: AtomicUsize::new(0),
+            memory,
+        }
+    }
+
+    fn account(&self, frame: &Frame) {
+        let weight = frame_bytes(frame);
+        self.bytes.fetch_add(weight, Ordering::Relaxed);
+        self.memory.fetch_add(weight, Ordering::Relaxed);
+    }
+
     fn feed(&self) -> MutexGuard<'_, Feed> {
         // Every edit is one push or one flag, so a panicking holder cannot leave the feed half-edited.
         self.feed.lock().unwrap_or_else(PoisonError::into_inner)
@@ -85,6 +118,7 @@ impl Shared {
             feed.waiting.insert(call.id.clone());
         }
         if !feed.closed {
+            self.account(&frame);
             feed.frames.push(frame);
         }
         drop(feed);
@@ -93,6 +127,7 @@ impl Shared {
 
     fn close(&self, last: Frame) {
         let mut feed = self.feed();
+        self.account(&last);
         feed.frames.push(last);
         feed.closed = true;
         drop(feed);
@@ -104,6 +139,37 @@ struct Entry {
     /// `None` once the run has ended; its frames stay readable for [`KEEP_ENDED`].
     inbox: Option<mpsc::Sender<Inbound>>,
     shared: Arc<Shared>,
+    class: Class,
+}
+
+/// What a frame holds in memory, close enough to hold a budget to: its own size plus the text it carries.
+fn frame_bytes(frame: &Frame) -> usize {
+    let carried = match frame {
+        Frame::Text { text } => text.len(),
+        Frame::Progress { note, .. } => note.len(),
+        Frame::Heartbeat { note, .. } => note.as_ref().map_or(0, String::len),
+        Frame::Partial { content, .. } => value_bytes(content),
+        Frame::Effect {
+            effect: Effect::RunTool { call, .. } | Effect::RequestOwner { call },
+        } => value_bytes(&call.args),
+        Frame::Failed { message } => message.len(),
+        _ => 0,
+    };
+    std::mem::size_of::<Frame>() + carried
+}
+
+fn value_bytes(value: &serde_json::Value) -> usize {
+    use serde_json::Value;
+    std::mem::size_of::<Value>()
+        + match value {
+            Value::String(text) => text.len(),
+            Value::Array(items) => items.iter().map(value_bytes).sum(),
+            Value::Object(fields) => fields
+                .iter()
+                .map(|(key, field)| key.len() + value_bytes(field))
+                .sum(),
+            _ => 0,
+        }
 }
 
 type Runs = Mutex<HashMap<RunId, Entry>>;
@@ -145,8 +211,32 @@ pub struct LiveRun {
 #[derive(Clone)]
 pub struct Hub {
     runs: Arc<Runs>,
-    max_live: usize,
+    capacity: Capacity,
     draining: Arc<AtomicBool>,
+    decisions: DecisionLog,
+    /// What every known run's frames weigh, live or just ended.
+    memory: Arc<AtomicUsize>,
+    /// How long each class waited from launch to its first model request, newest samples only.
+    start_delays: Arc<[Recent; 4]>,
+}
+
+/// What a hub is carrying now, for the Capacity page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Load {
+    /// Live runs of each class, in [`Class::ALL`] order.
+    pub live: [usize; 4],
+    /// What each class may have live, in [`Class::ALL`] order.
+    pub limits: [usize; 4],
+    /// Runs live, whatever their class.
+    pub total_live: usize,
+    /// The most runs the hub takes.
+    pub total_limit: usize,
+    /// What the frames of live and just-ended runs weigh, in bytes.
+    pub memory_bytes: usize,
+    /// The most they may weigh.
+    pub memory_limit_bytes: usize,
+    /// Launch to first model request, 99th percentile of the latest runs of each class, in [`Class::ALL`] order.
+    pub start_delay_p99: [Option<Duration>; 4],
 }
 
 impl Default for Hub {
@@ -164,10 +254,35 @@ impl Hub {
     /// A hub that refuses a launch while `max_live` runs are live, so a small server is never asked for more runs than it
     /// can drive.
     pub fn with_limit(max_live: usize) -> Self {
+        Self::with_capacity(Capacity::flat(max_live), DecisionLog::new())
+    }
+
+    /// A hub that admits runs by class and memory under `capacity`, and notes every refusal in `decisions`.
+    pub fn with_capacity(capacity: Capacity, decisions: DecisionLog) -> Self {
         Self {
             runs: Arc::default(),
-            max_live,
+            capacity,
             draining: Arc::default(),
+            decisions,
+            memory: Arc::default(),
+            start_delays: Arc::new(std::array::from_fn(|_| Recent::new())),
+        }
+    }
+
+    /// What the hub carries now.
+    pub fn load(&self) -> Load {
+        let mut live = [0; 4];
+        for entry in lock(&self.runs).values().filter(|e| e.inbox.is_some()) {
+            live[entry.class.index()] += 1;
+        }
+        Load {
+            live,
+            limits: Class::ALL.map(|class| self.capacity.limit(class)),
+            total_live: live.iter().sum(),
+            total_limit: self.capacity.total,
+            memory_bytes: self.memory.load(Ordering::Relaxed),
+            memory_limit_bytes: self.capacity.memory_bytes,
+            start_delay_p99: std::array::from_fn(|n| self.start_delays[n].p99()),
         }
     }
 
@@ -292,7 +407,7 @@ impl Hub {
         })
     }
 
-    fn register(&self, run: RunId) -> Result<(HubInbox, Arc<Shared>), LaunchError> {
+    fn register(&self, class: Class, run: RunId) -> Result<(HubInbox, Arc<Shared>), LaunchError> {
         let (sender, receiver) = mpsc::channel(INBOX_DEPTH);
         if self.draining.load(Ordering::SeqCst) {
             return Err(LaunchError::Draining);
@@ -301,15 +416,18 @@ impl Hub {
         if runs.contains_key(&run) {
             return Err(LaunchError::Duplicate);
         }
-        if live_count(&runs) >= self.max_live {
-            return Err(LaunchError::Busy);
+        if let Some(reason) = self.refusal(&runs, class) {
+            drop(runs);
+            self.decisions.note(DecisionKind::Refused { class, reason });
+            return Err(LaunchError::Refused { class, reason });
         }
-        let shared = Arc::new(Shared::default());
+        let shared = Arc::new(Shared::new(self.memory.clone()));
         runs.insert(
             run,
             Entry {
                 inbox: Some(sender),
                 shared: shared.clone(),
+                class,
             },
         );
         let inbox = HubInbox {
@@ -318,6 +436,36 @@ impl Hub {
             hub: self.clone(),
         };
         Ok((inbox, shared))
+    }
+
+    /// Why a run of `class` may not start now, if it may not.
+    fn refusal(&self, runs: &HashMap<RunId, Entry>, class: Class) -> Option<Refusal> {
+        let live = runs.values().filter(|entry| entry.inbox.is_some());
+        let (mut of_class, mut all) = (0, 0);
+        for entry in live {
+            all += 1;
+            of_class += usize::from(entry.class == class);
+        }
+        if all >= self.capacity.usable_by(class) || of_class >= self.capacity.limit(class) {
+            return Some(Refusal::Full);
+        }
+        // A run's frames grow after it starts, so a live run is counted at no less than the room a run usually needs: without
+        // that, a burst of launches would all see an empty hub and together outgrow the budget.
+        let committed: usize = runs
+            .values()
+            .map(|entry| {
+                let held = entry.shared.bytes.load(Ordering::Relaxed);
+                if entry.inbox.is_some() {
+                    held.max(RUN_MEMORY_RESERVE)
+                } else {
+                    held
+                }
+            })
+            .sum();
+        if committed + RUN_MEMORY_RESERVE > self.capacity.memory_bytes {
+            return Some(Refusal::Memory);
+        }
+        None
     }
 
     fn ended(&self, run: RunId) {
@@ -336,6 +484,7 @@ impl Hub {
     /// plain sentence.
     pub fn launch<M, S, A, C>(
         &self,
+        class: Class,
         runtime: Arc<Runtime<M, S, A, C>>,
         id: RunId,
         opening: Vec<Message>,
@@ -348,13 +497,14 @@ impl Hub {
         A: Admission + 'static,
         C: Clock + 'static,
     {
-        self.spawn(runtime, id, Some(opening), config, on_fault)
+        self.spawn(class, runtime, id, Some(opening), config, on_fault)
     }
 
     /// Carries on a run from its log, after a restart (plan §62 B3). Its frames begin again here: a watcher that saw the
     /// earlier ones reads the conversation back from the host's record instead.
     pub fn resume<M, S, A, C>(
         &self,
+        class: Class,
         runtime: Arc<Runtime<M, S, A, C>>,
         id: RunId,
         config: Config,
@@ -366,11 +516,12 @@ impl Hub {
         A: Admission + 'static,
         C: Clock + 'static,
     {
-        self.spawn(runtime, id, None, config, on_fault)
+        self.spawn(class, runtime, id, None, config, on_fault)
     }
 
     fn spawn<M, S, A, C>(
         &self,
+        class: Class,
         runtime: Arc<Runtime<M, S, A, C>>,
         id: RunId,
         opening: Option<Vec<Message>>,
@@ -383,9 +534,13 @@ impl Hub {
         A: Admission + 'static,
         C: Clock + 'static,
     {
-        let (mut inbox, shared) = self.register(id)?;
+        let launched = Instant::now();
+        let (mut inbox, shared) = self.register(class, id)?;
         let mut sink = FrameSink {
             shared: shared.clone(),
+            launched: Some(launched),
+            start_delays: self.start_delays.clone(),
+            class,
         };
         shared.push(Frame::Started {
             run: id,
@@ -449,9 +604,19 @@ impl Drop for HubInbox {
 /// Turns what a run produces into frames.
 struct FrameSink {
     shared: Arc<Shared>,
+    /// When the run was launched, until its first model request leaves.
+    launched: Option<Instant>,
+    start_delays: Arc<[Recent; 4]>,
+    class: Class,
 }
 
 impl ChunkSink for FrameSink {
+    fn model_requested(&mut self, _step: u32) {
+        if let Some(launched) = self.launched.take() {
+            self.start_delays[self.class.index()].add(launched.elapsed());
+        }
+    }
+
     fn text(&mut self, chunk: &str) {
         self.shared.push(Frame::Text {
             text: chunk.to_owned(),

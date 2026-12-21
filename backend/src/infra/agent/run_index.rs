@@ -172,6 +172,8 @@ pub struct Unfinished {
     pub resumes: i32,
     /// The agent it was started as; `None` for the owner's default.
     pub agent: Option<String>,
+    /// Whether a routine started it, so it goes on as background work and not as the owner's own question.
+    pub background: bool,
 }
 
 /// What a restart finds: the owner's runs to carry on. Guests' unfinished runs, runs tried too often and runs whose log
@@ -193,9 +195,11 @@ pub async fn unfinished(pool: &PgPool) -> Result<Vec<Unfinished>, AppError> {
     .execute(pool)
     .await?;
     Ok(sqlx::query_as::<_, Unfinished>(
-        "select id, owner_id, resumes, agent from agent_runs
-         where state = 'running' and audience = 'admin' and owner_id is not null
-         order by created_at",
+        "select r.id, r.owner_id, r.resumes, r.agent,
+                exists (select 1 from agent_workflow_slots w where r.id = any(w.run_ids)) as background
+         from agent_runs r
+         where r.state = 'running' and r.audience = 'admin' and r.owner_id is not null
+         order by r.created_at",
     )
     .fetch_all(pool)
     .await?)

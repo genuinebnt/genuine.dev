@@ -11,6 +11,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use agent_core::{Frame, RunId, RunState};
+use agent_runtime::capacity::Class;
 use agent_runtime::hub::LaunchError;
 use axum::Json;
 use axum::Router;
@@ -291,12 +292,21 @@ pub async fn ask(
     let settings = load(&pool).await?;
     let roster = domains.guest_roster();
     quota::admit_start(&pool, Audience::Guest, &roster.quota).await?;
-    let assistant = assistant::assemble(&pool, &settings, Audience::Guest, roster).await?;
+    let assistant = assistant::assemble(
+        &pool,
+        &settings,
+        Audience::Guest,
+        roster,
+        Class::Interactive,
+        domains.governor(),
+    )
+    .await?;
 
     let run = RunId(Uuid::now_v7());
     run_index::register(&pool, run.0, run_index::Audience::Guest, None, None).await?;
     let watch = hub
         .launch(
+            assistant.class,
             assistant.runtime.clone(),
             run,
             assistant.opening(reading.as_deref(), None, &[], &prompt),
@@ -304,7 +314,8 @@ pub async fn ask(
             |fault| tracing::error!(error = %fault, "a guest run could not be driven"),
         )
         .map_err(|error| match error {
-            LaunchError::Busy => ApiError::AiRateLimited(
+            LaunchError::Refused { reason, .. } => super::agent::assistant_busy(
+                reason,
                 "The helper is answering a lot of questions right now. Try again in a minute."
                     .into(),
             ),

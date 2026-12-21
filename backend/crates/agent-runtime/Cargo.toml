@@ -19,7 +19,7 @@ tracing = "0.1"
 [dev-dependencies]
 divan = "0.1.21"
 agent-testkit = { path = "../agent-testkit" }
-tokio = { version = "1", features = ["time", "macros", "rt", "test-util"] }
+tokio = { version = "1", features = ["time", "macros", "rt", "rt-multi-thread", "test-util"] }
 uuid = "1"
 
 [[bench]]
@@ -36,3 +36,7 @@ expect_used = "deny"
 panic = "deny"
 todo = "deny"
 dbg_macro = "deny"
+
+[[bench]]
+name = "capacity"
+harness = false

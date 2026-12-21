@@ -3,9 +3,11 @@
 //! the whole route list to keep it that way.
 
 use std::convert::Infallible;
+use std::time::Duration;
 
 use agent_core::{CallId, Frame, RunId, ToolErrorClass};
 use agent_ports::{Inbound, RunStore, ToolError, ToolOutput};
+use agent_runtime::capacity::{Class, Refusal};
 use agent_runtime::hub::{DeliverError, Hub, LaunchError, Watch};
 use axum::Json;
 use axum::Router;
@@ -199,7 +201,15 @@ pub async fn start(
         cardless,
     )?;
     quota::admit_start(&pool, Audience::Admin, &roster.quota).await?;
-    let assistant = assistant::assemble(&pool, &settings, Audience::Admin, roster).await?;
+    let assistant = assistant::assemble(
+        &pool,
+        &settings,
+        Audience::Admin,
+        roster,
+        Class::Interactive,
+        domains.governor(),
+    )
+    .await?;
 
     let (thread, earlier) = match req.thread {
         Some(thread) => {
@@ -231,6 +241,7 @@ pub async fn start(
     threads::begin_turn(&pool, thread, run.0, prompt).await?;
     let watch = hub
         .launch(
+            assistant.class,
             assistant.runtime.clone(),
             run,
             assistant.opening(
@@ -248,10 +259,13 @@ pub async fn start(
             },
         )
         .map_err(|error| match error {
-            LaunchError::Busy => ApiError::AiRateLimited(format!(
-                "The assistant is already working on {} requests. Try again when one finishes.",
-                hub.live_runs()
-            )),
+            LaunchError::Refused { reason, .. } => assistant_busy(
+                reason,
+                format!(
+                    "The assistant is already working on {} requests. Try again when one finishes.",
+                    hub.live_runs()
+                ),
+            ),
             LaunchError::Draining => {
                 ApiError::Unavailable("The server is restarting. Try again in a minute.".into())
             }
@@ -265,6 +279,21 @@ pub async fn start(
         response.headers_mut().insert(THREAD_HEADER, value);
     }
     Ok(response)
+}
+
+/// The refusal of a run the hub would not take: what to tell the person and when to try again.
+pub(super) fn assistant_busy(reason: Refusal, when_full: String) -> ApiError {
+    let message = match reason {
+        Refusal::Full => when_full,
+        Refusal::Memory => {
+            "The assistant is holding a lot of conversation in memory right now. Try again in half a minute."
+                .to_owned()
+        }
+    };
+    ApiError::AssistantBusy {
+        message,
+        retry_after: Duration::from_secs(reason.retry_after_secs()),
+    }
 }
 
 /// Keeps the turn's answer and the run index's ending, each from its own watch so neither depends on a browser.
@@ -324,10 +353,23 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
                 run.agent.as_deref(),
                 cardless,
             )?;
-            let assistant = assistant::assemble(pool, &settings, Audience::Admin, roster).await?;
+            let class = if run.background {
+                Class::Background
+            } else {
+                Class::Interactive
+            };
+            let assistant = assistant::assemble(
+                pool,
+                &settings,
+                Audience::Admin,
+                roster,
+                class,
+                domains.governor(),
+            )
+            .await?;
             state
                 .agent_hub
-                .resume(assistant.runtime, RunId(id), assistant.config, |fault| {
+                .resume(class, assistant.runtime, RunId(id), assistant.config, |fault| {
                     tracing::error!(error = %fault, "a resumed assistant run could not be driven");
                 })
                 .map_err(|_| ApiError::Internal)?;
