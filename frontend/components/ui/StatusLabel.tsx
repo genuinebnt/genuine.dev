@@ -9,7 +9,7 @@ export default function StatusLabel({ kind, percent, detail }: { kind: StatusKin
   const { word, tone } = STATUS[kind];
   const suffix = percent !== undefined ? ` · ${percent}%` : detail ? ` · ${detail}` : "";
   return (
-    <span className="k-status" data-tone={tone}>
+    <span className="k-status" data-tone={tone} data-kind={kind}>
       {word}
       {suffix}
     </span>
