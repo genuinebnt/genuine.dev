@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Workflow canvas, Tools page, Agent specs</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="agentboards.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#07080b}</style>
+</helmet>
+<div class="fx t-dark ab-sheet" style="width:1504px;box-sizing:border-box">
+<h1>A11 · Workflow canvas and runs calendar, the Tools page, the Agent specs editor (§45 · §60 · §54)</h1>
+<p class="ab-note">Three pages the settings board mentions but never drew. <b>Workflows</b> has a list and a form today; this adds the canvas, version history and the runs calendar. <b>Tools</b> shows what the assistant can do and what it is kept away from. <b>Agent specs</b> is the form with the TOML beside it. All three keep the ceiling rule: <b>a spec or a workflow can lower its own power, never raise it.</b></p>
+
+<section class="ab-sec">
+  <div class="ab-h">Workflows · canvas <span>a bounded tree, not free-form graph: arms of at most 4 leaf steps, a map capped at 20 items, a run capped at 40 actions</span></div>
+  <div class="ab-win">
+    <div class="ab-wbar"><b>Settings → Workflows</b><span>Weekly review</span><span class="ab-chip g">v4 · on</span><span class="r"><span class="ab-btn ghost sm">Dry run</span><span class="ab-btn ghost sm">History</span><span class="ab-btn acc sm">Save as v5</span></span></div>
+    <div class="ab-ws" style="grid-template-columns:minmax(0,1fr) 340px;min-height:500px">
+      <div class="ab-main" style="gap:0;padding:24px 30px;justify-items:start">
+        <div class="ab-card" style="width:300px"><span class="ab-k a">Trigger</span><b>Every Monday 08:00</b><span class="ab-m">next: Mon 28 Dec · quiet hours respected</span></div>
+        <span class="ab-m" style="padding:2px 0 2px 24px">│</span>
+        <div class="ab-card v on" style="width:300px"><span class="ab-k v">Agent step</span><b>Find posts that lost readers</b><span class="ab-m">writer · reads only · about 3 ¢</span></div>
+        <span class="ab-m" style="padding:2px 0 2px 24px">│</span>
+        <div class="ab-card" style="width:300px"><span class="ab-k">Check</span><b>Insights open?</b><span class="ab-m">if yes → left arm, else → right arm</span></div>
+        <div class="ab-g ab-g2" style="width:100%;margin-top:10px;gap:14px">
+          <div class="ab-card"><span class="ab-k g">Yes</span><div class="ab-list" style="background:var(--inset)"><div>Map: each post (max 20)</div><div style="padding-left:24px">↳ Propose a refresh</div><div>Notify: Inbox</div></div></div>
+          <div class="ab-card"><span class="ab-k">No</span><div class="ab-list" style="background:var(--inset)"><div>Notify: "Nothing needs you"</div></div></div>
+        </div>
+      </div>
+      <div class="ab-side"><div class="ab-tabs"><span class="on">Step</span><span>Run</span><span>Versions</span></div>
+        <div class="ab-k v">Agent step · Find posts that lost readers</div>
+        <div class="ab-k">Agent</div><div class="ab-in" style="min-height:32px">writer ▾</div>
+        <div class="ab-k">Instruction</div><div class="ab-in" style="min-height:70px;align-items:flex-start;font-size:13px">List posts whose reads fell more than 30% in 28 days.</div>
+        <div class="ab-row"><span>Retry on failure</span><span class="ab-chip r">2 times</span></div>
+        <div class="ab-card w"><span class="ab-k w">Tier ceiling</span><p>This step can only read. Raising it is not offered here.</p></div>
+        <div class="ab-card"><span class="ab-k">Dry run</span><p>Branch taken: Yes · dearest path 14 ¢ · a guess flagged where a step has never run.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="ab-g ab-g3">
+    <div class="ab-tile"><div class="ab-tag"><b>Runs calendar</b> · on the Calendar page</div><div class="ab-st">
+      <div class="ab-row"><span class="ab-k">This week</span><span class="ab-chip v r">ghost = planned run</span></div>
+      <div class="ab-g ab-g4" style="gap:6px;grid-template-columns:repeat(7,minmax(0,1fr))"><span class="ab-m">M</span><span class="ab-m">T</span><span class="ab-m">W</span><span class="ab-m">T</span><span class="ab-m">F</span><span class="ab-m">S</span><span class="ab-m">S</span>
+        <div class="ab-card" style="min-height:70px;padding:6px;border-style:dashed;background:none"><span class="ab-chip v" style="height:20px;font-size:10px">Weekly review</span></div><div></div><div class="ab-card" style="min-height:70px;padding:6px"><span class="ab-chip g" style="height:20px;font-size:10px">Link check ✓</span></div><div></div><div class="ab-card" style="min-height:70px;padding:6px"><span class="ab-chip b" style="height:20px;font-size:10px">Digest ✗</span></div><div></div><div></div></div>
+      <span class="ab-m">Quiet hours shade the day; click a ghost to open the workflow.</span>
+    </div><small>Upcoming runs sit beside your own posts and due dates, so a busy week is visible.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>Failure</b> · auto-disabled</div><div class="ab-st">
+      <div class="ab-card b" style="border-color:var(--bad)"><span class="ab-k b">Switched off after 3 failures</span><b>Digest check</b><p>Step 2 failed each time: the mail service refused the test send. Nothing was sent.</p><div class="ab-btns"><span class="ab-btn sm">See the 3 runs</span><span class="ab-btn sm ghost">Switch on again</span></div></div>
+    </div><small>Failure policy per workflow: retry, then notify, then switch off. It never retries a step that has an effect.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>Versions</b> · diff and roll back</div><div class="ab-st">
+      <div class="ab-list"><div><span class="ab-chip g">v4</span><span>live · today</span></div><div><span class="ab-chip">v3</span><span>added the map step</span><span class="ab-btn sm r">Diff</span></div><div><span class="ab-chip">v2</span><span>changed the schedule</span><span class="ab-btn sm r">Roll back</span></div></div>
+      <div class="ab-row"><span class="ab-chip">⌘K · Run a workflow</span><span class="ab-chip">/run in the editor</span></div>
+    </div><small>Rolling back is choosing the previous version; a run records the version it used.</small></div>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">Library → Tools <span>what the assistant can do, from the same catalogue the router test checks</span></div>
+  <div class="ab-g ab-g21">
+    <div class="ab-tile"><div class="ab-tag"><b>Coverage</b> · every admin route is a tool, or excluded with a reason</div><div class="ab-st">
+      <div class="ab-row" style="gap:18px"><span><b style="font:800 26px var(--sans)">52</b> <span class="ab-m">reads</span></span><span><b style="font:800 26px var(--sans)">66</b> <span class="ab-m">writes</span></span><span><b style="font:800 26px var(--sans)">22</b> <span class="ab-m">excluded</span></span></div>
+      <div class="ab-row"><span class="ab-seg"><span class="on">All</span><span>Reads</span><span>Writes</span><span>Excluded</span></span><div class="ab-in" style="min-height:32px;padding:3px 10px;flex:1">Find a tool…</div></div>
+      <table class="ab-tbl"><tr><th>Tool</th><th>Pack</th><th>Tier</th><th>Used 30 d</th><th>On</th></tr>
+        <tr><td><span class="ab-m">docs.set_status</span></td><td>lifecycle</td><td><span class="ab-chip w">T3 prepared</span></td><td>4</td><td><span class="ab-sw on"></span></td></tr>
+        <tr><td><span class="ab-m">tags.merge</span></td><td>records</td><td><span class="ab-chip">T1 proposal</span></td><td>2</td><td><span class="ab-sw on"></span></td></tr>
+        <tr><td><span class="ab-m">settings.set_theme</span></td><td>settings</td><td><span class="ab-chip">T2 preference</span></td><td>9</td><td><span class="ab-sw on"></span></td></tr>
+        <tr><td><span class="ab-m">site.search</span></td><td>site</td><td><span class="ab-chip g">T0 read</span></td><td>61</td><td><span class="ab-sw"></span></td></tr>
+      </table>
+    </div><small>A switch can only <b>lower</b> power. A new tool that does something new is code and goes through a change brief (A8).</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>Excluded</b> · and why</div><div class="ab-st">
+      <div class="ab-list"><div style="flex-wrap:wrap"><span class="ab-m">DELETE /admin/review-comments/{id}</span><span style="width:100%;font-size:12.5px;color:var(--mut)">Removing a reviewer's words is yours alone.</span></div><div style="flex-wrap:wrap"><span class="ab-m">POST /admin/keys</span><span style="width:100%;font-size:12.5px;color:var(--mut)">Secrets never pass through the assistant.</span></div><div style="flex-wrap:wrap"><span class="ab-m">GET /admin/socket</span><span style="width:100%;font-size:12.5px;color:var(--mut)">Streams are not a tool shape.</span></div></div>
+      <span class="ab-m">Each reason is written next to the route in code, so this list cannot drift.</span>
+    </div><small>Guests see no write tool at all; each has a test.</small></div>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">Settings → Agents · the spec editor <span>form and TOML show the same thing; either can be edited</span></div>
+  <div class="ab-g ab-g2">
+    <div class="ab-tile"><div class="ab-tag"><b>Form</b> · agent "tidy" · v3 draft</div><div class="ab-st">
+      <div class="ab-g ab-g2" style="gap:10px"><div><div class="ab-k">Role</div><div class="ab-in" style="min-height:32px">Tidy notes</div></div><div><div class="ab-k">Model route</div><div class="ab-in" style="min-height:32px">fast ▾</div></div></div>
+      <div class="ab-k">Skills</div><div class="ab-chips"><span class="ab-chip v">tidy-notes</span><span class="ab-chip">+ add</span></div>
+      <div class="ab-k">Tools · only ones the pack already offers</div><div class="ab-chips"><span class="ab-chip">read</span><span class="ab-chip">search</span><span class="ab-chip v">propose_edit</span></div>
+      <div class="ab-g ab-g3" style="gap:10px"><div><div class="ab-k">Tier ceiling</div><div class="ab-in" style="min-height:32px">T1 ▾</div></div><div><div class="ab-k">Steps</div><div class="ab-in" style="min-height:32px">8</div></div><div><div class="ab-k">Cost cap</div><div class="ab-in" style="min-height:32px">5 ¢</div></div></div>
+      <div class="ab-card w"><span class="ab-k w">Spec checks</span><div style="display:grid;gap:5px"><div class="ab-ck"><i class="y">✓</i><span>Tools are all in the pack</span><span></span></div><div class="ab-ck"><i class="y">✓</i><span>Ceiling not above its parent</span><span></span></div><div class="ab-ck"><i class="p">!</i><span>No eval cases yet for v3</span><span></span></div></div></div>
+      <div class="ab-btns"><span class="ab-btn sm pri">Save draft</span><span class="ab-btn sm ghost">Run on 3 sample tasks</span><span class="ab-btn sm ghost">Turn on…</span></div>
+    </div><small>Raising the ceiling is not a control on this form. It appears only as a host setting you change in Settings → AI.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>TOML</b> · same spec, versioned by content hash</div><div class="ab-st">
+      <div class="ab-code"><span class="c"># tidy · v3 · 7c1e…a90</span>
+<span class="k">[agent]</span>
+name = <span class="s">"tidy"</span>
+role = <span class="s">"Tidy notes"</span>
+route = <span class="s">"fast"</span>
+skills = [<span class="s">"tidy-notes"</span>]
+tools  = [<span class="s">"read"</span>, <span class="s">"search"</span>, <span class="s">"propose_edit"</span>]
+
+<span class="k">[limits]</span>
+tier = <span class="s">"T1"</span>
+steps = <span class="n">8</span>
+cost_cents = <span class="n">5</span></div>
+      <div class="ab-row"><span class="ab-chip">Eval status</span><span class="ab-chip g">v2 · 12 of 12</span><span class="ab-chip w">v3 · not run</span></div>
+      <div class="ab-btns"><span class="ab-btn sm ghost">Copy TOML</span><span class="ab-btn sm ghost">Paste TOML</span><span class="ab-btn sm ghost">Diff v2 → v3</span></div>
+    </div><small>Import and export are plain text, through the same checks and the same turn-on step. Rolling back is choosing v2.</small></div>
+  </div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1504,"height":2444}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

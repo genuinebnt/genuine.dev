@@ -1,0 +1,2 @@
+## Agent boards A4 to A11 ported into docs/redesign
+- `AgentChecks` (A4), `AgentBlockMenu` (A5), `AgentReaderTrust` (A6), `AgentFeedback` (A7), `AgentExtensions` (A8), `AgentScreens` (A10) and `AgentWorkflows` (A11) are copied from the canvas, with one shared stylesheet `agentboards.css` (ab-* names). A9 (working copies) waits for the owner's yes. Boards first, then the screens that follow them 1-1.
