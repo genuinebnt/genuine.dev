@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — One finished medal everywhere, with the count and a tick taking turns
+- New `ui/FinishedMedal` (+ `styles/_medal.scss`): the series completion card's ring, moved out of `_series.scss`, with "n/n" and a drawn tick that morph into each other and back on a 6 s loop (paused off screen by `useLoopPause`, scaled by `--motion-scale`; under Reduce motion the ring stops and the tick stays up).
+- The end-of-post "Finished · n min" moment (M72) now uses the same medal (small, "1/1") instead of its own ring and check, so the two finished states cannot drift; its old `fm-ring`/`fm-check` styles are deleted.
 ## 2026-12-21 — Refresh lane F: comment tiles (board 31, M246–M250)
 - Replies one level deep: a reply to a reply lands under the thread's root. Migration `0104_comment_threads.sql` is additive (`parent_id`, `held`, `by_owner`, reply-alert columns).
 - Comments are Markdown with a Write/Preview tab. `render_comment` in the render crate escapes raw HTML, drops images and directives, marks links `nofollow ugc` and highlights fenced code like a post (ADR-194).

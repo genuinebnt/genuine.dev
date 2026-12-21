@@ -436,37 +436,31 @@ html[data-notes="hover"] .px {
   small { font: 500 10px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
   &:hover { color: var(--fg); border-color: var(--line); }
 }
-// "You finished it" (M72; board 14 `.m72`): a ring in the topic colour closes, a check draws inside it, "Finished · n min" and READ fade up,
+// "You finished it" (M72; board 14 `.m72`): the finished medal (ui/FinishedMedal) rises in, "Finished · n min" and READ fade up,
 // and 300 ms after that the next step slides up. Hidden until the post is read; the space stays reserved so nothing jumps when it appears.
 .fm {
   display: flex; align-items: center; gap: 10px; min-height: 34px;
-  svg { flex: none; overflow: visible; }
-  .fm-track { stroke: var(--line2); }
-  .fm-ring, .fm-check { stroke: var(--acc); }
-  .fm-ring { transform: rotate(-90deg); transform-origin: center; }
   .fm-t { display: inline-flex; align-items: baseline; gap: 8px; font: 600 15px var(--sans); color: var(--fg); .k-status { font-size: 10px; letter-spacing: 0.1em; } }
   &[data-phase="hidden"] { visibility: hidden; }
   &[data-phase="playing"] {
-    .fm-ring { animation: fm-ring calc(560ms * var(--motion-scale)) var(--ease) both; }
-    .fm-check { animation: fm-check calc(240ms * var(--motion-scale)) var(--ease) calc(480ms * var(--motion-scale)) both; }
+    .fmed { animation: fm-medal calc(560ms * var(--motion-scale)) var(--ease) both; } // motion: the moment's timeline (MOMENT_MS in FinishMoment.tsx)
     .fm-t { animation: fm-text calc(280ms * var(--motion-scale)) var(--ease) calc(600ms * var(--motion-scale)) both; }
   }
 }
-@keyframes fm-ring { from { stroke-dashoffset: 88; } to { stroke-dashoffset: 0; } }
-@keyframes fm-check { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+@keyframes fm-medal { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
 @keyframes fm-text { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes fm-next { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-// The next step waits for the words, then 300 ms more; the top reading line has completed and fades while the ring closes.
+// The next step waits for the words, then 300 ms more; the top reading line has completed and fades while the medal rises.
 html[data-finish="playing"] {
   .post-pnav { animation: fm-next calc(280ms * var(--motion-scale)) var(--ease) calc(1180ms * var(--motion-scale)) both; }
   .nlp { animation: fm-next var(--dur-slow) var(--ease) calc(1180ms * var(--motion-scale)) both; } // motion: the delay is the Finished moment's length, as for .post-pnav
   .hd-prog { opacity: 0; transition-delay: calc(200ms * var(--motion-scale)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  html[data-finish="playing"] :is(.post-pnav, .nlp), .fm[data-phase="playing"] :is(.fm-ring, .fm-check, .fm-t) { animation-delay: 0s; }
+  html[data-finish="playing"] :is(.post-pnav, .nlp), .fm[data-phase="playing"] :is(.fmed, .fm-t) { animation-delay: 0s; }
 }
 html[data-motion="reduce"] {
-  &[data-finish="playing"] :is(.post-pnav, .nlp), .fm[data-phase="playing"] :is(.fm-ring, .fm-check, .fm-t) { animation-delay: 0s; }
+  &[data-finish="playing"] :is(.post-pnav, .nlp), .fm[data-phase="playing"] :is(.fmed, .fm-t) { animation-delay: 0s; }
 }
 // The end-of-post subscribe prompt (board 40): a panel in the flow, never a popup. It is added once the post is finished and rises in
 // like the next step does, after the Finished moment when that plays.
