@@ -16,7 +16,7 @@ import {
   type MemoryItem,
   type ScopeFilter,
 } from "../../../lib/agent/memory";
-import { forgetLabel, forgetMemories, forgetSentence, memoryScopes, redundantNotes, reviewMemories, suggestionCount, UNUSED_DAYS, type MemoryReview, type ScopeCount } from "../../../lib/agent/memoryCleanup";
+import { checkConflicts, conflictCount, conflictSentence, forgetLabel, forgetMemories, forgetSentence, memoryScopes, redundantNotes, reviewMemories, suggestionCount, suggestMemories, suggestSentence, UNUSED_DAYS, type Conflicts, type MemoryReview, type ScopeCount } from "../../../lib/agent/memoryCleanup";
 import { Checkbox } from "../../ui/Checkbox";
 import { Typeahead } from "../../ui/Typeahead";
 import { HeaderPlace } from "../../header/HeaderPlace";
@@ -41,7 +41,10 @@ export default function MemoryPanel() {
   const [cleaning, setCleaning] = useState(false);
   const [scopes, setScopes] = useState<ScopeCount[]>([]);
   const [forgetting, setForgetting] = useState<ScopeCount | "all" | null>(null);
-  const [looking, setLooking] = useState<"duplicates" | "unused" | null>(null);
+  const [looking, setLooking] = useState<"duplicates" | "unused" | "contradicts" | "covered" | null>(null);
+  const [conflicts, setConflicts] = useState<Conflicts | null>(null);
+  const [asking, setAsking] = useState<"check" | "suggest" | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
   const suggestions = useMemo(() => known.map((value) => ({ value })), [known]);
 
   useEffect(() => {
@@ -97,7 +100,27 @@ export default function MemoryPanel() {
 
   const trashAll = (notes: { id: string }[]) => run(async () => {
     for (const note of notes) await patchMemory(note.id, { trashed: true });
+    setConflicts(null);
   });
+
+  const ask = (what: "check" | "suggest") => {
+    setAsking(what);
+    setSaid(null);
+    void run(async () => {
+      try {
+        if (what === "check") {
+          const answer = await checkConflicts();
+          setConflicts(answer.available ? answer.found : null);
+          setSaid(conflictSentence(answer));
+        } else {
+          setSaid(suggestSentence(await suggestMemories()));
+          if (segment === "all") setSegment("proposed");
+        }
+      } finally {
+        setAsking(null);
+      }
+    });
+  };
 
   const counts = useMemo(() => memoryCounts(rows ?? []), [rows]);
   const shown = useMemo(() => (trashed ? (rows ?? []) : filterMemories(rows ?? [], segment, scopeFilter)), [rows, trashed, segment, scopeFilter]);
@@ -162,6 +185,11 @@ export default function MemoryPanel() {
             {tidyCount > 0 ? `Clean up · ${tidyCount} ${tidyCount === 1 ? "suggestion" : "suggestions"}` : "Clean up"}
           </button>
         )}
+        {!trashed && (
+          <button type="button" className="k-btn xs" disabled={asking !== null} onClick={() => ask("suggest")}>
+            {asking === "suggest" ? "Reading your chats…" : "Suggest from my chats"}
+          </button>
+        )}
         {!trashed && rows && rows.length > 0 && (
           <div className="tabs" role="tablist" aria-label="Show">
             {(["all", "proposed", "always"] as const).map((id) => (
@@ -190,6 +218,7 @@ export default function MemoryPanel() {
         </div>
       </div>
       {failed && <p className="err" role="alert">{failed}</p>}
+      {said && <p className="ag-cnt" role="status">{said}</p>}
 
       {cleaning && total > 0 && !trashed && (
         <section className="clean" aria-label="Clean up memory">
@@ -236,6 +265,63 @@ export default function MemoryPanel() {
                         <span>{note.body}</span>
                         <button type="button" onClick={() => void trashAll([note])}>Move to trash</button>
                       </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+          <div className="ag-cl">
+            <b>Check with the assistant{conflicts ? ` · ${conflictCount(conflicts)}` : ""}</b>
+            <span>Asks the model whether two alike notes disagree, or a pinned note already says one. It compares at most 12 pairs and quotes the words that show it.</span>
+            <div className="a">
+              <button type="button" className="k-btn xs" disabled={asking !== null} onClick={() => ask("check")}>
+                {asking === "check" ? "Comparing…" : conflicts ? "Check again" : "Check now"}
+              </button>
+            </div>
+          </div>
+          {conflicts && conflicts.contradictions.length > 0 && (
+            <div className="ag-cl">
+              <b>Contradicts something newer · {conflicts.contradictions.length}</b>
+              <span>You decide which is true.</span>
+              <div className="a">
+                <button type="button" className="k-btn xs" aria-pressed={looking === "contradicts"} onClick={() => setLooking(looking === "contradicts" ? null : "contradicts")}>
+                  Review {conflicts.contradictions.length}
+                </button>
+              </div>
+              {looking === "contradicts" && (
+                <ul className="rv">
+                  {conflicts.contradictions.map((pair) => (
+                    <li key={`${pair.older.id}:${pair.newer.id}`}>
+                      <p><span><b>Older:</b> {pair.older.body}<br />“{pair.older_quote}”</span></p>
+                      <p><span><b>Newer:</b> {pair.newer.body}<br />“{pair.newer_quote}”</span></p>
+                      <p>
+                        <button type="button" onClick={() => void trashAll([pair.older])}>Keep the newer</button>
+                        <button type="button" onClick={() => void trashAll([pair.newer])}>Keep the older</button>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+          {conflicts && conflicts.superseded.length > 0 && (
+            <div className="ag-cl">
+              <b>Already said by a pinned note · {conflicts.superseded.length}</b>
+              <span>A note you pinned already says it, so it is shown to the assistant either way.</span>
+              <div className="a">
+                <button type="button" className="k-btn xs" onClick={() => void trashAll(conflicts.superseded.map((item) => item.memory))}>Remove {conflicts.superseded.length}</button>
+                <button type="button" className="k-btn xs ghost" aria-pressed={looking === "covered"} onClick={() => setLooking(looking === "covered" ? null : "covered")}>Review</button>
+              </div>
+              {looking === "covered" && (
+                <ul className="rv">
+                  {conflicts.superseded.map((item) => (
+                    <li key={item.memory.id}>
+                      <p>
+                        <span>{item.memory.body}</span>
+                        <button type="button" onClick={() => void trashAll([item.memory])}>Move to trash</button>
+                      </p>
+                      <p><span><b>Pinned:</b> {item.by.body}</span></p>
                     </li>
                   ))}
                 </ul>

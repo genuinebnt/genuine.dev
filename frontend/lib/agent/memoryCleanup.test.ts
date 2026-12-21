@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MemoryItem } from "./memory";
-import { forgetLabel, forgetSentence, redundantNotes, suggestionCount, type MemoryReview } from "./memoryCleanup";
+import { conflictCount, conflictSentence, forgetLabel, forgetSentence, redundantNotes, suggestionCount, suggestSentence, type Conflicts, type MemoryReview } from "./memoryCleanup";
 
 const note = (id: string): MemoryItem => ({
   id,
@@ -41,5 +41,29 @@ describe("memory clean-up", () => {
   it("says what goes and what stays before clearing", () => {
     expect(forgetSentence(2, 5, "post “wal”")).toContain("The other 3 notes stay.");
     expect(forgetSentence(1, 1, "everything")).not.toContain("stay");
+  });
+});
+
+describe("the assistant's checks of the notes", () => {
+  const found = (over: Partial<Conflicts>): Conflicts => ({ contradictions: [], superseded: [], weighed: 3, judged: true, ...over });
+
+  it("counts a note named by two findings once", () => {
+    const both = found({
+      contradictions: [{ older: note("a"), newer: note("b"), older_quote: "x", newer_quote: "y" }],
+      superseded: [{ memory: note("a"), by: note("p"), quote: "z" }],
+    });
+    expect(conflictCount(both)).toBe(2);
+  });
+
+  it("says what the check did, including when it could not run", () => {
+    expect(conflictSentence({ available: false })).toMatch(/off or has no model/);
+    expect(conflictSentence({ available: true, found: found({ weighed: 0 }) })).toMatch(/No two notes/);
+    expect(conflictSentence({ available: true, found: found({}) })).toBe("Compared 3 pairs: all consistent.");
+  });
+
+  it("says what a suggestion run did", () => {
+    expect(suggestSentence({ available: true, read: 0, proposed: [] })).toMatch(/Nothing new/);
+    expect(suggestSentence({ available: true, failed: true })).toMatch(/didn’t answer/);
+    expect(suggestSentence({ available: true, read: 4, proposed: [note("a")] })).toBe("Read 4 messages: 1 note is waiting under Proposed.");
   });
 });

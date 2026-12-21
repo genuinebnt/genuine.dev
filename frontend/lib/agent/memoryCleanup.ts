@@ -69,3 +69,63 @@ export function forgetSentence(count: number, total: number, what: string): stri
   const stays = total > count ? ` The other ${notes(total - count)} stay.` : "";
   return `Move ${notes(count)} (${what}) to the Trash for 30 days, then delete them.${stays} They stop being recalled now.`;
 }
+
+/** Two notes that ask for opposite things, with the words of each that show it. The owner chooses which stands. */
+export type Contradiction = { older: MemoryItem; newer: MemoryItem; older_quote: string; newer_quote: string };
+
+/** An unpinned note that a pinned one already says. */
+export type Superseded = { memory: MemoryItem; by: MemoryItem; quote: string };
+
+/** What the assistant's check of the notes found (plan §54). It changes nothing. */
+export type Conflicts = { contradictions: Contradiction[]; superseded: Superseded[]; weighed: number; judged: boolean };
+
+export type ConflictsAnswer = { available: false } | { available: true; found: Conflicts };
+
+async function post<T>(path: string, failure: string): Promise<T> {
+  const res = await fetch(`${API}/api/admin/agent/memories/${path}`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${getToken() ?? ""}` },
+  });
+  if (!res.ok) throw new AgentRefused(res.status, res.status === 429 ? "That was asked a moment ago. Try again in a minute." : failure);
+  return (await res.json()) as T;
+}
+
+/** Asks the assistant (a model call per pair of alike notes) which notes disagree or are already covered. */
+export function checkConflicts(): Promise<ConflictsAnswer> {
+  return post("conflicts", "The check didn’t run. Try again in a moment.");
+}
+
+export type SuggestAnswer =
+  | { available: false }
+  | { available: true; failed: true }
+  | { available: true; read: number; proposed: MemoryItem[] };
+
+/** Asks the assistant to look through what you said in past chats for lasting preferences; they arrive as Proposed. */
+export function suggestMemories(): Promise<SuggestAnswer> {
+  return post("suggest", "The assistant couldn’t look through your chats. Try again in a moment.");
+}
+
+/** How many notes the check points at, each counted once. */
+export function conflictCount(found: Conflicts): number {
+  const ids = new Set([...found.contradictions.flatMap((c) => [c.older.id, c.newer.id]), ...found.superseded.map((s) => s.memory.id)]);
+  return ids.size;
+}
+
+/** What to tell the owner after a suggestion run. */
+export function suggestSentence(answer: SuggestAnswer): string {
+  if (!answer.available) return "The assistant is off or has no model to ask. Switch it on in Settings → AI.";
+  if ("failed" in answer) return "The model didn’t answer, so nothing was read. Try again in a moment.";
+  if (answer.read === 0) return "Nothing new since the last time you asked.";
+  const n = answer.proposed.length;
+  const read = `${answer.read} ${answer.read === 1 ? "message" : "messages"}`;
+  return n === 0 ? `Read ${read}: nothing worth keeping.` : `Read ${read}: ${n} ${n === 1 ? "note is" : "notes are"} waiting under Proposed.`;
+}
+
+/** What to tell the owner after a check. */
+export function conflictSentence(answer: ConflictsAnswer): string {
+  if (!answer.available) return "The assistant is off or has no model to ask. Switch it on in Settings → AI.";
+  const { found } = answer;
+  if (found.weighed === 0) return "No two notes are alike enough to compare yet.";
+  const n = conflictCount(found);
+  return n === 0 ? `Compared ${found.weighed} ${found.weighed === 1 ? "pair" : "pairs"}: all consistent.` : `Compared ${found.weighed} ${found.weighed === 1 ? "pair" : "pairs"}: ${n} ${n === 1 ? "note" : "notes"} to look at.`;
+}
