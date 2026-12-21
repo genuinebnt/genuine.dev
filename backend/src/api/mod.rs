@@ -247,6 +247,8 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/ai/edit-fields", post(ai::edit_fields))
         .route("/admin/ai/review/sections", post(ai::review_sections))
         .route("/admin/ai/review", post(ai::review))
+        .route("/admin/ai/visual", post(ai::visual_layouts))
+        .route("/admin/ai/visual/pass", post(ai::visual_pass))
         .route("/admin/ai/reindex", get(ai::index_status).post(ai::reindex))
         .route("/admin/ai/reindex/pause", post(ai::pause_reindex))
         .route(

@@ -47,3 +47,32 @@ export function blockTargetAt(doc: Node, pos: number): ComposeTarget {
   const block = blockRangeAt(doc, pos);
   return block ? { mode: "replace", ...block } : { mode: "insert", from: pos, to: pos };
 }
+
+/** The section `pos` is in: from its heading to the next heading at the same level or above, as whole top-level blocks. Before any heading it is the opening. */
+export function sectionAround(doc: Node, pos: number): { from: number; to: number; heading: string } {
+  const index = doc.resolve(pos).index(0);
+  let start = -1;
+  let level = 0;
+  for (let i = index; i >= 0; i -= 1) {
+    const node = doc.child(i);
+    if (node.type.name === "heading") {
+      start = i;
+      level = Number(node.attrs.level);
+      break;
+    }
+  }
+  let end = doc.childCount;
+  for (let i = Math.max(start, index) + 1; i < doc.childCount; i += 1) {
+    const node = doc.child(i);
+    if (node.type.name === "heading" && Number(node.attrs.level) <= (level || 6)) {
+      end = i;
+      break;
+    }
+  }
+  const first = Math.max(start, 0);
+  let from = 0;
+  for (let i = 0; i < first; i += 1) from += doc.child(i).nodeSize;
+  let to = from;
+  for (let i = first; i < end; i += 1) to += doc.child(i).nodeSize;
+  return { from, to, heading: start >= 0 ? doc.child(start).textContent : "the opening" };
+}

@@ -60,7 +60,7 @@ export function mayAccept(state: Extract<ComposeState, { phase: "ready" }>): boo
 const NEIGHBOURS = 2;
 
 /** The Markdown of the blocks in `from`–`to`, or their text when the slice will not serialise. */
-function markdownBetween(doc: Node, renderer: MarkdownRenderer, from: number, to: number): string {
+export function markdownBetween(doc: Node, renderer: MarkdownRenderer, from: number, to: number): string {
   if (to <= from) return "";
   try {
     return renderer.serialize(doc.cut(from, to)).trim();
