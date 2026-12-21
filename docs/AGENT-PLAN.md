@@ -316,7 +316,7 @@ OpenAI-compatible), and embeddings stay separate (ADR-026). Tier names are setti
 
 - [x] P1 Role type with prompt, skills, registry, tier; writer and reader roles (2026-12-21: `AgentSpec` (`agent-spec`) names the prompt segments, skills, packs and tier ceiling, `agent-pack` compiles it to a tool allowlist, and `domains/assistant/domain.json` holds the owner's agent (named `assistant`, not `writer`) and the visitors' `reader`; tests in `agent-spec/src/spec_tests.rs`, `agent-pack/src/pack_tests.rs`)
 - [ ] P4 Designer, verifier, researcher, librarian roles
-- [ ] P4 Settings → AI: role to model table with a fallback model per role — partial, not ticked (2026-12-21: each agent's `route` picks its model (`agent_runtime::router`, ADR-155) and Settings → AI has a Fast model with the main model behind it; there is no table of roles to models and no per-role fallback setting)
+- [x] P4 Settings → AI: role to model table with a fallback model per role (2026-12-21: each of the owner's agents has a model choice and an "if it fails" choice in Settings → AI, `route_choice::{Choices, effective}`, tests `a_chosen_fallback_is_tried_before_the_agents_own_routes` and others; the roles are the agents, laid out as two rows each rather than the board's one three-column table)
 - [ ] P4 Test: each role's registry is exactly what its definition lists
 
 ## 11. Context compaction and tool-output offloading
@@ -2123,7 +2123,7 @@ Asked on 2026-12-18: loading icons, animations and effects, never looking stuck 
 **Budgets (bench gates).** First visible feedback within 100 ms of pressing send; heartbeat jitter under 1 s; a looping animation costs under 1% of one core when visible and zero when hidden; the stalled state appears within 35 s of the last heartbeat; closing and reopening the tab mid-run shows the same step within 500 ms.
 
 **Checklist**
-- [ ] P1 `heartbeat`, `progress` and `partial` events in the run log and the stream; stall detection; tab title and launcher states — partial, not ticked (2026-12-21: `Heartbeat`, `Progress` and `Partial` frames are in the stream (`agent-core/src/frame.rs`, `hub.rs`, ADR-124) and the reducer reads `partial`; they are held by the hub, not written to the run log, and there is no stall indicator or tab-title state)
+- [ ] P1 `heartbeat`, `progress` and `partial` events in the run log and the stream; stall detection; tab title and launcher states — partial, not ticked (2026-12-21: `Heartbeat`, `Progress` and `Partial` frames are in the stream (`agent-core/src/frame.rs`, `hub.rs`, ADR-124) and the reducer reads `partial`; they are held by the hub, not written to the run log; 2026-12-21: the screen now stops claiming the run is working after 30 s without a frame ("Stalled · No progress for N s", the bar stops: `lib/agent/stall.ts`, `useSilence`, `RunLine`) and the tab title shows Working, Stalled or Needs you through one shared title keeper with named layers (`tabTitleKeeper`, shared with the focus timer); not built: writing the frames to the run log, the launcher ring state, the stalled choices (wait, retry this step, see the trace; Stop is the composer's)
 - [ ] P1 Skeleton, spark, bars, wave, message and proposal animations as one small CSS module with a reduced-motion twin; one shared clock
 - [ ] P1 C1 steer or queue, C3 keep working, C5 progress on the page
 - [ ] P2 `run_stats` and ETA ranges; C2 plan first; C4 partial results; C8 follow-up chips; C11 slash previews

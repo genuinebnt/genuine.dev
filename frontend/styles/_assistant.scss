@@ -571,6 +571,8 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-run .steps { display: grid; animation: ag-msg-in var(--dur) var(--ease) both; }
 .ag-run .st i.bad { background: var(--bad); }
 .ag-run .bar { position: absolute; inset: auto 0 0 0; height: 2px; overflow: hidden; background: var(--line2); }
+.ag-run.stalled .bar::after { animation: none; width: 0; }
+.ag-run.stalled .rh b { color: var(--warn); }
 .ag-run .bar::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--vio); animation: ag-slide calc(1400ms * var(--motion-scale)) var(--ease) infinite; } /* motion: shows the run is alive */
 .ag-cb .skel, .ag-tr .skel { display: grid; gap: 10px; padding-block: 4px; animation: ag-msg-in var(--dur) var(--ease) 300ms both; } /* the first 0.3 s show nothing (§53) */
 .ag-cb .skel span, .ag-tr .skel span { position: relative; display: block; height: 12px; width: var(--w, 80%); border-radius: 6px; background: var(--raise); overflow: hidden; }
