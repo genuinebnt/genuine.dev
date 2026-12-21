@@ -268,6 +268,9 @@ async fn resolve_links(pool: &PgPool, imported: &[(Slug, Uuid)]) -> Result<(), A
         index
             .replace_code_blocks(*id, &rendered.code_blocks)
             .await?;
+        index
+            .replace_claims(*id, &render::claims::extract(&markdown))
+            .await?;
     }
     Ok(())
 }

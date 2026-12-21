@@ -94,6 +94,9 @@ pub enum Trigger {
         /// The other workflow's name.
         after: String,
     },
+    /// When the owner's own tool calls this workflow's private address with its token. What it sends is data for the
+    /// run, never instructions.
+    Inbound,
 }
 
 impl Trigger {
@@ -106,6 +109,7 @@ impl Trigger {
             Trigger::Idle { .. } => "idle",
             Trigger::State { .. } => "state",
             Trigger::Chained { .. } => "chained",
+            Trigger::Inbound => "inbound",
         }
     }
 
@@ -117,6 +121,7 @@ impl Trigger {
                 | Trigger::Idle { .. }
                 | Trigger::State { .. }
                 | Trigger::Chained { .. }
+                | Trigger::Inbound
         )
     }
 }
@@ -205,7 +210,7 @@ impl Workflow {
 
     fn check_trigger(&self, known: &Known, problems: &mut Vec<String>) {
         match &self.trigger {
-            Trigger::Manual => {}
+            Trigger::Manual | Trigger::Inbound => {}
             Trigger::Schedule { rule, zone: name } => {
                 if let Err(error) = Rule::parse(rule) {
                     problems.push(format!("schedule: {error}"));

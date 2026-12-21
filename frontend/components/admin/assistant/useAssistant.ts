@@ -33,7 +33,7 @@ export function useAssistant() {
   }, []);
 
   const send = useCallback(
-    async (prompt: string, context?: string) => {
+    async (prompt: string, context?: string, shown?: string) => {
       const text = prompt.trim();
       if (!text || active.current) return;
       const me = nextId.current++;
@@ -41,7 +41,7 @@ export function useAssistant() {
       active.current = { turn: bot };
       setTurns((all) => [
         ...all,
-        { id: me, role: "me", text },
+        { id: me, role: "me", text: shown?.trim() || text },
         { id: bot, role: "bot", prompt: text, view: { ...emptyView, status: "streaming" } },
       ]);
       const controller = new AbortController();

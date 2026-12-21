@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeCall, usage } from "./memory";
+import { describeCall, filterMemories, memoryCounts, scopeWords, usage, type MemoryItem } from "./memory";
 
 describe("describeCall", () => {
   it("shows a draft change as the words that go and the words that come", () => {
@@ -55,6 +55,7 @@ describe("describeCall", () => {
   it("words a change note, a social card and a review link for the Allow card", () => {
     expect(describeCall({ id: "c11", tool: "docs.add_change_note", args: { slug: "wal", note: "Added checkpoints" } })).toMatchObject({ allow: "Add the note", detail: "Post: wal\nReaders will see: Added checkpoints" });
     expect(describeCall({ id: "c12", tool: "docs.set_social", args: { slug: "wal", layout: "quote", quote: "Log first" } })).toMatchObject({ allow: "Set the card", detail: "Post: wal\nLayout: quote\nQuote: Log first" });
+    expect(describeCall({ id: "c14", tool: "docs.set_metadata", args: { slug: "wal", title: "Write-ahead logging", tags: ["db", "logs"], alt_text: [{ src: "/u/a.png", alt: "A queue" }] } })).toMatchObject({ allow: "Save the change", detail: "Draft: wal\nTitle: Write-ahead logging\nTags: db, logs\nAlt text for 1 image" });
     expect(describeCall({ id: "c13", tool: "reviews.create_link", args: { slug: "wal", access: "read", expires: "1d" } })).toMatchObject({ allow: "Open the link", detail: "Draft: wal\nReviewers can: read\nOpen for: 1d" });
   });
 
@@ -196,5 +197,41 @@ describe("describeCall for a due date", () => {
     const call = (args: Record<string, unknown>) => describeCall({ id: "c1", tool: "calendar.set_due", args } as Parameters<typeof describeCall>[0]);
     expect(call({ slug: "wal", due: "2027-01-02" })).toMatchObject({ title: "Set a due date", allow: "Set the date", detail: "Draft: wal\nDue: 2027-01-02" });
     expect(call({ slug: "wal", due: null })).toMatchObject({ title: "Clear a due date", allow: "Clear the date" });
+  });
+});
+
+describe("memory segments", () => {
+  const note = (over: Partial<MemoryItem>): MemoryItem => ({
+    id: "x",
+    body: "x",
+    scope: "global",
+    scope_ref: null,
+    state: "approved",
+    always: false,
+    uses: 0,
+    last_used_at: null,
+    trashed_at: null,
+    created_at: "2026-12-01T00:00:00Z",
+    ...over,
+  });
+  const items = [
+    note({ id: "a", always: true }),
+    note({ id: "b", state: "proposed" }),
+    note({ id: "c", scope: "document", scope_ref: "wal" }),
+  ];
+
+  it("counts each segment over the whole list", () => {
+    expect(memoryCounts(items)).toEqual({ all: 3, proposed: 1, always: 1 });
+  });
+
+  it("combines a segment with a scope", () => {
+    expect(filterMemories(items, "proposed", "any").map((n) => n.id)).toEqual(["b"]);
+    expect(filterMemories(items, "all", "document").map((n) => n.id)).toEqual(["c"]);
+    expect(filterMemories(items, "always", "document")).toEqual([]);
+  });
+
+  it("names where a note applies", () => {
+    expect(scopeWords(items[0])).toBe("everywhere");
+    expect(scopeWords(items[2])).toBe("post “wal”");
   });
 });

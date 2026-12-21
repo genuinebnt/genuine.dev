@@ -119,6 +119,8 @@ describe("changesOf", () => {
     const note = { ...base, tool: "docs.add_change_note", before: { change_note: null }, after: { change_note: { slug: "wal", note: "Added checkpoints", date: "2026-12-20" } } };
     const card = { ...base, id: "b", tool: "docs.set_social", target_id: "wal", before: { social: { layout: "title" } }, after: { social: { layout: "quote", quote: "x" } } };
     const link = { ...base, id: "c", tool: "reviews.create_link", before: { link: null }, after: { link: { slug: "wal", access: "read", expires: "1d" } } };
+    const metadata = { ...base, id: "d", tool: "docs.set_metadata", target_id: "wal", before: { title: "WAL", alts: [{ src: "/a.png", alt: "" }] }, after: { title: "Write-ahead logging", alts: [{ src: "/a.png", alt: "A queue" }] } };
+    expect(changesOf([metadata])[0].label).toBe("Changed the title and alt text of wal");
     expect(changesOf([note, card, link]).every((change) => change.canUndo)).toBe(true);
     expect(changesOf([note, card, link]).map((change) => change.label)).toEqual([
       "Added the change note “Added checkpoints” to wal",

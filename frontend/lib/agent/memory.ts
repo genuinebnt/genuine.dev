@@ -41,8 +41,38 @@ export async function addMemory(body: string, always: boolean): Promise<void> {
   await check(await fetch(`${API}/api/admin/agent/memories`, { method: "POST", headers: headers(), body: JSON.stringify({ body, always }) }));
 }
 
-export async function patchMemory(id: string, patch: { body?: string; always?: boolean; trashed?: boolean }): Promise<void> {
+export async function patchMemory(
+  id: string,
+  patch: { body?: string; always?: boolean; trashed?: boolean; decision?: "approved" | "rejected" },
+): Promise<void> {
   await check(await fetch(`${API}/api/admin/agent/memories/${id}`, { method: "PATCH", headers: headers(), body: JSON.stringify(patch) }));
+}
+
+/** The segments above the Memory list (board Agent.dc.html, "Settings · AI · Memory"). */
+export type MemoryFilter = "all" | "proposed" | "always";
+export type ScopeFilter = "any" | MemoryItem["scope"];
+
+/** How many notes each segment holds, counted over the whole list. */
+export function memoryCounts(items: MemoryItem[]): Record<MemoryFilter, number> {
+  return {
+    all: items.length,
+    proposed: items.filter((item) => item.state === "proposed").length,
+    always: items.filter((item) => item.always).length,
+  };
+}
+
+/** The notes of one segment and, when set, one scope. */
+export function filterMemories(items: MemoryItem[], filter: MemoryFilter, scope: ScopeFilter): MemoryItem[] {
+  return items.filter(
+    (item) =>
+      (filter === "all" || (filter === "proposed" ? item.state === "proposed" : item.always)) && (scope === "any" || item.scope === scope),
+  );
+}
+
+/** Where a note applies, in the words of the board's meta line. */
+export function scopeWords(item: Pick<MemoryItem, "scope" | "scope_ref">): string {
+  if (item.scope === "global") return "everywhere";
+  return `${item.scope === "series" ? "series" : "post"} “${item.scope_ref ?? ""}”`;
 }
 
 /** What the owner is being asked to allow, in words, for the tools that have a sentence of their own. */
@@ -200,6 +230,14 @@ export function describeCall(call: ToolCall): CallDescription {
       allow: "Start the series",
       refuse: "Leave it",
     };
+  }
+  if (call.tool === "docs.set_metadata") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");
+    const tags = Array.isArray(args.tags) ? (args.tags as unknown[]).filter((tag): tag is string => typeof tag === "string").join(", ") : "";
+    const alts = Array.isArray(args.alt_text) ? args.alt_text.length : 0;
+    const parts = [text("slug") && `Draft: ${text("slug")}`, text("title") && `Title: ${text("title")}`, text("summary") && `Summary: ${text("summary")}`, tags && `Tags: ${tags}`, alts > 0 && `Alt text for ${alts} ${alts === 1 ? "image" : "images"}`];
+    return { title: "Change the title, summary, tags or alt text", detail: parts.filter(Boolean).join("\n") || undefined, allow: "Save the change", refuse: "Leave it" };
   }
   if (call.tool === "docs.add_change_note" || call.tool === "docs.set_social" || call.tool === "reviews.create_link") {
     const args = (call.args ?? {}) as Record<string, unknown>;

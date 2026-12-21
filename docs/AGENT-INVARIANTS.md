@@ -38,3 +38,4 @@ Plan reference: docs/AGENT-PLAN.md §59 (R9). Ids are never reused.
 | I30 | A model that calls `give_up` ends the run with its reason and no other call runs. | `agent-runtime/src/runtime_tests.rs::a_model_that_gives_up_ends_the_run_with_its_reason_and_runs_no_tool` |
 | I31 | While a run is paused no tool starts; it carries on from the same step when resumed. | `agent-runtime/src/runtime_tests.rs::a_run_paused_while_the_model_thinks_starts_no_tool_until_resumed_then_carries_on` |
 | I32 | An answer for a call nobody asked is ignored and not logged. | `agent-runtime/src/runtime_tests.rs::an_answer_for_a_call_nobody_asked_is_ignored_and_not_logged` |
+| I33 | A card number in a tool result never reaches the model or the log. | `agent-runtime/src/runtime_tests.rs::a_card_number_in_a_tool_result_never_reaches_the_model_or_the_log` |

@@ -10,69 +10,12 @@ import { takeDockRequest, useDockRequest } from "../../../lib/agent/dock";
 import { refreshJobs, setTrayOpen, useJobs, useTrayOpen } from "../../../lib/agent/jobsStore";
 import { lookingAt, useLookingDetail } from "../../../lib/agent/looking";
 import { useHeaderPlace } from "../../header/HeaderPlace";
-import RichAnswer from "../../ai/RichAnswer";
-import Changes from "./Changes";
+import Transcript from "./Transcript";
 import ProposalCard from "./ProposalCard";
-import RunCard from "./RunCard";
 import ThreadList from "./ThreadList";
 import { useAssistantThread } from "./AssistantProvider";
-import type { Turn } from "./useAssistant";
-
-const ENDINGS: Record<string, string> = {
-  stopped: "Stopped.",
-  paused: "Paused: this month's AI spend reached the cap in Settings → AI.",
-};
-
-type BotTurn = Extract<Turn, { role: "bot" }>;
 
 const FIND_A_SOURCE = "Find a source for the selected text. Use the site's own posts and the web tools you have; give the link and say how well it supports the claim. Do not invent a reference: if you find none, say so.";
-
-function Bot({ turn, number, onStop, onRetry, onDecide, onTryAgain, aboutSelection }: { turn: BotTurn; number: number; onStop: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean) => void; onTryAgain: (call: string) => void; aboutSelection?: { fix: () => void; source: () => void } }) {
-  const { view } = turn;
-  return (
-    <>
-      <RunCard view={view} number={number} onStop={onStop} />
-      {view.text && (
-        <div className="msg ai">
-          <RichAnswer text={view.text} streaming={view.status === "streaming"} />
-        </div>
-      )}
-      {!view.text && view.status === "streaming" && view.steps.length === 0 && (
-        <div className="msg ai">
-          <span className="caret" />
-        </div>
-      )}
-      {aboutSelection && view.status === "done" && view.text && (
-        <div className="k-ai-acts">
-          <button type="button" onClick={aboutSelection.fix}>
-            Suggest a fix as a diff
-          </button>
-          <button type="button" onClick={aboutSelection.source}>
-            Find a source
-          </button>
-        </div>
-      )}
-      {view.pending
-        .filter((item) => item.kind === "owner")
-        .map((item) => (
-          <ProposalCard key={item.call.id} call={item.call} onAllow={() => onDecide(item.call.id, true)} onRefuse={() => onDecide(item.call.id, false)} onTryAgain={() => onTryAgain(item.call.id)} />
-        ))}
-      {view.denied.length > 0 && <p className="note">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>}
-      {view.runId && view.status !== "streaming" && <Changes run={view.runId} />}
-      {ENDINGS[view.status] && <p className="note">{ENDINGS[view.status]}</p>}
-      {view.status === "failed" && (
-        <div className="err">
-          {view.error ?? "Something went wrong."}
-          <span className="k-ai-acts">
-            <button type="button" onClick={onRetry}>
-              Retry
-            </button>
-          </span>
-        </div>
-      )}
-    </>
-  );
-}
 
 /**
  * The conversation inside the panel and the phone sheet (docs/redesign board 16): what the assistant is looking at, the messages,
@@ -169,7 +112,6 @@ export default function DockChat({ phone }: { phone: boolean }) {
     refreshJobs();
   };
 
-  let runNumber = 0;
   return (
     <div className="ag-dk-main">
       {historyOpen && <ThreadList />}
@@ -208,21 +150,17 @@ export default function DockChat({ phone }: { phone: boolean }) {
           </div>
         )}
         {turns.length === 0 && elsewhere.length === 0 && <p className="none">Ask about your posts, or say what to change. It proposes changes; nothing is applied until you press the button.</p>}
-        {turns.map((turn) => {
-          if (turn.role === "me") {
-            return (
-              <div className="msg me" key={turn.id}>
-                {turn.text}
-              </div>
-            );
-          }
-          runNumber += 1;
-          const lastBot = turn === turns.filter((entry) => entry.role === "bot").at(-1);
-          return <Bot key={turn.id} turn={turn} number={runNumber} aboutSelection={attached && lastBot ? { fix: () => attached.suggestFix(turn.view.text), source: () => submit(FIND_A_SOURCE) } : undefined} onStop={stop} onRetry={() => submit(turn.prompt)} onDecide={(call, approve) => decide(turn.id, call, approve)} onTryAgain={(call) => {
-            decide(turn.id, call, false);
+        <Transcript
+          turns={turns}
+          onStop={stop}
+          onRetry={submit}
+          onDecide={decide}
+          onTryAgain={(turn, call) => {
+            decide(turn, call, false);
             submit("That is not quite right. Try again, differently.");
-          }} />;
-        })}
+          }}
+          aboutSelection={attached ? { fix: attached.suggestFix, source: () => submit(FIND_A_SOURCE) } : undefined}
+        />
         {elsewhere.map((job) => (
           <ProposalCard key={job.call} call={{ id: job.call, tool: job.tool, args: job.args }} onAllow={() => void answerElsewhere(job.run, job.call, true)} onRefuse={() => void answerElsewhere(job.run, job.call, false)} />
         ))}

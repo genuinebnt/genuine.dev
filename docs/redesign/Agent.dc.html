@@ -1293,6 +1293,71 @@ Cite sections as [§ Heading].</textarea>
     </div>
   </section>
 
+  <!-- 28b. workflows: every trigger and step, switches, versions, library -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Workflows · triggers and steps</div>
+    <h3>Seven ways to start, eight kinds of step, one set of switches</h3>
+    <p class="why"><b>Same rules for all of them.</b> A step can look, ask the assistant, tell you, wait or arrange other steps. None can publish, send, delete or deploy: <i>Prepare</i> only gets the dialog ready. Anything started by the clock, an event or a call waits while you are typing.</p>
+    <div class="ag-split">
+      <div class="ag-cr">
+        <div class="ag-det"><b style="color:var(--fg)">Trigger · State</b>
+          <div class="seg mono" style="width:100%"><button type="button">Manual</button><button type="button">Schedule</button><button type="button">Event</button><button type="button" class="on">State</button></div>
+          <div class="seg mono" style="width:100%"><button type="button">Idle</button><button type="button">Chained</button><button type="button">Inbound</button></div>
+          <div class="fld"><span class="lb">Look at</span><button class="selbtn" type="button" style="width:100%">Stale drafts<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div>
+          <div class="ag-caps" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="fld"><span class="lb">Fact</span><button class="selbtn" type="button" style="width:100%">count<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div><div class="fld"><span class="lb">Is</span><button class="selbtn" type="button" style="width:100%">at least<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div><div class="fld"><span class="lb">Value</span><input class="inp mono" value="3" aria-label="Value"></div></div>
+          <div class="fld"><span class="lb">Settings · days</span><input class="inp mono" value="14" aria-label="Days" style="width:90px"></div>
+          <span class="help">Starts when the condition comes true, not on every look while it stays true.</span>
+        </div>
+        <div class="ag-det"><b style="color:var(--fg)">Trigger · Idle, Chained, Inbound</b>
+          <div class="fld"><span class="lb">Idle · days a draft goes untouched</span><input class="inp mono" value="14" aria-label="Idle days" style="width:80px"></div>
+          <span class="help">Counts from when you turn it on; editing the draft starts its clock again. At most five start at once.</span>
+          <div class="fld"><span class="lb">Chained · starts after</span><button class="selbtn" type="button" style="width:100%">weekly-review<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div>
+          <span class="help">At most two workflows follow each other; a loop is refused when you save.</span>
+          <div class="fld"><span class="lb">Inbound · address</span><span class="ag-cnt" style="word-break:break-all">POST /api/agent/workflows/inbound/deploy-note</span></div>
+          <div class="btns" style="margin:0;gap:8px"><button class="btn xs go" type="button">Make a token</button><button class="btn xs" type="button">Revoke</button></div>
+          <span class="help">The token is shown once. 30 calls an hour at most; the body (up to 8 KB) is {{event}}.</span>
+        </div>
+        <div class="ag-det"><b style="color:var(--fg)">All workflows</b>
+          <div class="ag-hist"><div><span>Pause everything</span><span class="sw"><span class="tr0"></span>Off</span></div><div><span>Quiet hours</span><span class="sw on"><span class="tr0"></span>22:00 – 07:00</span></div><div><span>Share of the monthly cap for background runs</span><b style="color:var(--fg)">20%</b></div></div>
+          <span class="help">Pausing stops anything that starts by itself; Run once now still works. A run held by quiet hours or by your typing carries on afterwards.</span>
+        </div>
+      </div>
+      <div class="ag-cr">
+        <div class="ag-det"><b style="color:var(--fg)">Step · Check, Branch, Map</b>
+          <div class="ag-nd" style="position:relative;width:auto"><span class="k" style="--c: var(--bad)">Check</span><b>Stale drafts</b><small>days 14 · facts: count, items, longest_days</small></div>
+          <div class="ag-caps" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="fld"><span class="lb">If</span><button class="selbtn" type="button" style="width:100%">stale.count<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div><div class="fld"><span class="lb">Is</span><button class="selbtn" type="button" style="width:100%">more than<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div><div class="fld"><span class="lb">Value</span><input class="inp mono" value="0" aria-label="Value"></div></div>
+          <div class="ag-hist"><div><span>Then</span><span>Ask the assistant → Tell me</span></div><div><span>Otherwise</span><span>Tell me</span></div></div>
+          <div class="ag-caps" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="fld"><span class="lb">For each of</span><button class="selbtn" type="button" style="width:100%">stale.items<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div><div class="fld"><span class="lb">At most</span><input class="inp mono" value="5" aria-label="At most"></div></div>
+          <span class="help">Inside a map, <code>{{item}}</code> is the draft. The list is cut at the cap and the rest is counted.</span>
+        </div>
+        <div class="ag-det"><b style="color:var(--fg)">Step · Wait, Retry, Prepare</b>
+          <div class="fld"><span class="lb">Wait · minutes (up to 7 days)</span><input class="inp mono" value="60" aria-label="Minutes to wait" style="width:90px"></div>
+          <div class="ag-caps" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="fld"><span class="lb">Tries</span><input class="inp mono" value="3" aria-label="Tries"></div><div class="fld"><span class="lb">First pause</span><input class="inp mono" value="30 s" aria-label="First pause"></div><div class="fld"><span class="lb">Dialog</span><button class="selbtn" type="button" style="width:100%">Schedule<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div></div>
+          <span class="help">A wait stores the run and holds nothing. Retry only repeats after a busy or failing provider. Prepare opens the editor with the dialog set; the last button is yours.</span>
+        </div>
+        <div class="ag-run"><div class="rh"><b>Weekly review</b><span>Mon 08:00</span><span class="sp"></span><span class="tp" style="--c: var(--vio)">asleep until 09:12</span></div>
+          <div class="st"><i>✓</i><span>check · stale-drafts: count 2, items 2</span><small>0.1 s</small></div>
+          <div class="st"><i>✓</i><span>branch · stale.count &gt; 0? yes</span><small>—</small></div>
+          <div class="st"><i>✓</i><span>agent · answered</span><small>3.1 ¢</small></div>
+          <div class="st"><i class="run">…</i><span>wait · asleep for 60 minutes</span><small>until 09:12</small></div>
+          </div>
+        <div class="ag-run"><div class="rh"><b>Dry run</b><span>nothing is asked, called, sent or waited for</span></div>
+          <div class="st"><i>✓</i><span>check · stale-drafts: count 2</span><small>0.1 s</small></div>
+          <div class="st"><i>✓</i><span>agent · would ask the assistant</span><small>est. 3 ¢</small></div>
+          <div class="st"><i>✓</i><span>wait · would wait 60 minutes</span><small>—</small></div></div>
+      </div>
+    </div>
+    <div class="ag-split" style="margin-top:14px">
+      <div class="ag-det"><b style="color:var(--fg)">Versions</b>
+        <div class="ag-hist"><div><span>Version 3 · today 09:12</span><span class="tp" style="--c: var(--grn)">live</span></div><div><span>Version 2 · Mon 18 Dec</span><button class="btn xs" type="button">Compare</button><button class="btn xs ghost" type="button">Restore</button></div><div><span>Version 1 · Fri 8 Dec</span><button class="btn xs" type="button">Compare</button></div></div>
+        <div class="ag-hist"><div><span style="color:var(--bad)">− Look at the drafts I have not touched for two weeks</span></div><div><span style="color:var(--grn)">+ Look at the drafts I have not touched for three weeks</span></div></div>
+        <span class="help">Restoring saves the old text as a new version; nothing is lost.</span></div>
+      <div class="ag-det"><b style="color:var(--fg)">Starter library · all off until you turn them on</b>
+        <div class="ag-hist"><div><span>Weekly review</span><span>Mondays 08:00</span><button class="btn xs go" type="button">Add</button></div><div><span>After you publish</span><span>A post is published</span><button class="btn xs go" type="button">Add</button></div><div><span>Stale draft nudge</span><span>Idle 14 days</span><button class="btn xs go" type="button">Add</button></div><div><span>Pre-publish gate</span><span>Manual</span><button class="btn xs go" type="button">Add</button></div><div><span>Nightly freshness</span><span>Nightly 02:00</span><span class="tp" style="--c: var(--dim)">added</span></div></div>
+        <span class="help">An added recipe is a normal workflow you can edit; it starts switched off.</span></div>
+    </div>
+  </section>
+
   <!-- 29. first run -->
   <section class="w3">
     <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>First run</div>

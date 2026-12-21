@@ -122,6 +122,7 @@ divan = "0.1.21"
 proptest = "1.12.0"
 wat = "1"
 testcontainers = "0.28"
+agent-testkit = { path = "crates/agent-testkit" }
 
 [profile.release]
 # Speed over file size and build storage: the fastest code the optimiser can make.

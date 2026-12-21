@@ -144,6 +144,7 @@ Rendering happens **on save**, not on read — the public path just serves store
 erDiagram
     documents ||--o{ document_tags : "tagged"
     documents ||--o{ document_code_blocks : "holds"
+    documents ||--o{ document_claims : "makes"
     series |o--o{ documents : "orders parts (ADR-050)"
     subscribers ||--o{ subscriber_series : "follows (ADR-053)"
     series ||--o{ subscriber_series : "followed by"
@@ -179,6 +180,7 @@ erDiagram
     documents ||--o{ agent_staged_edits : "an edit the assistant left for the editor to show on a post that is live; no foreign key, it is looked up by slug and forgotten after 14 days (ADR-202, migration 0105)"
     agent_workflow_slots ||--o| agent_workflow_timers : "a run asleep in a wait step: wake time and its whole position as JSON (ADR-208, migration 0109)"
     agent_workflow_slots ||--o{ agent_workflow_step_runs : "what each step of the run did: answer, cost, outcome; a dry run replays them (ADR-208)"
+    agent_workflows ||--o| agent_workflow_tokens : "an inbound trigger's token: only its SHA-256 is kept (ADR 2026-12-21-workflow-switches-and-inbound)"
     agent_workflows ||--o| agent_workflow_state : "whether a state trigger's question held at the last look (ADR-208)"
 
     documents {
@@ -229,6 +231,16 @@ erDiagram
         text language
         text filename
         text code "pg_trgm index; searched by substring"
+    }
+    document_claims {
+        uuid document_id FK
+        text claim_id "hash of kind and wording"
+        text kind "number | date | version | study | quote | absolute"
+        text claim_text
+        text_array figures
+        text_array cited
+        int paragraph
+        int line
     }
     tags {
         uuid id PK

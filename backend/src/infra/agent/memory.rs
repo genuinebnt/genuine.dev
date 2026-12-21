@@ -147,7 +147,8 @@ fn like_pattern(query: &str) -> String {
     out
 }
 
-/// The owner's list: pinned first, then newest. `trashed` shows the Trash instead.
+/// The owner's list: pinned first, then newest. `trashed` shows the Trash instead. A rejected proposal is not listed: it is
+/// kept only so it is never proposed or recalled again.
 pub async fn list(
     pool: &PgPool,
     query: Option<&str>,
@@ -159,7 +160,7 @@ pub async fn list(
         .map(like_pattern);
     let sql = format!(
         "select {COLUMNS} from agent_memories
-         where (trashed_at is not null) = $1 and ($2::text is null or body ilike $2)
+         where (trashed_at is not null) = $1 and state <> 'rejected' and ($2::text is null or body ilike $2)
          order by always desc, created_at desc limit 500"
     );
     Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -175,6 +176,24 @@ pub struct Patch {
     pub body: Option<String>,
     pub always: Option<bool>,
     pub trashed: Option<bool>,
+    /// Decides a proposed memory: `approved` lets it be recalled, `rejected` keeps it from ever being.
+    pub decision: Option<Decision>,
+}
+
+/// What the owner decides about a memory the assistant proposed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Decision {
+    Approved,
+    Rejected,
+}
+
+impl Decision {
+    fn state(self) -> &'static str {
+        match self {
+            Self::Approved => "approved",
+            Self::Rejected => "rejected",
+        }
+    }
 }
 
 /// Applies `patch`; false when there is no such memory. An edited body goes through the same checks as a new one.
@@ -193,6 +212,7 @@ pub async fn update(
             embedding = case when $2::text is null then embedding end,
             embedding_model = case when $2::text is null then embedding_model end,
             always = coalesce($3, always),
+            state = coalesce($5, state),
             trashed_at = case when $4::boolean is null then trashed_at when $4 then coalesce(trashed_at, now()) else null end,
             updated_at = now()
          where id = $1",
@@ -201,6 +221,7 @@ pub async fn update(
     .bind(body)
     .bind(patch.always)
     .bind(patch.trashed)
+    .bind(patch.decision.map(Decision::state))
     .execute(pool)
     .await?;
     Ok(Ok(done.rows_affected() > 0))

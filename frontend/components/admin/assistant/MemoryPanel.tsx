@@ -3,7 +3,19 @@
 import { areaProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { addMemory, listMemories, MAX_MEMORY_CHARS, patchMemory, usage, type MemoryItem } from "../../../lib/agent/memory";
+import {
+  addMemory,
+  filterMemories,
+  listMemories,
+  MAX_MEMORY_CHARS,
+  memoryCounts,
+  patchMemory,
+  scopeWords,
+  usage,
+  type MemoryFilter,
+  type MemoryItem,
+  type ScopeFilter,
+} from "../../../lib/agent/memory";
 import { forgetLabel, forgetMemories, forgetSentence, memoryScopes, redundantNotes, reviewMemories, suggestionCount, UNUSED_DAYS, type MemoryReview, type ScopeCount } from "../../../lib/agent/memoryCleanup";
 import { Checkbox } from "../../ui/Checkbox";
 import { Typeahead } from "../../ui/Typeahead";
@@ -23,6 +35,8 @@ export default function MemoryPanel() {
   const [editing, setEditing] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [known, setKnown] = useState<string[]>([]);
+  const [segment, setSegment] = useState<MemoryFilter>("all");
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("any");
   const [review, setReview] = useState<MemoryReview | null>(null);
   const [cleaning, setCleaning] = useState(false);
   const [scopes, setScopes] = useState<ScopeCount[]>([]);
@@ -85,6 +99,9 @@ export default function MemoryPanel() {
     for (const note of notes) await patchMemory(note.id, { trashed: true });
   });
 
+  const counts = useMemo(() => memoryCounts(rows ?? []), [rows]);
+  const shown = useMemo(() => (trashed ? (rows ?? []) : filterMemories(rows ?? [], segment, scopeFilter)), [rows, trashed, segment, scopeFilter]);
+  const scopesPresent = useMemo(() => [...new Set((rows ?? []).map((row) => row.scope))], [rows]);
   const tidyCount = review ? suggestionCount(review) : 0;
   const total = scopes.reduce((sum, item) => sum + item.count, 0);
   const forget = () => {
@@ -144,6 +161,24 @@ export default function MemoryPanel() {
           <button type="button" className={`k-btn xs${tidyCount > 0 ? " go" : ""}`} aria-expanded={cleaning} onClick={() => setCleaning((open) => !open)}>
             {tidyCount > 0 ? `Clean up · ${tidyCount} ${tidyCount === 1 ? "suggestion" : "suggestions"}` : "Clean up"}
           </button>
+        )}
+        {!trashed && rows && rows.length > 0 && (
+          <div className="tabs" role="tablist" aria-label="Show">
+            {(["all", "proposed", "always"] as const).map((id) => (
+              <button key={id} type="button" role="tab" aria-selected={segment === id} className={segment === id ? "on" : ""} onClick={() => setSegment(id)}>
+                {id === "all" ? "All" : id === "proposed" ? "Proposed" : "Always"} {counts[id]}
+              </button>
+            ))}
+          </div>
+        )}
+        {!trashed && scopesPresent.length > 1 && (
+          <div className="tabs" role="tablist" aria-label="Scope">
+            {(["any", ...scopesPresent] as ScopeFilter[]).map((id) => (
+              <button key={id} type="button" role="tab" aria-selected={scopeFilter === id} className={scopeFilter === id ? "on" : ""} onClick={() => setScopeFilter(id)}>
+                {id === "any" ? "Any scope" : id === "global" ? "Everywhere" : id === "series" ? "Series" : "Posts"}
+              </button>
+            ))}
+          </div>
         )}
         <div className="tabs" role="tablist">
           <button type="button" role="tab" aria-selected={!trashed} className={trashed ? "" : "on"} onClick={() => setTrashed(false)}>
@@ -241,10 +276,11 @@ export default function MemoryPanel() {
 
       <ul className="list">
         {rows === null && !failed && <li className="none">Loading…</li>}
+        {rows && rows.length > 0 && shown.length === 0 && <li className="none">Nothing in this view. Try All.</li>}
         {rows?.length === 0 && (
           <li className="none">{query ? `Nothing matches “${query}”.` : trashed ? "The trash is empty." : "Nothing remembered yet. Ask the assistant to remember something, or add a note above."}</li>
         )}
-        {rows?.map((item) => (
+        {shown.map((item) => (
           <li key={item.id} className={item.always ? "pin" : ""}>
             {editing === item.id ? (
               <textarea {...areaProps("text")}
@@ -269,8 +305,20 @@ export default function MemoryPanel() {
             )}
             <div className="meta">
               {item.always && <span className="tp" style={{ ["--c" as string]: "var(--vio)" }}>always</span>}
+              {!trashed && (
+                <span className="tp" style={{ ["--c" as string]: item.state === "proposed" ? "var(--warn)" : "var(--grn)" }}>
+                  {item.state}
+                </span>
+              )}
+              <span>{scopeWords(item)}</span>
               <span>{usage(item, now)}</span>
               <span className="sp" />
+              {!trashed && item.state === "proposed" && (
+                <>
+                  <button type="button" className="go" onClick={() => void run(() => patchMemory(item.id, { decision: "approved" }))}>Approve</button>
+                  <button type="button" onClick={() => void run(() => patchMemory(item.id, { decision: "rejected" }))}>Reject</button>
+                </>
+              )}
               {!trashed && (
                 <>
                   <button type="button" onClick={() => setEditing(item.id)}>Edit</button>

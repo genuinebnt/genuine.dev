@@ -35,9 +35,9 @@ use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
 use super::router_port::{LateRouter, RouterPort};
 use super::{
     calendar_pack, docs_pack, drafts_pack, editor_pack, glossary_pack, grammar_pack, ideas_pack,
-    lifecycle_pack, media_pack, moderation_pack, notes_pack, notifications_pack, operations_pack,
-    redirects_pack, removals_pack, reply_pack, resolve_pack, reviews_pack, sample_pack,
-    series_pack, settings_pack, social_pack, tags_pack, views_pack,
+    lifecycle_pack, media_pack, metadata_pack, moderation_pack, notes_pack, notifications_pack,
+    operations_pack, redirects_pack, removals_pack, reply_pack, resolve_pack, reviews_pack,
+    sample_pack, series_pack, settings_pack, social_pack, tags_pack, views_pack,
 };
 use super::{memory_pack, site_pack};
 use crate::error::AppError;
@@ -761,6 +761,7 @@ fn host_bindings(
             .map_err(|error| config_error("tools", error))?,
     );
     docs.extend(social_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
+    docs.extend(metadata_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     let drafts = drafts_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
     let reviews = reviews_pack::tools(port.clone(), pool.clone())
@@ -978,6 +979,7 @@ mod tests {
                 "docs.duplicate",
                 "docs.remove_change_note",
                 "docs.replace_text",
+                "docs.set_metadata",
                 "docs.set_social",
                 "docs.set_status",
                 "editor.describe_directive",
@@ -1051,7 +1053,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 69);
+        assert_eq!(registered(&admin).len(), 70);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 

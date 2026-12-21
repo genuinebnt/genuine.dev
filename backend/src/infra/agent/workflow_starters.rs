@@ -208,6 +208,34 @@ pub fn starters() -> Vec<Starter> {
             ),
         },
         Starter {
+            key: "nightly-freshness",
+            title: "Nightly freshness",
+            summary: "Every night: runnable blocks re-run, links and references checked on recent posts, one notice only when something broke.",
+            workflow: routine(
+                "nightly-freshness",
+                "A nightly check that published posts still run and their links still work",
+                Trigger::Schedule {
+                    rule: "0 2 * * *".into(),
+                    zone: "UTC".into(),
+                },
+                vec![
+                    agent(
+                        "recheck",
+                        &format!(
+                            "Re-run the runnable code blocks in the posts published in the last 30 days, check their links, and check that their references still say what the posts quote. List only what is broken or has changed, each with the post and the block or link. If everything is fine, answer exactly: Nothing to fix. {PROPOSE_ONLY}"
+                        ),
+                    ),
+                    notify(
+                        "tell",
+                        "Freshness check",
+                        "{{previous}}",
+                        "/admin/assistant",
+                    ),
+                ],
+                limits(10, 150),
+            ),
+        },
+        Starter {
             key: "comments-triage",
             title: "Comments triage",
             summary: "When a comment arrives: a drafted reply for you to approve, and a flag if it looks unusual.",
@@ -235,6 +263,26 @@ pub fn starters() -> Vec<Starter> {
             ),
         },
         Starter {
+            key: "series-planner",
+            title: "Series planner",
+            summary: "When you press Run: how your posts and drafts could be grouped into a series, in what order, with gaps and a cadence.",
+            workflow: routine(
+                "series-planner",
+                "A plan for turning related posts and drafts into a series",
+                Trigger::Manual,
+                vec![
+                    agent(
+                        "plan",
+                        &format!(
+                            "Look at the published posts and the drafts and suggest series the owner could make: which pieces belong together, the order of the parts, the gaps worth filling and a realistic publishing cadence for the owner's recent pace. {PROPOSE_ONLY}"
+                        ),
+                    ),
+                    notify("tell", "A series plan", "{{previous}}", "/admin/assistant"),
+                ],
+                limits(15, 45),
+            ),
+        },
+        Starter {
             key: "ops-digest",
             title: "Ops digest",
             summary: "Every morning: one line for each problem in backups, deploys, search and errors, with the Settings page that fixes it.",
@@ -255,6 +303,34 @@ pub fn starters() -> Vec<Starter> {
                     notify("tell", "Server digest", "{{previous}}", "/admin/settings"),
                 ],
                 limits(5, 60),
+            ),
+        },
+        Starter {
+            key: "monthly-spend-report",
+            title: "Monthly spend report",
+            summary: "The 1st of each month: cost per feature, how much of what it suggested you accepted, and whether to tighten a cap.",
+            workflow: routine(
+                "monthly-spend-report",
+                "A report of last month's AI spending and what it bought",
+                Trigger::Schedule {
+                    rule: "0 9 1 * *".into(),
+                    zone: "UTC".into(),
+                },
+                vec![
+                    agent(
+                        "report",
+                        &format!(
+                            "Report on last month's AI spending: the cost of each feature, the share of its suggestions the owner accepted, and where a cap could be tightened or a feature switched off without losing much. Keep it to a short table and three lines of advice. {PROPOSE_ONLY}"
+                        ),
+                    ),
+                    notify(
+                        "tell",
+                        "Last month's AI spending",
+                        "{{previous}}",
+                        "/admin/settings",
+                    ),
+                ],
+                limits(5, 10),
             ),
         },
     ]
@@ -303,7 +379,7 @@ mod tests {
                 starter.workflow.problems(&known)
             );
         }
-        assert_eq!(starters().len(), 6);
+        assert_eq!(starters().len(), 9);
     }
 
     #[test]

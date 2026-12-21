@@ -1,82 +1,45 @@
-"use client";
-
-import { areaProps, fieldProps } from "@/lib/fieldKinds";
+import { fieldProps } from "@/lib/fieldKinds";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { Checkbox } from "@/components/ui/Checkbox";
 import { Select } from "@/components/ui/Select";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { failureReason } from "../../../lib/admin/client";
 import { openAssistant } from "../../../lib/agent/dock";
 import {
   MISSED_OPTIONS,
   OVERLAP_OPTIONS,
-  SCHEDULE_PRESETS,
   adminDeleteWorkflow,
   adminDryRunWorkflow,
+  adminMakeToken,
   adminPreviewWorkflow,
+  adminRevokeToken,
   adminRunWorkflow,
   adminSaveWorkflow,
   adminSwitchWorkflow,
   adminWorkflows,
   aboutWords,
   blankWorkflow,
+  browserZone,
   costWords,
   dollarsToMicros,
-  eventWords,
-  isEditable,
   microsToDollars,
   nameFrom,
-  nextStepId,
   slotWords,
   startFrom,
-  stepSummary,
   triggerWords,
+  whenWords as when,
   type DryRun,
   type Estimate,
   type Workflow,
   type WorkflowItem,
   type WorkflowList,
   type WorkflowSlot,
-  type WorkflowStep,
-  type WorkflowTrigger,
 } from "../../../lib/admin/workflows";
 import { Segmented, Switch } from "./controls";
 import SettingField from "./SettingField";
-import { formatDateTime, getTimeSettings } from "../../../lib/dates";
-
-const TRIGGER_KINDS: { value: WorkflowTrigger["kind"]; label: string }[] = [
-  { value: "manual", label: "Manual" },
-  { value: "schedule", label: "Schedule" },
-  { value: "event", label: "Event" },
-  { value: "idle", label: "Idle" },
-];
-
-function browserZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  } catch {
-    return "UTC";
-  }
-}
-
-function zoneOptions(current: string): { value: string; label: string }[] {
-  let names: string[] = [];
-  try {
-    names = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.("timeZone") ?? [];
-  } catch {
-    names = [];
-  }
-  const all = new Set(["UTC", ...names, current]);
-  return [...all].sort().map((name) => ({ value: name, label: name }));
-}
-
-function when(text: string, zone?: string): string {
-  const date = new Date(text);
-  if (Number.isNaN(date.getTime())) return text;
-  // A routine's own zone is the one its rule means, so it overrides the site's choice here.
-  const settings = zone ? { ...getTimeSettings(), time_zone: zone } : undefined;
-  return formatDateTime(date, { weekday: "short", local: true, settings });
-}
+import WorkflowSwitchesPanel from "./WorkflowSwitches";
+import WorkflowTrigger from "./WorkflowTrigger";
+import WorkflowVersions from "./WorkflowVersions";
+import { StepList } from "./WorkflowSteps";
 
 /** Settings → Workflows (docs/redesign Agent board, "Workflows · scheduling"): saved routines and when they run. */
 export default function WorkflowsPanel() {
@@ -92,7 +55,7 @@ export default function WorkflowsPanel() {
   useEffect(load, [load]);
 
   // A run takes a while: look again while one is going, so its row ends by itself.
-  const running = list?.workflows.some((item) => item.recent.some((slot) => slot.state === "running" || slot.state === "waiting"));
+  const running = list?.workflows.some((item) => item.recent.some((slot) => slot.state === "running" || slot.state === "waiting" || slot.state === "sleeping"));
   useEffect(() => {
     if (!running) return;
     const timer = window.setInterval(load, 5000);
@@ -155,6 +118,8 @@ export default function WorkflowsPanel() {
         )}
       </section>
 
+      {list && <WorkflowSwitchesPanel key={JSON.stringify(list.switches)} saved={list.switches} onSaved={(switches) => setList({ ...list, switches })} />}
+
       {editing && list && (
         <WorkflowEditor
           key={editing.workflow.name || "new"}
@@ -184,6 +149,7 @@ export default function WorkflowsPanel() {
           onRun={() => act(item.name, () => adminRunWorkflow(item.name), "Not started.")}
           onEdit={() => setEditing({ workflow: item.workflow, isNew: false })}
           onDelete={() => void remove(item)}
+          onChanged={load}
         />
       ))}
     </>
@@ -197,6 +163,7 @@ function WorkflowCard({
   onRun,
   onEdit,
   onDelete,
+  onChanged,
 }: {
   item: WorkflowItem;
   busy: boolean;
@@ -204,7 +171,9 @@ function WorkflowCard({
   onRun: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  onChanged: () => void;
 }) {
+  const [showVersions, setShowVersions] = useState(false);
   const trigger = item.workflow.trigger;
   const zone = trigger.kind === "schedule" ? trigger.zone : undefined;
   const [dry, setDry] = useState<DryRun | null>(null);
@@ -267,13 +236,72 @@ function WorkflowCard({
         <button type="button" className="k-btn" onClick={onEdit}>
           Edit
         </button>
+        <button type="button" className="k-btn" aria-expanded={showVersions} onClick={() => setShowVersions(!showVersions)}>
+          Versions
+        </button>
         <button type="button" className="k-btn" onClick={onDelete}>
           Delete
         </button>
       </div>
+      {item.inbound && <InboundToken name={item.name} info={item.inbound} onChanged={onChanged} />}
+      {showVersions && <WorkflowVersions name={item.name} onRestored={onChanged} />}
       {(dry || dryError) && <DryRunResult dry={dry} error={dryError} limitMicros={item.workflow.limits.cost_micros_per_month} />}
       <RunHistory slots={item.recent} />
     </section>
+  );
+}
+
+/** The private address of an inbound workflow, and the token that opens it. The token is shown once, when it is made. */
+function InboundToken({ name, info, onChanged }: { name: string; info: NonNullable<WorkflowItem["inbound"]>; onChanged: () => void }) {
+  const [token, setToken] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  async function make() {
+    setError(null);
+    try {
+      setToken((await adminMakeToken(name)).token);
+      onChanged();
+    } catch (err) {
+      setError(failureReason(err, "No token made. The workflow has to be saved with the Inbound start first."));
+    }
+  }
+  async function revoke() {
+    setError(null);
+    try {
+      await adminRevokeToken(name);
+      setToken(null);
+      onChanged();
+    } catch (err) {
+      setError(failureReason(err, "Not revoked."));
+    }
+  }
+  return (
+    <div className="wf-inbound" aria-label="Inbound address">
+      <b>Address</b>
+      <code>POST {info.address}</code>
+      <small className="wf-why">
+        Send <code>Authorization: Bearer &lt;token&gt;</code>. At most 30 calls an hour; up to 8 KB of body, which reaches the steps as <code>{"{{event}}"}</code>, as data to read. {info.has_token ? (info.last_used_at ? `Last used ${when(info.last_used_at)}.` : "Never used yet.") : "There is no token yet."}
+      </small>
+      {token && (
+        <p className="wf-token" role="status">
+          Copy it now, it is not shown again: <code>{token}</code>
+        </p>
+      )}
+      <div className="wf-actions">
+        <button type="button" className="k-btn xs" onClick={() => void make()}>
+          {info.has_token ? "Make a new token" : "Make a token"}
+        </button>
+        {info.has_token && (
+          <button type="button" className="k-btn xs" onClick={() => void revoke()}>
+            Revoke
+          </button>
+        )}
+      </div>
+      {error && (
+        <p className="wf-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -354,10 +382,15 @@ function RunHistory({ slots }: { slots: WorkflowSlot[] }) {
   );
 }
 
+/** Whether a run of this trigger carries something that happened, so `{{event}}` and the event's document exist. */
+function hasEvent(trigger: Workflow["trigger"]): boolean {
+  return trigger.kind !== "manual" && trigger.kind !== "schedule";
+}
+
 function slotColour(state: WorkflowSlot["state"]): string {
   if (state === "done") return "var(--grn)";
   if (state === "failed") return "var(--bad)";
-  if (state === "running" || state === "waiting") return "var(--vio)";
+  if (state === "running" || state === "waiting" || state === "sleeping") return "var(--vio)";
   if (state === "missed" || state === "stopped") return "var(--warn)";
   return "var(--dim)";
 }
@@ -403,24 +436,7 @@ function WorkflowEditor({
   }, [text]);
 
   const set = (patch: Partial<Workflow>) => setDraft((current) => ({ ...current, ...patch }));
-  const setStep = (index: number, step: WorkflowStep) => set({ steps: draft.steps.map((s, i) => (i === index ? step : s)) });
-  const move = (index: number, by: number) => {
-    const steps = [...draft.steps];
-    const [taken] = steps.splice(index, 1);
-    steps.splice(index + by, 0, taken);
-    set({ steps });
-  };
   const trigger = draft.trigger;
-  const zones = useMemo(() => zoneOptions(trigger.kind === "schedule" ? trigger.zone : "UTC"), [trigger]);
-  const agentOptions = [{ value: "", label: "The assistant" }, ...list.agents.map((name) => ({ value: name, label: name }))];
-
-  function pickTrigger(kind: WorkflowTrigger["kind"]) {
-    if (kind === trigger.kind) return;
-    if (kind === "manual") set({ trigger: { kind } });
-    else if (kind === "schedule") set({ trigger: { kind, rule: "0 8 * * mon", zone: browserZone() } });
-    else if (kind === "idle") set({ trigger: { kind, days: 14 } });
-    else if (kind === "event") set({ trigger: { kind, events: [list.events[0] ?? "post.published"] } });
-  }
 
   async function rehearse() {
     setRehearsing(true);
@@ -482,66 +498,7 @@ function WorkflowEditor({
         />
       </SettingField>
 
-      <SettingField id="wf-trigger" label="Starts" help="Run once now is always there, whatever you pick.">
-        <Segmented value={trigger.kind} options={TRIGGER_KINDS} label="What starts it" onChange={pickTrigger} />
-      </SettingField>
-      {trigger.kind === "schedule" && (
-        <>
-          <SettingField id="wf-rule" label="Rule" labelFor="wf-rule-input" help="Minute, hour, day of month, month, day of week. For example 0 8 * * mon is Mondays at 08:00.">
-            <span className="set-inline">
-              <input
-                {...fieldProps("code")}
-                id="wf-rule-input"
-                className="k-inp wf-rule"
-                value={trigger.rule}
-                onChange={(event) => set({ trigger: { ...trigger, rule: event.target.value } })}
-              />
-              {SCHEDULE_PRESETS.map((preset) => (
-                <button key={preset.rule} type="button" className="k-chip sm" onClick={() => set({ trigger: { ...trigger, rule: preset.rule } })}>
-                  {preset.label}
-                </button>
-              ))}
-            </span>
-          </SettingField>
-          <SettingField id="wf-zone" label="Time zone" help="The rule means this zone's clock, including when the clocks change.">
-            <Select ariaLabel="Time zone" value={trigger.zone} options={zones} onChange={(zone) => set({ trigger: { ...trigger, zone } })} searchable />
-          </SettingField>
-          <SettingField id="wf-next" label="Next five">
-            <ol className="wf-next">
-              {next.length === 0 ? <li>None: check the rule.</li> : next.map((at) => <li key={at}>{when(at, trigger.zone)}</li>)}
-            </ol>
-          </SettingField>
-        </>
-      )}
-      {trigger.kind === "event" && (
-        <SettingField id="wf-events" label="When" help="Each time one of these happens, the workflow runs once.">
-          <span className="wf-events">
-            {list.events.map((kind) => (
-              <Checkbox
-                key={kind}
-                checked={trigger.events.includes(kind)}
-                onChange={(on) => set({ trigger: { ...trigger, events: on ? [...trigger.events, kind] : trigger.events.filter((e) => e !== kind) } })}
-              >
-                {eventWords(kind)}
-              </Checkbox>
-            ))}
-          </span>
-        </SettingField>
-      )}
-      {trigger.kind === "idle" && (
-        <SettingField id="wf-idle" label="Quiet for" labelFor="wf-idle-input" help="Days a draft goes untouched. Each quiet spell starts one run; a draft that was already quiet when you turn this on is left alone.">
-          <input
-            {...fieldProps("decimal")}
-            id="wf-idle-input"
-            className="k-inp wf-money"
-            value={String(trigger.days)}
-            onChange={(event) => set({ trigger: { kind: "idle", days: Math.max(0, Math.round(Number.parseFloat(event.target.value) || 0)) } })}
-          />
-        </SettingField>
-      )}
-      {(trigger.kind === "state" || trigger.kind === "chained") && (
-        <p className="wf-why">Starts: {triggerWords(trigger)}. This kind of start has no controls here yet; it is kept as it is.</p>
-      )}
+      <WorkflowTrigger trigger={trigger} onChange={(next) => set({ trigger: next })} list={list} self={draft.name} next={next} />
       {estimate && (
         <p className="wf-why" aria-live="polite">
           Cost estimate per run: {aboutWords(estimate.micros)}
@@ -567,82 +524,17 @@ function WorkflowEditor({
         <span>Steps</span>
       </h5>
       <p className="wf-why">
-        Write <code>{"{{previous}}"}</code> for what the step before said, <code>{"{{event}}"}</code> for the event, and <code>{"{{trigger}}"}</code>, <code>{"{{when}}"}</code> or <code>{"{{workflow}}"}</code>.
+        Write <code>{"{{previous}}"}</code> for what the step before said, <code>{"{{event}}"}</code> for what started it, and <code>{"{{trigger}}"}</code>, <code>{"{{when}}"}</code> or <code>{"{{workflow}}"}</code>. Nothing here can publish, send or delete: Prepare only gets a dialog ready.
       </p>
-      {draft.steps.map((step, index) => (
-        <div key={step.id} className="wf-step">
-          <div className="wf-step-h">
-            <b>
-              {index + 1}. {stepSummary(step)}
-            </b>
-            <span>
-              <button type="button" className="k-btn xs" disabled={index === 0} onClick={() => move(index, -1)}>
-                Up
-              </button>
-              <button type="button" className="k-btn xs" disabled={index === draft.steps.length - 1} onClick={() => move(index, 1)}>
-                Down
-              </button>
-              <button type="button" className="k-btn xs" disabled={draft.steps.length === 1} onClick={() => set({ steps: draft.steps.filter((_, i) => i !== index) })}>
-                Remove
-              </button>
-            </span>
-          </div>
-          {!isEditable(step) ? (
-            <small className="wf-why">Kept as it is; the canvas will edit this kind of step.</small>
-          ) : step.kind === "agent" ? (
-            <>
-              <Select ariaLabel={`Agent for step ${index + 1}`} value={step.agent ?? ""} options={agentOptions} onChange={(agent) => setStep(index, { ...step, agent: agent || null })} />
-              <textarea
-                {...areaProps("chat", { autoCapitalize: "sentences" })}
-                className="k-inp set-area"
-                rows={4}
-                aria-label={`What to ask in step ${index + 1}`}
-                placeholder="Look at the drafts I have not touched for two weeks and say which are worth finishing."
-                value={step.prompt}
-                onChange={(event) => setStep(index, { ...step, prompt: event.target.value })}
-              />
-            </>
-          ) : (
-            <>
-              <input
-                {...fieldProps("text")}
-                className="k-inp"
-                aria-label={`Headline for step ${index + 1}`}
-                placeholder="Weekly review"
-                value={step.title}
-                onChange={(event) => setStep(index, { ...step, title: event.target.value })}
-              />
-              <textarea
-                {...areaProps("text")}
-                className="k-inp set-area"
-                rows={3}
-                aria-label={`Text for step ${index + 1}`}
-                placeholder="{{previous}}"
-                value={step.body}
-                onChange={(event) => setStep(index, { ...step, body: event.target.value })}
-              />
-              <input
-                {...fieldProps("code")}
-                className="k-inp"
-                aria-label={`Where the notice leads, step ${index + 1}`}
-                placeholder="/admin/assistant"
-                value={step.href ?? ""}
-                onChange={(event) => setStep(index, { ...step, href: event.target.value || null })}
-              />
-            </>
-          )}
-        </div>
-      ))}
-      {draft.steps.length < 8 && (
-        <div className="wf-actions">
-          <button type="button" className="k-btn" onClick={() => set({ steps: [...draft.steps, { kind: "agent", id: nextStepId(draft.steps), agent: null, prompt: "" }] })}>
-            Add a question
-          </button>
-          <button type="button" className="k-btn" onClick={() => set({ steps: [...draft.steps, { kind: "notify", id: nextStepId(draft.steps), title: "", body: "{{previous}}", href: "/admin/assistant" }] })}>
-            Add a notice
-          </button>
-        </div>
-      )}
+      <StepList
+        steps={draft.steps}
+        onChange={(steps) => set({ steps })}
+        ctx={{ checks: list.checks, agents: list.agents, hasEvent: hasEvent(trigger), root: draft.steps }}
+        place="top"
+        earlier={{ facts: [], lists: [] }}
+        limit={8}
+        label="Steps"
+      />
 
       <SettingField id="wf-cap-run" label="Most one run may spend" labelFor="wf-cap-run-input" help="In dollars. Empty means only your monthly cap in Settings → AI applies.">
         <input

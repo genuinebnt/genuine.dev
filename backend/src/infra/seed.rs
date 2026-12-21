@@ -1048,6 +1048,9 @@ async fn resolve_seed_links(pool: &PgPool) -> Result<(), AppError> {
         link_repo
             .replace_code_blocks(doc.id, &rendered.code_blocks)
             .await?;
+        link_repo
+            .replace_claims(doc.id, &render::claims::extract(&doc.body_markdown))
+            .await?;
         if rendered.links.is_empty() && doc.body_html == rendered.html {
             continue;
         }

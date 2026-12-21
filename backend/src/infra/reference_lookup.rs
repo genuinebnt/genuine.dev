@@ -13,6 +13,7 @@ use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::app::ports::SourceUnavailable;
 use crate::domain::{ReferenceKind, ReferenceSearchSettings, Suggested, Verification};
 use crate::infra::linkcheck::{LinkChecker, LinkOutcome};
 pub use crate::infra::reference_sources::Suggestions;
@@ -246,7 +247,7 @@ impl ReferenceLookup {
         match self.registry.get_text(&url).await {
             Ok(Some(feed)) => Asked::Details(arxiv_details(&feed, id)),
             Ok(None) => Asked::Details(None),
-            Err(()) => Asked::Unavailable,
+            Err(SourceUnavailable) => Asked::Unavailable,
         }
     }
 
@@ -278,7 +279,7 @@ impl ReferenceLookup {
                 Err(_) => Asked::Unavailable,
             },
             Ok(None) => Asked::Details(None),
-            Err(()) => Asked::Unavailable,
+            Err(SourceUnavailable) => Asked::Unavailable,
         }
     }
 }
