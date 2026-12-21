@@ -756,6 +756,40 @@ export const TILES = [
     // The title is the version's own name, and the second line says which version and when.
     text: "ignore",
   },
+  {
+    id: "M345",
+    name: "Reading fonts in Aa",
+    board: "Refresh33-More-components",
+    boardStage: ".mx3-t:has(.tag:text('M345')) .mx8-in",
+    // The board's stage is as wide as its tile; the app's panel column is 258px.
+    board_setup: async (page, handle) => {
+      await handle.evaluate((stage) => {
+        stage.style.cssText += ";position:static;width:256px;inset:auto";
+        // The board lets a long caption widen its card; the app's panel column holds it, so the caption wraps.
+        stage.querySelector(".mx12-aa").style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+        stage.querySelectorAll(".mx12-aa span").forEach((span) => { span.style.overflowWrap = "anywhere"; });
+      });
+    },
+    viewport: DESKTOP,
+    app: {
+      route: READER_POST,
+      root: "[data-tile=reading-fonts]",
+      setup: async (page) => {
+        await page.waitForSelector(".px", { timeout: 60_000 });
+        await page.waitForTimeout(1200);
+        await page.locator('button[aria-label="Reading settings"]').first().click();
+        await page.waitForSelector("[data-tile=reading-fonts]");
+        // The board's tile has letters on "+" and words on "0".
+        await page.locator('.rdl-gl[aria-label="Letter spacing"] button', { hasText: "+" }).first().click();
+      },
+    },
+    // The board's stage is as wide as its tile and lets "Atkinson Hyperlegible" widen a card; the app's panel column is 256px and
+    // wraps it, so positions drift by up to a card's width. The copy, the cards and the two switches are the board's.
+    tolerancePx: 30,
+    maxPixelRatio: 0.4,
+    ignoreExtra: true, // the app's cards and steps are buttons; the board draws divs and spans
+    ignoreStyle: ["textAlign", "paddingLeft", "paddingRight", "borderTopLeftRadius", "borderBottomLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "backgroundColor", "color", "borderTopColor", "borderRightColor", "borderBottomColor", "borderLeftColor"], // the board's accent is its own orange, the switch is two segments with their own rounding, steps are 8px not 10px so the row fits
+  },
 
   {
     id: "M357",
