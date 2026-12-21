@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { claimKey, claimsInBlock, isUnsourced, unsourcedNote } from "./claims";
+import { blockOfClaim, claimsInBlock, isUnsourced, unsourcedNote } from "./claims";
 import type { ExtractedClaim } from "./renderWasm";
+import { p, testDoc, text } from "./testing";
 
 const claim = (over: Partial<ExtractedClaim>): ExtractedClaim => ({
+  id: "c1",
   kind: "number",
   text: "The queue handled 40% more writes under load.",
   figures: ["40%"],
@@ -35,9 +37,10 @@ describe("unsourcedNote", () => {
   });
 });
 
-describe("claimKey", () => {
-  it("stays the same when case and spacing change, and differs by kind", () => {
-    expect(claimKey(claim({}))).toBe(claimKey(claim({ text: "the queue handled 40%  MORE writes under load." })));
-    expect(claimKey(claim({}))).not.toBe(claimKey(claim({ kind: "absolute" })));
+describe("blockOfClaim", () => {
+  it("names the block a claim is in, by position and number", () => {
+    const doc = testDoc([p(text("First block.")), p(text("The queue handled 40% more writes under load."))]);
+    expect(blockOfClaim(doc, claim({}))?.block).toBe(2);
+    expect(blockOfClaim(doc, claim({ text: "Not in the draft any more at all." }))).toBeNull();
   });
 });
