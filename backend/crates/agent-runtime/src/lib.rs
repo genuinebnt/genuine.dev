@@ -18,6 +18,7 @@ pub mod limit;
 pub mod offload;
 pub mod panel;
 pub mod router;
+pub mod shelf;
 pub mod stall;
 
 use std::collections::{BTreeMap, VecDeque};
