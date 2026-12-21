@@ -45,6 +45,8 @@ export type WritingQuery = {
   view: View;
   kind: Kind;
   density: Density;
+  /** The Monday (`YYYY-MM-DD`) of one publishing-activity week picked in the heatmap; only that week's posts show. */
+  week: string | null;
   /** 1-based. */
   page: number;
 };
@@ -59,6 +61,7 @@ export const DEFAULT_QUERY: WritingQuery = {
   view: "list",
   kind: "all",
   density: "comfortable",
+  week: null,
   page: 1,
 };
 
@@ -67,6 +70,19 @@ export type ReaderState = { history: ReadHistory; saved: ReadonlySet<string> };
 
 function oneOf<T extends string>(options: readonly T[], value: string | null, fallback: T): T {
   return options.find((option) => option === value) ?? fallback;
+}
+
+const DAY_MS = 86_400_000;
+
+/** A `YYYY-MM-DD` that is a real day, or null: what a hand-edited address may hold in `week`. */
+function weekStart(value: string | null): string | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  return Number.isNaN(Date.parse(`${value}T00:00:00Z`)) ? null : value;
+}
+
+/** The last day (`YYYY-MM-DD`) of the week that starts on `start`. */
+export function weekEnd(start: string): string {
+  return new Date(Date.parse(`${start}T00:00:00Z`) + 6 * DAY_MS).toISOString().slice(0, 10);
 }
 
 export function parseWritingQuery(params: URLSearchParams): WritingQuery {
@@ -81,6 +97,7 @@ export function parseWritingQuery(params: URLSearchParams): WritingQuery {
     view: oneOf(VIEWS, params.get("view"), DEFAULT_QUERY.view),
     kind: oneOf(KINDS, params.get("kind"), DEFAULT_QUERY.kind),
     density: oneOf(DENSITIES, params.get("density"), DEFAULT_QUERY.density),
+    week: weekStart(params.get("week")),
     page: Number.isInteger(page) && page > 1 ? page : 1,
   };
 }
@@ -136,6 +153,11 @@ function matchesText(post: PostItem, q: string): boolean {
   );
 }
 
+function matchesWeek(post: PostItem, week: string | null): boolean {
+  if (!week) return true;
+  return post.date !== null && post.date >= week && post.date <= weekEnd(week);
+}
+
 function matchesKind(post: PostItem, kind: Kind): boolean {
   if (kind === "all") return true;
   return kind === "series" ? Boolean(post.series) : !post.series;
@@ -160,7 +182,8 @@ export function selectPosts(posts: PostItem[], query: WritingQuery, reader: Read
         matchesText(post, query.q) &&
         matchesState(post, query.state, reader) &&
         matchesLength(post, query.length) &&
-        matchesKind(post, query.kind),
+        matchesKind(post, query.kind) &&
+        matchesWeek(post, query.week),
     )
     .sort(COMPARE[query.sort]);
 }
@@ -275,7 +298,8 @@ export function groupByMonth(posts: PostItem[]): { month: string; posts: PostIte
 
 export const HEATMAP_WEEKS = 53;
 
-export type HeatCell = { date: string; count: number };
+/** One day of the heatmap: its posts, and the topic most of them are in (null with none or an unfiled one). */
+export type HeatCell = { date: string; count: number; topic: string | null };
 
 /**
  * Publishing activity for the year up to `today`: one column per week (Monday first),
@@ -283,20 +307,32 @@ export type HeatCell = { date: string; count: number };
  * the grid ends where the writing does.
  */
 export function activityGrid(posts: PostItem[], today: Date): HeatCell[][] {
-  const perDay = new Map<string, number>();
-  for (const post of posts) if (post.date) perDay.set(post.date, (perDay.get(post.date) ?? 0) + 1);
-  const dayMs = 86_400_000;
+  const perDay = new Map<string, PostItem[]>();
+  for (const post of posts) if (post.date) perDay.set(post.date, [...(perDay.get(post.date) ?? []), post]);
   const end = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
   const mondayOffset = (new Date(end).getUTCDay() + 6) % 7;
-  const start = end - mondayOffset * dayMs - (HEATMAP_WEEKS - 1) * 7 * dayMs;
+  const start = end - mondayOffset * DAY_MS - (HEATMAP_WEEKS - 1) * 7 * DAY_MS;
   return Array.from({ length: HEATMAP_WEEKS }, (_, week) =>
-    Array.from({ length: 7 }, (_, weekday) => start + (week * 7 + weekday) * dayMs)
+    Array.from({ length: 7 }, (_, weekday) => start + (week * 7 + weekday) * DAY_MS)
       .filter((time) => time <= end)
       .map((time) => {
         const date = new Date(time).toISOString().slice(0, 10);
-        return { date, count: perDay.get(date) ?? 0 };
+        const published = perDay.get(date) ?? [];
+        return { date, count: published.length, topic: commonestTopic(published) };
       }),
   );
+}
+
+/** The topic most of `posts` are in; the first one wins a tie. */
+function commonestTopic(posts: PostItem[]): string | null {
+  const counts = new Map<string, number>();
+  for (const post of posts) {
+    const topic = deriveTopic(post.metadata);
+    if (topic) counts.set(topic, (counts.get(topic) ?? 0) + 1);
+  }
+  let best: string | null = null;
+  for (const [topic, count] of counts) if (best === null || count > (counts.get(best) ?? 0)) best = topic;
+  return best;
 }
 
 /** Posts published inside the grid, so its caption can say how many it shows. */

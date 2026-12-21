@@ -344,7 +344,8 @@ export default function LibraryBoard({ collection }: { collection: Collection })
 
         <div className="ly-cp">
           <LibrarySuggestion />
-          <div className="k-kbar" style={{ padding: "8px 10px" }}>
+          <div className="k-kbar lb-bar">
+            <div className="lb-bar-row">
             <label className="k-srch" style={{ minWidth: 200 }}>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
                 <circle cx="7" cy="7" r="4.5" />
@@ -374,6 +375,8 @@ export default function LibraryBoard({ collection }: { collection: Collection })
                 </button>
               ))}
             </div>
+            </div>
+            <div className="lb-bar-row">
             <DateTimeField compact dateOnly clearable className="lb-since" label="Changed since" ariaLabel="Changed since" example="10 dec" looking="back" value={since} onChange={setSince} />
             <span style={{ flex: 1 }} />
             <RefreshButton onRefresh={load} />
@@ -390,6 +393,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
                   {v === "list" ? "List" : "Board"}
                 </button>
               ))}
+            </div>
             </div>
           </div>
 

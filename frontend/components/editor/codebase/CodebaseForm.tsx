@@ -16,7 +16,7 @@ import type { PaletteAction } from "../../../lib/codeProject/palette";
 import { runBlocker, suggestedEntry } from "../../../lib/codeProject/runnable";
 import { stepFromLines, stepIdAt } from "../../../lib/codeProject/steps";
 import type { TreeRow } from "../../../lib/codeProject/tree";
-import { growFrom } from "../../../lib/codeProject/popup";
+import { moveFrom } from "../../../lib/codeProject/popup";
 import { CodeArea } from "./CodeArea";
 import { FileTree } from "./FileTree";
 import { ImportDialog } from "./ImportDialog";
@@ -74,10 +74,17 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
     keepHeight.observe(frame);
     return () => keepHeight.disconnect();
   }, [expanded]);
+  // Where the popup was when it was told to close, so the block can shrink back from there.
+  const closingFrom = useRef<DOMRect | null>(null);
   useLayoutEffect(() => {
-    if (expanded && slotRef.current && frameRef.current) growFrom(frameRef.current, slotRef.current.getBoundingClientRect());
+    const frame = frameRef.current;
+    if (!frame) return;
+    if (expanded && slotRef.current) void moveFrom(frame, slotRef.current.getBoundingClientRect());
+    else if (closingFrom.current) void moveFrom(frame, closingFrom.current);
+    closingFrom.current = null;
   }, [expanded]);
   const setExpanded = (on: boolean) => {
+    if (!on && frameRef.current) closingFrom.current = frameRef.current.getBoundingClientRect();
     setPane("code");
     setCodebaseUi({ expanded: on });
   };

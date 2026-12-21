@@ -97,6 +97,16 @@
   &::before { content: ""; position: absolute; left: -5px; top: -3.5px; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); }
 }
 .lb-sort { height: 34px; width: auto; min-width: 130px; }
+// The filter bar is two rows that read as one: what to find, then how to narrow and show it. Every control is 34px so the rows line up.
+.lb-bar {
+  display: grid; gap: 8px; padding: 8px 10px;
+  .lb-bar-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .k-srch { height: 34px; }
+  .dtf .k-inp { height: 34px; min-height: 34px; }
+  .dtf .dtf-open { width: 34px; height: 34px; min-height: 34px; }
+  .k-refresh { height: 34px; padding-inline: 12px; }
+  .k-seg button { height: 26px; }
+}
 .lb-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .lb-err { margin: 0; font: 500 12px var(--mono); color: var(--bad); }
 // Wiki collection: a chapter row carries its depth and can be dragged.
