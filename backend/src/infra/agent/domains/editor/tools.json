@@ -741,6 +741,31 @@
     "scope": "after"
   },
   {
+    "output": "note",
+    "skill": {
+      "name": "cite-this",
+      "version": 1
+    },
+    "checks": [
+      "parse",
+      "renderer"
+    ],
+    "cost": "local",
+    "id": "cite-this",
+    "label": "Cite this",
+    "hint": "a link, DOI or arXiv id becomes a reference, tied to the passage",
+    "group": "Evidence",
+    "places": [
+      "paragraph",
+      "heading",
+      "list"
+    ],
+    "needsSelection": true,
+    "instruction": "Cite the source named in the selected text (a link, a DOI or an arXiv id): write one short sentence after this paragraph that links to it, using only the address in the selection.",
+    "scope": "after",
+    "handler": "cite"
+  },
+  {
     "output": "panel",
     "skill": {
       "name": "title-lab",
