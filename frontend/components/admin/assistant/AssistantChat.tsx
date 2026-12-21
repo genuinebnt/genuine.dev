@@ -6,7 +6,7 @@ import type { RunView } from "../../../lib/agent/reducer";
 import { useAssistantThread } from "./AssistantProvider";
 import { describeCall } from "../../../lib/agent/memory";
 import ThreadList from "./ThreadList";
-import AnswerBody from "./AnswerBody";
+import RichAnswer from "../../ai/RichAnswer";
 import { KeyHint } from "../../KeyHint";
 import Changes from "./Changes";
 import type { Turn } from "./useAssistant";
@@ -68,7 +68,7 @@ function Bot({ turn, onRetry, onDecide }: { turn: Extract<Turn, { role: "bot" }>
       </span>
       <div className="tx">
         <RunLine view={view} />
-        {view.text && <AnswerBody text={view.text} streaming={view.status === "streaming"} />}
+        {view.text && <RichAnswer text={view.text} streaming={view.status === "streaming"} />}
         {!view.text && view.status === "streaming" && (
           <p>
             <span className="caret" />

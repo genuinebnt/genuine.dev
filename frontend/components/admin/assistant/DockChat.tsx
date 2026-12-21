@@ -10,7 +10,7 @@ import { takeDockRequest, useDockRequest } from "../../../lib/agent/dock";
 import { refreshJobs, setTrayOpen, useJobs, useTrayOpen } from "../../../lib/agent/jobsStore";
 import { lookingAt, useLookingDetail } from "../../../lib/agent/looking";
 import { useHeaderPlace } from "../../header/HeaderPlace";
-import AnswerBody from "./AnswerBody";
+import RichAnswer from "../../ai/RichAnswer";
 import Changes from "./Changes";
 import ProposalCard from "./ProposalCard";
 import RunCard from "./RunCard";
@@ -34,7 +34,7 @@ function Bot({ turn, number, onStop, onRetry, onDecide, onTryAgain, aboutSelecti
       <RunCard view={view} number={number} onStop={onStop} />
       {view.text && (
         <div className="msg ai">
-          <AnswerBody text={view.text} streaming={view.status === "streaming"} />
+          <RichAnswer text={view.text} streaming={view.status === "streaming"} />
         </div>
       )}
       {!view.text && view.status === "streaming" && view.steps.length === 0 && (

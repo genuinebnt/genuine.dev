@@ -909,6 +909,27 @@ mod tests {
         assert!(guest.contains("visitor") && !guest.contains("memory.remember"));
     }
 
+    /// The prompt teaches the callout by example, so the example has to be one the renderer accepts as written.
+    #[tokio::test]
+    async fn the_callout_example_in_the_answer_format_prompt_renders_as_a_callout() {
+        use render::{MarkdownRenderer, NoLinkTargets, Renderer};
+        for audience in [Audience::Admin, Audience::Guest] {
+            let prompt = roster(audience).system_prompt;
+            let start = prompt
+                .find(":::callout tip")
+                .expect("the prompt shows a callout");
+            let example = &prompt[start..];
+            let end = example.find("\n:::").expect("the example is closed") + "\n:::".len();
+            let rendered = MarkdownRenderer::new().render(&example[..end], &NoLinkTargets);
+            assert!(
+                rendered.diagnostics.is_empty(),
+                "{:?}",
+                rendered.diagnostics
+            );
+            assert!(rendered.html.contains("callout"), "{}", rendered.html);
+        }
+    }
+
     fn settings_for(dir: &Path) -> DomainSettings {
         DomainSettings {
             extra_dir: Some(dir.to_path_buf()),
