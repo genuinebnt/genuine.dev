@@ -14,6 +14,16 @@ code changes both go here so the history is complete.
 - Fixed a merge slip in `parity/refresh/specs.mjs` that had folded the M353 tile spec into M347's.
 - Tile spec M354 passes (dark, light).
 
+## 2026-12-21 — Editor tools: Clarity pass, Style pass, Consistency, Define this term, Transition (lane F, AGENT-PLAN §64.3, §65.2 G2)
+- Clarity pass and the whole-post Style pass: local rules flag long sentences, passive chains, undefined acronyms and jargon (`lib/editor/clarity.ts`, `styleChecks.ts`); one structured request carries only the flagged paragraphs; `lib/editor/flaggedPass.ts` rejects an answer that loses a number, a code span or a link target (or grows past 2.5x) and the rest appear as W1 block diffs. The toast says grade before and after, facts kept and how many were rejected.
+- Consistency is deterministic (no model): the same thing written two ways becomes small diffs, the glossary spelling wins.
+- Define this term looks the glossary up first (`lib/editor/glossaryTerms.ts`); an existing entry is shown with "Open the entry" and "Insert it as an aside", a new term gets a model definition with "Add to the glossary". Transition writes the bridge when the caret is in, or a selection reaches, a heading (`lib/editor/sections.ts`).
+- The Harper ignore list moved to `lib/editor/ignoredIssues.ts` so Harper, the style checks and the passes share one list.
+- The assistant's `editor.run_tool` no longer takes a whole-post shortcut for tools that need a quote.
+- Board `EditorAssist.dc.html` gains four sections: "Editor · title and hook lab", "Document · share preview", "Editor · tool results" and "Settings · AI · voice, and Checks · missing arguments". Their code lands in the next lane F changes.
+
+## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-158)
+
 ## 2026-12-21 — Select anything, part 3: code actions in fences and code projects (AGENT-PLAN §64.1 S4)
 - Selecting code shows a code bar: Explain, Add comments, Add a test, Tighten, Convert ▾ (eight languages) and Fix this error, plus Suggest and Ask about this. Selection kinds (text, code, image, table, directive) come from one pure function, `lib/editor/selectionActions.ts`, which the next parts extend.
 - Edits in a fence are W1 diffs (text content, not rich text). Add comments is checked: if the code lines changed besides comments the card says so. Explain and the other prose-about-code tools are checked against the selection: a quoted snippet that is not in the code is listed on the card ("Quoted but not in your code", W13).
@@ -25,9 +35,11 @@ code changes both go here so the history is complete.
 
 ## 2026-12-21 — Refresh lane F, part 19: passkeys (board 31: M256 with M207; ADR-182)
 
+## 2026-12-21 — Refresh lane F, part 19: passkeys (board 31: M256 with M207; ADR-183)
+
 - Settings → Your account: "Add a passkey" (asks for the passphrase, then the device's own prompt), the list of passkeys with when each was added and last used, and Remove.
 - Sign-in: "Use a passkey" under the passphrase button on browsers that support it; failures count against the same lock-out. The form also carries a hidden username field so a password manager files the passphrase under this site.
-- Backend: a pure WebAuthn verifier (ES256, one relying party, attestation none) with nine tests, a `passkeys` table (migration 0098) and `/auth/passkey*` and `/admin/passkeys*` routes, all classified for the assistant as not its to call.
+- Backend: a pure WebAuthn verifier (ES256, one relying party, attestation none) with nine tests, a `passkeys` table (migration 0099) and `/auth/passkey*` and `/admin/passkeys*` routes, all classified for the assistant as not its to call.
 
 ## 2026-12-21 — One selection menu in the reader (reader lane, ADR-181, M346)
 - **M346.** Selecting text opens one menu, `components/ui/SelectionMenu.tsx`: Highlight · Note · Ask ✦ · Quote, and "⋯" for Copy link, the Violet and Green highlights and Define (when the selection is a glossary term). It replaces the separate bubble (three swatches, Note, Define, Copy link, Share quote; `.ed-bub` deleted). Highlight is yellow and `H` still does it; Note highlights and opens the note; Quote opens the quote card as before.
