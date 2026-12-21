@@ -1,0 +1,4 @@
+## The Memory page has the board's Clean up panel (plan §54, board Agent.dc.html "Clean up memory")
+- "Clean up · N suggestions" appears beside the search box when the review finds something. It opens the board's groups: Duplicates (Merge all, or Review and move one to the Trash) and Not used in 90 days (Move to Trash, or Review). Nothing is removed until pressed; trashed notes wait 30 days and are then deleted by the daily job. The count and the lists come from `GET /admin/agent/memories/review`.
+- The Trash note now says notes are deleted for good after 30 days (it said the clean-up was not built).
+- Not drawn here, because nothing detects them yet: "Contradicts something newer", "Superseded by your style sheet" and Forget by scope. `lib/agent/memoryCleanup.ts` and its test hold the pure counting.
