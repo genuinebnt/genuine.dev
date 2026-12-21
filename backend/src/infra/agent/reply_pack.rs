@@ -14,16 +14,16 @@ use agent_core::{EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolNa
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::admin_ops::safe_segment;
 use super::admin_pack::{AdminDispatch, WriteVerb};
-use super::docs_pack::{failed, invalid};
+use super::docs_pack::invalid;
 use super::journal;
+use super::records::Request;
 use super::resolve_pack::locate;
 use super::undo::Reversal;
-use super::writes::{journal_change, send};
+use super::writes::{made_note, send, take_back, with_note};
 use crate::domain::ReviewComment;
 
 pub const REPLY: &str = "reviews.reply";
@@ -49,8 +49,9 @@ struct Planned {
 }
 
 impl Planned {
-    fn post_body(&self) -> Value {
-        json!({ "anchor": self.anchor, "body": self.body })
+    /// The reply as the route takes it, named `id` so the journal row can point at it.
+    fn post_body(&self, id: &str) -> Value {
+        json!({ "anchor": self.anchor, "body": self.body, "id": id })
     }
 
     fn comments_uri(&self) -> String {
@@ -95,17 +96,18 @@ async fn plan(dispatch: &dyn AdminDispatch, args: &Value) -> Result<Planned, Too
     })
 }
 
-/// Withdraws the reply (undo) or posts it again under the same comment (redo).
+/// Withdraws the reply (undo) or posts it again under the same comment (redo). The route writes the inverse journal row in
+/// the same transaction as the reply.
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
     let (Some(now), Some(then)) = (entry.after.get(SIDE), entry.before.get(SIDE)) else {
         return Ok(Reversal::Refused(
             "this change was not written down in a way that can be taken back".to_owned(),
         ));
     };
-    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
     if !now.is_null() && then.is_null() {
         let slug = now["slug"].as_str().unwrap_or_default();
         let Some(reply) = locate(dispatch, slug, &entry.target_id).await? else {
@@ -117,22 +119,19 @@ pub async fn reverse(
                     .to_owned(),
             ));
         }
-        let (status, _) = dispatch
-            .write(
-                WriteVerb::Delete,
-                format!("/api/admin/review-comments/{}", entry.target_id),
-                None,
-                run,
-            )
-            .await
-            .map_err(failed)?;
-        return Ok(if (200..300).contains(&status) {
-            Reversal::Reversed { target: None }
-        } else {
-            Reversal::Refused(format!(
-                "the reply could not be withdrawn ({status}). Nothing was changed"
-            ))
-        });
+        return take_back(
+            dispatch,
+            entry,
+            key,
+            None,
+            Request {
+                verb: WriteVerb::Delete,
+                uri: format!("/api/admin/review-comments/{}", entry.target_id),
+                body: None,
+            },
+            "the reply could not be withdrawn",
+        )
+        .await;
     }
     if now.is_null() && !then.is_null() {
         let slug = then["slug"].as_str().unwrap_or_default();
@@ -155,23 +154,20 @@ pub async fn reverse(
             anchor: then["anchor"].as_str().unwrap_or_default().to_owned(),
             body: then["body"].as_str().unwrap_or_default().to_owned(),
         };
-        let (status, answer) = dispatch
-            .write(
-                WriteVerb::Post,
-                again.comments_uri(),
-                Some(again.post_body()),
-                run,
-            )
-            .await
-            .map_err(failed)?;
-        if !(200..300).contains(&status) {
-            return Ok(Reversal::Refused(format!(
-                "the reply could not be posted again ({status}). Nothing was changed"
-            )));
-        }
-        return Ok(Reversal::Reversed {
-            target: answer.get("id").and_then(Value::as_str).map(str::to_owned),
-        });
+        let posted = Uuid::now_v7().to_string();
+        return take_back(
+            dispatch,
+            entry,
+            key,
+            Some(&posted),
+            Request {
+                verb: WriteVerb::Post,
+                uri: again.comments_uri(),
+                body: Some(again.post_body(&posted)),
+            },
+            "the reply could not be posted again",
+        )
+        .await;
     }
     Ok(Reversal::Refused(
         "this change was not written down in a way that can be taken back".to_owned(),
@@ -181,7 +177,6 @@ pub async fn reverse(
 struct Reply {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 impl Tool for Reply {
@@ -200,34 +195,32 @@ impl Tool for Reply {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let planned = plan(&*self.dispatch, &args).await?;
-            let answer = send(
-                &*self.dispatch,
-                &context,
-                super::records::Request {
-                    verb: WriteVerb::Post,
-                    uri: planned.comments_uri(),
-                    body: Some(planned.post_body()),
-                },
-                "posting the reply",
-                "the review link is gone",
-            )
-            .await?;
-            let id = answer
-                .get("id")
-                .and_then(Value::as_str)
-                .ok_or_else(|| failed("the review thread answered without the reply's id"))?;
-            let entry = journal_change(
-                &self.pool,
-                &context,
+            let (entry, id) = (Uuid::now_v7(), Uuid::now_v7().to_string());
+            let note = made_note(
+                entry,
                 REPLY,
-                (SIDE, id),
+                (SIDE, &id),
                 &json!({ SIDE: null }),
                 &json!({ SIDE: {
                     "slug": planned.slug, "parent": planned.parent,
                     "anchor": planned.anchor, "body": planned.body,
                 } }),
+            );
+            send(
+                &*self.dispatch,
+                &context,
+                with_note(
+                    Request {
+                        verb: WriteVerb::Post,
+                        uri: planned.comments_uri(),
+                        body: Some(planned.post_body(&id)),
+                    },
+                    note,
+                ),
+                "posting the reply",
+                "the review link is gone",
             )
-            .await;
+            .await?;
             Ok(ToolOutput::content(
                 json!({ "replied": true, "id": id, "journal": entry }),
             ))
@@ -236,10 +229,7 @@ impl Tool for Reply {
 }
 
 /// The pack's tool, ready to register at tier T3.
-pub fn tools(
-    dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
-) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     let tool: Arc<dyn Tool> = Arc::new(Reply {
         descriptor: ToolDescriptor {
             name: ToolName::new(REPLY)?,
@@ -266,7 +256,6 @@ pub fn tools(
             owner_when_tainted: false,
         },
         dispatch,
-        pool,
     });
     Ok(vec![tool])
 }
