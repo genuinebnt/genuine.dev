@@ -242,6 +242,16 @@ impl ReferenceLookup {
         }
     }
 
+    /// The abstract of one arXiv paper, for "Read this source"; `None` when the id is unknown or arXiv cannot be reached.
+    pub async fn arxiv_abstract(&self, id: &str) -> Option<ArxivPaper> {
+        if !valid_arxiv_id(id) {
+            return None;
+        }
+        let url = format!("https://export.arxiv.org/api/query?id_list={id}");
+        let feed = self.registry.get_text(&url).await.ok().flatten()?;
+        arxiv_paper(&feed, id)
+    }
+
     async fn arxiv(&self, id: &str) -> Asked {
         let url = format!("https://export.arxiv.org/api/query?id_list={id}");
         match self.registry.get_text(&url).await {
@@ -510,6 +520,40 @@ fn arxiv_abstract_url(address: &str) -> Option<String> {
     Some(format!("https://arxiv.org/abs/{id}"))
 }
 
+/// A paper's own abstract with the details a reference needs, read from an arXiv feed.
+#[derive(Debug, PartialEq, Eq)]
+pub struct ArxivPaper {
+    pub title: String,
+    pub author: String,
+    pub url: String,
+    pub abstract_text: String,
+}
+
+fn arxiv_paper(feed: &str, id: &str) -> Option<ArxivPaper> {
+    let details = arxiv_details(feed, id)?;
+    let url = details.url?;
+    let document = Html::parse_document(feed);
+    let (Ok(entries), Ok(summaries)) = (Selector::parse("entry"), Selector::parse("summary"))
+    else {
+        return None;
+    };
+    let abstract_text = tidy(
+        &document
+            .select(&entries)
+            .next()?
+            .select(&summaries)
+            .next()?
+            .text()
+            .collect::<String>(),
+    );
+    (!abstract_text.is_empty()).then(|| ArxivPaper {
+        title: details.title,
+        author: details.author,
+        url,
+        abstract_text,
+    })
+}
+
 fn arxiv_details(feed: &str, id: &str) -> Option<Details> {
     let mut details = arxiv_entries(feed).into_iter().next()?;
     details.url = Some(format!("https://arxiv.org/abs/{id}"));
@@ -776,6 +820,23 @@ mod tests {
             details.url.as_deref(),
             Some("https://arxiv.org/abs/1706.03762")
         );
+    }
+
+    #[test]
+    fn an_arxiv_feed_gives_the_abstract_with_the_details() {
+        let feed = r#"<?xml version="1.0"?><feed><entry><id>http://arxiv.org/abs/1706.03762v7</id>
+            <title>Attention Is All You Need</title><summary>  The dominant models
+            use recurrence.  </summary><author><name>Ashish Vaswani</name></author></entry></feed>"#;
+        let paper = arxiv_paper(feed, "1706.03762").unwrap();
+        assert_eq!(paper.title, "Attention Is All You Need");
+        assert_eq!(paper.abstract_text, "The dominant models use recurrence.");
+        assert_eq!(paper.url, "https://arxiv.org/abs/1706.03762");
+    }
+
+    #[test]
+    fn an_arxiv_entry_without_an_abstract_is_not_a_source() {
+        let feed = "<feed><entry><id>http://arxiv.org/abs/1706.03762</id><title>T</title><author><name>A B</name></author></entry></feed>";
+        assert_eq!(arxiv_paper(feed, "1706.03762"), None);
     }
 
     #[test]

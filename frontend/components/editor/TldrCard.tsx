@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { measure } from "../../lib/editor/metadata";
 import { parseTldr, TLDR_INSTRUCTION, tldrCallout, type Tldr } from "../../lib/editor/titleLab";
+import { tldrPromiseNote } from "../../lib/editor/startPost/promise";
 import type { EditorSession } from "./useEditorSession";
 
 type Phase = { name: "loading" } | { name: "ready"; tldr: Tldr } | { name: "failed" };
@@ -24,7 +25,7 @@ export function TldrCard({ session, onClose }: { session: EditorSession; onClose
     let cancelled = false;
     setPhase({ name: "loading" });
     session
-      .ask(TLDR_INSTRUCTION, `${fields.title}\n\n${session.markdown().slice(0, TLDR_SOURCE_CHARS)}`)
+      .ask(`${TLDR_INSTRUCTION}${tldrPromiseNote(fields.promise)}`, `${fields.title}\n\n${session.markdown().slice(0, TLDR_SOURCE_CHARS)}`)
       .then((answer) => {
         const tldr = parseTldr(answer);
         if (!tldr) throw new Error("The AI did not return a summary");

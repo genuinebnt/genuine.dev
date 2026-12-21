@@ -65,4 +65,14 @@ describe("the start-a-post flow", () => {
     expect(state.promise).toBe("x");
     expect(run([{ type: "reset" }], state)).toEqual({ ...INITIAL_FLOW, active: true });
   });
+
+  it("keeps research notes per source, replaces one read again and drops one on request", () => {
+    const note = { id: "s1", label: "Paper", notes: { claims: [], definitions: [], quotes: [], open_questions: [], dropped: 0 }, reference: null, removed: 0 };
+    let state = flowReducer(INITIAL_FLOW, { type: "sourceRead", note });
+    state = flowReducer(state, { type: "sourceRead", note: { ...note, label: "Paper, again" } });
+    expect(state.sources).toHaveLength(1);
+    expect(state.sources[0].label).toBe("Paper, again");
+    expect(flowReducer(state, { type: "sourceDropped", id: "s1" }).sources).toEqual([]);
+    expect(parseFlow(JSON.stringify(state)).sources).toHaveLength(1);
+  });
 });

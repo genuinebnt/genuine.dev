@@ -80,6 +80,7 @@ use crate::domain::feed_settings::FeedSettings;
 use crate::domain::home_layout::HomeLayout;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
+use crate::domain::post_recipes::PostRecipes;
 use crate::domain::search_settings::SearchSettings;
 use crate::domain::site_features::{SiteFeatures, SiteWords};
 use crate::domain::site_health::SiteHealthSettings;
@@ -277,6 +278,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/ai/start/outlines", post(ai::start_outlines))
         .route("/admin/ai/start/section", post(ai::start_section))
         .route("/admin/ai/start/promise", post(ai::start_promise_check))
+        .route("/admin/ai/start/source", post(ai::start_source))
         .route("/admin/ai/visual", post(ai::visual_layouts))
         .route("/admin/ai/visual/pass", post(ai::visual_pass))
         .route("/admin/ai/reindex", get(ai::index_status).post(ai::reindex))
@@ -396,6 +398,10 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/feed-settings", put(site_blob::put::<FeedSettings>))
         .route("/admin/time-settings", put(site_blob::put::<TimeSettings>))
+        .route(
+            "/admin/post-recipes",
+            get(site_blob::get_for_owner::<PostRecipes>).put(site_blob::put::<PostRecipes>),
+        )
         .route(
             "/admin/writing-defaults",
             get(site_blob::get_for_owner::<WritingDefaults>).put(site_blob::put::<WritingDefaults>),
