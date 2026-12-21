@@ -35,7 +35,9 @@ use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
 use crate::infra::agent::threads::{self, Ending, Patch};
 use crate::infra::agent::undo::{self, Undo};
-use crate::infra::agent::{memory, memory_cleanup, memory_export, memory_judge};
+use crate::infra::agent::{
+    memory, memory_cleanup, memory_export, memory_judge, style_sheet, voice,
+};
 use crate::infra::ai::model::MeteredModel;
 use crate::infra::ai_usage;
 use crate::infra::ratelimit::RateLimiter;
@@ -62,6 +64,8 @@ const MEMORY_REVIEW: &str = "/admin/agent/memories/review";
 const MEMORY_SCOPES: &str = "/admin/agent/memories/scopes";
 const MEMORY_FORGET: &str = "/admin/agent/memories/forget";
 const MEMORY_SUGGEST: &str = "/admin/agent/memories/suggest";
+const STYLE_SHEET: &str = "/admin/agent/style-sheet";
+const VOICE_READ: &str = "/admin/agent/voice/read";
 const MEMORY_RECALLS: &str = "/admin/agent/memories/{id}/recalls";
 const MEMORY_EXPORT: &str = "/admin/agent/memories/export";
 const MEMORY_SEED: &str = "/admin/agent/memories/seed";
@@ -98,6 +102,8 @@ pub fn routes() -> Router<AppState> {
         .route(MEMORY_SEED, post(seed_memories))
         .route(MEMORY_EXPORT, get(export_memories))
         .route(MEMORY_RECALLS, get(memory_recalls))
+        .route(STYLE_SHEET, get(show_style_sheet).put(save_style_sheet))
+        .route(VOICE_READ, post(read_voice))
         .route(MEMORY_CONFLICTS, post(memory_conflicts))
         .route(MEMORY, axum::routing::patch(update_memory))
         .route(JOURNAL, get(list_journal))
@@ -251,7 +257,8 @@ pub async fn start(
     let run = RunId(Uuid::now_v7());
     let recalled = memory::recall_by_meaning(&pool, asked, &[], by_meaning.as_ref()).await?;
     memory::record_recall(&pool, run.0, &recalled).await?;
-    let notes = memory::as_notes(&recalled);
+    let notes =
+        style_sheet::with_notes(&style_sheet::get(&pool).await?, memory::as_notes(&recalled));
     // Memories kept since the last run get their vector now, for the next one.
     memory::embed_in_background(pool.clone());
     run_index::register(
@@ -651,6 +658,47 @@ pub async fn memory_conflicts(
     Ok(Json(
         serde_json::json!({ "available": true, "found": found }),
     ))
+}
+
+/// The owner's style sheet: what is put in front of every run.
+pub async fn show_style_sheet(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Value>, ApiError> {
+    Ok(Json(serde_json::json!({
+        "text": style_sheet::get(&pool).await?,
+        "max_bytes": style_sheet::MAX_BYTES,
+    })))
+}
+
+#[derive(Deserialize)]
+pub struct StyleSheetReq {
+    text: String,
+}
+
+/// Saves the style sheet; an empty one clears it.
+pub async fn save_style_sheet(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(req): Json<StyleSheetReq>,
+) -> Result<Json<Value>, ApiError> {
+    match style_sheet::put(&pool, &req.text).await? {
+        Ok(text) => Ok(Json(
+            serde_json::json!({ "text": text, "max_bytes": style_sheet::MAX_BYTES }),
+        )),
+        Err(refusal) => Err(ApiError::BadRequest(refusal.to_string())),
+    }
+}
+
+/// Reads the owner's published posts and returns how they are written and a style sheet to start from. Nothing is saved, and
+/// no model is asked.
+pub async fn read_voice(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Value>, ApiError> {
+    let found = voice::read(&pool).await?;
+    let sheet = voice::sheet(&found);
+    Ok(Json(serde_json::json!({ "voice": found, "sheet": sheet })))
 }
 
 /// How many past questions "why was this recalled" lists.
@@ -1287,6 +1335,9 @@ mod tests {
             (Method::POST, MEMORY_SEED),
             (Method::GET, MEMORY_EXPORT),
             (Method::GET, MEMORY_RECALLS),
+            (Method::GET, STYLE_SHEET),
+            (Method::PUT, STYLE_SHEET),
+            (Method::POST, VOICE_READ),
             (Method::POST, MEMORY_CONFLICTS),
         ];
         posts
