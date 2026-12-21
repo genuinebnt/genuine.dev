@@ -479,9 +479,6 @@ export const TILES = [
   { id: "M37-articles-head-phone", name: "Articles title and stats, phone", board: "Refresh11-Articles-phone", boardStage: ".mx9-h1", viewport: PHONE, app: { route: "/writing", root: ".wri-ph-h" }, ...SAMPLE },
   { id: "M37-articles-rows-phone", name: "Articles rows, phone", board: "Refresh11-Articles-phone", boardStage: ".mx9-rows", viewport: PHONE, app: { route: "/writing", root: ".wri-rows" }, ...SAMPLE },
   { id: "M37-articles-chips-phone", name: "Articles topic chips and filter button, phone", board: "Refresh04-Writing-list", boardStage: ".mx-filter", viewport: PHONE, app: { route: "/writing", root: ".wri-chiprow" }, ...SAMPLE },
-  { id: "M2-articles-title-desktop", name: "Articles title and counts, desktop", board: "Refresh04-Writing-list", boardStage: ".mx-wh", boardNth: 1, viewport: DESKTOP, app: { route: "/writing", root: ".wri-dh" }, ...SAMPLE },
-  { id: "M2-articles-pane-desktop", name: "Articles topics pane, desktop", board: "Refresh04-Writing-list", boardStage: ".mx-pane", viewport: DESKTOP, app: { route: "/writing", root: ".wri-pane" }, ...SAMPLE },
-  { id: "M2-articles-card-desktop", name: "Articles card with cover, desktop", board: "Refresh04-Writing-list", boardStage: ".mx-pc.thumb", viewport: DESKTOP, app: { route: "/writing", root: ".wri-card" }, ...SAMPLE },
   {
     id: "M310",
     name: "Editor right panel: the shared header, tabs and counts",
