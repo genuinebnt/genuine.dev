@@ -6,12 +6,14 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useCallback, useEffect, useState } from "react";
 import BulkEditWithAi from "../../../../components/admin/editAi/BulkEditWithAi";
 import InlineEdit from "../../../../components/admin/settings/InlineEdit";
+import TagDescription from "../../../../components/admin/settings/TagDescription";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingsList, { SettingsRow, type ListSort } from "../../../../components/admin/settings/SettingsList";
 import { failureReason } from "../../../../lib/admin/client";
 import {
   adminApplyTagChange,
   adminPreviewTagChange,
+  adminSetTagDescription,
   adminTags,
   type TagChange,
   type TagOverview,
@@ -66,23 +68,42 @@ export default function TagSettingsPage() {
     }
   }
 
-  /** Renames what the owner accepted from "Edit with AI": one preview and one question for all of them, then each rename. */
-  async function renameAccepted(saves: { id: string; changes: Record<string, string> }[]) {
-    const changes: TagChange[] = saves.map((save) => ({ from: [save.id], into: save.changes.name }));
-    const previews = await Promise.all(changes.map((change) => adminPreviewTagChange(change)));
-    const affected = new Set(previews.flat().map((doc) => doc.slug)).size;
-    const ok = await confirm({
-      title: `Rename ${changes.length} ${changes.length === 1 ? "tag" : "tags"}?`,
-      body: `${changes.map((change) => `${change.from[0]} → ${change.into}`).join(", ")}. Changes ${affected} ${affected === 1 ? "document" : "documents"}. Old tag links keep working.`,
-      confirmLabel: "Rename tags",
-      cancelLabel: "Keep as is",
-    });
-    if (!ok) throw new Error("Nothing was renamed.");
-    for (const change of changes) await adminApplyTagChange(change);
-    showToast({ text: `Renamed ${changes.length} ${changes.length === 1 ? "tag" : "tags"}` });
+  /**
+   * Saves what the owner accepted from "Edit with AI": descriptions go straight in; renames ask once for all of them
+   * after one preview, and run first so a description lands on the tag's new name.
+   */
+  async function saveAccepted(saves: { id: string; changes: Record<string, string> }[]) {
+    const renames: TagChange[] = saves.filter((save) => save.changes.name).map((save) => ({ from: [save.id], into: save.changes.name }));
+    if (renames.length > 0) {
+      const previews = await Promise.all(renames.map((change) => adminPreviewTagChange(change)));
+      const affected = new Set(previews.flat().map((doc) => doc.slug)).size;
+      const ok = await confirm({
+        title: `Rename ${renames.length} ${renames.length === 1 ? "tag" : "tags"}?`,
+        body: `${renames.map((change) => `${change.from[0]} → ${change.into}`).join(", ")}. Changes ${affected} ${affected === 1 ? "document" : "documents"}. Old tag links keep working.`,
+        confirmLabel: "Rename tags",
+        cancelLabel: "Keep as is",
+      });
+      if (!ok) throw new Error("Nothing was saved.");
+      for (const change of renames) await adminApplyTagChange(change);
+    }
+    for (const save of saves) {
+      if (save.changes.description !== undefined) await adminSetTagDescription(save.changes.name || save.id, save.changes.description);
+    }
+    showToast({ text: `Saved ${saves.length} ${saves.length === 1 ? "tag" : "tags"}` });
     setSelected([]);
     load();
   }
+
+  const descriptionOf = (tag: string) => overview?.descriptions.find((note) => note.tag === tag)?.description ?? "";
+  const saveDescription = async (tag: string, description: string) => {
+    await adminSetTagDescription(tag, description);
+    setOverview((current) =>
+      current && {
+        ...current,
+        descriptions: [...current.descriptions.filter((note) => note.tag !== tag), ...(description ? [{ tag, description }] : [])],
+      },
+    );
+  };
 
   const toggle = (tag: string, on: boolean) => setSelected((all) => (on ? [...all, tag] : all.filter((t) => t !== tag)));
   const groups = overview?.near_duplicates ?? [];
@@ -136,8 +157,8 @@ export default function TagSettingsPage() {
         {aiOpen && selected.length > 0 && (
           <BulkEditWithAi
             kind="tag"
-            items={selected.map((tag) => ({ id: tag, label: tag, values: { name: tag } }))}
-            onSave={renameAccepted}
+            items={selected.map((tag) => ({ id: tag, label: tag, values: { name: tag, description: descriptionOf(tag) } }))}
+            onSave={saveAccepted}
             onClose={() => setAiOpen(false)}
           />
         )}
@@ -174,6 +195,7 @@ export default function TagSettingsPage() {
           }
         >
           {(use) => (
+            <>
             <SettingsRow selected={selected.includes(use.tag)} meta={<span className="meta">{use.documents} {use.documents === 1 ? "post" : "posts"}</span>}>
               <Checkbox checked={selected.includes(use.tag)} onChange={(on) => toggle(use.tag, on)}>
                 <span className="set-vh">Select {use.tag}</span>
@@ -184,6 +206,8 @@ export default function TagSettingsPage() {
                 onCommit={(next) => void review({ from: [use.tag], into: next }, `Renaming ${use.tag}`, "Rename tag")}
               />
             </SettingsRow>
+            <TagDescription tag={use.tag} saved={descriptionOf(use.tag)} onSave={(description) => saveDescription(use.tag, description)} />
+            </>
           )}
         </SettingsList>
 

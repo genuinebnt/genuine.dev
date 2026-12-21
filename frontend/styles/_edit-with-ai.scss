@@ -75,3 +75,17 @@
   }
 }
 @media (pointer: coarse) { .ea-acts button { min-height: 44px; padding-inline: 14px; } }
+
+// A tag's description under its row on Settings → Tags (board 5c-1): the saved line, and the editor opening in place.
+.ea-tagdesc {
+  display: grid; gap: 8px; padding-inline: 12px; padding-block: 0 8px; min-width: 0;
+  &-line { display: flex; align-items: center; gap: 10px; min-width: 0; .meta { flex: 1; min-width: 0; overflow-wrap: anywhere; } .ea-none { font-style: italic; color: var(--dim); } }
+  &-edit { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); min-width: 0; }
+  &-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+}
+@media (pointer: coarse) { .ea-tagdesc .set-btn { min-height: 44px; padding-inline: 14px; } .ea-tagdesc textarea { font-size: 16px; } }
+
+// One idea edited in place on the Calendar's lane (board 5c-2): a card that holds its own form, so it never drags.
+.ct-idea-edit { cursor: default; grid-template-columns: minmax(0, 1fr); }
+.ea-idea { display: grid; gap: 10px; min-width: 0; &-acts { display: flex; gap: 6px; flex-wrap: wrap; } }
+@media (pointer: coarse) { .ea-idea .k-btn { min-height: 44px; padding-inline: 14px; } .ea-idea textarea, .ea-idea input { font-size: 16px; } }

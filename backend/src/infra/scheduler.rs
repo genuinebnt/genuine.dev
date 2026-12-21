@@ -40,6 +40,12 @@ pub fn spawn_scheduled_publish_worker(
             {
                 tracing::warn!("newsletter digest tick failed: {err}");
             }
+            if let Err(err) =
+                crate::infra::notifications::send_owner_digest(&pool, OffsetDateTime::now_utc())
+                    .await
+            {
+                tracing::warn!("owner digest tick failed: {err}");
+            }
         }
     });
 }

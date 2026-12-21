@@ -143,6 +143,7 @@ export default function WritingPage({
   series,
   popular,
   featured,
+  tagNotes,
 }: {
   posts: PostItem[];
   topics: Topic[];
@@ -150,6 +151,8 @@ export default function WritingPage({
   popular: PopularPost[];
   /** Home's featured slugs, in order: the first few also lead this page. */
   featured: string[];
+  /** The owner's description of each tag that has one, by tag. */
+  tagNotes: Record<string, string>;
 }) {
   const router = useRouter();
   const query = parseWritingQuery(new URLSearchParams(useSearchParams().toString()));
@@ -222,6 +225,7 @@ export default function WritingPage({
 
         <div className="ly-cp">
           <FilterBar query={query} lookup={lookup} go={go} />
+          {query.tag && tagNotes[query.tag] && <p className="k-lede wri-tagnote">{tagNotes[query.tag]}</p>}
 
           {selected.length === 0 ? (
             <EmptyState

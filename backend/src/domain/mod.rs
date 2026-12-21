@@ -130,8 +130,8 @@ pub use site_reading::SiteReading;
 pub use slug::Slug;
 pub use social::{SocialCard, SocialLayout};
 pub use tag_cleanup::{
-    AliasState, DocumentTags, TagRewrite, TagState, TagUse, near_duplicate_groups, parse_tag,
-    rewrite_tags,
+    AliasState, DocumentTags, MAX_TAG_DESCRIPTION, TagNote, TagRewrite, TagState, TagUse,
+    near_duplicate_groups, parse_tag, parse_tag_description, rewrite_tags,
 };
 pub use text_diff::{TextDiffResult, diff_paragraphs};
 pub use theme::{FAMILY_KEYS, SiteTheme};
