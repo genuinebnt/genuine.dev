@@ -1,6 +1,7 @@
 import { API } from "../api";
 import { getToken, setToken } from "../auth/session";
 import type { ChangeEntry } from "../changes";
+import type { Layout as VisualLayout, Place as VisualPlace } from "../editor/visual";
 import type { OwnerGuestbookNote } from "../guestbook";
 import type { DraftParagraph, LookupAnswer, LookupItem, Suggestions } from "../referenceLookup";
 import type { DocStatus } from "../lifecycle";
@@ -364,6 +365,36 @@ export interface AiComposeOut {
 
 export async function adminAiCompose(req: AiComposeReq): Promise<AiComposeOut> {
   const res = await authed("/api/admin/ai/compose", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
+/** What "Make it visual" is told: the section to lay out, the post's title and its headings so a layout fits the whole. */
+export interface AiVisualReq {
+  section: string;
+  title: string;
+  outline: string;
+}
+
+/** The layouts that passed the renderer and the catalogue, and the ones left out with the reason. */
+export interface AiVisualOut {
+  layouts: VisualLayout[];
+  rejected: { name: string; why: string }[];
+}
+
+export async function adminAiVisualLayouts(req: AiVisualReq): Promise<AiVisualOut> {
+  const res = await authed("/api/admin/ai/visual", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
+/** The blocks the editor's own rules picked for the visual pass, numbered so an answer can name one. */
+export interface AiVisualPassReq {
+  title: string;
+  outline: string;
+  candidates: { id: number; markdown: string }[];
+}
+
+export async function adminAiVisualPass(req: AiVisualPassReq): Promise<{ places: VisualPlace[] }> {
+  const res = await authed("/api/admin/ai/visual/pass", { method: "POST", body: JSON.stringify(req) });
   return res.json();
 }
 

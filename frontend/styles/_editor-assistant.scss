@@ -348,3 +348,31 @@
 .ed-ws .ed-found.ed-sug .ed-sug-why { grid-column: 2; margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); i { font-style: normal; color: var(--fg); } }
 .ed-ws .ed-found.ed-sug.dim { opacity: 0.75; }
 .ed-ws .ed-found.ed-sug small b { display: inline; font: inherit; color: var(--warn); }
+// "Make it visual": the layouts, drawn live by the renderer (board "convert and make it visual"). The preview is the real block shrunk
+// to thumbnail size, so it shows the shape of the layout; "Preview full width" shows it at reading size.
+.ed-ws .ed-vis {
+  &.wide { width: 100%; }
+  .ed-lays { display: grid; gap: 8px; }
+  .ed-lay {
+    display: grid; grid-template-columns: 22px 120px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line2);
+    border-radius: 10px; background: var(--bg); font-size: 13px; color: var(--fg); cursor: pointer;
+    &.on { border-color: color-mix(in oklab, var(--vio) 55%, var(--line2)); box-shadow: 0 0 0 3px color-mix(in oklab, var(--vio) 12%, transparent); }
+    &.off .nm { color: var(--warn); }
+    &:focus-visible { outline: 2px solid var(--vio); outline-offset: 2px; }
+    .n { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; background: var(--raise); font: 700 11px var(--mono); color: var(--vio); }
+    .nm small { display: block; font-size: 11.5px; color: var(--dim); }
+    .ed-mini {
+      height: 90px; padding: 0; overflow: hidden; pointer-events: none;
+      > * { width: 400px; padding: 8px; transform: scale(0.3); transform-origin: top left; }
+    }
+  }
+  .ed-wide { max-height: 420px; }
+}
+
+// The visual pass in Checks: each place is a quiet before-and-after (board "visual pass, split into a series").
+.ed-ws .ed-vpass {
+  .ed-vp {
+    display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg);
+    .top { display: flex; align-items: center; gap: 8px; font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); .sp { flex: 1; } }
+  }
+}

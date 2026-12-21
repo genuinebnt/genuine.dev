@@ -83,6 +83,13 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       session.showToolCard({ kind: "define", term, after: insertTargetAt(editor.state.doc, to).from });
       return true;
     }
+    case "visual":
+      session.visual.open({ whole: tool.places === "document" });
+      return true;
+    case "visual-pass":
+      session.dispatchLayout({ type: "openRight", tab: "checks" });
+      void session.visualPass.run();
+      return true;
     case "transition": {
       const plan = transitionPlan(editor.state.doc, from, to);
       if (!plan) {
