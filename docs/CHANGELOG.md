@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — ⌘K answers under the Ask row; the Library tells the assistant what is selected (plan §67, board 20)
+- ↵ on "Ask: …" in All no longer moves to the ✦ Ask tab: the answer appears under the row with the pages it used as chips and "Open in panel →"; ordinary results stay below. ⇥ opens that conversation in the docked panel while an answer shows (otherwise it still cycles scopes; the footer says which). Sources come from the answer itself, matched to the site's search index (`lib/agent/sources.ts`): pages it links to, then pages whose full title it quotes; a name that is not a page is never shown.
+- The Library puts its selection in the assistant's "Looking at" chip ("2 selected: “A”, “B”"), and clears it with the selection or when the page closes.
+- Not done: nothing here has been run in a browser yet (unit tests and type checks only).
+
 ## 2026-12-21 — Reader lane, board 33 part 3: Cite this post and copy it as Markdown (M347, M348; ADR-175)
 - End bar: **Cite ▾**, one button with a small menu: Copy link, Copy as BibTeX, Copy as APA, Copy Markdown link, Copy post as Markdown. The last choice is remembered per browser and marked "last used". Formatters are `lib/citation.ts` (tested): the site is the group author, the address is the canonical one (never the page's `#section`), BibTeX escapes `& % $ # _`, APA uses "n.d." for an undated post.
 - `/writing/<slug>.md` serves the post's own Markdown (its title as `#`, then the body as written): API route `GET /api/posts/{slug}/markdown` (`content::get_post_markdown`) and a Next rewrite, so it works the same behind Caddy (which already sends `/writing/*` to Next). Published posts only: a draft, a page, a wiki page or an unknown slug is a 404; a retired post is 410. It sends `X-Robots-Tag: noindex` and `Link: <post>; rel="canonical"`. "Copy post as Markdown" fetches that URL, so the file and the button never differ.
