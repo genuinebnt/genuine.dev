@@ -1,8 +1,11 @@
-import { fieldProps } from "@/lib/fieldKinds";
+import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Select } from "@/components/ui/Select";
 import { useCallback, useEffect, useState } from "react";
 import { failureReason } from "../../../lib/admin/client";
+import { draftPrompt, parseDraft } from "../../../lib/admin/workflowDraft";
+import { askAssistant } from "../../../lib/agent/ask";
+import { aiErrorMessage } from "../../../lib/editor/aiErrorMessage";
 import { openAssistant } from "../../../lib/agent/dock";
 import {
   MISSED_OPTIONS,
@@ -18,6 +21,7 @@ import {
   adminWorkflows,
   aboutWords,
   blankWorkflow,
+  freeName,
   browserZone,
   costWords,
   dollarsToMicros,
@@ -49,6 +53,29 @@ export default function WorkflowsPanel() {
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ workflow: Workflow; isNew: boolean } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [described, setDescribed] = useState("");
+  const [drafting, setDrafting] = useState(false);
+
+  /** Asks the assistant for a routine from the owner's words and opens it in the editor, unsaved and off, to read and change. */
+  async function draft() {
+    if (!list || !described.trim() || drafting) return;
+    setDrafting(true);
+    setError(null);
+    try {
+      const answer = await askAssistant(draftPrompt(described, list), { thread: null });
+      const drafted = parseDraft(answer.text);
+      if (!drafted) setError("The assistant answered, but not with a routine this page can open. Say it another way, or start from a template.");
+      else {
+        const taken = list.workflows.map((item) => item.name);
+        setEditing({ workflow: { ...drafted, name: freeName(drafted.name || "drafted-routine", taken) }, isNew: true });
+        setDescribed("");
+      }
+    } catch (err) {
+      setError(aiErrorMessage(err));
+    } finally {
+      setDrafting(false);
+    }
+  }
 
   const load = useCallback(() => {
     adminWorkflows().then(setList, () => setError("Couldn't load workflows."));
@@ -112,6 +139,23 @@ export default function WorkflowsPanel() {
         <p className="wf-why">
           A workflow asks the assistant to do something on a schedule or when something happens, and tells you what it found. It only prepares: a change it proposes waits for your yes, like any other. A new workflow is off until you turn it on.
         </p>
+        <SettingField id="wf-describe" label="Describe it" labelFor="wf-describe-input" wide help="The assistant drafts a routine and opens it here to read and change. Nothing is saved or switched on until you do it.">
+          <span className="wf-describe">
+            <textarea
+              {...areaProps("chat", { autoCapitalize: "sentences" })}
+              id="wf-describe-input"
+              className="k-inp set-area"
+              rows={2}
+              maxLength={500}
+              placeholder="Every Monday, tell me which drafts I have not touched for two weeks."
+              value={described}
+              onChange={(event) => setDescribed(event.target.value)}
+            />
+            <button type="button" className="k-btn" disabled={!described.trim() || drafting || !list} onClick={() => void draft()}>
+              {drafting ? "Drafting…" : "Draft it"}
+            </button>
+          </span>
+        </SettingField>
         {error && (
           <p className="wf-error" role="alert">
             {error}
