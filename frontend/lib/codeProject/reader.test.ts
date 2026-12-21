@@ -212,18 +212,18 @@ describe("the side pane", () => {
   });
 });
 
-describe("overlays, present and view options", () => {
-  it("opening one overlay closes the file sheet, and Present closes both", () => {
+describe("overlays, expand and view options", () => {
+  it("opening one overlay closes the file sheet, and Expand closes both", () => {
     let s = reduce(start(), { type: "openSheet" });
     s = reduce(s, { type: "openQuickOpen" });
     expect(s).toMatchObject({ overlay: "quickOpen", sheet: false });
-    s = reduce(s, { type: "setPresent", on: true });
-    expect(s).toMatchObject({ present: true, overlay: null });
+    s = reduce(s, { type: "setExpanded", on: true });
+    expect(s).toMatchObject({ expanded: true, overlay: null });
   });
 
-  it("does not open the project search in Present, which has no file list to replace", () => {
-    const presenting = reduce(start(), { type: "setPresent", on: true });
-    expect(reduce(presenting, { type: "openFind" })).toBe(presenting);
+  it("opens the project search inside the expanded popup, which keeps its file list", () => {
+    const expanded = reduce(start(), { type: "setExpanded", on: true });
+    expect(reduce(expanded, { type: "openFind" })).toMatchObject({ expanded: true, overlay: "find" });
   });
 
   it("remembers the files opened lately, newest first, without repeats", () => {

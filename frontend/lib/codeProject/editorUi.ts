@@ -12,10 +12,12 @@ export interface CodebaseUi {
   /** 1-based line and column of the cursor, and the lines the selection covers. */
   /** The import dialog is open: asked for from the explorer, the palette or the Block tab, shown by the form. */
   readonly importing: boolean;
+  /** The project editor popup is open over the page. */
+  readonly expanded: boolean;
   readonly cursor: { readonly line: number; readonly col: number; readonly fromLine: number; readonly toLine: number };
 }
 
-export const CLOSED_UI: CodebaseUi = { activePath: null, stepId: null, importing: false, cursor: { line: 1, col: 1, fromLine: 1, toLine: 1 } };
+export const CLOSED_UI: CodebaseUi = { activePath: null, stepId: null, importing: false, expanded: false, cursor: { line: 1, col: 1, fromLine: 1, toLine: 1 } };
 
 let current: CodebaseUi = CLOSED_UI;
 const listeners = new Set<() => void>();
@@ -26,7 +28,7 @@ export function getCodebaseUi(): CodebaseUi {
 
 export function setCodebaseUi(patch: Partial<CodebaseUi>): void {
   const next = { ...current, ...patch };
-  const same = next.activePath === current.activePath && next.stepId === current.stepId && next.importing === current.importing && next.cursor === current.cursor;
+  const same = next.activePath === current.activePath && next.stepId === current.stepId && next.importing === current.importing && next.expanded === current.expanded && next.cursor === current.cursor;
   if (same) return;
   current = next;
   listeners.forEach((listener) => listener());

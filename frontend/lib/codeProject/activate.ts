@@ -1,6 +1,7 @@
 import { foldRegions, foldTarget, hiddenLines } from "./fold";
 import { clearMatch, markMatch } from "./highlights";
 import { createFindPanel, createQuickOpen, createViewMenu, el } from "./overlays";
+import { growFrom } from "./popup";
 import { parseRanges, rangesLabel, type LineRange } from "./ranges";
 import {
   cursorLine,
@@ -161,10 +162,10 @@ function activateOne(figure: HTMLElement): () => void {
     }
     return rows;
   }
-  /** Where the keyboard was before an overlay or the present view took it, so closing gives it back. */
+  /** Where the keyboard was before an overlay or the expanded popup took it, so closing gives it back. */
   let returnFocus: HTMLElement | null = null;
-  /** Where the keyboard was when Present began; the overlays opened inside it keep their own. */
-  let presentReturn: HTMLElement | null = null;
+  /** Where the keyboard was when the popup opened; the overlays opened inside it keep their own. */
+  let expandReturn: HTMLElement | null = null;
   let menuOpen = false;
 
   const stepCounts = new Map<string, number>();
@@ -313,6 +314,28 @@ function activateOne(figure: HTMLElement): () => void {
       tick.classList.toggle("past", at !== null && i < at);
       tick.classList.toggle("now", i === at);
     });
+    // The popup lists every step; the one being read is open and kept in view.
+    narr.querySelectorAll<HTMLElement>(".cp-steps > li").forEach((item, i) => {
+      item.classList.toggle("on", i === at);
+      if (i === at) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+    });
+    if (next.expanded) narr.querySelector<HTMLElement>(".cp-steps > li.on")?.scrollIntoView({ block: "nearest" });
+  }
+
+  /** The popup grows out of the block's place on the page, which keeps its room so the page does not jump. */
+  let spacer: HTMLElement | null = null;
+  function openPopup() {
+    const from = figure.getBoundingClientRect();
+    spacer = document.createElement("div");
+    spacer.className = "cp-spacer";
+    spacer.style.blockSize = `${from.height}px`;
+    figure.before(spacer);
+    requestAnimationFrame(() => growFrom(figure, from));
+  }
+  function closePopup() {
+    spacer?.remove();
+    spacer = null;
   }
 
   function applyView(next: ReaderState) {
@@ -411,9 +434,14 @@ function activateOne(figure: HTMLElement): () => void {
   function applyLayout(next: ReaderState) {
     main.classList.toggle("split", next.split !== null);
     figure.classList.toggle("finding", next.overlay === "find");
-    figure.classList.toggle("present", next.present);
-    document.documentElement.classList.toggle("cp-presenting", next.present);
-    if (next.present) {
+    // Measured before the class moves the block, so the popup can grow out of where it was.
+    if (next.expanded !== figure.classList.contains("expanded")) {
+      if (next.expanded) openPopup();
+      else closePopup();
+    }
+    figure.classList.toggle("expanded", next.expanded);
+    document.documentElement.classList.toggle("cp-expanded", next.expanded);
+    if (next.expanded) {
       figure.setAttribute("role", "dialog");
       figure.setAttribute("aria-modal", "true");
     } else {
@@ -421,13 +449,8 @@ function activateOne(figure: HTMLElement): () => void {
       figure.removeAttribute("aria-modal");
     }
     figure.querySelector<HTMLElement>(".cp-split")?.setAttribute("aria-pressed", String(next.split !== null));
-    figure.querySelector<HTMLElement>(".cp-present")?.setAttribute("aria-pressed", String(next.present));
+    figure.querySelector<HTMLElement>(".cp-expand")?.setAttribute("aria-pressed", String(next.expanded));
     figure.querySelector<HTMLElement>(".cp-find")?.setAttribute("aria-pressed", String(next.overlay === "find"));
-    const where = figure.querySelector<HTMLElement>("[data-cp-pwhere]");
-    if (where) {
-      const focus = next.focus;
-      where.textContent = focus ? `${focus.file}${focus.ranges.length > 0 ? ` · ${rangesLabel(focus.ranges)}` : ""}` : (next.active ?? "");
-    }
   }
 
   function apply(next: ReaderState) {
@@ -532,17 +555,14 @@ function activateOne(figure: HTMLElement): () => void {
         giveFocusBack();
       }
     }
-    if (state.present !== before.present) {
-      if (state.present) {
-        presentReturn = document.activeElement as HTMLElement | null;
+    if (state.expanded !== before.expanded) {
+      if (state.expanded) {
+        expandReturn = document.activeElement as HTMLElement | null;
         closeMenu();
-        // The browser's own fullscreen where it allows one; the block is fixed to the viewport either way.
-        void figure.requestFullscreen?.().catch(() => undefined);
         figure.querySelector<HTMLElement>(".cp-leave")?.focus();
       } else {
-        if (document.fullscreenElement === figure) void document.exitFullscreen().catch(() => undefined);
-        giveFocusBack(presentReturn);
-        presentReturn = null;
+        giveFocusBack(expandReturn);
+        expandReturn = null;
       }
     }
     const stepChanged = state.step !== before.step || state.focus !== before.focus;
@@ -702,8 +722,8 @@ function activateOne(figure: HTMLElement): () => void {
     if (target.closest(".cp-find")) return send({ type: state.overlay === "find" ? "closeOverlay" : "openFind" });
     if (target.closest(".cp-view")) return toggleMenu();
     if (target.closest(".cp-split")) return send({ type: "toggleSplit" });
-    if (target.closest(".cp-present")) return send({ type: "setPresent", on: true });
-    if (target.closest(".cp-leave")) return send({ type: "setPresent", on: false });
+    if (target.closest(".cp-expand")) return send({ type: "setExpanded", on: true });
+    if (target.closest(".cp-leave")) return send({ type: "setExpanded", on: false });
     if (target.closest(".cp-sidex")) return send({ type: "toggleSplit" });
     const sideTarget = (e as MouseEvent).altKey && canSplit() ? (target.closest<HTMLElement>(".cp-tab, .tree .it[data-path]")?.dataset.path ?? null) : null;
     if (sideTarget) return send({ type: "openToSide", path: sideTarget });
@@ -727,7 +747,7 @@ function activateOne(figure: HTMLElement): () => void {
     if (target.closest(".scrim")) return send({ type: "closeSheet" });
     if (target.closest(".cp-copyall")) return copyAll();
     if (target.closest(".cp-zip")) return download();
-    const tick = target.closest<HTMLElement>(".pl-tick[data-step]");
+    const tick = target.closest<HTMLElement>(".pl-tick[data-step], .cp-steps > li[data-step]");
     if (tick) return send({ type: "goToStep", step: Number(tick.dataset.step) });
     const away = target.closest<HTMLElement>("[data-cp-where][data-away]");
     if (away) return returnToStep();
@@ -775,6 +795,11 @@ function activateOne(figure: HTMLElement): () => void {
       send({ type: "openQuickOpen" });
       return;
     }
+    if (mod && e.shiftKey && !e.altKey && e.key.toLowerCase() === "e") {
+      e.preventDefault();
+      send({ type: "setExpanded", on: !state.expanded });
+      return;
+    }
     if (mod && e.shiftKey && !e.altKey && e.key.toLowerCase() === "f") {
       e.preventDefault();
       send({ type: "openFind" });
@@ -793,14 +818,14 @@ function activateOne(figure: HTMLElement): () => void {
         figure.querySelector<HTMLElement>(".cp-view")?.focus();
       } else if (state.overlay) send({ type: "closeOverlay" });
       else if (state.selection) send({ type: "clearSelection" });
-      else if (state.present) send({ type: "setPresent", on: false });
+      else if (state.expanded) send({ type: "setExpanded", on: false });
       else if (state.sheet) send({ type: "closeSheet" });
       else return;
       e.preventDefault();
       return;
     }
     if (e.key === "Tab" && menuOpen && viewMenu.element.contains(target)) trapFocus(e, viewMenu.element);
-    else if (e.key === "Tab" && state.present) trapFocus(e, figure);
+    else if (e.key === "Tab" && state.expanded) trapFocus(e, figure);
     if (e.shiftKey && !mod && !e.altKey && (e.key === "ArrowDown" || e.key === "ArrowUp") && target.matches(".cp-code")) {
       const file = target.closest<HTMLElement>(".cp-file")?.dataset.path;
       if (file) {
@@ -841,7 +866,7 @@ function activateOne(figure: HTMLElement): () => void {
     if (row) treeKey(e, row);
   };
 
-  /** In the present view, and in the View options popover, the keyboard stays inside `within`. */
+  /** In the expanded popup, and in the View options popover, the keyboard stays inside `within`. */
   function trapFocus(e: KeyboardEvent, within: HTMLElement) {
     const stops = Array.from(
       within.querySelectorAll<HTMLElement>('button:not(:disabled), [href], input, [tabindex="0"]'),
@@ -899,6 +924,7 @@ function activateOne(figure: HTMLElement): () => void {
     const target = e.target as HTMLElement | null;
     if (!target) return;
     const inFigure = figure.contains(target);
+    if (state.expanded && !inFigure && e.button === 0) send({ type: "setExpanded", on: false });
     if (menuOpen && !viewMenu.element.contains(target) && !target.closest(".cp-view")) closeMenu();
     if (sideMenu && !sideMenu.contains(target)) closeSideMenu();
     if (state.overlay === "quickOpen" && !quickOpen.element.contains(target)) send({ type: "closeOverlay" });
@@ -924,9 +950,6 @@ function activateOne(figure: HTMLElement): () => void {
     dragging = null;
   };
   const onScroll = () => placeChip();
-  const onFullscreenChange = () => {
-    if (!document.fullscreenElement && state.present) send({ type: "setPresent", on: false });
-  };
 
   figure.dataset.cp = "live";
   apply(state);
@@ -934,7 +957,6 @@ function activateOne(figure: HTMLElement): () => void {
   figure.addEventListener("keydown", onKeydown);
   figure.addEventListener("contextmenu", onContextMenu);
   figure.addEventListener("scroll", onScroll, { capture: true, passive: true });
-  figure.addEventListener("fullscreenchange", onFullscreenChange);
   document.addEventListener("pointerdown", onPointerDown);
   document.addEventListener("pointermove", onPointerMove);
   document.addEventListener("pointerup", endDrag);
@@ -953,12 +975,12 @@ function activateOne(figure: HTMLElement): () => void {
     figure.removeEventListener("keydown", onKeydown);
     figure.removeEventListener("contextmenu", onContextMenu);
     figure.removeEventListener("scroll", onScroll, { capture: true });
-    figure.removeEventListener("fullscreenchange", onFullscreenChange);
     document.removeEventListener("pointerdown", onPointerDown);
     document.removeEventListener("pointermove", onPointerMove);
     document.removeEventListener("pointerup", endDrag);
     document.removeEventListener("pointercancel", endDrag);
-    document.documentElement.classList.remove("cp-presenting");
+    document.documentElement.classList.remove("cp-expanded");
+    closePopup();
     closeSideMenu();
     clearMatch();
     // Hand back the server's markup as it was, so a block activated again starts clean.
@@ -967,7 +989,7 @@ function activateOne(figure: HTMLElement): () => void {
     figure.querySelectorAll(".fo, .fc, .cp-sidex").forEach((node) => node.remove());
     figure.querySelectorAll<HTMLElement>(".ln[hidden]").forEach((row) => (row.hidden = false));
     figure.querySelectorAll(".ln.pick, .ln.fold").forEach((row) => row.classList.remove("pick", "fold"));
-    figure.classList.remove("wrap", "no-ln", "no-dim", "result", "finding", "present");
+    figure.classList.remove("wrap", "no-ln", "no-dim", "result", "finding", "expanded");
     figure.style.removeProperty("--cp-zoom");
     main.classList.remove("split");
     figure.removeEventListener("beforematch", onBeforeMatch);

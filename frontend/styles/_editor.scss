@@ -951,6 +951,31 @@
   .b { margin-inline-start: auto; }
   &.dirit { color: var(--fg); }
 }
+// Expand: the same block as a popup, the page minus 20px, with the walkthrough's editor on the right (board CodebaseExpand §3).
+.ed-ws .nv-codebase .cpe.expanded {
+  position: fixed; inset: 20px; z-index: 90; margin: 0; border-radius: 16px; background: var(--bg); box-shadow: 0 30px 80px -20px var(--shadow);
+  display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto minmax(0, 1fr) auto;
+  > .cp-h { grid-column: 1 / -1; .cpe-title { min-inline-size: 140px; } }
+  > .cp-body { grid-column: 1; grid-row: 2; --tw: 230px; grid-template-columns: var(--tw) minmax(0, 1fr); block-size: auto; min-block-size: 0; }
+  > .cpe-status { grid-column: 1; grid-row: 3; border-end-start-radius: 14px; border-end-end-radius: 0; }
+  > .cpe-side {
+    grid-column: 2; grid-row: 2 / -1; display: grid; align-content: start; gap: 18px; min-block-size: 0; padding: 16px 14px 24px; border-inline-start: 1px solid var(--line2); background: var(--panel);
+    grid-template-columns: minmax(0, 1fr); border-end-end-radius: 14px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+    .k-select { block-size: 34px; font-size: 12.5px; }
+    // Grid tracks default to the content's width, which would push a long narration or file name past the panel.
+    .k-fld, .cpe-steplist, .cpe-step { min-inline-size: 0; grid-template-columns: minmax(0, 1fr); }
+    .cpe-step-row { flex-wrap: wrap; }
+    .cpe-step textarea { min-block-size: 150px; }
+  }
+}
+@media (max-width: 860px) {
+  .ed-ws .nv-codebase .cpe.expanded {
+    inset: 0; border-radius: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto;
+    > .cpe-side { grid-column: 1; grid-row: 3; max-block-size: 42vh; border-inline-start: 0; border-block-start: 1px solid var(--line2); }
+    > .cpe-status { grid-row: 4; border-end-end-radius: 0; }
+  }
+}
 // A narrower block keeps the explorer beside the code with a slimmer column; only a phone-width block stacks it above (editing has no files sheet).
 @container cp (max-width: 640px) {
   .ed-ws .nv-codebase .cpe {

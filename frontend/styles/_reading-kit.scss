@@ -845,8 +845,8 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 }
 .cp .cp-ctx .o[role="menuitem"] { cursor: pointer; &:hover { background: var(--raise); } }
 
-// The header's present-only parts and the side pane's close are hidden until needed.
-.cp-pwhere, .cp-leave, .cp-sidex { display: none; }
+// The popup's collapse button and the side pane's close are hidden until needed.
+.cp-leave, .cp-sidex { display: none; }
 .cp-leave { align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; font: 500 12px var(--sans); color: var(--mut); kbd { font: 500 10.5px var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--bg); color: var(--mut); } }
 
 // Side by side: only where the block itself is wide enough for two readable panes.
@@ -865,31 +865,62 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   }
 }
 
-// Present: the block fills the window, the code is larger, the walkthrough sits under it.
-:root.cp-presenting { overflow: hidden; }
-.cp.present {
-  position: fixed; inset: 0; z-index: 90; max-width: none; margin: 0; border: 0; border-radius: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; background: var(--inset);
-  .cp-h .cp-x { display: none !important; }
-  .cp-h .cp-leave { display: inline-flex; }
-  .cp-h .cp-pwhere { display: inline; font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cp-h .lab { display: none; }
-  .cp-h b { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cp-h .sp { order: 5; }
-  .cp-h .cp-leave { order: 6; }
-  .cp-body { height: auto; grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .cp-tree, .cp-tabs, .statusb, .cp-findp, .cp-sheet { display: none !important; }
-  .cp-main.split { display: flex; }
-  .cp-file[data-side] { display: none !important; }
-  .cp-code { font-size: calc(var(--code-size) * var(--cp-zoom, 1) * 1.25); padding: 14px 0; }
-  .cp-path { display: none; }
-  .cp-narr { .cp-steps { display: none; } .pl-say { font-size: 17px; } }
+// Expand: the block as a popup, the page minus 20px. Files and code on the left, the whole walkthrough on the right (board CodebaseExpand §2).
+:root.cp-expanded {
+  overflow: hidden;
+  &::after { content: ""; position: fixed; inset: 0; z-index: 89; background: oklch(0 0 0 / 0.5); backdrop-filter: blur(3px); animation: cp-fade 0.3s; }
 }
-.cp:fullscreen { max-width: none; margin: 0; border-radius: 0; }
+.cp-spacer { max-width: 1040px; margin: 28px 0; }
+.cp.expanded {
+  position: fixed; inset: 20px; z-index: 90; max-width: none; margin: 0; border-radius: 14px; background: var(--bg);
+  box-shadow: 0 30px 80px -20px var(--shadow);
+  display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto minmax(0, 1fr) auto auto;
+  .cp-h { grid-column: 1 / -1; .cp-split, .cp-expand { display: none; } .cp-leave { display: inline-flex; } }
+  .cp-body { grid-column: 1; grid-row: 2; --tw: 230px; grid-template-columns: var(--tw) minmax(0, 1fr); height: auto; min-height: 0; }
+  .cp-tree { display: block; }
+  .cp-fb, .cp-sheet { display: none !important; }
+  .statusb { grid-column: 1; grid-row: 3; }
+  > .out { grid-column: 1; grid-row: 4; max-height: 32vh; }
+  .cp-code { font-size: calc(var(--code-size) * var(--cp-zoom, 1) * 1.08); }
+  .cp-narr {
+    grid-column: 2; grid-row: 2 / -1; display: flex; flex-direction: column; min-height: 0; border-top: 0; border-inline-start: 1px solid var(--line2);
+    .pl-say, .spd, .pl-keys { display: none; }
+    .pl-ctl { order: 1; padding: 14px 14px 8px; .n { margin-inline-start: auto; } }
+    .pl-ticks { order: 2; padding: 2px 14px 12px; border-bottom: 1px solid var(--line2); }
+    .cp-steps {
+      order: 3; display: block; flex: 1; min-height: 0; margin: 0; padding: 10px 12px 18px; list-style: none; counter-reset: step; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+      &::-webkit-scrollbar { display: none; }
+      li {
+        counter-increment: step; position: relative; padding: 10px 12px 10px 42px; border: 1px solid transparent; border-radius: 10px; color: var(--mut); font-size: 13.5px; line-height: 1.55; cursor: pointer;
+        &::before {
+          content: counter(step); position: absolute; inset-inline-start: 12px; top: 11px; display: grid; place-items: center; inline-size: 20px; block-size: 20px; border-radius: 50%;
+          border: 1px solid var(--line); font: 600 11px var(--mono); color: var(--dim);
+        }
+        // The room above and below the text is a transparent border, because a clamped box would show a third line in its padding.
+        &:not(.on) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding-block: 0; border-block-width: 10px; &::before { top: 1px; } &:hover { background: var(--raise); } }
+        &.on {
+          color: var(--fg); border-color: color-mix(in oklab, var(--acc) 35%, var(--line)); background: color-mix(in oklab, var(--acc) 9%, var(--panel));
+          &::before { background: var(--acc); border-color: transparent; color: #fff; }
+        }
+      }
+      li + li { margin-top: 4px; }
+    }
+  }
+}
+// Too narrow for two columns: the walkthrough goes under the code and the step list stays out of the way.
+@media (max-width: 860px) {
+  .cp.expanded {
+    inset: 0; border-radius: 0; box-shadow: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    .cp-narr { grid-column: 1; grid-row: 3; border-inline-start: 0; border-top: 1px solid var(--line2); .cp-steps { display: none; } .pl-say { display: flex; } .pl-ticks { border-bottom: 0; } }
+    .statusb { grid-row: 4; }
+    > .out { grid-row: 5; }
+  }
+}
 
 // Without script, in print and in feeds: every file stacked as ordinary code, the steps as a list, none of the controls.
 // The default (tabbed) view is the markup's own, so nothing shifts when scripts attach.
 @mixin cp-stacked {
-  .cp-tree, .cp-tabs, .cp-sheet, .cp-empty, .cp-h .cp-x, .cp-run, .cp > .out, .cp-leave, .cp-pwhere, .cp-sidex, .cp-chip, .qo, .cp-menu, .cp-findp, .fo, .fc, .cb-cp, .statusb, .cp-narr :is(.pl-say, .pl-ctl, .pl-ticks) { display: none !important; }
+  .cp-tree, .cp-tabs, .cp-sheet, .cp-empty, .cp-h .cp-x, .cp-run, .cp > .out, .cp-leave, .cp-sidex, .cp-chip, .qo, .cp-menu, .cp-findp, .fo, .fc, .cb-cp, .statusb, .cp-narr :is(.pl-say, .pl-ctl, .pl-ticks) { display: none !important; }
   .cp-body { display: block; height: auto; }
   .cp-main { display: block; }
   .cp-file { display: block !important; content-visibility: visible !important; border-top: 1px solid var(--line2); &:first-child { border-top: 0; } }
