@@ -78,6 +78,7 @@ const INBOX: &str = "/admin/agent/inbox";
 const JOBS: &str = "/admin/agent/jobs";
 const PACKS: &str = "/admin/agent/packs";
 const REACH: &str = "/admin/agent/reach";
+const TOOL_USAGE: &str = "/admin/agent/tools/usage";
 const PACK_SWITCH: &str = "/admin/agent/packs/{name}/switch";
 const SWARM: &str = "/admin/agent/swarm";
 const AGENT_ROUTES: &str = "/admin/agent/routes";
@@ -114,6 +115,7 @@ pub fn routes() -> Router<AppState> {
         .route(JOBS, get(jobs))
         .route(PACKS, get(packs))
         .route(REACH, get(reach))
+        .route(TOOL_USAGE, get(tool_usage))
         .route(PACK_SWITCH, post(switch_pack))
         .route(SWARM, get(get_swarm).put(put_swarm))
         .route(AGENT_ROUTES, get(get_routes).put(put_routes))
@@ -1195,6 +1197,14 @@ pub async fn reach(_user: AuthUser) -> Json<crate::infra::agent::admin_ops::Reac
     Json(crate::infra::agent::admin_ops::reach())
 }
 
+/// Which tools the assistant asked for in the last 30 days, and how often.
+pub async fn tool_usage(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<crate::infra::agent::tool_usage::ToolUse>>, ApiError> {
+    Ok(Json(crate::infra::agent::tool_usage::lately(&pool).await?))
+}
+
 #[derive(Deserialize)]
 pub struct SwitchReq {
     on: bool,
@@ -1374,6 +1384,7 @@ mod tests {
             (Method::GET, EDITED),
             (Method::GET, MEMORY_REVIEW),
             (Method::GET, REACH),
+            (Method::GET, TOOL_USAGE),
             (Method::GET, MEMORY_SCOPES),
             (Method::POST, MEMORY_FORGET),
             (Method::POST, MEMORY_SUGGEST),
