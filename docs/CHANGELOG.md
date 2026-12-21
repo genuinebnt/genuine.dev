@@ -1,5 +1,11 @@
 # Changelog — genuine.dev
 
+<!-- frozen-note -->
+**Frozen archive: everything up to 2026-12-21.** Newer entries are one file each in
+[`changelog/`](changelog/README.md) (`python3 scripts/entries.py build-changelog` assembles the whole log, newest
+first). Do not add entries here.
+<!-- /frozen-note -->
+
 Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
@@ -19,7 +25,7 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — Extra models: other providers and tiers beside the main one (plan §69, ADR-209)
 - `GET`/`PUT /admin/ai/models` keep a list of extra models (provider, tier, key, optional name; Anthropic needs no name). They become routes next to `balanced` and `fast`, plus a `deep` route; each tier route has the main model behind it, a model named directly has none. Their keys are scrubbed from tool results. With none set nothing changes. New plan section §69 for the panel and swarm size.
 
-## 2026-12-21 — Assistant capacity: run classes, memory budget, model-call limit, typing pause, stall monitor, Capacity page (plan §37, §57, §23; board 23; ADR-207)
+## 2026-12-21 — Assistant capacity: run classes, memory budget, model-call limit, typing pause, stall monitor, Capacity page (plan §37, §57, §23; board 23; ADR-207b)
 - **Run classes.** The hub admits a run by class (`interactive`, `edit`, `check`, `background`): a cap per class and one slot only interactive may take, so a routine can never use the last slot. A refusal says why (`Full` or `Memory`) and the API answers 429 with `Retry-After` (`ApiError::AssistantBusy`). Consumers: the owner's chat and guests are interactive, routines (workflows) background (a resumed routine goes on as background: `run_index::unfinished` now says whether a workflow slot owns the run), a research helper interactive because its parent waits for it. Measured (B12): with one cap of four, 4 background runs refused **20 of 20** interactive launches; now 32 background launches take 1 slot and **0 of 20** interactive launches are refused.
 - **Background holds still while the owner types.** `OwnerActivity` pauses a background run at its next model call (a step boundary, nothing is cancelled) until the owner has been quiet for 4 s, at most 120 s (aging). The draft editor reports typing at most every 2 s and only while a run is going (`POST /api/admin/agent/typing`, `lib/agent/typing.ts`).
 - **Memory budget.** The hub counts the bytes of every live and just-ended run's frames (owner 64 MB, guests 32 MB, a live run counted at no less than 512 KB) and refuses a launch that would pass it. B15: 32 runs of 0.59 MB each grew resident memory by 18.8 MB, the hub counted 18.0 MB; under an 8 MB budget 16 of 32 are admitted and resident growth is 9.3 MB (was 18.8 MB, all admitted).
@@ -72,7 +78,7 @@ code changes both go here so the history is complete.
 - Phone: the palette is the bottom sheet (78% of the visible height, on the keyboard, grip pulled down closes, same `shouldClose` as the assistant sheet). Drawn in `docs/redesign/Refresh45-Search-more.dc.html` first.
 
 ## 2026-12-21 — Checklist sync, batch 2: §31 to §66 of the agent plan ticked against the code
-- Lane S pass over the later sections of `docs/AGENT-PLAN.md`. Ticked (7): `arc-swap` for the live domain, `documents.version` (built as the `updated_at` version, no migration; ADR-172), the conversation migration and old-chat removal, ⌘K Ask as a thread, the worker lease with drain and auto-resume, and hot reload of a contract (§66).
+- Lane S pass over the later sections of `docs/AGENT-PLAN.md`. Ticked (7): `arc-swap` for the live domain, `documents.version` (built as the `updated_at` version, no migration; ADR-172c), the conversation migration and old-chat removal, ⌘K Ask as a thread, the worker lease with drain and auto-resume, and hot reload of a contract (§66).
 - Eight lines that are only partly built got a dated "partial, not ticked" note naming what exists and what is missing (kill switches, revision provenance, text-quote anchors, the panel shell, stream events, the tool-result seam, skill format, `grammar.check`, the CI half of the host wiring).
 - Docs only; no code changed.
 
