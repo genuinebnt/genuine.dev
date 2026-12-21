@@ -56,6 +56,10 @@ button.ab-btn:disabled { opacity: .5; cursor: default; }
 .ab-list > div:first-child { border-top: 0; }
 .ab-list > div .r { margin-left: auto; }
 .ab-list > p { padding: 8px 12px; border-top: 1px solid var(--line2); }
+/* a row that is a button (Screens: pick a screen or a finding) */
+.ab-link { background: none; border: 0; padding: 0; font: inherit; color: var(--fg); text-align: left; cursor: pointer; min-width: 0; }
+.ab-link:hover, .ab-link[aria-pressed="true"] { color: var(--acc); }
+.ab-list > div.on, .ab-tbl tr.on td { background: var(--acc-bg); }
 
 /* A8 extension ladder: sections, tiles, table, dialog and notes, verbatim from agentboards.css */
 .ab-note{font-size:14px;line-height:1.6;color:var(--mut);max-width:96ch}

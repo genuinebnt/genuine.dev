@@ -55,6 +55,7 @@ mod reviews;
 mod run;
 mod sample_content;
 mod saved_views;
+mod screens;
 mod search;
 mod security;
 pub mod series;
@@ -618,6 +619,7 @@ fn api_routes() -> Router<AppState> {
         .merge(agent_briefs::routes())
         .merge(agent_connectors::routes())
         .merge(agent_specs::routes())
+        .merge(screens::routes())
         .merge(agent_capacity::routes())
         .merge(agent_guest::routes())
 }
