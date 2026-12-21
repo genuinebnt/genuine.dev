@@ -14,6 +14,17 @@ export function draftBlockTexts(doc: Node): string[] {
   return blocks;
 }
 
+/** The draft's prose blocks as the references search is told about them: numbered as ¶, code and empty blocks left out. */
+export function draftParagraphs(doc: Node): { n: number; text: string }[] {
+  const blocks: { n: number; text: string }[] = [];
+  doc.forEach((block, _offset, index) => {
+    if (block.type.name === "codeBlock") return;
+    const text = block.textBetween(0, block.content.size, "\n", "\n").trim();
+    if (text) blocks.push({ n: index + 1, text });
+  });
+  return blocks;
+}
+
 export type TieState = { state: "found"; paragraph: number } | { state: "gone" };
 
 /** Where an anchor is in the draft now, or that its words are no longer there. */

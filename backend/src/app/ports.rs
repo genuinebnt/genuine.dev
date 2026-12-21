@@ -75,6 +75,21 @@ pub struct AiUsage {
     pub cost_usd: Option<f64>,
 }
 
+/// What a finished model call returned: its text and what producing it used.
+#[derive(Debug, Clone)]
+pub struct ModelAnswer {
+    pub text: String,
+    pub usage: AiUsage,
+}
+
+/// One text completion from whichever model the owner configured. A port so features that
+/// write a line with the model (why a reference fits a post) are tested with a fake that
+/// answers from a script, with no key and no network.
+#[allow(async_fn_in_trait)]
+pub trait TextModel: Send + Sync {
+    async fn complete(&self, request: AiRequest) -> Result<ModelAnswer, AppError>;
+}
+
 /// Vectors for a batch of texts, in input order, and what computing them used.
 #[derive(Debug, Clone)]
 pub struct Embedded {

@@ -12,6 +12,7 @@ import {
 } from "../../../lib/editor/grammarMap";
 import { findStyleIssues, type StyleKind } from "../../../lib/editor/styleChecks";
 import { disabledStyleRules, setStyleRule } from "../../../lib/editor/styleSettings";
+import { readIgnored, rememberIgnored } from "../../../lib/editor/ignoredIssues";
 
 export type GrammarOptions = {
   /** How many issues the latest check found, or null while it's off. */
@@ -46,25 +47,6 @@ const styleKey = new PluginKey<DecorationSet>("style");
 const DEBOUNCE_MS = 800;
 /** The style rules run in the browser, so they answer sooner than the grammar request does. */
 const STYLE_DEBOUNCE_MS = 350;
-const IGNORED_STORAGE_KEY = "grammar-ignored";
-
-/** Warnings the author dismissed with "Ignore", kept in this browser (see `ignoreKey`). */
-function readIgnored(): Set<string> {
-  try {
-    return new Set(JSON.parse(localStorage.getItem(IGNORED_STORAGE_KEY) ?? "[]") as string[]);
-  } catch {
-    return new Set();
-  }
-}
-
-function rememberIgnored(ignored: Set<string>) {
-  try {
-    localStorage.setItem(IGNORED_STORAGE_KEY, JSON.stringify([...ignored].slice(-500)));
-  } catch {
-    // Private mode: the dismissal lasts until the next check, which is acceptable.
-  }
-}
-
 /**
  * Local grammar and spelling (harper-core, through `/admin/grammar-check`): wavy underlines
  * on prose, with the suggested fix a click away. Callout and aside bodies are prose in the

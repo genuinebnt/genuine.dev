@@ -58,6 +58,24 @@ pub struct PageRef {
     pub title: String,
 }
 
+/// A published page as the site health board sees it.
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct BoardPage {
+    pub slug: String,
+    pub title: String,
+    pub kind: String,
+    pub updated_at: OffsetDateTime,
+    pub has_cover: bool,
+}
+
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct SeriesPartRow {
+    pub series_slug: String,
+    pub series_name: String,
+    pub part: i32,
+    pub published: bool,
+}
+
 pub struct PgContentHealth {
     pool: PgPool,
 }
@@ -95,6 +113,28 @@ impl PgContentHealth {
                  select 1 from document_links l join documents f on f.id = l.from_document_id \
                  where l.to_slug = d.slug and f.status = 'published' and f.id <> d.id) \
              order by d.published_at desc",
+        )
+        .fetch_all(&self.pool)
+        .await?)
+    }
+
+    /// Every published page with the one fact the board cannot get from the rendered pages: whether it has a cover.
+    pub async fn board_pages(&self) -> Result<Vec<BoardPage>, AppError> {
+        Ok(sqlx::query_as::<_, BoardPage>(
+            "select slug, title, kind, updated_at, coalesce(cover_image, '') <> '' as has_cover \
+             from documents where status = 'published' order by published_at desc",
+        )
+        .fetch_all(&self.pool)
+        .await?)
+    }
+
+    /// Every part of every series in reading order, with whether it is public yet.
+    pub async fn series_parts(&self) -> Result<Vec<SeriesPartRow>, AppError> {
+        Ok(sqlx::query_as::<_, SeriesPartRow>(
+            "select s.slug as series_slug, s.name as series_name, d.series_part as part, \
+                    d.status = 'published' as published \
+             from documents d join series s on s.id = d.series_id \
+             order by s.slug, d.series_part",
         )
         .fetch_all(&self.pool)
         .await?)

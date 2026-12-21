@@ -220,6 +220,11 @@ function PartCard({
             </button>
           </>
         )}
+        {rewrite.warning && (
+          <span className="tp" style={{ "--c": "var(--warn)" } as CSSProperties}>
+            {rewrite.warning}
+          </span>
+        )}
         {rewrite.stale && (
           <span className="tp" style={{ "--c": "var(--warn)" } as CSSProperties}>
             you edited this block

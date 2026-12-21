@@ -21,6 +21,7 @@ use crate::infra::github_publish::GithubPublisher;
 use crate::infra::linkcheck::LinkChecker;
 use crate::infra::login_guard::LoginGuard;
 use crate::infra::notifications::NotificationHub;
+use crate::infra::passkeys::Challenges;
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::repo::{PgContentRepository, PgSiteSettingsRepository};
 use crate::infra::runner::RunnerClient;
@@ -33,6 +34,8 @@ pub struct AppState {
     pub live_analytics: LiveHub,
     pub rate_limiter: Arc<RateLimiter>,
     pub login_guard: Arc<LoginGuard>,
+    /// Open passkey ceremonies: one-time challenges the browser must sign.
+    pub passkey_challenges: Arc<Challenges>,
     pub request_log: RequestLogWriter,
     pub content_repo: SharedContentRepo,
     pub site_settings: SharedSiteSettingsRepo,
@@ -84,6 +87,7 @@ impl AppState {
             live_analytics: LiveHub::new(),
             rate_limiter: Arc::new(RateLimiter::new()),
             login_guard: Arc::new(LoginGuard::new()),
+            passkey_challenges: Arc::new(Challenges::default()),
             request_log,
             content_repo,
             site_settings,
@@ -116,6 +120,12 @@ impl FromRef<AppState> for GuestHub {
 impl FromRef<AppState> for Arc<AgentDomains> {
     fn from_ref(state: &AppState) -> Arc<AgentDomains> {
         state.agent_domains.clone()
+    }
+}
+
+impl FromRef<AppState> for Arc<Challenges> {
+    fn from_ref(state: &AppState) -> Arc<Challenges> {
+        state.passkey_challenges.clone()
     }
 }
 

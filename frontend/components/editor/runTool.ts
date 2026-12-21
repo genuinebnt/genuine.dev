@@ -1,14 +1,18 @@
-import { blockTargetAt, insertTargetAt } from "../../lib/editor/composeTargets";
+import { PROSE_ABOUT_CODE, unquotedClaims } from "../../lib/editor/codeActions";
+import { blockRangeAt, blockTargetAt, insertTargetAt } from "../../lib/editor/composeTargets";
+import { transitionInstruction, transitionPlan } from "../../lib/editor/sections";
 import type { Tool } from "../../lib/editor/tools";
 import { requestRewrite } from "./aiTasks";
+import { runClarityPass, runConsistency, runStylePass } from "./passTools";
 import type { EditorSession } from "./useEditorSession";
-import type { ComposeTarget } from "./useComposer";
+import type { ComposeTarget, Verify } from "./useComposer";
 
 /** Where `tool`'s answer goes for the editor's current selection, by the scope the tool declares. */
-function targetFor(session: EditorSession, tool: Tool): ComposeTarget | null {
+function targetFor(session: EditorSession, tool: Tool, range: Range): ComposeTarget | null {
   const { editor } = session;
   if (!editor) return null;
-  const { doc, selection } = editor.state;
+  const { doc } = editor.state;
+  const selection = range;
   switch (tool.scope) {
     case "start":
       return { mode: "insert", from: 0, to: 0 };
@@ -25,17 +29,70 @@ function targetFor(session: EditorSession, tool: Tool): ComposeTarget | null {
  * Runs a registry tool through the block composer, the same card `/ai` and the tooltip use. An answer that
  * goes beside the selection cannot see it, so the instruction carries the selected words.
  */
-export function runTool(session: EditorSession, tool: Tool): void {
+export function runTool(session: EditorSession, tool: Tool, over?: Range): void {
   const { editor, composer } = session;
-  if (tool.strip && editor) {
-    const { from, to } = editor.state.selection;
+  if (!editor) return;
+  const { from, to } = over ?? editor.state.selection;
+  if (tool.handler && runHandled(session, tool, { from, to })) return;
+  if (tool.strip) {
     void requestRewrite(session, tool.label, from, to).catch(session.aiFailed);
     return;
   }
-  const target = targetFor(session, tool);
-  if (!editor || !target) return;
-  const { from, to, empty } = editor.state.selection;
-  const selected = empty ? "" : editor.state.doc.textBetween(from, to, "\n");
+  const target = targetFor(session, tool, { from, to });
+  if (!target) return;
+  const selected = to > from ? editor.state.doc.textBetween(from, to, "\n") : "";
   const aboutSelection = selected && target.mode === "insert" ? `The selected text is: “${selected}”. ` : "";
-  void composer.run(`${aboutSelection}${tool.instruction}`, target, { keepsWords: tool.keepsWords });
+  void composer.run(`${aboutSelection}${tool.instruction}`, target, { keepsWords: tool.keepsWords, verify: verifierFor(session, tool, from) });
+}
+
+type Range = { from: number; to: number };
+
+/**
+ * Prose about code claims things about the code; every quote in it must be in the code block it is about (W13). Other
+ * tools have no such promise to keep.
+ */
+function verifierFor(session: EditorSession, tool: Tool, pos: number): Verify | undefined {
+  const { editor } = session;
+  if (!editor || !PROSE_ABOUT_CODE.has(tool.id)) return undefined;
+  const block = blockRangeAt(editor.state.doc, pos);
+  const source = block ? (editor.state.doc.nodeAt(block.from)?.textContent ?? "") : "";
+  return (answer) => unquotedClaims(answer, source).map((quote) => `Quoted but not in your code: \`${quote}\``);
+}
+
+/** The tools that do more than send an instruction: rules in the browser first, or a card. True once handled. */
+function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): boolean {
+  const { editor, composer } = session;
+  if (!editor) return false;
+  const empty = from === to;
+  switch (tool.handler) {
+    case "clarity":
+      void runClarityPass(session).catch(session.aiFailed);
+      return true;
+    case "style-pass":
+      void runStylePass(session).catch(session.aiFailed);
+      return true;
+    case "consistency":
+      void runConsistency(session).catch(session.aiFailed);
+      return true;
+    case "define": {
+      const term = empty ? "" : editor.state.doc.textBetween(from, to, " ").trim();
+      if (!term || term.split(/\s+/).length > 5) {
+        session.notify({ icon: "?", tone: "var(--warn)", text: "Select just the term", detail: "one to five words" });
+        return true;
+      }
+      session.showToolCard({ kind: "define", term, after: insertTargetAt(editor.state.doc, to).from });
+      return true;
+    }
+    case "transition": {
+      const plan = transitionPlan(editor.state.doc, from, to);
+      if (!plan) {
+        session.notify({ icon: "¶", tone: "var(--warn)", text: "Put the caret in a heading, or select across two sections", detail: "the bridge goes between them" });
+        return true;
+      }
+      void composer.run(transitionInstruction(plan), { mode: "insert", from: plan.insertAt, to: plan.insertAt });
+      return true;
+    }
+    default:
+      return false;
+  }
 }

@@ -136,7 +136,9 @@ fn char_ceil(text: &str, mut index: usize) -> usize {
 /// The job for `tool` on `quote` in `body`. The passage has to appear exactly once, so the answer is applied where the
 /// owner is looking.
 fn plan_job(tool: &EditorTool, body: &str, quote: &str) -> Result<Job, ToolError> {
-    if tool.is_whole_document() {
+    // A whole-post tool that writes at the top needs no passage; one that rewrites text needs the passage to rewrite, because
+    // a change to the whole post is more than one proposal can carry.
+    if tool.is_whole_document() && tool.scope == Scope::Start {
         return Ok(Job {
             instruction: tool.instruction.clone(),
             selection: String::new(),
@@ -427,7 +429,7 @@ mod tests {
     }
 
     #[test]
-    fn a_passage_tool_needs_the_words_once_and_a_whole_post_tool_needs_none() {
+    fn a_passage_tool_needs_the_words_once_and_a_top_of_post_tool_needs_none() {
         let body = "One cache. Two caches. One cache.";
         let tighten = editor_tool("tighten");
         assert!(plan_job(&tighten, body, "").is_err_and(|e| e.message.contains("give `quote`")));
@@ -444,6 +446,9 @@ mod tests {
         assert_eq!(job.after, " One cache.");
         let tldr = editor_tool("tldr");
         assert_eq!(plan_job(&tldr, body, "").expect("job").selection, "");
+        let clarity = editor_tool("clarity-pass");
+        assert!(plan_job(&clarity, body, "").is_err_and(|e| e.message.contains("give `quote`")));
+        assert_eq!(plan_job(&clarity, body, "Two caches.").expect("job").selection, "Two caches.");
     }
 
     #[test]
