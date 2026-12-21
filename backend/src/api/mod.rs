@@ -3,6 +3,7 @@
 mod admin;
 mod agent;
 mod agent_proposals;
+mod agent_snapshots;
 mod agent_workflows;
 pub mod journal_note;
 mod mcp;
@@ -617,6 +618,7 @@ fn api_routes() -> Router<AppState> {
         .merge(agent::routes())
         .merge(agent_proposals::routes())
         .merge(mcp::routes())
+        .merge(agent_snapshots::routes())
         .merge(agent_workflows::routes())
         .merge(agent_briefs::routes())
         .merge(agent_connectors::routes())
