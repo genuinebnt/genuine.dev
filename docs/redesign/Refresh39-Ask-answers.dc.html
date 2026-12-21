@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ask answers with room to open</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+.mx39-card{display:grid;gap:10px;padding:14px;border:1px solid color-mix(in oklab,var(--vio) 28%,var(--line));border-radius:14px;background:color-mix(in oklab,var(--vio) 5%,var(--panel));min-width:0}
+.mx39-k{display:flex;align-items:center;gap:8px;font:600 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--vio)}
+.mx39-sp{width:14px;height:14px;flex:none;color:var(--vio)}
+.mx39-q{font:400 14px/1.5 var(--sans);color:var(--fg)}
+.mx39-q.dim{color:var(--dim)}
+.mx39-pv{margin:0;font:400 13.5px/1.55 var(--sans);color:var(--mut);display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent 100%);mask-image:linear-gradient(180deg,#000 55%,transparent 100%)}
+.mx39-pv.full{display:block;-webkit-mask-image:none;mask-image:none}
+.mx39-mt{display:flex;align-items:center;gap:10px;font:500 11.5px var(--mono);color:var(--dim)}
+.mx39-mt>span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mx39-open{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid color-mix(in oklab,var(--vio) 55%,var(--line));border-radius:10px;color:var(--vio);font:600 12.5px var(--sans);background:color-mix(in oklab,var(--vio) 10%,transparent)}
+.mx39-open svg{width:13px;height:13px}
+.mx39-link{color:var(--vio);font:600 12.5px var(--sans)}
+.mx39-w{display:flex;align-items:center;gap:10px;font:400 13px var(--sans);color:var(--mut)}
+.mx39-dots{display:inline-flex;gap:4px}.mx39-dots i{width:6px;height:6px;border-radius:50%;background:var(--vio);opacity:.5}.mx39-dots i:nth-child(2){opacity:.75}.mx39-dots i:nth-child(3){opacity:1}
+.mx39-er{margin:0;font:400 13px/1.5 var(--sans);color:var(--bad)}
+.mx39-ac{display:flex;gap:8px;flex-wrap:wrap}
+.mx39-go{display:inline-flex;align-items:center;height:34px;padding:0 16px;border-radius:10px;background:var(--vio);color:var(--on-acc);font:700 13px var(--sans)}
+.mx39-go.off{opacity:.45}
+.mx39-gh{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border:1px solid color-mix(in oklab,var(--vio) 45%,var(--line));border-radius:10px;color:var(--fg);font:600 13px var(--sans)}
+.mx39-gh .mx39-sp{width:12px;height:12px}
+.mx39-st{display:grid;grid-template-columns:repeat(5,290px);gap:14px}
+.mx39-tl{display:grid;gap:8px;align-content:start}
+.mx39-tl .tag{font:500 10.5px var(--mono);letter-spacing:.08em;color:var(--acc);text-transform:uppercase}
+.mx39-tlw{padding:16px;border:1px solid var(--line2);border-radius:14px;background:var(--bg);display:grid;grid-template-columns:repeat(5,290px);gap:14px;width:max-content}
+.mx39-desk{width:1480px;height:880px;border:1px solid #20242c;border-radius:14px;overflow:hidden;position:relative}
+.mx39-desk>.fx{height:100%;display:flex;flex-direction:column}
+.mx39-dh{display:flex;align-items:center;gap:12px;height:56px;padding:0 22px;border-bottom:1px solid var(--line2);flex:none}
+.mx39-dh .crumb{font:600 14px var(--sans);color:var(--fg)}.mx39-dh .crumb span{color:var(--dim);font-weight:500}.mx39-dh .sp{flex:1}
+.mx39-srch{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid var(--line2);border-radius:11px;font:500 12.5px var(--sans);color:var(--dim);min-width:220px}.mx39-srch kbd{margin-left:auto}
+.mx39-ib{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:11px}.mx39-ib.v{color:var(--vio);border-color:color-mix(in oklab,var(--vio) 40%,var(--line2))}
+.mx39-split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 400px}
+.mx39-main{padding:22px 26px;display:grid;gap:16px;align-content:start;min-width:0}
+.mx39-kp{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.mx39-kp>div{display:grid;gap:2px;padding:12px 16px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
+.mx39-kp em{font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-style:normal}.mx39-kp b{font:700 24px var(--sans);color:var(--fg)}.mx39-kp small{font:500 11px var(--mono);color:var(--dim)}
+.mx39-kp.s{grid-template-columns:repeat(3,1fr);gap:8px}.mx39-kp.s>div{padding:10px 12px}.mx39-kp.s b{font-size:19px}
+.mx39-two{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.mx39-pan{display:grid;gap:10px;padding:14px;border:1px solid var(--line2);border-radius:14px;background:var(--panel);font:400 13px var(--sans);color:var(--mut)}.mx39-pan>b{font:600 13.5px var(--sans);color:var(--fg)}
+.mx39-tr{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line2);font:400 13px var(--sans);color:var(--fg)}
+.mx39-dock{border-left:1px solid var(--line2);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.mx39-dock .ph{display:flex;align-items:center;gap:8px;height:48px;padding:0 14px;border-bottom:1px solid var(--line2);font:600 13.5px var(--sans);color:var(--fg);flex:none}.mx39-dock .ph .sp{flex:1}
+.mx39-dock .bd{flex:1;min-height:0;padding:14px;display:grid;gap:12px;align-content:start;overflow:hidden}
+.mx39-dock .ft{padding:12px 14px 14px;border-top:1px solid var(--line2);display:grid;gap:8px;flex:none}
+.mx39-dock .chips{display:flex;gap:6px;flex-wrap:wrap}
+.ctx{display:flex;gap:8px;align-items:center;font:500 12px var(--mono);color:var(--dim)}
+.mx39-x{width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:9px;color:var(--mut);font:400 16px var(--sans)}
+.mx39-pill{font:500 11px var(--mono);color:var(--dim);padding:3px 8px;border:1px solid var(--line2);border-radius:8px}
+.mx39-me{justify-self:start;max-width:92%;padding:10px 12px;border-radius:12px;background:var(--raise);font:400 13.5px/1.5 var(--sans);color:var(--fg)}
+.mx39-ans{display:grid;gap:10px;padding:14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);font:400 13.5px/1.6 var(--sans);color:var(--mut)}
+.mx39-ans p{margin:0}.mx39-ans b{color:var(--fg)}
+.mx39-cite{display:inline-block;padding:0 6px;border-radius:6px;border:1px solid color-mix(in oklab,var(--vio) 40%,var(--line2));color:var(--vio);font:600 11px var(--mono)}
+.mx39-cap{display:flex;justify-content:space-between;gap:10px;font:500 11px var(--mono);color:var(--dim);padding-top:8px;border-top:1px solid var(--line2)}.mx39-cap .r{color:var(--vio)}
+.mx39-fig{display:grid;border:1px solid var(--line2);border-radius:10px;overflow:hidden;font:500 12px var(--sans)}
+.mx39-fig .r{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 44px;gap:10px;padding:7px 10px;align-items:center;border-top:1px solid var(--line2);color:var(--fg)}.mx39-fig .r:first-child{border-top:0}
+.mx39-fig .h{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);background:var(--raise)}
+.mx39-fig .r>span:nth-child(2){position:relative;font:600 11px var(--mono);padding-left:4px;height:18px;display:flex;align-items:center}
+.mx39-fig .r>span:nth-child(2) i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:color-mix(in oklab,var(--grn) 28%,transparent)}
+.mx39-fig .r>span:nth-child(2){z-index:0}
+.mx39-fig .h>span:nth-child(2){padding-left:0}
+.mx39-fig .lo{font:700 12px var(--mono);color:var(--warn)}
+.mx39-in{display:flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font:400 13.5px var(--sans);color:var(--dim)}
+.mx39-in.big{height:48px;font-size:16px}
+.mx39-in .go{margin-left:auto;display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:9px;background:var(--vio);color:var(--on-acc);font:700 13px var(--sans)}
+.mx39-sk{display:grid;gap:9px}.mx39-sk .sk{height:10px;border-radius:5px;background:var(--raise)}
+.mx39-h2{font:800 20px var(--sans);letter-spacing:-.02em;color:var(--fg)}
+.mx39-endrule{display:flex;align-items:center;gap:12px;margin-top:8px;font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}.mx39-endrule::after{content:"";flex:1;height:1px;background:var(--line2)}
+.mx39-pb{height:calc(100% - 52px);padding:16px;display:grid;gap:14px;align-content:start;overflow:hidden}
+.mx39-scrim{position:absolute;inset:0;background:color-mix(in oklab,#000 52%,transparent)}
+.mx39-sheet{position:absolute;left:0;right:0;bottom:0;height:80%;display:flex;flex-direction:column;border-top:1px solid var(--line);border-radius:18px 18px 0 0;background:var(--panel)}
+.mx39-sheet .grab{width:38px;height:4px;border-radius:2px;background:var(--line);margin:8px auto 0;flex:none}
+.mx39-sheet .ph{display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;font:600 14px var(--sans);color:var(--fg);flex:none}.mx39-sheet .ph .sp{flex:1}
+.mx39-sheet .bd{flex:1;min-height:0;padding:0 14px 12px;display:grid;gap:10px;align-content:start;overflow:hidden}
+.mx39-sheet .ft{padding:10px 14px 24px;border-top:1px solid var(--line2);flex:none}
+.mx39-inv{display:grid;border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:var(--panel);width:1424px}
+.mx39-ir{display:grid;grid-template-columns:200px 250px minmax(0,1fr) minmax(0,1fr) 70px;gap:18px;padding:11px 16px;border-top:1px solid var(--line2);font:400 13px/1.5 var(--sans);color:var(--mut);align-items:start}
+.mx39-ir:first-child{border-top:0}.mx39-ir b{color:var(--fg);font-weight:700}.mx39-ir small{font:500 11px var(--mono);color:var(--dim)}
+.mx39-ir.h{font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);background:var(--raise)}
+.mx39-tg{font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;font-style:normal;padding:2px 8px;border-radius:7px;border:1px solid var(--line)}
+.mx39-tg.change{color:var(--vio);border-color:color-mix(in oklab,var(--vio) 50%,var(--line2))}.mx39-tg.keep{color:var(--grn);border-color:color-mix(in oklab,var(--grn) 50%,var(--line2))}.mx39-tg.later{color:var(--warn);border-color:color-mix(in oklab,var(--warn) 50%,var(--line2))}
+.mx39-rg{display:grid;grid-template-columns:repeat(2,700px);gap:12px}
+.mx39-rl{display:grid;gap:5px;align-content:start;padding:13px 16px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}.mx39-rl b{font:700 14px var(--sans);color:var(--fg)}.mx39-rl span{font:400 13px/1.55 var(--sans);color:var(--mut)}
+.mx39-ag{display:grid;grid-template-columns:repeat(3,460px);gap:14px}
+.mx39-alt{display:grid;gap:6px;align-content:start;padding:14px 16px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);position:relative}.mx39-alt b{font:700 14px var(--sans);color:var(--fg)}.mx39-alt span{font:400 13px/1.55 var(--sans);color:var(--mut)}
+.mx39-alt.pick{border-color:color-mix(in oklab,var(--vio) 60%,var(--line2))}.mx39-alt i{position:absolute;top:12px;right:14px;font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;font-style:normal;color:var(--vio)}
+.mx39-pr{display:flex;gap:24px;align-items:flex-start}
+.mx39-rail{min-width:0}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1840px;box-sizing:border-box">
+  <h1>39 · Ask answers with room to open (M417–M426)</h1>
+  <p class="mx-note">An answer is longer than the card it is asked from, and the cards sit in narrow places: a 300 px rail, the foot of a post, a phone. So every Ask card keeps one size: the question, a two-line preview of the answer and an Open button. The full answer opens in a panel made for reading: the assistant dock on desktop for the owner, an answer drawer for readers, and a bottom sheet on a phone. A short answer needs no panel and is shown whole. The same two parts serve every Ask slot.</p>
+
+  <div class="mx-lab" style="justify-items:start"><b>1 · Every Ask slot on the site, and what changes</b><div class="mx39-inv fx t-dark"><div class="mx39-ir h"><span>Slot</span><span>Where</span><span>Today</span><span>Proposed</span><span></span></div><div class="mx39-ir"><span><b>Ask your analytics<br><small>and Explain the trend</small></b></span><span>Admin · Analytics · Readers</span><span>The whole answer prints inside a 300 px rail card and runs down the page.</span><span>Preview, then Open in the assistant dock.</span><span><i class="mx39-tg change">change</i></span></div><div class="mx39-ir"><span><b>Ask this post</b></span><span>End of every post</span><span>Answer grows under the field and pushes the footer down.</span><span>Preview, then Open in the reader answer drawer.</span><span><i class="mx39-tg change">change</i></span></div><div class="mx39-ir"><span><b>Ask this series</b></span><span>Series page</span><span>Same, with links to parts.</span><span>Same; part links stay tappable in the drawer.</span><span><i class="mx39-tg change">change</i></span></div><div class="mx39-ir"><span><b>Make me a path</b></span><span>Discover</span><span>Same card, answer is an ordered list of posts.</span><span>Same; the list gets the whole drawer.</span><span><i class="mx39-tg change">change</i></span></div><div class="mx39-ir"><span><b>Ask about this post</b></span><span>Reading pill (Companion)</span><span>Answer squeezes into the pill.</span><span>Pill shows the preview; Open uses the same drawer.</span><span><i class="mx39-tg change">change</i></span></div><div class="mx39-ir"><span><b>✦ corner on a card</b></span><span>Library tables, boards, series, ideas</span><span>Small popover under the card; already has “Open in panel”.</span><span>Preview, then Open (same word and place as every slot).</span><span><i class="mx39-tg change">change</i></span></div><div class="mx39-ir"><span><b>✦ Ask row</b></span><span>⌘K palette (owner)</span><span>Answer under the row with “Open in panel →” (boards 16, 20).</span><span>No change: it already is this pattern.</span><span><i class="mx39-tg keep">keep</i></span></div><div class="mx39-ir"><span><b>Ask about this draft</b></span><span>Editor · AI tab</span><span>A chat that scrolls inside its own side tab.</span><span>No change: the tab is the panel. Selection asks already go to the dock.</span><span><i class="mx39-tg keep">keep</i></span></div><div class="mx39-ir"><span><b>Search Ask slots</b></span><span>Articles, Library, Wiki, Graph (board 20, M108)</span><span>Not built yet.</span><span>Built on this rule from the start.</span><span><i class="mx39-tg later">later</i></span></div><div class="mx39-ir n"><span><b>Not Ask</b></span><span>Reply draft, Plan the month, Site health “Suggest”</span><span>They produce a draft or a proposal, not an answer.</span><span>No change: the draft stays in its field; proposals already open the dock.</span><span><i class="mx39-tg keep">keep</i></span></div></div></div>
+
+  <div class="mx-lab" style="justify-items:start"><b>2 · The card, in its states · dark</b><div class="mx39-tlw fx t-dark"><div class="mx39-tl"><span class="tag">Idle</span><div class="mx39-card"><div class="mx39-k"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Ask your analytics</div><div class="mx39-q dim">“Which posts do readers finish but never share?”</div><div class="mx39-ac"><span class="mx39-go">Ask</span><span class="mx39-gh"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Explain the trend</span></div></div></div><div class="mx39-tl"><span class="tag">Asking</span><div class="mx39-card"><div class="mx39-k"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Ask your analytics</div><div class="mx39-q">Which posts do readers finish but never share?</div><div class="mx39-w"><span class="mx39-dots"><i></i><i></i><i></i></span>Thinking…<span class="mx39-link" style="margin-left:auto">Stop</span></div><div class="mx39-ac"><span class="mx39-go off">Ask</span><span class="mx39-gh"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Explain the trend</span></div></div></div><div class="mx39-tl"><span class="tag">Answered · long</span><div class="mx39-card"><div class="mx39-k"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Ask your analytics</div><div class="mx39-q">Which posts do readers finish but never share?</div><p class="mx39-pv" style="-webkit-line-clamp:2">Reads to the end held at 61%, but shares fell 18% against the week before. Three posts explain most of it: Reclaiming memory (finished by 74%, shared by 2%), Pin and self-referential structs (68%, 3%) and Writing a lock-free queue (71%, 4%). All three arrived mostly from search on weekday evenings, when readers finish and leave without sharing.</p><div class="mx39-mt"><span>148 words · 3 posts</span><span class="mx39-open">Open<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h6.5V10M12.5 3.5 4 12"/></svg></span></div><div class="mx39-ac"><span class="mx39-go">Ask</span><span class="mx39-gh"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Explain the trend</span></div></div></div><div class="mx39-tl"><span class="tag">Answered · short</span><div class="mx39-card"><div class="mx39-k"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Ask your analytics</div><div class="mx39-q">How many readers finished Reclaiming memory?</div><p class="mx39-pv full">1,204 readers started it and 891 (74%) read to the end.</p><div class="mx39-mt"><span>just now</span><span class="mx39-link">Ask a follow-up</span></div><div class="mx39-ac"><span class="mx39-go">Ask</span><span class="mx39-gh"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Explain the trend</span></div></div></div><div class="mx39-tl"><span class="tag">Error</span><div class="mx39-card"><div class="mx39-k"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Ask your analytics</div><div class="mx39-q">Which posts do readers finish but never share?</div><p class="mx39-er">The AI couldn't answer. Check the provider in Settings → AI.</p><div class="mx39-mt"><span></span><span class="mx39-link">Try again</span></div><div class="mx39-ac"><span class="mx39-go">Ask</span><span class="mx39-gh"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Explain the trend</span></div></div></div></div>
+    <span style="max-width:1400px;text-align:left">The same card for every slot; only the kicker, the question and the buttons differ (Ask this post has Ask only, like today).</span></div>
+  <div class="mx-lab" style="justify-items:start"><b>2 · The card, in its states · light</b><div class="mx39-tlw fx t-light"><div class="mx39-tl"><span class="tag">Idle</span><div class="mx39-card"><div class="mx39-k"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Ask your analytics</div><div class="mx39-q dim">“Which posts do readers finish but never share?”</div><div class="mx39-ac"><span class="mx39-go">Ask</span><span class="mx39-gh"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Explain the trend</span></div></div></div><div class="mx39-tl"><span class="tag">Asking</span><div class="mx39-card"><div class="mx39-k"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Ask your analytics</div><div class="mx39-q">Which posts do readers finish but never share?</div><div class="mx39-w"><span class="mx39-dots"><i></i><i></i><i></i></span>Thinking…<span class="mx39-link" style="margin-left:auto">Stop</span></div><div class="mx39-ac"><span class="mx39-go off">Ask</span><span class="mx39-gh"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Explain the trend</span></div></div></div><div class="mx39-tl"><span class="tag">Answered · long</span><div class="mx39-card"><div class="mx39-k"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Ask your analytics</div><div class="mx39-q">Which posts do readers finish but never share?</div><p class="mx39-pv" style="-webkit-line-clamp:2">Reads to the end held at 61%, but shares fell 18% against the week before. Three posts explain most of it: Reclaiming memory (finished by 74%, shared by 2%), Pin and self-referential structs (68%, 3%) and Writing a lock-free queue (71%, 4%). All three arrived mostly from search on weekday evenings, when readers finish and leave without sharing.</p><div class="mx39-mt"><span>148 words · 3 posts</span><span class="mx39-open">Open<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h6.5V10M12.5 3.5 4 12"/></svg></span></div><div class="mx39-ac"><span class="mx39-go">Ask</span><span class="mx39-gh"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Explain the trend</span></div></div></div><div class="mx39-tl"><span class="tag">Answered · short</span><div class="mx39-card"><div class="mx39-k"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Ask your analytics</div><div class="mx39-q">How many readers finished Reclaiming memory?</div><p class="mx39-pv full">1,204 readers started it and 891 (74%) read to the end.</p><div class="mx39-mt"><span>just now</span><span class="mx39-link">Ask a follow-up</span></div><div class="mx39-ac"><span class="mx39-go">Ask</span><span class="mx39-gh"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Explain the trend</span></div></div></div><div class="mx39-tl"><span class="tag">Error</span><div class="mx39-card"><div class="mx39-k"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Ask your analytics</div><div class="mx39-q">Which posts do readers finish but never share?</div><p class="mx39-er">The AI couldn't answer. Check the provider in Settings → AI.</p><div class="mx39-mt"><span></span><span class="mx39-link">Try again</span></div><div class="mx39-ac"><span class="mx39-go">Ask</span><span class="mx39-gh"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Explain the trend</span></div></div></div></div></div>
+
+  <div class="mx-lab" style="justify-items:start"><b>3 · Desktop, owner · Analytics with the assistant dock open · dark</b><div class="mx39-desk"><div class="fx t-dark">
+  <div class="mx39-dh"><span class="crumb">Analytics <span>/ Readers</span></span><span class="sp"></span><span class="mx39-srch"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>Search or ask<kbd>⌘K</kbd></span><span class="mx39-ib v"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg></span></div>
+  <div class="mx39-split">
+    <div class="mx39-main">
+      <div class="mx39-kp"><div><em>Visitors</em><b>4,812</b><small>+6%</small></div><div><em>Read to end</em><b>61%</b><small>±0</small></div><div><em>Shares</em><b>212</b><small>−18%</small></div></div>
+      <div class="mx39-two">
+        <div class="mx39-pan"><b>Readers, 30 days</b><svg viewBox="0 0 300 80" width="100%" height="80" fill="none"><path d="M0 60 40 50 80 54 120 38 160 44 200 26 240 32 300 14" stroke="var(--acc)" stroke-width="2"/><path d="M0 70 40 66 80 68 120 62 160 64 200 56 240 60 300 52" stroke="var(--vio)" stroke-width="2" opacity=".7"/></svg></div>
+        <div class="mx39-rail">
+          <div class="mx39-card"><div class="mx39-k"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Ask your analytics</div><div class="mx39-q">Which posts do readers finish but never share?</div><p class="mx39-pv" style="-webkit-line-clamp:2">Reads to the end held at 61%, but shares fell 18% against the week before. Three posts explain most of it: Reclaiming memory (finished by 74%, shared by 2%), Pin and self-referential structs (68%, 3%) and Writing a lock-free queue (71%, 4%). All three arrived mostly from search on weekday evenings, when readers finish and leave without sharing.</p><div class="mx39-mt"><span>148 words · 3 posts</span><span class="mx39-open">Open<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h6.5V10M12.5 3.5 4 12"/></svg></span></div><div class="mx39-ac"><span class="mx39-go">Ask</span><span class="mx39-gh"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Explain the trend</span></div></div>
+        </div>
+      </div>
+      <div class="mx39-pan"><b>Top posts</b><div class="mx39-tr"><span>Reclaiming memory</span><span>1.2k</span></div><div class="mx39-tr"><span>Writing a lock-free queue</span><span>1.9k</span></div></div>
+    </div>
+    <aside class="mx39-dock">
+  <div class="ph"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Assistant<span class="sp"></span><span class="chip sm">History</span><span class="chip sm">⇤ Undock to page</span><span class="mx39-x">×</span></div>
+  <div class="bd">
+    <div class="ctx">Looking at<span class="chip sm" style="color:var(--fg)">Analytics · Readers · 30 days ×</span></div>
+    <div class="mx39-me">Which posts do readers finish but never share?</div>
+    <div class="mx39-ans">
+      <p>Reads to the end held at <b>61%</b>, but shares fell <b>18%</b> against the week before.</p>
+      <p>Three posts explain most of it. They were read to the end by most of the people who opened them and shared by almost none:</p>
+      <div class="mx39-fig">
+        <div class="r h"><span>Post</span><span>Finished</span><span>Shared</span></div>
+        <div class="r"><span>Reclaiming memory</span><span><i style="width:74%"></i>74%</span><span class="lo">2%</span></div>
+        <div class="r"><span>Pin and self-referential structs</span><span><i style="width:68%"></i>68%</span><span class="lo">3%</span></div>
+        <div class="r"><span>Writing a lock-free queue</span><span><i style="width:71%"></i>71%</span><span class="lo">4%</span></div>
+      </div>
+      <p>All three came mostly from search on weekday evenings: readers finish, then leave. Posts that arrive from a link someone sent are shared four times as often.</p>
+      <div class="mx39-cap"><span>Used: readers, 30 days · 3 posts</span><span class="r">Copy · Try again</span></div>
+    </div>
+  </div>
+  <div class="ft"><div class="chips"><span class="chip sm">Which should I update first?</span><span class="chip sm">Compare with last month</span></div><div class="mx39-in">Ask a follow-up…<span class="go">Send</span></div></div>
+</aside>
+  </div>
+</div></div>
+    <span style="max-width:1400px;text-align:left">Open sends the answer to the dock, which is already there on every admin page. It has room for the table of figures the answer used, the follow-ups and Copy. The card stays two lines tall, so the rail does not move. A chart in the dock needs the analytics answer to return its figures, not only text (later, see M419).</span></div>
+
+  <div class="mx-lab" style="justify-items:start"><b>4 · Desktop, reader · Ask this post with the answer drawer docked · light</b><div class="mx39-desk" style="width:1440px;height:880px"><div class="fx t-light">
+  <div class="mx39-dh"><span class="crumb">genuine.dev <span>/ Writing a lock-free queue</span></span><span class="sp"></span><span class="mx39-srch"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>Search or ask<kbd>⌘K</kbd></span></div>
+  <div class="mx39-split" style="grid-template-columns:minmax(0,1fr) 400px">
+    <div class="mx39-main" style="padding:26px 0 0 0;justify-items:center">
+      <div style="width:620px;display:grid;gap:14px">
+        <div class="mx39-h2">Tagged pointers</div>
+        <div class="mx39-sk"><div class="sk" style="width:100%"></div><div class="sk" style="width:94%"></div><div class="sk" style="width:98%"></div><div class="sk" style="width:62%"></div></div>
+        <div class="mx39-h2" style="margin-top:6px">Where it breaks</div>
+        <div class="mx39-sk"><div class="sk" style="width:100%"></div><div class="sk" style="width:94%"></div><div class="sk" style="width:98%"></div></div>
+        <div class="mx39-endrule">End of the post</div>
+        <div class="mx39-card"><div class="mx39-k"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Ask this post</div><div class="mx39-q">Why does the tag need 16 bits?</div><p class="mx39-pv" style="-webkit-line-clamp:2">On x86-64 only the low 48 bits of a pointer address memory, so the top 16 are free to count reuses. A freed node can come back at the same address; the counter makes the reused pointer look different, so the compare-and-swap fails the way it should (the ABA problem).</p><div class="mx39-mt"><span>62 words · 2 sections</span><span class="mx39-open">Open<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h6.5V10M12.5 3.5 4 12"/></svg></span></div><div class="mx39-ac"><span class="mx39-go">Ask</span></div></div>
+      </div>
+    </div>
+    <aside class="mx39-dock rd">
+  <div class="ph"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Answer<span class="sp"></span><span class="mx39-pill">9 questions left today</span><span class="mx39-x">×</span></div>
+  <div class="bd">
+    <div class="ctx">About<span class="chip sm" style="color:var(--fg)">Writing a lock-free queue</span></div>
+    <div class="mx39-me">Why does the tag need 16 bits?</div>
+    <div class="mx39-ans">
+      <p>On x86-64 only the low 48 bits of a pointer address memory, so the top 16 are free to count reuses.</p>
+      <p>A freed node can come back at the same address. The counter makes the reused pointer look different, so the compare-and-swap fails the way it should. That is the ABA problem <span class="mx39-cite">§ ABA</span>.</p>
+      <p>With 5-level paging only 7 bits are free, so very large machines need a wider tag <span class="mx39-cite">§ Tagged pointers</span>.</p>
+      <div class="mx39-cap"><span>Answered from this post only</span><span class="r">Copy · Clear</span></div>
+    </div>
+  </div>
+  <div class="ft"><div class="chips"><span class="chip sm">What should I read next?</span></div><div class="mx39-in">Ask another question…<span class="go">Ask</span></div></div>
+</aside>
+  </div>
+</div></div>
+    <span style="max-width:1400px;text-align:left">Readers have no assistant, so Open shows a drawer of the same shape and size: the question, the answer with § chips that jump to the section, a follow-up field and what is left of the day's allowance. Below 1400 px it is an overlay with a scrim and Esc closes it.</span></div>
+
+  <div class="mx-lab" style="justify-items:start"><b>5 · Phone · card, then sheet · dark (reader) and light (owner)</b>
+    <div class="mx39-pr">
+      <div class="mx-lab"><b>Reader · card</b><div class="phone" style="height:720px"><div class="fx t-dark" style="height:100%;position:relative">
+  <div class="mx2-hdr"><span class="t">Writing a lock-free queue</span><span class="sp"></span></div>
+  <div class="mx39-pb">
+  <div class="mx39-h2">Where it breaks</div><div class="mx39-sk"><div class="sk" style="width:100%"></div><div class="sk" style="width:94%"></div><div class="sk" style="width:98%"></div></div>
+  <div class="mx39-endrule">End of the post</div>
+  <div class="mx39-card"><div class="mx39-k"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Ask this post</div><div class="mx39-q">Why does the tag need 16 bits?</div><p class="mx39-pv" style="-webkit-line-clamp:2">On x86-64 only the low 48 bits of a pointer address memory, so the top 16 are free to count reuses. A freed node can come back at the same address; the counter makes the reused pointer look different, so the compare-and-swap fails the way it should (the ABA problem).</p><div class="mx39-mt"><span>62 words · 2 sections</span><span class="mx39-open">Open<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h6.5V10M12.5 3.5 4 12"/></svg></span></div><div class="mx39-ac"><span class="mx39-go">Ask</span></div></div>
+</div></div></div></div>
+      <div class="mx-lab"><b>Reader · Open</b><div class="phone" style="height:720px"><div class="fx t-dark" style="height:100%;position:relative">
+  <div class="mx2-hdr"><span class="t">Writing a lock-free queue</span><span class="sp"></span></div>
+  <div class="mx39-pb">
+  <div class="mx39-h2">Where it breaks</div><div class="mx39-sk"><div class="sk" style="width:100%"></div><div class="sk" style="width:94%"></div><div class="sk" style="width:98%"></div></div>
+  <div class="mx39-endrule">End of the post</div>
+  <div class="mx39-card"><div class="mx39-k"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Ask this post</div><div class="mx39-q">Why does the tag need 16 bits?</div><p class="mx39-pv" style="-webkit-line-clamp:2">On x86-64 only the low 48 bits of a pointer address memory, so the top 16 are free to count reuses. A freed node can come back at the same address; the counter makes the reused pointer look different, so the compare-and-swap fails the way it should (the ABA problem).</p><div class="mx39-mt"><span>62 words · 2 sections</span><span class="mx39-open">Open<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h6.5V10M12.5 3.5 4 12"/></svg></span></div><div class="mx39-ac"><span class="mx39-go">Ask</span></div></div>
+</div><div class="mx39-scrim"></div><div class="mx39-sheet"><div class="grab"></div>
+  <div class="ph"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Answer<span class="sp"></span><span class="mx39-pill">9 left today</span><span class="mx39-x">×</span></div>
+  <div class="bd"><div class="mx39-me">Why does the tag need 16 bits?</div>
+    <div class="mx39-ans"><p>On x86-64 only the low 48 bits of a pointer address memory, so the top 16 are free to count reuses.</p>
+    <p>A freed node can come back at the same address. The counter makes the reused pointer look different, so the compare-and-swap fails the way it should <span class="mx39-cite">§ ABA</span>.</p>
+    <p>With 5-level paging only 7 bits are free <span class="mx39-cite">§ Tagged pointers</span>.</p>
+    <div class="mx39-cap"><span>From this post only</span><span class="r">Copy · Clear</span></div></div></div>
+  <div class="ft"><div class="mx39-in big">Ask another question…<span class="go">Ask</span></div></div></div></div></div></div>
+      <div class="mx-lab"><b>Owner · card</b><div class="phone" style="height:720px"><div class="fx t-light" style="height:100%;position:relative">
+  <div class="mx2-hdr"><span class="t">Analytics</span><span class="sp"></span><span class="mx2-ib v"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg></span></div>
+  <div class="mx39-pb">
+  <div class="mx39-kp s"><div><em>Visitors</em><b>4,812</b></div><div><em>Read to end</em><b>61%</b></div><div><em>Shares</em><b>212</b></div></div>
+  <div class="mx39-card"><div class="mx39-k"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Ask your analytics</div><div class="mx39-q">Which posts do readers finish but never share?</div><p class="mx39-pv" style="-webkit-line-clamp:2">Reads to the end held at 61%, but shares fell 18% against the week before. Three posts explain most of it: Reclaiming memory (finished by 74%, shared by 2%), Pin and self-referential structs (68%, 3%) and Writing a lock-free queue (71%, 4%). All three arrived mostly from search on weekday evenings, when readers finish and leave without sharing.</p><div class="mx39-mt"><span>148 words · 3 posts</span><span class="mx39-open">Open<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h6.5V10M12.5 3.5 4 12"/></svg></span></div><div class="mx39-ac"><span class="mx39-go">Ask</span><span class="mx39-gh"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Explain the trend</span></div></div>
+</div></div></div></div>
+      <div class="mx-lab"><b>Owner · Open</b><div class="phone" style="height:720px"><div class="fx t-light" style="height:100%;position:relative">
+  <div class="mx2-hdr"><span class="t">Analytics</span><span class="sp"></span><span class="mx2-ib v"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg></span></div>
+  <div class="mx39-pb">
+  <div class="mx39-kp s"><div><em>Visitors</em><b>4,812</b></div><div><em>Read to end</em><b>61%</b></div><div><em>Shares</em><b>212</b></div></div>
+  <div class="mx39-card"><div class="mx39-k"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Ask your analytics</div><div class="mx39-q">Which posts do readers finish but never share?</div><p class="mx39-pv" style="-webkit-line-clamp:2">Reads to the end held at 61%, but shares fell 18% against the week before. Three posts explain most of it: Reclaiming memory (finished by 74%, shared by 2%), Pin and self-referential structs (68%, 3%) and Writing a lock-free queue (71%, 4%). All three arrived mostly from search on weekday evenings, when readers finish and leave without sharing.</p><div class="mx39-mt"><span>148 words · 3 posts</span><span class="mx39-open">Open<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h6.5V10M12.5 3.5 4 12"/></svg></span></div><div class="mx39-ac"><span class="mx39-go">Ask</span><span class="mx39-gh"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Explain the trend</span></div></div>
+</div><div class="mx39-scrim"></div><div class="mx39-sheet"><div class="grab"></div>
+  <div class="ph"><svg class="mx39-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>Assistant<span class="sp"></span><span class="chip sm">History</span><span class="mx39-x">×</span></div>
+  <div class="bd"><div class="ctx">Looking at<span class="chip sm" style="color:var(--fg)">Analytics · 30 days ×</span></div><div class="mx39-me">Which posts do readers finish but never share?</div>
+    <div class="mx39-ans"><p>Reads to the end held at <b>61%</b>, but shares fell <b>18%</b>.</p>
+    <div class="mx39-fig"><div class="r h"><span>Post</span><span>Finished</span><span>Shared</span></div>
+      <div class="r"><span>Reclaiming memory</span><span><i style="width:74%"></i>74%</span><span class="lo">2%</span></div>
+      <div class="r"><span>Pin and self-referential structs</span><span><i style="width:68%"></i>68%</span><span class="lo">3%</span></div>
+      <div class="r"><span>Writing a lock-free queue</span><span><i style="width:71%"></i>71%</span><span class="lo">4%</span></div></div>
+    <div class="mx39-cap"><span>Used: readers, 30 days</span><span class="r">Copy · Try again</span></div></div></div>
+  <div class="ft"><div class="mx39-in big">Ask a follow-up…<span class="go">Send</span></div></div></div></div></div></div>
+    </div>
+    <span style="max-width:1500px;text-align:left">The sheet is the one from board 10 (scrim, grab bar, drag down to close, Back closes it) at 80% height, with the input pinned at the foot at 16 px. The page behind keeps its place, so closing returns to the card.</span></div>
+
+  <div class="mx-lab" style="justify-items:start"><b>6 · How it behaves</b><div class="mx39-rg"><div class="mx39-rl fx t-dark"><b>M417 · One card</b><span>Question, then a two-line preview with a fade, a mono meta line (words, sources, age) and one Open button. The card never grows past that, so a rail card, a post footer and a phone all keep their height.</span></div><div class="mx39-rl fx t-dark"><b>M418 · Short answers stay</b><span>An answer that fits the preview (about 3 lines) is shown whole, with no Open. The only link is “Ask a follow-up”, which opens the panel with the cursor in its field.</span></div><div class="mx39-rl fx t-dark"><b>M419 · Admin: the assistant dock</b><span>Open sends the answer to the dock as a thread (openAssistant({ thread })), so follow-ups, Copy, Try again and Undo already work. Analytics must answer through a thread for this; today it returns plain text.</span></div><div class="mx39-rl fx t-dark"><b>M420 · Reader: an answer drawer</b><span>Readers have no assistant. The drawer is the same panel without tools: the question, the answer with § chips, a follow-up field and the allowance. It uses only the post's text, as the card does today.</span></div><div class="mx39-rl fx t-dark"><b>M421 · Docked or overlay</b><span>Docked beside the page from 1400 px (the dock rule, ADR-129), an overlay with a scrim below. Opening never moves the card the reader was on.</span></div><div class="mx39-rl fx t-dark"><b>M422 · Phone: a bottom sheet</b><span>The sheet from board 10: scrim, grab bar, drag down or tap outside to close, Back closes it. The input is 16 px, and the keyboard waits for a tap.</span></div><div class="mx39-rl fx t-dark"><b>M423 · Never opens by itself</b><span>While the answer streams, the card shows its first two lines growing and Open is live from the first token. A panel that opens uninvited moves the page, so it does not.</span></div><div class="mx39-rl fx t-dark"><b>M424 · It stays</b><span>Closing the panel keeps the answer; the card says “Answered 2 min ago · Open” until the next question or the visit ends. Nothing is stored on the server for readers.</span></div><div class="mx39-rl fx t-dark"><b>M425 · Keys and focus</b><span>↵ asks; Open is a real button. Esc or × closes the panel and puts focus back on that card's Open. On a phone Back closes the sheet. Under Reduce motion the panel just appears.</span></div><div class="mx39-rl fx t-dark"><b>M426 · Every Ask slot, one rule</b><span>Each slot in the list above uses one preview part and one panel part, so a new slot costs a placement, not a design. Search Ask slots (M108) are built this way.</span></div></div></div>
+
+  <div class="mx-lab" style="justify-items:start"><b>7 · Other ways considered</b><div class="mx39-ag"><div class="mx39-alt fx t-dark"><b>Grow in place (today)</b><span>Works in a wide card at the end of a post. In the 300 px analytics rail the answer is a column of 14 lines and the page jumps. Phone: the footer is pushed off screen.</span></div><div class="mx39-alt fx t-dark"><b>Floating bubble</b><span>A popover over the page hides what the question is about, needs its own scroll and close, and the owner retired floating chat on 2026-12-20. Not drawn.</span></div><div class="mx39-alt fx t-dark pick"><b>Preview and Open (proposed)</b><span>The card keeps its size, the answer gets a whole panel, and one panel serves every slot. Costs: readers need a small drawer, analytics must answer through a thread.</span><i>proposed</i></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1840,"height":5110}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

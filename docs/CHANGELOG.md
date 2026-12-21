@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Board 39: Ask answers with room to open (M417–M426), proposed
+- New board `docs/redesign/Refresh39-Ask-answers.dc.html` (desktop and phone, light and dark): lists every Ask slot, and proposes one rule for all of them, a card that keeps its size (question, two-line preview, Open) with the full answer in the assistant dock, a reader answer drawer, or a phone bottom sheet. Why: the analytics card's answer ran down a 300 px rail. Nothing is built; it waits for the owner's keep or change.
+
 ## 2026-12-21 — Check the pages a draft cites (AGENT-PLAN §34 W3, partly)
 - New route `POST /admin/claims/verify` (T0, 40 a minute): takes the draft and one claim id, reads the pages that claim cites (own posts from the database, other sites through the hardened link checker, 1 MiB cap) and answers supported / unsupported / contradicted / cannot tell, with the page's own sentence shown. Never "verified" without that sentence; a paywalled or script-built page is "could not read it" (ADR-191).
 - A `SourceReader` port (`app/ports.rs`; the model is the shared `TextModel` port, metered by `infra/ai/model.rs`) with `app/claim_check.rs`: rules first, then a separate verifier model call only when the rules cannot decide; its quote must appear on the page or the answer is dropped. Tested with fakes (7 tests); no model key exists in the sandbox, so the live model path is untested.
