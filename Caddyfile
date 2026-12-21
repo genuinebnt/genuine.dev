@@ -21,7 +21,9 @@
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
-		X-Frame-Options DENY
+		# "?" sets it only when the upstream sent none, so a page that opts into framing (the editor's
+		# /draft-preview, SAMEORIGIN from Next.js) is not given a second, conflicting DENY.
+		?X-Frame-Options DENY
 		Referrer-Policy strict-origin-when-cross-origin
 		-Server
 	}
@@ -123,9 +125,6 @@ blog.{$DOMAIN} {
 
 	@backend path /api/* /uploads/* /feed.xml /feed.atom /feed.json /topics/*.xml /topics/*.atom /topics/*.json /series/*.xml /series/*.atom /series/*.json /til.xml /til.atom /til.json /changelog.xml /sitemap.xml /healthz
 	reverse_proxy @backend backend:3001
-
-	# The editor's preview frames this one page of the site; everything else stays unframeable.
-	header /draft-preview X-Frame-Options SAMEORIGIN
 
 	# Everything else → Next.js frontend.
 	reverse_proxy frontend:3000

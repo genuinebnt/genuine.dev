@@ -6,6 +6,7 @@
 //! references outside the drawing cannot survive a clean. What it will not guess it reports (gradients, filters, masks, colours
 //! with no close token).
 
+pub mod choreo;
 mod colour;
 mod names;
 mod xml;

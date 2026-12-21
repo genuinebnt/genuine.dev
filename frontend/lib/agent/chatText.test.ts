@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { exportFileName, separatorLabel, startsNewStretch, transcriptMarkdown } from "./chatText";
+
+const at = (iso: string) => new Date(iso).getTime();
+
+describe("startsNewStretch", () => {
+  it("opens a stretch for the first turn", () => {
+    expect(startsNewStretch(undefined, at("2026-12-21T10:00:00"))).toBe(true);
+  });
+
+  it("keeps quick follow-ups in the same stretch", () => {
+    expect(startsNewStretch(at("2026-12-21T10:00:00"), at("2026-12-21T10:20:00"))).toBe(false);
+  });
+
+  it("opens a new stretch after two quiet hours or when the day changes", () => {
+    expect(startsNewStretch(at("2026-12-21T10:00:00"), at("2026-12-21T12:30:00"))).toBe(true);
+    expect(startsNewStretch(at("2026-12-21T23:50:00"), at("2026-12-22T00:10:00"))).toBe(true);
+  });
+});
+
+describe("separatorLabel", () => {
+  const now = new Date("2026-12-21T15:00:00");
+
+  it("says Today and Yesterday instead of a date", () => {
+    expect(separatorLabel(at("2026-12-21T10:41:00"), now)).toMatch(/^Today · /);
+    expect(separatorLabel(at("2026-12-20T18:02:00"), now)).toMatch(/^Yesterday · /);
+  });
+});
+
+describe("transcriptMarkdown", () => {
+  it("quotes the questions, keeps the answers as written and skips empty answers", () => {
+    const markdown = transcriptMarkdown("Plan the series", [
+      { role: "me", text: "Plan three parts\nkeep my voice" },
+      { role: "bot", text: "Here is a plan." },
+      { role: "bot", text: "   " },
+    ]);
+    expect(markdown).toBe("# Plan the series\n\n> Plan three parts\n> keep my voice\n\nHere is a plan.\n");
+  });
+});
+
+describe("exportFileName", () => {
+  it("turns a title into a plain file name and never returns an empty one", () => {
+    expect(exportFileName("Plan the queue series!")).toBe("plan-the-queue-series.md");
+    expect(exportFileName("???")).toBe("conversation.md");
+  });
+});

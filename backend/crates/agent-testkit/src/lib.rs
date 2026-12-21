@@ -13,10 +13,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use agent_core::{Effect, RunId, ToolDescriptor};
 use agent_ports::{
-    Admission, Admit, BoxFuture, ChunkSink, Claim, Clock, Inbound, Inbox, Ledger, LedgerError,
-    ModelError, ModelPort, ModelRequest, ModelResponse, PromptSource, Recorded, RunStore,
-    SkillSource, SourceError, SourceItem, StepRecord, StoreError, Tool, ToolContext, ToolError,
-    ToolOutput,
+    Admission, Admit, ArtifactStore, BoxFuture, ChunkSink, Claim, Clock, Inbound, Inbox, Ledger,
+    LedgerError, ModelError, ModelPort, ModelRequest, ModelResponse, PromptSource, Recorded,
+    RunStore, SkillSource, SourceError, SourceItem, StepRecord, StoreError, Tool, ToolContext,
+    ToolError, ToolOutput,
 };
 use serde_json::Value;
 
@@ -255,6 +255,42 @@ impl RunStore for InMemoryRunStore {
             .lock()
             .map_err(|_| StoreError::Backend("lock poisoned".into()))?;
         Ok(logs.get(&run).cloned().unwrap_or_default())
+    }
+}
+
+/// Artifacts kept in memory, each tagged with the run that made it, as the real store does.
+#[derive(Debug, Default)]
+pub struct InMemoryArtifacts {
+    kept: Mutex<BTreeMap<String, (RunId, String)>>,
+}
+
+impl ArtifactStore for InMemoryArtifacts {
+    fn put(
+        &self,
+        run: RunId,
+        _kind: &str,
+        content: String,
+    ) -> BoxFuture<'_, Result<String, String>> {
+        Box::pin(async move {
+            let mut kept = self.kept.lock().map_err(|_| "lock poisoned".to_owned())?;
+            let handle = format!("art_{}", kept.len() + 1);
+            kept.insert(handle.clone(), (run, content));
+            Ok(handle)
+        })
+    }
+
+    fn get<'a>(
+        &'a self,
+        run: RunId,
+        handle: &'a str,
+    ) -> BoxFuture<'a, Result<Option<String>, String>> {
+        Box::pin(async move {
+            let kept = self.kept.lock().map_err(|_| "lock poisoned".to_owned())?;
+            Ok(kept
+                .get(handle)
+                .filter(|(owner, _)| *owner == run)
+                .map(|(_, content)| content.clone()))
+        })
     }
 }
 

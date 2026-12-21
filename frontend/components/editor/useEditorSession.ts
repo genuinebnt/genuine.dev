@@ -37,6 +37,9 @@ import { useImageAssist } from "./useImageAssist";
 import { useAssistantThread } from "../admin/assistant/AssistantProvider";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
+import { termSources } from "../../lib/editor/assumedTerms";
+import type { PartText } from "../../lib/editor/seriesContinuity";
+import { glossaryEntries } from "../../lib/editor/glossaryTerms";
 import { buildDocMetadata, fieldsFromDoc, seriesFromFields, toList, type EditorFields } from "../../lib/editor/formState";
 import {
   DEFAULT_LAYOUT,
@@ -92,6 +95,7 @@ export type ToolCardState = { run: number } & (
   | { kind: "tldr" }
   | { kind: "repurpose" }
   | { kind: "diagram-spec"; source: string; after: number }
+  | { kind: "animate-diagram"; svg: string; block: { from: number; to: number }; source: string }
   | { kind: "code-tool"; tool: CodeHandler; code: CodeContext }
   | { kind: "clean-svg"; doc: Node; block: { from: number; to: number }; markdown: string }
 );
@@ -132,6 +136,8 @@ export function useEditorSession(initial: EditDoc) {
   const saveRef = useRef<SaveState>(save);
   const [layout, dispatchLayoutState] = useReducer(layoutReducer, DEFAULT_LAYOUT);
   const [docs, setDocs] = useState<AdminItem[]>([]);
+  const [partTexts, setPartTexts] = useState<PartText[]>([]);
+  const [glossary, setGlossary] = useState<{ term: string; definition: string }[]>([]);
   const [series, setSeries] = useState<SeriesRecord[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
   const aiGate = useAiGate("rewrite");
@@ -331,6 +337,7 @@ export function useEditorSession(initial: EditDoc) {
   useEffect(() => {
     void refreshDocs();
     adminListSeries().then(setSeries).catch(() => {});
+    glossaryEntries().then(setGlossary).catch(() => {});
     fetchTopics().then(setTopics).catch(() => {});
     scheduleRender(markdown);
   }, [refreshDocs, scheduleRender, markdown]);
@@ -670,6 +677,28 @@ export function useEditorSession(initial: EditDoc) {
   const codeBlocks = useCodeBlocks({ editor, rendered, markdown, aiReady: aiModel !== null });
   const codeResults = useMemo(() => codeFindings(codeBlocks.targets, codeBlocks.results), [codeBlocks.targets, codeBlocks.results]);
   // The document changes on every keystroke; checks follow the debounced render instead.
+  // The other parts of this post's series, read once per membership so continuity across the parts can be checked.
+  const seriesParts = useMemo(() => series.find((record) => record.name === fields.seriesName.trim())?.parts.filter((part) => part.slug !== initial.slug) ?? [], [series, fields.seriesName, initial.slug]);
+  const partKey = seriesParts.map((part) => part.slug).join(",");
+  useEffect(() => {
+    let cancelled = false;
+    if (!partKey) {
+      setPartTexts([]);
+      return;
+    }
+    Promise.all(
+      seriesParts.slice(0, 8).map((part) =>
+        adminGet(part.slug).then((doc): PartText => ({ slug: part.slug, title: part.title, part: part.part, markdown: doc.body_markdown }), () => null),
+      ),
+    ).then((list) => {
+      if (!cancelled) setPartTexts(list.filter((entry): entry is PartText => entry !== null));
+    });
+    return () => {
+      cancelled = true;
+    };
+    // The parts are fetched when the membership changes, not when their titles are re-read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [partKey]);
   const checks: Check[] = useMemo(
     () =>
       editor
@@ -697,10 +726,12 @@ export function useEditorSession(initial: EditDoc) {
             claimVerdicts,
             comparisons,
             codeResults,
+            series: partTexts.length > 0 ? { part: Math.max(1, Math.trunc(Number(fields.seriesPart)) || 1), parts: partTexts } : undefined,
+            terms: termSources(glossary, docs.filter((doc) => doc.status === "published").map((doc) => ({ slug: doc.slug, title: doc.title })), initial.slug),
             style: { counts: styleCounts, drift },
           })
         : [],
-    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts, comparisons, codeResults],
+    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts, comparisons, codeResults, glossary, partTexts, fields.seriesPart],
   );
 
   // Ask the server about outbound links a moment after the render settles, only the ones not

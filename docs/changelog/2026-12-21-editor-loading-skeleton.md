@@ -1,0 +1,4 @@
+## Editor loading skeleton
+- Opening the editor now shows the editor's own frame (document tabs, document bar, formatting strip, activity bar, both panels, page, status bar) with the kit's shimmer bars, in place of one "Opening the editor…" line, so the screen keeps its shape when the document arrives. No board draws this screen, so it is built from the existing `k-sk` bars and the workspace's own classes (`EditorSkeleton`); the phone shows only the page column, and panels that slide over the page below 1200px are not drawn.
+- The status bar names what is being waited for ("Opening your draft…" while the document loads, "Starting the writing engine…" while the renderer loads); a hidden live region says the same on a phone, where the status bar is hidden.
+- `/admin/edit` and `/admin/new` have their own `loading.tsx`, so a navigation into the editor no longer flashes the admin table skeleton first. The three copies of the plain "Opening the editor…" state are gone.

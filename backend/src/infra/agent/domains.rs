@@ -17,8 +17,9 @@ use agent_domain::{
     PathGrant, Quota, Request, Response, Target, WasmHost,
 };
 use agent_pack::{CompiledSpec, PackSet};
-use agent_ports::{BoxFuture, Tool};
+use agent_ports::{ArtifactStore, BoxFuture, Tool};
 use agent_runtime::hub::Hub;
+use agent_runtime::offload::{ReadArtifact, offloading};
 use agent_spec::Tier;
 use agent_spec::prompt::SegmentKind;
 use agent_wasm::WasmiRuntime;
@@ -26,6 +27,7 @@ use sqlx::PgPool;
 
 use super::admin_ops;
 use super::admin_pack;
+use super::artifacts::PgArtifacts;
 use super::asm_pack::{self, AsmView};
 use super::assistant::Audience;
 use super::code_pack;
@@ -46,9 +48,10 @@ use crate::error::AppError;
 use crate::infra::reference_sources::RegistryClient;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 31] = [
+const BUILT_IN: [&str; 32] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
+    include_str!("domains/artifacts/domain.json"),
     include_str!("domains/docs/domain.json"),
     include_str!("domains/ideas/domain.json"),
     include_str!("domains/glossary/domain.json"),
@@ -693,12 +696,15 @@ fn build(
         .map_err(|error| error.to_string())?;
     let name = audience.name();
     let live = |index: usize| !off.contains(&contracts[index].contract.domain);
-    let tools = domains
-        .iter()
-        .enumerate()
-        .filter(|(index, _)| live(*index))
-        .flat_map(|(_, domain)| domain.tools_for(name).iter().cloned())
-        .collect();
+    let tools = offloading(
+        domains
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| live(*index))
+            .flat_map(|(_, domain)| domain.tools_for(name).iter().cloned())
+            .collect(),
+        &artifact_store(pool),
+    );
     // A switched-off pack stays in the set with no tools, so an agent that names it still compiles and simply has none of them.
     let packs = PackSet::compose(
         domains
@@ -759,6 +765,11 @@ fn build(
             .map(|domain| domain.quota_for(name))
             .fold(Quota::default(), Quota::tighter),
     })
+}
+
+/// Where a run keeps a result that was too long to show, shared by the tools that store one and the tool that reads it back.
+fn artifact_store(pool: &PgPool) -> Arc<dyn ArtifactStore> {
+    Arc::new(PgArtifacts::new(pool.clone()))
 }
 
 /// What the app allows contracts to do.
@@ -891,7 +902,11 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let run_notes = run_notes::tools(pool).map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
+    let artifacts = vec![Arc::new(
+        ReadArtifact::new(artifact_store(pool)).map_err(|error| config_error("tools", error))?,
+    ) as Arc<dyn Tool>];
     host.host_tools = [
+        coded(artifacts, Tier::T0, &["admin", "guest"]),
         coded(site, Tier::T0, &["admin", "guest"]),
         coded(memory, Tier::T1, &["admin"]),
         coded(recall, Tier::T0, &["admin"]),
@@ -1061,6 +1076,7 @@ mod tests {
             [
                 "admin.find",
                 "admin.read",
+                "artifacts.read",
                 "backup.run",
                 "calendar.move_post",
                 "calendar.set_due",
@@ -1137,7 +1153,10 @@ mod tests {
         );
         let mut guest_tools = allowed(&guest);
         guest_tools.sort_unstable();
-        assert_eq!(guest_tools, ["site.list_recent", "site.search"]);
+        assert_eq!(
+            guest_tools,
+            ["artifacts.read", "site.list_recent", "site.search"]
+        );
         // What is registered for a hub is the same list, so a guest hub holds nothing it could be asked for by name.
         let registered = |roster: &Roster| {
             let mut names: Vec<String> = roster
@@ -1148,8 +1167,11 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 74);
-        assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
+        assert_eq!(registered(&admin).len(), 75);
+        assert_eq!(
+            registered(&guest),
+            ["artifacts.read", "site.list_recent", "site.search"]
+        );
     }
 
     #[test]

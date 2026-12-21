@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { EditorSkeleton } from "../../../components/editor/EditorSkeleton";
 import { EditorScreen } from "../../../components/editor/EditorWorkspace";
 import { adminListSeries } from "../../../lib/admin/client";
 import type { EditDoc } from "../../../lib/admin/types";
@@ -10,16 +11,10 @@ import { fetchWritingDefaults } from "../../../lib/writingDefaults";
 
 const DRAFT_KEY = "editor-draft-from-notes";
 
-const Opening = () => (
-  <div className="ed-ws ed-state" aria-busy="true">
-    <span className="cap">Opening the editor…</span>
-  </div>
-);
-
 /** The query string is only known in the browser; the page waits for it. */
 export default function NewDocumentPage() {
   return (
-    <Suspense fallback={<Opening />}>
+    <Suspense fallback={<EditorSkeleton waitingFor="document" />}>
       <NewDocument />
     </Suspense>
   );
@@ -58,6 +53,6 @@ function NewDocument() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [choice]);
 
-  if (!doc) return <Opening />;
+  if (!doc) return <EditorSkeleton waitingFor="document" />;
   return <EditorScreen key={choice} initial={doc} />;
 }

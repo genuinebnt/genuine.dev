@@ -15,6 +15,7 @@ pub mod child;
 pub mod hooks;
 pub mod hub;
 pub mod limit;
+pub mod offload;
 pub mod panel;
 pub mod router;
 pub mod stall;

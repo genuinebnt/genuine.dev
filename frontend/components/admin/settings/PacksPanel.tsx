@@ -6,6 +6,9 @@ import ReachPanel from "./ReachPanel";
 import { Switch } from "./controls";
 import {
   adminPacks,
+  adminToolUsage,
+  usageByTool,
+  usageWords,
   adminSwitchPack,
   agentsFor,
   connectorWords,
@@ -31,9 +34,13 @@ export default function PacksPanel() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
+  const [usage, setUsage] = useState<Map<string, number>>(new Map());
+
   const load = () => adminPacks().then(setCatalogue, () => setError("Couldn't load the packs."));
   useEffect(() => {
     load();
+    // The counts are a nicety: without them the rows read "not used", so a failed fetch says nothing rather than a wrong thing.
+    adminToolUsage().then((rows) => setUsage(usageByTool(rows)), () => undefined);
   }, []);
 
   async function switchPack(name: string, on: boolean) {
@@ -57,7 +64,7 @@ export default function PacksPanel() {
         </h5>
         <p className="pk-why">
           <b>An agent may use only what its definition lists.</b> A pack names the capabilities it needs; if one is missing the app says so at start, not
-          in the middle of a run. Tier ceilings come from your policy, and an agent definition cannot raise its own. This page shows what was loaded when the app started. A switch takes a pack's tools away from your own assistant from its next run; the visitors' assistant is not affected.
+          in the middle of a run. Tier ceilings come from your policy, and an agent definition cannot raise its own. This page shows what was loaded when the app started. A switch takes a pack&rsquo;s tools away from your own assistant from its next run; the visitors&rsquo; assistant is not affected.
         </p>
         {error && (
           <p className="pk-error" role="alert">
@@ -90,7 +97,7 @@ export default function PacksPanel() {
           </h5>
           <div className="pk-grid">
             {catalogue.packs.map((pack) => (
-              <PackCard key={pack.name} pack={pack} busy={busy === pack.name} onSwitch={(on) => switchPack(pack.name, on)} />
+              <PackCard key={pack.name} pack={pack} usage={usage} busy={busy === pack.name} onSwitch={(on) => switchPack(pack.name, on)} />
             ))}
           </div>
         </section>
@@ -161,10 +168,11 @@ export default function PacksPanel() {
   );
 }
 
-function PackCard({ pack, busy, onSwitch }: { pack: Pack; busy: boolean; onSwitch: (on: boolean) => void }) {
+function PackCard({ pack, usage, busy, onSwitch }: { pack: Pack; usage: Map<string, number>; busy: boolean; onSwitch: (on: boolean) => void }) {
   const [open, setOpen] = useState(false);
   const limits = quotaWords(pack.quota);
   const effect = effectWords(pack.tools);
+  const used = pack.tools.reduce((sum, tool) => sum + (usage.get(tool.name) ?? 0), 0);
   return (
     <article className="pk-card" aria-label={pack.name}>
       <header className="pk-head">
@@ -188,6 +196,10 @@ function PackCard({ pack, busy, onSwitch }: { pack: Pack; busy: boolean; onSwitc
             <dd>{effect}</dd>
           </div>
         )}
+        <div>
+          <dt>Used</dt>
+          <dd>{usageWords(used)}</dd>
+        </div>
         {pack.needs.length > 0 && (
           <div>
             <dt>Needs</dt>
@@ -226,6 +238,7 @@ function PackCard({ pack, busy, onSwitch }: { pack: Pack; busy: boolean; onSwitc
               <span>
                 {tool.tier} · {tool.effect}
                 {tool.requires_owner ? " · asks you first" : ""}
+                {usage.get(tool.name) ? ` · ${usage.get(tool.name)}×` : ""}
               </span>
             </li>
           ))}

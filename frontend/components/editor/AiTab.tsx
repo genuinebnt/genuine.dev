@@ -14,9 +14,12 @@ import { ContradictionsCard } from "./ContradictionsCard";
 import { LinksCard } from "./LinksCard";
 import { MetadataCard } from "./MetadataCard";
 import { PendingProposals } from "./PendingProposals";
+import { CutCard } from "./CutCard";
+import { ReaderQuestionsCard } from "./ReaderQuestionsCard";
 import { ReportCard } from "./ReportCard";
 import { runTool } from "./runTool";
 import { CodeToolCard } from "./CodeToolCard";
+import { ChoreographyCard } from "./ChoreographyCard";
 import { DiagramCard } from "./DiagramCard";
 import { RepurposeCard } from "./RepurposeCard";
 import { SvgCleanCard } from "./SvgCleanCard";
@@ -34,6 +37,8 @@ type Card =
   | { kind: "reader"; run: number; reader: ReviewReader }
   | { kind: "metadata"; run: number }
   | { kind: "report"; run: number }
+  | { kind: "cut"; run: number }
+  | { kind: "questions"; run: number }
   | { kind: "section"; doc: Node; from: number; to: number; heading: string; markdown: string; delta: number };
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
@@ -106,6 +111,8 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
     ...TOOLS.filter((tool) => tool.chip).map((tool) => ({ label: tool.label, go: () => runTool(session, tool), tone: "var(--vio)" })),
     ...CHAT_PROMPTS.map((chip) => ({ label: chip.label, go: () => void sendChat(chip.prompt, chip.label) })),
     { label: "Tighten section", go: tightenSection },
+    { label: "Reader questions", go: () => setCard({ kind: "questions", run: Date.now() }), tone: "var(--vio)" },
+    { label: "Cut to N", go: () => setCard({ kind: "cut", run: Date.now() }), tone: "var(--vio)" },
     { label: "Continue writing", go: continueFromCursor },
     { label: "Review the whole draft", go: () => setCard({ kind: "review", run: Date.now() }), tone: "var(--vio)" },
     { label: "Suggest links", go: () => setCard({ kind: "links", run: Date.now() }), tone: "var(--vio)" },
@@ -162,6 +169,8 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
         )}
 
         {card?.kind === "metadata" && <MetadataCard key={card.run} session={session} onClose={() => setCard(null)} />}
+        {card?.kind === "questions" && <ReaderQuestionsCard key={card.run} session={session} onClose={() => setCard(null)} />}
+        {card?.kind === "cut" && <CutCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "report" && <ReportCard key={card.run} session={session} onAction={onAction} onPublish={onPublish} onClose={() => setCard(null)} />}
         {card?.kind === "review" && <ReviewCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "claims" && <ClaimsCard key={card.run} session={session} onClose={() => setCard(null)} />}
@@ -174,6 +183,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
         {session.toolCard?.kind === "code-tool" && <CodeToolCard key={session.toolCard.run} session={session} tool={session.toolCard.tool} code={session.toolCard.code} onClose={() => session.showToolCard(null)} />}
         {session.toolCard?.kind === "repurpose" && <RepurposeCard key={session.toolCard.run} session={session} onClose={() => session.showToolCard(null)} />}
         {session.toolCard?.kind === "diagram-spec" && <DiagramCard key={session.toolCard.run} session={session} source={session.toolCard.source} after={session.toolCard.after} onClose={() => session.showToolCard(null)} />}
+        {session.toolCard?.kind === "animate-diagram" && <ChoreographyCard key={session.toolCard.run} session={session} svg={session.toolCard.svg} block={session.toolCard.block} source={session.toolCard.source} onClose={() => session.showToolCard(null)} />}
         {session.toolCard?.kind === "clean-svg" && <SvgCleanCard key={session.toolCard.run} session={session} doc={session.toolCard.doc} block={session.toolCard.block} markdown={session.toolCard.markdown} onClose={() => session.showToolCard(null)} />}
         {session.toolCard?.kind === "define" && <DefineCard key={session.toolCard.run} session={session} term={session.toolCard.term} after={session.toolCard.after} onClose={() => session.showToolCard(null)} />}
 

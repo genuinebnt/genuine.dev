@@ -10,3 +10,17 @@
 .k-sk-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 // Focus lands here after a route change; the page itself is not a control, so no ring.
 #main:focus { outline: none; }
+
+// The editor's loading frame (EditorSkeleton). No board draws it, so it is the editor's own frame with the kit's shimmer
+// bars where the content goes. The workspace classes supply the grid, tab strip and status bar.
+.ed-ws .ed-sk-tab { display: flex; align-items: center; padding: 0 14px; box-shadow: inset 0 2px 0 var(--acc); background: var(--bg); }
+.ed-ws .ed-sk-side { gap: 12px; padding: 16px 14px; overflow: hidden; }
+.ed-ws .ed-sk-page {
+  width: min(720px, 100%); margin: 0 auto; padding: 48px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; overflow: hidden;
+  min-height: 0;
+}
+// Up to 1200px the real panels start closed and slide over the page, so nothing is drawn for them here.
+@media (max-width: 1200px) { .ed-ws .pane.ed-sk-panel { display: none; } }
+.ed-ws .ed-sk-body { display: flex; flex-direction: column; gap: 11px; }
+@media (max-width: 900px) { .ed-ws .ed-sk-page { padding: 28px 18px; } }
+@media (max-width: 560px) { .ed-ws .ed-sk-page { padding: 20px 16px; } }

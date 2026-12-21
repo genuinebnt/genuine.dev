@@ -1034,7 +1034,7 @@ html:is([data-zen-page="paper"], [data-page-tone="sepia"]) {
 // ── narrower screens ─────────────────────────────────────────────────────────
 // The rails give way in turn; the pill's Contents button opens the outline instead.
 // Below 1360px the middle track would drop under a 70-character measure, so the right rail gives way first.
-@media (max-width: 1360px) {
+@container room (max-width: 1360px) {
   .post-frame { --rail-r: 0px; }
   .post-rail.r { display: none; }
 }

@@ -32,7 +32,7 @@ function scopeOf(session: EditorSession): { from: number; to: number } {
 }
 
 /** The Markdown of one paragraph, which is what the model reads and what a diff is taken against. */
-function paragraphMarkdown(session: EditorSession, doc: ProseNode, block: FlaggedBlock): string {
+export function paragraphMarkdown(session: EditorSession, doc: ProseNode, block: FlaggedBlock): string {
   const { editor, renderer } = session;
   if (!editor) return "";
   const paragraph = editor.schema.nodes.paragraph.create(null, doc.slice(block.from, block.to).content);

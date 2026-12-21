@@ -3,6 +3,7 @@
 
 pub mod admin_ops;
 pub mod admin_pack;
+pub mod artifacts;
 pub mod asm_pack;
 pub mod assistant;
 pub mod browser_support;
@@ -64,6 +65,7 @@ pub mod staged;
 pub mod style_sheet;
 pub mod tags_pack;
 pub mod threads;
+pub mod tool_usage;
 pub mod undo;
 pub mod views_pack;
 pub mod voice;

@@ -2,6 +2,12 @@
   "directives": [
     {
       "a11y": "The title says what the box is for.",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": false,
       "args": [
@@ -37,6 +43,12 @@
     },
     {
       "a11y": "",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": false,
       "args": [
@@ -63,6 +75,12 @@
     },
     {
       "a11y": "",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": false,
       "args": [
@@ -84,6 +102,12 @@
     },
     {
       "a11y": "The summary line is the control's name.",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": false,
       "args": [
@@ -105,6 +129,12 @@
     },
     {
       "a11y": "",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": false,
       "args": [],
@@ -120,6 +150,12 @@
     },
     {
       "a11y": "A figure needs a quoted caption or an SVG <title> that says what it shows; a <desc> carries the longer text.",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [
         "svg"
       ],
@@ -143,6 +179,14 @@
     },
     {
       "a11y": "Every :::step needs a quoted caption; a stepper has its own Play, Pause and Back.",
+      "aiActions": [
+        "improve_inside",
+        "add_part:step",
+        "reorder_parts",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": true,
       "args": [
@@ -168,6 +212,11 @@
     },
     {
       "a11y": "Add a sentence before it that says what the diagram shows.",
+      "aiActions": [
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": false,
       "args": [],
@@ -185,6 +234,11 @@
     },
     {
       "a11y": "",
+      "aiActions": [
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": false,
       "args": [],
@@ -202,6 +256,12 @@
     },
     {
       "a11y": "",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": false,
       "args": [],
@@ -217,6 +277,15 @@
     },
     {
       "a11y": "Every tab needs a label.",
+      "aiActions": [
+        "improve_inside",
+        "add_part:tab",
+        "add_part:concept",
+        "reorder_parts",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": false,
       "args": [],
@@ -235,6 +304,14 @@
     },
     {
       "a11y": "",
+      "aiActions": [
+        "improve_inside",
+        "add_part:decision",
+        "reorder_parts",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": false,
       "args": [
@@ -289,6 +366,14 @@
     },
     {
       "a11y": "",
+      "aiActions": [
+        "improve_inside",
+        "add_part:signal",
+        "reorder_parts",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": false,
       "args": [],
@@ -306,6 +391,14 @@
     },
     {
       "a11y": "",
+      "aiActions": [
+        "improve_inside",
+        "add_part:gitem",
+        "reorder_parts",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": false,
       "args": [],
@@ -323,6 +416,14 @@
     },
     {
       "a11y": "",
+      "aiActions": [
+        "improve_inside",
+        "add_part:card",
+        "reorder_parts",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": false,
       "args": [],
@@ -340,6 +441,12 @@
     },
     {
       "a11y": "",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": false,
       "args": [],
@@ -355,6 +462,12 @@
     },
     {
       "a11y": "",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": false,
       "args": [],
@@ -370,6 +483,12 @@
     },
     {
       "a11y": "",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": false,
       "args": [],
@@ -385,6 +504,12 @@
     },
     {
       "a11y": "",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
       "aliases": [],
       "animates": false,
       "args": [
@@ -408,6 +533,7 @@
     },
     {
       "a11y": "",
+      "aiActions": [],
       "aliases": [],
       "animates": false,
       "args": [],
@@ -423,6 +549,7 @@
     },
     {
       "a11y": "",
+      "aiActions": [],
       "aliases": [],
       "animates": false,
       "args": [],
@@ -438,6 +565,7 @@
     },
     {
       "a11y": "",
+      "aiActions": [],
       "aliases": [],
       "animates": false,
       "args": [],
@@ -453,6 +581,7 @@
     },
     {
       "a11y": "",
+      "aiActions": [],
       "aliases": [],
       "animates": false,
       "args": [],
@@ -468,6 +597,7 @@
     },
     {
       "a11y": "",
+      "aiActions": [],
       "aliases": [],
       "animates": false,
       "args": [],
@@ -483,6 +613,7 @@
     },
     {
       "a11y": "",
+      "aiActions": [],
       "aliases": [],
       "animates": false,
       "args": [],
