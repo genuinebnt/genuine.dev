@@ -59,7 +59,7 @@ Open `Refresh01-...` to `Refresh33-...` in a browser (they use `folio.css` and `
 | 31 | Areas never drawn: comments, TIL, guestbook, welcome email, 404, error, sign-in, status, Deploy/Backup/Security | M246 to M258 | F (after the owner's keep, change or drop) |
 | 32 | Calendar extras: goal meter, week with hours, year view, ideas on the grid, feed, keyboard, phone agenda | M320 to M339 | C (Library area), after the owner's keep, change or drop; M320 and M322 first |
 | 33 | More components and states: browser colour, back closes the top layer, landscape, tablet, pull to refresh, reading fonts, one selection menu, cite and copy Markdown, no one-word last lines, container cards, input keyboards, graph as list, date picker, health board, session and draft, same post elsewhere, cover focal point, instant actions | M340 to M358 | B (reader items), C (shell), D (editor), F (admin) |
-| 34 | Explore round 2: Graph panel like Discover, Path mode, Reading path / Map / Surprise me without embeddings, phone dock, GPU nav scroll, resizable ⌘K | M340 to M347 | C |
+| 37 | Explore round 2: Graph panel like Discover, Path mode, Reading path / Map / Surprise me without embeddings, phone dock, GPU nav scroll, resizable ⌘K | M409 to M416 | C |
 
 Board 31 (2026-12-20) draws M246 to M258; lane F builds each tile after the owner answers keep, change or drop. Comments are switched off on master (native comments wait for Discussions), so M246 to M250 are built when they return.
 

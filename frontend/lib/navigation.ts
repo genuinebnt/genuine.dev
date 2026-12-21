@@ -222,7 +222,7 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
 }
 
 /**
- * On a phone Explore is not a dock item of its own (board 34, M345): Graph sits beside the wiki it maps and Discover beside the
+ * On a phone Explore is not a dock item of its own (board 37, M414): Graph sits beside the wiki it maps and Discover beside the
  * articles it searches, as tabs only the phone shows. The tab to add to `area`'s row, if any.
  */
 export function phoneExploreTab(area: HeaderArea): HeaderTab | undefined {
