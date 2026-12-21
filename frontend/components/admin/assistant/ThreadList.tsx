@@ -1,11 +1,12 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
 import RefusedNote from "../../ui/RefusedNote";
 import { Typeahead } from "../../ui/Typeahead";
-import { afterPatch, beforePatch, groupThreads, listThreads, patchThread, type ThreadPatch, type ThreadSummary } from "../../../lib/agent/threads";
+import { plainLine, splitHit } from "../../../lib/agent/chatText";
+import { afterPatch, beforePatch, groupThreads, listThreads, patchThread, type ThreadPatch, type ThreadSummary, type ThreadView } from "../../../lib/agent/threads";
 import { useAssistantThread } from "./AssistantProvider";
 import { formatDay, formatTime } from "../../../lib/dates";
 
@@ -15,9 +16,25 @@ function when(iso: string, now: Date): string {
   return sameDay ? formatTime(at, { local: true }) : formatDay(at, { local: true });
 }
 
+const VIEWS: { id: ThreadView; label: string }[] = [
+  { id: "chats", label: "Chats" },
+  { id: "archived", label: "Archived" },
+  { id: "deleted", label: "Deleted" },
+];
+const NOTHING: Record<ThreadView, string> = {
+  chats: "No conversations yet. Ask something and it will be kept here.",
+  archived: "Nothing archived.",
+  deleted: "Nothing deleted. A deleted conversation stays here for 30 days, then goes for good.",
+};
+
+/** How long Undo stays on screen after an archive or a delete. */
+const UNDO_MS = 8000;
+
 /**
- * The conversations, searchable, with pin, rename and archive (docs/AGENT-PLAN.md §41 "History"). Archiving can be undone for
- * a few seconds and later from the Archived tab; nothing here deletes a conversation.
+ * The conversations (docs/AGENT-PLAN.md §41 "History"): searched in titles, questions and answers with the matching words shown,
+ * grouped by day with the pinned ones on top, each with the start of its last answer. Pin, rename, archive and delete answer at
+ * once; archive and delete offer Undo, and a deleted conversation waits 30 days in the Deleted tab before it is removed.
+ * The arrow keys move between rows, Delete deletes the focused one and F2 renames it.
  */
 export default function ThreadList({ beside = false }: { beside?: boolean }) {
   const { thread, openThread: openThreadNow, newChat: newChatNow, changed, listVersion, busy, setHistoryOpen } = useAssistantThread();
@@ -31,11 +48,12 @@ export default function ThreadList({ beside = false }: { beside?: boolean }) {
     stepAside();
   };
   const [query, setQuery] = useState("");
-  const [archived, setArchived] = useState(false);
+  const [view, setView] = useState<ThreadView>("chats");
   const [rows, setRows] = useState<ThreadSummary[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [undo, setUndo] = useState<ThreadSummary | null>(null);
+  const [undo, setUndo] = useState<{ row: ThreadSummary; verb: "Archived" | "Deleted" } | null>(null);
+  const list = useRef<HTMLDivElement>(null);
   const undoTimer = useRef<number | undefined>(undefined);
   const searchBox = useRef<HTMLInputElement>(null);
   // Titles seen when nothing was typed: what the search suggests.
@@ -51,11 +69,11 @@ export default function ThreadList({ beside = false }: { beside?: boolean }) {
     const controller = new AbortController();
     const timer = window.setTimeout(
       () => {
-        listThreads(query, archived, controller.signal)
+        listThreads(query, view, controller.signal)
           .then((found) => {
             setRows(found);
             setFailed(false);
-            if (!query && !archived) setKnown(found.map((row) => row.title));
+            if (!query && view === "chats") setKnown(found.map((row) => row.title));
           })
           .catch(() => !controller.signal.aborted && setFailed(true));
       },
@@ -65,29 +83,57 @@ export default function ThreadList({ beside = false }: { beside?: boolean }) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query, archived, listVersion]);
+  }, [query, view, listVersion]);
 
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
 
-  // Pin, rename and archive answer at once; a refusal puts the thread back and the row says so (M358).
+  // Pin, rename, archive and delete answer at once; a refusal puts the thread back and the row says so (M358).
   const change = useOptimisticAction<{ row: ThreadSummary; patch: ThreadPatch; index: number }>({
     keyOf: ({ row }) => row.id,
     apply: ({ row, patch }) => setRows((current) => current && afterPatch(current, row.id, patch)),
     send: ({ row, patch }) => patchThread(row.id, patch),
     rollback: ({ row, index }) => setRows((current) => current && beforePatch(current, row, index)),
     settle: (_, { row, patch }) => {
-      changed(row.id, patch.title, patch.archived === true);
-      if (patch.archived === true) {
-        setUndo(row);
+      changed(row.id, patch.title, patch.archived === true || patch.deleted === true);
+      const verb = patch.archived === true ? "Archived" : patch.deleted === true ? "Deleted" : null;
+      if (verb) {
+        setUndo({ row, verb });
         window.clearTimeout(undoTimer.current);
-        undoTimer.current = window.setTimeout(() => setUndo(null), 8000);
+        undoTimer.current = window.setTimeout(() => setUndo(null), UNDO_MS);
       }
     },
   });
   const act = (row: ThreadSummary, patch: ThreadPatch) => change.run({ row, patch, index: rows?.findIndex((candidate) => candidate.id === row.id) ?? 0 });
 
   const now = new Date();
-  const groups = rows ? (archived ? [{ label: "Archived", threads: rows }].filter((g) => g.threads.length) : groupThreads(rows, now)) : [];
+  const groups = rows ? (view === "chats" ? groupThreads(rows, now) : [{ label: view === "archived" ? "Archived" : "Deleted", threads: rows }].filter((g) => g.threads.length)) : [];
+
+  // The arrow keys walk the rows (and the search box above them), the way a list in a native app does.
+  const walk = (event: KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    const row = target.closest<HTMLElement>(".row");
+    if (!row || target instanceof HTMLInputElement) return;
+    const opens = Array.from(list.current?.querySelectorAll<HTMLElement>(".row .open") ?? []);
+    const at = opens.indexOf(row.querySelector<HTMLElement>(".open") as HTMLElement);
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = opens[at + (event.key === "ArrowDown" ? 1 : -1)];
+      if (next) next.focus();
+      else if (event.key === "ArrowUp") searchBox.current?.focus();
+    }
+    const id = row.dataset.id;
+    const found = rows?.find((candidate) => candidate.id === id);
+    if (!found) return;
+    if (event.key === "Delete" && view !== "deleted") {
+      event.preventDefault();
+      opens[at + 1]?.focus();
+      void act(found, { deleted: true });
+    }
+    if (event.key === "F2" && view === "chats") {
+      event.preventDefault();
+      setRenaming(found.id);
+    }
+  };
 
   return (
     <div className="ag-hl" role="dialog" aria-label="Conversations">
@@ -98,83 +144,124 @@ export default function ThreadList({ beside = false }: { beside?: boolean }) {
         </button>
       </div>
       <div className="tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={!archived} className={archived ? "" : "on"} onClick={() => setArchived(false)}>
-          Chats
-        </button>
-        <button type="button" role="tab" aria-selected={archived} className={archived ? "on" : ""} onClick={() => setArchived(true)}>
-          Archived
-        </button>
+        {VIEWS.map((item) => (
+          <button key={item.id} type="button" role="tab" aria-selected={view === item.id} className={view === item.id ? "on" : ""} onClick={() => setView(item.id)}>
+            {item.label}
+          </button>
+        ))}
       </div>
       {undo && (
-        <div className="undo" role="status">
-          <span>Archived “{undo.title}”</span>
+        <div className="undo" role="status" key={undo.row.id}>
+          <span>
+            {undo.verb} “{undo.row.title}”
+          </span>
           <button
             type="button"
             onClick={() => {
+              const { row, verb } = undo;
               window.clearTimeout(undoTimer.current);
               setUndo(null);
-              void act(undo, { archived: false }).then((kept) => !kept && setUndo(undo));
+              void act(row, verb === "Archived" ? { archived: false } : { deleted: false }).then((kept) => !kept && setUndo({ row, verb }));
             }}
           >
             Undo
           </button>
+          <i style={{ animationDuration: `${UNDO_MS}ms` }} />
         </div>
       )}
-      <div className="rows">
+      <div className="rows" ref={list} onKeyDown={walk}>
         {failed && <p className="none">The conversations couldn’t be loaded. Try again in a moment.</p>}
-        {!failed && rows === null && <p className="none">Loading…</p>}
-        {!failed && rows !== null && groups.length === 0 && (
-          <p className="none">{query ? `Nothing matches “${query}”.` : archived ? "Nothing archived." : "No conversations yet. Ask something and it will be kept here."}</p>
-        )}
+        {!failed && rows === null && <Skeleton />}
+        {!failed && rows !== null && groups.length === 0 && <p className="none">{query ? `Nothing matches “${query}”.` : NOTHING[view]}</p>}
+        {view === "deleted" && rows !== null && rows.length > 0 && <p className="none keep">Removed for good 30 days after they were deleted.</p>}
         {groups.map((group) => (
           <section key={group.label} aria-label={group.label}>
-            <h5>{group.label}</h5>
-            {group.threads.map((row) => (
-              <Fragment key={row.id}>
-                <div className={`row${thread?.id === row.id ? " cur" : ""}`}>
-                  {renaming === row.id ? (
-                    <input {...fieldProps("text")}
-                      className="ren"
-                      aria-label="Conversation name"
-                      defaultValue={row.title}
-                      autoFocus
-                      onBlur={() => setRenaming(null)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Escape") setRenaming(null);
-                        if (event.key === "Enter" && event.currentTarget.value.trim()) {
-                          void act(row, { title: event.currentTarget.value.trim() });
-                          setRenaming(null);
-                        }
-                      }}
-                    />
-                  ) : (
-                    <button type="button" className="open" disabled={busy} onClick={() => void openThread(row.id).catch(() => setFailed(true))}>
-                      <b>{row.title}</b>
-                      <small>
-                        {row.turns} {row.turns === 1 ? "turn" : "turns"} · {when(row.updated_at, now)}
-                      </small>
-                    </button>
-                  )}
-                  <span className="acts">
-                    {!archived && (
-                      <button type="button" className={row.pinned ? "on" : ""} aria-pressed={row.pinned} aria-label={row.pinned ? "Unpin" : "Pin"} data-tip={row.pinned ? "Unpin" : "Pin"} onClick={() => void act(row, { pinned: !row.pinned })}>
-                        ●
+            <h5>
+              {group.label}
+              <span>{group.threads.length}</span>
+            </h5>
+            {group.threads.map((row, index) => {
+              const running = busy && thread?.id === row.id;
+              const preview = row.hit ?? plainLine(row.preview);
+              return (
+                <Fragment key={row.id}>
+                  <div className={`row${thread?.id === row.id ? " cur" : ""}`} data-id={row.id} style={{ ["--i" as string]: Math.min(index, 9) }}>
+                    {renaming === row.id ? (
+                      <input {...fieldProps("text")}
+                        className="ren"
+                        aria-label="Conversation name"
+                        defaultValue={row.title}
+                        autoFocus
+                        onFocus={(event) => event.currentTarget.select()}
+                        onBlur={() => setRenaming(null)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Escape") setRenaming(null);
+                          if (event.key === "Enter" && event.currentTarget.value.trim()) {
+                            void act(row, { title: event.currentTarget.value.trim() });
+                            setRenaming(null);
+                          }
+                        }}
+                      />
+                    ) : (
+                      <button type="button" className="open" disabled={busy || view === "deleted"} onClick={() => void openThread(row.id).catch(() => setFailed(true))} onDoubleClick={() => view === "chats" && setRenaming(row.id)}>
+                        <b>
+                          {running && <i className="live" aria-label="Answering now" />}
+                          {row.title}
+                        </b>
+                        {preview && (
+                          <span className="pv">
+                            {row.hit
+                              ? splitHit(preview, query).map((part, at) => (part.hit ? <mark key={at}>{part.text}</mark> : <Fragment key={at}>{part.text}</Fragment>))
+                              : preview}
+                          </span>
+                        )}
+                        <small>
+                          {row.turns} {row.turns === 1 ? "turn" : "turns"} · {when(row.updated_at, now)}
+                        </small>
                       </button>
                     )}
-                    <button type="button" aria-label="Rename" data-tip="Rename" onClick={() => setRenaming(row.id)}>
-                      ✎
-                    </button>
-                    <button type="button" aria-label={archived ? "Restore" : "Archive"} data-tip={archived ? "Restore" : "Archive"} onClick={() => void act(row, { archived: !archived })}>
-                      {archived ? "↺" : "▭"}
-                    </button>
-                  </span>
-                </div>
-              {change.refusalOf(row.id) && <RefusedNote onRetry={() => void change.retry(row.id)} />}
-              </Fragment>
-            ))}
+                    <span className="acts">
+                      {view === "chats" && (
+                        <button type="button" className={row.pinned ? "on" : ""} aria-pressed={row.pinned} aria-label={row.pinned ? "Unpin" : "Pin"} data-tip={row.pinned ? "Unpin" : "Pin"} onClick={() => void act(row, { pinned: !row.pinned })}>
+                          ●
+                        </button>
+                      )}
+                      {view !== "deleted" && (
+                        <button type="button" aria-label="Rename" data-tip="Rename (F2)" onClick={() => setRenaming(row.id)}>
+                          ✎
+                        </button>
+                      )}
+                      {view !== "deleted" && (
+                        <button type="button" aria-label={view === "archived" ? "Restore" : "Archive"} data-tip={view === "archived" ? "Restore" : "Archive"} onClick={() => void act(row, { archived: view !== "archived" })}>
+                          {view === "archived" ? "↺" : "▭"}
+                        </button>
+                      )}
+                      <button type="button" className={view === "deleted" ? "" : "del"} aria-label={view === "deleted" ? "Restore" : "Delete"} data-tip={view === "deleted" ? "Restore" : "Delete (Del)"} onClick={() => void act(row, { deleted: view !== "deleted" })}>
+                        {view === "deleted" ? "↺" : "✕"}
+                      </button>
+                    </span>
+                  </div>
+                  {change.refusalOf(row.id) && <RefusedNote onRetry={() => void change.retry(row.id)} />}
+                </Fragment>
+              );
+            })}
           </section>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Rows' shapes while the first list loads, so the pane does not jump when they arrive. */
+function Skeleton() {
+  return (
+    <div className="sk" aria-hidden>
+      {[0, 1, 2, 3].map((n) => (
+        <div key={n} style={{ ["--i" as string]: n }}>
+          <b />
+          <span />
+        </div>
+      ))}
     </div>
   );
 }

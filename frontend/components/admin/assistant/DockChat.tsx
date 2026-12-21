@@ -1,8 +1,7 @@
 "use client";
 
-import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { decideCall } from "../../../lib/agent/client";
 import { actionsFor, type AgentAction } from "../../../lib/agent/actions";
 import { attachedSentence, detachSelection, useAttached } from "../../../lib/agent/attached";
@@ -14,6 +13,7 @@ import Transcript from "./Transcript";
 import ProposalCard from "./ProposalCard";
 import ThreadList from "./ThreadList";
 import { useAssistantThread } from "./AssistantProvider";
+import Composer, { type ComposerHandle } from "./Composer";
 
 const FIND_A_SOURCE = "Find a source for the selected text. Use the site's own posts and the web tools you have; give the link and say how well it supports the claim. Do not invent a reference: if you find none, say so.";
 
@@ -26,18 +26,17 @@ export default function DockChat({ phone }: { phone: boolean }) {
   const pathname = usePathname();
   const place = useHeaderPlace();
   const detail = useLookingDetail();
-  const { turns, busy, send, stop, decide, historyOpen, openThread } = useAssistantThread();
+  const { turns, busy, stop, decide, historyOpen, openThread } = useAssistantThread();
   const { jobs } = useJobs();
   const tray = useTrayOpen();
   const request = useDockRequest();
-  const [draft, setDraft] = useState("");
   const [contextOff, setContextOff] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const attached = useAttached();
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const feed = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
-  const field = useRef<HTMLTextAreaElement & HTMLInputElement>(null);
+  const composer = useRef<ComposerHandle>(null);
 
   const looking = useMemo(() => lookingAt(pathname, place?.here, detail), [pathname, place?.here, detail]);
   const actions = useMemo(() => actionsFor(pathname), [pathname]);
@@ -45,17 +44,9 @@ export default function DockChat({ phone }: { phone: boolean }) {
   // A new page is a new subject: the chip comes back.
   useEffect(() => setContextOff(false), [pathname]);
 
-  const submit = useCallback(
-    (text: string) => {
-      if (!text.trim() || busy) return;
-      setDraft("");
-      stick.current = true;
-      const context = [contextOff ? "" : looking.sentence, attached ? attachedSentence(attached) : ""].filter(Boolean).join(" ");
-      void send(text, context || undefined);
-      window.setTimeout(refreshJobs, 400);
-    },
-    [attached, busy, contextOff, looking.sentence, send],
-  );
+  /** What the pane adds to every message: where the owner is, and the selection they attached. */
+  const background = useCallback(() => [contextOff ? "" : looking.sentence, attached ? attachedSentence(attached) : ""].filter(Boolean).join(" ") || undefined, [attached, contextOff, looking.sentence]);
+  const submit = useCallback((text: string) => composer.current?.submit(text), []);
 
   // What opened the panel: a conversation to show (the tray's Review) or a prompt to send (a palette action).
   useEffect(() => {
@@ -67,10 +58,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
       openThread(taken.thread).catch((error: unknown) => setNotice(error instanceof Error && error.message.startsWith("The assistant") ? error.message : "That conversation could not be opened. Try again."));
     }
     if (taken?.prompt) submit(taken.prompt);
-    if (taken?.draft) {
-      setDraft(taken.draft);
-      field.current?.focus();
-    }
+    if (taken?.draft) composer.current?.setDraft(taken.draft);
   }, [request, openThread, submit]);
 
   useEffect(() => {
@@ -79,20 +67,8 @@ export default function DockChat({ phone }: { phone: boolean }) {
   }, [turns, jobs.needs_you.length]);
 
   const choose = (action: AgentAction) => {
-    if (action.ask) {
-      setDraft(action.prompt);
-      field.current?.focus();
-    } else submit(action.prompt);
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement | HTMLInputElement>) => {
-    if (event.key === "Escape" && busy) {
-      event.stopPropagation();
-      stop();
-    } else if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-      event.preventDefault();
-      submit(draft);
-    }
+    if (action.ask) composer.current?.setDraft(action.prompt);
+    else submit(action.prompt);
   };
 
   // Changes waiting in conversations this panel is not showing: the tray's "needs you", answered here.
@@ -151,6 +127,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
         )}
         {turns.length === 0 && elsewhere.length === 0 && <p className="none">Ask about your posts, or say what to change. It proposes changes; nothing is applied until you press the button.</p>}
         <Transcript
+          answerActions
           turns={turns}
           onStop={stop}
           onRetry={submit}
@@ -166,25 +143,16 @@ export default function DockChat({ phone }: { phone: boolean }) {
         ))}
       </div>
       <div className="ag-cp">
-        {phone ? (
-          <div className="ag-in">
-            <input {...fieldProps("chat")} ref={field} aria-label="Message" placeholder="Ask, or say what to change" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onKeyDown} />
-            <button className="go" type="button" disabled={!draft.trim() || busy} onClick={() => submit(draft)}>
-              Send
-            </button>
+        {!phone && (
+          <div className="chips">
+            {actions.slice(0, 3).map((action) => (
+              <button key={action.id} type="button" className="k-chip sm" disabled={busy} onClick={() => choose(action)}>
+                {action.label}
+              </button>
+            ))}
           </div>
-        ) : (
-          <>
-            <div className="chips">
-              {actions.slice(0, 3).map((action) => (
-                <button key={action.id} type="button" className="k-chip sm" disabled={busy} onClick={() => choose(action)}>
-                  {action.label}
-                </button>
-              ))}
-            </div>
-            <textarea {...areaProps("chat")} ref={field} aria-label="Message" placeholder="Ask, or say what to change…" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onKeyDown} />
-          </>
         )}
+        <Composer ref={composer} variant={phone ? "phone" : "dock"} placeholder="Ask, or say what to change" background={background} onSent={() => window.setTimeout(refreshJobs, 400)} />
       </div>
     </div>
   );

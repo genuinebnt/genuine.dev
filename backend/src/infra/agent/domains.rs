@@ -565,6 +565,11 @@ impl AgentDomains {
 
     /// What the owner's assistant runs with, for its admin agent `agent` (the default when `None`). Built for the run around
     /// its `port`, because the admin tools reach the app as that owner.
+    /// The tools a chat in Auto mode may apply without a card, read from the contracts in use.
+    pub fn auto_tools(&self) -> BTreeSet<agent_core::ToolName> {
+        super::chat_mode::auto_tools(&self.contracts)
+    }
+
     pub fn owner_roster(
         &self,
         pool: &PgPool,

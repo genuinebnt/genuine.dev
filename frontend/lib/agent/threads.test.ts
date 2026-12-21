@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { afterPatch, beforePatch, groupThreads, viewFromStored, type StoredTurn, type ThreadSummary } from "./threads";
 
-const thread = (id: string, updated_at: string, pinned = false): ThreadSummary => ({ id, title: id, pinned, archived: false, turns: 1, updated_at });
+const thread = (id: string, updated_at: string, pinned = false): ThreadSummary => ({ id, title: id, pinned, archived: false, turns: 1, updated_at, preview: "", hit: null });
 
 describe("groupThreads", () => {
   const now = new Date(2026, 11, 18, 15, 0);
