@@ -34,10 +34,13 @@ content/posts/<slug>.md       front matter (JSON between --- fences) + Markdown 
                               references are in the front matter's `metadata.references`
 content/wiki/<slug>.md  content/til/<slug>.md  content/pages/<slug>.md
 content/series.json  topics.json  tags.json  tag-aliases.json  glossary.json  redirects.json  ideas.json
-content/settings.json         site profile, theme, navigation, featured, writing goal (no secrets)
+content/workflows.json        assistant routines with every saved version; no runs, timers or inbound tokens
+content/settings.json         site profile, theme, navigation, featured, writing goal, routine switches (no secrets)
 content/media.json            uploaded images are listed, not copied
 content/manifest.json
 ```
+
+A restored routine always comes back **switched off** (and without its inbound token): the owner turns it on again on purpose. The restore drill checks that every routine and all its versions came back and reports a "routines" line in its counts.
 
 Sample content is not backed up. Database dumps stay with `scripts/backup.sh` (ADR-085).
 

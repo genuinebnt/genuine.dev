@@ -22,6 +22,9 @@ use uuid::Uuid;
 
 use support::fresh_database;
 
+/// Scratch databases are counted server-wide, so drills that run side by side would see each other's.
+static ONE_DRILL_AT_A_TIME: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 fn post(slug: &str, body: &str, lifecycle: Lifecycle) -> Document {
     Document {
         id: Uuid::now_v7(),
@@ -89,6 +92,7 @@ async fn scratch_databases(live: &PgPool) -> i64 {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_faithful_backup_passes_every_check_and_leaves_no_scratch_database() {
+    let _alone = ONE_DRILL_AT_A_TIME.lock().await;
     let live = live_with_two_posts().await;
     let backup = export::snapshot(&live).await.unwrap();
     let uploads = uploads_with(&["diagram.png"]);
@@ -112,7 +116,52 @@ async fn a_faithful_backup_passes_every_check_and_leaves_no_scratch_database() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn routines_and_their_versions_come_back_switched_off() {
+    let _alone = ONE_DRILL_AT_A_TIME.lock().await;
+    let live = live_with_two_posts().await;
+    let routine: Uuid = sqlx::query_scalar(
+        "insert into agent_workflows (name, enabled, version, definition, hash) \
+         values ('weekly-review', true, 2, '{\"name\":\"weekly-review\"}', 'hash-2') returning id",
+    )
+    .fetch_one(&live)
+    .await
+    .unwrap();
+    for version in 1..=2 {
+        sqlx::query(
+            "insert into agent_workflow_versions (workflow_id, version, definition, hash) \
+             values ($1, $2, '{}', 'hash')",
+        )
+        .bind(routine)
+        .bind(version)
+        .execute(&live)
+        .await
+        .unwrap();
+    }
+    let backup = export::snapshot(&live).await.unwrap();
+
+    let result = content::drill_files(
+        &live,
+        &backup,
+        OffsetDateTime::now_utc(),
+        &uploads_with(&["diagram.png"]),
+    )
+    .await
+    .unwrap();
+
+    let routines = check(&result, "routine");
+    assert!(routines.ok, "{}", routines.detail);
+    assert_eq!(routines.detail, "1 in the backup, 1 restored");
+    let line = result
+        .diff
+        .iter()
+        .find(|line| line.label == "routines")
+        .unwrap();
+    assert_eq!((line.live, line.restored), (1, 1));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn an_image_missing_from_the_uploads_folder_fails_the_drill_by_name() {
+    let _alone = ONE_DRILL_AT_A_TIME.lock().await;
     let live = live_with_two_posts().await;
     let backup = export::snapshot(&live).await.unwrap();
 
@@ -133,6 +182,7 @@ async fn an_image_missing_from_the_uploads_folder_fails_the_drill_by_name() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_document_older_than_the_backup_but_absent_from_it_fails_the_drill() {
+    let _alone = ONE_DRILL_AT_A_TIME.lock().await;
     let live = live_with_two_posts().await;
     let mut backup: BTreeMap<String, Vec<u8>> = export::snapshot(&live).await.unwrap();
     backup.remove("content/posts/a-draft.md");
