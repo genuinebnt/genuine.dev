@@ -29,6 +29,7 @@ async fn weekly_digest_with_a_post(pool: &PgPool) {
             enabled: true,
             cadence: DigestCadence::Weekly,
         },
+        None,
     )
     .await
     .expect("settings");
