@@ -21,6 +21,7 @@ use agent_ports::{ArtifactStore, BoxFuture, Tool};
 use agent_runtime::hub::Hub;
 use agent_runtime::offload::{ReadArtifact, offloading};
 use agent_runtime::shelf::{LoadSkill, SkillShelf};
+use agent_runtime::switches::{ToolSwitches, switchable};
 use agent_spec::Tier;
 use agent_spec::prompt::SegmentKind;
 use agent_wasm::WasmiRuntime;
@@ -35,6 +36,7 @@ use super::code_pack;
 use super::dir_files::DirFiles;
 use super::governor::Governor;
 use super::journal_pack;
+use super::kill_switches::KillSwitches;
 use super::lookup_pack::{self, Lookups};
 use super::panel_pack::{self, DEFAULT_SWARM_SIZE};
 use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
@@ -175,6 +177,8 @@ struct Shared {
     swarm: Arc<AtomicUsize>,
     /// Runs the sandboxed `wasm` tools of the owner's contracts (ADR 2026-12-21-wasm-tools). One engine for all of them.
     sandbox: Arc<WasmiRuntime>,
+    /// The tools and models the owner switched off; every roster's tools ask it at each call.
+    switches: Arc<KillSwitches>,
 }
 
 /// Sends a request to the app's own router or to a connector client, by where it is for.
@@ -247,6 +251,8 @@ pub struct Roster {
     pub system_prompt: String,
     /// What the audience's runs may use in a day: the tightest of the host's ceiling and every contract's own quota.
     pub quota: Quota,
+    /// The models the owner switched off, left out of every agent's route.
+    pub switches: Arc<KillSwitches>,
 }
 
 impl AgentDomains {
@@ -285,6 +291,7 @@ impl AgentDomains {
             )),
             swarm: Arc::new(AtomicUsize::new(DEFAULT_SWARM_SIZE)),
             sandbox: Arc::new(WasmiRuntime::new()),
+            switches: Arc::default(),
         };
         let guest_port = Arc::new(RouterPort::visitor(router.clone()));
         build(
@@ -422,6 +429,7 @@ impl AgentDomains {
             &self.shared.outside.conditions(),
             &self.shared.outside.changes(),
             &self.switched_off(),
+            &self.shared.switches.tools_off(),
         )
     }
 
@@ -492,8 +500,25 @@ impl AgentDomains {
         Ok(())
     }
 
+    /// Whether a contract declares a tool called `name`, so a switch for it means something.
+    pub fn declares_tool(&self, name: &str) -> bool {
+        self.contracts.iter().any(|loaded| {
+            loaded
+                .contract
+                .tools
+                .iter()
+                .any(|tool| tool.name.as_str() == name)
+        })
+    }
+
+    /// The tool and model switches the owner set.
+    pub fn kill_switches(&self) -> &Arc<KillSwitches> {
+        &self.shared.switches
+    }
+
     /// Reads the saved switches, at boot. A name that is no longer a pack, or now holds an agent, is dropped.
     pub async fn restore_switches(&self, pool: &PgPool) {
+        self.shared.switches.restore(pool).await;
         let saved: Option<serde_json::Value> =
             sqlx::query_scalar("select value from site_settings where key = $1")
                 .bind(SWITCHES_KEY)
@@ -785,14 +810,17 @@ fn build(
             .flat_map(|(_, domain)| domain.skills_for(name).cloned())
             .collect(),
     );
-    let tools = offloading(
-        domains
-            .iter()
-            .enumerate()
-            .filter(|(index, _)| live(*index))
-            .flat_map(|(_, domain)| domain.tools_for(name).iter().cloned())
-            .collect(),
-        &artifact_store(pool),
+    let tools = switchable(
+        offloading(
+            domains
+                .iter()
+                .enumerate()
+                .filter(|(index, _)| live(*index))
+                .flat_map(|(_, domain)| domain.tools_for(name).iter().cloned())
+                .collect(),
+            &artifact_store(pool),
+        ),
+        &(shared.switches.clone() as Arc<dyn ToolSwitches>),
     );
     // A switched-off pack stays in the set with no tools, so an agent that names it still compiles and simply has none of them.
     let packs = PackSet::compose(
@@ -845,6 +873,17 @@ fn build(
                 .join(", ")
         ));
     }
+    let tools_off = shared.switches.tools_off();
+    if audience == Audience::Admin && !tools_off.is_empty() {
+        segments.push(format!(
+            "The owner has switched these tools off, so a call to one is refused: {}.",
+            tools_off
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
+    }
     Ok(Roster {
         tools,
         packs,
@@ -854,6 +893,7 @@ fn build(
             .iter()
             .map(|domain| domain.quota_for(name))
             .fold(Quota::default(), Quota::tighter),
+        switches: shared.switches.clone(),
     })
 }
 
@@ -1427,6 +1467,7 @@ mod tests {
             )),
             swarm: Arc::new(AtomicUsize::new(DEFAULT_SWARM_SIZE)),
             sandbox: Arc::new(WasmiRuntime::new()),
+            switches: Arc::default(),
         };
         host_bindings(
             &lazy_pool(),
@@ -1791,6 +1832,25 @@ mod tests {
                 .starts_with("text_stats")),
             "visitors never get a sandboxed tool"
         );
+    }
+
+    #[tokio::test]
+    async fn the_catalogue_shows_a_sandboxed_tool_for_review() {
+        let dir = copied_example("review");
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+        let catalogue = domains.catalogue();
+        let row = catalogue
+            .packs
+            .iter()
+            .flat_map(|pack| &pack.tools)
+            .find(|tool| tool.name == "text_stats.measure")
+            .and_then(|tool| tool.sandbox.as_ref())
+            .expect("the module is described");
+        assert!(row.readable && row.bytes > 0);
+        assert_eq!(row.sha256.len(), 64);
+        assert!(row.exports.iter().any(|name| name.contains("memory")));
+        assert!(row.allowed.is_empty() && row.imports.is_empty());
+        assert!(row.fuel > 0 && row.memory_pages > 0);
     }
 
     #[tokio::test]

@@ -44,9 +44,40 @@ pub struct ToolRow {
     pub effect: agent_core::EffectClass,
     pub audiences: Vec<String>,
     pub requires_owner: bool,
+    /// Whether calls to it are allowed; the owner may switch a misbehaving tool off for everyone.
+    pub on: bool,
     /// For a tool the browser runs: the action in the browser's registry. The run's frame names only the tool, so the browser
     /// finds the action here.
     pub client_action: Option<String>,
+    /// For a sandboxed tool: what the owner reviews before it is on.
+    pub sandbox: Option<SandboxRow>,
+}
+
+/// A sandboxed (WASM) tool as the review screen shows it: what the contract allows next to what the module itself says.
+#[derive(Debug, Serialize)]
+pub struct SandboxRow {
+    pub module: String,
+    pub sha256: String,
+    pub bytes: usize,
+    /// The host functions the contract lets it call, each a request to a route.
+    pub allowed: Vec<SandboxImport>,
+    /// What the module imports, as it says; a name the contract did not declare is refused at load.
+    pub imports: Vec<String>,
+    pub exports: Vec<String>,
+    /// False when the file is missing or is not a module.
+    pub readable: bool,
+    pub fuel: u64,
+    pub memory_pages: u32,
+    pub host_calls: u32,
+    pub timeout_ms: Option<u32>,
+    pub output_cap_bytes: Option<u32>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SandboxImport {
+    pub name: String,
+    pub verb: String,
+    pub path: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -115,6 +146,7 @@ pub fn build(
     conditions: &[(String, String, Condition)],
     changes: &[(String, String, Vec<ToolChange>)],
     off: &BTreeSet<String>,
+    tools_off: &BTreeSet<String>,
 ) -> Catalogue {
     let mut packs = Vec::new();
     let mut agents = Vec::new();
@@ -137,10 +169,12 @@ pub fn build(
                     effect: tool.effect,
                     audiences: tool.audiences.clone(),
                     requires_owner: tool.requires_owner,
+                    on: !tools_off.contains(tool.name.as_str()),
                     client_action: match &tool.bind {
                         Binding::Client { action } => Some(action.clone()),
                         _ => None,
                     },
+                    sandbox: sandbox_row(loaded, tool),
                 })
                 .collect(),
             memory_scopes: contract
@@ -210,6 +244,48 @@ pub fn build(
             })
             .collect(),
     }
+}
+
+fn sandbox_row(loaded: &Loaded, tool: &agent_domain::ToolDecl) -> Option<SandboxRow> {
+    let Binding::Wasm {
+        module,
+        sha256,
+        imports,
+        limits,
+    } = &tool.bind
+    else {
+        return None;
+    };
+    let bytes = loaded.wasm_modules.get(module);
+    let described = bytes.and_then(|bytes| agent_wasm::describe(bytes));
+    Some(SandboxRow {
+        module: module.clone(),
+        sha256: sha256.clone(),
+        bytes: bytes.map_or(0, |bytes| bytes.len()),
+        allowed: imports
+            .iter()
+            .map(|import| SandboxImport {
+                name: import.name.clone(),
+                verb: format!("{:?}", import.verb).to_lowercase(),
+                path: import.path.clone(),
+            })
+            .collect(),
+        readable: described.is_some(),
+        imports: described
+            .as_ref()
+            .map(|d| d.imports.clone())
+            .unwrap_or_default(),
+        exports: described.map(|d| d.exports).unwrap_or_default(),
+        fuel: limits.fuel.unwrap_or(agent_domain::DEFAULT_FUEL),
+        memory_pages: limits
+            .memory_pages
+            .unwrap_or(agent_domain::DEFAULT_MEMORY_PAGES),
+        host_calls: limits
+            .host_calls
+            .unwrap_or(agent_domain::DEFAULT_HOST_CALLS),
+        timeout_ms: tool.timeout_ms,
+        output_cap_bytes: tool.output_cap_bytes,
+    })
 }
 
 #[cfg(test)]

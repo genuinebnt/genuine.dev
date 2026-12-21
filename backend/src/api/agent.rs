@@ -83,6 +83,8 @@ const REACH: &str = "/admin/agent/reach";
 const SETUP: &str = "/admin/agent/setup";
 const TOOL_USAGE: &str = "/admin/agent/tools/usage";
 const PACK_SWITCH: &str = "/admin/agent/packs/{name}/switch";
+const TOOL_SWITCH: &str = "/admin/agent/tools/{name}/switch";
+const ROUTE_SWITCH: &str = "/admin/agent/routes/{name}/switch";
 const SWARM: &str = "/admin/agent/swarm";
 const AGENT_ROUTES: &str = "/admin/agent/routes";
 const RUN_LIMITS: &str = "/admin/agent/limits";
@@ -123,6 +125,8 @@ pub fn routes() -> Router<AppState> {
         .route(SETUP, get(setup))
         .route(TOOL_USAGE, get(tool_usage))
         .route(PACK_SWITCH, post(switch_pack))
+        .route(TOOL_SWITCH, post(switch_tool))
+        .route(ROUTE_SWITCH, post(switch_route))
         .route(SWARM, get(get_swarm).put(put_swarm))
         .route(AGENT_ROUTES, get(get_routes).put(put_routes))
         .route(RUN_LIMITS, get(get_run_limits).put(put_run_limits))
@@ -1320,6 +1324,44 @@ pub async fn switch_pack(
     }
 }
 
+/// Switches one tool on or off for everyone's runs. A call to a switched-off tool is refused at once, in runs that are going.
+pub async fn switch_tool(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+    Json(req): Json<SwitchReq>,
+) -> Result<StatusCode, ApiError> {
+    if !state.agent_domains.declares_tool(&name) {
+        return Err(ApiError::NotFound);
+    }
+    state
+        .agent_domains
+        .kill_switches()
+        .set_tool(&state.pool, &name, !req.on)
+        .await
+        .map_err(crate::error::AppError::from)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Switches one model on or off for everyone's agents; from the next run each agent uses the next model behind it.
+pub async fn switch_route(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+    Json(req): Json<SwitchReq>,
+) -> Result<StatusCode, ApiError> {
+    if !routes_view(&state).await?.routes.contains(&name) {
+        return Err(ApiError::NotFound);
+    }
+    state
+        .agent_domains
+        .kill_switches()
+        .set_route(&state.pool, &name, !req.on)
+        .await
+        .map_err(crate::error::AppError::from)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 #[derive(serde::Serialize)]
 pub struct SwarmView {
     /// How many models may sit on a panel; 1 means none.
@@ -1376,6 +1418,8 @@ pub struct RoutesView {
     agents: Vec<String>,
     /// The routes that can be chosen: the built-in ones and each extra model.
     routes: Vec<String>,
+    /// The routes the owner switched off.
+    off: Vec<String>,
 }
 
 async fn routes_view(state: &AppState) -> Result<RoutesView, ApiError> {
@@ -1391,6 +1435,12 @@ async fn routes_view(state: &AppState) -> Result<RoutesView, ApiError> {
         fallbacks: saved.fallbacks,
         agents: state.agent_domains.agent_names(Audience::Admin),
         routes,
+        off: state
+            .agent_domains
+            .kill_switches()
+            .routes_off()
+            .into_iter()
+            .collect(),
     })
 }
 

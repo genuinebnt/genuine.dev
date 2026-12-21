@@ -20,6 +20,7 @@ pub mod panel;
 pub mod router;
 pub mod shelf;
 pub mod stall;
+pub mod switches;
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;

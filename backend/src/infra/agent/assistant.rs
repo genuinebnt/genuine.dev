@@ -237,6 +237,15 @@ pub async fn assemble(
         &chosen,
         &offered,
     );
+    // A model the owner switched off is skipped for everyone's agents, visitors' included.
+    let (primary, fallback) =
+        super::route_choice::without_switched_off(primary, fallback, &roster.switches.routes_off())
+            .ok_or_else(|| {
+                config_error(
+                    "model route",
+                    "every model this agent may use is switched off in Settings > AI",
+                )
+            })?;
     let model = models
         .chain(&primary, &fallback)
         .map_err(|error| config_error("model route", error))?;

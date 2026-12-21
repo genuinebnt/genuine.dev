@@ -9,6 +9,7 @@
 
 pub mod brief;
 pub mod spec_check;
+pub mod vet;
 
 use std::collections::{BTreeMap, BTreeSet};
 

@@ -93,6 +93,33 @@ impl WasmRuntime for WasmiRuntime {
     }
 }
 
+/// What a module says about itself, read without running any of it: for a review screen to show next to what the contract allows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Description {
+    /// Every import, as `module.name`.
+    pub imports: Vec<String>,
+    /// Every export, as `name` (functions) or `name (memory)`.
+    pub exports: Vec<String>,
+}
+
+/// Parses `bytes` as a module and lists its imports and exports; `None` when it is not a valid module. Nothing is instantiated.
+pub fn describe(bytes: &[u8]) -> Option<Description> {
+    let engine = Engine::default();
+    let module = Module::new(&engine, bytes).ok()?;
+    let imports = module
+        .imports()
+        .map(|import| format!("{}.{}", import.module(), import.name()))
+        .collect();
+    let exports = module
+        .exports()
+        .map(|export| match export.ty() {
+            ExternType::Memory(_) => format!("{} (memory)", export.name()),
+            _ => export.name().to_owned(),
+        })
+        .collect();
+    Some(Description { imports, exports })
+}
+
 /// Every import the contract did not declare, as sentences.
 fn undeclared_imports(module: &Module, allowed: &[String]) -> Vec<String> {
     module
