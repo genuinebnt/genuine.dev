@@ -1,5 +1,6 @@
 import { visibleForFilter } from "./filter";
 import { foldRegions, foldTarget, hiddenLines } from "./fold";
+import { attachIntel } from "./intel";
 import { clampTreeWidth, hintSeen, loadMemory, markHintSeen, saveMemory } from "./memory";
 import { clearMatch, markMatch } from "./highlights";
 import { createFindPanel, createQuickOpen, createViewMenu, el } from "./overlays";
@@ -234,6 +235,15 @@ function activateOne(figure: HTMLElement): () => void {
     icon.innerHTML = chipIcons[button.dataset.chip ?? ""] ?? "";
     button.prepend(icon);
   });
+  const intel = attachIntel({
+    figure,
+    files: project.files,
+    steps: project.steps,
+    active: () => state.active,
+    linesOf,
+    goTo: goToLine,
+    goToStep: (step) => send({ type: "goToStep", step }),
+  });
   body.prepend(find.element);
   figure.append(quickOpen.element, viewMenu.element);
   // The side pane's own way out, drawn only on the pane that is on the side.
@@ -244,6 +254,22 @@ function activateOne(figure: HTMLElement): () => void {
   let timer: number | null = null;
   // Every file may carry stale marks the first time (a block re-activated after its markup was kept).
   let litPaths = new Set(project.files.map((f) => f.path));
+
+  /** Opens `path` if it is not the shown file, scrolls `line` to a third of the way down and flashes it; `refocus` hands the keyboard to the code, for a helper box that just closed. */
+  function goToLine(path: string, line: number, refocus = false) {
+    if (state.active !== path) send({ type: "openFile", path });
+    requestAnimationFrame(() => {
+      const row = linesOf(path)[line - 1];
+      const code = byPath.get(path)?.panel.querySelector<HTMLElement>(".cp-code");
+      if (!row || !code) return;
+      code.scrollTo({ top: Math.max(0, row.offsetTop - code.clientHeight / 3), behavior: reducedMotion() ? "auto" : "smooth" });
+      row.classList.remove("flash");
+      void row.offsetWidth; // restart the animation when the same line is asked for twice
+      row.classList.add("flash");
+      row.addEventListener("animationend", () => row.classList.remove("flash"), { once: true });
+      if (refocus) code.focus({ preventScroll: true });
+    });
+  }
 
   function announce(text: string) {
     if (live) live.textContent = text;
@@ -545,6 +571,7 @@ function activateOne(figure: HTMLElement): () => void {
     });
 
     applyNarration(next);
+    intel.sync();
     figure.classList.toggle("sheet-open", next.sheet);
 
     applyView(next);
@@ -923,6 +950,11 @@ function activateOne(figure: HTMLElement): () => void {
       send({ type: "setExpanded", on: !state.expanded });
       return;
     }
+    if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "g") {
+      e.preventDefault();
+      intel.gotoLine();
+      return;
+    }
     if (mod && e.shiftKey && !e.altKey && e.key.toLowerCase() === "f") {
       e.preventDefault();
       send({ type: "openFind" });
@@ -935,7 +967,9 @@ function activateOne(figure: HTMLElement): () => void {
     }
     if (e.key === "Escape") {
       // One layer at a time, the innermost first.
-      if (sideMenu) closeSideMenu();
+      if (intel.close()) {
+        // closed a code helper
+      } else if (sideMenu) closeSideMenu();
       else if (menuOpen) {
         closeMenu();
         figure.querySelector<HTMLElement>(".cp-view")?.focus();
@@ -1176,6 +1210,7 @@ function activateOne(figure: HTMLElement): () => void {
     grip?.removeEventListener("keydown", onGripKey);
     main.removeEventListener("touchstart", onTouchStart);
     main.removeEventListener("touchend", onTouchEnd);
+    intel.dispose();
     filterNone?.remove();
     sayHandle?.remove();
     figure.classList.remove("say-open");
