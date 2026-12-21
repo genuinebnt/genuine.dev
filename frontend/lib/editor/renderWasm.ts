@@ -32,6 +32,25 @@ export type DirectiveIssue = {
 };
 
 /** One accessibility or motion problem (`render::access`): the rule that found it, the block's line and what to do. */
+/** What cleaning one SVG did (`render::svg::Cleaned`). */
+export type SvgCleaned = {
+  svg: string;
+  bytes_before: number;
+  bytes_after: number;
+  removed: { what: string; count: number }[];
+  colours: { from: string; to: string; count: number }[];
+  /** Colours with no close theme token, left as drawn. */
+  kept_colours: string[];
+  ids: { from: string; to: string }[];
+  /** The parts a post can animate or highlight by id. */
+  targets: { id: string; kind: "node" | "edge" | "part" }[];
+  warnings: string[];
+  animations: number;
+  title: string | null;
+  desc: string | null;
+  proposed_title: string | null;
+};
+
 export type AccessRule = "image-alt" | "figure-text" | "motion" | "autoplay" | "flashing" | "colour" | "contrast";
 
 export type AccessIssue = {
@@ -104,6 +123,8 @@ export type Renderer = {
   mendDirectives(markdown: string, line?: number): MendedDirectives;
   /** The accessibility and motion problems in `markdown`; with `before`, only the ones it adds to that text. */
   accessIssues(markdown: string, before?: string): AccessIssue[];
+  /** A pasted SVG cleaned (sanitized, colours on theme tokens, semantic ids) with a report of what changed; `title` and `desc` are written into it. Throws with words for the owner when the text is not an SVG. */
+  cleanSvg(svg: string, words?: { title?: string; desc?: string }): SvgCleaned;
   /** The text with every `:::` block written as plain Markdown (a callout as a labelled quote, tabs as headings), for feeds, print and cross-posts. */
   plainMarkdown(markdown: string): string;
   /** The pages `[[wikilinks]]` resolve to, until set again. */
@@ -129,9 +150,10 @@ type Exports = {
   mend_directives(ptr: number, len: number, capacity: number): void;
   access_issues(ptr: number, len: number, capacity: number): void;
   plain_markdown(ptr: number, len: number, capacity: number): void;
+  clean_svg(ptr: number, len: number, capacity: number): void;
 };
 
-type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "plain_markdown";
+type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "plain_markdown" | "clean_svg";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -170,6 +192,13 @@ export function rendererFromInstance(instance: WebAssembly.Instance): Renderer {
       const reply = call("access_issues", JSON.stringify({ markdown, before }));
       if (reply === "") throw new Error("The renderer couldn't read the text to audit it.");
       return JSON.parse(reply) as AccessIssue[];
+    },
+    cleanSvg: (svg, words) => {
+      const reply = call("clean_svg", JSON.stringify({ svg, ...words }));
+      if (reply === "") throw new Error("The renderer couldn't read the SVG.");
+      const answer = JSON.parse(reply) as { ok: SvgCleaned } | { error: string };
+      if ("error" in answer) throw new Error(answer.error);
+      return answer.ok;
     },
     plainMarkdown: (markdown) => call("plain_markdown", markdown),
     setLinkTargets: (targets) => void call("set_link_targets", JSON.stringify(targets)),

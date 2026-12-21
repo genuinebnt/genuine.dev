@@ -53,7 +53,7 @@ export type CheckId =
  * Tools that do more than send their instruction to the composer: they run rules in the browser first, or open a card. The
  * assistant ignores this and takes the instruction (the model path), so every tool stays runnable by it.
  */
-export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "visual" | "visual-pass" | "split" | "cite" | "test-blocks" | CodeHandler;
+export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "repurpose" | "visual" | "clean-svg" | "visual-pass" | "split" | "cite" | "test-blocks" | CodeHandler;
 
 /** The code tools that open a card in the AI tab: each one runs rules in the browser and checks what the model says. */
 export type CodeHandler = "types-diagram" | "command" | "regex" | "complexity" | "version-stamp" | "error-decoder";
@@ -207,6 +207,34 @@ export const TOOLS: Tool[] = [
     checks: ["runner"],
     cost: "local",
     handler: "test-blocks",
+    modelFree: true,
+  }),
+  tool({
+    id: "repurpose",
+    label: "One post, four channels",
+    hint: "an X thread, LinkedIn, a newsletter blurb and a Dev.to copy to paste",
+    group: "Structure",
+    places: "document",
+    instruction:
+      "Write an X thread (four to eight tweets of at most 260 characters), a LinkedIn post (at most 1500 characters) and a newsletter blurb (at most 500 characters) for this post, using only what the post says and adding no link. Label each part. Change nothing in the post.",
+    scope: "start",
+    output: "panel",
+    checks: ["length", "facts-kept"],
+    cost: "model",
+    handler: "repurpose",
+  }),
+  tool({
+    id: "clean-svg",
+    label: "Clean this SVG",
+    hint: "removes editor leftovers, uses theme colours, names the parts",
+    group: "Visual",
+    places: ["directive", "code", "other"],
+    instruction:
+      "Clean the SVG in this block: remove editor metadata, scripts and styles, use the theme variables (var(--acc), var(--fnc), var(--dim)) instead of raw colours, give the parts ids like node-api and edge-api-db, and add a <title> and <desc>. Keep the drawing's shapes and text. Answer with the block only.",
+    scope: "block",
+    output: "panel",
+    cost: "local",
+    handler: "clean-svg",
     modelFree: true,
   }),
   tool({

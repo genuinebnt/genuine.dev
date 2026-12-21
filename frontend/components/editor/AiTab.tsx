@@ -17,6 +17,8 @@ import { PendingProposals } from "./PendingProposals";
 import { ReportCard } from "./ReportCard";
 import { runTool } from "./runTool";
 import { CodeToolCard } from "./CodeToolCard";
+import { RepurposeCard } from "./RepurposeCard";
+import { SvgCleanCard } from "./SvgCleanCard";
 import { TitleLabCard } from "./TitleLabCard";
 import { TldrCard } from "./TldrCard";
 import type { ReviewReader } from "../../lib/admin/client";
@@ -169,6 +171,8 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
         {session.toolCard?.kind === "title-lab" && <TitleLabCard key={session.toolCard.run} session={session} onClose={() => session.showToolCard(null)} />}
         {session.toolCard?.kind === "tldr" && <TldrCard key={session.toolCard.run} session={session} onClose={() => session.showToolCard(null)} />}
         {session.toolCard?.kind === "code-tool" && <CodeToolCard key={session.toolCard.run} session={session} tool={session.toolCard.tool} code={session.toolCard.code} onClose={() => session.showToolCard(null)} />}
+        {session.toolCard?.kind === "repurpose" && <RepurposeCard key={session.toolCard.run} session={session} onClose={() => session.showToolCard(null)} />}
+        {session.toolCard?.kind === "clean-svg" && <SvgCleanCard key={session.toolCard.run} session={session} doc={session.toolCard.doc} block={session.toolCard.block} markdown={session.toolCard.markdown} onClose={() => session.showToolCard(null)} />}
         {session.toolCard?.kind === "define" && <DefineCard key={session.toolCard.run} session={session} term={session.toolCard.term} after={session.toolCard.after} onClose={() => session.showToolCard(null)} />}
 
         {busy && (

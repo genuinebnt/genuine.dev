@@ -874,6 +874,50 @@
   {
     "output": "panel",
     "skill": {
+      "name": "repurpose",
+      "version": 1
+    },
+    "checks": [
+      "length",
+      "facts-kept"
+    ],
+    "cost": "model",
+    "id": "repurpose",
+    "label": "One post, four channels",
+    "hint": "an X thread, LinkedIn, a newsletter blurb and a Dev.to copy to paste",
+    "group": "Structure",
+    "places": "document",
+    "instruction": "Write an X thread (four to eight tweets of at most 260 characters), a LinkedIn post (at most 1500 characters) and a newsletter blurb (at most 500 characters) for this post, using only what the post says and adding no link. Label each part. Change nothing in the post.",
+    "scope": "start",
+    "handler": "repurpose"
+  },
+  {
+    "output": "panel",
+    "skill": {
+      "name": "clean-svg",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "local",
+    "id": "clean-svg",
+    "label": "Clean this SVG",
+    "hint": "removes editor leftovers, uses theme colours, names the parts",
+    "group": "Visual",
+    "places": [
+      "directive",
+      "code",
+      "other"
+    ],
+    "instruction": "Clean the SVG in this block: remove editor metadata, scripts and styles, use the theme variables (var(--acc), var(--fnc), var(--dim)) instead of raw colours, give the parts ids like node-api and edge-api-db, and add a <title> and <desc>. Keep the drawing's shapes and text. Answer with the block only.",
+    "scope": "block",
+    "handler": "clean-svg",
+    "modelFree": true
+  },
+  {
+    "output": "panel",
+    "skill": {
       "name": "visual-pass",
       "version": 1
     },
