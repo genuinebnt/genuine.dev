@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MAKE_BLOCK_OPTIONS, composeActionsFor } from "./compose";
-import { STRIP_TOOLS, TOOLS, toolById, toolStates, toolsFor, type CaretKind } from "./tools";
+import { CHAT_PROMPTS, STRIP_TOOLS, TOOLS, toolById, toolStates, toolsFor, type CaretKind } from "./tools";
 
 const KINDS: CaretKind[] = ["empty", "paragraph", "heading", "code", "list", "table", "directive", "other"];
 
@@ -95,5 +95,17 @@ describe("the /ai menu", () => {
 
   it("lists a code block's tools in registry order, with the ones that need a selection left out", () => {
     expect(composeActionsFor("code").map((action) => action.id)).toEqual(["explain-code", "add-test", "code-variants", "complexity-note", "write-before"]);
+  });
+});
+
+describe("CHAT_PROMPTS", () => {
+  it("has a distinct label for each chip the AI tab shows", () => {
+    expect(new Set(CHAT_PROMPTS.map((chip) => chip.label)).size).toBe(CHAT_PROMPTS.length);
+  });
+});
+
+describe("the strip's rewrites", () => {
+  it("ask for the new text only, because the answer replaces the selection word for word", () => {
+    for (const tool of STRIP_TOOLS) expect(tool.instruction, tool.label).toMatch(/Answer with the new text only\.$/);
   });
 });

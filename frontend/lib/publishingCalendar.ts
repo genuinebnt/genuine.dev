@@ -4,12 +4,16 @@
  * Pure; dates are the browser's local dates.
  */
 import type { AdminItem, PublishingSlot } from "./admin/types";
+import type { Idea } from "./contentTools";
 
-export type DayKind = "published" | "scheduled" | "slot";
+/** What a day can hold, in the order the day's cell and card list it: posts, then due drafts, then ideas. */
+export type DayKind = "published" | "scheduled" | "due" | "idea" | "slot";
 
 export type DayEvent = {
   kind: DayKind;
+  /** The post's slug; an idea has an `ideaId` instead. */
   slug?: string;
+  ideaId?: string;
   title?: string;
   topic?: string;
   /** RFC 3339; set for published and scheduled events. */
@@ -23,6 +27,8 @@ export type CalendarDay = {
   isToday: boolean;
   isPast: boolean;
   events: DayEvent[];
+  /** Empty days either side of this one when it marks a stretch with no post in it. */
+  quietDays: number | null;
 };
 
 export type CalendarWeek = { number: number; days: CalendarDay[]; planned: number };
@@ -62,23 +68,73 @@ export function localSlot(slot: PublishingSlot): { weekday: number; hour: number
   return { weekday: at.getDay() || 7, hour: at.getHours() };
 }
 
-/** Published and scheduled documents keyed by local day, oldest first within a day. */
-export function eventsByDay(rows: AdminItem[], topicOf: (row: AdminItem) => string): Map<string, DayEvent[]> {
+/** A draft's own deadline, kept in its metadata as `YYYY-MM-DD`; `null` when unset or malformed. */
+export function dueDateOf(row: Pick<AdminItem, "metadata">): string | null {
+  const due = row.metadata.due;
+  return typeof due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : null;
+}
+
+const KIND_ORDER: Record<DayKind, number> = { published: 0, scheduled: 0, due: 1, idea: 2, slot: 3 };
+
+/**
+ * Everything planned, keyed by local day: published and scheduled posts (oldest first), drafts on
+ * their due date, then ideas on their target date.
+ */
+export function eventsByDay(
+  rows: AdminItem[],
+  topicOf: (row: AdminItem) => string,
+  ideas: Idea[] = [],
+): Map<string, DayEvent[]> {
   const byDay = new Map<string, DayEvent[]>();
+  const add = (key: string, event: DayEvent) => {
+    const list = [...(byDay.get(key) ?? []), event];
+    list.sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || (a.at ?? "").localeCompare(b.at ?? ""));
+    byDay.set(key, list);
+  };
   for (const row of rows) {
+    const common = { slug: row.slug, title: row.title, topic: topicOf(row) };
+    if (row.status === "draft") {
+      const due = dueDateOf(row);
+      if (due) add(due, { kind: "due", ...common });
+      continue;
+    }
     const at = row.status === "published" ? row.published_at : row.status === "scheduled" ? row.scheduled_at : null;
-    if (!at) continue;
-    const key = dayKey(new Date(at));
-    const event: DayEvent = {
-      kind: row.status === "published" ? "published" : "scheduled",
-      slug: row.slug,
-      title: row.title,
-      topic: topicOf(row),
-      at,
-    };
-    byDay.set(key, [...(byDay.get(key) ?? []), event].sort((a, b) => (a.at ?? "").localeCompare(b.at ?? "")));
+    if (at) add(dayKey(new Date(at)), { kind: row.status === "published" ? "published" : "scheduled", ...common, at });
+  }
+  for (const idea of ideas) {
+    if (idea.target_date) add(idea.target_date, { kind: "idea", ideaId: idea.id, title: idea.title, topic: idea.topic ?? "" });
   }
   return byDay;
+}
+
+const isPost = (event: DayEvent) => event.kind === "published" || event.kind === "scheduled";
+
+/**
+ * Stretches between two posts (or the last post and the next planned one) longer than
+ * `usualGapDays`, as the day to mark and how many days are empty. Past stretches are history
+ * and are not marked, and a stretch with no post after it is not a gap but an empty plan.
+ */
+export function quietGaps(events: Map<string, DayEvent[]>, today: Date, usualGapDays: number | null): Map<string, number> {
+  const threshold = usualGapDays !== null && usualGapDays > 0 ? usualGapDays : 7;
+  const todayKey = dayKey(today);
+  const postDays = [...events.entries()].filter(([, list]) => list.some(isPost)).map(([key]) => key).sort();
+  const marks = new Map<string, number>();
+  for (let i = 0; i + 1 < postDays.length; i++) {
+    const from = parseDayKey(postDays[i]);
+    const to = parseDayKey(postDays[i + 1]);
+    const emptyDays = Math.round((to.getTime() - from.getTime()) / 86_400_000) - 1;
+    if (emptyDays <= threshold || postDays[i + 1] < todayKey) continue;
+    const middle = Math.ceil(emptyDays / 2);
+    for (let offset = middle; offset <= emptyDays; offset++) {
+      const day = new Date(from.getFullYear(), from.getMonth(), from.getDate() + offset);
+      const key = dayKey(day);
+      if (key >= todayKey && !events.has(key)) {
+        marks.set(key, emptyDays);
+        break;
+      }
+    }
+  }
+  return marks;
 }
 
 /**
@@ -91,6 +147,7 @@ export function monthWeeks(
   events: Map<string, DayEvent[]>,
   slots: PublishingSlot[],
   today: Date,
+  quietDays: Map<string, number> = new Map(),
 ): CalendarWeek[] {
   const slotDays = new Set(slots.map((s) => localSlot(s).weekday));
   const todayKey = dayKey(today);
@@ -111,12 +168,13 @@ export function monthWeeks(
         isToday: key === todayKey,
         isPast,
         events: isSlot ? [{ kind: "slot" }] : planned,
+        quietDays: quietDays.get(key) ?? null,
       });
     }
     weeks.push({
       number: isoWeek(days[0].date),
       days,
-      planned: days.reduce((n, d) => n + d.events.filter((e) => e.kind !== "slot").length, 0),
+      planned: days.reduce((n, d) => n + d.events.filter(isPost).length, 0),
     });
   }
   return weeks;

@@ -153,6 +153,13 @@ export function toolById(id: string): Tool | undefined {
   return TOOLS.find((tool) => tool.id === id);
 }
 
+/** What the AI tab's chat chips ask: the chip's label, which is also what the thread shows, and the question the assistant is sent. */
+export const CHAT_PROMPTS = [
+  { label: "Posts to link", prompt: "Which of my other posts and wiki pages should this draft link to, and where? Name each page and the sentence it belongs after." },
+  { label: "Check the code claims", prompt: "Check the technical claims and the code in this draft. List anything wrong or misleading, quoting the sentence or line, and say what is right instead." },
+  { label: "Suggest an outline", prompt: "Suggest an outline for this draft: the headings in order, each with one line on what it should cover. Point out sections that are missing or out of order." },
+] as const;
+
 /** True when `tool` applies in a place of this kind. */
 export function appliesAt(tool: Tool, kind: CaretKind): boolean {
   return tool.places === "document" || tool.places.includes(kind);
