@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Reader: code never wraps, and the next-part bar steps aside while reading
+- Code lines no longer wrap anywhere: a long line scrolls sideways inside its block (the owner: no fitting, no option to fit). The "Wrap" button in every code block's header, the reader's `codeWrap` preference, the Settings → Reading "Wrap code lines" row and the site default `code_wrap` (a field of the `site_reading` settings blob, so no migration; an old blob's extra key is ignored) are removed, with the phone's wrapped-by-default rule. The block's rows are one grid column as wide as the longest line, so a highlighted or added line's band reaches the end when scrolled. An author's own per-block "Wrap long lines" in the editor stays.
+- The phone's "Next · Part n of N" bar (`.pbar`) floated over the text and sat on callouts and headings. It now leaves the way the header does once you scroll down (`html[data-chrome="away"]`) and returns on the way up.
+
 ## 2026-12-21 — Refresh plan: review notes for M340–M358
 - `REFRESH-PLAN.md` gains the corrections found when the owner asked for every new item to be checked: the browser colour follows the site's own light/dark switch, Back closes only modal layers on touch, pull to refresh needs a visible Refresh button, container queries go on the wrapper, the date picker never guesses, the health board has severities, "Stay signed in" needs a renew endpoint, and a stale save is a 409 on the server. No code changes.
 
