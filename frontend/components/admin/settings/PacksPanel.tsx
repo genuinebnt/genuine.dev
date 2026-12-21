@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useEffect, useState } from "react";
 import { failureReason } from "../../../lib/admin/client";
 import ReachPanel from "./ReachPanel";
@@ -9,7 +10,9 @@ import {
   adminToolUsage,
   usageByTool,
   usageWords,
+  adminApproveTool,
   adminSwitchPack,
+  shortHash,
   agentsFor,
   connectorWords,
   effectWords,
@@ -19,6 +22,7 @@ import {
   type Catalogue,
   type ConnectorState,
   type Pack,
+  type PackConnector,
 } from "../../../lib/admin/packs";
 
 const STATE_COLOUR: Record<ConnectorState, string> = {
@@ -33,6 +37,7 @@ export default function PacksPanel() {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const confirm = useConfirm();
 
   const [usage, setUsage] = useState<Map<string, number>>(new Map());
 
@@ -51,6 +56,25 @@ export default function PacksPanel() {
       await load();
     } catch (err) {
       setError(failureReason(err, "The switch was not saved."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function approveTool(connector: PackConnector, tool: string, hash: string) {
+    const ok = await confirm({
+      title: `Approve the new schema of ${tool}?`,
+      body: `${connector.origin} now describes ${tool} differently (${shortHash(hash)}). Approving lets the assistant call it with that description. Only approve what you have read on the server's side.`,
+      confirmLabel: "Approve",
+    });
+    if (!ok) return;
+    setBusy(`${connector.name}/${tool}`);
+    setError(null);
+    try {
+      await adminApproveTool(connector, tool, hash);
+      await load();
+    } catch (err) {
+      setError(failureReason(err, "Not approved. The server may have changed it again; reload and look."));
     } finally {
       setBusy(null);
     }
@@ -127,7 +151,24 @@ export default function PacksPanel() {
                 <span className="k-tp" style={{ "--c": STATE_COLOUR[connector.state] } as React.CSSProperties}>
                   {connectorWords(connector)}
                 </span>
-                {connector.detail.length > 0 && <span className="pk-detail">{connector.detail.join(", ")}</span>}
+                {connector.state === "changed" && connector.changes.length === 0 && connector.detail.length > 0 && <span className="pk-detail">{connector.detail.join(", ")}</span>}
+                {connector.changes.length > 0 && (
+                  <div className="ab-card w" aria-label={`Changed tools of ${connector.name}`} style={{ flexBasis: "100%" }}>
+                    <span className="ab-k w">The server changed {connector.changes.length === 1 ? "a tool" : "these tools"}</span>
+                    {connector.changes.map((change) => (
+                      <div key={change.tool} className="ab-row">
+                        <span className="ab-m">{change.tool}</span>
+                        <span className="ab-m">{change.offered_sha256 ? `now ${shortHash(change.offered_sha256)}` : "no longer offered"}</span>
+                        {change.offered_sha256 && (
+                          <button type="button" className="ab-btn sm r" disabled={busy === `${connector.name}/${change.tool}`} onClick={() => void approveTool(connector, change.tool, change.offered_sha256!)}>
+                            Approve this schema
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    <p className="ab-m">Until you approve, the tool stays off. An approval covers exactly this schema: if the server changes it again the tool stops again. The pack&rsquo;s own pin is not edited.</p>
+                  </div>
+                )}
               </li>
             ))}
           </ul>

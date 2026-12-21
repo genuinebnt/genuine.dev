@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use agent_connect::Condition;
+use agent_connect::{Condition, ToolChange};
 use agent_domain::{Binding, ConnectorKind, Loaded, Quota};
 use serde::Serialize;
 
@@ -75,6 +75,15 @@ pub struct ConnectorRow {
     pub detail: Vec<String>,
     /// How many MCP tools the contract pinned.
     pub pinned: usize,
+    /// The pinned tools the server offers differently now, with the hash of what it offers, so the owner can approve that.
+    pub changes: Vec<Change>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Change {
+    pub tool: String,
+    /// `None` when the server no longer offers the tool, so there is nothing to approve.
+    pub offered_sha256: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -104,6 +113,7 @@ pub fn build(
     built_in: usize,
     refused: &[(String, String)],
     conditions: &[(String, String, Condition)],
+    changes: &[(String, String, Vec<ToolChange>)],
     off: &BTreeSet<String>,
 ) -> Catalogue {
     let mut packs = Vec::new();
@@ -172,6 +182,19 @@ pub fn build(
                 state,
                 detail,
                 pinned: decl.pinned_tools.len(),
+                changes: changes
+                    .iter()
+                    .find(|(domain, name, _)| *domain == contract.domain && *name == decl.name)
+                    .map(|(_, _, found)| {
+                        found
+                            .iter()
+                            .map(|change| Change {
+                                tool: change.tool.clone(),
+                                offered_sha256: change.offered_sha256.clone(),
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default(),
             });
         }
     }
