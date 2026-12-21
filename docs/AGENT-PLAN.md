@@ -2648,8 +2648,8 @@ Rules kept: nothing is applied without Accept; published posts edit a working co
 
 - [x] Board: extend section 36 with code, image, table, directive, Markdown view and phone states, and the Suggest and Ask views (approved before building) (drawn 2026-12-20 in `redesign/EditorAssist.dc.html`; section "select anything"; approved by the owner 2026-12-20)
 - [x] S1 tooltip actions produce W1 diffs; `suggest.rs` path removed (2026-12-21: Ask, Rewrite, Shorten, Expand and Fix tone give one word-level diff per block for one or many blocks, with Accept, Reject and Tweak, Inline or Side by side and the "you edited this block" marker; an answer that is more than text for a block goes to the composer card; a result with a broken `:::` block is not shown; the four rewrites now come from `REWRITES` in `lib/editor/tools.ts` and the AI tab's chat chips from `CHAT_PROMPTS`; checked in a browser against a mock model)
-- [ ] S2 three versions with pick, mix and Tweak
-- [ ] S3 Ask about this, answer only, in the panel
+- [x] S2 three versions with pick, mix and Tweak (2026-12-21: `Suggest` in the tooltip, one call that answers with a JSON array, A/B/C side by side with the word change, Use (⌘↵), Mix… (tap sentences across versions in the order you want), Tweak asks again for all three; versions that fail the directive linter are dropped; checked in a browser against a mock model; the compose route has one configured model, so "cheap model" waits for the §62 A5 router)
+- [x] S3 Ask about this, answer only, in the panel (2026-12-21: `Ask about this` in the tooltip opens the docked assistant with the selection attached as a quote and a chip, sent with each question until dropped; "Suggest a fix as a diff" turns the answer into W1 block diffs, "Find a source" asks for a real link; checked in a browser against a mock run stream)
 - [ ] S4 code actions in fences and code projects
 - [ ] S5 image actions; S6 table actions; S7 directive actions
 - [ ] S8 tooltip in the Markdown view

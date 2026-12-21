@@ -12,6 +12,12 @@ code changes both go here so the history is complete.
 - Topic chips and a mix bar fade other topics (M324); a year strip by the title and a Year view of twelve mini months (M323).
 - The grid is a roving-focus grid: arrows, PgUp/PgDn, `.` today, M W Y L views, I new idea; the keys are in the site's `?` sheet (M332). Every move or schedule offers Undo (M328, first part).
 - The Calendar is full width, as the owner asked, in `folio.css` and the app. Fixed: the ideas lane was drawn on top of the day card (both absolutely positioned), so the day card was never visible.
+## 2026-12-21 — Select anything, part 2: Suggest (three versions) and Ask about this (lane A, AGENT-PLAN §64 S2, S3)
+- Tooltip: **Suggest** shows three versions of the selection side by side (A, B, C with their length change) from one model call; Use writes the chosen one as one undo step, Mix… builds a text from sentences of any version, Tweak asks again for all three. A version with a broken `:::` block is dropped; the card says so when fewer than two are left.
+- Tooltip: **Ask about this** takes a question about the selection to the docked assistant without changing anything: the quote shows in the panel with a "¶ 4 · 1 sentence" chip, goes with every question until dropped, and under the answer "Suggest a fix as a diff" (W1 block diffs for the text, found again by its words even if it moved) and "Find a source" appear.
+- The composer's accept logic moved to `applyAnswer` so Suggest and the composer write the same way.
+- `lib/editor/suggest.ts` (parse, mix), `lib/agent/attached.ts` (the attached selection), `locateQuote` in `rewriteTargets.ts`.
+
 ## 2026-12-21 — Select anything, part 1: every tooltip edit is a block diff, ⌘I opens the bar (lane A, AGENT-PLAN §64 S1, S9)
 - The tooltip's Ask (free-form change) now shows a word-level diff per block with Accept, Reject and Tweak instead of the composer card, like Rewrite, Shorten, Expand and Fix tone; every one of them can be tweaked. An answer that is a list or a block (not text for the paragraph) falls back to the composer card; before, only its first paragraph was kept, so Accept dropped words.
 - A suggestion whose answer carries a broken `:::` block (the renderer's linter) is no longer shown.
