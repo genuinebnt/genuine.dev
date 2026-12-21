@@ -193,7 +193,7 @@
 // ── left panels ─────────────────────────────────────────────────────────────
 .ed-ws .tree { font: 400 12.5px/1 var(--sans); }
 .ed-ws .tree .it {
-  display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 6px; color: var(--mut); white-space: nowrap;
+  display: flex; align-items: center; gap: 8px; height: var(--row-h, 34px); padding: 0 8px; border-radius: 6px; color: var(--mut); white-space: nowrap;
   width: 100%; text-align: left; text-decoration: none; transition: background 0.15s; overflow: hidden;
   &:hover { background: var(--raise); }
   &.on { background: color-mix(in oklab, var(--acc) 10%, var(--raise)); color: var(--fg); }
@@ -866,7 +866,8 @@
   .cpe-title { inline-size: min(220px, 40%); block-size: 30px; font: 600 13px var(--mono); }
   .cp-h .k-switch { flex: none; font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; }
   .cp-h { gap: 10px; }
-  .cpe-acts { flex: none; display: flex; align-items: center; gap: 2px; margin-inline-start: 2px; }
+  .cpe-acts { flex: none; display: flex; align-items: center; gap: 6px; margin-inline-start: 2px; }
+  .cp-grp .k-btn { block-size: 28px; }
   textarea.cpe-ta {
     display: block; flex: 1; min-inline-size: 0; min-block-size: 0; margin: 0; padding-block: 2px 14px; padding-inline: 0 20px; border: 0; border-radius: 0;
     background: none; outline: 0; resize: none; font: inherit; color: var(--fg); white-space: pre; tab-size: 4; caret-color: var(--acc);

@@ -1,4 +1,6 @@
+import { visibleForFilter } from "./filter";
 import { foldRegions, foldTarget, hiddenLines } from "./fold";
+import { clampTreeWidth, hintSeen, loadMemory, markHintSeen, saveMemory } from "./memory";
 import { clearMatch, markMatch } from "./highlights";
 import { createFindPanel, createQuickOpen, createViewMenu, el } from "./overlays";
 import { moveFrom } from "./popup";
@@ -15,6 +17,7 @@ import {
   type ReaderState,
   type Step,
 } from "./reader";
+import { swipeDirection } from "./swipe";
 import { loadViewOptions, saveViewOptions } from "./viewOptions";
 import { buildZip, copyAllText, zipFileName } from "./zip";
 
@@ -162,6 +165,16 @@ function activateOne(figure: HTMLElement): () => void {
     }
     return rows;
   }
+  const storage = browserStorage();
+  const page = window.location.pathname;
+  const filterField = figure.querySelector<HTMLInputElement>("[data-cp-filter]");
+  // "No file matches", shown under the field only when the filter hides everything.
+  const filterNone = filterField ? el("div", { class: "cp-flt-none", hidden: true }, "No file matches") : null;
+  if (filterField && filterNone) figure.querySelector('.cp-tree [role="tree"]')?.after(filterNone);
+  const grip = figure.querySelector<HTMLElement>(".cp-grip");
+  // On a phone the step's text is one line with a handle; the handle opens all of it (the stylesheet decides where it shows).
+  const sayHandle = sayTarget ? el("button", { type: "button", class: "cp-sayh", "aria-expanded": "false", "aria-label": "Show the whole step" }, "▾") : null;
+  if (sayHandle) figure.querySelector(".cp-narr .pl-say")?.append(sayHandle);
   /** Where the keyboard was before an overlay or the expanded popup took it, so closing gives it back. */
   let returnFocus: HTMLElement | null = null;
   /** Where the keyboard was when the popup opened; the overlays opened inside it keep their own. */
@@ -467,6 +480,27 @@ function activateOne(figure: HTMLElement): () => void {
     figure.querySelector<HTMLElement>(".cp-find")?.setAttribute("aria-pressed", String(next.overlay === "find"));
   }
 
+  /** The file list, in the block and in the phone sheet; the filter, when typed in, replaces folding. */
+  function applyTree(next: ReaderState) {
+    const shown = visibleForFilter(project.files.map((f) => f.path), filterField?.value ?? "");
+    figure.querySelectorAll<HTMLElement>(".tree .it").forEach((row) => {
+      const path = row.dataset.path;
+      const dir = row.dataset.dir;
+      const key = path ?? dir ?? "";
+      const inSheet = row.closest(".cp-sheet") !== null;
+      row.hidden = shown && !inSheet ? !shown.has(key) : isHiddenByFolder(key, next.collapsed);
+      if (path) {
+        row.classList.toggle("on", path === next.active);
+        row.setAttribute("aria-selected", String(path === next.active));
+      } else if (dir) {
+        const open = shown && !inSheet ? true : !next.collapsed.includes(dir);
+        row.setAttribute("aria-expanded", String(open));
+      }
+    });
+    if (filterNone) filterNone.hidden = shown === null || shown.size > 0;
+    figure.querySelectorAll<HTMLElement>(".tree").forEach(rovingTabindex);
+  }
+
   function apply(next: ReaderState) {
     // Tabs: open ones in the order they were opened, the active one marked. A tab is only moved when its
     // place changed, because moving the focused one in the DOM would drop the keyboard's place.
@@ -483,6 +517,7 @@ function activateOne(figure: HTMLElement): () => void {
       });
       const activeTab = next.active ? tabByPath.get(next.active) : undefined;
       if (activeTab) keepInView(tabs, activeTab, "x");
+      fadeTabs();
     }
     // Files: only the active panel is shown; the others stay in the page for find-in-page.
     for (const file of project.files) {
@@ -494,20 +529,7 @@ function activateOne(figure: HTMLElement): () => void {
     figure.querySelector<HTMLElement>(".cp-empty")!.hidden = next.active !== null;
     applyFocus(next);
 
-    // The file list, in the block and in the phone sheet.
-    figure.querySelectorAll<HTMLElement>(".tree .it").forEach((row) => {
-      const path = row.dataset.path;
-      const dir = row.dataset.dir;
-      row.hidden = isHiddenByFolder(path ?? dir ?? "", next.collapsed);
-      if (path) {
-        row.classList.toggle("on", path === next.active);
-        row.setAttribute("aria-selected", String(path === next.active));
-      } else if (dir) {
-        const open = !next.collapsed.includes(dir);
-        row.setAttribute("aria-expanded", String(open));
-      }
-    });
-    figure.querySelectorAll<HTMLElement>(".tree").forEach(rovingTabindex);
+    applyTree(next);
     const activeRow = figure.querySelector<HTMLElement>(".cp-tree .it.on");
     const treePane = figure.querySelector<HTMLElement>(".cp-tree");
     if (activeRow && treePane) keepInView(treePane, activeRow, "y");
@@ -580,6 +602,7 @@ function activateOne(figure: HTMLElement): () => void {
       }
     }
     const stepChanged = state.step !== before.step || state.focus !== before.focus;
+    afterSend(before);
     if (stepChanged && state.focus) {
       reveal(state.focus.file, state.focus.ranges);
       if (options.announce !== false && state.step !== null) {
@@ -588,6 +611,57 @@ function activateOne(figure: HTMLElement): () => void {
         );
       }
     }
+  }
+
+  /** The popup picks up where this browser left it, and tells a first-time reader how to move through it. */
+  let restored = false;
+  function afterSend(before: ReaderState) {
+    if (state.expanded && !before.expanded) {
+      showHint();
+      if (!restored && !parseDeepLink(window.location.hash, slug, state.files)) restoreMemory();
+      restored = true;
+      const width = loadMemory(storage, page, slug).treeWidth;
+      if (width !== undefined) setTreeWidth(width);
+    }
+    if (state.expanded && (state.active !== before.active || state.step !== before.step)) {
+      saveMemory(storage, page, slug, { ...(state.active ? { file: state.active } : {}), step: state.step });
+    }
+    if (!state.expanded && before.expanded) hint?.setAttribute("hidden", "");
+  }
+  function restoreMemory() {
+    const memory = loadMemory(storage, page, slug);
+    // Deferred: this runs inside a send, and the reducer must see the popup as already open.
+    queueMicrotask(() => {
+      if (memory.step !== undefined && memory.step !== null && memory.step < state.steps.length) send({ type: "goToStep", step: memory.step }, { announce: false });
+      if (memory.file && byPath.has(memory.file) && memory.file !== state.active) send({ type: "openFile", path: memory.file });
+    });
+  }
+
+  // First use: one hint, once per browser, dismissed by the button or any key.
+  let hint: HTMLElement | null = null;
+  function showHint() {
+    if (hintSeen(storage) || project.steps.length === 0) return;
+    if (!hint) {
+      const words = reducedMotion()
+        ? "Use ← and → to move between steps; the code follows. Press Esc to close."
+        : "Use ← and → or swipe to move between steps; the code follows. Press Esc to close.";
+      const done = el("button", { type: "button", class: "k-btn xs" }, "Got it");
+      hint = el("div", { class: "cp-hint", role: "status" }, el("b", {}, "Step through this project"), el("span", {}, words), done);
+      done.addEventListener("click", dismissHint);
+      figure.append(hint);
+    }
+    hint.removeAttribute("hidden");
+  }
+  function dismissHint() {
+    if (!hint) return;
+    hint.remove();
+    hint = null;
+    markHintSeen(storage);
+  }
+
+  /** Sets the explorer's width for this popup; the stylesheet's own width is the fallback. */
+  function setTreeWidth(width: number) {
+    body.style.setProperty("--tw", `${clampTreeWidth(width, body.clientWidth)}px`);
   }
 
   function giveFocusBack(target: HTMLElement | null = returnFocus) {
@@ -757,6 +831,13 @@ function activateOne(figure: HTMLElement): () => void {
       send({ type: "openFile", path: tab.closest<HTMLElement>(".cp-tab")?.dataset.path ?? "" });
       return;
     }
+    if (target.closest(".cp-sayh")) {
+      const open = figure.classList.toggle("say-open");
+      sayHandle?.setAttribute("aria-expanded", String(open));
+      return;
+    }
+    const openFirst = target.closest<HTMLElement>("[data-open]")?.dataset.open;
+    if (openFirst) return send({ type: "openFile", path: openFirst });
     if (target.closest(".cp-fb")) return send({ type: "openSheet" });
     if (target.closest(".scrim")) return send({ type: "closeSheet" });
     if (target.closest(".cp-copyall")) return copyAll();
@@ -810,7 +891,28 @@ function activateOne(figure: HTMLElement): () => void {
   const onKeydown = (e: KeyboardEvent) => {
     const target = e.target as HTMLElement | null;
     if (!target) return;
+    if (hint && !hint.hidden && e.key !== "Tab" && e.key !== "Shift") dismissHint();
     const mod = e.metaKey || e.ctrlKey;
+    if (filterField && target === filterField) {
+      if (e.key === "Escape" && filterField.value) {
+        e.preventDefault();
+        e.stopPropagation();
+        filterField.value = "";
+        applyTree(state);
+      } else if (e.key === "Enter") {
+        const first = figure.querySelector<HTMLElement>(".cp-tree .it[data-path]:not([hidden])");
+        if (first?.dataset.path) send({ type: "openFile", path: first.dataset.path });
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        figure.querySelector<HTMLElement>(".cp-tree .it:not([hidden])")?.focus();
+      }
+      return;
+    }
+    if (e.key === "/" && !mod && filterField && state.expanded && !target.closest("input, textarea")) {
+      e.preventDefault();
+      filterField.focus();
+      return;
+    }
     if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "p") {
       e.preventDefault();
       send({ type: "openQuickOpen" });
@@ -970,7 +1072,73 @@ function activateOne(figure: HTMLElement): () => void {
   const endDrag = () => {
     dragging = null;
   };
-  const onScroll = () => placeChip();
+  /** The tab strip fades where more tabs are hidden past its edge, so scrolling is never a surprise. */
+  function fadeTabs() {
+    if (!tabs) return;
+    const hiddenAfter = tabs.scrollWidth - tabs.clientWidth - Math.abs(tabs.scrollLeft);
+    tabs.classList.toggle("fade-start", Math.abs(tabs.scrollLeft) > 2);
+    tabs.classList.toggle("fade-end", hiddenAfter > 2);
+  }
+  const onScroll = () => {
+    placeChip();
+    fadeTabs();
+  };
+
+  const onFilterInput = () => applyTree(state);
+  filterField?.addEventListener("input", onFilterInput);
+
+  // The explorer's edge: drag it, or use the arrow keys when it has the keyboard; the width is remembered per block.
+  let gripFrom: { x: number; width: number } | null = null;
+  const onGripDown = (e: PointerEvent) => {
+    const tree = figure.querySelector<HTMLElement>(".cp-tree");
+    if (!tree) return;
+    gripFrom = { x: e.clientX, width: tree.getBoundingClientRect().width };
+    body.classList.add("sizing");
+    grip?.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  };
+  const onGripMove = (e: PointerEvent) => {
+    if (gripFrom) setTreeWidth(gripFrom.width + (e.clientX - gripFrom.x) * (document.dir === "rtl" ? -1 : 1));
+  };
+  const onGripUp = () => {
+    if (!gripFrom) return;
+    gripFrom = null;
+    body.classList.remove("sizing");
+    const width = figure.querySelector<HTMLElement>(".cp-tree")?.getBoundingClientRect().width;
+    if (width) saveMemory(storage, page, slug, { treeWidth: Math.round(width) });
+  };
+  const onGripKey = (e: KeyboardEvent) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const width = figure.querySelector<HTMLElement>(".cp-tree")?.getBoundingClientRect().width ?? 224;
+    const step = (e.key === "ArrowRight" ? 16 : -16) * (document.dir === "rtl" ? -1 : 1);
+    setTreeWidth(width + step);
+    saveMemory(storage, page, slug, { treeWidth: Math.round(width + step) });
+  };
+  grip?.addEventListener("pointerdown", onGripDown);
+  grip?.addEventListener("pointermove", onGripMove);
+  grip?.addEventListener("pointerup", onGripUp);
+  grip?.addEventListener("pointercancel", onGripUp);
+  grip?.addEventListener("keydown", onGripKey);
+
+  // On a touch screen a swipe along the code turns the steps. Code that scrolls sideways keeps its own gesture.
+  let touchFrom: { x: number; y: number; at: number } | null = null;
+  const onTouchStart = (e: TouchEvent) => {
+    const touch = e.touches[0];
+    const code = (e.target as HTMLElement).closest<HTMLElement>(".cp-code");
+    const sideways = code ? code.scrollWidth > code.clientWidth + 1 : false;
+    touchFrom = e.touches.length === 1 && project.steps.length > 0 && !sideways ? { x: touch.clientX, y: touch.clientY, at: e.timeStamp } : null;
+  };
+  const onTouchEnd = (e: TouchEvent) => {
+    const from = touchFrom;
+    touchFrom = null;
+    if (!from || state.pane !== "code" || state.overlay) return;
+    const touch = e.changedTouches[0];
+    const direction = swipeDirection(touch.clientX - from.x, touch.clientY - from.y, e.timeStamp - from.at);
+    if (direction) send({ type: direction === "next" ? "next" : "back" });
+  };
+  main.addEventListener("touchstart", onTouchStart, { passive: true });
+  main.addEventListener("touchend", onTouchEnd, { passive: true });
 
   figure.dataset.cp = "live";
   apply(state);
@@ -1000,6 +1168,19 @@ function activateOne(figure: HTMLElement): () => void {
     document.removeEventListener("pointermove", onPointerMove);
     document.removeEventListener("pointerup", endDrag);
     document.removeEventListener("pointercancel", endDrag);
+    filterField?.removeEventListener("input", onFilterInput);
+    grip?.removeEventListener("pointerdown", onGripDown);
+    grip?.removeEventListener("pointermove", onGripMove);
+    grip?.removeEventListener("pointerup", onGripUp);
+    grip?.removeEventListener("pointercancel", onGripUp);
+    grip?.removeEventListener("keydown", onGripKey);
+    main.removeEventListener("touchstart", onTouchStart);
+    main.removeEventListener("touchend", onTouchEnd);
+    filterNone?.remove();
+    sayHandle?.remove();
+    figure.classList.remove("say-open");
+    hint?.remove();
+    body.style.removeProperty("--tw");
     document.documentElement.classList.remove("cp-expanded", "cp-closing");
     removeSpacer();
     closeSideMenu();

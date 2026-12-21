@@ -696,6 +696,14 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   // A place in the output that names one of the project's files (board: "Compile error · paths are links").
   .o a { color: var(--acc); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--acc) 40%, transparent); text-underline-offset: 3px; }
 }
+// The header's buttons in three clusters (look, take, size) inside one capsule each; Run stays alone and green.
+.cp-grp {
+  flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg);
+  .cp-x { width: 28px; height: 28px; }
+}
+// One ring for keyboard focus everywhere in the block; rows and tabs draw it inside, so neighbours never clip it.
+.cp :where(button, input, [role="separator"], .cp-code, .cp-narr):focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: 2px; }
+.cp :is(.cp-tab > button, .tree .it, .cp-code, .cp-narr, .cp-fb, .cp-flt input):focus-visible { outline-offset: -2px; }
 .cp-x {
   width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; color: var(--dim); cursor: pointer;
   transition: background 0.15s, color 0.15s;
@@ -715,9 +723,31 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   &[aria-expanded="true"]::after { display: none; }
 }
 .cp-body {
-  display: grid; grid-template-columns: var(--tw, 224px) minmax(0, 1fr); height: var(--h, 440px);
-  transition: grid-template-columns 0.35s var(--ease);
+  position: relative; display: grid; grid-template-columns: var(--tw, 224px) minmax(0, 1fr); height: var(--h, 440px);
+  transition: grid-template-columns var(--dur-slow) var(--ease);
+  &.sizing { transition: none; user-select: none; cursor: col-resize; }
 }
+// The explorer's edge, a 6px hit area over its border; only the popup lets it be dragged.
+.cp-grip {
+  display: none; position: absolute; inset-block: 0; inset-inline-start: calc(var(--tw, 224px) - 3px); inline-size: 6px; z-index: 2; cursor: col-resize; touch-action: none;
+  &::after { content: ""; position: absolute; inset-block: 0; inset-inline: 2px; background: transparent; transition: background var(--dur-fast); }
+  &:hover::after, .sizing > &::after, &:focus-visible::after { background: var(--acc); }
+}
+.cp.solo .cp-grip { display: none !important; }
+.cp-flt {
+  position: sticky; inset-block-start: -8px; z-index: 1; display: flex; align-items: center; gap: 8px; margin: -8px -8px 6px; padding: 8px; background: var(--panel);
+  svg { inline-size: 14px; block-size: 14px; flex: none; color: var(--dim); position: absolute; inset-inline-start: 18px; pointer-events: none; }
+  input {
+    inline-size: 100%; block-size: 30px; padding: 0 30px 0 32px; border: 1px solid var(--line2); border-radius: 6px; background: var(--bg); color: var(--fg);
+    font: 400 12.5px var(--sans); appearance: none;
+    &::placeholder { color: var(--dim); }
+    &::-webkit-search-cancel-button { display: none; }
+    &:focus { border-color: var(--line); }
+  }
+  kbd { position: absolute; inset-inline-end: 18px; font: 500 10.5px var(--mono); padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); }
+  &:focus-within kbd, input:not(:placeholder-shown) ~ kbd { display: none; }
+}
+.cp-flt-none { padding: 10px 8px; font: 400 12.5px var(--sans); color: var(--dim); }
 .cp.solo .cp-body { grid-template-columns: minmax(0, 1fr); }
 .cp.solo .cp-tree, .cp.solo .cp-sheet, .cp.solo .cp-fb { display: none; }
 .cp-tree {
@@ -727,7 +757,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 .cp .tree {
   font: 400 12.5px/1 var(--sans);
   .it {
-    position: relative; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px 0 calc(8px + 14px * var(--lv, 0)); border-radius: 6px; color: var(--mut);
+    position: relative; display: flex; align-items: center; gap: 8px; height: var(--row-h, 34px); padding: 0 8px 0 calc(8px + 14px * var(--lv, 0)); border-radius: 6px; color: var(--mut);
     white-space: nowrap; width: 100%; text-align: left; transition: background 0.15s; overflow: hidden;
     &:hover { background: var(--raise); }
     &.on { background: color-mix(in oklab, var(--acc) 10%, var(--raise)); color: var(--fg); }
@@ -756,14 +786,23 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 .cp-tabs {
   flex: none; height: 38px; display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-bottom: 1px solid var(--line2); background: var(--panel);
   &::-webkit-scrollbar { display: none; }
+  // A 36px fade where tabs run on past the edge (set from script when they do).
+  &.fade-end { mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+  &.fade-start { mask-image: linear-gradient(90deg, transparent, #000 36px); }
+  &.fade-start.fade-end { mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
 }
 .cp-tab {
   position: relative; flex: none; display: flex; align-items: center; border-right: 1px solid var(--line2); font: 500 12px var(--mono); color: var(--dim);
   transition: color 0.15s, background 0.15s;
-  > button:first-child { height: 100%; padding: 0 4px 0 14px; color: inherit; font: inherit; cursor: pointer; &:focus-visible { outline-offset: -2px; } }
+  > button:first-child {
+    height: 100%; max-inline-size: 150px; padding: 0 4px 0 14px; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    &:focus-visible { outline-offset: -2px; }
+  }
+  // A file changed in this session carries an amber dot (the editor: since the last save; the reader: a scratch edit).
+  &.dirty > button:first-child::after { content: ""; display: inline-block; inline-size: 6px; block-size: 6px; margin-inline-start: 8px; border-radius: 50%; background: var(--warn); vertical-align: 1px; }
   &:hover { color: var(--mut); }
   &.on { color: var(--fg); background: var(--inset); box-shadow: 0 1px 0 var(--inset); }
-  &.on::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 2px; background: var(--c); }
+  &.on::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 2px; background: var(--acc); }
   .x {
     width: 22px; height: 22px; margin: 0 6px 0 2px; border-radius: 5px; display: grid; place-items: center; color: var(--dim); opacity: 0; cursor: pointer;
     transition: opacity 0.15s, background 0.15s, color 0.15s;
@@ -791,7 +830,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   font: 400 var(--code-size) / var(--code-lh) var(--mono-code); color: var(--fg); background: none; border: 0; outline-offset: -2px;
   &::-webkit-scrollbar { display: none; }
   .ln { display: flex; min-width: max-content; padding-right: 20px; white-space: pre; transition: opacity 0.3s, background 0.3s, box-shadow 0.3s; }
-  .ln .g { width: 46px; flex: none; position: relative; text-align: right; padding-right: 16px; color: var(--dim); opacity: 0.7; user-select: none; }
+  .ln .g { inline-size: var(--gutter-w, 46px); flex: none; position: relative; text-align: end; padding-inline-end: 16px; color: var(--mut); opacity: 0.85; user-select: none; }
   .ln.hl { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); }
   .ln.add { background: var(--grn-bg); box-shadow: inset 3px 0 0 var(--grn); }
   .ln.del { background: var(--bad-bg); box-shadow: inset 3px 0 0 var(--bad); .tx { opacity: 0.75; } }
@@ -800,12 +839,24 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   .ln.del .g .sg { color: var(--bad); }
   .ln .g .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   // The step's lines: the rest dims to half, the lit ones get the player's gradient and a bar in the block's colour.
-  &.lit .ln { opacity: 0.5; }
+  &.lit .ln { opacity: 0.62; }
   &.lit .ln.foc {
     opacity: 1; background: linear-gradient(90deg, color-mix(in oklab, var(--c) 18%, transparent), transparent 88%); box-shadow: inset 3px 0 0 var(--c);
   }
 }
-.cp-empty { flex: 1; align-content: center; }
+.cp-empty {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; font-size: 13px; color: var(--mut);
+  b { font-size: 14px; color: var(--fg); }
+  .k-btn { margin-block-start: 6px; }
+}
+.cp-sayh { display: none; place-items: center; position: absolute; inset-block-start: 0; inset-inline-end: 0; inline-size: 44px; block-size: 44px; color: var(--mut); font-size: 14px; &[aria-expanded="true"] { transform: rotate(180deg); } }
+// First use: said once, over the code, dismissed by the button or any key.
+.cp-hint {
+  position: absolute; z-index: 6; inset-inline-start: 16px; inset-block-end: 44px; max-inline-size: 340px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 10px 30px -12px var(--shadow); font-size: 13px; line-height: 1.5; color: var(--mut);
+  animation: cp-fade var(--dur-slow); b { color: var(--fg); font-size: 13.5px; }
+  .k-btn { margin-block-start: 4px; block-size: 28px; padding-inline: 12px; border: 1px solid var(--line); border-radius: 6px; font: 600 12px var(--sans); color: var(--fg); &:hover { background: var(--raise); } }
+}
 .cp-narr {
   border-top: 1px solid var(--line2); background: var(--panel); outline-offset: -2px;
   .pl-say { margin: 12px 16px 0; }
@@ -930,7 +981,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 
 // The popup's collapse button and the side pane's close are hidden until needed.
 .cp-leave, .cp-sidex { display: none; }
-.cp-leave { align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; font: 500 12px var(--sans); color: var(--mut); kbd { font: 500 10.5px var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--bg); color: var(--mut); } }
+.cp-leave { align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; font: 500 12px var(--sans); color: var(--mut); kbd { font: 500 10.5px var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--bg); color: var(--mut); } }
 
 // Side by side: only where the block itself is wide enough for two readable panes.
 .cp-split { display: none; }
@@ -956,10 +1007,11 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 .cp.closing { position: relative; z-index: 90; }
 .cp-spacer { max-width: 1040px; margin: 28px 0; }
 .cp.expanded {
-  position: fixed; inset: 20px; z-index: 90; max-width: none; margin: 0; border-radius: 14px; background: var(--bg);
+  position: fixed; inset: 20px; z-index: 90; max-width: none; margin: 0; border-radius: 16px; background: var(--bg);
   box-shadow: 0 30px 80px -20px var(--shadow);
   display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto minmax(0, 1fr) auto auto;
-  .cp-h { grid-column: 1 / -1; .cp-split, .cp-expand { display: none; } .cp-leave { display: inline-flex; } }
+  .cp-h { grid-column: 1 / -1; .cp-split, .cp-expand, .cp-grp:has(> .cp-expand:only-child) { display: none; } .cp-leave { display: inline-flex; } }
+  .cp-grip { display: block; }
   .cp-body { grid-column: 1; grid-row: 2; --tw: 230px; grid-template-columns: var(--tw) minmax(0, 1fr); height: auto; min-height: 0; }
   .cp-tree { display: block; }
   .cp-fb, .cp-sheet { display: none !important; }
@@ -1014,6 +1066,19 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
       grid-row: 2; display: flex; gap: 4px; margin: 8px 12px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--inset);
       button { flex: 1; block-size: 36px; border-radius: 8px; font: 600 13px var(--sans); color: var(--mut); &[aria-selected="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 1px 0 var(--line2), 0 0 0 1px var(--line2); } }
     }
+    --code-lh: 1.6;
+    .cp-hint { inset-block: 112px auto; inset-inline: 12px; max-inline-size: none; }
+    // The step's text is a single line until the handle opens it; the room reserved for the longest step is given back to the code.
+    &[data-pane="code"] .cp-narr {
+      .cp-say-ghost { display: none; }
+      .cp-sayh { display: grid; }
+      .pl-say { align-items: flex-start; }
+      .pl-say { position: relative; padding-inline-end: 36px; }
+      [data-cp-say] { display: block; }
+    }
+    &[data-pane="code"]:not(.say-open) .cp-narr [data-cp-say] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cp-grp { padding: 0; border: 0; background: none; gap: 0; }
+    .cp-grip { display: none; }
     .cp-body { grid-row: 3; grid-template-columns: minmax(0, 1fr); }
     .cp-tree { display: none; overflow-y: auto; overscroll-behavior: contain; .it { block-size: 44px; font-size: 14px; } }
     .cp-narr { grid-column: 1; grid-row: 4; border-inline-start: 0; border-top: 1px solid var(--line2); display: block; .cp-steps { display: none; } .pl-say { display: flex; } .pl-ctl { order: 0; } .pl-ticks { border-bottom: 0; } .spd, .pl-keys { display: none; } }
@@ -1085,6 +1150,14 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   .cp .cp-findp { border-inline-end: 0; }
   .cp .statusb .wide { display: none; }
   .cp.sheet-open .cp-sheet { display: block; }
+}
+// A thumb needs 44px: tree rows, tabs, the walkthrough's buttons; the header's icons are 40 with their padding.
+@media (pointer: coarse) {
+  .cp { --row-h: 44px; }
+  .cp-tabs { block-size: 44px; }
+  .cp-tab .x { inline-size: 32px; block-size: 32px; opacity: 1; }
+  .cp-h .cp-x, .cp-grp .cp-x { inline-size: 40px; block-size: 40px; }
+  .cp-narr .pl-ctl button { block-size: 44px; }
 }
 html[data-motion="reduce"] .cp :is([data-act="play"], .spd) { display: none; }
 @media (prefers-reduced-motion: reduce) { .cp :is([data-act="play"], .spd) { display: none; } }
