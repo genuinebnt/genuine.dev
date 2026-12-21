@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-158)
+- The Calendar's first tile now measures the month against the writing goal: one segment per post (live, scheduled, still to plan), a tick for how far the month is, pace in words and a twelve-month strip (M320). Tiles read "Drafts due" like the board.
+- Plan the month (M322): the draft due soonest (else the latest touched) goes to the next open best slot, one tap, with Undo. A rule, not a model.
+- Draft due dates (M321): `PUT /api/admin/docs/{slug}/due` stores `metadata.due`; the day card sets, changes and clears it, and due drafts show on their day. `DateTimeField` gained `dateOnly`.
+- Ideas with a target date show on their day (dashed), can be dragged to another day and started as a draft from the card (M325); stretches without a post longer than the usual gap carry a quiet marker (M326).
+- Topic chips and a mix bar fade other topics (M324); a year strip by the title and a Year view of twelve mini months (M323).
+- The grid is a roving-focus grid: arrows, PgUp/PgDn, `.` today, M W Y L views, I new idea; the keys are in the site's `?` sheet (M332). Every move or schedule offers Undo (M328, first part).
+- The Calendar is full width, as the owner asked, in `folio.css` and the app. Fixed: the ideas lane was drawn on top of the day card (both absolutely positioned), so the day card was never visible.
 ## 2026-12-21 — Select anything, part 1: every tooltip edit is a block diff, ⌘I opens the bar (lane A, AGENT-PLAN §64 S1, S9)
 - The tooltip's Ask (free-form change) now shows a word-level diff per block with Accept, Reject and Tweak instead of the composer card, like Rewrite, Shorten, Expand and Fix tone; every one of them can be tweaked. An answer that is a list or a block (not text for the paragraph) falls back to the composer card; before, only its first paragraph was kept, so Accept dropped words.
 - A suggestion whose answer carries a broken `:::` block (the renderer's linter) is no longer shown.
