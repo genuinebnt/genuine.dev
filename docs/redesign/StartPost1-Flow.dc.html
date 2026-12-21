@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Start a post: the flow</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="startpost.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#07080b}</style>
+</helmet>
+<div class="fx t-dark sp-sheet" style="width:1504px;box-sizing:border-box">
+<h1>A1 · Start a post: the flow (AGENT-PLAN §68.1: N1 N2 N3 N4 N5)</h1>
+<p class="sp-note">New post gets <b>Start a post</b> beside the empty editor. Five steps, each skippable: <b>kind</b> (N4), <b>promise</b> (N5), <b>material</b> (N2, N3) or <b>interview</b> (N1), <b>outline</b> (N11), then the <b>draft one section at a time</b> with a check after each. One rule on every screen: <b>a draft sentence must trace to something you said or pasted; where there is nothing, it leaves a <code>TODO: you</code>.</b> Nothing here publishes, schedules or posts. Boards A2 and A3 draw the rest of the flow and the phone.</p>
+
+<section class="sp-sec">
+  <div class="sp-h">Where it starts <span>the editor, empty, and the one strip that follows you through the five steps</span></div>
+  <div class="sp-g sp-g2">
+    <div class="sp-tile"><div class="sp-tag"><b>Entry</b> · new post, nothing typed yet</div><div class="sp-st">
+      <div class="sp-win"><div class="sp-wbar"><b>Untitled</b><span>draft · not saved yet</span><span class="r"><span class="sp-chip">Checks</span><span class="sp-chip v"><span>✦</span> Assistant</span></span></div>
+        <div style="padding:34px 34px 30px;display:grid;gap:16px">
+          <div class="sp-doc"><h2 style="color:var(--dim)">Title</h2><p style="color:var(--dim)">Start writing, or type <span class="sp-m">/</span> for blocks…</p></div>
+          <div class="sp-card v" style="grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:14px 16px"><span class="sp-mk">✦</span><div style="display:grid;gap:3px"><b>Start a post</b><span style="font-size:12.5px;color:var(--mut)">Pick a kind, say what the reader gets, then bring material or be asked questions. Nothing is written without a source.</span></div><span class="sp-btn pri">Start a post</span></div>
+          <div class="sp-row"><span class="sp-m">or just type. This card goes away at the first keystroke and returns under ⋯ → Start a post.</span></div>
+        </div></div>
+    </div><small><b>Offered, never forced.</b> Shown only on an empty draft and only when the assistant is on. Off: the card is absent and the editor is exactly today's.</small></div>
+    <div class="sp-tile"><div class="sp-tag"><b>Progress strip</b> · above the editor while the flow runs</div><div class="sp-st">
+      <div class="sp-flow"><div class="done"><span class="sp-k g">✓ 1</span><b>Kind</b><span>Post-mortem</span></div><div class="done"><span class="sp-k g">✓ 2</span><b>Promise</b><span>One sentence</span></div><div class="on"><span class="sp-k a">3</span><b>Material</b><span>Interview, question 6 of about 10</span></div><div><span class="sp-k">4</span><b>Outline</b><span>Pick a shape</span></div><div><span class="sp-k">5</span><b>Draft</b><span>Section by section</span></div></div>
+      <div class="sp-row"><span class="sp-btn ghost sm">Skip this step</span><span class="sp-btn ghost sm">Back</span><span class="sp-m r">Esc leaves the flow; what you gave is kept in this draft's notes</span></div>
+      <div class="sp-row" style="margin-top:6px"><span class="sp-chip">Skipped steps show as a dash, not a failure</span><span class="sp-chip">Reload keeps your place</span></div>
+    </div><small>The strip is the same on phone, one step per screen. The state lives in the draft's session, so it survives a reload (the N12 rule).</small></div>
+  </div>
+</section>
+
+<section class="sp-sec">
+  <div class="sp-h">Step 1 · Kind <span>N4: a closed set of six recipes, each is data you can edit</span></div>
+  <div class="sp-g sp-g3">
+    <div class="sp-card"><div class="sp-row"><b>Tutorial</b><span class="sp-chip r">1 skeleton</span></div><p>Follow along and end with something that runs.</p><div style="display:grid;gap:5px;font-size:12.5px;color:var(--mut)"><span class="sp-k">This kind needs</span><span>Versions and prerequisites up front</span><span>Numbered steps, one runnable block each</span><span>Expected output after each step</span></div></div>
+    <div class="sp-card on"><div class="sp-row"><b>Post-mortem</b><span class="sp-chip a r">Chosen</span></div><p>What broke, why, and what you would change.</p><div style="display:grid;gap:5px;font-size:12.5px;color:var(--mut)"><span class="sp-k a">This kind needs</span><span>A timeline with times</span><span>The cause, stated once, plainly</span><span>"What I would do differently"</span></div></div>
+    <div class="sp-card"><div class="sp-row"><b>Benchmark</b><span class="sp-chip r">1 skeleton</span></div><p>Numbers a reader can reproduce.</p><div style="display:grid;gap:5px;font-size:12.5px;color:var(--mut)"><span class="sp-k">This kind needs</span><span>Machine, versions and method</span><span>The raw numbers, not only a chart</span><span>One caveat about what it does not show</span></div></div>
+    <div class="sp-card"><div class="sp-row"><b>Deep dive</b></div><p>How one thing works, from the inside.</p></div>
+    <div class="sp-card"><div class="sp-row"><b>Comparison</b></div><p>Two or three options, judged on stated criteria.</p></div>
+    <div class="sp-card"><div class="sp-row"><b>Explainer</b></div><p>One idea, built up from what the reader already knows.</p></div>
+  </div>
+  <div class="sp-row"><span class="sp-btn pri">Use Post-mortem</span><span class="sp-btn ghost">Edit this recipe</span><span class="sp-btn ghost">No kind, just a blank outline</span><span class="sp-m r">The kind is one additive field on the draft; change it any time from the done meter</span></div>
+</section>
+
+<section class="sp-sec">
+  <div class="sp-h">Step 2 · Promise <span>N5: one sentence the whole post is held to</span></div>
+  <div class="sp-g sp-g21">
+    <div class="sp-tile"><div class="sp-tag"><b>Promise field</b></div><div class="sp-st">
+      <div class="sp-k">After this post, the reader can…</div>
+      <div class="sp-in foc" style="font-size:16px;min-height:52px">tell a stale hazard pointer from a live one, and fix the leak in their own reclaimer.</div>
+      <div class="sp-row"><span class="sp-chip g">One claim ✓</span><span class="sp-chip">98 of about 140 characters</span><span class="sp-m r">Edit it later from the done meter</span></div>
+      <div class="sp-card" style="background:var(--inset)"><span class="sp-k">Not yet a promise</span><p>"A look at memory reclamation" says what the post is about, not what the reader gets. Try starting with a verb the reader does.</p></div>
+    </div><small><b>One sentence, kept with the draft.</b> It later seeds the TL;DR and the meta description (W6) and is the yardstick for the promise check (board A4). Skipping it is allowed; the check then says so instead of running.</small></div>
+    <div class="sp-dec"><b>Decisions I took</b><ul><li>The empty field offers an example for the chosen kind, in grey, never filled in for you.</li><li>Vague wording gets one nudge, never a block.</li><li>No model call for this step; the nudge is a local check (a verb, one clause).</li></ul></div>
+  </div>
+</section>
+
+<section class="sp-sec">
+  <div class="sp-h">Step 3 · Material <span>three ways in, pick one or combine; every way scrubs secrets first</span></div>
+  <div class="sp-g sp-g3">
+    <div class="sp-tile"><div class="sp-tag"><b>N2</b> · Bring material</div><div class="sp-st">
+      <div class="sp-ta" style="min-height:130px"><span style="color:var(--dim)">Paste bullets, terminal output, an error log, benchmark numbers or a chat thread. Or drop a file.</span>
+
+thread 'main' panicked at src/reclaim.rs:88
+  retire_list.len() = 41207 (expected &lt; 512)
+epoch 912, oldest pinned 14</div>
+      <div class="sp-chips"><span class="sp-chip f">log</span><span class="sp-chip f">numbers</span><span class="sp-chip">list</span><span class="sp-chip">conversation</span></div>
+      <div class="sp-card w"><div class="sp-row"><span class="sp-k w">Scrubbed first</span></div><p>1 token removed from the paste before anything left the server. <span class="sp-m">ghp_••••</span> is shown to you masked.</p></div>
+      <div class="sp-btns"><span class="sp-btn pri">Sort it</span><span class="sp-btn ghost">Add more</span></div>
+    </div><small>Sorted into kinds, then a <b>facts list</b> with the source span of each fact (board A2). Nothing is drafted yet.</small></div>
+    <div class="sp-tile"><div class="sp-tag"><b>N1</b> · Interview me</div><div class="sp-st">
+      <div class="sp-card v"><div class="sp-gl"><i>✦</i><div style="display:grid;gap:6px"><b>What broke first, and how did you notice?</b><span style="font-size:12.5px;color:var(--mut)">One question at a time. Answer in a line or a paragraph. Your answers are kept as quotes.</span></div></div></div>
+      <div class="sp-in ph" style="min-height:76px;align-items:flex-start">Type your answer…</div>
+      <div class="sp-btns"><span class="sp-btn pri">Answer</span><span class="sp-btn ghost">Skip</span><span class="sp-btn ghost">Come back later</span></div>
+      <div class="sp-row"><span class="sp-m">Question 1 of about 10</span><span class="sp-btn ghost sm r">Enough, make an outline</span></div>
+    </div><small>Asks what broke, what you tried, what surprised you, what a reader should do differently. <b>It adds no fact you did not say.</b> Different from coaching mode, which critiques a draft that already exists.</small></div>
+    <div class="sp-tile"><div class="sp-tag"><b>N3</b> · Read this source</div><div class="sp-st">
+      <div class="sp-in ph">Paste text, or a DOI / arXiv id…</div>
+      <div class="sp-card"><span class="sp-k">Research notes · private to this draft</span>
+        <div style="display:grid;gap:7px;font-size:12.5px;color:var(--mut)"><span><b style="color:var(--fg)">Claims</b> · 6, each with where it sits</span><span><b style="color:var(--fg)">Definitions</b> · hazard pointer, epoch, grace period</span><span><b style="color:var(--fg)">Quotes</b> · 3, <span class="sp-chip g" style="height:20px">exact match ✓</span></span><span><b style="color:var(--fg)">Open questions</b> · 2</span></div></div>
+      <div class="sp-btns"><span class="sp-btn sm">Add as reference</span><span class="sp-btn sm ghost">Verify as claim</span></div>
+      <span class="sp-m">A URL waits for the hardened fetch; a paywalled page says "unverifiable", never a guess.</span>
+    </div><small>Notes attach to the draft and are never published. Accepting one can create a reference (R1) or a claim to check (W3).</small></div>
+  </div>
+</section>
+
+<section class="sp-sec">
+  <div class="sp-h">States <span>what the flow looks like when it cannot or should not run</span></div>
+  <div class="sp-g sp-g4">
+    <div class="sp-tile"><div class="sp-tag">Assistant off</div><div class="sp-st"><div class="sp-card"><b>Start a post is off</b><p>Turn the assistant on in Settings → AI to use it. The empty editor stays as it is.</p></div><span class="sp-btn sm">Open Settings → AI</span></div></div>
+    <div class="sp-tile"><div class="sp-tag">Monthly cap reached</div><div class="sp-st"><div class="sp-card w"><b>This month's limit is used</b><p>Steps 1 and 2 still work. The interview and drafting resume next month or when you raise the cap.</p></div><span class="sp-btn sm ghost">Raise the cap</span></div></div>
+    <div class="sp-tile"><div class="sp-tag">Material has no usable text</div><div class="sp-st"><div class="sp-card"><b>Nothing to sort</b><p>This looks like an image. Add its text, or answer questions instead.</p></div><span class="sp-btn sm">Interview me</span></div></div>
+    <div class="sp-tile"><div class="sp-tag">Left half way</div><div class="sp-st"><div class="sp-card v"><b>Pick up where you left off</b><p>Interview, question 6. Kind and promise kept.</p></div><div class="sp-btns"><span class="sp-btn sm pri">Continue</span><span class="sp-btn sm ghost">Start over</span></div></div></div>
+  </div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1504,"height":2600}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
