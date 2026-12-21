@@ -2404,8 +2404,8 @@ How it is held. The harness has agent roles, not people; **who a person is stays
 - [ ] P1 Registry entry and tool-descriptor validators callable without a build (feeds rung 7 and §43); table tests
 - [ ] P3 One lookup table "can the assistant build this?" in the owner guide (§50), generated from this section
 - [ ] P4 Rungs 1 to 5 with preview, dry run, versions and rollback (§43, §45, §54); test that no rung can raise its own ceiling or add a permission
-- [ ] P5 Change brief type and validator in `agent-pack`; tests: incomplete brief refused, reserved verb refused, screen without a board refused
-- [ ] P5 Prepare-a-pull-request dialog from a brief (copy, prefilled issue or branch; prepare only)
+- [x] P5 Change brief type and validator in `agent-pack`; tests: incomplete brief refused, reserved verb refused, screen without a board refused (2026-12-21, `agent-pack/src/brief.rs`, `POST /api/admin/agent/briefs/check`; CI does not yet run the validator on briefs found in pull requests)
+- [x] P5 Prepare-a-pull-request dialog from a brief (copy, prefilled issue or branch; prepare only) (2026-12-21, Library → Extend; the prefilled-issue path is unit-tested, the sandbox has no repository connected so only copy and branch were clicked)
 - [ ] P5 Rung 6: domain pack drafts (skills, specs, evals, golden traces, manifest) under the spec checks; "turn off the pack" test
 - [ ] P5 Web vetting pipeline (provenance, pin, static scan, capability summary, sandbox trial, rewrite as own skill); adversarial set of malicious skills and servers in CI; test that a changed hash disables the item
 - [ ] P6 Agent-opened pull request through a development agent from a brief; CI checks the brief's tests are present

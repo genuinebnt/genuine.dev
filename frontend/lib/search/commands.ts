@@ -70,6 +70,7 @@ const AUTHOR_PAGES: [label: string, href: string, keywords: string[], keys?: str
   ["Calendar", "/admin/calendar", ["schedule", "publishing"]],
   ["Assistant", "/admin/assistant", ["ai", "chat", "agent", "ask"]],
   ["Author tools", "/admin/tools", ["import", "export", "maintenance"]],
+  ["Extend", "/admin/extend", ["ladder", "change brief", "pull request", "workflow", "skill", "tool"]],
   ["Comments queue", "/admin/comments", ["moderation", "replies", "spam"]],
   ["Site health", "/admin/health", ["status", "errors", "uptime", "checks"]],
 ];
