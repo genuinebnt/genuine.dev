@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Refresh lane F, part 17: board 31 first batch (M251, M252, M254, M255; ADR-169)
+- 404: the "Search the site" field (Enter opens Discover with the question) sits above the close matches, which are now captioned "Close matches for /path"; the old Search button is gone. The 500 page links to "Site status →".
+- TIL: a search field and a chip per topic that has notes (shown when more than one does); a note that a published post links to with `[[slug]]` shows "Grew into a post →" to that post.
+- Guestbook: you can reply under a shown note from the guestbook screen ("Use as reply" takes the AI draft into the box); visitors see the reply under the note, drawn as on board 31. Migration 0095.
+
 ## 2026-12-21 — Calendar extras, part 2: week with hours, drag feedback, quick add, hover preview, checks, list search (board 32; ADR-167)
 - Week view is a time grid (M329): seven columns from 07:00 to 20:00, the readers' best slots as green bands with their lift, posts as time blocks (overlapping ones side by side), ideas and due drafts in an all-day row, a line for now. A scheduled block drags up, down and across days, snapping to 15 minutes; Up/Down move a focused block by 15 minutes (Shift an hour), Left/Right by a day. The old tall one-row week is removed.
 - Drag feedback (M328): the pointer shows the time and the slot's lift before you let go, in the week ("Thu 10:00 · best slot +18%", amber "Already past" where a drop is refused) and on the target day in the month ("10:00 · +18%"). Undo stays on the toast.
