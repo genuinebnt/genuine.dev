@@ -1299,7 +1299,7 @@ impl AdminDispatch for Post {
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
         Box::pin(async move {
             let body = request.unwrap_or_default();
-            if uri.ends_with("/social")
+            if (uri.ends_with("/social") || uri.contains("/changes"))
                 && let Some(pool) = &self.pool
             {
                 let (status, answer) = support::save_note(pool, &run, &body).await;
@@ -1309,7 +1309,9 @@ impl AdminDispatch for Post {
             }
             Ok(match (verb, uri.as_str()) {
                 (WriteVerb::Post, "/api/admin/docs/wal/changes") => {
-                    let id = self.fresh_id("note-");
+                    let id = body["id"]
+                        .as_str()
+                        .map_or_else(|| self.fresh_id("note-"), str::to_owned);
                     self.notes
                         .lock()
                         .expect("lock")
@@ -1366,7 +1368,7 @@ async fn a_change_note_is_removed_by_undo_added_again_by_redo_and_a_draft_never_
     let pool = fresh_database().await;
     let post = Post::published(&pool);
     let run = Uuid::now_v7();
-    let tools = notes_pack::tools(post.clone(), pool.clone()).expect("tools");
+    let tools = notes_pack::tools(post.clone()).expect("tools");
 
     tools[0]
         .call(

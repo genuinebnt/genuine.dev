@@ -1940,7 +1940,7 @@ async fn change_notes_list_newest_first_and_the_badge_takes_each_documents_lates
     let day_one = time::OffsetDateTime::now_utc() - Duration::days(2);
     let note = |text: &str| ChangeNote::parse(text).unwrap();
     let first = changes
-        .add(queue.id, &note("Fixed line 8."), day_one)
+        .add(queue.id, &note("Fixed line 8."), day_one, None, None)
         .await
         .unwrap();
     changes
@@ -1948,6 +1948,8 @@ async fn change_notes_list_newest_first_and_the_badge_takes_each_documents_lates
             queue.id,
             &note("Added a note."),
             day_one + Duration::days(1),
+            None,
+            None,
         )
         .await
         .unwrap();
@@ -1963,8 +1965,8 @@ async fn change_notes_list_newest_first_and_the_badge_takes_each_documents_lates
     );
     assert_eq!(latest.get(&other.id), None);
 
-    assert!(!changes.remove(other.id, first.id).await.unwrap());
-    assert!(changes.remove(queue.id, first.id).await.unwrap());
+    assert!(!changes.remove(other.id, first.id, None).await.unwrap());
+    assert!(changes.remove(queue.id, first.id, None).await.unwrap());
     assert_eq!(changes.list(queue.id).await.unwrap().len(), 1);
 }
 

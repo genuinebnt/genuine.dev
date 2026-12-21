@@ -76,11 +76,15 @@ impl PgDocumentChanges {
     ///
     /// The base is the previous note's revision, or for the first note the revision that was
     /// current when the document was published; either may be absent (no diff then).
+    ///
+    /// `id` lets the assistant name the note before it exists; `journal` is its journal row, written in this transaction.
     pub async fn add(
         &self,
         document_id: Uuid,
         note: &ChangeNote,
         now: OffsetDateTime,
+        id: Option<Uuid>,
+        journal: Option<&crate::app::ports::ChangeNote>,
     ) -> Result<StoredChange, AppError> {
         let mut tx = self.pool.begin().await?;
         let revision_id: Option<Uuid> = sqlx::query_scalar(
@@ -119,7 +123,7 @@ impl PgDocumentChanges {
              (revision_id is not null and base_revision_id is not null \
               and revision_id <> base_revision_id) as has_diff",
         )
-        .bind(Uuid::new_v4())
+        .bind(id.unwrap_or_else(Uuid::new_v4))
         .bind(document_id)
         .bind(now.date())
         .bind(note.as_str())
@@ -128,7 +132,7 @@ impl PgDocumentChanges {
         .bind(base_revision_id)
         .fetch_one(&mut *tx)
         .await?;
-        tx.commit().await?;
+        crate::infra::agent::journal::commit_noted(tx, journal).await?;
         Ok(change)
     }
 
@@ -153,13 +157,20 @@ impl PgDocumentChanges {
         Ok(done.rows_affected() > 0)
     }
 
-    /// Removes one of a document's notes; false when it has no note with that id.
-    pub async fn remove(&self, document_id: Uuid, id: Uuid) -> Result<bool, AppError> {
+    /// Removes one of a document's notes; false when it has no note with that id. `journal` is the assistant's journal row
+    /// for the removal, written in this transaction.
+    pub async fn remove(
+        &self,
+        document_id: Uuid,
+        id: Uuid,
+        journal: Option<&crate::app::ports::ChangeNote>,
+    ) -> Result<bool, AppError> {
+        let mut tx = self.pool.begin().await?;
         let removed =
             sqlx::query("delete from document_changes where document_id = $1 and id = $2")
                 .bind(document_id)
                 .bind(id)
-                .execute(&self.pool)
+                .execute(&mut *tx)
                 .await?;
         if removed.rows_affected() == 0 {
             return Ok(false);
@@ -173,8 +184,9 @@ impl PgDocumentChanges {
                       or c.base_revision_id = document_revisions.id)",
         )
         .bind(document_id)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
+        crate::infra::agent::journal::commit_noted(tx, journal).await?;
         Ok(true)
     }
 

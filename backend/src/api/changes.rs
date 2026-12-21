@@ -4,7 +4,7 @@
 
 use axum::Json;
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use time::OffsetDateTime;
@@ -12,6 +12,7 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::{JournalNote, NoteOnly, Noted};
 use crate::app::ports::ContentRepository;
 use crate::domain::{
     ChangeNote, Document, DomainError, Kind, Status, TextDiffResult, diff_paragraphs,
@@ -49,6 +50,9 @@ impl From<StoredChange> for ChangeOut {
 #[derive(Deserialize)]
 pub struct ChangeIn {
     note: String,
+    /// The assistant names the note it adds, so its journal row can point at it before the answer is back.
+    #[serde(default)]
+    id: Option<Uuid>,
 }
 
 async fn document(content: &SharedContentRepo, slug: &str) -> Result<Document, ApiError> {
@@ -72,8 +76,11 @@ pub async fn add(
     State(pool): State<PgPool>,
     State(content): State<SharedContentRepo>,
     Path(slug): Path<String>,
-    Json(req): Json<ChangeIn>,
+    headers: HeaderMap,
+    Json(req): Json<Noted<ChangeIn>>,
 ) -> Result<Json<ChangeOut>, ApiError> {
+    let (journal, _) = JournalNote::resolve(req.journal, &headers)?;
+    let req = req.body;
     let doc = document(&content, &slug).await?;
     // Before publication there is no reader to tell, and the first entry of the list is
     // always "Published." on the publication day.
@@ -84,7 +91,13 @@ pub async fn add(
     }
     let note = ChangeNote::parse(&req.note)?;
     let change = PgDocumentChanges::new(pool)
-        .add(doc.id, &note, OffsetDateTime::now_utc())
+        .add(
+            doc.id,
+            &note,
+            OffsetDateTime::now_utc(),
+            req.id,
+            journal.as_ref(),
+        )
         .await?;
     Ok(Json(change.into()))
 }
@@ -94,9 +107,15 @@ pub async fn remove(
     State(pool): State<PgPool>,
     State(content): State<SharedContentRepo>,
     Path((slug, id)): Path<(String, Uuid)>,
+    headers: HeaderMap,
+    body: Option<Json<NoteOnly>>,
 ) -> Result<StatusCode, ApiError> {
+    let (journal, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
     let doc = document(&content, &slug).await?;
-    if PgDocumentChanges::new(pool).remove(doc.id, id).await? {
+    if PgDocumentChanges::new(pool)
+        .remove(doc.id, id, journal.as_ref())
+        .await?
+    {
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::NotFound)
