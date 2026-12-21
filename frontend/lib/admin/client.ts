@@ -325,7 +325,7 @@ export const adminPutAiFeatures = (features: AiFeaturesView) =>
 
 export interface AiUsageSummary {
   month_spend_usd: number;
-  by_feature: { feature: string; calls: number; tokens: number }[];
+  by_feature: { feature: string; calls: number; tokens: number; cost_usd: number }[];
   recent: { at: string; feature: string; label: string; cost_usd: number | null }[];
 }
 

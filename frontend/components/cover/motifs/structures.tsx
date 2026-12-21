@@ -6,15 +6,45 @@ const triangle = (centre: Point, half = 10, height = 16) => `M ${centre.x} ${cen
 
 // ── Trees ───────────────────────────────────────────────────────────────────
 
+/** Distinct keys whose binary search tree is at most four levels deep: an ascending run would draw a bare diagonal chain. */
+function balancedInsertionOrder(count: number, int: (min: number, max: number) => number): number[] {
+  const levels = (keys: number[]) => {
+    const tree: Array<{ key: number; left?: number; right?: number }> = [];
+    let deepest = 0;
+    keys.forEach((key, id) => {
+      tree.push({ key });
+      let at = 0;
+      let depth = 0;
+      while (id > 0) {
+        depth += 1;
+        const side = key < tree[at].key ? "left" : "right";
+        const next = tree[at][side];
+        if (next === undefined) {
+          tree[at][side] = id;
+          break;
+        }
+        at = next;
+      }
+      deepest = Math.max(deepest, depth);
+    });
+    return deepest;
+  };
+  let keys: number[] = [];
+  for (let attempt = 0; attempt < 40 && (attempt === 0 || levels(keys) > 3); attempt += 1) {
+    keys = [];
+    while (keys.length < count) {
+      const key = int(1, 99);
+      if (!keys.includes(key)) keys.push(key);
+    }
+  }
+  return keys;
+}
+
 /** Values are inserted one by one: each walks down from the root, going left or right, and attaches where it falls off. */
 export const dsBst: MotifDraw = ({ int, float }) => {
   const script = new Script(float(10, 14));
   const count = int(7, 8);
-  const keys: number[] = [];
-  while (keys.length < count) {
-    const key = int(1, 99);
-    if (!keys.includes(key)) keys.push(key);
-  }
+  const keys = balancedInsertionOrder(count, int);
   type Node = { key: number; left?: Node; right?: Node; id: number; depth: number };
   const nodes: Node[] = [];
   const paths: number[][] = [];

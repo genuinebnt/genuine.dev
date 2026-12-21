@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { issueUrl, rungStates, testsFromText } from "./extend";
+import type { Catalogue } from "./packs";
+import type { WorkflowList } from "./workflows";
+
+const catalogue = (overrides: Partial<Catalogue> = {}): Catalogue => ({ packs: [], agents: [], connectors: [], refused: [], ...overrides });
+const flows = (count: number) => ({ workflows: Array.from({ length: count }, () => ({})) }) as unknown as WorkflowList;
+
+describe("rungStates", () => {
+  it("says nothing is known while the lists are loading", () => {
+    const states = rungStates(null, null);
+    expect(states.map((s) => s.text).filter((t) => t === "…")).toHaveLength(4);
+  });
+
+  it("counts saved workflows and never invents a count for a rung with no list", () => {
+    const states = rungStates(flows(3), catalogue());
+    expect(states[0]).toEqual({ text: "on · 3 saved", tone: "g" });
+    expect(states[1].text).toBe("no list to read yet");
+    expect(states[4].text).toBe("not built");
+  });
+
+  it("warns on a mounted server whose tools changed", () => {
+    const connector = { state: "changed" } as Catalogue["connectors"][number];
+    expect(rungStates(flows(0), catalogue({ connectors: [connector] }))[7]).toEqual({ text: "1 changed · off", tone: "w" });
+  });
+
+  it("counts only packs that were added, not the built-in ones", () => {
+    const packs = [{ built_in: true }, { built_in: false }] as Catalogue["packs"];
+    expect(rungStates(flows(0), catalogue({ packs }))[5].text).toBe("1 pack added");
+  });
+});
+
+describe("issueUrl", () => {
+  const prepared = { markdown: "# Brief\n- a & b", branch: "brief/tool-x", issue_title: "Add tool x" };
+
+  it("prefills the title and body for a connected repository", () => {
+    const url = new URL(issueUrl("owner/repo", prepared) ?? "");
+    expect(url.pathname).toBe("/owner/repo/issues/new");
+    expect(url.searchParams.get("body")).toBe("# Brief\n- a & b");
+  });
+
+  it("gives nothing without a repository or with one that is not owner/name", () => {
+    expect(issueUrl(null, prepared)).toBeNull();
+    expect(issueUrl("../evil", prepared)).toBeNull();
+  });
+
+  it("cuts a body too long for an address and says so", () => {
+    const url = new URL(issueUrl("o/r", { ...prepared, markdown: "x".repeat(7000) }) ?? "");
+    expect(url.searchParams.get("body")).toContain("(cut; copy the full brief)");
+  });
+});
+
+describe("testsFromText", () => {
+  it("makes one scenario per non-empty line", () => {
+    expect(testsFromText("  a \n\n b\n")).toEqual(["a", "b"]);
+  });
+});

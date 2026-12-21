@@ -283,6 +283,56 @@ pub fn starters() -> Vec<Starter> {
             ),
         },
         Starter {
+            key: "content-refresh",
+            title: "Content refresh",
+            summary: "When you press Run: published posts that lost readers lately, where readers leave, and one change to try for each.",
+            workflow: routine(
+                "content-refresh",
+                "Posts that are losing readers, with a suggested change for each",
+                Trigger::Manual,
+                vec![
+                    agent(
+                        "look",
+                        &format!(
+                            "Using the analytics the site already collects, find the published posts whose reads fell most over the last 28 days. For each of the three worst, say where readers leave (the section or block most leave at, when the analytics show it) and suggest one concrete change to try, such as moving a table above a long code block or shortening the setup. Say plainly when the numbers are too few to show anything. {PROPOSE_ONLY}"
+                        ),
+                    ),
+                    notify(
+                        "tell",
+                        "Content refresh",
+                        "{{previous}}",
+                        "/admin/assistant",
+                    ),
+                ],
+                limits(10, 40),
+            ),
+        },
+        Starter {
+            key: "what-changed",
+            title: "What changed this week",
+            summary: "When you press Run: everything the assistant changed in the last seven days, grouped, with what still stands and what you undid.",
+            workflow: routine(
+                "what-changed",
+                "A plain account of the assistant's changes this week",
+                Trigger::Manual,
+                vec![
+                    agent(
+                        "account",
+                        &format!(
+                            "Call journal.recent for the last seven days and write a short account of what you changed, grouped by kind (posts, tags, settings, the calendar), saying which changes still stand and which the owner undid. The list has no before-and-after text: do not describe what a change said. {PROPOSE_ONLY}"
+                        ),
+                    ),
+                    notify(
+                        "tell",
+                        "What changed this week",
+                        "{{previous}}",
+                        "/admin/assistant",
+                    ),
+                ],
+                limits(5, 20),
+            ),
+        },
+        Starter {
             key: "ops-digest",
             title: "Ops digest",
             summary: "Every morning: one line for each problem in backups, deploys, search and errors, with the Settings page that fixes it.",
@@ -379,7 +429,7 @@ mod tests {
                 starter.workflow.problems(&known)
             );
         }
-        assert_eq!(starters().len(), 9);
+        assert_eq!(starters().len(), 11);
     }
 
     #[test]

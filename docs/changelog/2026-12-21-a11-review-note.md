@@ -1,0 +1,2 @@
+## Board A11 reviewed against what is built
+- Workflow canvas, runs calendar, versions and auto-disable were already built (§45); the Tools coverage and left-out list already exists in Settings → Packs and agents. The Agent specs editor is not built: specs have no stored draft rows yet (plan §60 P4), so a form and a TOML view would have nothing to save. Recorded under the Agent specs UI item in AGENT-PLAN.

@@ -1052,6 +1052,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [ ] P3 W16 The sanitizer used by W14's emitter and by the renderer's `:::svg` (today a passthrough: publishing sanitized output changes published posts, the owner's call), and the model route that names parts and writes `<desc>` (`name_svg_parts`, `propose_svg`)
 - [ ] P4 W17 Board addition and owner approval first; then narration linking
 - [ ] P4 W18 State matrix proposal and sandbox runs
+  - *2026-12-21 partial, not ticked (lane H):* the `state-matrix` tool proposes the missing states as a `:::matrix` through the composer (registry and unit tests only, not yet seen in the browser); the sandbox runs of the proposed inputs are not built.
 - [x] P3 W19 Fallbacks in the registry, audit tool; verify feeds and print output today (2026-12-21, lane H, ADR-210: `render::fallback` from the registry's `fallback` field, WASM `plain_markdown`; missing text alternatives are the W21 audit and unknown names the renderer's diagnostic. Verified today: feeds embedded `body_html` and the `.md` export kept `:::` source; both now use the plain fallback, the owner's safer default)
 - [ ] P6 W20 Preview service next to the runner, signed preview link, deterministic checks then vision critique, three-round limit, image handles, cost cap, ADR
 - [ ] P1 W21 Alt text and heading order; P3 SVG and motion rules from the registry; P6 axe in the browser pass
@@ -2168,6 +2169,7 @@ Every item is versioned by content hash, a run records the versions it used, and
 - [ ] P3 Skills and prompts: custom versions in the database, diff, Test, lint, rollback; "Make this a skill" from a chat; instruction-only enforcement test
 - [ ] P4 Toolsets: schema, validator, dry run with recorded responses, permission summary, turn on; test that a toolset cannot use a tool its agent may not use
 - [ ] P4 Agent specs UI: form and TOML, spec checks, eval status; test that a draft cannot raise its own ceiling
+  - Board A11 reviewed 2026-12-21, not built: the specs editor needs specs stored as versioned rows first (today they live in the built-in contracts, `agent-spec` has TOML parse and `agent-pack::compile` refuses a spec above the host's caps, but nothing stores a draft). The workflow canvas, runs calendar, versions and auto-disable parts of A11 were built by the workflow lane (§45), and the Tools coverage and left-out list is Settings → Packs and agents → "What the assistant can reach" (board 46).
 - [ ] P4 Autonomy settings ("turn on and tell me" for low-risk drafts, Undo 30 days); import and export
 - [ ] P5 Web and servers: search provider and budget, allow and deny list, mounting proposals with pinned tool lists
 - [ ] P5 Start a run from Agents; fork, save as workflow, mark as eval case
@@ -2199,6 +2201,7 @@ Asked on 2026-12-18: an agent that reviews screenshots and fixes coding and layo
 - [ ] P4 Content fixes as editor proposals; board fixes as a prepared pull request
 - [ ] P5 Bug brief generator and "Create fix PR" (prepare only); re-render and compare loop with a three-round limit
 - [ ] P5 Nightly workflow and inbox report; Screens page in the Library
+  - Board A10, 2026-12-21: only the spend-by-feature tile is built (Settings → AI usage panel, month, from `ai_calls`). Not built: the Screens page, the nightly screenshot reviewer, eval A/B and shadow runs, kill-criteria table (no per-feature accepted record exists to compute it from).
 - [ ] P6 Run against the preview service so live routes are covered, not only the board
 
 ## 56. Durable undo and redo, resume, retry, messages, and the assistant throughout the app
@@ -2404,8 +2407,8 @@ How it is held. The harness has agent roles, not people; **who a person is stays
 - [ ] P1 Registry entry and tool-descriptor validators callable without a build (feeds rung 7 and §43); table tests
 - [ ] P3 One lookup table "can the assistant build this?" in the owner guide (§50), generated from this section
 - [ ] P4 Rungs 1 to 5 with preview, dry run, versions and rollback (§43, §45, §54); test that no rung can raise its own ceiling or add a permission
-- [ ] P5 Change brief type and validator in `agent-pack`; tests: incomplete brief refused, reserved verb refused, screen without a board refused
-- [ ] P5 Prepare-a-pull-request dialog from a brief (copy, prefilled issue or branch; prepare only)
+- [x] P5 Change brief type and validator in `agent-pack`; tests: incomplete brief refused, reserved verb refused, screen without a board refused (2026-12-21, `agent-pack/src/brief.rs`, `POST /api/admin/agent/briefs/check`; CI does not yet run the validator on briefs found in pull requests)
+- [x] P5 Prepare-a-pull-request dialog from a brief (copy, prefilled issue or branch; prepare only) (2026-12-21, Library → Extend; the prefilled-issue path is unit-tested, the sandbox has no repository connected so only copy and branch were clicked)
 - [ ] P5 Rung 6: domain pack drafts (skills, specs, evals, golden traces, manifest) under the spec checks; "turn off the pack" test
 - [ ] P5 Web vetting pipeline (provenance, pin, static scan, capability summary, sandbox trial, rewrite as own skill); adversarial set of malicious skills and servers in CI; test that a changed hash disables the item
 - [ ] P6 Agent-opened pull request through a development agent from a brief; CI checks the brief's tests are present
@@ -2495,7 +2498,7 @@ Voice, dictation and listening stay out of scope.
 - [ ] P4 T3 prepared actions with Allow cards and idempotency, documents first; guest-audience test for every write tool — partial, not ticked (2026-12-20): documents and records are built (`docs.set_status`, `docs.delete`, `ideas.delete`, `glossary.delete`, `redirects.delete`, `series.delete`; `infra/agent/lifecycle_pack.rs`, `removals_pack.rs`), each with a check before the card, Undo (a status is never put back to published; a deleted document returns as a draft) and a live Gemini run; a T3 tool that does not require the owner is refused at assembly. Moderation is built too (`guestbook.approve/delete`, `comments.delete`, `docs.remove_change_note`, `reviews.revoke_link`; `moderation_pack.rs`, visitors' emails withheld from the model). Resolving review comments (`reviews.resolve_comment`) and showing or hiding the sample content (`sample.set_shown`) are built too. Saved views (`library.save_view`) and the digest setting (`settings.set_digest`) are built as T2 (`views_pack.rs`, `settings_pack.rs`). Media delete is built (`media.delete`, `media_pack.rs`; the file is shelved so Undo restores it, ADR-122). Replying to a reviewer is built (`reviews.reply`, T3; Undo withdraws it through an owner-only route, ADR-169b). Operations are built too (`newsletter.send_test`, `backup.run`, `github.sync`; `operations_pack.rs`, no Undo, journaled with a sentence). Not built: deploys (the route asks for the owner's passphrase, so they stay a button)
 - [x] P4 Untrusted-context rule applied to the new tools (reader-written text forces a fresh Allow) (2026-12-21: every write tool asks for the owner's Allow by default, and the ones that may skip the card (setting changes under "turn on and tell me") ask again once the run has read outside text (A6: `ToolOutput::outside`, `Run.outside_text`, `owner_when_tainted`; tests `a_tool_that_asks_only_when_tainted_runs_at_once_until_the_run_has_read_outside_text` in `agent-runtime` and `what_visitors_wrote_and_what_their_requests_left_behind_taints_a_run_and_owner_data_does_not` in `admin_ops.rs`); the rule is per run, not per argument)
 - [ ] P5 Library "Tools" page showing coverage and exclusions
-- [ ] P5 Extras 1 to 9 in order, each with a board section first
+- [ ] (partial 2026-12-21: board A12 draws them; as saved routines on the Workflows screen they all exist: weekly review (1), nightly freshness (2), series planner (3), comments triage (5), content refresh (6) and what changed this week (9, with the new `journal.recent` tool), with 4, 7 and 8 covered by share copy, metadata care and workflows; NOT built: a Run button on each page the extra concerns, and no routine has run against a live model) P5 Extras 1 to 9 in order, each with a board section first
 
 ## 61. Tools for a technical blog, beyond the admin catalogue
 

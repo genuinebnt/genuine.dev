@@ -7,6 +7,8 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+pub mod brief;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use agent_core::hash::hash_value;

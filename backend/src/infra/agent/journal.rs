@@ -152,6 +152,35 @@ pub async fn recently_edited(pool: &PgPool, days: i32) -> Result<Vec<Edited>, sq
     Ok(group_by_item(rows))
 }
 
+/// One line of "what the assistant did": enough to name the change and say whether it still stands, without the bodies.
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct Line {
+    pub tool: String,
+    pub target_kind: String,
+    pub target_id: String,
+    /// `applied`, or `undone` once it was taken back.
+    pub state: String,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: OffsetDateTime,
+}
+
+/// The most lines [`recent`] returns.
+pub const RECENT_LIMIT: i64 = 100;
+
+/// The assistant's own changes of the last `days` days, newest first. The rows that only undo another row are left out: they
+/// show as the original turning `undone`.
+pub async fn recent(pool: &PgPool, days: i32) -> Result<Vec<Line>, sqlx::Error> {
+    sqlx::query_as(
+        "select tool, target_kind, target_id, state, created_at from action_journal
+         where actor = 'assistant' and parent_id is null and created_at > now() - make_interval(days => $1)
+         order by created_at desc, id desc limit $2",
+    )
+    .bind(days)
+    .bind(RECENT_LIMIT)
+    .fetch_all(pool)
+    .await
+}
+
 /// Groups newest-first entries by item, keeping the first appearance order and the newest few of each.
 pub fn group_by_item(rows: Vec<Entry>) -> Vec<Edited> {
     let mut groups: Vec<Edited> = Vec::new();

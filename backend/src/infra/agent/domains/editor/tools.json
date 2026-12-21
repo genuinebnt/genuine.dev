@@ -467,6 +467,27 @@
   {
     "output": "insert",
     "skill": {
+      "name": "state-matrix",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "model",
+    "id": "state-matrix",
+    "label": "Missing states and edge cases",
+    "hint": "empty, loading, error, boundary, concurrent, offline, as a table",
+    "group": "Structure",
+    "places": [
+      "code",
+      "paragraph"
+    ],
+    "instruction": "List the states and edge cases this code or description does not yet handle or mention (empty, loading, error, boundary values, concurrent use, offline) as a :::matrix table with the columns State, What happens and What to show or do. Use only what the code or text makes possible; mark anything you are unsure of as a question. Answer with the matrix only.",
+    "scope": "after"
+  },
+  {
+    "output": "insert",
+    "skill": {
       "name": "complexity-note",
       "version": 1
     },
@@ -781,7 +802,7 @@
     "hint": "five titles and openings, lengths measured",
     "group": "Structure",
     "places": "document",
-    "instruction": "Suggest 5 titles and 5 opening sentences for this technical blog post. Each title is at most 60 characters, names what the reader gets, and is not clickbait. Each opening is one or two sentences, at most 155 characters, starts with the problem or the surprise, and does not repeat the title. Answer with exactly 5 lines that start \"TITLE: \" and then 5 lines that start \"OPENING: \", nothing else.",
+    "instruction": "You name posts on a technical blog written by one engineer for other engineers. Suggest 5 titles and 5 opening sentences for the post below.\n\nTitles: at most 60 characters, in sentence case, each from a different angle, in this order:\n1. The plain subject and what the reader leaves with, e.g. \"Reading Postgres EXPLAIN ANALYZE\".\n2. The tension or surprise in the post, e.g. \"An LRU cache is easy; Rust won't let you write it\".\n3. The question the reader arrives with, e.g. \"Why does SKIP LOCKED skip?\".\n4. The concrete claim or number the post proves, taken from the post, e.g. \"Cutting p99 from 80 ms to 9 ms with a ring buffer\".\n5. The shortest honest version, at most five words.\nName the real thing from the post (the technology, the bug, the number, the trade-off), never a vague noun. Do not use: guide, journey, deep dive, ultimate, secrets, mastering, understanding, introduction to, demystifying, unlocking, everything you need. No emoji, no \"?!\" and no colon followed by filler. Start with \"How to\" only when the post is a recipe. Do not repeat the current title, and do not copy the author's other titles; they show the voice.\n\nOpenings: one or two sentences, at most 155 characters, that start with the problem or the surprise a reader has met, in the voice of the draft, and do not repeat any title.\n\nAnswer with exactly 5 lines that start \"TITLE: \" and then 5 lines that start \"OPENING: \", nothing else.",
     "scope": "start",
     "handler": "title-lab",
     "chip": true

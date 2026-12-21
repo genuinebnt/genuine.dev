@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { slugMayChange } from "../../lib/editor/metadata";
-import { LAB_INSTRUCTION, labHasMaterial, labMaterial, measureOpening, measureTitle, parseLab, slugFollowing, type LabIdeas, type Measured } from "../../lib/editor/titleLab";
+import { toList } from "../../lib/editor/formState";
+import { LAB_INSTRUCTION, labHasMaterial, labMaterial, measureOpening, measureTitle, parseLab, rankTitles, slugFollowing, type LabIdeas, type Measured } from "../../lib/editor/titleLab";
 import { CARD_TITLE_MAX } from "../../lib/socialCard";
 import { SITE_URL } from "../../lib/site";
 import type { EditorSession } from "./useEditorSession";
@@ -27,6 +28,7 @@ export function TitleLabCard({ session, onClose }: { session: EditorSession; onC
   const [picked, setPicked] = useState(0);
   const [alsoShare, setAlsoShare] = useState(false);
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
+  const offered = useRef<string[]>([]);
   const reported = useRef(false);
   const latest = useRef(0);
 
@@ -38,10 +40,16 @@ export function TitleLabCard({ session, onClose }: { session: EditorSession; onC
     }
     setPhase({ name: "loading" });
     try {
-      const answer = await session.ask(LAB_INSTRUCTION, labMaterial({ title: fields.title, summary: fields.summary, markdown: session.markdown() }));
+      const otherTitles = docs.filter((doc) => doc.status === "published" && doc.slug !== session.initial.slug).map((doc) => doc.title);
+      const answer = await session.ask(
+        LAB_INSTRUCTION,
+        labMaterial({ title: fields.title, summary: fields.summary, markdown: session.markdown(), tags: toList(fields.tags), otherTitles, alreadyOffered: offered.current }),
+      );
       if (round !== latest.current) return;
-      const ideas = parseLab(answer);
+      const parsed = parseLab(answer);
+      const ideas = { ...parsed, titles: rankTitles(parsed.titles, { current: fields.title, offered: offered.current }) };
       if (ideas.titles.length === 0 && ideas.openings.length === 0) throw new Error("The AI did not return titles or openings");
+      offered.current = [...offered.current, ...ideas.titles].slice(-15);
       setPicked(0);
       setDismissed(new Set());
       setPhase({ name: "ready", ideas });
