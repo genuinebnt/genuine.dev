@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Title and hook lab, TL;DR and the share preview (lane F, AGENT-PLAN §64.3, W6)
+- Title and hook lab: five titles and five openings from the draft; each length is measured in the browser (`lib/editor/titleLab.ts`), a title over 60 or an opening over 155 characters shows what a result would cut, and the search result for the picked title is drawn. "Use" fills the Title (and the Share title when ticked); the slug follows only while it is empty or still what the old title made, and only on a draft. "Add as the first paragraph" inserts the opening at once (⌘Z undoes it).
+- TL;DR: the post in one line (becomes the summary, held to the 160-character limit) and in three (a callout at the top), written only from the post.
+- The AI tab's chips come from the registry (`chip: true`); the "Suggest 3 titles" and "Write the summary" chips and the `titles` card are deleted, the lab and TL;DR replace them.
+- The Metadata card ends in a share preview (link card from the share title or title, summary and cover, measured and cut as shown) with "Write a share title" and "Open the title lab".
+- Board `EditorAssist.dc.html`: the title lab section gains a TL;DR card; the opening is inserted directly rather than through a block diff.
 ## 2026-12-21 — Select anything, part 6: the phone sheet for every kind (AGENT-PLAN §64.1 S10)
 - The phone's "Ask about this" sheet lists the actions for what is selected (words, code, an image, a table, a directive block) as 48 px rows, with ›-rows for the ones that need a choice (Convert, Sort, Add a column, Fix this error, Change variant, Turn into).
 - Words on a phone now also get Suggest and Ask about this (in the panel), and the sheet's Ask makes the same block diff as the desktop bar instead of the older composer card.

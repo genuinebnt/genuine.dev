@@ -5,6 +5,7 @@ import { imageName, imagesWithoutAlt, mergeTags, measure, slugMayChange, titleNo
 import { adminMetadata, postTags } from "../../lib/metadata";
 import { SITE_URL } from "../../lib/site";
 import { draftAlt, draftShareTitle, draftSlug, draftSummary, draftTags, setImageAlt } from "./aiTasks";
+import { SharePreview } from "./SharePreview";
 import type { EditorSession } from "./useEditorSession";
 
 type State = "open" | "accepted" | "skipped" | "failed";
@@ -170,6 +171,14 @@ export function MetadataCard({ session, onClose }: { session: EditorSession; onC
         <span className="t">{fields.title || "Untitled"}</span>
         <span className="d">{shown || "No description yet: search engines will pick a sentence from the page."}</span>
       </div>
+
+      <SharePreview
+        session={session}
+        onOpenLab={() => {
+          onClose();
+          session.showToolCard({ kind: "title-lab" });
+        }}
+      />
 
       <div className="k-ai-acts">
         {open.length > 1 && (
