@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — ⌘K: the preview pane grows with a resized palette; Ask says why it can't answer
+- The right-hand preview was a fixed 270px, so a wider palette only stretched the results; it is now 38% of the palette (270 to 640px) and shows more of the snippet when the palette is taller.
+- With the assistant off or without a key, the ✦ Ask tab and the "Ask: …" row were disabled or silent. The tab now opens a panel with the reason and "Open Settings → AI", and the row says why and opens Settings → AI on a press. An answer now appears under its Ask row, as the board draws it, not above it.
+
 ## 2026-12-21 — Session guard on every admin page, editor selection bar on the shared menu (board 33 M355, M346)
 - M355: the "Signed in for N more minutes · Stay signed in" strip and the "Sign in again" sheet were only in the editor. They now cover every admin page (`components/admin/session/AdminSessionGuard.tsx`, mounted in `app/admin/layout.tsx`, not on the editor routes, which keep theirs): a strip under the header five minutes before the token ends, and a sheet over the page when it has ended or a request came back 401, so a half-filled form or an unsaved Settings change is still there after signing in. `authed` announces a 401 with an `auth-refused` window event; `useSessionGuard` moved to `components/admin/session/` and listens for it. The strip and sheet are one pair of components (`SessionParts.tsx`) used by both guards.
 - M346: the editor's selection bar (visual and Markdown view) is now the shared `SelectionMenu`: Ask ✦ and Link in the bar, in the same order as the reader, and everything only the editor does (the four rewrites, Suggest, Ask about this, Make block, Tools, and for code Explain, Add comments, Add a test, Tighten, Convert, Fix this error) behind "⋯". A choice from "⋯" closes the list. Image, table and directive selections keep their own block actions.
@@ -463,15 +467,6 @@ code changes both go here so the history is complete.
 - Every entry of `lib/editor/tools.ts` now says which skill it is (name and version), what it gives back (a diff, an insert, a note or a panel), the checks its answer passes (a closed list) and what it costs (local, cheap or model). The Tools tab shows the cost instead of "cheap" on every row.
 - The strip's four buttons (Rewrite, Shorten, Expand, Fix tone) are registry tools; the list in `FormatStrip.tsx` and the instruction table in `aiTasks.ts` are deleted. The paragraph tool called Expand is now "Expand the paragraph" so the two do not share a name.
 - `backend/src/infra/agent/domains/editor/tools.json` is the registry as data and a Vitest test fails when it differs (`UPDATE_TOOLS_JSON=1 npx vitest run lib/editor/tools.test.ts` writes it). New assistant tool `editor.run_tool` (pack `editor_pack.rs`, contract `domains/editor`, tier T1, a read): it runs a tool on a passage through the compose route (same budget gate and renderer check) and answers with the exact `quote` and `replacement`, which the assistant then proposes with `docs.replace_text`. Why: the assistant could reach none of the editor's tools, and a second list would drift.
-## 2026-12-21 — Explore round 2: Graph panel and Path, Discover views that are never empty, resizable ⌘K, smooth nav scroll, three-item dock
-- Board 37 (M409 to M416) added to `docs/redesign` and `REFRESH.md`.
-- Graph's left panel, Discover's rail and a Path's stops share one card (`explore/PageRow`). Path mode is rebuilt: two stops and a swap, a summary, a numbered route with the way each page is reached; a long result wraps inside the left column and no longer runs under the canvas.
-- Discover's Reading path, Map and Surprise me are built from topics and shared tags when nothing is embedded (`lib/discoverFallback.ts`), so none shows an empty state; the map has a legend with counts and a caption that says how it was placed. Phone map shows one label.
-- Graph fit keeps the edge nodes' labels inside the phone canvas.
-- ⌘K can be resized by its edges and bottom corners (Alt+arrows from the keyboard, Alt+0 or a double-click to reset); the size is remembered (`lib/search/paletteSize.ts`, `hooks/usePaletteResize.ts`).
-- The header and the phone dock hide on scroll down and return on scroll up on every page, on `transform` only, ignoring iOS's rubber-band and always shown at the ends of the page; `will-change` only while they move.
-- Phone dock: Articles, Series and Wiki; Graph is a tab of Wiki and Discover a tab of Articles (option C on board 37, until the owner picks).
-- Removed the dead `.gr-fromto`, `.gr-pick*` styles and the old Discover rail card markup.
 
 ## 2026-12-21 — Explore round 2: Graph panel and Path, Discover views that are never empty, resizable ⌘K, smooth nav scroll, three-item dock
 - Board 37 (M409 to M416) added to `docs/redesign` and `REFRESH.md`.
