@@ -3,13 +3,14 @@
 
 use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::{StatusCode, header};
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::{JournalNote, NoteOnly, Noted};
 use crate::app::content_ordering::{SetSeriesParts, SetSeriesPartsInput};
 use crate::app::document_use_cases::{
     SaveDocument, SaveDocumentInput, SeriesInput as PartPlacement,
@@ -225,11 +226,16 @@ impl TryFrom<SeriesIn> for Series {
 pub async fn create(
     _user: AuthUser,
     State(pool): State<PgPool>,
-    Json(input): Json<SeriesIn>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: input,
+        journal,
+    }): Json<Noted<SeriesIn>>,
 ) -> Result<(StatusCode, Json<SeriesOut>), ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     let series = Series::try_from(input)?;
     let repo = repo(&pool);
-    repo.create(&series).await?;
+    repo.create(&series, note.as_ref()).await?;
     let created = repo
         .get(&series.slug, PartVisibility::IncludingDrafts)
         .await?
@@ -242,12 +248,17 @@ pub async fn update(
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
-    Json(input): Json<SeriesIn>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: input,
+        journal,
+    }): Json<Noted<SeriesIn>>,
 ) -> Result<Json<SeriesOut>, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     let slug = crate::api::parse_slug_or_404(&slug)?;
     let series = Series::try_from(input)?;
     let repo = repo(&pool);
-    if !repo.update(&slug, &series).await? {
+    if !repo.update(&slug, &series, note.as_ref()).await? {
         return Err(ApiError::NotFound);
     }
     // Every part carries the series' name and slug.
@@ -264,9 +275,12 @@ pub async fn delete(
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
+    headers: HeaderMap,
+    body: Option<Json<NoteOnly>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
     let slug = crate::api::parse_slug_or_404(&slug)?;
-    if !repo(&pool).delete(&slug).await? {
+    if !repo(&pool).delete(&slug, note.as_ref()).await? {
         return Err(ApiError::NotFound);
     }
     content_repo.invalidate_all().await;
@@ -285,11 +299,17 @@ pub async fn set_parts(
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
-    Json(input): Json<PartsIn>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: input,
+        journal,
+    }): Json<Noted<PartsIn>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     let series = crate::api::parse_slug_or_404(&slug)?;
     let ordering = PgContentOrderingRepository::new(pool);
     SetSeriesParts::new(&ordering)
+        .noting(note)
         .execute(SetSeriesPartsInput {
             series,
             slugs: input.slugs,
@@ -361,14 +381,14 @@ pub async fn create_from_template(
         }
     }
 
-    repo.create(&series).await?;
+    repo.create(&series, None).await?;
     let mut made: Vec<Slug> = Vec::new();
     let built = build_template_drafts(&pool, &content_repo, &series, &drafts, &mut made).await;
     if let Err(err) = built {
         for slug in &made {
             let _ = content_repo.delete(slug).await;
         }
-        let _ = repo.delete(&series.slug).await;
+        let _ = repo.delete(&series.slug, None).await;
         content_repo.invalidate_all().await;
         return Err(err);
     }
@@ -435,10 +455,15 @@ pub async fn restore_placements(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
-    Json(input): Json<PlacementsRestoreIn>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: input,
+        journal,
+    }): Json<Noted<PlacementsRestoreIn>>,
 ) -> Result<Json<PlacementsRestored>, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     match repo(&pool)
-        .restore_placements(&input.expect, &input.set)
+        .restore_placements(&input.expect, &input.set, note.as_ref())
         .await?
     {
         Restored::Done => {

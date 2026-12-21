@@ -715,8 +715,7 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let tags = tags_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
-    let series = series_pack::tools(port.clone(), pool.clone())
-        .map_err(|error| config_error("tools", error))?;
+    let series = series_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let settings = settings_pack::tools(port.clone(), pool.clone(), settings_without_card)
         .map_err(|error| config_error("tools", error))?;
     let grammar = grammar_pack::tools(port.clone(), pool.clone(), settings_without_card)

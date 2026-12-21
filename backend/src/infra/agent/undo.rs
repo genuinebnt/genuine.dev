@@ -133,7 +133,7 @@ pub async fn undo(
         }
         redirects_pack::SET => redirects_pack::reverse(dispatch, entry).await?,
         series_pack::CREATE | series_pack::UPDATE | series_pack::SET_PARTS => {
-            series_pack::reverse(dispatch, entry).await?
+            series_pack::reverse(dispatch, entry, key).await?
         }
         drafts_pack::DUPLICATE | drafts_pack::MAKE_DRAFT | drafts_pack::FROM_TEMPLATE => {
             drafts_pack::reverse(dispatch, entry).await?
@@ -153,7 +153,7 @@ pub async fn undo(
         removals_pack::IDEAS => ideas_pack::reverse(dispatch, entry).await?,
         removals_pack::GLOSSARY => glossary_pack::reverse(dispatch, entry).await?,
         removals_pack::REDIRECTS => redirects_pack::reverse(dispatch, entry).await?,
-        removals_pack::SERIES => series_pack::reverse(dispatch, entry).await?,
+        removals_pack::SERIES => series_pack::reverse(dispatch, entry, key).await?,
         resolve_pack::RESOLVE => resolve_pack::reverse(dispatch, entry).await?,
         sample_pack::SET_SHOWN => sample_pack::reverse(dispatch, entry).await?,
         views_pack::SAVE => views_pack::reverse(dispatch, entry).await?,
