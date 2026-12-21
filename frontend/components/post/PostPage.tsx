@@ -313,7 +313,7 @@ export function PostPage({
             )}
           />
           <div className="post-end">
-            <FinishMoment slug={doc.slug} minutes={doc.reading_min} />
+            <FinishMoment slug={doc.slug} minutes={doc.reading_min} series={series} />
             <PostEndbar title={doc.title} slug={doc.slug} citation={{ title: doc.title, url: `${SITE_URL}${postPath(doc.slug)}`, published: doc.date, site: brand }} related={related} />
             <AskPostCard slug={doc.slug} headings={doc.headings} />
             <PostSubscribe slug={doc.slug} nextPart={doc.series_next} />

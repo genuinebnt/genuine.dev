@@ -53,7 +53,7 @@ export type CheckId =
  * Tools that do more than send their instruction to the composer: they run rules in the browser first, or open a card. The
  * assistant ignores this and takes the instruction (the model path), so every tool stays runnable by it.
  */
-export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "repurpose" | "visual" | "clean-svg" | "visual-pass" | "split" | "cite" | "test-blocks" | CodeHandler;
+export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "repurpose" | "visual" | "clean-svg" | "diagram-spec" | "visual-pass" | "split" | "cite" | "test-blocks" | CodeHandler;
 
 /** The code tools that open a card in the AI tab: each one runs rules in the browser and checks what the model says. */
 export type CodeHandler = "types-diagram" | "command" | "regex" | "complexity" | "version-stamp" | "error-decoder";
@@ -140,7 +140,19 @@ export const TOOLS: Tool[] = [
   tool({ id: "expand-paragraph", label: "Expand the paragraph", hint: "a sentence or two more", group: "Clarity", places: ["paragraph"], instruction: "Expand this paragraph with a sentence or two more detail, in the same voice.", scope: "block" }),
   tool({ id: "explain-simply", label: "Explain it more simply", hint: "for a newcomer", group: "Clarity", places: ["paragraph"], instruction: "Rewrite this paragraph so a newcomer would follow it, without losing accuracy.", scope: "block" }),
   tool({ id: "to-callout", label: "Turn it into a callout", hint: "block", group: "Structure", places: ["paragraph"], instruction: "Turn this paragraph into the :::callout directive that fits it best (pick the tone), keeping its meaning.", keepsWords: true, scope: "block" }),
-  tool({ id: "diagram-for", label: "Add a diagram for it", hint: "mermaid or SVG", group: "Structure", places: ["paragraph"], instruction: "Write a diagram that illustrates this paragraph: a :::mermaid block if it is nodes and edges, otherwise a small :::diagram SVG. Answer with the diagram only.", scope: "after" }),
+  tool({
+    id: "diagram-for",
+    label: "Add a diagram for it",
+    hint: "nodes and edges laid out and checked in every theme",
+    group: "Structure",
+    places: ["paragraph"],
+    instruction:
+      "Describe a diagram that illustrates this paragraph as JSON: nodes with an id, a label of at most 32 characters and a tone, and edges between them. Use only names and steps the paragraph mentions. Answer with the JSON only.",
+    scope: "after",
+    checks: ["renderer"],
+    cost: "model",
+    handler: "diagram-spec",
+  }),
   tool({ id: "define-term", label: "Define this term", hint: "your glossary first, else an aside", group: "Clarity", places: ["paragraph"], needsSelection: true, instruction: "Write a one or two sentence definition of the selected term as an :::aside placed after this paragraph. Define only what the draft and the site already say it means.", scope: "after", handler: "define", checks: ["glossary", "renderer"] }),
 
   tool({ id: "outline-under", label: "Outline under it", hint: "bullets", group: "Write", places: ["heading"], instruction: "Write a short bullet outline of what the section under this heading should cover, given the rest of the draft.", scope: "after" }),

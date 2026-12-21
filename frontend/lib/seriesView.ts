@@ -40,6 +40,14 @@ export function seriesReading(series: SeriesRecord, percentOf: (slug: string) =>
   return { parts, readCount, next, stage, totalMinutes, minutesLeft };
 }
 
+/**
+ * Whether `slug` is the last part of a series this reader has now read in full. The series card (`SeriesDone`) says
+ * "you finished" there, so the post's own Finished row would say it twice.
+ */
+export function endsFinishedSeries(series: SeriesRecord, slug: string, percentOf: (slug: string) => number): boolean {
+  return series.parts.at(-1)?.slug === slug && seriesReading(series, percentOf).stage === "finished";
+}
+
 /** Rail groups in the board's order, empty groups left out. */
 export function railGroups(list: SeriesRecord[]): { label: string; series: SeriesRecord[] }[] {
   const groups = [

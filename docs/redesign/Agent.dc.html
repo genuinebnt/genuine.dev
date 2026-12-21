@@ -1035,6 +1035,33 @@ Cite sections as [§ Heading].</textarea>
     <ul class="nt"><li>Fix loop: run, read the error, propose, run again, three rounds at most. Each round is on the card.</li><li>Timings are labelled <b>indicative</b>: the sandbox has one shared CPU and no network.</li></ul>
   </section>
 
+  <!-- 19a. diagram from a spec -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assets · diagram from a spec</div>
+    <h3>Add a diagram for it: the model describes, the renderer draws</h3>
+    <p class="why"><b>The model never draws.</b> It writes nodes, edges and a direction; the renderer lays them out in layers, draws them on theme tokens with a title, a description and ids like <code>node-queue</code> and <code>edge-producer-queue</code>, and measures what it drew. What it finds goes back to the model for two corrections at most; what no correction can fix (an outline too faint in one theme) is listed on the card. The drawing below is the compiler's real output for the spec on the left.</p>
+    <div class="ag-cardx" style="max-width:760px">
+      <div class="ph"><span>✦ Diagram for this paragraph</span><span class="sp"></span><span class="tp">drawn by the renderer</span></div>
+      <pre class="ag-pre">{ &quot;direction&quot;: &quot;right&quot;,
+  &quot;title&quot;: &quot;A producer pushes into a bounded queue…&quot;,
+  &quot;nodes&quot;: [
+    { &quot;id&quot;: &quot;producer&quot;, &quot;label&quot;: &quot;Producer&quot;, &quot;tone&quot;: &quot;acc&quot; },
+    { &quot;id&quot;: &quot;queue&quot;, &quot;label&quot;: &quot;Bounded queue&quot;, &quot;tone&quot;: &quot;fnc&quot; },
+    { &quot;id&quot;: &quot;consumer&quot;, &quot;label&quot;: &quot;Consumer&quot;, &quot;tone&quot;: &quot;grn&quot; } ],
+  &quot;edges&quot;: [
+    { &quot;from&quot;: &quot;producer&quot;, &quot;to&quot;: &quot;queue&quot;, &quot;label&quot;: &quot;push&quot; },
+    { &quot;from&quot;: &quot;queue&quot;, &quot;to&quot;: &quot;consumer&quot;, &quot;label&quot;: &quot;pop&quot; },
+    { &quot;from&quot;: &quot;consumer&quot;, &quot;to&quot;: &quot;producer&quot;, &quot;label&quot;: &quot;ack&quot;, &quot;dashed&quot;: true } ] }</pre>
+      <div style="padding:8px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)"><svg viewBox="0 0 536 110" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="svg-title svg-desc"><title id="svg-title">A producer pushes into a bounded queue and a consumer pops from it</title><desc id="svg-desc">Three boxes in a row: producer, bounded queue and consumer, joined by push and pop arrows; the consumer acknowledges back to the producer.</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L9 5L0 9z" fill="var(--dim)"/></marker></defs><g id="edge-producer-queue"><path d="M112 36 C158 36 158 36 204 36" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#arrow)"/><text x="158" y="36" text-anchor="middle" dy=".35em" font-family="var(--mono)" font-size="11" fill="var(--mut)" stroke="var(--bg)" stroke-width="4" stroke-linejoin="round" paint-order="stroke">push</text></g><g id="edge-queue-consumer"><path d="M332 36 C378 36 378 36 424 36" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#arrow)"/><text x="378" y="36" text-anchor="middle" dy=".35em" font-family="var(--mono)" font-size="11" fill="var(--mut)" stroke="var(--bg)" stroke-width="4" stroke-linejoin="round" paint-order="stroke">pop</text></g><g id="edge-consumer-producer"><path d="M472 56 C472 96 64 96 64 56" fill="none" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/><text x="268" y="86" text-anchor="middle" dy=".35em" font-family="var(--mono)" font-size="11" fill="var(--mut)" stroke="var(--bg)" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ack</text></g><g id="node-producer"><rect x="16" y="16" width="96" height="40" rx="8" fill="var(--panel)" stroke="var(--acc)" stroke-width="1.5"/><text x="64" y="36" text-anchor="middle" dy=".35em" font-family="var(--mono)" font-size="12" fill="var(--fg)">Producer</text></g><g id="node-queue"><rect x="204" y="16" width="128" height="40" rx="8" fill="var(--panel)" stroke="var(--fnc)" stroke-width="1.5"/><text x="268" y="36" text-anchor="middle" dy=".35em" font-family="var(--mono)" font-size="12" fill="var(--fg)">Bounded queue</text></g><g id="node-consumer"><rect x="424" y="16" width="96" height="40" rx="8" fill="var(--panel)" stroke="var(--grn)" stroke-width="1.5"/><text x="472" y="36" text-anchor="middle" dy=".35em" font-family="var(--mono)" font-size="12" fill="var(--fg)">Consumer</text></g></svg></div>
+      <div class="ag-tbl">
+        <div class="ag-ln"><span class="ag-sv"></span><span><b>3 nodes · 3 edges</b><small>536 by 110 · fixed after 1 correction (an edge named a node that was not in the list)</small></span><span></span></div>
+        <div class="ag-ln"><span class="ag-sv w"></span><span><b>Check this</b><small>the fnc outline is under 3:1 on the page in the theme "nord-light"</small></span><span></span></div>
+      </div>
+      <div class="k-ai-acts"><button class="btn sm go" type="button">Insert after the paragraph</button><button class="btn sm" type="button">Write it again</button><button class="btn sm" type="button">Discard</button></div>
+    </div>
+    <ul class="nt"><li>An edge that runs against the flow goes round the outside, under the nodes, so the chain stays one straight row; two edges between the same nodes run side by side.</li><li>Nothing is placed until Insert. The block is a plain <code>:::diagram "caption"</code> with the SVG inside, so it follows the light and dark themes and the choreography below can address its ids.</li></ul>
+  </section>
+
   <!-- 19. choreography -->
   <section class="w2">
     <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assets · choreography</div>

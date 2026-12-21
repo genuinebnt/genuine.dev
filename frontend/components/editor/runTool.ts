@@ -120,6 +120,16 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       session.showToolCard({ kind: "code-tool", tool: tool.handler, code });
       return true;
     }
+    case "diagram-spec": {
+      const block = blockRangeAt(editor.state.doc, from);
+      const source = block ? editor.state.doc.textBetween(block.from, block.to, "\n").trim() : "";
+      if (!block || !source) {
+        session.notify({ icon: "?", tone: "var(--warn)", text: "Put the caret in the paragraph", detail: "Add a diagram reads the paragraph under it" });
+        return true;
+      }
+      session.showToolCard({ kind: "diagram-spec", source, after: block.to });
+      return true;
+    }
     case "clean-svg": {
       // A drawing is a block of its own, so clicking it selects the whole node, which sits between blocks rather than inside one.
       const selected = editor.state.doc.nodeAt(from);

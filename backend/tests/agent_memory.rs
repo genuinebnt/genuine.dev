@@ -11,7 +11,9 @@ use genuine_dev::infra::agent::memory_cleanup;
 use genuine_dev::infra::agent::memory_export;
 use genuine_dev::infra::agent::memory_judge;
 use genuine_dev::infra::agent::memory_pack;
+use genuine_dev::infra::agent::style_sheet;
 use genuine_dev::infra::agent::threads;
+use genuine_dev::infra::agent::voice;
 use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -1056,4 +1058,51 @@ async fn a_memory_remembers_the_questions_it_was_shown_for_and_old_records_are_t
         .await
         .expect("backdate");
     assert_eq!(memory::trim_recalls(&pool, 90).await.expect("trim"), 1);
+}
+
+#[tokio::test]
+async fn the_style_sheet_is_kept_capped_and_cleared_by_saving_nothing() {
+    let pool = fresh_database().await;
+    assert_eq!(style_sheet::get(&pool).await.expect("get"), "");
+
+    let saved = style_sheet::put(&pool, "Voice: plain.  \nShort intros.\n")
+        .await
+        .expect("db")
+        .expect("accepted");
+
+    assert_eq!(saved, "Voice: plain.\nShort intros.");
+    assert_eq!(style_sheet::get(&pool).await.expect("get"), saved);
+    assert!(
+        style_sheet::put(&pool, &"x".repeat(style_sheet::MAX_BYTES + 1))
+            .await
+            .expect("db")
+            .is_err()
+    );
+    assert_eq!(style_sheet::get(&pool).await.expect("get"), saved);
+    style_sheet::put(&pool, "")
+        .await
+        .expect("db")
+        .expect("cleared");
+    assert_eq!(style_sheet::get(&pool).await.expect("get"), "");
+}
+
+#[tokio::test]
+async fn reading_the_voice_uses_the_owners_published_posts_only() {
+    let pool = fresh_database().await;
+    publish(&pool, "a", "A", "We wrote it. I think so.", "owner", 3).await;
+    publish(&pool, "b", "B", "We wrote it too.", "owner", 2).await;
+    publish(&pool, "sample", "Sample", "Sample text.", "seed", 1).await;
+    sqlx::query(
+        "insert into documents (id, slug, kind, title, body_markdown, body_html, status, origin)
+         values ($1, 'draft', 'post', 'Draft', 'A draft.', '', 'draft', 'owner')",
+    )
+    .bind(Uuid::now_v7())
+    .execute(&pool)
+    .await
+    .expect("draft");
+
+    let found = voice::read(&pool).await.expect("read");
+
+    assert_eq!(found.posts, 2);
+    assert!(found.too_few);
 }
