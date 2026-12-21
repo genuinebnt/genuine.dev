@@ -8,7 +8,9 @@ use agent_core::{CallId, RunId};
 use agent_ports::ToolContext;
 use genuine_dev::infra::agent::memory::{self, Kept, Patch, Refused};
 use genuine_dev::infra::agent::memory_cleanup;
+use genuine_dev::infra::agent::memory_judge;
 use genuine_dev::infra::agent::memory_pack;
+use genuine_dev::infra::agent::threads;
 use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -713,4 +715,192 @@ async fn a_proposed_memory_waits_for_a_decision_and_a_rejected_one_is_never_list
         bodies(&recalled),
         vec!["Avoid rhetorical questions in intros"]
     );
+}
+
+/// A model that answers every call with one fixed text.
+struct Says(&'static str);
+
+impl genuine_dev::app::ports::TextModel for Says {
+    async fn complete(
+        &self,
+        _: genuine_dev::app::ports::AiRequest,
+    ) -> Result<genuine_dev::app::ports::ModelAnswer, AppError> {
+        Ok(genuine_dev::app::ports::ModelAnswer {
+            text: self.0.to_owned(),
+            usage: AiUsage::default(),
+        })
+    }
+}
+
+async fn said(pool: &PgPool, thread: Uuid, prompt: &str) -> Uuid {
+    let run = Uuid::now_v7();
+    threads::begin_turn(pool, thread, run, prompt)
+        .await
+        .expect("turn");
+    sqlx::query("update agent_thread_turns set status = 'finished' where run_id = $1")
+        .bind(run)
+        .execute(pool)
+        .await
+        .expect("finish");
+    run
+}
+
+#[tokio::test]
+async fn a_suggestion_adds_a_proposed_note_once_and_never_again_after_it_is_rejected() {
+    let pool = fresh_database().await;
+    let thread = threads::create(&pool, "Chat").await.expect("thread");
+    let run = said(&pool, thread, "Please never use semicolons in my posts.").await;
+    let model = Says(
+        r#"{"notes":[{"note":"Never use semicolons in posts.","quote":"never use semicolons"}]}"#,
+    );
+
+    let first = memory_judge::suggest(&pool, &model)
+        .await
+        .expect("db")
+        .expect("model answered");
+
+    assert_eq!(first.read, 1);
+    assert_eq!(first.proposed.len(), 1);
+    assert_eq!(first.proposed[0].state, "proposed");
+    let source: Option<Uuid> =
+        sqlx::query_scalar("select source_run from agent_memories where id = $1")
+            .bind(first.proposed[0].id)
+            .fetch_one(&pool)
+            .await
+            .expect("source");
+    assert_eq!(source, Some(run));
+    // The proposal is not recalled until the owner approves it.
+    assert!(
+        memory::recall(&pool, "semicolons", &[])
+            .await
+            .expect("recall")
+            .is_empty()
+    );
+
+    // Nothing new was said, so nothing is read and no model is asked.
+    let again = memory_judge::suggest(&pool, &model)
+        .await
+        .expect("db")
+        .expect("no model needed");
+    assert_eq!(again.read, 0);
+
+    // A rejected note is never proposed again, even when more is said.
+    memory::update(
+        &pool,
+        first.proposed[0].id,
+        Patch {
+            decision: Some(memory::Decision::Rejected),
+            ..Patch::default()
+        },
+    )
+    .await
+    .expect("db")
+    .expect("valid");
+    said(&pool, thread, "Again: never use semicolons.").await;
+    let later = memory_judge::suggest(&pool, &model)
+        .await
+        .expect("db")
+        .expect("model answered");
+    assert_eq!(later.read, 1);
+    assert!(later.proposed.is_empty());
+}
+
+#[tokio::test]
+async fn a_suggestion_run_that_fails_does_not_use_up_the_messages() {
+    struct Down;
+    impl genuine_dev::app::ports::TextModel for Down {
+        async fn complete(
+            &self,
+            _: genuine_dev::app::ports::AiRequest,
+        ) -> Result<genuine_dev::app::ports::ModelAnswer, AppError> {
+            Err(AppError::Ai("no model".into()))
+        }
+    }
+    let pool = fresh_database().await;
+    let thread = threads::create(&pool, "Chat").await.expect("thread");
+    said(&pool, thread, "Please never use semicolons in my posts.").await;
+
+    assert!(
+        memory_judge::suggest(&pool, &Down)
+            .await
+            .expect("db")
+            .is_none()
+    );
+
+    let retry = memory_judge::suggest(&pool, &Says(r#"{"notes":[]}"#))
+        .await
+        .expect("db")
+        .expect("answered");
+    assert_eq!(retry.read, 1);
+}
+
+async fn embed_at(pool: &PgPool, id: Uuid, angle_to_first: f32) {
+    let mut vector = vec![0.0_f32; 1024];
+    vector[0] = angle_to_first;
+    vector[1] = (1.0 - angle_to_first * angle_to_first).sqrt();
+    sqlx::query("update agent_memories set embedding = $2, embedding_model = $3 where id = $1")
+        .bind(id)
+        .bind(pgvector::Vector::from(vector))
+        .bind(MODEL)
+        .execute(pool)
+        .await
+        .expect("embed");
+}
+
+#[tokio::test]
+async fn candidates_are_alike_but_not_duplicates_and_stay_within_one_scope() {
+    let pool = fresh_database().await;
+    let old = keep(&pool, "Keep posts under 800 words").await;
+    let new = keep(&pool, "Posts may run to 3000 words").await;
+    let duplicate = keep(&pool, "Keep every post under 800 words").await;
+    let far = keep(&pool, "Newsletter goes out on Mondays").await;
+    let elsewhere = Uuid::now_v7();
+    sqlx::query(
+        "insert into agent_memories (id, body, scope, scope_ref) values ($1, 'Posts here may run long', 'document', 'wal')",
+    )
+    .bind(elsewhere)
+    .execute(&pool)
+    .await
+    .expect("scoped memory");
+    sqlx::query("update agent_memories set created_at = now() - interval '5 days' where id = $1")
+        .bind(old)
+        .execute(&pool)
+        .await
+        .expect("backdate");
+    // Cosine to the first note: 1.0 (itself), 0.75, 0.98 (a duplicate), 0 (unrelated), 0.75 (another scope).
+    embed_at(&pool, old, 1.0).await;
+    embed_at(&pool, new, 0.75).await;
+    embed_at(&pool, duplicate, 0.98).await;
+    let mut unrelated = vec![0.0_f32; 1024];
+    unrelated[2] = 1.0;
+    sqlx::query("update agent_memories set embedding = $2, embedding_model = $3 where id = $1")
+        .bind(far)
+        .bind(pgvector::Vector::from(unrelated))
+        .bind(MODEL)
+        .execute(&pool)
+        .await
+        .expect("embed");
+    embed_at(&pool, elsewhere, 0.75).await;
+
+    let pairs = memory_judge::candidates(&pool).await.expect("candidates");
+
+    let names: Vec<(&str, &str)> = pairs
+        .iter()
+        .map(|p| (p.older.body.as_str(), p.newer.body.as_str()))
+        .collect();
+    assert!(names.contains(&("Keep posts under 800 words", "Posts may run to 3000 words")));
+    assert!(
+        !names
+            .iter()
+            .any(|(a, b)| a.contains("Mondays") || b.contains("Mondays"))
+    );
+    assert!(
+        !names
+            .iter()
+            .any(|(a, b)| *a == "Posts here may run long" || *b == "Posts here may run long")
+    );
+    assert!(!names.contains(&(
+        "Keep posts under 800 words",
+        "Keep every post under 800 words"
+    )));
 }

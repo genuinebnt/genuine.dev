@@ -3,6 +3,7 @@
 //! the whole route list to keep it that way.
 
 use std::convert::Infallible;
+use std::sync::Arc;
 use std::time::Duration;
 
 use agent_core::{CallId, Frame, RunId, ToolErrorClass};
@@ -21,7 +22,7 @@ use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::ai::load;
+use super::ai::{check_ai_rate_limit, load};
 use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::domain::AiFeature;
@@ -34,8 +35,10 @@ use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
 use crate::infra::agent::threads::{self, Ending, Patch};
 use crate::infra::agent::undo::{self, Undo};
-use crate::infra::agent::{memory, memory_cleanup};
+use crate::infra::agent::{memory, memory_cleanup, memory_judge};
+use crate::infra::ai::model::MeteredModel;
 use crate::infra::ai_usage;
+use crate::infra::ratelimit::RateLimiter;
 
 /// Long enough for a pasted section or brief (the editor's own instruction limit is the same);
 /// 4,000 refused a paragraph pasted into the chat with "prompt must be at most 4000 characters".
@@ -58,6 +61,8 @@ const MEMORY: &str = "/admin/agent/memories/{id}";
 const MEMORY_REVIEW: &str = "/admin/agent/memories/review";
 const MEMORY_SCOPES: &str = "/admin/agent/memories/scopes";
 const MEMORY_FORGET: &str = "/admin/agent/memories/forget";
+const MEMORY_SUGGEST: &str = "/admin/agent/memories/suggest";
+const MEMORY_CONFLICTS: &str = "/admin/agent/memories/conflicts";
 const JOURNAL: &str = "/admin/agent/journal";
 const EDITED: &str = "/admin/agent/edited";
 const JOURNAL_UNDO: &str = "/admin/agent/journal/{id}/undo";
@@ -86,6 +91,8 @@ pub fn routes() -> Router<AppState> {
         .route(MEMORY_REVIEW, get(review_memories))
         .route(MEMORY_SCOPES, get(memory_scopes))
         .route(MEMORY_FORGET, post(forget_memories))
+        .route(MEMORY_SUGGEST, post(suggest_memories))
+        .route(MEMORY_CONFLICTS, post(memory_conflicts))
         .route(MEMORY, axum::routing::patch(update_memory))
         .route(JOURNAL, get(list_journal))
         .route(EDITED, get(edited))
@@ -543,6 +550,69 @@ pub async fn review_memories(
     State(pool): State<PgPool>,
 ) -> Result<Json<memory_cleanup::Review>, ApiError> {
     Ok(Json(memory_cleanup::review(&pool).await?))
+}
+
+/// A model check costs a call per pair, so a runaway tab is stopped.
+const MEMORY_JUDGEMENTS_PER_MINUTE: usize = 4;
+
+/// What a model-backed memory route answers when no model can be asked (no key, assistant switched off, or over its cap).
+fn model_unavailable() -> Json<Value> {
+    Json(serde_json::json!({ "available": false }))
+}
+
+/// Reads what the owner said since the last time and proposes lasting preferences as memories to approve or reject. Run by
+/// the owner's button, so the spend is never silent.
+pub async fn suggest_memories(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, ApiError> {
+    check_ai_rate_limit(
+        &limiter,
+        &headers,
+        "memory-suggest",
+        MEMORY_JUDGEMENTS_PER_MINUTE,
+        Duration::from_secs(60),
+    )?;
+    let settings = Arc::new(load(&pool).await?);
+    let Some(model) =
+        MeteredModel::admitted(&pool, settings, AiFeature::Agent, "memory suggestions").await
+    else {
+        return Ok(model_unavailable());
+    };
+    Ok(match memory_judge::suggest(&pool, &model).await? {
+        Some(suggested) => Json(
+            serde_json::json!({ "available": true, "read": suggested.read, "proposed": suggested.proposed }),
+        ),
+        None => Json(serde_json::json!({ "available": true, "failed": true })),
+    })
+}
+
+/// Memories that contradict a newer one, or that a pinned one already says; nothing is changed.
+pub async fn memory_conflicts(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, ApiError> {
+    check_ai_rate_limit(
+        &limiter,
+        &headers,
+        "memory-conflicts",
+        MEMORY_JUDGEMENTS_PER_MINUTE,
+        Duration::from_secs(60),
+    )?;
+    let settings = Arc::new(load(&pool).await?);
+    let Some(model) =
+        MeteredModel::admitted(&pool, settings, AiFeature::Agent, "memory conflicts").await
+    else {
+        return Ok(model_unavailable());
+    };
+    let found = memory_judge::conflicts(&pool, &model).await?;
+    Ok(Json(
+        serde_json::json!({ "available": true, "found": found }),
+    ))
 }
 
 /// How many memories each scope holds, for the Forget buttons' counts.
@@ -1122,6 +1192,8 @@ mod tests {
             (Method::GET, REACH),
             (Method::GET, MEMORY_SCOPES),
             (Method::POST, MEMORY_FORGET),
+            (Method::POST, MEMORY_SUGGEST),
+            (Method::POST, MEMORY_CONFLICTS),
         ];
         posts
             .into_iter()
